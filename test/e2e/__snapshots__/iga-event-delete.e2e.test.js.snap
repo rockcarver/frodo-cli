@@ -1,0 +1,32 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo iga event delete "frodo iga event delete --event-name test_workflow_event_1": should not delete event by name if duplicate names exist 1`] = `
+"✖ Error: Error deleting event test_workflow_event_1
+Error deleting event test_workflow_event_1
+  Error reading event test_workflow_event_1
+    Expected to find a single event named 'test_workflow_event_1', but 11 were found.
+"
+`;
+
+exports[`frodo iga event delete "frodo iga event delete --event-name test_workflow_event_1": should not delete event by name if duplicate names exist 2`] = `1`;
+
+exports[`frodo iga event delete "frodo iga event delete -i 779c1d07-e52f-4c2d-9721-306c3772bc84": should delete event by id 1`] = `""`;
+
+exports[`frodo iga event delete "frodo iga event delete -i 779c1d07-e52f-4c2d-9721-306c3772bc84": should delete event by id 2`] = `
+"✔ Deleted event 779c1d07-e52f-4c2d-9721-306c3772bc84...
+"
+`;
+
+exports[`frodo iga event delete "frodo iga event delete -n test_event_2": should delete event by name 1`] = `""`;
+
+exports[`frodo iga event delete "frodo iga event delete -n test_event_2": should delete event by name 2`] = `
+"✔ Deleted event test_event_2...
+"
+`;
+
+exports[`frodo iga event delete "frodo iga event delete -ya": should delete all events 1`] = `""`;
+
+exports[`frodo iga event delete "frodo iga event delete -ya": should delete all events 2`] = `
+"✔ Deleted 17 events.
+"
+`;
