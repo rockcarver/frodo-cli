@@ -127,6 +127,11 @@ const AT_PAR = {
     selectors: ['-i', '-n'],
     all: ['-a', '--all'],
   },
+  'frodo iga event delete': {
+    file: 'iga/event/iga-event-delete.ts',
+    selectors: ['-i', '-n'],
+    all: ['-a', '--all'],
+  },
 };
 
 const cliDirectory = new URL('../../src/cli/', import.meta.url);

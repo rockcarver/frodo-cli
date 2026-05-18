@@ -1,0 +1,71 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo iga event import "frodo iga event import --no-deps --all -f test/e2e/exports/all/allEvents.event.json": should import all events in file with no dependencies 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import --no-deps --all -f test/e2e/exports/all/allEvents.event.json": should import all events in file with no dependencies 2`] = `
+"✔ Successfully imported events from file test/e2e/exports/all/allEvents.event.json.
+"
+`;
+
+exports[`frodo iga event import "frodo iga event import --no-deps --all-separate --directory test/e2e/exports/all-separate/iga/global/event": should import all events in directory with no dependencies 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import --no-deps --all-separate --directory test/e2e/exports/all-separate/iga/global/event": should import all events in directory with no dependencies 2`] = `
+"✔ Successfully imported events.
+"
+`;
+
+exports[`frodo iga event import "frodo iga event import --no-deps --event-id d239636d-68b0-4fa8-936d-143ca4f82d39 -f test/e2e/exports/all/allEvents.event.json": should import event by id with no dependencies 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import --no-deps --event-id d239636d-68b0-4fa8-936d-143ca4f82d39 -f test/e2e/exports/all/allEvents.event.json": should import event by id with no dependencies 2`] = `
+"✔ Successfully imported event(s) from file test/e2e/exports/all/allEvents.event.json.
+"
+`;
+
+exports[`frodo iga event import "frodo iga event import --no-deps --event-name test_workflow_event_1 -f test/e2e/exports/all/allEvents.event.json": should import event by name with no dependencies 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import --no-deps --event-name test_workflow_event_1 -f test/e2e/exports/all/allEvents.event.json": should import event by name with no dependencies 2`] = `
+"✔ Successfully imported event(s) from file test/e2e/exports/all/allEvents.event.json.
+"
+`;
+
+exports[`frodo iga event import "frodo iga event import --no-deps --file test/e2e/exports/all/allEvents.event.json": should import first event in file with no dependencies 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import --no-deps --file test/e2e/exports/all/allEvents.event.json": should import first event in file with no dependencies 2`] = `
+"✔ Successfully imported first event phh-teacher-birthright-role-approval from file test/e2e/exports/all/allEvents.event.json.
+"
+`;
+
+exports[`frodo iga event import "frodo iga event import -AD test/e2e/exports/all-separate/iga/global/event": should import all events in directory 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import -AD test/e2e/exports/all-separate/iga/global/event": should import all events in directory 2`] = `
+"✔ Successfully imported events.
+"
+`;
+
+exports[`frodo iga event import "frodo iga event import -af test/e2e/exports/all/allEvents.event.json": should import all events in file 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import -af test/e2e/exports/all/allEvents.event.json": should import all events in file 2`] = `
+"✔ Successfully imported events from file test/e2e/exports/all/allEvents.event.json.
+"
+`;
+
+exports[`frodo iga event import "frodo iga event import -f test/e2e/exports/all/allEvents.event.json": should import first event in file 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import -f test/e2e/exports/all/allEvents.event.json": should import first event in file 2`] = `
+"✔ Successfully imported first event phh-teacher-birthright-role-approval from file test/e2e/exports/all/allEvents.event.json.
+"
+`;
+
+exports[`frodo iga event import "frodo iga event import -i d239636d-68b0-4fa8-936d-143ca4f82d39 -f test/e2e/exports/all/allEvents.event.json": should import event by id 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import -i d239636d-68b0-4fa8-936d-143ca4f82d39 -f test/e2e/exports/all/allEvents.event.json": should import event by id 2`] = `
+"✔ Successfully imported event(s) from file test/e2e/exports/all/allEvents.event.json.
+"
+`;
+
+exports[`frodo iga event import "frodo iga event import -n test_workflow_event_1 -f test/e2e/exports/all/allEvents.event.json": should import event(s) by name 1`] = `""`;
+
+exports[`frodo iga event import "frodo iga event import -n test_workflow_event_1 -f test/e2e/exports/all/allEvents.event.json": should import event(s) by name 2`] = `
+"✔ Successfully imported event(s) from file test/e2e/exports/all/allEvents.event.json.
+"
+`;

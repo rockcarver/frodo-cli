@@ -195,6 +195,16 @@ const CASES = [
     del: 'deleteScopes',
     unit: 'scopes',
   },
+  {
+    name: 'iga event delete -a',
+    file: 'src/ops/cloud/iga/IgaEventOps.ts',
+    fn: 'deleteEvents',
+    args: [],
+    way: 'callback',
+    facade: () => frodo.cloud.iga.event,
+    del: 'deleteEvents',
+    unit: 'events',
+  },
 ];
 
 // every relative import of the modules under test becomes spies, except the

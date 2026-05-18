@@ -1,0 +1,70 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo iga event describe "frodo iga event describe --event-name test_workflow_event_1: should not describe event with duplicate names 1`] = `
+"Error exporting event test_workflow_event_1
+  Error reading event test_workflow_event_1
+    Expected to find a single event named 'test_workflow_event_1', but 12 were found.
+"
+`;
+
+exports[`frodo iga event describe "frodo iga event describe --event-name test_workflow_event_1: should not describe event with duplicate names 2`] = `1`;
+
+exports[`frodo iga event describe "frodo iga event describe -i 6a4a2c98-3e21-417e-8df4-6cdb228c6a83": should describe event with id '6a4a2c98-3e21-417e-8df4-6cdb228c6a83' 1`] = `
+"Id          │6a4a2c98-3e21-417e-8df4-6cdb228c6a83           
+Name        │test_event_2                                   
+Description │Test event description                         
+Status      │active                                         
+Trigger     │user create                                    
+Action      │'Certification - test_event_certification_2    
+Owners (1)  │Preston Test (PrestonIGATestUser)              
+Triggers For│or                                             
+            │├── user.before.city contains a                
+            │├── user.after.city not_contains b             
+            │├── user.before.city equals c                  
+            │├── user.after.city not_equals d               
+            │├── user.before.city starts_with e             
+            │├── user.after.city ends_with f                
+            │├── user.before.city not_equals user.after.city
+            │├── user.before.city equals user.after.city    
+            │└── and                                        
+            │    ├── user.before.frIndexedInteger1 gte 1    
+            │    ├── user.after.frIndexedInteger1 gt 2      
+            │    ├── user.before.frIndexedInteger1 lte 3    
+            │    └── user.after.frIndexedInteger1 lt 4      
+
+Email Templates (1):
+- [FrodoTestEmailTemplate1] Frodo Test Email Template One - Reset your password
+"
+`;
+
+exports[`frodo iga event describe "frodo iga event describe -i 6a4a2c98-3e21-417e-8df4-6cdb228c6a83": should describe event with id '6a4a2c98-3e21-417e-8df4-6cdb228c6a83' 2`] = `""`;
+
+exports[`frodo iga event describe "frodo iga event describe -n test_workflow_event_3: should describe event with name 'test_workflow_event_3' 1`] = `
+"Id                   │05c65c61-0797-4b25-9800-a4a395f363c4           
+Name                 │test_workflow_event_3                          
+Description          │Test event description                         
+Status               │active                                         
+Trigger              │user create                                    
+Action               │Workflow - testWorkflow4                       
+Worflow Variables (3)│var1=val1                                      
+                     │var2=val2                                      
+                     │var3=val3                                      
+Owners (1)           │Preston Test (PrestonIGATestUser)              
+Triggers For         │or                                             
+                     │├── user.before.city contains a                
+                     │├── user.after.city not_contains b             
+                     │├── user.before.city equals c                  
+                     │├── user.after.city not_equals d               
+                     │├── user.before.city starts_with e             
+                     │├── user.after.city ends_with f                
+                     │├── user.before.city not_equals user.after.city
+                     │├── user.before.city equals user.after.city    
+                     │└── and                                        
+                     │    ├── user.before.frIndexedInteger1 gte 1    
+                     │    ├── user.after.frIndexedInteger1 gt 2      
+                     │    ├── user.before.frIndexedInteger1 lte 3    
+                     │    └── user.after.frIndexedInteger1 lt 4      
+"
+`;
+
+exports[`frodo iga event describe "frodo iga event describe -n test_workflow_event_3: should describe event with name 'test_workflow_event_3' 2`] = `""`;

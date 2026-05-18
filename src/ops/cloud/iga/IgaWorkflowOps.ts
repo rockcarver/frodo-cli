@@ -26,6 +26,7 @@ import { OperationRun } from '../../../utils/OperationRun';
 import * as EmailTemplate from '../../EmailTemplateOps';
 import { isScriptExtracted } from '../../ScriptOps';
 import { errorHandler } from '../../utils/OpsUtils';
+import * as Event from './IgaEventOps';
 
 const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
   frodo.utils;
@@ -159,7 +160,7 @@ export async function describeWorkflow(
         'data'
       );
       for (const eventData of Object.values(workflowExport.event)) {
-        printMessage(`- [${eventData.id}] ${eventData.name}`, 'data');
+        printMessage(`- ${Event.getOneLineDescription(eventData)}`, 'data');
       }
     }
     // Request Forms
