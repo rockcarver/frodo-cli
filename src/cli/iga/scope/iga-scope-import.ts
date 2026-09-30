@@ -1,0 +1,144 @@
+import { frodo, state } from '@rockcarver/frodo-lib';
+import { Option } from 'commander';
+import { getTokens } from '../../../ops/AuthenticateOps';
+import {
+  importFirstScopeFromFile,
+  importScopeFromFile,
+  importScopesFromFile,
+  importScopesFromFiles,
+} from '../../../ops/cloud/iga/IgaScopeOps';
+import { printMessage, verboseMessage } from '../../../utils/Console.js';
+import { FrodoCommand } from '../../FrodoCommand';
+
+const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
+
+const deploymentTypes = [CLOUD_DEPLOYMENT_TYPE_KEY];
+
+export default function setup() {
+  const program = new FrodoCommand(
+    'frodo iga scope import',
+    [],
+    deploymentTypes
+  );
+
+  program
+    .description('Import scopes.')
+    .addOption(
+      new Option(
+        '-i, --scope-id <scope-id>',
+        'Scope id. Cannot be used with -n, -a, or -A.'
+      ).conflicts(['scopeName', 'all', 'allSeparate'])
+    )
+    .addOption(
+      new Option(
+        '-n, --scope-name <scope-name>',
+        'Scope name. Cannot be used with -i, -a, or -A.'
+      ).conflicts(['scopeId', 'all', 'allSeparate'])
+    )
+    .addOption(
+      new Option(
+        '-f, --file [file]',
+        'Name of the import file. Cannot be used with -A. Defaults to <scope-id>.scope.json.'
+      ).conflicts(['allSeparate'])
+    )
+    .addOption(
+      new Option(
+        '-a, --all',
+        'Import all scopes from a single file. Ignored with -i, -n, or -A.'
+      ).conflicts(['scopeId', 'scopeName', 'allSeparate'])
+    )
+    .addOption(
+      new Option(
+        '-A, --all-separate',
+        'Import all scopes from separate files <scope-id>.scope.json. Cannot be used with -i, -n, -f or -a.'
+      ).conflicts(['scopeId', 'scopeName', 'file', 'all'])
+    )
+    .requireOneOf({
+      options: ['scopeId', 'scopeName', 'file', 'all', 'allSeparate'],
+      purpose: 'what to import',
+    })
+    .multiOp()
+    .action(
+      // implement program logic inside action handler
+      async (host, realm, user, password, options, command) => {
+        command.handleDefaultArgsAndOpts(
+          host,
+          realm,
+          user,
+          password,
+          options,
+          command
+        );
+        if (
+          (options.scopeId || options.scopeName || options.all) &&
+          !options.file
+        ) {
+          printMessage(
+            '-f, --file required with -i, --scope-id, -n, --scope-name, -a, and --all flags',
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
+        const getTokensIsSuccessful = await getTokens(
+          false,
+          true,
+          deploymentTypes
+        );
+        if (!getTokensIsSuccessful) {
+          process.exitCode = 1;
+          return;
+        }
+        if (!state.getIsIGA()) {
+          printMessage(
+            'Command not supported for non-IGA cloud tenants',
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
+        // import by id/name
+        if (options.scopeId || options.scopeName) {
+          verboseMessage(
+            `Importing scope "${options.scopeId || options.scopeName}"...`
+          );
+          const outcome = await importScopeFromFile(
+            options.file,
+            options.scopeId,
+            options.scopeName
+          );
+          if (!outcome) process.exitCode = 1;
+        }
+        // --all -a
+        else if (options.all) {
+          verboseMessage(
+            `Importing all scopes from a single file (${options.file})...`
+          );
+          const outcome = await importScopesFromFile(
+            options.file,
+            options.allowFailures
+          );
+          if (!outcome) process.exitCode = 1;
+        }
+        // --all-separate -A
+        else if (options.allSeparate) {
+          verboseMessage(
+            'Importing all scopes from separate files (*.scope.json) in current directory...'
+          );
+          const outcome = await importScopesFromFiles(options.allowFailures);
+          if (!outcome) process.exitCode = 1;
+        }
+        // import first scope from file
+        else if (options.file) {
+          verboseMessage(
+            `Importing first scope from file "${options.file}"...`
+          );
+          const outcome = await importFirstScopeFromFile(options.file);
+          if (!outcome) process.exitCode = 1;
+        }
+      }
+      // end program logic inside action handler
+    );
+
+  return program;
+}

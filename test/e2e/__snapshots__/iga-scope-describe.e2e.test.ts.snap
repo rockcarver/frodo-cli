@@ -1,0 +1,79 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo iga scope describe "frodo iga scope describe -i e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c": should describe scope with id 'e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c' 1`] = `
+"Id         │e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c
+Name       │Test                                
+Description│Test Scope                          
+Status     │active                              
+
+Permissions
+createEntitlement│true
+createRole       │true
+createUser       │true
+deleteRole       │true
+deleteUser       │true
+modifyEntitlement│true
+modifyRole       │true
+modifyUser       │true
+publishRole      │true
+viewGrants       │true
+viewUserAccess   │true
+
+Applies To
+user│and                                    
+    │├── user._id contains 1                
+    │├── user.accountStatus not_contains 2  
+    │├── or                                 
+    ││   ├── user.frIndexedInteger1 gte 1   
+    ││   ├── user.frIndexedInteger1 gt 2    
+    ││   ├── user.frIndexedInteger1 lte 3   
+    ││   └── user.frIndexedInteger1 lt 4    
+    │└── and                                
+    │    ├── user.accountStatus equals 3    
+    │    ├── user.accountStatus not_equals 4
+    │    └── or                             
+    │        ├── user.city starts_with 5    
+    │        └── user.country ends_with 6   
+
+Access
+application│or                                            
+           │└── application.after. starts_with            
+role       │or                                            
+           │├── catalog.role._id starts_with 1            
+           │└── catalog.role.glossary.Test Boolean equals 
+entitlement│all                                           
+user       │or                                            
+           │├── user.city not_equals a                    
+           │└── and                                       
+           │    └── user.country not_equals b             
+"
+`;
+
+exports[`frodo iga scope describe "frodo iga scope describe -i e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c": should describe scope with id 'e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c' 2`] = `""`;
+
+exports[`frodo iga scope describe "frodo iga scope describe -n "Test Empty"": should describe scope with name 'Test Empty' 1`] = `
+"Id         │94a84b27-3de7-4f15-93b3-713a15bce479
+Name       │Test Empty                          
+Description│                                    
+Status     │inactive                            
+
+Permissions
+createEntitlement│false
+createRole       │false
+createUser       │false
+deleteRole       │false
+deleteUser       │false
+modifyEntitlement│false
+modifyRole       │false
+modifyUser       │false
+publishRole      │false
+viewGrants       │false
+viewUserAccess   │false
+
+Applies To
+user│or                          
+    │└── user.after. starts_with 
+"
+`;
+
+exports[`frodo iga scope describe "frodo iga scope describe -n "Test Empty"": should describe scope with name 'Test Empty' 2`] = `""`;

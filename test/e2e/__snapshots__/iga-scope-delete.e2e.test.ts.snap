@@ -1,0 +1,22 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo iga scope delete "frodo iga scope delete -i 94a84b27-3de7-4f15-93b3-713a15bce479": should delete scope by id 1`] = `""`;
+
+exports[`frodo iga scope delete "frodo iga scope delete -i 94a84b27-3de7-4f15-93b3-713a15bce479": should delete scope by id 2`] = `
+"✔ Deleted scope 94a84b27-3de7-4f15-93b3-713a15bce479...
+"
+`;
+
+exports[`frodo iga scope delete "frodo iga scope delete -n Test": should delete scope by name 1`] = `""`;
+
+exports[`frodo iga scope delete "frodo iga scope delete -n Test": should delete scope by name 2`] = `
+"✔ Deleted scope Test...
+"
+`;
+
+exports[`frodo iga scope delete "frodo iga scope delete -ya": should delete all scopes 1`] = `""`;
+
+exports[`frodo iga scope delete "frodo iga scope delete -ya": should delete all scopes 2`] = `
+"✔ Deleted scopes...
+"
+`;

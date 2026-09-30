@@ -1,0 +1,543 @@
+import fs from 'fs';
+import {
+  frodo,
+  FrodoError,
+  type ScopeExportInterface,
+} from '@rockcarver/frodo-lib';
+import c from '../../../utils/ColorTheme';
+import {
+  buildConditionFilterTreeOutput,
+  createKeyValueTable,
+  createProgressIndicator,
+  createTable,
+  getTableRowsFromArray,
+  printError,
+  printMessage,
+  stopProgressIndicator,
+  updateProgressIndicator,
+} from '../../../utils/Console';
+import { OperationRun } from '../../../utils/OperationRun';
+
+const {
+  getTypedFilename,
+  saveToFile,
+  saveJsonToFile,
+  getFilePath,
+  getWorkingDirectory,
+  readJsonFile,
+} = frodo.utils;
+const {
+  importScopes,
+  readScope,
+  readScopeByName,
+  readScopes,
+  exportScope,
+  exportScopeByName,
+  exportScopes,
+  deleteScope: _deleteScope,
+  deleteScopeByName,
+  deleteScopes: _deleteScopes,
+} = frodo.cloud.iga.scope;
+
+const PERMISSIONS = [
+  'createEntitlement',
+  'createRole',
+  'createUser',
+  'deleteRole',
+  'deleteUser',
+  'modifyEntitlement',
+  'modifyRole',
+  'modifyUser',
+  'publishRole',
+  'viewGrants',
+  'viewUserAccess',
+];
+
+/**
+ * List all the scopes
+ * @param {boolean} long Long version, all the fields
+ * @returns {Promise<boolean>} a promise resolving to true if successful, false otherwise
+ */
+export async function listScopes(long: boolean = false): Promise<boolean> {
+  try {
+    const scopes = await readScopes();
+    if (!long) {
+      for (const scope of scopes) {
+        printMessage(`${scope.name || scope.id}`, 'data');
+      }
+      return true;
+    }
+    const table = createTable([
+      'ID',
+      'Name',
+      'Description',
+      'Status',
+      'Permissions',
+      'Allowed Access',
+    ]);
+    for (const scope of scopes) {
+      table.push([
+        scope.id,
+        scope.name,
+        scope.description,
+        scope.status === 'active'
+          ? c.positive(scope.status)
+          : c.negative(scope.status),
+        (scope.permissions ? Object.values(scope.permissions) : []).filter(
+          (v) => v
+        ).length,
+        Object.keys(scope.targetCondition).join(', '),
+      ]);
+    }
+    printMessage(table.toString(), 'data');
+    return true;
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Describe scope. If both scopeId or scopeName provided, prioritizes scopeId.
+ * @param {string} scopeId The scope ID
+ * @param {string} scopeName The scope name
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function describeScope(
+  scopeId?: string,
+  scopeName?: string
+): Promise<boolean> {
+  try {
+    const scope = scopeId
+      ? await readScope(scopeId)
+      : await readScopeByName(scopeName);
+    const propTable = createKeyValueTable();
+    propTable.push([c.heading('Id'), scope.id]);
+    propTable.push([c.heading('Name'), scope.name]);
+    propTable.push([c.heading('Description'), scope.description]);
+    propTable.push([
+      c.heading('Status'),
+      scope.status === 'active'
+        ? c.positive(scope.status)
+        : c.negative(scope.status),
+    ]);
+    printMessage(propTable.toString(), 'data');
+    if (!scope.permissions) scope.permissions = {};
+    printMessage('\nPermissions', 'data');
+    const permissionsTable = createKeyValueTable();
+    // We use the PERMISSIONS to get a list of possible permissions, but in case there are new ones that get added later we can still display them by merging the two sets
+    const permissions = new Set([
+      ...PERMISSIONS,
+      ...Object.keys(scope.permissions),
+    ]);
+    for (const permission of permissions) {
+      permissionsTable.push([
+        c.heading(permission),
+        scope.permissions[permission]
+          ? c.positive('true')
+          : c.negative('false'),
+      ]);
+    }
+    printMessage(permissionsTable.toString(), 'data');
+
+    const sourceConditions = scope.sourceCondition
+      ? Object.entries(scope.sourceCondition).map(([k, v]) => ({
+          type: k,
+          filter: v.filter,
+        }))
+      : [];
+    if (sourceConditions.length) {
+      printMessage('\nApplies To', 'data');
+      const sourceConditionTable = createKeyValueTable();
+      for (const condition of sourceConditions) {
+        getTableRowsFromArray(
+          sourceConditionTable,
+          condition.type,
+          Object.keys(condition.filter).length
+            ? buildConditionFilterTreeOutput(condition.filter)
+            : ['all']
+        );
+      }
+      printMessage(sourceConditionTable.toString(), 'data');
+    }
+
+    const targetConditions = scope.targetCondition
+      ? Object.entries(scope.targetCondition).map(([k, v]) => ({
+          type: k,
+          filter: v.filter,
+        }))
+      : [];
+    if (targetConditions.length) {
+      printMessage('\nAccess', 'data');
+      const targetConditionTable = createKeyValueTable();
+      for (const condition of targetConditions) {
+        getTableRowsFromArray(
+          targetConditionTable,
+          condition.type,
+          Object.keys(condition.filter).length
+            ? buildConditionFilterTreeOutput(condition.filter)
+            : ['all']
+        );
+      }
+      printMessage(targetConditionTable.toString(), 'data');
+    }
+    return true;
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Export scope to file
+ * @param {string} scopeId The scope ID
+ * @param {string} scopeName The scope name
+ * @param {string} file file name
+ * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function exportScopeToFile(
+  scopeId?: string,
+  scopeName?: string,
+  file?: string,
+  includeMeta: boolean = true
+): Promise<boolean> {
+  const identifier = scopeId || scopeName;
+  const indicatorId = createProgressIndicator(
+    'determinate',
+    1,
+    `Exporting ${identifier}...`
+  );
+  try {
+    const exportData = scopeId
+      ? await exportScope(scopeId)
+      : await exportScopeByName(scopeName);
+    if (!file) {
+      file = getTypedFilename(identifier, 'scope');
+    }
+    const filePath = getFilePath(file, true);
+    updateProgressIndicator(
+      indicatorId,
+      `Saving ${identifier} to ${filePath}...`
+    );
+    saveJsonToFile(exportData, filePath, includeMeta);
+    stopProgressIndicator(
+      indicatorId,
+      `Exported scope ${identifier} to file`,
+      'success'
+    );
+    return true;
+  } catch (error) {
+    stopProgressIndicator(
+      indicatorId,
+      `Error exporting scope ${identifier} to file`,
+      'fail'
+    );
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Export all scopes to file
+ * @param {string} file file name
+ * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function exportScopesToFile(
+  file: string,
+  includeMeta: boolean = true
+): Promise<boolean> {
+  try {
+    const exportData = await exportScopes();
+    if (!file) {
+      file = getTypedFilename(`allScopes`, 'scope');
+    }
+    saveJsonToFile(exportData, getFilePath(file, true), includeMeta);
+    return true;
+  } catch (error) {
+    printError(error, `Error exporting scopes to file`);
+  }
+  return false;
+}
+
+/**
+ * Export all scope to separate files
+ * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
+ * @param {boolean} allowFailures true to report scopes that could not be exported but still succeed. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function exportScopesToFiles(
+  includeMeta: boolean = true,
+  allowFailures: boolean = false
+): Promise<boolean> {
+  const run = new OperationRun({ unit: 'workflow', allowFailures });
+  try {
+    const exportData = await exportScopes();
+    for (const scope of Object.values(exportData.scope)) {
+      saveToFile(
+        'scope',
+        scope,
+        'id',
+        getFilePath(getTypedFilename(scope.name, 'scope'), true),
+        includeMeta
+      );
+      run.recordSuccess();
+    }
+    return run.finish();
+  } catch (error) {
+    printError(error, `Error exporting scope to files`);
+    if (run.hasFailures) run.finish();
+  }
+  return false;
+}
+
+/**
+ * Import a scope from file
+ * @param {string} file import file name
+ * @param {string} scopeId The scope ID
+ * @param {string} scopeName The scope name
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function importScopeFromFile(
+  file: string,
+  scopeId?: string,
+  scopeName?: string
+): Promise<boolean> {
+  const identifier = scopeId || scopeName;
+  const indicatorId = createProgressIndicator(
+    'determinate',
+    1,
+    `Importing scope ${identifier}...`
+  );
+  try {
+    const importData = readJsonFile(
+      getFilePath(file),
+      false
+    ) as ScopeExportInterface;
+    await importScopes(importData, scopeId, scopeName);
+    stopProgressIndicator(
+      indicatorId,
+      `Successfully imported scope ${identifier}.`,
+      'success'
+    );
+    return true;
+  } catch (error) {
+    stopProgressIndicator(
+      indicatorId,
+      `Error importing scope ${identifier}`,
+      'fail'
+    );
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Import scopes from file
+ * @param {String} file file name
+ * @param {boolean} allowFailures true to report workflows that could not be imported but still succeed. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function importScopesFromFile(
+  file: string,
+  allowFailures: boolean = false
+): Promise<boolean> {
+  const run = new OperationRun({ unit: 'scope', allowFailures });
+  let indicatorId: string;
+  try {
+    const importData = readJsonFile(
+      getFilePath(file),
+      false
+    ) as ScopeExportInterface;
+    indicatorId = createProgressIndicator(
+      'determinate',
+      Object.keys(importData.scope).length,
+      `Importing scopes...`
+    );
+    await importScopes(importData, undefined, undefined, (e, s) => {
+      updateProgressIndicator(
+        indicatorId,
+        e ? 'Error importing scope' : `Imported scope ${s.name}`
+      );
+      run.resultCallback()(e, s);
+    });
+    stopProgressIndicator(
+      indicatorId,
+      run.hasFailures
+        ? `Error(s) importing scopes from file ${file}.`
+        : `Successfully imported scopes from file ${file}.`,
+      run.hasFailures ? 'fail' : 'success'
+    );
+    return run.finish();
+  } catch (error) {
+    stopProgressIndicator(indicatorId, `Error importing scopes.`, 'fail');
+    printError(error, `Error importing scopes from file ${file}`);
+    if (run.hasFailures) run.finish();
+  }
+  return false;
+}
+
+/**
+ * Import all scopes from separate files
+ * @param {boolean} allowFailures true to report workflows that could not be imported but still succeed. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function importScopesFromFiles(
+  allowFailures: boolean = false
+): Promise<boolean> {
+  const run = new OperationRun({ unit: 'scope', allowFailures });
+  let indicatorId: string;
+  try {
+    const names = fs.readdirSync(getWorkingDirectory());
+    const scopeFiles = names.filter((name) =>
+      name.toLowerCase().endsWith('.scope.json')
+    );
+    indicatorId = createProgressIndicator(
+      'determinate',
+      scopeFiles.length,
+      'Importing scopes...'
+    );
+    for (const file of scopeFiles) {
+      try {
+        const importData = readJsonFile(
+          getFilePath(file),
+          false
+        ) as ScopeExportInterface;
+        await importScopes(
+          importData,
+          undefined,
+          undefined,
+          run.resultCallback()
+        );
+        updateProgressIndicator(
+          indicatorId,
+          `Imported scopes from file ${file}...`
+        );
+      } catch (error) {
+        updateProgressIndicator(
+          indicatorId,
+          `Error importing scopes from file ${file}...`
+        );
+        printError(error, `Error importing scopes from ${file}`);
+        run.recordFailure(file, error);
+      }
+    }
+    stopProgressIndicator(
+      indicatorId,
+      run.hasFailures
+        ? `Error(s) importing scopes.`
+        : `Successfully imported scopes.`,
+      run.hasFailures ? 'fail' : 'success'
+    );
+    return run.finish();
+  } catch (error) {
+    // not an item failure: the directory could not be read
+    stopProgressIndicator(indicatorId, `Error importing scopes.`, 'fail');
+    printError(error, `Error importing scopes from files`);
+    if (run.hasFailures) run.finish();
+  }
+  return false;
+}
+
+/**
+ * Import first scope from file
+ * @param {string} file import file name
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function importFirstScopeFromFile(file: string): Promise<boolean> {
+  const indicatorId = createProgressIndicator(
+    'determinate',
+    1,
+    `Importing first scope from file ${file}...`
+  );
+  try {
+    const importData = readJsonFile(
+      getFilePath(file),
+      false
+    ) as ScopeExportInterface;
+    const ids = Object.keys(importData.scope);
+    if (ids.length === 0)
+      throw new FrodoError(`No scopes found in import data`);
+    await importScopes(importData, ids[0]);
+    stopProgressIndicator(
+      indicatorId,
+      `Successfully imported first scope ${importData.scope[ids[0]].name} from file ${file}.`,
+      'success'
+    );
+    return true;
+  } catch (error) {
+    stopProgressIndicator(
+      indicatorId,
+      `Error importing first scope from file ${file}`,
+      'fail'
+    );
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Delete scope. If both scopeId or scopeName provided, prioritizes scopeId.
+ * @param {string} scopeId The scope ID
+ * @param {string} scopeName The scope name
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function deleteScope(
+  scopeId?: string,
+  scopeName?: string
+): Promise<boolean> {
+  const identifier = scopeId || scopeName;
+  const spinnerId = createProgressIndicator(
+    'indeterminate',
+    undefined,
+    `Deleting scope ${identifier}...`
+  );
+  try {
+    if (scopeId) {
+      await _deleteScope(scopeId);
+    } else {
+      await deleteScopeByName(scopeName);
+    }
+    stopProgressIndicator(
+      spinnerId,
+      `Deleted scope ${identifier}...`,
+      'success'
+    );
+    return true;
+  } catch (error) {
+    stopProgressIndicator(spinnerId, `Error: ${error.message}`, 'fail');
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Delete scopes.
+ * @param {boolean} allowFailures true to report scopes that could not be deleted but still succeed. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function deleteScopes(allowFailures?: boolean): Promise<boolean> {
+  const spinnerId = createProgressIndicator(
+    'indeterminate',
+    undefined,
+    `Deleting scopes...`
+  );
+  const run = new OperationRun({ unit: 'scope', allowFailures });
+  try {
+    await _deleteScopes(run.resultCallback());
+    stopProgressIndicator(
+      spinnerId,
+      run.hasFailures
+        ? `Some scopes could not be deleted.`
+        : `Deleted scopes...`,
+      run.hasFailures ? 'fail' : 'success'
+    );
+    return run.finish();
+  } catch (error) {
+    stopProgressIndicator(spinnerId, `Error: ${error.message}`, 'fail');
+    printError(error);
+    if (run.hasFailures) run.finish();
+  }
+  return false;
+}
