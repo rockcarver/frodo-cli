@@ -6,4 +6,4 @@ exports[`frodo mapping delete "frodo mapping delete --mapping-id mapping/managed
 
 exports[`frodo mapping delete "frodo mapping delete -a -y": should delete all mappings 1`] = `""`;
 
-exports[`frodo mapping delete "frodo mapping delete -i sync/managedAlpha_user_managedBravo_user": should delete the mapping with id 'sync/managedAlpha_user_managedBravo_user' 1`] = `""`;
+exports[`frodo mapping delete "frodo mapping delete -i sync/zz-rerec1-b": should delete the mapping with id 'sync/zz-rerec1-b' 1`] = `""`;

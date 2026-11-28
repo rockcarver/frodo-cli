@@ -6,4 +6,4 @@ exports[`frodo mapping rename "frodo mapping rename --legacy --mapping-id mappin
 
 exports[`frodo mapping rename "frodo mapping rename -al": should rename all mappings to legacy" 1`] = `""`;
 
-exports[`frodo mapping rename "frodo mapping rename -i sync/managedAlpha_application_managedBravo_application": should rename the mapping with id sync/managedAlpha_application_managedBravo_application to new" 1`] = `""`;
+exports[`frodo mapping rename "frodo mapping rename -i sync/zz-rerec1-r2": should rename the mapping with id sync/zz-rerec1-r2 to new" 1`] = `""`;

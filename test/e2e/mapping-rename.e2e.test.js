@@ -1,7 +1,7 @@
 /** See test/e2e/README.md for how to write and record e2e tests. */
 
 /*
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo mapping rename -i sync/managedAlpha_application_managedBravo_application
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo mapping rename -i sync/zz-rerec1-r2
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo mapping rename --legacy --mapping-id mapping/managedBravo_group_managedBravo_group
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo mapping rename --all
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo mapping rename -al
@@ -14,8 +14,8 @@ process.env['FRODO_MOCK'] ||= '1';
 const env = getEnv(c);
 
 describe('frodo mapping rename', () => {
-    test(`"frodo mapping rename -i sync/managedAlpha_application_managedBravo_application": should rename the mapping with id sync/managedAlpha_application_managedBravo_application to new"`, async () => {
-        const CMD = `frodo mapping rename -i sync/managedAlpha_application_managedBravo_application`;
+    test(`"frodo mapping rename -i sync/zz-rerec1-r2": should rename the mapping with id sync/zz-rerec1-r2 to new"`, async () => {
+        const CMD = `frodo mapping rename -i sync/zz-rerec1-r2`;
         const { stdout } = await exec(CMD, env);
         expect(normalizeSnapshotText(stdout)).toMatchSnapshot()
     });
