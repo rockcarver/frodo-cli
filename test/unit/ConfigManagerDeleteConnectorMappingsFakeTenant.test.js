@@ -703,8 +703,9 @@ suite('config delete connector-mappings (fake tenant)', () => {
     );
   });
 
-  // "every other object" below does not include the other entries of the sync configuration: the library writes
-  // them again with the mapping gone, see https://github.com/rockcarver/frodo-lib/issues/1153
+  // "every other object" below does not include the other entries of the sync configuration: the library writes the
+  // stored document back minus the one entry (frodo-lib 5.0.0-58 and later; before that it wrote every remaining
+  // entry again, see https://github.com/rockcarver/frodo-lib/issues/1153)
   describe('--force deletes the mapping and clears no reference', () => {
     test(
       'every holder is named, one write of the sync configuration is sent, and every other object is exactly as it was afterwards',
