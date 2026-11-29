@@ -6,6 +6,7 @@ import os from 'os';
 import path from 'path';
 import { readRequests } from '../utils/FakeAmLog.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
+import { ignoresCase } from './FsFileSetFixtures.js';
 
 const require = createRequire(import.meta.url);
 const {
@@ -19,8 +20,9 @@ const {
  * (test/utils/FakeAm.mjs, in a separate process), through the real library. The log of the requests that the tenant
  * received and the bytes of the file say what the commands do: this is the characterization of the four types, written
  * before they moved onto the file-set functions of the library, so that the move is measured against the behaviour and
- * not against the code. The rows that the move changes on purpose are in the last block (each is in MIGRATION.md); every
- * other row was green on the code before the move.
+ * not against the code. The rows that the move changes on purpose are in the last three blocks (what the move changed, the
+ * first line of an error, how the file is written and read; each is in MIGRATION.md); every other row was green on the
+ * code before the move.
  *
  * Pull: one read of the config entity and nothing else, one file below the working directory (`-D`), which is made when
  * it is missing, with the keys in order, a final newline, no modified properties and no `_rev` (the e-mail provider
@@ -33,6 +35,16 @@ const {
 const suite = process.platform === 'win32' ? describe.skip : describe;
 const itWhenNotRoot =
   typeof process.getuid === 'function' && process.getuid() === 0 ? it.skip : it;
+
+// the rows about a name under another spelling need a disk that ignores case (the default disk of macOS and Windows)
+const itOnCaseFoldingDisk = (() => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-types-probe-'));
+  try {
+    return ignoresCase(folder) ? it : it.skip;
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+})();
 
 const TIMEOUT = 120000;
 
@@ -1219,4 +1231,196 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
       TIMEOUT
     );
   });
+  // what the file-set functions of the CLI (the writer and the reader of the working directory) do besides the text of the
+  // file, as MIGRATION.md names it, for the four types: each row was red on the code before the move
+  describe.each(TYPES.map((type) => [type.command, type]))(
+    '%s: how the file is written and read (MIGRATION.md)',
+    (_command, type) => {
+      const header = `Error importing ${type.label}`;
+      const leads = (folder) =>
+        `The link '${folder}' leads out of the folder of the file set.`;
+
+      // before: a file that was read-only could not be opened for writing, and the pull failed with EACCES
+      it(
+        'pull: a read-only file at the place is replaced, and keeps its mode',
+        async () => {
+          const started = await tenant(type);
+          writeFile(type, '{"ro":true}');
+          fs.chmodSync(fileOf(type), 0o444);
+
+          const { code, stdout, stderr } = await pull(type, started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(
+            experimental(`frodo config pull ${type.command}`)
+          );
+          expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
+          expect(fs.statSync(fileOf(type)).mode & 0o777).toBe(0o444);
+          expect(listing(work)).toEqual([type.file]);
+        },
+        TIMEOUT
+      );
+
+      // before: the file was written through the link, into the file that it leads to
+      it(
+        'pull: a link at the place of the file is replaced, and the file that it led to is left alone',
+        async () => {
+          const started = await tenant(type);
+          const root = path.join(work, 'root');
+          const target = path.join(work, 'outside', 'target.json');
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, '{"target":1}');
+          fs.mkdirSync(path.dirname(fileOf(type, root)), { recursive: true });
+          fs.symlinkSync(target, fileOf(type, root));
+
+          const { code } = await pull(type, started, ['-D', root]);
+
+          expect(code).toBe(0);
+          expect(fs.lstatSync(fileOf(type, root)).isSymbolicLink()).toBe(false);
+          expect(fs.readFileSync(fileOf(type, root), 'utf8')).toBe(type.text);
+          expect(fs.readFileSync(target, 'utf8')).toBe('{"target":1}');
+        },
+        TIMEOUT
+      );
+
+      // before: the file was written through the link, into the other folder, and the pull succeeded
+      it(
+        'pull: a folder of the type that is a link leaving the working folder fails, and nothing is written behind it',
+        async () => {
+          const started = await tenant(type);
+          const root = path.join(work, 'root');
+          const elsewhere = path.join(work, 'elsewhere');
+          fs.mkdirSync(root);
+          fs.mkdirSync(elsewhere);
+          fs.writeFileSync(path.join(elsewhere, 'x.json'), '{}');
+          fs.symlinkSync('../elsewhere', path.join(root, type.folder));
+
+          const { code, stdout, stderr } = await pull(type, started, [
+            '-D',
+            root,
+          ]);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, type.pullHeader)).toBe(1);
+          expect(headers(stderr, leads(type.folder))).toBe(2);
+          noStack(stderr);
+          expect(fs.readdirSync(elsewhere)).toEqual(['x.json']);
+          expect(
+            fs.lstatSync(path.join(root, type.folder)).isSymbolicLink()
+          ).toBe(true);
+        },
+        TIMEOUT
+      );
+
+      // before: the folder was looked up as the disk looks it up, so a folder under another spelling received the file
+      itOnCaseFoldingDisk(
+        'pull: a folder under another spelling fails the file, and nothing is written into it',
+        async () => {
+          const started = await tenant(type);
+          fs.mkdirSync(path.join(work, type.folder.toUpperCase()));
+
+          const { code, stdout, stderr } = await pull(type, started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, type.pullHeader)).toBe(1);
+          expect(stderr).toContain(
+            `The folder '${type.folder}' is there under another spelling, '${type.folder.toUpperCase()}'.`
+          );
+          expect(listing(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // before: the folders on the way were made before the path was resolved, so `a` was left behind
+      it(
+        'pull: -D with a .. in it does not leave the folder before the .. behind',
+        async () => {
+          const started = await tenant(type);
+
+          // written as text: `path.join` would take the `..` out before the CLI saw it
+          const { code } = await pull(type, started, ['-D', `${work}/a/../b`]);
+
+          expect(code).toBe(0);
+          expect(listing(work)).toEqual([`b/${type.file}`]);
+          expect(fs.existsSync(path.join(work, 'a'))).toBe(false);
+        },
+        TIMEOUT
+      );
+
+      // before: the debug line of the library said that the folder was made
+      it(
+        'pull: with --debug the line that the folder was made is not there any more',
+        async () => {
+          const started = await tenant(type);
+
+          const { code, stderr } = await pull(type, started, ['--debug']);
+
+          expect(code).toBe(0);
+          expect(stderr).not.toContain('creating directory');
+          expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
+        },
+        TIMEOUT
+      );
+
+      // before: the push read the file through the link and sent it
+      it(
+        'push: a link that leaves the folder is not read, and nothing is sent',
+        async () => {
+          const started = await tenant(type, { entity: null });
+          const root = path.join(work, 'root');
+          const target = path.join(work, 'outside', 'target.json');
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, type.text);
+          fs.mkdirSync(path.dirname(fileOf(type, root)), { recursive: true });
+          fs.symlinkSync(target, fileOf(type, root));
+
+          const { code, stdout, stderr } = await push(type, started, [
+            '-D',
+            root,
+          ]);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, header)).toBe(1);
+          expect(stderr).toContain(leads(type.file));
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // before: the name was looked up as the disk looks it up, so a folder or a file under another spelling was read and sent
+      itOnCaseFoldingDisk.each([
+        [
+          'a folder under another spelling',
+          (one) => [one.folder.toUpperCase(), one.file.split('/')[1]],
+        ],
+        [
+          'a file under another spelling',
+          (one) => [one.folder, one.file.split('/')[1].toUpperCase()],
+        ],
+      ])(
+        'push: %s is not read, and nothing is sent',
+        async (_label, spelling) => {
+          const started = await tenant(type, { entity: null });
+          const [folder, name] = spelling(type);
+          fs.mkdirSync(path.join(work, folder), { recursive: true });
+          fs.writeFileSync(path.join(work, folder, name), type.text);
+
+          const { code, stdout, stderr } = await push(type, started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, header)).toBe(1);
+          expect(stderr).toContain(`The file ${type.file} does not exist.`);
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+    }
+  );
 });

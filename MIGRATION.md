@@ -2509,6 +2509,69 @@ any failure, except in the cases named below. These things differ:
   printed, and `-D` with a `..` in it (`-D a/../b`) no longer leaves an empty
   folder `a` behind.
 
+**`config pull` and `config push` of `access-config`, `audit`, `email-provider`
+and `ui-config` run on the library's file-set functions** (and so do their steps
+of `pull all`, `pull all-static` and `push all-static`), as `config pull kba`
+does in the block above. Each pull sends the same one request for its entity
+(`access`, `audit`, `external.email`, `ui/configuration`) and writes the same
+file below the folder given with `-D` (`access-config/access.json`,
+`audit/audit.json`, `email-provider/external.email.json`,
+`ui/ui-configuration.json`), with the same text; each push sends the same one
+write and prints nothing when it works. The file of `email-provider` keeps its
+`_rev`, as before, and the other three never have one. The exit codes are the
+same: 0, and 1 after any failure, except in the cases named below. These things
+differ:
+
+- **The `_id` of the file must be the id of its entity**, spelled exactly:
+  `access`, `audit`, `external.email`, and `ui/configuration` for `ui-config`. A
+  push of a file with another `_id` (`managed`, `AUDIT`, the id of another of
+  the four, for `ui-config` also `ui`, `ui/other` or `ui/configuration/`), with
+  none, or with one that is not a text, exits 1 and sends nothing. It used to
+  write the entity named by the `_id` of the file and exit 0 when the tenant
+  took it (`undefined` for a file without one, and the text of an `_id` such as
+  `../managed/x` went into the path of the request). In `push all-static` the
+  same file fails its step: the summary (`1 of 1 step failed:` for a tree of one
+  file) names the step and the exit code is 1; with `--allow-failures` it stays
+  0. Only the file of the type is read, and no other file of its folder.
+- **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
+  text. It used to write the `${` as it was, so that a push of what a pull had
+  just written filled the name in from `-E`, `--env-file` or the environment of
+  the process, or failed with `No value found for placeholder` for a name that
+  had no value. A name that `-E` or `--env-file` holds a value for is still
+  filled in again; a name that only the environment of the process holds a
+  value for is not.
+- **The text of an error differs.** A failed pull prints `Error exporting`
+  and a failed push `Error importing` and then the name of the type
+  (`IDM access configuration`, `IDM audit configuration`,
+  `email provider configuration`, `IDM UI configuration`), and then the error of
+  the library; a failed push then prints `Error processing` with the path of the
+  file or the id of the entity, and puts the cause one level below it (it used
+  to come right after the first line). A file that cannot be written is
+  `Error writing <file>` and its cause, and, when the folder cannot be made,
+  `Error creating the folder <folder>` and the same cause again. The first line
+  of `access-config` and `audit` is the one they printed before. The first line
+  of `email-provider` and `ui-config` is new: `email-provider` began with the
+  error of the library (for example `Error reading config entity external.email`
+  for a pull, `Error importing idm config entities` or
+  `Error reading file email-provider/external.email.json` for a push),
+  `ui-config` printed `Error exporting config entity ui-configuration` for a
+  pull and nothing of its own for a push. A script that matched a line after the
+  first, or the first line of these two, has to match the new text.
+- **The file is written and read the way the other file-set functions do**, as
+  the block above says for `kba`: the pull writes through a temporary file that
+  is renamed onto the file, so a link at its place is replaced and not followed,
+  and a read-only file is replaced and keeps its mode (it failed with `EACCES`,
+  exit code 1); a folder of the type that is a link leaving the working folder
+  fails the pull (it used to be written through), and so does a folder under
+  another spelling on a disk that ignores case (`ACCESS-CONFIG` for
+  `access-config`). A push reads strict UTF-8, so a file that is not valid UTF-8
+  fails it (it used to be read with replacement characters and sent); it does
+  not read a link that leaves the folder, and on a disk that ignores case it
+  does not read a folder or file under another spelling of its name (exit 1,
+  nothing sent, where it used to read the file and send it). With `--debug` the
+  line `ExportImportUtils.getFilePath: creating directory '<folder>'` is no
+  longer printed, and `-D a/../b` no longer leaves an empty folder `a` behind.
+
 ### Node.js version matrix changes in 5.x
 
 - 5.x is tested on Node.js 26 only, and building frodo from source (the npm
