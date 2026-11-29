@@ -1,0 +1,1013 @@
+import cp from 'child_process';
+import { generateKeyPairSync } from 'crypto';
+import fs from 'fs';
+import { createRequire } from 'module';
+import os from 'os';
+import path from 'path';
+import { readRequests } from '../utils/FakeAmLog.js';
+import { startFakeAm } from '../utils/StartFakeAm.js';
+
+const require = createRequire(import.meta.url);
+const {
+  binaryPath,
+  ensureFrodoArtifact,
+} = require('../e2e/utils/FrodoBinary.cjs');
+
+/**
+ * `frodo config pull` and `frodo config push` of the four configuration types that are one config entity in one file
+ * (`access-config`, `audit`, `email-provider`, `ui-config`), the REAL CLI of this checkout against a fake AM
+ * (test/utils/FakeAm.mjs, in a separate process), through the real library. The log of the requests that the tenant
+ * received and the bytes of the file say what the commands do: this is the characterization of the four types, written
+ * before they moved onto the file-set functions of the library, so that the move is measured against the behaviour and
+ * not against the code. The rows that the move changes on purpose are in the last block (each is in MIGRATION.md); every
+ * other row was green on the code before the move.
+ *
+ * Pull: one read of the config entity and nothing else, one file below the working directory (`-D`), which is made when
+ * it is missing, with the keys in order, a final newline, no modified properties and no `_rev` (the e-mail provider
+ * keeps its `_rev`); a file that is already there is replaced and no other file is touched. Push: one write of the same
+ * entity with the body of the file. A failure is exit code 1, no stack, and the value of a placeholder is in no output.
+ *
+ * No tenant, no secrets, no master key, no terminal; a temporary HOME and working directory keep it away from real
+ * profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
+ */
+const suite = process.platform === 'win32' ? describe.skip : describe;
+const itWhenNotRoot =
+  typeof process.getuid === 'function' && process.getuid() === 0 ? it.skip : it;
+
+const TIMEOUT = 120000;
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
+
+const ALIAS_NOTICE =
+  "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
+const experimental = (command) =>
+  `Experimental feature in use: '${command}'. This feature may change without notice.\n`;
+
+/** The requests of a login and a logout: what a run sends before and after its own work. */
+const LOGIN =
+  /\/json\/serverinfo\/|\/oauth2\/access_token|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?/;
+
+/** What the tenant holds of each type: the keys out of order, a `_rev`, modified properties, nothing that is secret. */
+const MODIFIED = '2026-01-01T00:00:00.000Z';
+const REV = '00000000-0000-0000-0000-000000000042';
+
+const ACCESS_ENTITY = {
+  configs: [
+    {
+      pattern: 'info/*',
+      roles: 'internal/role/openidm-authorized',
+      methods: 'read',
+      actions: '*',
+    },
+    {
+      pattern: 'managed/alpha_user/*',
+      roles: 'internal/role/openidm-admin',
+      methods: 'create,read,update,delete,patch,action,query',
+      actions: '*',
+      // backslashes and a regular expression: a text that a careless encoder or an unescape pass would change
+      customAuthz:
+        'request.resourcePath.match(/^managed\\/[a-z_]+\\/\\d+$/) != null && context.security.authorization.id.match("^a\\\\.b$")',
+      excludePatterns: 'managed/alpha_user/zion',
+      createdBy: 'a-creator',
+    },
+    {
+      pattern: 'config/ui/*',
+      roles: 'internal/role/openidm-authorized',
+      methods: 'read',
+      actions: '',
+    },
+  ],
+  _rev: REV,
+  lastModifiedDate: MODIFIED,
+  _id: 'access',
+};
+
+const ACCESS_TEXT = `{
+  "_id": "access",
+  "configs": [
+    {
+      "actions": "*",
+      "methods": "read",
+      "pattern": "info/*",
+      "roles": "internal/role/openidm-authorized"
+    },
+    {
+      "actions": "*",
+      "customAuthz": "request.resourcePath.match(/^managed\\\\/[a-z_]+\\\\/\\\\d+$/) != null && context.security.authorization.id.match(\\"^a\\\\\\\\.b$\\")",
+      "excludePatterns": "managed/alpha_user/zion",
+      "methods": "create,read,update,delete,patch,action,query",
+      "pattern": "managed/alpha_user/*",
+      "roles": "internal/role/openidm-admin"
+    },
+    {
+      "actions": "",
+      "methods": "read",
+      "pattern": "config/ui/*",
+      "roles": "internal/role/openidm-authorized"
+    }
+  ]
+}
+`;
+
+const AUDIT_ENTITY = {
+  eventHandlers: [
+    {
+      class: 'org.forgerock.audit.handlers.json.JsonAuditEventHandler',
+      config: {
+        name: 'json',
+        // the references that the server of the tenant reads: they are text, and they stay as they are
+        enabled: { $bool: '&{audit.handler.json.enabled|true}' },
+        topics: ['access', 'activity', 'config'],
+        logDirectory: '&{idm.install.dir}/audit',
+        buffering: { maxSize: 100000, writeInterval: '&{audit.buffer|1s}' },
+      },
+    },
+  ],
+  auditServiceConfig: {
+    handlerForQueries: 'json',
+    availableAuditEventHandlers: [
+      'org.forgerock.audit.handlers.csv.CsvAuditEventHandler',
+      'org.forgerock.audit.handlers.json.JsonAuditEventHandler',
+    ],
+    filterPolicies: {
+      value: { excludeIf: ['/access/http/request/headers/authorization'] },
+    },
+  },
+  exceptionFormatter: {
+    type: 'text/javascript',
+    file: 'bin/defaults/script/audit/stacktraceFormatter.js',
+  },
+  _rev: REV,
+  lastModifiedDate: MODIFIED,
+  _id: 'audit',
+};
+
+const AUDIT_TEXT = `{
+  "_id": "audit",
+  "auditServiceConfig": {
+    "availableAuditEventHandlers": [
+      "org.forgerock.audit.handlers.csv.CsvAuditEventHandler",
+      "org.forgerock.audit.handlers.json.JsonAuditEventHandler"
+    ],
+    "filterPolicies": {
+      "value": {
+        "excludeIf": [
+          "/access/http/request/headers/authorization"
+        ]
+      }
+    },
+    "handlerForQueries": "json"
+  },
+  "eventHandlers": [
+    {
+      "class": "org.forgerock.audit.handlers.json.JsonAuditEventHandler",
+      "config": {
+        "buffering": {
+          "maxSize": 100000,
+          "writeInterval": "&{audit.buffer|1s}"
+        },
+        "enabled": {
+          "$bool": "&{audit.handler.json.enabled|true}"
+        },
+        "logDirectory": "&{idm.install.dir}/audit",
+        "name": "json",
+        "topics": [
+          "access",
+          "activity",
+          "config"
+        ]
+      }
+    }
+  ],
+  "exceptionFormatter": {
+    "file": "bin/defaults/script/audit/stacktraceFormatter.js",
+    "type": "text/javascript"
+  }
+}
+`;
+
+/** The password of the provider is what the tenant answers with: an encrypted object, never a clear text. */
+const ENCRYPTED_PASSWORD = {
+  $crypto: {
+    type: 'x-simple-encryption',
+    value: {
+      cipher: 'AES/CBC/PKCS5Padding',
+      stableId: 'openidm-sym-default',
+      salt: 'c2FsdC1zYW1wbGU=',
+      data: 'ZGF0YS1zYW1wbGU=',
+      keySize: 16,
+      purpose: 'idm.config.encryption',
+      iv: 'aXYtc2FtcGxl',
+      mac: 'bWFjLXNhbXBsZQ==',
+    },
+  },
+};
+
+const EMAIL_ENTITY = {
+  port: 25,
+  host: 'smtp.example.com',
+  auth: { enable: true, username: 'mailer', password: ENCRYPTED_PASSWORD },
+  starttls: { enable: true },
+  from: 'No Reply',
+  lastModifiedDate: MODIFIED,
+  _rev: REV,
+  _id: 'external.email',
+};
+
+const EMAIL_TEXT = `{
+  "_id": "external.email",
+  "_rev": "00000000-0000-0000-0000-000000000042",
+  "auth": {
+    "enable": true,
+    "password": {
+      "$crypto": {
+        "type": "x-simple-encryption",
+        "value": {
+          "cipher": "AES/CBC/PKCS5Padding",
+          "data": "ZGF0YS1zYW1wbGU=",
+          "iv": "aXYtc2FtcGxl",
+          "keySize": 16,
+          "mac": "bWFjLXNhbXBsZQ==",
+          "purpose": "idm.config.encryption",
+          "salt": "c2FsdC1zYW1wbGU=",
+          "stableId": "openidm-sym-default"
+        }
+      }
+    },
+    "username": "mailer"
+  },
+  "from": "No Reply",
+  "host": "smtp.example.com",
+  "port": 25,
+  "starttls": {
+    "enable": true
+  }
+}
+`;
+
+const UI_ENTITY = {
+  configuration: {
+    selfRegistration: true,
+    lang: 'en',
+    roles: {
+      'internal/role/openidm-authorized': 'ui-user',
+      'internal/role/openidm-admin': 'ui-admin',
+    },
+    passwordReset: false,
+    notificationTemplate: 'a \\ b',
+    createdBy: 'a-creator',
+  },
+  _rev: REV,
+  lastModifiedDate: MODIFIED,
+  _id: 'ui/configuration',
+};
+
+const UI_TEXT = `{
+  "_id": "ui/configuration",
+  "configuration": {
+    "lang": "en",
+    "notificationTemplate": "a \\\\ b",
+    "passwordReset": false,
+    "roles": {
+      "internal/role/openidm-admin": "ui-admin",
+      "internal/role/openidm-authorized": "ui-user"
+    },
+    "selfRegistration": true
+  }
+}
+`;
+
+/**
+ * The four types. `id` is the config entity, `file` the one file of the type below the working directory, `folder` the
+ * folder that it lives in. `pullHeader` and `pushHeader` are the first line of an error of the command (none: the
+ * command printed the error of the library and nothing before it). `verbosePull` and `verbosePush` are the line that
+ * `--verbose` adds. `survives` says what a pull and a push of the type must keep as it is.
+ */
+const TYPES = [
+  {
+    command: 'access-config',
+    id: 'access',
+    folder: 'access-config',
+    file: 'access-config/access.json',
+    entity: ACCESS_ENTITY,
+    text: ACCESS_TEXT,
+    keepsRev: false,
+    pullHeader: 'Error exporting IDM access configuration',
+    pushHeader: 'Error importing IDM access configuration',
+    verbosePull: 'Exporting IDM config entity access-config',
+    verbosePush: 'Importing access configuration...',
+    survives: (body) => {
+      // backslashes and the regular expression arrive in the tenant as they were in the file
+      expect(body.configs[1].customAuthz).toBe(
+        ACCESS_ENTITY.configs[1].customAuthz
+      );
+      expect(body.configs.map(({ pattern }) => pattern)).toEqual([
+        'info/*',
+        'managed/alpha_user/*',
+        'config/ui/*',
+      ]);
+    },
+  },
+  {
+    command: 'audit',
+    id: 'audit',
+    folder: 'audit',
+    file: 'audit/audit.json',
+    entity: AUDIT_ENTITY,
+    text: AUDIT_TEXT,
+    keepsRev: false,
+    pullHeader: 'Error exporting IDM audit configuration',
+    pushHeader: 'Error importing IDM audit configuration',
+    verbosePull: 'Exporting IDM config entity audit',
+    verbosePush: 'Importing audit configuration...',
+    survives: (body) => {
+      // the references that the server reads are text and stay as they are
+      expect(body.eventHandlers[0].config.enabled).toEqual({
+        $bool: '&{audit.handler.json.enabled|true}',
+      });
+      expect(body.eventHandlers[0].config.buffering.writeInterval).toBe(
+        '&{audit.buffer|1s}'
+      );
+      expect(body.eventHandlers[0].config.logDirectory).toBe(
+        '&{idm.install.dir}/audit'
+      );
+    },
+  },
+  {
+    command: 'email-provider',
+    id: 'external.email',
+    folder: 'email-provider',
+    file: 'email-provider/external.email.json',
+    entity: EMAIL_ENTITY,
+    text: EMAIL_TEXT,
+    keepsRev: true,
+    pullHeader: undefined,
+    pushHeader: undefined,
+    verbosePull: 'Exporting email provider configuration',
+    verbosePush: 'Importing email provider configuration.',
+    survives: (body) => {
+      // the encrypted password goes back as it came, and no clear text is added; the `_rev` is sent with the entity
+      expect(body.auth.password).toEqual(ENCRYPTED_PASSWORD);
+      expect(JSON.stringify(body)).not.toMatch(/clear/i);
+      expect(body._rev).toBe(REV);
+    },
+  },
+  {
+    command: 'ui-config',
+    id: 'ui/configuration',
+    folder: 'ui',
+    file: 'ui/ui-configuration.json',
+    entity: UI_ENTITY,
+    text: UI_TEXT,
+    keepsRev: false,
+    pullHeader: 'Error exporting config entity ui-configuration',
+    pushHeader: undefined,
+    verbosePull: 'Exporting IDM UI configuration...',
+    verbosePush: 'Importing UI configuration...',
+    survives: (body) => {
+      // the id holds a slash and the file name is not the id
+      expect(body._id).toBe('ui/configuration');
+      expect(body.configuration.notificationTemplate).toBe('a \\ b');
+    },
+  },
+];
+
+suite('the IDM configuration types of one file against a fake tenant', () => {
+  let home;
+  let work;
+  let fakes;
+  let counter;
+
+  beforeAll(() => {
+    ensureFrodoArtifact();
+  });
+
+  beforeEach(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-types-home-'));
+    work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-types-work-'));
+    fakes = [];
+    counter = 0;
+  });
+
+  afterEach(() => {
+    for (const { fake } of fakes) fake.stop();
+    fs.rmSync(home, { recursive: true, force: true });
+    fs.rmSync(work, { recursive: true, force: true });
+  });
+
+  /** Starts a fake tenant that holds the entity of the type (or none) and whose log is a file of its own. */
+  async function tenant(type, { entity = type.entity, failRequests } = {}) {
+    counter += 1;
+    const record = path.join(home, `requests-${counter}.jsonl`);
+    const fake = await startFakeAm({
+      journey: 'service-account',
+      recordPath: record,
+      idmEntities: entity === null ? {} : { [type.id]: entity },
+      ...(failRequests ? { failRequests } : {}),
+    });
+    const started = { fake, record };
+    fakes.push(started);
+    return started;
+  }
+
+  /** Runs the CLI once against a tenant, without a terminal. */
+  function cli(args, { fake }, { env = {}, cwd = work } = {}) {
+    return new Promise((resolve, reject) => {
+      const child = cp.spawn(
+        binaryPath,
+        [
+          args[0],
+          args[1],
+          args[2],
+          `http://127.0.0.1:${fake.port}/am`,
+          '--type',
+          'cloud',
+          ...args.slice(3),
+        ],
+        {
+          cwd,
+          env: {
+            ...process.env,
+            HOME: home,
+            USERPROFILE: home,
+            FRODO_REALM: '',
+            FRODO_TEST: '',
+            FRODO_NO_CACHE: 'true',
+            FRODO_NO_PROMPT: '1',
+            FRODO_NO_UPDATE_CHECK: '1',
+            FRODO_SA_ID: 'test-account',
+            FRODO_SA_JWK: serviceAccountJwk,
+            NODE_OPTIONS: '',
+            NO_COLOR: '1',
+            ...env,
+          },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }
+      );
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (chunk) => (stdout += chunk));
+      child.stderr.on('data', (chunk) => (stderr += chunk));
+      child.once('error', reject);
+      child.once('close', (code) => resolve({ code, stdout, stderr }));
+    });
+  }
+
+  const pull = (type, started, extra = [], options) =>
+    cli(['config', 'pull', type.command, ...extra], started, options);
+  const push = (type, started, extra = [], options) =>
+    cli(['config', 'push', type.command, ...extra], started, options);
+  const pushAllStatic = (started, extra = [], options) =>
+    cli(['config', 'push', 'all-static', ...extra], started, options);
+
+  /** Every request of a run besides the login and the logout, as `METHOD path`. */
+  const requestsOf = ({ record }) =>
+    readRequests(record)
+      .filter(({ url }) => !LOGIN.test(url))
+      .map(({ method, url }) => `${method} ${url.split('?')[0]}`);
+  /** The bodies of the requests that changed the tenant. */
+  const bodiesOf = ({ record }) =>
+    readRequests(record)
+      .filter(({ method, url }) => method === 'PUT' && !LOGIN.test(url))
+      .map(({ body }) => JSON.parse(body));
+
+  const get = (type) => `GET /openidm/config/${type.id}`;
+  const put = (type) => `PUT /openidm/config/${type.id}`;
+  const fileOf = (type, folder = work) =>
+    path.join(folder, ...type.file.split('/'));
+  const writeFile = (type, text, folder = work) => {
+    fs.mkdirSync(path.dirname(fileOf(type, folder)), { recursive: true });
+    fs.writeFileSync(fileOf(type, folder), text);
+  };
+  /** Every file below a folder, relative, sorted. */
+  const listing = (folder) => {
+    const found = [];
+    const walk = (current) => {
+      for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+        const full = path.join(current, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else found.push(path.relative(folder, full));
+      }
+    };
+    walk(folder);
+    return found.sort();
+  };
+  const noStack = (text) => expect(text).not.toMatch(/\n\s+at \S/);
+  const headers = (text, header) => text.split(header).length - 1;
+  /** One header, when the command prints one (the type has none before the move: the error of the library comes first). */
+  const oneHeader = (text, header) => {
+    if (header !== undefined) expect(headers(text, header)).toBe(1);
+  };
+
+  describe.each(TYPES.map((type) => [type.command, type]))(
+    '%s',
+    (_command, type) => {
+      const PULL = `frodo config pull ${type.command}`;
+      const PUSH = `frodo config push ${type.command}`;
+      const failingRead = {
+        failRequests: [{ method: 'GET', path: `/openidm/config/${type.id}` }],
+      };
+      const failingWrite = {
+        entity: null,
+        failRequests: [{ method: 'PUT', path: `/openidm/config/${type.id}` }],
+      };
+
+      describe('pull', () => {
+        it(
+          'reads the one config entity, writes one file byte for byte, and says nothing else',
+          async () => {
+            const started = await tenant(type);
+
+            const { code, stdout, stderr } = await pull(type, started);
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(experimental(PULL));
+            expect(requestsOf(started)).toEqual([get(type)]);
+            expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
+            // nothing else is made: no other file, no temporary file left behind
+            expect(listing(work)).toEqual([type.file]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'through the old name config-manager does the same and adds the notice',
+          async () => {
+            const started = await tenant(type);
+
+            const { code, stdout, stderr } = await cli(
+              ['config-manager', 'pull', type.command],
+              started
+            );
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(ALIAS_NOTICE + experimental(PULL));
+            expect(requestsOf(started)).toEqual([get(type)]);
+            expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'writes below the working directory that -D names, and makes it when it is missing',
+          async () => {
+            const started = await tenant(type);
+            const target = path.join(work, 'deep', 'er');
+
+            const { code } = await pull(type, started, ['-D', target]);
+
+            expect(code).toBe(0);
+            expect(fs.readFileSync(fileOf(type, target), 'utf8')).toBe(
+              type.text
+            );
+            expect(listing(work)).toEqual([`deep/er/${type.file}`]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'replaces the file that is there, and leaves every other file of the folder alone',
+          async () => {
+            const started = await tenant(type);
+            writeFile(type, '{"old":true}');
+            fs.writeFileSync(
+              path.join(work, type.folder, 'other.json'),
+              '{"keep":1}'
+            );
+            fs.writeFileSync(path.join(work, 'unrelated.txt'), 'unrelated');
+
+            const { code } = await pull(type, started);
+
+            expect(code).toBe(0);
+            expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
+            expect(
+              fs.readFileSync(
+                path.join(work, type.folder, 'other.json'),
+                'utf8'
+              )
+            ).toBe('{"keep":1}');
+            expect(
+              fs.readFileSync(path.join(work, 'unrelated.txt'), 'utf8')
+            ).toBe('unrelated');
+            expect(listing(work)).toEqual(
+              [`${type.folder}/other.json`, type.file, 'unrelated.txt'].sort()
+            );
+          },
+          TIMEOUT
+        );
+
+        it(
+          'with --verbose says what it does on stderr, and still nothing on stdout',
+          async () => {
+            const started = await tenant(type);
+
+            const { code, stdout, stderr } = await pull(type, started, [
+              '--verbose',
+            ]);
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            // the line of the command comes after the login and is the last
+            expect(stderr.endsWith(`\n${type.verbosePull}\n`)).toBe(true);
+            expect(
+              stderr.split('\n').filter((line) => line === type.verbosePull)
+            ).toHaveLength(1);
+            expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'twice writes the same bytes',
+          async () => {
+            const started = await tenant(type);
+
+            const first = await pull(type, started);
+            const bytes = fs.readFileSync(fileOf(type), 'utf8');
+            const second = await pull(type, started);
+
+            expect([first.code, second.code]).toEqual([0, 0]);
+            expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(bytes);
+            expect(requestsOf(started)).toEqual([get(type), get(type)]);
+            expect(listing(work)).toEqual([type.file]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'never writes a value for a placeholder: a variable of the process and of -E stay out of the file',
+          async () => {
+            const marker = 'PULL-MARKER-4c1e-0123456789';
+            const started = await tenant(type);
+
+            const { code } = await pull(
+              type,
+              started,
+              ['-E', `T_NAME=${marker}`],
+              {
+                env: { T_NAME: marker },
+              }
+            );
+
+            expect(code).toBe(0);
+            expect(fs.readFileSync(fileOf(type), 'utf8')).not.toContain(marker);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('push', () => {
+        it(
+          'sends one write of the entity with the body of the file, and says nothing else',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            writeFile(type, type.text);
+
+            const { code, stdout, stderr } = await push(type, started);
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(experimental(PUSH));
+            expect(requestsOf(started)).toEqual([put(type)]);
+            expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
+            // the push does not change the folder
+            expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(type.text);
+            expect(listing(work)).toEqual([type.file]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'through the old name config-manager does the same and adds the notice',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            writeFile(type, type.text);
+
+            const { code, stdout, stderr } = await cli(
+              ['config-manager', 'push', type.command],
+              started
+            );
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(ALIAS_NOTICE + experimental(PUSH));
+            expect(requestsOf(started)).toEqual([put(type)]);
+            expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'reads the folder that -D names',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            const source = path.join(work, 'elsewhere');
+            writeFile(type, type.text, source);
+
+            const { code } = await push(type, started, ['-D', source]);
+
+            expect(code).toBe(0);
+            expect(requestsOf(started)).toEqual([put(type)]);
+            expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'never reads any file of the folder but the one: a stray file with another id sends nothing',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            writeFile(type, type.text);
+            fs.writeFileSync(
+              path.join(work, type.folder, 'other.json'),
+              '{"_id":"managed","a":1}'
+            );
+
+            const { code } = await push(type, started);
+
+            expect(code).toBe(0);
+            expect(requestsOf(started)).toEqual([put(type)]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'pull, push, pull: the second pull writes the bytes of the first, the tenant holds what it held, and the content that is hard to keep survives',
+          async () => {
+            const started = await tenant(type);
+
+            const first = await pull(type, started);
+            const bytes = fs.readFileSync(fileOf(type), 'utf8');
+            const pushed = await push(type, started);
+            const second = await pull(type, started);
+
+            expect([first.code, pushed.code, second.code]).toEqual([0, 0, 0]);
+            expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(bytes);
+            expect(bytes).toBe(type.text);
+            expect(requestsOf(started)).toEqual([
+              get(type),
+              put(type),
+              get(type),
+            ]);
+            const bodies = bodiesOf(started);
+            expect(bodies).toEqual([JSON.parse(type.text)]);
+            type.survives(bodies[0]);
+            // the `_rev` goes with the entity of the type that keeps it, and with no other
+            expect(Object.hasOwn(bodies[0], '_rev')).toBe(type.keepsRev);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'fills a placeholder from -E, and from the environment of the process when -E has no value for it',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            writeFile(
+              type,
+              JSON.stringify({
+                _id: type.id,
+                fromFlag: '${T_FLAG}',
+                fromProcess: '${T_PROCESS}',
+              })
+            );
+
+            const { code } = await push(
+              type,
+              started,
+              ['-E', 'T_FLAG=flag-value'],
+              {
+                env: { T_PROCESS: 'process-value' },
+              }
+            );
+
+            expect(code).toBe(0);
+            expect(bodiesOf(started)).toEqual([
+              {
+                _id: type.id,
+                fromFlag: 'flag-value',
+                fromProcess: 'process-value',
+              },
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'sends an escaped placeholder as text',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            writeFile(type, `{"_id":"${type.id}","a":"\\\\\${T_TEXT} stays"}`);
+
+            const { code } = await push(type, started);
+
+            expect(code).toBe(0);
+            expect(bodiesOf(started)).toEqual([
+              { _id: type.id, a: '${T_TEXT} stays' },
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'with --verbose says what it does on stderr, and still nothing on stdout',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            writeFile(type, type.text);
+
+            const { code, stdout, stderr } = await push(type, started, [
+              '--verbose',
+            ]);
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr.endsWith(`\n${type.verbosePush}\n`)).toBe(true);
+            expect(
+              stderr.split('\n').filter((line) => line === type.verbosePush)
+            ).toHaveLength(1);
+            expect(requestsOf(started)).toEqual([put(type)]);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('a failure is exit code 1 with no stack', () => {
+        it(
+          'pull: the tenant answers 500 to the read, and nothing is written',
+          async () => {
+            const started = await tenant(type, failingRead);
+
+            const { code, stdout, stderr } = await pull(type, started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            oneHeader(stderr, type.pullHeader);
+            expect(stderr).toContain('Status: 500');
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([get(type)]);
+            expect(fs.readdirSync(work)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'pull: the tenant holds no such entity, and nothing is written',
+          async () => {
+            const started = await tenant(type, { entity: null });
+
+            const { code, stdout, stderr } = await pull(type, started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            oneHeader(stderr, type.pullHeader);
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([get(type)]);
+            expect(fs.readdirSync(work)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        itWhenNotRoot(
+          'pull: the folder cannot be made',
+          async () => {
+            const started = await tenant(type);
+            const locked = path.join(work, 'locked');
+            fs.mkdirSync(locked);
+            fs.chmodSync(locked, 0o555);
+
+            try {
+              const { code, stdout, stderr } = await pull(type, started, [
+                '-D',
+                path.join(locked, 'inside'),
+              ]);
+
+              expect(code).toBe(1);
+              expect(stdout).toBe('');
+              oneHeader(stderr, type.pullHeader);
+              noStack(stderr);
+              expect(fs.readdirSync(locked)).toEqual([]);
+            } finally {
+              fs.chmodSync(locked, 0o755);
+            }
+          },
+          TIMEOUT
+        );
+
+        it(
+          'push: the file is missing, and nothing is sent',
+          async () => {
+            const started = await tenant(type, { entity: null });
+
+            const { code, stdout, stderr } = await push(type, started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            oneHeader(stderr, type.pushHeader);
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'push: the file is not JSON, and nothing is sent',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            writeFile(type, 'this is not json');
+
+            const { code, stdout, stderr } = await push(type, started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            oneHeader(stderr, type.pushHeader);
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'push: a placeholder has no value, and nothing is sent',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            writeFile(type, `{"_id":"${type.id}","a":"\${T_NO_VALUE}"}`);
+
+            const { code, stdout, stderr } = await push(type, started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            oneHeader(stderr, type.pushHeader);
+            expect(stderr).toContain('T_NO_VALUE');
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'push: the tenant answers 500 to the write',
+          async () => {
+            const started = await tenant(type, failingWrite);
+            writeFile(type, type.text);
+
+            const { code, stdout, stderr } = await push(type, started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            oneHeader(stderr, type.pushHeader);
+            expect(stderr).toContain('Status: 500');
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([put(type)]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'push: the value of a placeholder is in neither stream when the tenant refuses the write',
+          async () => {
+            const marker = 'CANARY-7d2b-LONG-SECRET-LOOKING-VALUE-0123456789';
+            const started = await tenant(type, failingWrite);
+            writeFile(type, `{"_id":"${type.id}","other":"\${T_CANARY}"}`);
+
+            const { code, stdout, stderr } = await push(
+              type,
+              started,
+              ['-E', `T_CANARY=${marker}`],
+              { env: { T_CANARY: marker } }
+            );
+
+            // the value did go into the request (the placeholder was filled), and the run failed
+            expect(code).toBe(1);
+            expect(bodiesOf(started)).toEqual([
+              { _id: type.id, other: marker },
+            ]);
+            expect(stdout).not.toContain(marker);
+            expect(stderr).not.toContain(marker);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('push all-static', () => {
+        it(
+          'a tree that holds only the file of the type writes that one entity, and nothing else',
+          async () => {
+            const started = await tenant(type, { entity: null });
+            writeFile(type, type.text);
+
+            const { code, stdout } = await pushAllStatic(started, ['-D', work]);
+
+            expect(code).toBe(0);
+            expect(stdout).not.toContain('steps failed');
+            expect(requestsOf(started)).toEqual([put(type)]);
+            expect(bodiesOf(started)).toEqual([JSON.parse(type.text)]);
+            expect(listing(work)).toEqual([type.file]);
+          },
+          TIMEOUT
+        );
+      });
+    }
+  );
+});
