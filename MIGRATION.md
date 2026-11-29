@@ -2480,10 +2480,12 @@ any failure. Four things differ:
   a value for is still filled in again.
 - **The text of an error differs**: a failed pull prints `Error exporting KBA`
   and then the error of the library (for a file that cannot be written,
-  `Error writing kba/selfservice.kba.json` and its cause); a failed push prints
-  `Error importing KBA`, then `Error processing kba/selfservice.kba.json` or the
-  id of the entity, and the cause. A script that matched the old second line
-  has to match the new one; the first line is the same.
+  `Error writing kba/selfservice.kba.json` and its cause, and, when the folder
+  `kba` cannot be made, `Error creating the folder kba` and the same cause
+  again); a failed push prints `Error importing KBA`, then
+  `Error processing kba/selfservice.kba.json` or the id of the entity, and the
+  cause. A script that matched the old second line has to match the new one;
+  the first line is the same.
 - **The file is written the way the other file-set functions write**: through a
   temporary file in its folder that is renamed onto the file, so a file is never
   half written, and a link at the place of the file is replaced and not

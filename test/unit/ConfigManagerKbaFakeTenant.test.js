@@ -686,6 +686,84 @@ suite('config pull kba and config push kba against a fake tenant', () => {
       TIMEOUT
     );
 
+    // before: the file was read with replacement characters and the entity was written with them
+    it(
+      'push: a file that is not valid UTF-8 is refused, and nothing is sent',
+      async () => {
+        const started = await tenant({ entity: null });
+        fs.mkdirSync(path.dirname(fileOf()), { recursive: true });
+        fs.writeFileSync(
+          fileOf(),
+          Buffer.concat([
+            Buffer.from('{"_id":"selfservice.kba","a":"'),
+            Buffer.from([0xff, 0xfe]),
+            Buffer.from('"}'),
+          ])
+        );
+
+        const { code, stdout, stderr } = await push(started);
+
+        expect(code).toBe(1);
+        expect(stdout).toBe('');
+        expect(headers(stderr, 'Error importing KBA')).toBe(1);
+        expect(stderr).toContain('not valid UTF-8');
+        noStack(stderr);
+        expect(requestsOf(started)).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    // before: one line with the cause. Now the file and the folder that it needs are two entries of the writer, one cause
+    it(
+      'pull: a file where the folder belongs fails the file and the folder, each with its cause',
+      async () => {
+        const started = await tenant();
+        fs.writeFileSync(path.join(work, 'kba'), 'not a folder');
+
+        const { code, stdout, stderr } = await pull(started);
+
+        expect(code).toBe(1);
+        expect(stdout).toBe('');
+        expect(stderr).toBe(
+          EXPERIMENTAL_PULL +
+            'Error exporting KBA\n' +
+            "Error writing kba/selfservice.kba.json\n  The path 'kba' is a file, not a folder.\n" +
+            "Error creating the folder kba\n  The path 'kba' is a file, not a folder.\n"
+        );
+        expect(fs.readFileSync(path.join(work, 'kba'), 'utf8')).toBe(
+          'not a folder'
+        );
+      },
+      TIMEOUT
+    );
+
+    itWhenNotRoot(
+      'pull: a folder that cannot be made fails the file and the folder, each with its cause',
+      async () => {
+        const started = await tenant();
+        const locked = path.join(work, 'locked');
+        fs.mkdirSync(locked);
+        fs.chmodSync(locked, 0o555);
+
+        try {
+          const { code, stdout, stderr } = await pull(started, ['-D', locked]);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, 'Error exporting KBA')).toBe(1);
+          expect(
+            headers(stderr, 'Error writing kba/selfservice.kba.json')
+          ).toBe(1);
+          expect(headers(stderr, 'Error creating the folder kba')).toBe(1);
+          expect(headers(stderr, 'EACCES')).toBe(2);
+          expect(fs.readdirSync(locked)).toEqual([]);
+        } finally {
+          fs.chmodSync(locked, 0o755);
+        }
+      },
+      TIMEOUT
+    );
+
     // before: a pull wrote the text as the tenant has it, and a push of it found no value for the name
     it(
       'pull: the text ${NAME} is written escaped, and a push sends it back as text',

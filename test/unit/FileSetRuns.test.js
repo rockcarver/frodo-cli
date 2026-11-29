@@ -143,7 +143,60 @@ describe('pullToFolder', () => {
     ]);
   });
 
-  test('a collision, a refusal and an entry that cannot be read are one line each, the id is shown without a raw control character, the rest is written, and it fails', async () => {
+  // each of the three reasons fails the run on its own (an entry that could not be read or could not be written to a file is
+  // a failure), is printed as one line at the level of an error, and does not stop the rest of the file set from being written
+  test.each([
+    [
+      'a collision',
+      {
+        kind: 'collision',
+        id: 'second',
+        firstId: 'first',
+        message: 'The file name is taken.',
+      },
+      "KBA 'second': The file name is taken. (the name is kept by 'first')",
+    ],
+    [
+      'a refusal',
+      { kind: 'refused', id: '..', message: 'The id is not a plain name.' },
+      "KBA '..': The id is not a plain name.",
+    ],
+    [
+      'an entry that cannot be read',
+      { kind: 'unreadable', message: 'The entry holds no id.' },
+      'KBA: The entry holds no id.',
+    ],
+  ])(
+    '%s alone fails the run, is one error line, and the rest is written',
+    async (_reason, finding, line) => {
+      const outcome = await pullToFolder(async () => pulled([finding]), 'KBA');
+
+      expect(outcome).toBe(false);
+      expect(messages()).toEqual([[line, 'error']]);
+      // the file set of everything else is on the disk
+      expect(read(FILE)).toBe(TEXT);
+    }
+  );
+
+  test('every finding is printed in the order that the pull gave it, and one that fails makes the run fail', async () => {
+    const findings = [
+      { kind: 'unreadable', message: 'The entry holds no id.' },
+      { kind: 'collision', id: 'b', firstId: 'a', message: 'Taken.' },
+      { kind: 'refused', id: 'c', message: 'Refused.' },
+    ];
+
+    const outcome = await pullToFolder(async () => pulled(findings), 'KBA');
+
+    expect(outcome).toBe(false);
+    expect(messages()).toEqual([
+      ['KBA: The entry holds no id.', 'error'],
+      ["KBA 'b': Taken. (the name is kept by 'a')", 'error'],
+      ["KBA 'c': Refused.", 'error'],
+    ]);
+    expect(read(FILE)).toBe(TEXT);
+  });
+
+  test('an id that holds a control or a format character is shown written out, and never raw', async () => {
     const findings = [
       {
         kind: 'collision',
@@ -151,25 +204,18 @@ describe('pullToFolder', () => {
         firstId: 'first\u0007one',
         message: 'The file name is taken.',
       },
-      { kind: 'refused', id: '..', message: 'The id is not a plain name.' },
-      { kind: 'unreadable', message: 'The entry holds no id.' },
     ];
 
-    const outcome = await pullToFolder(async () => pulled(findings), 'KBA');
+    await pullToFolder(async () => pulled(findings), 'KBA');
 
-    expect(outcome).toBe(false);
     expect(messages()).toEqual([
       [
         "KBA 'a\\u000ab\\u202ec': The file name is taken. (the name is kept by 'first\\u0007one')",
         'error',
       ],
-      ["KBA '..': The id is not a plain name.", 'error'],
-      ['KBA: The entry holds no id.', 'error'],
     ]);
     // no raw control or format character is in what a terminal got
     expect(lines().join(' | ')).not.toMatch(/[\p{Cc}\p{Cf}]/u);
-    // the file set of everything else is on the disk
-    expect(read(FILE)).toBe(TEXT);
   });
 
   test('a notice is a warning, the run succeeds and the files are written', async () => {
@@ -549,7 +595,7 @@ describe('the steps that run the KBA configuration', () => {
   });
 
   test.each(SITES.filter(([, , operation]) => operation === 'export'))(
-    '%s: the step pulls through the library and writes the file',
+    '%s: the step pulls through the library and writes the file, and a pull that fails fails the step under the header of the type',
     async (_site, steps) => {
       const step = steps.find((one) => one.name === 'kba');
 
@@ -559,6 +605,14 @@ describe('the steps that run the KBA configuration', () => {
       expect(KBA_PULL.mock.calls).toEqual([[]]);
       expect(KBA_PUSH).not.toHaveBeenCalled();
       expect(read(FILE)).toBe(TEXT);
+      expect(lines()).toEqual([]);
+
+      // the label of the step is the name of the type in the header of its error
+      KBA_PULL.mockImplementation(async () => {
+        throw new FrodoError('Error reading config entity selfservice.kba');
+      });
+      expect(await step.export({})).toBe(false);
+      expect(lines()).toContain('Error exporting KBA');
     }
   );
 
