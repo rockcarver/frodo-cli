@@ -1008,5 +1008,1115 @@ suite(
         TIMEOUT
       );
     });
+
+    // ------------------------------------------------------------------------------------------------------------
+    // what the move onto the library changed (MIGRATION.md): each row was red on the code before the move
+    // ------------------------------------------------------------------------------------------------------------
+    describe('what the move onto the library changed (MIGRATION.md)', () => {
+      /** The text of the library about an id that is not an id of the type, as a line of a finding or an outcome holds it. */
+      const NOT_AN_ID = 'its id is not an id of this type';
+      const NOT_IN_FILE = 'does not hold an id of this type';
+      const TAKEN = 'another object has the same file name';
+      const NOT_A_TEXT =
+        'the entry is not an object that holds an id that is a text';
+      const NOT_OF_TYPE =
+        'its id does not start with the prefix: not an object of this type';
+
+      /** The tenant of every finding at once: a good locale or two, and one entry for each reason that a pull leaves one out. */
+      const GOOD = { 'uilocale/en-US': EN, 'uilocale/ko': KO };
+      const FINDINGS = {
+        ...GOOD,
+        'uilocale/Fr': { _id: 'uilocale/Fr', t: 1 },
+        'uilocale/fr': { _id: 'uilocale/fr', t: 2 },
+        'uilocale/a/b': { _id: 'uilocale/a/b', t: 3 },
+        'uilocale/..': { _id: 'uilocale/..', t: 4 },
+        // the fake tenant lets the id of the entity win over the id of its key
+        'uilocale/e': { _id: null, t: 5 },
+        'uilocale/e2': { _id: '', t: 6 },
+        'uilocale/z': { _id: 'uilocale/ko', t: 7 },
+        uilocale: { _id: 'uilocale', t: 8 },
+        'uilocalefoo/x': { _id: 'uilocalefoo/x', t: 9 },
+      };
+      const GOOD_FILES = ['locales/en-US.json', 'locales/ko.json'];
+
+      describe('pull: a finding for each entry that is not written', () => {
+        // before: a collision on a file system that ignores case failed that file, an id with a slash was cut to its first
+        // name, a bare `uilocale` was written as `locales/undefined.json`, and an entry without an id stopped the whole pull
+        // with a TypeError and wrote nothing
+        it.each([
+          [
+            'a collision',
+            {
+              'uilocale/Fr': { _id: 'uilocale/Fr' },
+              'uilocale/fr': { _id: 'uilocale/fr' },
+            },
+            1,
+            `locales 'uilocale/fr': ${TAKEN} (the name is kept by 'uilocale/Fr')`,
+            [...GOOD_FILES, 'locales/Fr.json'],
+          ],
+          [
+            'a refused id',
+            { 'uilocale/a/b': { _id: 'uilocale/a/b' } },
+            1,
+            `locales 'uilocale/a/b': ${NOT_AN_ID}`,
+            GOOD_FILES,
+          ],
+          [
+            'an entry that holds no id that is a text',
+            { 'uilocale/e': { _id: null } },
+            1,
+            `locales: ${NOT_A_TEXT}`,
+            GOOD_FILES,
+          ],
+          [
+            'an entry that is not a locale (a notice)',
+            { uilocale: { _id: 'uilocale' } },
+            0,
+            `locales 'uilocale': ${NOT_OF_TYPE}`,
+            GOOD_FILES,
+          ],
+        ])(
+          '%s alone: one line, the good files are written, and the exit code follows the kind',
+          async (_kind, entry, exit, line, files) => {
+            const started = await tenant({ entities: { ...GOOD, ...entry } });
+
+            const { code, stdout, stderr } = await pull(started);
+
+            expect(stdout).toBe('');
+            expect(code).toBe(exit);
+            const found = linesOf(stderr).filter((one) =>
+              one.startsWith('locales')
+            );
+            expect(found).toHaveLength(1);
+            expect(found[0]).toContain(line);
+            expect(requestsOf(started)).toEqual([GET_LIST]);
+            expect(listing()).toEqual([...files].sort());
+          },
+          TIMEOUT
+        );
+
+        it(
+          'every kind at once: the exit code is 1, every good file is written, and nothing is written for an entry that is left out',
+          async () => {
+            const started = await tenant({ entities: FINDINGS });
+
+            const { code, stdout, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            const found = linesOf(stderr).filter((line) =>
+              line.startsWith('locales')
+            );
+            // two entries without an id, `uilocale`, `..`, `a/b`, `fr` (taken by `Fr`), `ko` (the id twice), `uilocalefoo/x`
+            expect(found).toHaveLength(8);
+            expect(
+              found.filter((line) => line.includes(NOT_A_TEXT))
+            ).toHaveLength(2);
+            expect(
+              found.filter((line) => line.includes(NOT_AN_ID))
+            ).toHaveLength(2);
+            expect(found.filter((line) => line.includes(TAKEN))).toHaveLength(
+              2
+            );
+            expect(
+              found.filter((line) => line.includes(NOT_OF_TYPE))
+            ).toHaveLength(2);
+            expect(stderr).toContain('6 of 9 locales failed:');
+            noStack(stderr);
+            expect(listing()).toEqual([
+              'locales/Fr.json',
+              'locales/en-US.json',
+              'locales/ko.json',
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a notice is not counted: one line, exit code 0, and no summary',
+          async () => {
+            const started = await tenant({
+              entities: { ...GOOD, uilocale: { _id: 'uilocale' } },
+            });
+
+            const { code, stderr } = await pull(started);
+
+            expect(code).toBe(0);
+            expect(linesOf(stderr)).toEqual([
+              `locales 'uilocale': ${NOT_OF_TYPE}`,
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'with --allow-failures the summary stays and the exit code is 0',
+          async () => {
+            const started = await tenant({ entities: FINDINGS });
+
+            const { code, stderr } = await pull(started, ['--allow-failures']);
+
+            expect(code).toBe(0);
+            expect(stderr).toContain('6 of 9 locales failed:');
+            expect(stderr).toContain(
+              'The exit code stays 0 because --allow-failures was given.'
+            );
+            expect(listing()).toEqual([
+              'locales/Fr.json',
+              'locales/en-US.json',
+              'locales/ko.json',
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'the findings are printed before the write: a file where the folder belongs shows them first, then the errors of the write',
+          async () => {
+            const started = await tenant({ entities: FINDINGS });
+            writeFile('locales', 'not a folder');
+
+            const { code, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            const out = linesOf(stderr);
+            const finding = out.findIndex((line) => line.includes(NOT_AN_ID));
+            const header = out.indexOf('Error exporting locales');
+            expect(finding).toBeGreaterThanOrEqual(0);
+            expect(header).toBeGreaterThan(finding);
+            expect(stderr).toContain('Error writing locales/en-US.json');
+            // a finding that fails is a failed locale and so is each file: 6 findings and 3 files, 9 of 9
+            expect(stderr).toContain('9 of 9 locales failed:');
+          },
+          TIMEOUT
+        );
+
+        it(
+          'an id that holds a text direction control is shown written out, and no raw control or format character is printed',
+          async () => {
+            const started = await tenant({
+              entities: {
+                ...GOOD,
+                'uilocale/a/\u202eb': { _id: 'uilocale/a/\u202eb' },
+              },
+            });
+
+            const { code, stdout, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(stderr).toContain(
+              `locales 'uilocale/a/\\u202eb': ${NOT_AN_ID}`
+            );
+            expect(stderr).toContain('  - uilocale/a/\\u202eb: ');
+            expect(hasControlOrFormat(stdout)).toBe(false);
+            expect(hasControlOrFormat(stderr.replaceAll('\n', ''))).toBe(false);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a locale whose file cannot be written shows its path written out: a name with a text direction control is no raw character',
+          async () => {
+            const started = await tenant({
+              entities: { 'uilocale/a\u202eb': { _id: 'uilocale/a\u202eb' } },
+            });
+            writeFile('locales', 'not a folder');
+
+            const { code, stdout, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(stderr).toContain('Error writing locales/a\\u202eb.json');
+            expect(stderr).toContain('1 of 1 locale failed:');
+            expect(hasControlOrFormat(stdout)).toBe(false);
+            expect(hasControlOrFormat(stderr.replaceAll('\n', ''))).toBe(false);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('pull: naming a locale shows the findings of that locale only', () => {
+        it(
+          'a locale that is fine: its file only, no line of any other entry, exit code 0',
+          async () => {
+            const started = await tenant({ entities: FINDINGS });
+
+            const { code, stderr } = await pull(started, ['-n', 'en-US']);
+
+            expect(code).toBe(0);
+            expect(stderr).toBe(EXPERIMENTAL_PULL);
+            expect(listing()).toEqual(['locales/en-US.json']);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'an id that is refused: the line of that id, exit code 1, nothing written',
+          async () => {
+            const started = await tenant({ entities: FINDINGS });
+
+            const { code, stderr } = await pull(started, ['-n', 'a/b']);
+
+            expect(code).toBe(1);
+            expect(linesOf(stderr)[0]).toContain(
+              `locales 'uilocale/a/b': ${NOT_AN_ID}`
+            );
+            expect(stderr).toContain('1 of 1 locale failed:');
+            expect(fs.readdirSync(work)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'an id that the answer holds twice: the line of that id, the file of the first, exit code 1',
+          async () => {
+            const started = await tenant({ entities: FINDINGS });
+
+            const { code, stderr } = await pull(started, ['-n', 'ko']);
+
+            expect(code).toBe(1);
+            expect(stderr).toContain(`locales 'uilocale/ko': ${TAKEN}`);
+            expect(stderr).toContain('1 of 2 locales failed:');
+            expect(listing()).toEqual(['locales/ko.json']);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'the name that a collision kept is written, and the name that lost is the finding',
+          async () => {
+            const started = await tenant({ entities: FINDINGS });
+
+            const kept = await pull(started, ['-n', 'Fr']);
+            const lost = await pull(started, ['-n', 'fr']);
+
+            expect(kept.code).toBe(0);
+            expect(kept.stderr).toBe(EXPERIMENTAL_PULL);
+            expect(lost.code).toBe(1);
+            expect(lost.stderr).toContain(`locales 'uilocale/fr': ${TAKEN}`);
+            expect(listing()).toEqual(['locales/Fr.json']);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('pull: the ids that a name can be made of', () => {
+        // before: the id was cut at its first `/`, a name with `\`, `?`, `#`, `%` or a blank at an end was written as a file
+        // name, and the first of two ids that share a file name was the first in the answer of the tenant
+        it.each([
+          ['a/b'],
+          ['..'],
+          ['.'],
+          ['a\\b'],
+          ['C:\\x'],
+          ['a?b'],
+          ['a#b'],
+          ['a%b'],
+          ['%2e%2e'],
+          [' a'],
+          ['a '],
+          [';x'],
+          ['a\u0007b'],
+          ['a\tb'],
+        ])(
+          'the id uilocale/%j is refused: exit code 1, the good locales are written, and nothing lies outside the folder locales',
+          async (name) => {
+            const started = await tenant({
+              entities: {
+                ...GOOD,
+                [`uilocale/${name}`]: { _id: `uilocale/${name}` },
+              },
+            });
+            writeFile('DECOY.json', '{"decoy":true}');
+
+            const { code, stdout, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(stderr).toContain(NOT_AN_ID);
+            expect(stderr).toContain('1 of 3 locales failed:');
+            noStack(stderr);
+            expect(listing()).toEqual([...GOOD_FILES, 'DECOY.json'].sort());
+            expect(read('DECOY.json')).toBe('{"decoy":true}');
+          },
+          TIMEOUT
+        );
+
+        it.each([
+          ['..foo', '..foo.json'],
+          ['CON', 'CON.json'],
+          ['nul.txt', 'nul.txt.json'],
+          ['a.', 'a..json'],
+          ['a:b', 'a:b.json'],
+          ['Login:SSO', 'Login:SSO.json'],
+          ['a b', 'a b.json'],
+          ['é', 'é.json'],
+          ['a;b', 'a;b.json'],
+          ['en-US', 'en-US.json'],
+        ])(
+          'the id uilocale/%j is a name: it is written as %j, and a push sends it back',
+          async (name, file) => {
+            const entity = { _id: `uilocale/${name}`, v: 1 };
+            const started = await tenant({
+              entities: { [`uilocale/${name}`]: entity },
+            });
+
+            const pulled = await pull(started);
+            const sent = await push(started);
+
+            expect(pulled.code).toBe(0);
+            expect(pulled.stderr).toBe(EXPERIMENTAL_PULL);
+            expect(listing()).toEqual([`locales/${file}`]);
+            expect(read(`locales/${file}`)).toBe(jsonText(entity));
+            expect(sent.code).toBe(0);
+            expect(requestsOf(started)).toEqual([
+              GET_LIST,
+              `PUT /openidm/config/uilocale/${name}`,
+            ]);
+            expect(bodiesOf(started)).toEqual([entity]);
+          },
+          TIMEOUT
+        );
+
+        it.each([[255], [300]])(
+          'an id of %i characters is written under a shortened name that ends with a checksum, and a push sends it back',
+          async (length) => {
+            const name = 'n'.repeat(length);
+            const entity = { _id: `uilocale/${name}`, v: 1 };
+            const started = await tenant({
+              entities: { [`uilocale/${name}`]: entity },
+            });
+
+            const pulled = await pull(started);
+            const sent = await push(started);
+
+            expect(pulled.code).toBe(0);
+            const [file] = listing();
+            expect(file).toMatch(/^locales\/n+~[0-9a-f]{8}\.json$/);
+            expect(Buffer.byteLength(file.split('/')[1])).toBeLessThanOrEqual(
+              255
+            );
+            expect(read(file)).toBe(jsonText(entity));
+            expect(sent.code).toBe(0);
+            expect(bodiesOf(started)).toEqual([entity]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'two ids that share one file name on any disk: the id that sorts first is written, the other is a finding',
+          async () => {
+            const first = `${'a'.repeat(300)}22501`;
+            const second = `${'a'.repeat(300)}7449`;
+            const started = await tenant({
+              entities: {
+                [`uilocale/${second}`]: { _id: `uilocale/${second}`, v: 2 },
+                [`uilocale/${first}`]: { _id: `uilocale/${first}`, v: 1 },
+              },
+            });
+
+            const { code, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(stderr).toContain(TAKEN);
+            expect(stderr).toContain(
+              `(the name is kept by 'uilocale/${first}')`
+            );
+            // the pair was found by trying: both ids have the checksum 5b2c45dc
+            expect(listing()).toEqual([
+              `locales/${'a'.repeat(241)}~5b2c45dc.json`,
+            ]);
+            expect(read(listing()[0])).toBe(
+              jsonText({ _id: `uilocale/${first}`, v: 1 })
+            );
+          },
+          TIMEOUT
+        );
+
+        it.each([[['A', 'a']], [['\u00e9', 'e\u0301']]])(
+          'the ids %j: they differ only as a file system may read them, so the one that sorts first is written and the other is a finding',
+          async (names) => {
+            const entities = Object.fromEntries(
+              names.map((name) => [
+                `uilocale/${name}`,
+                { _id: `uilocale/${name}` },
+              ])
+            );
+            const started = await tenant({ entities });
+
+            const { code, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(stderr).toContain(TAKEN);
+            expect(listing()).toHaveLength(1);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'the files of a round trip hold the ids as the tenant gave them, and a push sends every one that is a name',
+          async () => {
+            const names = ['a:b', 'Login:SSO', 'é', 'a b', '..foo', 'en-US'];
+            const started = await tenant({
+              entities: Object.fromEntries(
+                names.map((name) => [
+                  `uilocale/${name}`,
+                  { _id: `uilocale/${name}`, name },
+                ])
+              ),
+            });
+
+            const pulled = await pull(started);
+            const sent = await push(started);
+
+            expect(pulled.code).toBe(0);
+            expect(sent.code).toBe(0);
+            expect(listing()).toHaveLength(names.length);
+            expect(requestsSorted(started)).toEqual(
+              [
+                GET_LIST,
+                ...names.map((name) => `PUT /openidm/config/uilocale/${name}`),
+              ].sort()
+            );
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('pull: ${ is written escaped, and a push reads it back as text', () => {
+        const TEXTS = {
+          _id: 'uilocale/fr',
+          note: 'a ${LOC_TEXT} b',
+          price: '$5 {x}',
+        };
+
+        it(
+          'the file holds \\${NAME}, and a push sends the text',
+          async () => {
+            const started = await tenant({
+              entities: { 'uilocale/fr': TEXTS },
+            });
+
+            const pulled = await pull(started);
+
+            expect(pulled.code).toBe(0);
+            expect(read('locales/fr.json')).toBe(
+              '{\n  "_id": "uilocale/fr",\n  "note": "a \\\\${LOC_TEXT} b",\n  "price": "$5 {x}"\n}\n'
+            );
+            const sent = await push(started);
+            expect(sent.code).toBe(0);
+            expect(sent.stderr).toBe(`${EXPERIMENTAL_PUSH}Updating locales\n`);
+            expect(bodiesOf(started)).toEqual([TEXTS]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a name that -E or --env-file holds a value for is filled in again, and one that only the environment of the process holds is not',
+          async () => {
+            const started = await tenant({
+              entities: { 'uilocale/fr': TEXTS },
+            });
+            writeFile('values.env', 'LOC_TEXT=from-file\n');
+            await pull(started);
+
+            const withFlag = await push(started, ['-E', 'LOC_TEXT=from-flag']);
+            const withFile = await push(started, [
+              '--env-file',
+              at('values.env'),
+            ]);
+            const withProcess = await push(started, [], {
+              env: { LOC_TEXT: 'from-process' },
+            });
+
+            expect([withFlag.code, withFile.code, withProcess.code]).toEqual([
+              0, 0, 0,
+            ]);
+            expect(bodiesOf(started).map((body) => body.note)).toEqual([
+              'a from-flag b',
+              'a from-file b',
+              'a ${LOC_TEXT} b',
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'an id that holds ${ is refused, and nothing is written for it',
+          async () => {
+            const started = await tenant({
+              entities: {
+                ...GOOD,
+                'uilocale/a${x}': { _id: 'uilocale/a${x}' },
+              },
+            });
+
+            const { code, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(stderr).toContain("locales 'uilocale/a${x}': ");
+            expect(listing()).toEqual(GOOD_FILES);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('pull: no locale', () => {
+        it(
+          'makes the folder locales, prints nothing and succeeds',
+          async () => {
+            const started = await tenant({ entities: {} });
+
+            const { code, stdout, stderr } = await pull(started);
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(EXPERIMENTAL_PULL);
+            expect(requestsOf(started)).toEqual([GET_LIST]);
+            expect(fs.readdirSync(work)).toEqual(['locales']);
+            expect(fs.readdirSync(at('locales'))).toEqual([]);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('push: a file that the library refuses is one failed locale, and nothing is sent for it', () => {
+        // before: the entity named by the `_id` of the file was written (`access`, `a/b` and `../managed/x` went into the path)
+        it.each([
+          ['another id', { _id: 'access', a: 1 }, NOT_IN_FILE],
+          ['an id with a slash', { _id: 'uilocale/a/b', a: 1 }, NOT_IN_FILE],
+          [
+            'an id that climbs out of the config path',
+            { _id: '../managed/x', a: 1 },
+            NOT_IN_FILE,
+          ],
+          [
+            'an id that is `uilocale/..`',
+            { _id: 'uilocale/..', a: 1 },
+            NOT_IN_FILE,
+          ],
+          [
+            'an id that holds ${',
+            { _id: 'uilocale/a${x}', a: 1 },
+            'holds an _id with a placeholder opener',
+          ],
+          ['no id', { a: 1 }, 'holds no _id'],
+        ])(
+          'a file with %s: exit code 1, one header, the good file is sent',
+          async (_label, content, reason) => {
+            const started = await tenant({ entities: {} });
+            writeFile('locales/fr.json', jsonText(pushed('fr', 'x')));
+            writeFile('locales/x.json', jsonText(content));
+
+            const { code, stdout, stderr } = await push(started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(count(stderr, 'Error importing locales')).toBe(1);
+            expect(stderr).toContain('Error processing locales/x.json');
+            expect(stderr).toContain(reason);
+            expect(stderr).toContain('1 of 2 locales failed:');
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([put('fr')]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'two files with one id: the later one is refused, the first is sent',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile('locales/fr.json', jsonText(pushed('fr', 'first')));
+            writeFile('locales/zz.json', jsonText(pushed('fr', 'second')));
+
+            const { code, stderr } = await push(started);
+
+            expect(code).toBe(1);
+            expect(stderr).toContain(
+              'The file locales/zz.json holds the same _id as the file locales/fr.json.'
+            );
+            expect(bodiesOf(started)).toEqual([pushed('fr', 'first')]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'one tree with every kind of file: one header for each failed file, and only the good file is sent',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile('locales/fr.json', jsonText(pushed('fr', 'x')));
+            writeFile('locales/access.json', '{"_id":"access","a":1}');
+            writeFile('locales/dup.json', jsonText(pushed('fr', 'second')));
+            writeFile('locales/noid.json', '{"a":1}');
+            writeFile('locales/bad.json', 'not json');
+            writeFile('locales/.DS_Store', 'x');
+
+            const { code, stdout, stderr } = await push(started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(count(stderr, 'Error importing locales')).toBe(4);
+            expect(stderr).toContain('4 of 5 locales failed:');
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([put('fr')]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a file that is not valid UTF-8 is refused, and nothing is sent',
+          async () => {
+            const started = await tenant({ entities: {} });
+            fs.mkdirSync(at('locales'));
+            fs.writeFileSync(
+              at('locales/fr.json'),
+              Buffer.concat([
+                Buffer.from('{"_id":"uilocale/fr","a":"'),
+                Buffer.from([0xff, 0xfe]),
+                Buffer.from('"}'),
+              ])
+            );
+
+            const { code, stdout, stderr } = await push(started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(count(stderr, 'Error importing locales')).toBe(1);
+            expect(stderr).toContain('not valid UTF-8');
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('push: which files are read, and in which order they are sent', () => {
+        // before: every entry of the folder was read, so a file that is no locale failed the run
+        it(
+          'only the .json files are read: a file of another kind beside them is ignored',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFiles(PUSH_FILES);
+            writeFile('locales/notes.txt', 'notes');
+            writeFile('locales/.DS_Store', 'x');
+            writeFile('locales/fr.json.bak', 'not json');
+            fs.mkdirSync(at('locales/sub'));
+
+            const { code, stderr } = await push(started);
+
+            expect(code).toBe(0);
+            expect(stderr).toBe(`${EXPERIMENTAL_PUSH}Updating locales\n`);
+            expect(requestsSorted(started)).toEqual([
+              put('en-US'),
+              put('fr'),
+              put('ko'),
+            ]);
+          },
+          TIMEOUT
+        );
+
+        // before: the order of the files of the directory
+        it(
+          'the writes go in the order of the ids, whatever the names of the files are',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile('locales/b.json', jsonText({ _id: 'uilocale/a' }));
+            writeFile('locales/a.json', jsonText({ _id: 'uilocale/b' }));
+            writeFile('locales/c.json', jsonText({ _id: 'uilocale/Z' }));
+
+            const { code } = await push(started);
+
+            expect(code).toBe(0);
+            expect(requestsOf(started)).toEqual([put('Z'), put('a'), put('b')]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'an empty folder prints nothing beyond the line that says it is updating, and succeeds',
+          async () => {
+            const started = await tenant({ entities: {} });
+            fs.mkdirSync(at('locales'));
+
+            const { code, stdout, stderr } = await push(started);
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(`${EXPERIMENTAL_PUSH}Updating locales\n`);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a push sends the body that the file holds and not a body that the id of its name would give',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile(
+              'locales/fr.json',
+              jsonText(pushed('ko', 'in a file named fr'))
+            );
+
+            const { code } = await push(started);
+
+            expect(code).toBe(0);
+            expect(requestsOf(started)).toEqual([put('ko')]);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('the text of an error', () => {
+        // before: a failed pull of one locale began with `Error exporting locale <name>`, a failed push of one with the
+        // error of the library (`Error importing idm config entity uilocale/ko`) or `Error reading locale file <file>`
+        it(
+          'pull: a file that cannot be written begins with the header, then the file and its cause, and the summary names the path',
+          async () => {
+            const started = await tenant();
+            fs.mkdirSync(at('locales/fr.json'), { recursive: true });
+
+            const { code, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(linesOf(stderr)).toEqual([
+              'Error exporting locales',
+              'Error writing locales/fr.json',
+              "  The path 'locales/fr.json' is a folder, not a file.",
+              '1 of 3 locales failed:',
+              "  - locales/fr.json: The path 'locales/fr.json' is a folder, not a file.",
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'pull: a file where the folder belongs fails each file and the folder, each with its cause, and the summary names the files',
+          async () => {
+            const started = await tenant();
+            writeFile('locales', 'not a folder');
+
+            const { code, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(linesOf(stderr)).toEqual([
+              'Error exporting locales',
+              'Error writing locales/en-US.json',
+              "  The path 'locales' is a file, not a folder.",
+              'Error writing locales/fr.json',
+              "  The path 'locales' is a file, not a folder.",
+              'Error writing locales/ko.json',
+              "  The path 'locales' is a file, not a folder.",
+              'Error creating the folder locales',
+              "  The path 'locales' is a file, not a folder.",
+              '3 of 3 locales failed:',
+              "  - locales/en-US.json: The path 'locales' is a file, not a folder.",
+              "  - locales/fr.json: The path 'locales' is a file, not a folder.",
+              "  - locales/ko.json: The path 'locales' is a file, not a folder.",
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'pull: a working directory that is a file fails whatever --allow-failures says, where each locale used to fail on its own',
+          async () => {
+            const started = await tenant();
+            writeFile('a-file', 'x');
+
+            const { code, stdout, stderr } = await pull(started, [
+              '-D',
+              at('a-file'),
+              '--allow-failures',
+            ]);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(count(stderr, 'Error exporting locales')).toBe(1);
+            expect(stderr).not.toContain('locales failed:');
+            noStack(stderr);
+            expect(read('a-file')).toBe('x');
+          },
+          TIMEOUT
+        );
+
+        itWhenNotRoot(
+          'pull: a working directory that cannot be made fails whatever --allow-failures says, too',
+          async () => {
+            const started = await tenant();
+            const locked = at('locked');
+            fs.mkdirSync(locked);
+            fs.chmodSync(locked, 0o555);
+
+            try {
+              const { code, stdout, stderr } = await pull(started, [
+                '-D',
+                at('locked/inside'),
+                '--allow-failures',
+              ]);
+
+              expect(code).toBe(1);
+              expect(stdout).toBe('');
+              expect(count(stderr, 'Error exporting locales')).toBe(1);
+              expect(stderr).toContain('EACCES');
+              expect(stderr).not.toContain('locales failed:');
+              noStack(stderr);
+              expect(fs.readdirSync(locked)).toEqual([]);
+            } finally {
+              fs.chmodSync(locked, 0o755);
+            }
+          },
+          TIMEOUT
+        );
+
+        it(
+          'push: the tenant refuses one write: the header, the outcome that names the id, and the summary names the id',
+          async () => {
+            const started = await tenant({
+              entities: {},
+              failRequests: [
+                { method: 'PUT', path: '/openidm/config/uilocale/ko' },
+              ],
+            });
+            writeFiles(PUSH_FILES);
+
+            const { code, stderr } = await push(started);
+
+            expect(code).toBe(1);
+            const out = linesOf(stderr);
+            expect(out[0]).toBe('Updating locales');
+            expect(out[1]).toBe('Error importing locales');
+            expect(out[2]).toBe('Error processing uilocale/ko');
+            expect(count(stderr, 'Error importing locales')).toBe(1);
+            expect(stderr).toContain(
+              '1 of 3 locales failed:\n  - uilocale/ko: '
+            );
+          },
+          TIMEOUT
+        );
+
+        it(
+          'push: a file that is not JSON begins with the header, then the path of the file, and the summary names the path',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile('locales/bad.json', 'this is not json');
+
+            const { code, stderr } = await push(started);
+
+            expect(code).toBe(1);
+            const out = linesOf(stderr);
+            expect(out[0]).toBe('Updating locales');
+            expect(out[1]).toBe('Error importing locales');
+            expect(out[2]).toBe('Error processing locales/bad.json');
+            expect(stderr).toContain(
+              '1 of 1 locale failed:\n  - locales/bad.json: '
+            );
+          },
+          TIMEOUT
+        );
+
+        it(
+          'push: a file that holds a placeholder without a value fails that file with the same header',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile(
+              'locales/fr.json',
+              '{"_id":"uilocale/fr","a":"${LOC_NO_VALUE}"}'
+            );
+
+            const { stderr } = await push(started);
+
+            expect(linesOf(stderr)[1]).toBe('Error importing locales');
+            expect(linesOf(stderr)[2]).toBe('Error processing locales/fr.json');
+          },
+          TIMEOUT
+        );
+      });
+
+      // what the file-set functions of the CLI (the writer and the reader of the working directory) do besides the text of the
+      // file, as MIGRATION.md names it: each row was red on the code before the move
+      describe('how the files are written and read (MIGRATION.md)', () => {
+        const leads = (folder) =>
+          `The link '${folder}' leads out of the folder of the file set.`;
+
+        // before: a file that was read-only could not be opened for writing, and the pull failed with EACCES
+        it(
+          'pull: a read-only file at the place is replaced, and keeps its mode',
+          async () => {
+            const started = await tenant();
+            writeFile('locales/fr.json', '{"ro":true}');
+            fs.chmodSync(at('locales/fr.json'), 0o444);
+
+            const { code, stdout, stderr } = await pull(started);
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(EXPERIMENTAL_PULL);
+            expect(read('locales/fr.json')).toBe(FILES['locales/fr.json']);
+            expect(fs.statSync(at('locales/fr.json')).mode & 0o777).toBe(0o444);
+            expect(listing()).toEqual(Object.keys(FILES));
+          },
+          TIMEOUT
+        );
+
+        // before: the file was written through the link, into the file that it leads to
+        it(
+          'pull: a link at the place of a file is replaced, and the file that it led to is left alone',
+          async () => {
+            const started = await tenant();
+            const root = at('root');
+            const target = at('outside/target.json');
+            writeFile('outside/target.json', '{"target":1}');
+            fs.mkdirSync(at('locales', root), { recursive: true });
+            fs.symlinkSync(target, at('locales/fr.json', root));
+
+            const { code } = await pull(started, ['-D', root]);
+
+            expect(code).toBe(0);
+            expect(
+              fs.lstatSync(at('locales/fr.json', root)).isSymbolicLink()
+            ).toBe(false);
+            expect(read('locales/fr.json', root)).toBe(
+              FILES['locales/fr.json']
+            );
+            expect(fs.readFileSync(target, 'utf8')).toBe('{"target":1}');
+          },
+          TIMEOUT
+        );
+
+        // before: the file was written through the link, into the other folder, and the pull succeeded
+        it(
+          'pull: a folder locales that is a link leaving the working folder fails, and nothing is written behind it',
+          async () => {
+            const started = await tenant();
+            const root = at('root');
+            fs.mkdirSync(root);
+            fs.mkdirSync(at('elsewhere'));
+            fs.writeFileSync(at('elsewhere/x.json'), '{}');
+            fs.symlinkSync('../elsewhere', at('locales', root));
+
+            const { code, stdout, stderr } = await pull(started, ['-D', root]);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'Error exporting locales',
+              ...['en-US', 'fr', 'ko'].flatMap((name) => [
+                `Error writing locales/${name}.json`,
+                `  ${leads('locales')}`,
+              ]),
+              'Error creating the folder locales',
+              `  ${leads('locales')}`,
+              '3 of 3 locales failed:',
+              ...['en-US', 'fr', 'ko'].map(
+                (name) => `  - locales/${name}.json: ${leads('locales')}`
+              ),
+            ]);
+            noStack(stderr);
+            expect(fs.readdirSync(at('elsewhere'))).toEqual(['x.json']);
+            expect(fs.lstatSync(at('locales', root)).isSymbolicLink()).toBe(
+              true
+            );
+          },
+          TIMEOUT
+        );
+
+        // before: the folder was looked up as the disk looks it up, so a folder under another spelling received the files
+        itOnCaseFoldingDisk(
+          'pull: a folder under another spelling fails the files, and nothing is written into it',
+          async () => {
+            const started = await tenant();
+            fs.mkdirSync(at('LOCALES'));
+
+            const { code, stdout, stderr } = await pull(started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(count(stderr, 'Error exporting locales')).toBe(1);
+            expect(stderr).toContain(
+              "The folder 'locales' is there under another spelling, 'LOCALES'."
+            );
+            expect(stderr).toContain('3 of 3 locales failed:');
+            expect(listing()).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        // before: the folders on the way were made before the path was resolved, so `a` was left behind
+        it(
+          'pull: -D with a .. in it does not leave the folder before the .. behind',
+          async () => {
+            const started = await tenant();
+
+            // written as text: `path.join` would take the `..` out before the CLI saw it
+            const { code } = await pull(started, ['-D', `${work}/a/../b`]);
+
+            expect(code).toBe(0);
+            expect(listing()).toEqual(
+              Object.keys(FILES).map((file) => `b/${file}`)
+            );
+            expect(fs.existsSync(at('a'))).toBe(false);
+          },
+          TIMEOUT
+        );
+
+        // before: the debug line of the library said that the folder was made
+        it(
+          'pull: with --debug the line that the folder was made is not there any more',
+          async () => {
+            const started = await tenant();
+
+            const { code, stderr } = await pull(started, ['--debug']);
+
+            expect(code).toBe(0);
+            expect(stderr).not.toContain('creating directory');
+            expect(read('locales/fr.json')).toBe(FILES['locales/fr.json']);
+          },
+          TIMEOUT
+        );
+
+        // before: the push read the file through the link and sent it
+        it(
+          'push: a link that leaves the folder is not read, and nothing is sent',
+          async () => {
+            const started = await tenant({ entities: {} });
+            const root = at('root');
+            writeFile('outside/target.json', jsonText(pushed('fr', 'x')));
+            fs.mkdirSync(at('locales', root), { recursive: true });
+            fs.symlinkSync(
+              at('outside/target.json'),
+              at('locales/fr.json', root)
+            );
+
+            const { code, stdout, stderr } = await push(started, ['-D', root]);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(count(stderr, 'Error importing locales')).toBe(1);
+            expect(stderr).toContain(leads('locales/fr.json'));
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        // before: the name was looked up as the disk looks it up, so a folder under another spelling was read and sent
+        itOnCaseFoldingDisk(
+          'push: a folder under another spelling is not read, and nothing is sent',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile('LOCALES/fr.json', jsonText(pushed('fr', 'x')));
+
+            const { code, stdout, stderr } = await push(started, ['-D', work]);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(
+              `${EXPERIMENTAL_PUSH}Updating locales\nLocales folder not found: ${work}/locales\n`
+            );
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+      });
+    });
   }
 );

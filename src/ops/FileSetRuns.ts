@@ -1,14 +1,21 @@
 import {
   frodo,
   type FileSetReader,
+  type FrodoError,
   type PullFinding,
   type PullResult,
   type PushOutcome,
+  type VirtualFileSet,
 } from '@rockcarver/frodo-lib';
 import { printError, printMessage } from '../utils/Console';
+import { causeOf } from '../utils/ErrorCause';
 import { fsFileSetReader } from '../utils/FsFileSetReader';
-import { fsFileSetWriter } from '../utils/FsFileSetWriter';
-import { shownIdInSingleQuotes } from '../utils/PlainName';
+import {
+  fsFileSetWriter,
+  type FileSetWriteResult,
+} from '../utils/FsFileSetWriter';
+import { OperationRun, type OperationRunOptions } from '../utils/OperationRun';
+import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
 
 /**
  * The two functions that carry a configuration type's pull and push of the library to and from the working
@@ -18,9 +25,13 @@ import { shownIdInSingleQuotes } from '../utils/PlainName';
  *
  * Both return whether the run succeeded and never exit or set the exit code (the command does:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md).
- * They are one operation of a type: no summary of "N of M" and no `--allow-failures`; a command that runs many
+ * A type with one object is one operation: no summary of "N of M" and no `--allow-failures`; a command that runs many
  * operations counts the boolean as one step of its own run
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+ * A type with a list of objects passes a third argument, the options of an `OperationRun` (`unit`, `allowFailures`):
+ * then every object is one operation of its own, a failing finding, a failed file and a failing outcome are counted, one
+ * summary of "N of M" names them, and `--allow-failures` keeps the answer true for them (a pull or a push that throws
+ * fails whatever the option says: there is nothing to count). Without the argument nothing of this is done.
  * They take no per-object callback and show no progress: the library reports progress through the indicators that the
  * command framework plugs in. A path is never built from an id here, and an error is printed through `printError`
  * (its message and its causes) and never as an object, because the request of a failed call can hold a value that
@@ -61,6 +72,54 @@ function failsTheRun(finding: PullFinding): boolean {
 }
 
 /**
+ * What a finding is called in the summary of a run: its id, written out so that no control or format character is raw.
+ * @param {PullFinding} finding what the pull found
+ * @returns {string} the id, or a word for an entry that holds none
+ */
+function nameOfFinding(finding: PullFinding): string {
+  return finding.id === undefined ? '(no id)' : printable(finding.id);
+}
+
+/**
+ * Prints the error of a file that could not be written for a run that is counted. The path of the file is made of the id
+ * of an object of the tenant, so each line is written out: no control or format character reaches a terminal raw.
+ * @param {FrodoError} error the error that the writer gave for the file
+ */
+function printFailedFile(error: FrodoError): void {
+  // the lines of the message stay lines: only what is inside a line is written out
+  printMessage(
+    String(error.getCombinedMessage()).split('\n').map(printable).join('\n'),
+    'error'
+  );
+}
+
+/**
+ * Counts what a write did in the run of a pull: a file that was written is one operation that succeeded, a file that failed
+ * is one that failed, named by its path. A folder that failed is counted only when no file below it failed (the files
+ * say it already, with the same cause), so that the number of failures never exceeds the number of operations.
+ * @param {OperationRun} run the run of the pull
+ * @param {VirtualFileSet} fileSet the set that was written
+ * @param {FileSetWriteResult} result what the writer did
+ */
+function countWritten(
+  run: OperationRun,
+  fileSet: VirtualFileSet,
+  { written, failed }: FileSetWriteResult
+): void {
+  for (let count = 0; count < written.length; count++) run.recordSuccess();
+  const paths = new Set(fileSet.files.map((file) => file.path));
+  const failedFiles = failed.filter(({ path }) => paths.has(path));
+  const failedFolders = failed.filter(
+    ({ path }) =>
+      !paths.has(path) &&
+      !failedFiles.some((file) => file.path.startsWith(`${path}/`))
+  );
+  for (const { path, error } of [...failedFiles, ...failedFolders]) {
+    run.recordFailure(printable(path), printable(causeOf(error)));
+  }
+}
+
+/**
  * Runs a pull of the library and writes the files that it gives below the working directory.
  *
  * Every finding is printed before anything is written, so that a write that throws cannot hide one, and the rest of
@@ -68,13 +127,16 @@ function failsTheRun(finding: PullFinding): boolean {
  * of the set are made, and a file that is not in the set stays.
  * @param {() => Promise<PullResult>} pull the pull of the type, for example `() => frodo.idm.config.pullKbaConfig()`
  * @param {string} what the type, as a message names it (`KBA`)
- * @returns {Promise<boolean>} true if the pull read the tenant, every file was written and no finding fails the run
+ * @param {OperationRunOptions} options only for a type with a list of objects: count each file and each failing finding as one operation of its own, print the summary of the failed ones, and let `--allow-failures` keep the answer true; a pull that throws, or a set that cannot be written at all, fails whatever it says
+ * @returns {Promise<boolean>} true if the pull read the tenant, every file was written and no finding fails the run (with `options`: or a failure was allowed)
  */
 export async function pullToFolder(
   pull: () => Promise<PullResult>,
-  what: string
+  what: string,
+  options?: OperationRunOptions
 ): Promise<boolean> {
   const header = `Error exporting ${what}`;
+  const run = options ? new OperationRun(options) : undefined;
   let pulled: PullResult;
   try {
     pulled = await pull();
@@ -83,22 +145,31 @@ export async function pullToFolder(
     return false;
   }
   const { fileSet, findings } = pulled;
-  for (const finding of findings) printFinding(finding, what);
+  for (const finding of findings) {
+    printFinding(finding, what);
+    if (failsTheRun(finding)) {
+      run?.recordFailure(nameOfFinding(finding), printable(finding.message));
+    }
+  }
   let succeeded = !findings.some(failsTheRun);
   try {
-    const { failed } = await fsFileSetWriter(
+    const result = await fsFileSetWriter(
       frodo.utils.getWorkingDirectory()
     ).write(fileSet, { clean: false });
-    if (failed.length > 0) {
+    if (result.failed.length > 0) {
       printMessage(header, 'error');
-      for (const { error } of failed) printError(error);
+      for (const { error } of result.failed) {
+        if (run) printFailedFile(error);
+        else printError(error);
+      }
       succeeded = false;
     }
+    if (run) countWritten(run, fileSet, result);
   } catch (error) {
     printError(error as Error, header);
-    succeeded = false;
+    return false;
   }
-  return succeeded;
+  return run ? run.finish() : succeeded;
 }
 
 /**
@@ -108,13 +179,16 @@ export async function pullToFolder(
  * causes) and fails the run, and the other outcomes are not hidden by it. Success prints nothing.
  * @param {(reader: FileSetReader) => Promise<PushOutcome[]>} push the push of the type, for example `(reader) => frodo.idm.config.pushKbaConfig(reader)`
  * @param {string} what the type, as a message names it (`KBA`)
- * @returns {Promise<boolean>} true if the push did not throw and no outcome has an error
+ * @param {OperationRunOptions} options only for a type with a list of objects: count each outcome as one operation, print the summary of the failed ones, and let `--allow-failures` keep the answer true; a push that throws fails whatever it says
+ * @returns {Promise<boolean>} true if the push did not throw and no outcome has an error (with `options`: or a failure was allowed)
  */
 export async function pushFromFolder(
   push: (reader: FileSetReader) => Promise<PushOutcome[]>,
-  what: string
+  what: string,
+  options?: OperationRunOptions
 ): Promise<boolean> {
   const header = `Error importing ${what}`;
+  const run = options ? new OperationRun(options) : undefined;
   let outcomes: PushOutcome[];
   try {
     outcomes = await push(fsFileSetReader(frodo.utils.getWorkingDirectory()));
@@ -126,8 +200,14 @@ export async function pushFromFolder(
   for (const outcome of outcomes) {
     if (outcome.error) {
       printError(outcome.error, header);
+      run?.recordFailure(
+        printable(outcome.id),
+        printable(causeOf(outcome.error))
+      );
       succeeded = false;
+    } else {
+      run?.recordSuccess();
     }
   }
-  return succeeded;
+  return run ? run.finish() : succeeded;
 }
