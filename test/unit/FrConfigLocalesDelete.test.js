@@ -83,6 +83,13 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   },
 }));
 
+// the pull and the push of the locales run through the runner of the file-set functions, which these tests do not use: it
+// is not loaded, because its file-system adapters load library values that the mock above does not have
+jest.unstable_mockModule('../../src/ops/FileSetRuns', () => ({
+  pullToFolder: async () => false,
+  pushFromFolder: async () => false,
+}));
+
 const { configManagerDeleteLocales } =
   await import('../../src/configManagerOps/FrConfigLocalesOps.ts');
 
