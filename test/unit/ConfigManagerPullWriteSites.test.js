@@ -75,6 +75,7 @@ function modulesOfPull() {
       (name) =>
         /^Application(Config|Migrate)Ops\.ts$/.test(name) ||
         name === 'ConfigManagerAgentKind.ts' ||
+        name === 'FileSetRuns.ts' ||
         name === 'RemoteProxyOps.ts'
     )
     .map((name) => `src/ops/${name}`);
@@ -800,7 +801,6 @@ const GATE_CALLS = {
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': 4,
   'src/configManagerOps/FrConfigInternalRolesOps.ts': 1,
   'src/configManagerOps/FrConfigJourneysOps.ts': 5,
-  'src/configManagerOps/FrConfigKbaOps.ts': 1,
   'src/configManagerOps/FrConfigLocalesOps.ts': 1,
   'src/configManagerOps/FrConfigManagedObjectsOps.ts': 3,
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': 1,
