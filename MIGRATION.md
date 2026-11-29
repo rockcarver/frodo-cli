@@ -2476,8 +2476,9 @@ any failure, except in the cases named below. These things differ:
 - **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
   text. It used to write the `${` as it was, so that a push of what a pull had
   just written failed with `No value found for placeholder` for a name that had
-  no value. A name that `-E`, `--env-file` or the environment of the push holds
-  a value for is still filled in again.
+  no value. A name that `-E` or `--env-file` holds a value for is still filled
+  in again; a name that only the environment of the process holds a value for
+  is not.
 - **The text of an error differs**: a failed pull prints `Error exporting KBA`
   and then the error of the library (for a file that cannot be written,
   `Error writing kba/selfservice.kba.json` and its cause, and, when the folder

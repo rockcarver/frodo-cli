@@ -1173,6 +1173,47 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
         },
         TIMEOUT
       );
+
+      it(
+        'pull then push with --env-file: the name that the file holds a value for is filled in again',
+        async () => {
+          const started = await tenant(type, {
+            entity: { _id: type.id, note: 'a ${T_TEXT} b' },
+          });
+          const variables = path.join(work, 'variables.env');
+          fs.writeFileSync(variables, 'T_TEXT=from-file\n');
+
+          await pull(type, started);
+          const pushed = await push(type, started, ['--env-file', variables]);
+
+          expect(pushed.code).toBe(0);
+          expect(bodiesOf(started)).toEqual([
+            { _id: type.id, note: 'a from-file b' },
+          ]);
+        },
+        TIMEOUT
+      );
+
+      // before: the pull wrote the raw `${NAME}`, which the push filled in from the environment of the process
+      it(
+        'pull then push with the environment of the process alone: the name stays text',
+        async () => {
+          const started = await tenant(type, {
+            entity: { _id: type.id, note: 'a ${T_TEXT} b' },
+          });
+
+          await pull(type, started);
+          const pushed = await push(type, started, [], {
+            env: { T_TEXT: 'from-env' },
+          });
+
+          expect(pushed.code).toBe(0);
+          expect(bodiesOf(started)).toEqual([
+            { _id: type.id, note: 'a ${T_TEXT} b' },
+          ]);
+        },
+        TIMEOUT
+      );
     }
   );
   // before: the first line of an error was the first error of the library, or another text of the command
