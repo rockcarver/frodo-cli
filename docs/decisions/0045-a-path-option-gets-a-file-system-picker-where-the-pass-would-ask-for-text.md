@@ -7,6 +7,7 @@ applies-to:
   - src/cli/ResolveInteractiveInputs.ts
   - src/utils/interactive/**
   - test/unit/PathOptionsCoverage.test.js
+seal: sha256-g1:b702372c33c95667737a7c3f3ce4c7280268a78541886b1d58869005c7c8561d
 ---
 
 # A path option gets a file system picker where the pass would ask for text

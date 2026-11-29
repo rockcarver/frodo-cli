@@ -5,6 +5,7 @@ decision-makers:
   - maintainers
 applies-to:
   - package.json
+seal: sha256-g1:3f8bfa055ca926e01701ee8ed7fb3c2f48d22e14334c17fe579498e7948de319
 ---
 
 # frodo-cli pins frodo-lib to an exact version

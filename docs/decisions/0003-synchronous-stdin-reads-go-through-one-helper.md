@@ -11,6 +11,7 @@ issues:
   - rockcarver/frodo-cli#887
   - rockcarver/frodo-cli#896
   - rockcarver/frodo-cli#898
+seal: sha256-g1:5a3677b37a28e913fe97cd70a04aaccc84bcca2a4e920bad68ea2fcb3f275c29
 ---
 
 # Synchronous standard input reads go through one helper

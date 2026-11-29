@@ -12,6 +12,7 @@ issues:
   - rockcarver/frodo-cli#1264
 supersedes:
   - 0022
+seal: sha256-g1:30b5a29821e63041df4611b0b2019ed0112f18f1b6cc24d80fb1229cf8ac7ff8
 ---
 
 # The configuration command group

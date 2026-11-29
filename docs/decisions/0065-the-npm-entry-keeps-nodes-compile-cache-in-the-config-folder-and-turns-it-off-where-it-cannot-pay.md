@@ -8,6 +8,7 @@ applies-to:
   - Dockerfile
   - global-jest-setup.js
   - test/unit/LauncherCompileCache.test.js
+seal: sha256-g1:9b640845386dd68c9358ab30ad01fea3fa304b20f19926ede222239285f287e9
 ---
 
 # The npm entry keeps Node's compile cache in the config folder and turns it off where it cannot pay

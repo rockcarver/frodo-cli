@@ -14,6 +14,7 @@ issues:
   - rockcarver/frodo-cli#1254
   - rockcarver/frodo-cli#1259
   - rockcarver/frodo-cli#1249
+seal: sha256-g1:317e5eac242a62fd332ca07c452a97a3c7a810929ecba1ddb4adf4405ee929c2
 ---
 
 # A config-manager object has one writer, and the generic agents kind skips a type that has a kind of its own

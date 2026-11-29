@@ -9,6 +9,7 @@ applies-to:
 supersedes:
   - 0030
   - 0034
+seal: sha256-g1:dce42bcb32e04b203cbd2cf7189cfff83d8e4e9793176211dc01ff3673154828
 ---
 
 # The interactive prompting framework never changes a complete command line, and is invisible when it is off

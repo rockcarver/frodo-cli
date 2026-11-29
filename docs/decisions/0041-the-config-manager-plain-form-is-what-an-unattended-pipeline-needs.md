@@ -9,6 +9,7 @@ applies-to:
 issues:
   - rockcarver/frodo-cli#1087
   - rockcarver/frodo-cli#1112
+seal: sha256-g1:bc697d3a8762ccfe8b1fac5cccbb304d39ac4bdee0472a3b0353038757f69d87
 ---
 
 # The config-manager plain form is what an unattended pipeline needs

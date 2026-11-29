@@ -9,6 +9,7 @@ applies-to:
   - src/app.commandWiring.test.ts
 issues:
   - rockcarver/frodo-cli#796
+seal: sha256-g1:1dbc91a020646af3dafc866747a5972a9fd702ee219c10b2337263d513790327
 ---
 
 # "At least one of" and "all together" are declared on the command, not coded in the action

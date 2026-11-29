@@ -3,6 +3,7 @@ status: accepted
 date: 2026-11-10
 decision-makers:
   - maintainers
+seal: sha256-g1:1fa258a5aa646b50d5b5b8db37b37f786ac3226286eabc5d3d6406d598fbd648
 ---
 
 # A major release may change commands; a minor or patch release does not break them

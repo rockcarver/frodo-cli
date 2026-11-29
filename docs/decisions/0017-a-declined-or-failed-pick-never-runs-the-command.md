@@ -6,6 +6,7 @@ decision-makers:
 applies-to:
   - src/utils/interactive/EntityPickers.ts
   - src/cli/**/*-delete.ts
+seal: sha256-g1:05e87ed2f1b0a26eeb128969b44cbb273827dfcad0c7c4ff89380960d8ddb34b
 ---
 
 # A declined or failed entity pick never runs the command's body

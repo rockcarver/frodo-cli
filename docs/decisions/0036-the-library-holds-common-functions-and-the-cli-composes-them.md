@@ -10,6 +10,7 @@ issues:
   - rockcarver/frodo-cli#1053
 supersedes:
   - 0026
+seal: sha256-g1:fbab0f61a77ee5debe48e5e0ee3af314572f16d7f86665c8fbec275113af044c
 ---
 
 # The library holds the common functions and the CLI composes them into commands

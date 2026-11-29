@@ -5,6 +5,7 @@ decision-makers:
   - maintainers
 applies-to:
   - src/utils/interactive/CommandPreview.ts
+seal: sha256-g1:7d88044de1d7440e1e7dfdef1c23b49e675ee615fb8954ae2ada5f5be5f5b5c7
 ---
 
 # The command preview shows exactly the command a user would retype

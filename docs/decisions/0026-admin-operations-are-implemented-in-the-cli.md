@@ -6,6 +6,7 @@ decision-makers:
 applies-to:
   - src/ops/AdminOps.ts
   - src/cli/admin/**
+seal: sha256-g1:9d9d43647ca7bf08f3106fb789c104484c81c64b0ee80fd453877cc576a34ad7
 ---
 
 # The admin operations are implemented in the CLI while the library holds a commented-out copy (deprecated)

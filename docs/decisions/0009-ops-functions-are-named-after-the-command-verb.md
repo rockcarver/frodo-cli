@@ -5,6 +5,7 @@ decision-makers:
   - maintainers
 applies-to:
   - src/ops/**
+seal: sha256-g1:e5d57f9f7bd954bc9bcdf0fa634696a5a56b85196695b5c4ba636b3520210e54
 ---
 
 # Ops functions that implement a command are named after its verb; other functions follow CRUDQ

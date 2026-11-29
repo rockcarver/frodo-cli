@@ -9,6 +9,7 @@ applies-to:
   - src/utils/interactive/**
 supersedes:
   - 0043
+seal: sha256-g1:b6fcd8878d0915fe234fd47e908da3e58729a8c92a30d4aeaff14b78918e38c6
 ---
 
 # The login happens in the resolution pass when a picker needs it, and the Ready step is the last prompt

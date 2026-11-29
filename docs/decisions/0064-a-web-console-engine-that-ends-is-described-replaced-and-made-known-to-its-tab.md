@@ -14,6 +14,7 @@ applies-to:
   - src/ops/ShellWebSerializeOps.ts
 supersedes:
   - 0062
+seal: sha256-g1:12bdece44e16e0ba61e14fbbf68c7fb2b919516b362d6dbddeb8f88fb70b4077
 ---
 
 # A web console engine that ends is described, replaced and made known to its tab

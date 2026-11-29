@@ -7,6 +7,7 @@ applies-to:
   - src/cli/conn/**
   - src/cli/settings/**
   - src/cli/FrodoCommand.ts
+seal: sha256-g1:4f73bccd39838a994d3b102d5a7aca88acc5a412ab055d3de30dabe53b1ce570
 ---
 
 # Every interactive edit has a non-interactive equivalent, and containers and action stubs behave alike

@@ -12,6 +12,7 @@ issues:
   - rockcarver/frodo-lib#965
   - rockcarver/frodo-cli#1153
   - rockcarver/frodo-lib#966
+seal: sha256-g1:d8877dc8b6f17a9a4b871f1d4da150a1e506d1e99be07e548c5bab8720223209
 ---
 
 # Config-manager keeps everything an application owns in one folder per application

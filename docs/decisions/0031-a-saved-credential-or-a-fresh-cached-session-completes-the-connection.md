@@ -8,6 +8,7 @@ applies-to:
   - src/utils/interactive/**
 issues:
   - rockcarver/frodo-cli#920
+seal: sha256-g1:a6e43ce256eb6a3c2aa1cb94ac751083278e85f424a74ac87706f9f2c4f06979
 ---
 
 # A saved credential or a fresh cached session completes the connection

@@ -11,6 +11,7 @@ applies-to:
   - docs/BROWSER_LOGIN.md
 issues:
   - rockcarver/frodo-cli#1315
+seal: sha256-g1:16c051c7847fbaa9a4441443566515bd032ec0ebe2f6991d3f578f9235f52baf
 ---
 
 # The command line says what an interactive login can do, in one wording, from the access profile of the library

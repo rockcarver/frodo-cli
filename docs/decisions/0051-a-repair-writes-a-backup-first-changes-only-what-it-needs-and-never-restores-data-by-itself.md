@@ -9,6 +9,7 @@ applies-to:
   - src/ops/FeatureBackup.ts
 issues:
   - rockcarver/frodo-cli#1300
+seal: sha256-g1:f94f6b96099a5639bf420f270469b594a5405e27f59578d70b8dc7fb31e9f60a
 ---
 
 # A repair writes a backup first, changes only what it needs and never restores data by itself

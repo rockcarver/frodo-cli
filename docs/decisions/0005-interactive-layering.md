@@ -9,6 +9,7 @@ applies-to:
   - src/cli/**
 issues:
   - rockcarver/frodo-cli#796
+seal: sha256-g1:7ac3489643e8ebd5d90d585a0aa66877653d932b46127c7162d8068f83251512
 ---
 
 # Interactive code has one home and one import direction

@@ -14,6 +14,7 @@ applies-to:
   - src/ops/ShellWebSerializeOps.ts
 supersedes:
   - 0060
+seal: sha256-g1:3525f4eea2341d67dafad1facfa3c0212b936fc33775bd82a9a8341f74d3a577
 ---
 
 # The web console opens a browser through a private launcher file, and its engine in the binary is the executable itself

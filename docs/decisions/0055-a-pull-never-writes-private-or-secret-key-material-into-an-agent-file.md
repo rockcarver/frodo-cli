@@ -13,6 +13,7 @@ applies-to:
 issues:
   - rockcarver/frodo-cli#1355
   - rockcarver/frodo-cli#1363
+seal: sha256-g1:155d7e33593f01cf6514775396c7dc0f15374bc583cabd8316a5617bc4649ece
 ---
 
 # A pull never writes private or secret key material into an agent file

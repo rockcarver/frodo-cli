@@ -6,6 +6,7 @@ decision-makers:
 applies-to:
   - src/cli/**
   - src/utils/interactive/**
+seal: sha256-g1:3d5b750631f09ddba7acd2761d2ed21e63682a7382b66e97e43cd466e6df9b10
 ---
 
 # A fix for a defect is not a departure from the 4.x rule

@@ -10,6 +10,7 @@ applies-to:
 issues:
   - rockcarver/frodo-cli#1264
   - rockcarver/frodo-cli#1365
+seal: sha256-g1:c77d88caee760a594a417e61612ac131a39a6bd86b27191a20cb4d0a8da79b7f
 ---
 
 # A file reference must stay inside the config folder
