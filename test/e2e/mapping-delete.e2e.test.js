@@ -5,6 +5,9 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgebloc
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo mapping delete --mapping-id mapping/managedBravo_user_managedBravo_user0
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo mapping delete -a -y
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo mapping delete --all -y
+The entry that the first line names (zz-rerec1-...) is on no tenant until it is added. Before recording that line, put an inert entry with that name
+(enableSync false, a source, a target, no properties and no policies) into the sync configuration of the recording tenant with `frodo idm import -i sync --raw -f <file>` (the file is the exported whole document plus the new entry),
+and record that line alone: the other lines of this file delete or rename real objects.
 */
 import { getEnv, normalizeSnapshotText, exec } from './utils/TestUtils';
 import { connection as c } from './utils/TestConfig';
