@@ -79,6 +79,8 @@ type Seen = {
   folderMissing: boolean;
   /** A file that holds the id of the named locale was listed. */
   found: boolean;
+  /** The push threw (the folder cannot be listed, say): its error is the whole answer, and nothing is "not found". */
+  threw: boolean;
 };
 
 /**
@@ -180,10 +182,18 @@ export async function configManagerImportLocales(
     return false;
   }
   printMessage(`Updating locale${name ? ` ${name}` : 's'}`);
-  const seen: Seen = { folderMissing: false, found: false };
+  const seen: Seen = { folderMissing: false, found: false, threw: false };
   const succeeded = await pushFromFolder(
-    (reader) =>
-      frodo.idm.config.pushLocalesConfig(readerOfLocales(reader, name, seen)),
+    async (reader) => {
+      try {
+        return await frodo.idm.config.pushLocalesConfig(
+          readerOfLocales(reader, name, seen)
+        );
+      } catch (error) {
+        seen.threw = true;
+        throw error;
+      }
+    },
     'locales',
     { unit: 'locale', allowFailures }
   );
@@ -192,7 +202,7 @@ export async function configManagerImportLocales(
     printMessage(`Locales folder not found: ${localesDir}`, 'error');
     return false;
   }
-  if (name && !seen.found) {
+  if (name && !seen.found && !seen.threw) {
     printMessage(`Locale '${name}' not found in ${localesDir}`, 'error');
     return false;
   }

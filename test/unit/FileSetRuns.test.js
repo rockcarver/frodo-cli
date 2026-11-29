@@ -1110,6 +1110,37 @@ describe('the locales name one locale by narrowing what the library gives', () =
     expect(seen.none).toBeUndefined();
   });
 
+  test('a push of one that only a file of another sort holds is not found: the entry is listed, the library leaves it alone, and the run fails', async () => {
+    push.mockImplementation(async (reader) => {
+      const entries = await reader.listDirectory('locales');
+      return entries
+        .filter((entry) => entry.name.endsWith('.json'))
+        .map((entry) => ({ id: entry.name }));
+    });
+    writeLocale('fr.json.bak', '{"_id":"uilocale/fr"}');
+    writeLocale('ko.json', '{"_id":"uilocale/ko"}');
+
+    expect(await configManagerImportLocales('fr')).toBe(false);
+
+    expect(messages().at(-1)).toEqual([
+      `Locale 'fr' not found in ${root}/locales`,
+      'error',
+    ]);
+  });
+
+  test('a push of one that throws is its own answer: the error is printed and nothing is "not found"', async () => {
+    push.mockImplementation(async () => {
+      throw new FrodoError('Error listing', new Error('not a directory'));
+    });
+
+    expect(await configManagerImportLocales('fr')).toBe(false);
+
+    expect(lines().join('\n')).toContain('Error importing locales');
+    expect(messages().map(([text]) => text)).not.toContainEqual(
+      expect.stringContaining('not found')
+    );
+  });
+
   test('a push of one that no file holds prints the place that it looked in, and fails with nothing sent for it', async () => {
     lists();
     writeLocale('ko.json', '{"_id":"uilocale/ko"}');

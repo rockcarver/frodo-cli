@@ -1625,6 +1625,150 @@ suite(
         );
       });
 
+      describe('push: naming a locale that no .json file holds', () => {
+        const NOT_FOUND = (dir) => `Locale 'fr' not found in ${dir}/locales`;
+
+        // before: every entry of the folder was read, so a copy of the locale in `fr.json.bak` was found and sent
+        it(
+          'a copy in a file of another sort is not found: exit code 1, one plain line, nothing is sent',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile('locales/fr.json.bak', '{"_id":"uilocale/fr","a":1}');
+            writeFile('locales/ko.json', jsonText(pushed('ko', 'x')));
+
+            const { code, stdout, stderr } = await push(started, [
+              '-n',
+              'fr',
+              '-D',
+              work,
+            ]);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(
+              `${EXPERIMENTAL_PUSH}Updating locale fr\n${NOT_FOUND(work)}\n`
+            );
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a folder that is called fr.json is not found either: exit code 1, one plain line, nothing is sent',
+          async () => {
+            const started = await tenant({ entities: {} });
+            fs.mkdirSync(at('locales/fr.json'), { recursive: true });
+
+            const { code, stdout, stderr } = await push(started, [
+              '-n',
+              'fr',
+              '-D',
+              work,
+            ]);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(
+              `${EXPERIMENTAL_PUSH}Updating locale fr\n${NOT_FOUND(work)}\n`
+            );
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        // before: the error of the folder that cannot be listed was the whole answer
+        it(
+          'a folder locales that is a file: the error of the library is the whole answer, and nothing is "not found"',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile('locales', 'not a folder');
+
+            const { code, stdout, stderr } = await push(started, [
+              '-n',
+              'fr',
+              '-D',
+              work,
+            ]);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'Updating locale fr',
+              'Error importing locales',
+              'Error listing the folder locales',
+              "  The path 'locales' is a file, not a directory.",
+            ]);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+      });
+
+      describe('--allow-failures forgives a locale that fails, and never the run', () => {
+        it(
+          'a pull with a refused id, a collision and an entry without an id: exit code 0, the summary, nothing written for them',
+          async () => {
+            const started = await tenant({ entities: FINDINGS });
+
+            const { code, stderr } = await pull(started, ['--allow-failures']);
+
+            expect(code).toBe(0);
+            expect(stderr).toContain('6 of 9 locales failed:');
+            expect(stderr).toContain(
+              'The exit code stays 0 because --allow-failures was given.'
+            );
+            expect(listing()).toEqual([
+              'locales/Fr.json',
+              'locales/en-US.json',
+              'locales/ko.json',
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a push with a file that the library refuses: exit code 0, the summary, nothing sent for that file, the others sent',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile('locales/fr.json', jsonText(pushed('fr', 'x')));
+            writeFile('locales/x.json', '{"_id":"access","a":1}');
+
+            const { code, stderr } = await push(started, ['--allow-failures']);
+
+            expect(code).toBe(0);
+            expect(stderr).toContain('1 of 2 locales failed:');
+            expect(stderr).toContain(
+              'The exit code stays 0 because --allow-failures was given.'
+            );
+            expect(requestsOf(started)).toEqual([put('fr')]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a locale that is not there is exit code 1 on a pull and on a push',
+          async () => {
+            const pulling = await tenant();
+            const pushing = await tenant({ entities: {} });
+            writeFiles(PUSH_FILES);
+
+            const pulled = await pull(pulling, [
+              '-n',
+              'zzz',
+              '--allow-failures',
+            ]);
+            const sent = await push(pushing, ['-n', 'zzz', '--allow-failures']);
+
+            expect(pulled.code).toBe(1);
+            expect(pulled.stderr).toContain("Locale 'zzz' not found.");
+            expect(sent.code).toBe(1);
+            expect(sent.stderr).toContain("Locale 'zzz' not found in ");
+            expect(requestsOf(pushing)).toEqual([]);
+          },
+          TIMEOUT
+        );
+      });
+
       describe('push: a file that the library refuses is one failed locale, and nothing is sent for it', () => {
         // before: the entity named by the `_id` of the file was written (`access`, `a/b` and `../managed/x` went into the path)
         it.each([
