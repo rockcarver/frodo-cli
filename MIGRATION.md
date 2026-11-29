@@ -2466,7 +2466,7 @@ functions** (and so do the `kba` steps of `pull all`, `pull all-static` and
 `selfservice.kba` and writes the same file, `kba/selfservice.kba.json`, below
 the folder given with `-D`, with the same text; a push sends the same one write
 and prints nothing when it works. The exit codes are the same: 0, and 1 after
-any failure. Four things differ:
+any failure, except in the cases named below. These things differ:
 
 - **A file whose `_id` is not `selfservice.kba` is refused**: `push` exits 1
   and sends nothing. It used to write the entity named by the `_id` of the file
@@ -2488,11 +2488,26 @@ any failure. Four things differ:
   the first line is the same.
 - **The file is written the way the other file-set functions write**: through a
   temporary file in its folder that is renamed onto the file, so a file is never
-  half written, and a link at the place of the file is replaced and not
-  followed. A folder that is there under another spelling (`KBA` for `kba`) on a
-  disk that ignores case fails the file. A push reads the file as strict UTF-8,
-  so a file that is not valid UTF-8 fails it (it used to be read with
-  replacement characters), and it does not read a link that leaves the folder.
+  half written. A link at the place of the file is replaced and not followed
+  (the pull used to write through it), and a read-only file at that place is
+  replaced too and keeps its mode (the pull used to fail with `EACCES`, exit
+  code 1). A `kba` folder that is a link leaving the working folder fails the
+  pull with exit code 1 and writes nothing behind the link (the file used to be
+  written through the link and the pull exited 0), and a folder that is there
+  under another spelling (`KBA` for `kba`) on a disk that ignores case fails the
+  file.
+- **A push reads the file the way the other file-set functions read**: as strict
+  UTF-8, so a file that is not valid UTF-8 fails the push (it used to be read
+  with replacement characters and sent). It does not read a link that leaves
+  the folder, and on a disk that ignores case it does not read a folder or a
+  file under another spelling of its name (`KBA/selfservice.kba.json` or
+  `kba/Selfservice.KBA.json`): the push exits 1 with `The file
+  kba/selfservice.kba.json does not exist.` and sends nothing (it used to read
+  the file and send it, exit code 0).
+- **Two small things**: with `--debug` the line
+  `ExportImportUtils.getFilePath: creating directory 'kba'` is no longer
+  printed, and `-D` with a `..` in it (`-D a/../b`) no longer leaves an empty
+  folder `a` behind.
 
 ### Node.js version matrix changes in 5.x
 

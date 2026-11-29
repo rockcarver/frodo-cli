@@ -6,6 +6,7 @@ import os from 'os';
 import path from 'path';
 import { readRequests } from '../utils/FakeAmLog.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
+import { ignoresCase } from './FsFileSetFixtures.js';
 
 const require = createRequire(import.meta.url);
 const {
@@ -32,6 +33,16 @@ const {
 const suite = process.platform === 'win32' ? describe.skip : describe;
 const itWhenNotRoot =
   typeof process.getuid === 'function' && process.getuid() === 0 ? it.skip : it;
+
+// the rows about a name under another spelling need a disk that ignores case (the default disk of macOS and Windows)
+const itOnCaseFoldingDisk = (() => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-kba-probe-'));
+  try {
+    return ignoresCase(folder) ? it : it.skip;
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+})();
 
 const TIMEOUT = 120000;
 
@@ -297,6 +308,25 @@ suite('config pull kba and config push kba against a fake tenant', () => {
     );
 
     it(
+      'with --verbose says what it does on stderr, and still nothing on stdout',
+      async () => {
+        const started = await tenant();
+
+        const { code, stdout, stderr } = await pull(started, ['--verbose']);
+
+        expect(code).toBe(0);
+        expect(stdout).toBe('');
+        // the line of the command comes after the login and is the last
+        expect(stderr).toMatch(/\nExporting KBA\.\.\.\n$/);
+        expect(
+          stderr.split('\n').filter((line) => line === 'Exporting KBA...')
+        ).toHaveLength(1);
+        expect(fs.readFileSync(fileOf(), 'utf8')).toBe(FILE_TEXT);
+      },
+      TIMEOUT
+    );
+
+    it(
       'twice writes the same bytes',
       async () => {
         const started = await tenant();
@@ -466,6 +496,27 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         expect(bodiesOf(started)).toEqual([
           { _id: 'selfservice.kba', a: '${KBA_TEXT} stays' },
         ]);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'with --verbose says what it does on stderr, and still nothing on stdout',
+      async () => {
+        const started = await tenant({ entity: null });
+        writeFile(FILE_TEXT);
+
+        const { code, stdout, stderr } = await push(started, ['--verbose']);
+
+        expect(code).toBe(0);
+        expect(stdout).toBe('');
+        expect(stderr).toMatch(/\nImporting kba configuration\.\n$/);
+        expect(
+          stderr
+            .split('\n')
+            .filter((line) => line === 'Importing kba configuration.')
+        ).toHaveLength(1);
+        expect(requestsOf(started)).toEqual([PUT_KBA]);
       },
       TIMEOUT
     );
@@ -760,6 +811,114 @@ suite('config pull kba and config push kba against a fake tenant', () => {
         } finally {
           fs.chmodSync(locked, 0o755);
         }
+      },
+      TIMEOUT
+    );
+
+    // before: a file that was read-only could not be opened for writing, and the pull failed with EACCES
+    it(
+      'pull: a read-only file at the place is replaced, and keeps its mode',
+      async () => {
+        const started = await tenant();
+        writeFile('{"ro":true}');
+        fs.chmodSync(fileOf(), 0o444);
+
+        const { code, stdout, stderr } = await pull(started);
+
+        expect(code).toBe(0);
+        expect(stdout).toBe('');
+        expect(stderr).toBe(EXPERIMENTAL_PULL);
+        expect(fs.readFileSync(fileOf(), 'utf8')).toBe(FILE_TEXT);
+        expect(fs.statSync(fileOf()).mode & 0o777).toBe(0o444);
+        expect(listing(work)).toEqual(['kba/selfservice.kba.json']);
+      },
+      TIMEOUT
+    );
+
+    // before: the file was written through the link, into the other folder, and the pull succeeded
+    it(
+      'pull: a kba folder that is a link leaving the working folder fails, and nothing is written behind it',
+      async () => {
+        const started = await tenant();
+        const root = path.join(work, 'root');
+        const elsewhere = path.join(work, 'elsewhere');
+        fs.mkdirSync(root);
+        fs.mkdirSync(elsewhere);
+        fs.writeFileSync(path.join(elsewhere, 'x.json'), '{}');
+        fs.symlinkSync('../elsewhere', path.join(root, 'kba'));
+
+        const { code, stdout, stderr } = await pull(started, ['-D', root]);
+
+        expect(code).toBe(1);
+        expect(stdout).toBe('');
+        expect(headers(stderr, 'Error exporting KBA')).toBe(1);
+        expect(
+          headers(
+            stderr,
+            "The link 'kba' leads out of the folder of the file set."
+          )
+        ).toBe(2);
+        noStack(stderr);
+        expect(fs.readdirSync(elsewhere)).toEqual(['x.json']);
+        expect(fs.lstatSync(path.join(root, 'kba')).isSymbolicLink()).toBe(
+          true
+        );
+      },
+      TIMEOUT
+    );
+
+    // before: the name was looked up as the disk looks it up, so a folder or a file under another spelling was read and sent
+    itOnCaseFoldingDisk.each([
+      ['a folder under another spelling', 'KBA', 'selfservice.kba.json'],
+      ['a file under another spelling', 'kba', 'Selfservice.KBA.json'],
+    ])(
+      'push: %s is not read, and nothing is sent',
+      async (_label, folder, name) => {
+        const started = await tenant({ entity: null });
+        fs.mkdirSync(path.join(work, folder), { recursive: true });
+        fs.writeFileSync(path.join(work, folder, name), FILE_TEXT);
+
+        const { code, stdout, stderr } = await push(started);
+
+        expect(code).toBe(1);
+        expect(stdout).toBe('');
+        expect(headers(stderr, 'Error importing KBA')).toBe(1);
+        expect(stderr).toContain(
+          'The file kba/selfservice.kba.json does not exist.'
+        );
+        noStack(stderr);
+        expect(requestsOf(started)).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    // before: the folders on the way were made before the path was resolved, so `a` was left behind
+    it(
+      'pull: -D with a .. in it does not leave the folder before the .. behind',
+      async () => {
+        const started = await tenant();
+
+        // written as text: `path.join` would take the `..` out before the CLI saw it
+        const { code } = await pull(started, ['-D', `${work}/a/../b`]);
+
+        expect(code).toBe(0);
+        expect(listing(work)).toEqual(['b/kba/selfservice.kba.json']);
+        expect(fs.existsSync(path.join(work, 'a'))).toBe(false);
+      },
+      TIMEOUT
+    );
+
+    // before: the debug line of the library said that the folder was made
+    it(
+      'pull: with --debug the line that the folder was made is not there any more',
+      async () => {
+        const started = await tenant();
+
+        const { code, stderr } = await pull(started, ['--debug']);
+
+        expect(code).toBe(0);
+        expect(stderr).not.toContain('creating directory');
+        expect(fs.readFileSync(fileOf(), 'utf8')).toBe(FILE_TEXT);
       },
       TIMEOUT
     );
