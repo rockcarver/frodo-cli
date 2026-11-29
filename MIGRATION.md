@@ -2595,10 +2595,11 @@ cases named below. These things differ:
   refused before, with other words). An entry with an empty `_id` or none that
   is a text is a line of its own and exit code 1 (an empty id was written as
   `locales/undefined.json`, and an entry without one stopped the whole pull with
-  `Cannot read properties of null (reading 'split')`, exit code 1 and nothing
-  written). An id that the answer of the tenant holds twice is a line, exit code
-  1. An entry whose id is not `uilocale/` and a name (`uilocale`,
-  `uilocalefoo/x`) is a notice and exit code 0 (it was written as
+  `Cannot read properties of null (reading 'split')`, exit code 1; the locales
+  before that entry were written and the ones after it were not). An id that the
+  answer of the tenant holds twice is a line, exit code 1. An entry whose id is
+  not `uilocale/` and a name (`uilocale`, `uilocalefoo/x`) is a notice and exit
+  code 0 (it was written as
   `locales/undefined.json` and `locales/x.json`). Two ids that become one file
   name (`Fr` and `fr`, or two ids of 300 characters that share a shortened name)
   are a line for the one that sorts last, exit code 1, and the one that sorts
@@ -2671,8 +2672,8 @@ cases named below. These things differ:
   (reading 'filter')`); an entry of the list that is not an object is a failed
   locale with the line `locales: the entry is not an object that holds an id that
   is a text`, and the other locales are written, exit code 1 (it was a
-  `TypeError`, for example `Cannot read properties of null (reading '_id')`, and
-  nothing was written).
+  `TypeError`, for example `Cannot read properties of null (reading '_id')`; the
+  locales before that entry were written and the ones after it were not).
 - **A working directory that cannot be made** (`-D` names a file, or a folder
   below one that cannot be written to) fails the pull whatever `--allow-failures`
   says, with `Error exporting locales` and the cause, and no summary. It used to
@@ -2685,10 +2686,10 @@ cases named below. These things differ:
   every file of the pull, exit code 1 (the files used to be written through the
   link, exit code 0), and so does a folder under another spelling (`LOCALES`) on
   a disk that ignores case. A push reads strict UTF-8, so a file that is not
-  valid UTF-8 fails with exit code 1 and sends nothing (it used to be read with
-  replacement characters and sent); it does not read a link that leaves the
-  folder (exit code 1, nothing sent, where it used to send the file), and on a
-  disk that ignores case it finds no folder `locales` under another spelling
+  valid UTF-8 fails with exit code 1 and nothing is sent for that file (it used
+  to be read with replacement characters and sent); it does not read a link that
+  leaves the folder (exit code 1, nothing sent for that file, where it used to
+  send it), and on a disk that ignores case it finds no folder `locales` under another spelling
   (`LOCALES`): exit code 1 with `Locales folder not found: <folder>`, where it
   used to read the files and send them. With `--debug` the line
   `ExportImportUtils.getFilePath: creating directory 'locales'` is no longer
