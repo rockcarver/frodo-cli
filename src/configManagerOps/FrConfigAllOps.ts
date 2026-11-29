@@ -57,10 +57,6 @@ import {
   configManagerImportCustomNodes,
 } from './FrConfigCustomNodesOps';
 import {
-  configManagerExportEmailProviderConfiguration,
-  configManagerImportEmailProvider,
-} from './FrConfigEmailProviderOps';
-import {
   configManagerExportEmailTemplates,
   configManagerImportEmailTemplates,
 } from './FrConfigEmailTemplatesOps';
@@ -281,7 +277,10 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('cors', () => configManagerExportCors()),
     step('nodes', () => configManagerExportCustomNodes()),
     step('email-provider', () =>
-      configManagerExportEmailProviderConfiguration()
+      pullToFolder(
+        () => frodo.idm.config.pullEmailProviderConfig(),
+        'email provider configuration'
+      )
     ),
     step('email-templates', () => configManagerExportEmailTemplates()),
     step('endpoints', () => configManagerExportEndpoints()),
@@ -441,7 +440,10 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     ),
     step('nodes', () => configManagerExportCustomNodes()),
     step('email-provider', () =>
-      configManagerExportEmailProviderConfiguration()
+      pullToFolder(
+        () => frodo.idm.config.pullEmailProviderConfig(),
+        'email provider configuration'
+      )
     ),
     step('email-templates', () => configManagerExportEmailTemplates()),
     step('endpoints', () => configManagerExportEndpoints()),
@@ -740,8 +742,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('custom-nodes/nodes'),
     }),
     step('email-provider', {
-      export: () => configManagerExportEmailProviderConfiguration(),
-      import: () => configManagerImportEmailProvider(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullEmailProviderConfig(),
+          'email provider configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushEmailProviderConfig(reader),
+          'email provider configuration'
+        ),
       reads: readsPaths('email-provider/external.email.json'),
     }),
     step('email-templates', {
@@ -899,8 +909,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('custom-nodes/nodes'),
     }),
     step('email-provider', {
-      export: () => configManagerExportEmailProviderConfiguration(),
-      import: () => configManagerImportEmailProvider(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullEmailProviderConfig(),
+          'email provider configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushEmailProviderConfig(reader),
+          'email provider configuration'
+        ),
       reads: readsPaths('email-provider/external.email.json'),
     }),
     step('email-templates', {

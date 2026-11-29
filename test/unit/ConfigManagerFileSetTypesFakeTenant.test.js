@@ -349,8 +349,8 @@ const TYPES = [
     entity: EMAIL_ENTITY,
     text: EMAIL_TEXT,
     keepsRev: true,
-    pullHeader: undefined,
-    pushHeader: undefined,
+    pullHeader: 'Error exporting email provider configuration',
+    pushHeader: 'Error importing email provider configuration',
     verbosePull: 'Exporting email provider configuration',
     verbosePush: 'Importing email provider configuration.',
     survives: (body) => {
@@ -387,7 +387,12 @@ const TYPES = [
  * The types that run on the file-set functions of the library: the block "what the move changed" is run for these. A type is
  * added to the list in the commit that moves it.
  */
-const MOVED = ['audit'];
+const MOVED = ['audit', 'email-provider'];
+/**
+ * The types whose first line of an error is new: before the move the command printed nothing of its own (or another text)
+ * and the first line was the error of the library. `access-config` and `audit` have kept theirs.
+ */
+const NEW_FIRST_LINE = ['email-provider', 'ui-config'];
 
 suite('the IDM configuration types of one file against a fake tenant', () => {
   let home;
@@ -488,6 +493,14 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
       .filter(({ method, url }) => method === 'PUT' && !LOGIN.test(url))
       .map(({ body }) => JSON.parse(body));
 
+  /** The options of a fake tenant that answers 500 to the read of the entity of the type, and to its write. */
+  const failingRead = (type) => ({
+    failRequests: [{ method: 'GET', path: `/openidm/config/${type.id}` }],
+  });
+  const failingWrite = (type) => ({
+    entity: null,
+    failRequests: [{ method: 'PUT', path: `/openidm/config/${type.id}` }],
+  });
   const get = (type) => `GET /openidm/config/${type.id}`;
   const put = (type) => `PUT /openidm/config/${type.id}`;
   const fileOf = (type, folder = work) =>
@@ -521,13 +534,6 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
     (_command, type) => {
       const PULL = `frodo config pull ${type.command}`;
       const PUSH = `frodo config push ${type.command}`;
-      const failingRead = {
-        failRequests: [{ method: 'GET', path: `/openidm/config/${type.id}` }],
-      };
-      const failingWrite = {
-        entity: null,
-        failRequests: [{ method: 'PUT', path: `/openidm/config/${type.id}` }],
-      };
 
       describe('pull', () => {
         it(
@@ -853,7 +859,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
         it(
           'pull: the tenant answers 500 to the read, and nothing is written',
           async () => {
-            const started = await tenant(type, failingRead);
+            const started = await tenant(type, failingRead(type));
 
             const { code, stdout, stderr } = await pull(type, started);
 
@@ -965,7 +971,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
         it(
           'push: the tenant answers 500 to the write',
           async () => {
-            const started = await tenant(type, failingWrite);
+            const started = await tenant(type, failingWrite(type));
             writeFile(type, type.text);
 
             const { code, stdout, stderr } = await push(type, started);
@@ -984,7 +990,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
           'push: the value of a placeholder is in neither stream when the tenant refuses the write',
           async () => {
             const marker = 'CANARY-7d2b-LONG-SECRET-LOOKING-VALUE-0123456789';
-            const started = await tenant(type, failingWrite);
+            const started = await tenant(type, failingWrite(type));
             writeFile(type, `{"_id":"${type.id}","other":"\${T_CANARY}"}`);
 
             const { code, stdout, stderr } = await push(
@@ -1161,6 +1167,63 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
         expect(bodiesOf(started)).toEqual([
           { _id: type.id, note: 'a filled b' },
         ]);
+      },
+      TIMEOUT
+    );
+  });
+  // before: the first line of an error was the first error of the library, or another text of the command
+  describe.each(
+    TYPES.filter(
+      ({ command }) =>
+        MOVED.includes(command) && NEW_FIRST_LINE.includes(command)
+    ).map((type) => [type.command, type])
+  )('%s: the first line of an error', (_command, type) => {
+    /** The lines of a failed run, without the line that says that the feature is experimental. */
+    const linesOf = (stderr) => stderr.split('\n').slice(1);
+
+    it(
+      'pull: the tenant refuses the read, and the first line says what was being exported',
+      async () => {
+        const started = await tenant(type, failingRead(type));
+
+        const { code, stderr } = await pull(type, started);
+
+        expect(code).toBe(1);
+        expect(linesOf(stderr)[0]).toBe(type.pullHeader);
+        expect(linesOf(stderr)[1]).toBe(
+          `Error reading config entity ${type.id}`
+        );
+        expect(headers(stderr, type.pullHeader)).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'push: the tenant refuses the write, and the first line says what was being imported',
+      async () => {
+        const started = await tenant(type, failingWrite(type));
+        writeFile(type, type.text);
+
+        const { code, stderr } = await push(type, started);
+
+        expect(code).toBe(1);
+        expect(linesOf(stderr)[0]).toBe(type.pushHeader);
+        expect(linesOf(stderr)[1]).toBe(`Error processing ${type.id}`);
+        expect(headers(stderr, type.pushHeader)).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'push: the file is missing, and the first line says what was being imported, then the file',
+      async () => {
+        const started = await tenant(type, { entity: null });
+
+        const { code, stderr } = await push(type, started);
+
+        expect(code).toBe(1);
+        expect(linesOf(stderr)[0]).toBe(type.pushHeader);
+        expect(linesOf(stderr)[1]).toBe(`Error processing ${type.file}`);
       },
       TIMEOUT
     );

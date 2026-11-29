@@ -793,7 +793,6 @@ const GATE_CALLS = {
   'src/configManagerOps/FrConfigCorsOps.ts': 1,
   'src/configManagerOps/FrConfigCspOps.ts': 1,
   'src/configManagerOps/FrConfigCustomNodesOps.ts': 4,
-  'src/configManagerOps/FrConfigEmailProviderOps.ts': 1,
   'src/configManagerOps/FrConfigEmailTemplatesOps.ts': 4,
   'src/configManagerOps/FrConfigEndpointsOps.ts': 3,
   'src/configManagerOps/FrConfigIdmAuthenticationOpts.ts': 1,

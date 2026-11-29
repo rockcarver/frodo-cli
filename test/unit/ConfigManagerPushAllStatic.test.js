@@ -157,7 +157,10 @@ const SPEC = {
     reads: 'custom-nodes/nodes',
   },
   'email-provider': {
-    call: ['FrConfigEmailProviderOps', 'configManagerImportEmailProvider'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'email provider configuration',
+    args: () => [expect.any(Function), 'email provider configuration'],
     reads: 'email-provider/external.email.json',
   },
   'email-templates': {

@@ -545,6 +545,23 @@ const STEP_TYPES = [
       [2, 'access-config', 'config-metadata'],
     ],
   },
+  {
+    step: 'email-provider',
+    label: 'email provider configuration',
+    pull: 'pullEmailProviderConfig',
+    push: 'pushEmailProviderConfig',
+    id: 'external.email',
+    file: 'email-provider/external.email.json',
+    folder: 'email-provider',
+    sites: [
+      [9, 'nodes', 'email-templates'],
+      [7, 'nodes', 'email-templates'],
+      [9, 'nodes', 'email-templates'],
+      [7, 'nodes', 'email-templates'],
+      [10, 'nodes', 'email-templates'],
+      [8, 'nodes', 'email-templates'],
+    ],
+  },
 ];
 const SITE_NAMES = [
   'pull all, Cloud',
