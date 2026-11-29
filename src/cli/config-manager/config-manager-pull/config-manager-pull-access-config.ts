@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportAccessConfig } from '../../../configManagerOps/FrConfigAccessConfigOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { pullToFolder } from '../../../ops/FileSetRuns';
 import { verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -33,7 +33,10 @@ export default function setup() {
 
       if (await getTokens(false, true, deploymentTypes)) {
         verboseMessage('Exporting IDM config entity access-config');
-        const outcome = await configManagerExportAccessConfig();
+        const outcome = await pullToFolder(
+          () => frodo.idm.config.pullAccessConfig(),
+          'IDM access configuration'
+        );
         if (!outcome) process.exitCode = 1;
       } else {
         // getTokens() failed (any option combination is valid here).

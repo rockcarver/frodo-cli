@@ -117,11 +117,17 @@ const { configManagerImportAllStatic, deploymentMapAllStatic } = await import(
  */
 const SPEC = {
   'access-config': {
-    call: ['FrConfigAccessConfigOps', 'configManagerImportAccessConfig'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM access configuration',
+    args: () => [expect.any(Function), 'IDM access configuration'],
     reads: 'access-config/access.json',
   },
   audit: {
-    call: ['FrConfigAuditOps', 'configManagerImportAudit'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM audit configuration',
+    args: () => [expect.any(Function), 'IDM audit configuration'],
     reads: 'audit/audit.json',
   },
   'config-metadata': {
@@ -154,7 +160,10 @@ const SPEC = {
     reads: 'custom-nodes/nodes',
   },
   'email-provider': {
-    call: ['FrConfigEmailProviderOps', 'configManagerImportEmailProvider'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'email provider configuration',
+    args: () => [expect.any(Function), 'email provider configuration'],
     reads: 'email-provider/external.email.json',
   },
   'email-templates': {
@@ -221,7 +230,10 @@ const SPEC = {
     reads: 'realms/<realm>/themes',
   },
   'ui-config': {
-    call: ['FrConfigUiConfigOps', 'configManagerImportUiConfig'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM UI configuration',
+    args: () => [expect.any(Function), 'IDM UI configuration'],
     reads: 'ui/ui-configuration.json',
   },
   'secretstore-mappings': {

@@ -16,16 +16,17 @@ import { ignoresCase } from './FsFileSetFixtures.js';
  * `pullToFolder` and `pushFromFolder` (src/ops/FileSetRuns.ts), the two functions that carry the pull and the push of
  * a configuration type of the library to and from the working directory. They run with the real library state, the
  * real file-system adapters in a temporary folder and the real printing of errors; only the pull and the push of the
- * type are stubs, so that every sort of finding and of failure can be made (the KBA configuration, the one type that
- * uses them today, can never produce a finding: its pull returns none by construction).
+ * type are stubs, so that every sort of finding and of failure can be made (the types that use them today are one
+ * config entity each, and can never produce a finding: their pulls return none by construction).
  *
  * - a pull writes the set and says nothing, a finding is printed before anything is written, whatever is written, and
  *   it fails the run unless it is a notice (`not-of-type`);
  * - a push is called with one argument, the reader of the folder, and every failing outcome is printed once;
  * - no value that a placeholder was filled with is printed (the request of a failed call holds it);
- * - the four steps of `config pull all`, `pull all-static` and `push all-static` that run the KBA configuration pass
- *   the facade function and the label `KBA`, and stand where the library's order puts the type: a recording replays
- *   the same whichever place the step has, so only this test sees a step that moved.
+ * - the steps of `config pull all`, `pull all-static` and `push all-static` that run a type through them (the table
+ *   `STEP_TYPES`) pass the facade function of their own type and the label of the type, and stand where the library's
+ *   order puts the type: a recording replays the same whichever place the step has, so only this test sees a step that
+ *   moved.
  */
 
 // what the runner prints goes through the real Console, and every call of `printMessage` is told here with its level
@@ -501,136 +502,231 @@ describe('pushFromFolder', () => {
   });
 });
 
-describe('the steps that run the KBA configuration', () => {
-  let KBA_PULL;
-  let KBA_PUSH;
-
-  beforeEach(() => {
-    // the facade functions are the ones that the steps call: stubs, so that no tenant is asked
-    KBA_PULL = jest
-      .spyOn(frodo.idm.config, 'pullKbaConfig')
-      .mockImplementation(async () => pulled());
-    KBA_PUSH = jest
-      .spyOn(frodo.idm.config, 'pushKbaConfig')
-      .mockImplementation(async () => [{ id: 'selfservice.kba' }]);
-  });
-
-  /** The names of the steps that have the operation, in order: what the aggregate runs. */
-  const namesOf = (steps, operation) =>
-    steps.filter((one) => one[operation]).map((one) => one.name);
-
-  // the position that the library gives the type: after `journeys` and before `locales` in a full pull (exportOrder 140),
-  // after `endpoints` (and `idm-authentication` on ForgeOps) and before `locales` in a full push (importOrder 130)
-  const SITES = [
-    [
-      'pull all, Cloud',
-      deploymentMapAll.cloud,
-      'export',
-      'journeys',
-      'locales',
+/**
+ * The types that run through the two functions, each with the facade functions that its steps call, the label of its
+ * errors, the one file that its pull writes, and the place of its steps in the six lists: `[position, step before, step
+ * after]` for `pull all` on Cloud and on ForgeOps, `pull all-static` on Cloud and on ForgeOps, and `push all-static` on
+ * Cloud and on ForgeOps. The push lists count the step that writes the metadata of the tenant, which a pull does not
+ * have, so the place of a step is one higher after it. The places are written out here, not read from the lists, so that
+ * a step that moved is seen: a recording replays the same whichever place a step has.
+ */
+const STEP_TYPES = [
+  {
+    step: 'kba',
+    label: 'KBA',
+    pull: 'pullKbaConfig',
+    push: 'pushKbaConfig',
+    id: 'selfservice.kba',
+    file: 'kba/selfservice.kba.json',
+    folder: 'kba',
+    sites: [
+      [14, 'journeys', 'locales'],
+      [12, 'journeys', 'locales'],
+      [12, 'endpoints', 'locales'],
+      [11, 'idm-authentication', 'locales'],
+      [13, 'endpoints', 'locales'],
+      [12, 'idm-authentication', 'locales'],
     ],
-    [
-      'pull all, ForgeOps',
-      deploymentMapAll.forgeops,
-      'export',
-      'journeys',
-      'locales',
+  },
+  {
+    step: 'audit',
+    label: 'IDM audit configuration',
+    pull: 'pullAuditConfig',
+    push: 'pushAuditConfig',
+    id: 'audit',
+    file: 'audit/audit.json',
+    folder: 'audit',
+    sites: [
+      [2, 'access-config', 'authn'],
+      [2, 'access-config', 'authn'],
+      [2, 'access-config', 'connectors'],
+      [2, 'access-config', 'connectors'],
+      [2, 'access-config', 'config-metadata'],
+      [2, 'access-config', 'config-metadata'],
     ],
-    [
-      'pull all-static, Cloud',
-      deploymentMapAllStatic.cloud,
-      'export',
-      'endpoints',
-      'locales',
+  },
+  {
+    step: 'email-provider',
+    label: 'email provider configuration',
+    pull: 'pullEmailProviderConfig',
+    push: 'pushEmailProviderConfig',
+    id: 'external.email',
+    file: 'email-provider/external.email.json',
+    folder: 'email-provider',
+    sites: [
+      [9, 'nodes', 'email-templates'],
+      [7, 'nodes', 'email-templates'],
+      [9, 'nodes', 'email-templates'],
+      [7, 'nodes', 'email-templates'],
+      [10, 'nodes', 'email-templates'],
+      [8, 'nodes', 'email-templates'],
     ],
-    [
-      'pull all-static, ForgeOps',
-      deploymentMapAllStatic.forgeops,
-      'export',
-      'idm-authentication',
-      'locales',
+  },
+  {
+    step: 'ui-config',
+    label: 'IDM UI configuration',
+    pull: 'pullUiConfig',
+    push: 'pushUiConfig',
+    id: 'ui/configuration',
+    file: 'ui/ui-configuration.json',
+    folder: 'ui',
+    sites: [
+      [30, 'themes', 'variables'],
+      [25, 'themes', 'oauth-cimd-profiles'],
+      [22, 'themes', 'secretstore-mappings'],
+      [20, 'themes', 'scripts'],
+      [23, 'themes', 'secretstore-mappings'],
+      [21, 'themes', 'scripts'],
     ],
-    [
-      'push all-static, Cloud',
-      deploymentMapAllStatic.cloud,
-      'import',
-      'endpoints',
-      'locales',
+  },
+  {
+    step: 'access-config',
+    label: 'IDM access configuration',
+    pull: 'pullAccessConfig',
+    push: 'pushAccessConfig',
+    id: 'access',
+    file: 'access-config/access.json',
+    folder: 'access-config',
+    sites: [
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
     ],
-    [
-      'push all-static, ForgeOps',
-      deploymentMapAllStatic.forgeops,
-      'import',
-      'idm-authentication',
-      'locales',
-    ],
-  ];
+  },
+];
+const SITE_NAMES = [
+  'pull all, Cloud',
+  'pull all, ForgeOps',
+  'pull all-static, Cloud',
+  'pull all-static, ForgeOps',
+  'push all-static, Cloud',
+  'push all-static, ForgeOps',
+];
 
-  test.each(SITES)(
-    '%s: the step `kba` stands between %s and the next one',
-    (_site, steps, operation, before, after) => {
-      const names = namesOf(steps, operation);
-      const index = names.indexOf('kba');
+describe.each(STEP_TYPES.map((type) => [type.step, type]))(
+  'the step `%s` of the lists that run many types',
+  (_step, type) => {
+    const textOf = (one) => `{\n  "_id": "${one.id}"\n}\n`;
+    let PULLS;
+    let PUSHES;
 
-      expect(index).toBeGreaterThan(0);
-      expect(names.slice(index - 1, index + 2)).toEqual([before, 'kba', after]);
-    }
-  );
+    beforeEach(() => {
+      // the facade functions are the ones that the steps call: stubs, so that no tenant is asked; one for each type, so
+      // that a step that calls the function of another type is seen
+      PULLS = Object.fromEntries(
+        STEP_TYPES.map((one) => [
+          one.step,
+          jest.spyOn(frodo.idm.config, one.pull).mockImplementation(async () =>
+            pulled([], {
+              files: [{ path: one.file, content: textOf(one) }],
+              ownedFolders: [one.folder],
+            })
+          ),
+        ])
+      );
+      PUSHES = Object.fromEntries(
+        STEP_TYPES.map((one) => [
+          one.step,
+          jest
+            .spyOn(frodo.idm.config, one.push)
+            .mockImplementation(async () => [{ id: one.id }]),
+        ])
+      );
+    });
 
-  // the push lists count the step that writes the metadata of the tenant, which a pull does not have
-  test('the position of the step in each list', () => {
-    expect(
-      SITES.map(([site, steps, operation]) => [
-        site,
-        namesOf(steps, operation).indexOf('kba') + 1,
-      ])
-    ).toEqual([
-      ['pull all, Cloud', 14],
-      ['pull all, ForgeOps', 12],
-      ['pull all-static, Cloud', 12],
-      ['pull all-static, ForgeOps', 11],
-      ['push all-static, Cloud', 13],
-      ['push all-static, ForgeOps', 12],
-    ]);
-  });
-
-  test.each(SITES.filter(([, , operation]) => operation === 'export'))(
-    '%s: the step pulls through the library and writes the file, and a pull that fails fails the step under the header of the type',
-    async (_site, steps) => {
-      const step = steps.find((one) => one.name === 'kba');
-
-      const outcome = await step.export({});
-
-      expect(outcome).toBe(true);
-      expect(KBA_PULL.mock.calls).toEqual([[]]);
-      expect(KBA_PUSH).not.toHaveBeenCalled();
-      expect(read(FILE)).toBe(TEXT);
-      expect(lines()).toEqual([]);
-
-      // the label of the step is the name of the type in the header of its error
-      KBA_PULL.mockImplementation(async () => {
-        throw new FrodoError('Error reading config entity selfservice.kba');
-      });
-      expect(await step.export({})).toBe(false);
-      expect(lines()).toContain('Error exporting KBA');
-    }
-  );
-
-  test.each(SITES.filter(([, , operation]) => operation === 'import'))(
-    '%s: the step pushes through the library with the reader, and a failed outcome fails the step',
-    async (_site, steps) => {
-      const step = steps.find((one) => one.name === 'kba');
-
-      expect(await step.import({})).toBe(true);
-      expect(KBA_PUSH.mock.calls.map((args) => args.length)).toEqual([1]);
-      expect(typeof KBA_PUSH.mock.calls[0][0].readFile).toBe('function');
-      expect(KBA_PULL).not.toHaveBeenCalled();
-
-      KBA_PUSH.mockImplementation(async () => [
-        { id: 'selfservice.kba', error: new FrodoError('Error processing it') },
+    /** The sites: the name, the steps of the list, the operation the list runs and the place that the step has. */
+    const siteRows = () => {
+      const lists = [
+        [deploymentMapAll.cloud, 'export'],
+        [deploymentMapAll.forgeops, 'export'],
+        [deploymentMapAllStatic.cloud, 'export'],
+        [deploymentMapAllStatic.forgeops, 'export'],
+        [deploymentMapAllStatic.cloud, 'import'],
+        [deploymentMapAllStatic.forgeops, 'import'],
+      ];
+      return lists.map(([steps, operation], index) => [
+        SITE_NAMES[index],
+        steps,
+        operation,
+        ...type.sites[index],
       ]);
-      expect(await step.import({})).toBe(false);
-      expect(lines().join('\n')).toContain('Error importing KBA');
-    }
-  );
-});
+    };
+    /** The names of the steps that have the operation, in order: what the aggregate runs. */
+    const namesOf = (steps, operation) =>
+      steps.filter((one) => one[operation]).map((one) => one.name);
+
+    test.each(siteRows())(
+      '%s: the step stands at place %i, after %s and before %s',
+      (_site, steps, operation, position, before, after) => {
+        const names = namesOf(steps, operation);
+        const index = names.indexOf(type.step);
+
+        expect(index + 1).toBe(position);
+        expect([names[index - 1], names[index], names[index + 1]]).toEqual([
+          before,
+          type.step,
+          after,
+        ]);
+      }
+    );
+
+    test.each(siteRows().filter(([, , operation]) => operation === 'export'))(
+      '%s: the step pulls through the library and writes the file, and a pull that fails fails the step under the header of the type',
+      async (_site, steps) => {
+        const step = steps.find((one) => one.name === type.step);
+
+        const outcome = await step.export({});
+
+        expect(outcome).toBe(true);
+        // its own function, called with nothing; no other function of the library was called
+        expect(PULLS[type.step].mock.calls).toEqual([[]]);
+        for (const [name, spy] of Object.entries(PULLS)) {
+          if (name !== type.step) expect(spy).not.toHaveBeenCalled();
+        }
+        for (const spy of Object.values(PUSHES)) {
+          expect(spy).not.toHaveBeenCalled();
+        }
+        expect(read(type.file)).toBe(textOf(type));
+        expect(lines()).toEqual([]);
+
+        // the label of the step is the name of the type in the header of its error
+        PULLS[type.step].mockImplementation(async () => {
+          throw new FrodoError(`Error reading config entity ${type.id}`);
+        });
+        expect(await step.export({})).toBe(false);
+        expect(lines()).toContain(`Error exporting ${type.label}`);
+      }
+    );
+
+    test.each(siteRows().filter(([, , operation]) => operation === 'import'))(
+      '%s: the step pushes through the library with the reader, and a failed outcome fails the step under the header of the type',
+      async (_site, steps) => {
+        const step = steps.find((one) => one.name === type.step);
+
+        expect(await step.import({})).toBe(true);
+        // its own function, called with one argument: the reader of the folder
+        expect(PUSHES[type.step].mock.calls.map((args) => args.length)).toEqual(
+          [1]
+        );
+        expect(typeof PUSHES[type.step].mock.calls[0][0].readFile).toBe(
+          'function'
+        );
+        for (const [name, spy] of Object.entries(PUSHES)) {
+          if (name !== type.step) expect(spy).not.toHaveBeenCalled();
+        }
+        for (const spy of Object.values(PULLS)) {
+          expect(spy).not.toHaveBeenCalled();
+        }
+
+        PUSHES[type.step].mockImplementation(async () => [
+          { id: type.id, error: new FrodoError('Error processing it') },
+        ]);
+        expect(await step.import({})).toBe(false);
+        expect(lines().join('\n')).toContain(`Error importing ${type.label}`);
+      }
+    );
+  }
+);

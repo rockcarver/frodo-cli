@@ -24,14 +24,6 @@ import {
   existingConfigFile,
 } from './ConfigFileStep';
 import {
-  configManagerExportAccessConfig,
-  configManagerImportAccessConfig,
-} from './FrConfigAccessConfigOps';
-import {
-  configManagerExportAudit,
-  configManagerImportAudit,
-} from './FrConfigAuditOps';
-import {
   configManagerExportAuthentication,
   configManagerImportAuthentication,
 } from './FrConfigAuthenticationOps';
@@ -60,10 +52,6 @@ import {
   configManagerExportCustomNodes,
   configManagerImportCustomNodes,
 } from './FrConfigCustomNodesOps';
-import {
-  configManagerExportEmailProviderConfiguration,
-  configManagerImportEmailProvider,
-} from './FrConfigEmailProviderOps';
 import {
   configManagerExportEmailTemplates,
   configManagerImportEmailTemplates,
@@ -131,10 +119,6 @@ import {
   configManagerExportThemes,
   configManagerImportThemes,
 } from './FrConfigThemeOps';
-import {
-  configManagerExportUiConfig,
-  configManagerImportUiConfig,
-} from './FrConfigUiConfigOps';
 import { configManagerExportVariables } from './FrConfigVariableOps';
 
 const {
@@ -263,8 +247,18 @@ const everythingFileStep = (
 
 export const deploymentMapAll: Record<string, AllStep[]> = {
   [FORGEOPS_DEPLOYMENT_TYPE_KEY]: [
-    step('access-config', () => configManagerExportAccessConfig()),
-    step('audit', () => configManagerExportAudit()),
+    step('access-config', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullAccessConfig(),
+        'IDM access configuration'
+      )
+    ),
+    step('audit', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullAuditConfig(),
+        'IDM audit configuration'
+      )
+    ),
     step('authn', (options) =>
       configManagerExportAuthentication(options.realm)
     ),
@@ -280,7 +274,10 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('cors', () => configManagerExportCors()),
     step('nodes', () => configManagerExportCustomNodes()),
     step('email-provider', () =>
-      configManagerExportEmailProviderConfiguration()
+      pullToFolder(
+        () => frodo.idm.config.pullEmailProviderConfig(),
+        'email provider configuration'
+      )
     ),
     step('email-templates', () => configManagerExportEmailTemplates()),
     step('endpoints', () => configManagerExportEndpoints()),
@@ -321,7 +318,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('services', (options) => configManagerExportServices(options.realm)),
     step('terms-and-conditions', () => configManagerExportTermsAndConditions()),
     step('themes', (options) => configManagerExportThemes(options.realm)),
-    step('ui-config', () => configManagerExportUiConfig()),
+    step('ui-config', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullUiConfig(),
+        'IDM UI configuration'
+      )
+    ),
     // CIMD profiles are dynamic configuration for now, so they are in `pull all` and not in `pull all-static`. The step needs no
     // input: it discovers the profiles of every realm (or of the realm that was given) and says nothing where the deployment or
     // the realm does not offer them. `oauth-cimd-profiles.json` in the config folder is optional.
@@ -412,8 +414,18 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     ),
   ],
   [CLOUD_DEPLOYMENT_TYPE_KEY]: [
-    step('access-config', () => configManagerExportAccessConfig()),
-    step('audit', () => configManagerExportAudit()),
+    step('access-config', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullAccessConfig(),
+        'IDM access configuration'
+      )
+    ),
+    step('audit', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullAuditConfig(),
+        'IDM audit configuration'
+      )
+    ),
     step('authn', (options) =>
       configManagerExportAuthentication(options.realm)
     ),
@@ -435,7 +447,10 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     ),
     step('nodes', () => configManagerExportCustomNodes()),
     step('email-provider', () =>
-      configManagerExportEmailProviderConfiguration()
+      pullToFolder(
+        () => frodo.idm.config.pullEmailProviderConfig(),
+        'email provider configuration'
+      )
     ),
     step('email-templates', () => configManagerExportEmailTemplates()),
     step('endpoints', () => configManagerExportEndpoints()),
@@ -485,7 +500,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('services', (options) => configManagerExportServices(options.realm)),
     step('terms-and-conditions', () => configManagerExportTermsAndConditions()),
     step('themes', (options) => configManagerExportThemes(options.realm)),
-    step('ui-config', () => configManagerExportUiConfig()),
+    step('ui-config', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullUiConfig(),
+        'IDM UI configuration'
+      )
+    ),
     step('variables', () => configManagerExportVariables()),
     // CIMD profiles are dynamic configuration for now, so they are in `pull all` and not in `pull all-static`. The step needs no
     // input: it discovers the profiles of every realm (or of the realm that was given) and says nothing where the deployment or
@@ -692,13 +712,29 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
   [FORGEOPS_DEPLOYMENT_TYPE_KEY]: [
     // Global configurations first
     step('access-config', {
-      export: () => configManagerExportAccessConfig(),
-      import: () => configManagerImportAccessConfig(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullAccessConfig(),
+          'IDM access configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushAccessConfig(reader),
+          'IDM access configuration'
+        ),
       reads: readsPaths('access-config/access.json'),
     }),
     step('audit', {
-      export: () => configManagerExportAudit(),
-      import: () => configManagerImportAudit(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullAuditConfig(),
+          'IDM audit configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushAuditConfig(reader),
+          'IDM audit configuration'
+        ),
       reads: readsPaths('audit/audit.json'),
     }),
     step('config-metadata', {
@@ -726,8 +762,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('custom-nodes/nodes'),
     }),
     step('email-provider', {
-      export: () => configManagerExportEmailProviderConfiguration(),
-      import: () => configManagerImportEmailProvider(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullEmailProviderConfig(),
+          'email provider configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushEmailProviderConfig(reader),
+          'email provider configuration'
+        ),
       reads: readsPaths('email-provider/external.email.json'),
     }),
     step('email-templates', {
@@ -798,8 +842,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsInRealm('themes'),
     }),
     step('ui-config', {
-      export: () => configManagerExportUiConfig(),
-      import: () => configManagerImportUiConfig(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullUiConfig(),
+          'IDM UI configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushUiConfig(reader),
+          'IDM UI configuration'
+        ),
       reads: readsPaths('ui/ui-configuration.json'),
     }),
     // Realm configurations after global configurations, starting with scripts since they are used as dependencies for other configurations
@@ -830,13 +882,29 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
   [CLOUD_DEPLOYMENT_TYPE_KEY]: [
     // Global configurations first
     step('access-config', {
-      export: () => configManagerExportAccessConfig(),
-      import: () => configManagerImportAccessConfig(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullAccessConfig(),
+          'IDM access configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushAccessConfig(reader),
+          'IDM access configuration'
+        ),
       reads: readsPaths('access-config/access.json'),
     }),
     step('audit', {
-      export: () => configManagerExportAudit(),
-      import: () => configManagerImportAudit(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullAuditConfig(),
+          'IDM audit configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushAuditConfig(reader),
+          'IDM audit configuration'
+        ),
       reads: readsPaths('audit/audit.json'),
     }),
     step('config-metadata', {
@@ -877,8 +945,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('custom-nodes/nodes'),
     }),
     step('email-provider', {
-      export: () => configManagerExportEmailProviderConfiguration(),
-      import: () => configManagerImportEmailProvider(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullEmailProviderConfig(),
+          'email provider configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushEmailProviderConfig(reader),
+          'email provider configuration'
+        ),
       reads: readsPaths('email-provider/external.email.json'),
     }),
     step('email-templates', {
@@ -949,8 +1025,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsInRealm('themes'),
     }),
     step('ui-config', {
-      export: () => configManagerExportUiConfig(),
-      import: () => configManagerImportUiConfig(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullUiConfig(),
+          'IDM UI configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushUiConfig(reader),
+          'IDM UI configuration'
+        ),
       reads: readsPaths('ui/ui-configuration.json'),
     }),
     // Realm configurations after global configurations, starting with scripts since they are used as dependencies for other configurations
