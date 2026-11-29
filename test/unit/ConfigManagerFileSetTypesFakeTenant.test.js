@@ -371,8 +371,8 @@ const TYPES = [
     entity: UI_ENTITY,
     text: UI_TEXT,
     keepsRev: false,
-    pullHeader: 'Error exporting config entity ui-configuration',
-    pushHeader: undefined,
+    pullHeader: 'Error exporting IDM UI configuration',
+    pushHeader: 'Error importing IDM UI configuration',
     verbosePull: 'Exporting IDM UI configuration...',
     verbosePush: 'Importing UI configuration...',
     survives: (body) => {
@@ -387,7 +387,7 @@ const TYPES = [
  * The types that run on the file-set functions of the library: the block "what the move changed" is run for these. A type is
  * added to the list in the commit that moves it.
  */
-const MOVED = ['audit', 'email-provider'];
+const MOVED = ['audit', 'email-provider', 'ui-config'];
 /**
  * The types whose first line of an error is new: before the move the command printed nothing of its own (or another text)
  * and the first line was the error of the library. `access-config` and `audit` have kept theirs.

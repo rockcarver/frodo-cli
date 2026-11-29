@@ -562,6 +562,23 @@ const STEP_TYPES = [
       [8, 'nodes', 'email-templates'],
     ],
   },
+  {
+    step: 'ui-config',
+    label: 'IDM UI configuration',
+    pull: 'pullUiConfig',
+    push: 'pushUiConfig',
+    id: 'ui/configuration',
+    file: 'ui/ui-configuration.json',
+    folder: 'ui',
+    sites: [
+      [30, 'themes', 'variables'],
+      [25, 'themes', 'oauth-cimd-profiles'],
+      [22, 'themes', 'secretstore-mappings'],
+      [20, 'themes', 'scripts'],
+      [23, 'themes', 'secretstore-mappings'],
+      [21, 'themes', 'scripts'],
+    ],
+  },
 ];
 const SITE_NAMES = [
   'pull all, Cloud',

@@ -227,7 +227,10 @@ const SPEC = {
     reads: 'realms/<realm>/themes',
   },
   'ui-config': {
-    call: ['FrConfigUiConfigOps', 'configManagerImportUiConfig'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM UI configuration',
+    args: () => [expect.any(Function), 'IDM UI configuration'],
     reads: 'ui/ui-configuration.json',
   },
   'secretstore-mappings': {

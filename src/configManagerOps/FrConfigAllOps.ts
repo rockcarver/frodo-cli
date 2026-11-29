@@ -123,10 +123,6 @@ import {
   configManagerExportThemes,
   configManagerImportThemes,
 } from './FrConfigThemeOps';
-import {
-  configManagerExportUiConfig,
-  configManagerImportUiConfig,
-} from './FrConfigUiConfigOps';
 import { configManagerExportVariables } from './FrConfigVariableOps';
 
 const {
@@ -321,7 +317,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('services', (options) => configManagerExportServices(options.realm)),
     step('terms-and-conditions', () => configManagerExportTermsAndConditions()),
     step('themes', (options) => configManagerExportThemes(options.realm)),
-    step('ui-config', () => configManagerExportUiConfig()),
+    step('ui-config', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullUiConfig(),
+        'IDM UI configuration'
+      )
+    ),
     // CIMD profiles are dynamic configuration for now, so they are in `pull all` and not in `pull all-static`. The step needs no
     // input: it discovers the profiles of every realm (or of the realm that was given) and says nothing where the deployment or
     // the realm does not offer them. `oauth-cimd-profiles.json` in the config folder is optional.
@@ -493,7 +494,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('services', (options) => configManagerExportServices(options.realm)),
     step('terms-and-conditions', () => configManagerExportTermsAndConditions()),
     step('themes', (options) => configManagerExportThemes(options.realm)),
-    step('ui-config', () => configManagerExportUiConfig()),
+    step('ui-config', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullUiConfig(),
+        'IDM UI configuration'
+      )
+    ),
     step('variables', () => configManagerExportVariables()),
     // CIMD profiles are dynamic configuration for now, so they are in `pull all` and not in `pull all-static`. The step needs no
     // input: it discovers the profiles of every realm (or of the realm that was given) and says nothing where the deployment or
@@ -822,8 +828,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsInRealm('themes'),
     }),
     step('ui-config', {
-      export: () => configManagerExportUiConfig(),
-      import: () => configManagerImportUiConfig(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullUiConfig(),
+          'IDM UI configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushUiConfig(reader),
+          'IDM UI configuration'
+        ),
       reads: readsPaths('ui/ui-configuration.json'),
     }),
     // Realm configurations after global configurations, starting with scripts since they are used as dependencies for other configurations
@@ -989,8 +1003,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsInRealm('themes'),
     }),
     step('ui-config', {
-      export: () => configManagerExportUiConfig(),
-      import: () => configManagerImportUiConfig(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullUiConfig(),
+          'IDM UI configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushUiConfig(reader),
+          'IDM UI configuration'
+        ),
       reads: readsPaths('ui/ui-configuration.json'),
     }),
     // Realm configurations after global configurations, starting with scripts since they are used as dependencies for other configurations

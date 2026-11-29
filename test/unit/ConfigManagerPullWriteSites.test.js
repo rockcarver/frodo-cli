@@ -816,7 +816,6 @@ const GATE_CALLS = {
   'src/configManagerOps/FrConfigTelemetryOps.ts': 1,
   'src/configManagerOps/FrConfigTermsAndConditionsOps.ts': 2,
   'src/configManagerOps/FrConfigThemeOps.ts': 6,
-  'src/configManagerOps/FrConfigUiConfigOps.ts': 1,
   'src/configManagerOps/FrConfigVariableOps.ts': 1,
   'src/ops/ApplicationConfigOps.ts': 4,
   'src/ops/ApplicationMigrateOps.ts': 1,
