@@ -1043,29 +1043,42 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
       const PUSH = `frodo config push ${type.command}`;
       const header = `Error importing ${type.label}`;
       /** The ids that the file of the type must not hold: the other types' and the ones that climb out of the config path. */
+      // what the library says about the file: it holds another id, or none that is a text
+      const OTHER_ID = 'does not hold the id of this type';
+      const NOT_A_TEXT = 'holds no _id that is a text';
       const refused = [
-        ['another id', '{"_id":"managed","a":1}'],
-        ['no id', '{"a":1}'],
+        ['another id', '{"_id":"managed","a":1}', OTHER_ID],
+        ['no id', '{"a":1}', NOT_A_TEXT],
         [
           'an id that climbs out of the config path',
           '{"_id":"../managed/x","a":1}',
+          OTHER_ID,
         ],
+        [
+          `the id in upper case (${type.id.toUpperCase()})`,
+          `{"_id":"${type.id.toUpperCase()}","a":1}`,
+          OTHER_ID,
+        ],
+        ['an id that is a number', '{"_id":42,"a":1}', NOT_A_TEXT],
+        ['an id that is a list', `{"_id":["${type.id}"],"a":1}`, NOT_A_TEXT],
         ...TYPES.filter(({ id }) => id !== type.id)
           .slice(0, 1)
           .map((other) => [
             `the id of another type (${other.id})`,
             `{"_id":"${other.id}","a":1}`,
+            OTHER_ID,
           ]),
         ...type.refusedIds.map((id) => [
           `the id ${id}`,
           `{"_id":"${id}","a":1}`,
+          OTHER_ID,
         ]),
       ];
 
       // before: the push wrote the entity of the id that the file held (none: the word `undefined`)
       it.each(refused)(
         'push: a file with %s is refused, and nothing is sent',
-        async (_label, text) => {
+        async (_label, text, cause) => {
           const started = await tenant(type, { entity: null });
           writeFile(type, text);
 
@@ -1075,6 +1088,7 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
           expect(stdout).toBe('');
           expect(headers(stderr, header)).toBe(1);
           expect(stderr).toContain(`Error processing ${type.file}`);
+          expect(stderr).toContain(`The file ${type.file} ${cause}`);
           noStack(stderr);
           expect(requestsOf(started)).toEqual([]);
         },
