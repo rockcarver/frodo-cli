@@ -121,7 +121,10 @@ const SPEC = {
     reads: 'access-config/access.json',
   },
   audit: {
-    call: ['FrConfigAuditOps', 'configManagerImportAudit'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM audit configuration',
+    args: () => [expect.any(Function), 'IDM audit configuration'],
     reads: 'audit/audit.json',
   },
   'config-metadata': {

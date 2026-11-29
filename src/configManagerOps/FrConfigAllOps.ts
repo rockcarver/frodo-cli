@@ -28,10 +28,6 @@ import {
   configManagerImportAccessConfig,
 } from './FrConfigAccessConfigOps';
 import {
-  configManagerExportAudit,
-  configManagerImportAudit,
-} from './FrConfigAuditOps';
-import {
   configManagerExportAuthentication,
   configManagerImportAuthentication,
 } from './FrConfigAuthenticationOps';
@@ -264,7 +260,12 @@ const everythingFileStep = (
 export const deploymentMapAll: Record<string, AllStep[]> = {
   [FORGEOPS_DEPLOYMENT_TYPE_KEY]: [
     step('access-config', () => configManagerExportAccessConfig()),
-    step('audit', () => configManagerExportAudit()),
+    step('audit', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullAuditConfig(),
+        'IDM audit configuration'
+      )
+    ),
     step('authn', (options) =>
       configManagerExportAuthentication(options.realm)
     ),
@@ -413,7 +414,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
   ],
   [CLOUD_DEPLOYMENT_TYPE_KEY]: [
     step('access-config', () => configManagerExportAccessConfig()),
-    step('audit', () => configManagerExportAudit()),
+    step('audit', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullAuditConfig(),
+        'IDM audit configuration'
+      )
+    ),
     step('authn', (options) =>
       configManagerExportAuthentication(options.realm)
     ),
@@ -697,8 +703,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('access-config/access.json'),
     }),
     step('audit', {
-      export: () => configManagerExportAudit(),
-      import: () => configManagerImportAudit(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullAuditConfig(),
+          'IDM audit configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushAuditConfig(reader),
+          'IDM audit configuration'
+        ),
       reads: readsPaths('audit/audit.json'),
     }),
     step('config-metadata', {
@@ -835,8 +849,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('access-config/access.json'),
     }),
     step('audit', {
-      export: () => configManagerExportAudit(),
-      import: () => configManagerImportAudit(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullAuditConfig(),
+          'IDM audit configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushAuditConfig(reader),
+          'IDM audit configuration'
+        ),
       reads: readsPaths('audit/audit.json'),
     }),
     step('config-metadata', {

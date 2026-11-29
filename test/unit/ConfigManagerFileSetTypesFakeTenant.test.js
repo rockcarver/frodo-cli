@@ -280,13 +280,16 @@ const UI_TEXT = `{
 
 /**
  * The four types. `id` is the config entity, `file` the one file of the type below the working directory, `folder` the
- * folder that it lives in. `pullHeader` and `pushHeader` are the first line of an error of the command (none: the
+ * folder that it lives in, `label` the name that the first line of an error gives it after the move (`refusedIds` are ids
+ * beside its own that a file must not hold). `pullHeader` and `pushHeader` are the first line of an error of the command (none: the
  * command printed the error of the library and nothing before it). `verbosePull` and `verbosePush` are the line that
  * `--verbose` adds. `survives` says what a pull and a push of the type must keep as it is.
  */
 const TYPES = [
   {
     command: 'access-config',
+    label: 'IDM access configuration',
+    refusedIds: [],
     id: 'access',
     folder: 'access-config',
     file: 'access-config/access.json',
@@ -311,6 +314,8 @@ const TYPES = [
   },
   {
     command: 'audit',
+    label: 'IDM audit configuration',
+    refusedIds: [],
     id: 'audit',
     folder: 'audit',
     file: 'audit/audit.json',
@@ -336,6 +341,8 @@ const TYPES = [
   },
   {
     command: 'email-provider',
+    label: 'email provider configuration',
+    refusedIds: [],
     id: 'external.email',
     folder: 'email-provider',
     file: 'email-provider/external.email.json',
@@ -355,6 +362,9 @@ const TYPES = [
   },
   {
     command: 'ui-config',
+    label: 'IDM UI configuration',
+    // the id holds a slash, so these are the ids that are one step away from it
+    refusedIds: ['ui', 'ui/other', 'ui/configuration/'],
     id: 'ui/configuration',
     folder: 'ui',
     file: 'ui/ui-configuration.json',
@@ -372,6 +382,12 @@ const TYPES = [
     },
   },
 ];
+
+/**
+ * The types that run on the file-set functions of the library: the block "what the move changed" is run for these. A type is
+ * added to the list in the commit that moves it.
+ */
+const MOVED = ['audit'];
 
 suite('the IDM configuration types of one file against a fake tenant', () => {
   let home;
@@ -1010,4 +1026,143 @@ suite('the IDM configuration types of one file against a fake tenant', () => {
       });
     }
   );
+  // what the move onto the library changed, one row for each difference that MIGRATION.md names; every one of them was red
+  // on the code before the type moved
+  describe.each(
+    TYPES.filter(({ command }) => MOVED.includes(command)).map((type) => [
+      type.command,
+      type,
+    ])
+  )('%s: what the move onto the library changed', (_command, type) => {
+    const PUSH = `frodo config push ${type.command}`;
+    const header = `Error importing ${type.label}`;
+    /** The ids that the file of the type must not hold: the other types' and the ones that climb out of the config path. */
+    const refused = [
+      ['another id', '{"_id":"managed","a":1}'],
+      ['no id', '{"a":1}'],
+      [
+        'an id that climbs out of the config path',
+        '{"_id":"../managed/x","a":1}',
+      ],
+      ...TYPES.filter(({ id }) => id !== type.id)
+        .slice(0, 1)
+        .map((other) => [
+          `the id of another type (${other.id})`,
+          `{"_id":"${other.id}","a":1}`,
+        ]),
+      ...type.refusedIds.map((id) => [`the id ${id}`, `{"_id":"${id}","a":1}`]),
+    ];
+
+    // before: the push wrote the entity of the id that the file held (none: the word `undefined`)
+    it.each(refused)(
+      'push: a file with %s is refused, and nothing is sent',
+      async (_label, text) => {
+        const started = await tenant(type, { entity: null });
+        writeFile(type, text);
+
+        const { code, stdout, stderr } = await push(type, started);
+
+        expect(code).toBe(1);
+        expect(stdout).toBe('');
+        expect(headers(stderr, header)).toBe(1);
+        expect(stderr).toContain(`Error processing ${type.file}`);
+        noStack(stderr);
+        expect(requestsOf(started)).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'push all-static: a file that holds another id fails the step, and nothing is sent; --allow-failures keeps the exit code 0',
+      async () => {
+        const started = await tenant(type, { entity: null });
+        writeFile(type, '{"_id":"managed","a":1}');
+
+        const failed = await pushAllStatic(started, ['-D', work]);
+        const allowed = await pushAllStatic(started, [
+          '-D',
+          work,
+          '--allow-failures',
+        ]);
+
+        expect(failed.code).toBe(1);
+        expect(`${failed.stdout}${failed.stderr}`).toMatch(
+          new RegExp(`1 of 1 steps? failed:\\n\\s+- ${type.command}\\b`)
+        );
+        expect(allowed.code).toBe(0);
+        expect(requestsOf(started)).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    // before: the file was read with replacement characters and the entity was written with them
+    it(
+      'push: a file that is not valid UTF-8 is refused, and nothing is sent',
+      async () => {
+        const started = await tenant(type, { entity: null });
+        fs.mkdirSync(path.dirname(fileOf(type)), { recursive: true });
+        fs.writeFileSync(
+          fileOf(type),
+          Buffer.concat([
+            Buffer.from(`{"_id":"${type.id}","a":"`),
+            Buffer.from([0xff, 0xfe]),
+            Buffer.from('"}'),
+          ])
+        );
+
+        const { code, stdout, stderr } = await push(type, started);
+
+        expect(code).toBe(1);
+        expect(stdout).toBe('');
+        expect(headers(stderr, header)).toBe(1);
+        expect(stderr).toContain('not valid UTF-8');
+        noStack(stderr);
+        expect(requestsOf(started)).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    // before: a pull wrote the text as the tenant has it, and a push of it found no value for the name
+    it(
+      'pull: the text ${NAME} is written escaped, and a push sends it back as text',
+      async () => {
+        const started = await tenant(type, {
+          entity: { _id: type.id, note: 'a ${T_TEXT} b', price: '$5 {x}' },
+        });
+
+        const pulled = await pull(type, started);
+
+        expect(pulled.code).toBe(0);
+        expect(fs.readFileSync(fileOf(type), 'utf8')).toBe(
+          `{\n  "_id": "${type.id}",\n  "note": "a \\\\\${T_TEXT} b",\n  "price": "$5 {x}"\n}\n`
+        );
+        const pushed = await push(type, started);
+        expect(pushed.code).toBe(0);
+        expect(pushed.stderr).toBe(experimental(PUSH));
+        expect(requestsOf(started)).toEqual([get(type), put(type)]);
+        expect(bodiesOf(started)).toEqual([
+          { _id: type.id, note: 'a ${T_TEXT} b', price: '$5 {x}' },
+        ]);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'pull then push with -E: the name that has a value is filled in again',
+      async () => {
+        const started = await tenant(type, {
+          entity: { _id: type.id, note: 'a ${T_TEXT} b' },
+        });
+
+        await pull(type, started);
+        const pushed = await push(type, started, ['-E', 'T_TEXT=filled']);
+
+        expect(pushed.code).toBe(0);
+        expect(bodiesOf(started)).toEqual([
+          { _id: type.id, note: 'a filled b' },
+        ]);
+      },
+      TIMEOUT
+    );
+  });
 });
