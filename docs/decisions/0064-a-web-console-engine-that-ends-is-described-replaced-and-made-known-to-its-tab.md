@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/app.ts
   - src/cli/shell/**

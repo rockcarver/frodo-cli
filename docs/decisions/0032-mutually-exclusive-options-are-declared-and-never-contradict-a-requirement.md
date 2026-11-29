@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-10-27
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
   - test/unit/OptionConflicts.test.js

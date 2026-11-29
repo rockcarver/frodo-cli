@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-10
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/ResolveInteractiveInputs.ts
   - src/ops/AuthenticateOps.ts

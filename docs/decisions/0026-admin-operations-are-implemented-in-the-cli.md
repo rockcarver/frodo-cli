@@ -1,7 +1,8 @@
 ---
 status: superseded by 0036
 date: 2026-10-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/ops/AdminOps.ts
   - src/cli/admin/**

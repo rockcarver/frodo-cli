@@ -1,7 +1,8 @@
 ---
 status: superseded by 0054
 date: 2026-11-16
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/ops/DedicatedAgentKinds.ts
   - src/ops/ConfigManagerAgentKind.ts

@@ -1,7 +1,8 @@
 ---
 status: proposed
 date: 2026-10-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/ops/DebugLogOps.ts
   - src/ops/JourneyDebugAggregator.ts

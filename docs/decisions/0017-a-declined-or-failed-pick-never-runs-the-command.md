@@ -1,7 +1,8 @@
 ---
 status: superseded by 0038
 date: 2026-11-07
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/interactive/EntityPickers.ts
   - src/cli/**/*-delete.ts

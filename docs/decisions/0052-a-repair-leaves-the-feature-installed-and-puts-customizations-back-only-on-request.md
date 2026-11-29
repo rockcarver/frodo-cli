@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-15
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/feature/**
   - src/ops/FeatureRepairOps.ts

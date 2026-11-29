@@ -1,7 +1,8 @@
 ---
 status: superseded by 0056
 date: 2026-11-17
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/config-manager/**
   - src/app.ts

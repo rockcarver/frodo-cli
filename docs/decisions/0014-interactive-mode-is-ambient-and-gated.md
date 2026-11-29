@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-10-12
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/interactive/PromptGateState.ts
   - src/cli/FrodoCommand.ts

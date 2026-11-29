@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-17
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/config-manager/**
   - src/cli/config/**

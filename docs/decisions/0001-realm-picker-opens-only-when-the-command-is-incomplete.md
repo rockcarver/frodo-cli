@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-10-23
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/interactive/RealmPickers.ts
   - src/cli/ResolveInteractiveInputs.ts

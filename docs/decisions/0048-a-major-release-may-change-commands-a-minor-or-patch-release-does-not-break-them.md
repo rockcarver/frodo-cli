@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-10
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 ---
 
 # A major release may change commands; a minor or patch release does not break them

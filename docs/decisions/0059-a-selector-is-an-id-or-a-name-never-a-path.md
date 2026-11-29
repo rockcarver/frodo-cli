@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-19
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/ConfigTreePath.ts
   - src/cli/FrodoCommand.ts

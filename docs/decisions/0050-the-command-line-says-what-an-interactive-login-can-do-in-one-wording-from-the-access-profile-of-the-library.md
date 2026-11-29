@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-14
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/AccessProfileText.ts
   - src/utils/AccessCommandAreas.ts

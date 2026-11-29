@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-26
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/launch.ts
   - Dockerfile
