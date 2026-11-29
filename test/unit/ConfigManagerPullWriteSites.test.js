@@ -784,7 +784,6 @@ describe('the scan can fail: each form of a write that it knows is found', () =>
  * has them. A module that is not in the table has none.
  */
 const GATE_CALLS = {
-  'src/configManagerOps/FrConfigAccessConfigOps.ts': 1,
   'src/configManagerOps/FrConfigAuthenticationOps.ts': 1,
   'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': 6,
   'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': 1,

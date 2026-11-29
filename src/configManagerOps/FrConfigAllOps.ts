@@ -24,10 +24,6 @@ import {
   existingConfigFile,
 } from './ConfigFileStep';
 import {
-  configManagerExportAccessConfig,
-  configManagerImportAccessConfig,
-} from './FrConfigAccessConfigOps';
-import {
   configManagerExportAuthentication,
   configManagerImportAuthentication,
 } from './FrConfigAuthenticationOps';
@@ -251,7 +247,12 @@ const everythingFileStep = (
 
 export const deploymentMapAll: Record<string, AllStep[]> = {
   [FORGEOPS_DEPLOYMENT_TYPE_KEY]: [
-    step('access-config', () => configManagerExportAccessConfig()),
+    step('access-config', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullAccessConfig(),
+        'IDM access configuration'
+      )
+    ),
     step('audit', () =>
       pullToFolder(
         () => frodo.idm.config.pullAuditConfig(),
@@ -413,7 +414,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     ),
   ],
   [CLOUD_DEPLOYMENT_TYPE_KEY]: [
-    step('access-config', () => configManagerExportAccessConfig()),
+    step('access-config', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullAccessConfig(),
+        'IDM access configuration'
+      )
+    ),
     step('audit', () =>
       pullToFolder(
         () => frodo.idm.config.pullAuditConfig(),
@@ -706,8 +712,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
   [FORGEOPS_DEPLOYMENT_TYPE_KEY]: [
     // Global configurations first
     step('access-config', {
-      export: () => configManagerExportAccessConfig(),
-      import: () => configManagerImportAccessConfig(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullAccessConfig(),
+          'IDM access configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushAccessConfig(reader),
+          'IDM access configuration'
+        ),
       reads: readsPaths('access-config/access.json'),
     }),
     step('audit', {
@@ -868,8 +882,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
   [CLOUD_DEPLOYMENT_TYPE_KEY]: [
     // Global configurations first
     step('access-config', {
-      export: () => configManagerExportAccessConfig(),
-      import: () => configManagerImportAccessConfig(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullAccessConfig(),
+          'IDM access configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushAccessConfig(reader),
+          'IDM access configuration'
+        ),
       reads: readsPaths('access-config/access.json'),
     }),
     step('audit', {

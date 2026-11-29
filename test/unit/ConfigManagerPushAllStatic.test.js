@@ -117,7 +117,10 @@ const { configManagerImportAllStatic, deploymentMapAllStatic } = await import(
  */
 const SPEC = {
   'access-config': {
-    call: ['FrConfigAccessConfigOps', 'configManagerImportAccessConfig'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM access configuration',
+    args: () => [expect.any(Function), 'IDM access configuration'],
     reads: 'access-config/access.json',
   },
   audit: {

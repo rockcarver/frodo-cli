@@ -579,6 +579,23 @@ const STEP_TYPES = [
       [21, 'themes', 'scripts'],
     ],
   },
+  {
+    step: 'access-config',
+    label: 'IDM access configuration',
+    pull: 'pullAccessConfig',
+    push: 'pushAccessConfig',
+    id: 'access',
+    file: 'access-config/access.json',
+    folder: 'access-config',
+    sites: [
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
+      [1, undefined, 'audit'],
+    ],
+  },
 ];
 const SITE_NAMES = [
   'pull all, Cloud',
