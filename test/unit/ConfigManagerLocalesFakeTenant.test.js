@@ -1078,8 +1078,8 @@ suite(
             GOOD_FILES,
           ],
         ])(
-          '%s alone: one line, the good files are written, and the exit code follows the kind',
-          async (_kind, entry, exit, line, files) => {
+          '%s alone: one line, the good files are written, and the exit code follows the reason',
+          async (_reason, entry, exit, line, files) => {
             const started = await tenant({ entities: { ...GOOD, ...entry } });
 
             const { code, stdout, stderr } = await pull(started);
@@ -1098,7 +1098,7 @@ suite(
         );
 
         it(
-          'every kind at once: the exit code is 1, every good file is written, and nothing is written for an entry that is left out',
+          'every reason at once: the exit code is 1, every good file is written, and nothing is written for an entry that is left out',
           async () => {
             const started = await tenant({ entities: FINDINGS });
 
@@ -1709,7 +1709,7 @@ suite(
         );
 
         it(
-          'one tree with every kind of file: one header for each failed file, and only the good file is sent',
+          'one tree with every sort of file: one header for each failed file, and only the good file is sent',
           async () => {
             const started = await tenant({ entities: {} });
             writeFile('locales/fr.json', jsonText(pushed('fr', 'x')));
@@ -1761,7 +1761,7 @@ suite(
       describe('push: which files are read, and in which order they are sent', () => {
         // before: every entry of the folder was read, so a file that is no locale failed the run
         it(
-          'only the .json files are read: a file of another kind beside them is ignored',
+          'only the .json files are read: a file of another sort beside them is ignored',
           async () => {
             const started = await tenant({ entities: {} });
             writeFiles(PUSH_FILES);
