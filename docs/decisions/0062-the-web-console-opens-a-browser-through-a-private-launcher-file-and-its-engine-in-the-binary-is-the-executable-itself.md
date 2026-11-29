@@ -12,6 +12,8 @@ applies-to:
   - src/ops/ShellWebLauncher.ts
   - src/ops/ShellWebPage.ts
   - src/ops/ShellWebSerializeOps.ts
+supersedes:
+  - 0060
 ---
 
 # The web console opens a browser through a private launcher file, and its engine in the binary is the executable itself

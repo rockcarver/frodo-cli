@@ -7,6 +7,8 @@ applies-to:
   - src/cli/ResolveInteractiveInputs.ts
   - src/ops/AuthenticateOps.ts
   - src/utils/interactive/**
+supersedes:
+  - 0043
 ---
 
 # The login happens in the resolution pass when a picker needs it, and the Ready step is the last prompt

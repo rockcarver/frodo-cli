@@ -9,6 +9,8 @@ applies-to:
   - src/ops/FeatureBackup.ts
 issues:
   - rockcarver/frodo-cli#1300
+supersedes:
+  - 0051
 ---
 
 # A repair leaves the feature installed and puts customizations back only on request

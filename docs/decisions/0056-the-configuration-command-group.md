@@ -10,6 +10,8 @@ applies-to:
   - src/app.ts
 issues:
   - rockcarver/frodo-cli#1264
+supersedes:
+  - 0022
 ---
 
 # The configuration command group

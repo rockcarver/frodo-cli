@@ -14,6 +14,8 @@ issues:
   - rockcarver/frodo-cli#1355
   - rockcarver/frodo-cli#1254
   - rockcarver/frodo-cli#1346
+supersedes:
+  - 0053
 ---
 
 # A config-manager object has one writer, and agent files are written in the plain shape

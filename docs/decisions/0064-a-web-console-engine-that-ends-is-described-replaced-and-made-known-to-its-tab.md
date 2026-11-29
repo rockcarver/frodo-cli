@@ -12,6 +12,8 @@ applies-to:
   - src/ops/ShellWebLauncher.ts
   - src/ops/ShellWebPage.ts
   - src/ops/ShellWebSerializeOps.ts
+supersedes:
+  - 0062
 ---
 
 # A web console engine that ends is described, replaced and made known to its tab

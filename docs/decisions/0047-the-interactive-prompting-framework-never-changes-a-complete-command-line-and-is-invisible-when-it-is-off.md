@@ -6,6 +6,9 @@ decision-makers:
 applies-to:
   - src/cli/ResolveInteractiveInputs.ts
   - src/utils/interactive/**
+supersedes:
+  - 0030
+  - 0034
 ---
 
 # The interactive prompting framework never changes a complete command line, and is invisible when it is off

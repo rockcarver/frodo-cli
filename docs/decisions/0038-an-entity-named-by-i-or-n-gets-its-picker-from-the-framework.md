@@ -7,6 +7,8 @@ applies-to:
   - src/utils/interactive/EntityPickers.ts
   - src/cli/ResolveInteractiveInputs.ts
   - src/cli/**
+supersedes:
+  - 0017
 ---
 
 # An entity named by -i or -n gets its picker from the framework

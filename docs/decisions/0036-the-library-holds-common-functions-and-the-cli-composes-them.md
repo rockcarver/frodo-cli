@@ -8,6 +8,8 @@ applies-to:
   - src/cli/**
 issues:
   - rockcarver/frodo-cli#1053
+supersedes:
+  - 0026
 ---
 
 # The library holds the common functions and the CLI composes them into commands
