@@ -2460,6 +2460,38 @@ read it back: every `config push` command, `push apps` and
 files this way and are not affected, nor are the files that are read with
 placeholders off (the `--config-file` of a pull).
 
+**`config pull kba` and `config push kba` run on the library's file-set
+functions** (and so do the `kba` steps of `pull all`, `pull all-static` and
+`push all-static`): a pull sends the same one request for the entity
+`selfservice.kba` and writes the same file, `kba/selfservice.kba.json`, below
+the folder given with `-D`, with the same text; a push sends the same one write
+and prints nothing when it works. The exit codes are the same: 0, and 1 after
+any failure. Four things differ:
+
+- **A file whose `_id` is not `selfservice.kba` is refused**: `push` exits 1
+  and sends nothing. It used to write the entity named by the `_id` of the file
+  (`undefined` for a file without one, and the text of an `_id` such as
+  `../managed/x` went into the path of the request). The file is always read
+  from `kba/selfservice.kba.json`, and no other file of the folder is read.
+- **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
+  text. It used to write the `${` as it was, so that a push of what a pull had
+  just written failed with `No value found for placeholder` for a name that had
+  no value. A name that `-E`, `--env-file` or the environment of the push holds
+  a value for is still filled in again.
+- **The text of an error differs**: a failed pull prints `Error exporting KBA`
+  and then the error of the library (for a file that cannot be written,
+  `Error writing kba/selfservice.kba.json` and its cause); a failed push prints
+  `Error importing KBA`, then `Error processing kba/selfservice.kba.json` or the
+  id of the entity, and the cause. A script that matched the old second line
+  has to match the new one; the first line is the same.
+- **The file is written the way the other file-set functions write**: through a
+  temporary file in its folder that is renamed onto the file, so a file is never
+  half written, and a link at the place of the file is replaced and not
+  followed. A folder that is there under another spelling (`KBA` for `kba`) on a
+  disk that ignores case fails the file. A push reads the file as strict UTF-8,
+  so a file that is not valid UTF-8 fails it (it used to be read with
+  replacement characters), and it does not read a link that leaves the folder.
+
 ### Node.js version matrix changes in 5.x
 
 - 5.x is tested on Node.js 26 only, and building frodo from source (the npm
