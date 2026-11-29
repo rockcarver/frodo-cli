@@ -201,6 +201,8 @@ suite(
       cli(['config', 'pull', 'locales', ...extra], started, options);
     const push = (started, extra = [], options) =>
       cli(['config', 'push', 'locales', ...extra], started, options);
+    const pushAllStatic = (started, extra = [], options) =>
+      cli(['config', 'push', 'all-static', ...extra], started, options);
 
     /** Every request of a run besides the login and the logout, as `METHOD path`, in the order the tenant got them. */
     const requestsOf = ({ record }) =>
@@ -1262,6 +1264,8 @@ suite(
             );
             expect(stderr).toContain('1 of 1 locale failed:');
             expect(fs.readdirSync(work)).toEqual([]);
+            // the entry is there, so the locale is not "not found": the finding is the whole answer
+            expect(stderr).not.toContain('not found');
           },
           TIMEOUT
         );
@@ -1577,6 +1581,48 @@ suite(
           },
           TIMEOUT
         );
+
+        // before: nothing was made when there was nothing to write, and the pull said so
+        it(
+          'makes the -D folder too, which was not there',
+          async () => {
+            const started = await tenant({ entities: {} });
+            const target = at('deep/er');
+
+            const { code, stdout, stderr } = await pull(started, [
+              '-D',
+              target,
+            ]);
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(EXPERIMENTAL_PULL);
+            expect(fs.readdirSync(target)).toEqual(['locales']);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a locale that the tenant does not have makes the -D folder too, writes nothing into it, and fails with the same line',
+          async () => {
+            const started = await tenant();
+            const target = at('deep/er');
+
+            const { code, stderr } = await pull(started, [
+              '-n',
+              'zzz',
+              '-D',
+              target,
+            ]);
+
+            expect(code).toBe(1);
+            expect(stderr).toBe(
+              EXPERIMENTAL_PULL + "Locale 'zzz' not found.\n"
+            );
+            expect(fs.readdirSync(target)).toEqual([]);
+          },
+          TIMEOUT
+        );
       });
 
       describe('push: a file that the library refuses is one failed locale, and nothing is sent for it', () => {
@@ -1635,6 +1681,29 @@ suite(
               'The file locales/zz.json holds the same _id as the file locales/fr.json.'
             );
             expect(bodiesOf(started)).toEqual([pushed('fr', 'first')]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'push all-static: a file that holds another id fails the step, and nothing is sent; --allow-failures keeps the exit code 0',
+          async () => {
+            const started = await tenant({ entities: {} });
+            writeFile('locales/x.json', '{"_id":"access","a":1}');
+
+            const failed = await pushAllStatic(started, ['-D', work]);
+            const allowed = await pushAllStatic(started, [
+              '-D',
+              work,
+              '--allow-failures',
+            ]);
+
+            expect(failed.code).toBe(1);
+            expect(`${failed.stdout}${failed.stderr}`).toMatch(
+              /1 of 1 steps? failed:\n\s+- locales\b/
+            );
+            expect(allowed.code).toBe(0);
+            expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
         );

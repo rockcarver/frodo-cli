@@ -148,7 +148,7 @@ export async function pullToFolder(
   for (const finding of findings) {
     printFinding(finding, what);
     if (failsTheRun(finding)) {
-      run?.recordFailure(nameOfFinding(finding), printable(finding.message));
+      run?.recordFailure(nameOfFinding(finding), finding.message);
     }
   }
   let succeeded = !findings.some(failsTheRun);

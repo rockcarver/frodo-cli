@@ -757,6 +757,23 @@ describe('pullToFolder with the options of a run', () => {
     expect(everything.replaceAll('\n', '')).not.toMatch(/[\p{Cc}\p{Cf}]/u);
   });
 
+  test('a cause that holds the path of the file is written out in the summary too', async () => {
+    // a folder where the file belongs: the cause names the path of the file
+    fs.mkdirSync(at('locales/a\u202eb.json'), { recursive: true });
+
+    await pullToFolder(
+      async () => pulled([], listed('a\u202eb')),
+      'locales',
+      OPTIONS
+    );
+
+    const summary = messages().at(-1)[0];
+    expect(summary).toContain(
+      "  - locales/a\\u202eb.json: The path 'locales/a\\u202eb.json' is a folder, not a file."
+    );
+    expect(summary.replaceAll('\n', '')).not.toMatch(/[\p{Cc}\p{Cf}]/u);
+  });
+
   test('without the options no summary is printed and a failed file is the header and its error, as it was', async () => {
     fs.mkdirSync(at('locales/ko.json'), { recursive: true });
 
@@ -861,6 +878,19 @@ describe('pushFromFolder with the options of a run', () => {
     expect(summary.replaceAll('\n', '')).not.toMatch(/[\p{Cc}\p{Cf}]/u);
   });
 
+  test('the cause of a failed outcome is written out in the summary, never raw', async () => {
+    await pushFromFolder(
+      async () => [failing('uilocale/ko', 'refused a\u202eb')],
+      'locales',
+      OPTIONS
+    );
+
+    const summary = messages().at(-1)[0];
+    expect(summary).toBe(
+      '1 of 1 locale failed:\n  - uilocale/ko: refused a\\u202eb'
+    );
+  });
+
   test('without the options no summary is printed', async () => {
     const outcome = await pushFromFolder(
       async () => [failing('uilocale/ko', 'no')],
@@ -948,6 +978,20 @@ describe('the locales name one locale by narrowing what the library gives', () =
       '1 of 2 locales failed:\n  - uilocale/fr: Mine.',
     ]);
     expect(fs.readdirSync(at('locales'))).toEqual(['fr.json']);
+  });
+
+  test('a pull of one whose only trace is a finding is not "not found": the finding is the whole answer', async () => {
+    const mine = { kind: 'refused', id: 'uilocale/a/b', message: 'Mine.' };
+    gives([FILE_FR], [mine]);
+
+    const outcome = await configManagerExportLocales('a/b');
+
+    expect(outcome).toBe(false);
+    expect(messages().map(([text]) => text)).toEqual([
+      "locales 'uilocale/a/b': Mine.",
+      '1 of 1 locale failed:\n  - uilocale/a/b: Mine.',
+    ]);
+    expect(fs.existsSync(at('locales'))).toBe(false);
   });
 
   test('a pull of one that the tenant does not have writes nothing, prints one plain line and fails', async () => {
@@ -1046,6 +1090,24 @@ describe('the locales name one locale by narrowing what the library gives', () =
       'notes.txt',
       'sub',
     ]);
+  });
+
+  test('a push of one narrows the folder locales only: another folder is listed as it is', async () => {
+    const seen = {};
+    push.mockImplementation(async (reader) => {
+      seen.other = await reader.listDirectory('other');
+      seen.none = await reader.listDirectory('nowhere');
+      return [{ id: 'uilocale/fr' }];
+    });
+    writeLocale('fr.json', '{"_id":"uilocale/fr"}');
+    fs.mkdirSync(at('other'));
+    fs.writeFileSync(at('other/x.json'), '{"_id":"access"}');
+
+    expect(await configManagerImportLocales('fr')).toBe(false);
+
+    // the reader gave the entry of the other folder as it is (an id that is not the named one does not drop it)
+    expect(seen.other.map((entry) => entry.name)).toEqual(['x.json']);
+    expect(seen.none).toBeUndefined();
   });
 
   test('a push of one that no file holds prints the place that it looked in, and fails with nothing sent for it', async () => {
