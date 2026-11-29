@@ -174,6 +174,18 @@ suite('config-manager delete remote-servers (fake tenant)', () => {
 
   const LIST = "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'";
   const ENTITY = `GET /openidm/config/${CONFIG}`;
+  /**
+   * The requests for IDM configuration of a lookup of what names a connector
+   * server: the read of the operation first, then the two reads of the lookup. The
+   * library sends the two at the same time, so the tenant sees them in no fixed
+   * order on a loaded machine: they are compared as a multiset (sorted), never in
+   * the order of their arrival.
+   */
+  const idmOfALookup = () => {
+    const [first, ...lookup] = idm();
+    return [first, ...lookup.sort()];
+  };
+  const LOOKUP_READS = [ENTITY, ...[ENTITY, LIST].sort()];
 
   describe('a named delete of a connector server that something still names', () => {
     it(
@@ -225,7 +237,7 @@ suite('config-manager delete remote-servers (fake tenant)', () => {
       async () => {
         await deleteRemoteServers(['-i', 'rcs']);
 
-        expect(idm()).toEqual([ENTITY, ENTITY, LIST]);
+        expect(idmOfALookup()).toEqual(LOOKUP_READS);
       },
       TIMEOUT
     );
@@ -388,7 +400,7 @@ suite('config-manager delete remote-servers (fake tenant)', () => {
 
         expect(code).toBe(0);
         // the read of the operation, then the two reads of the lookup
-        expect(idm()).toEqual([ENTITY, ENTITY, LIST]);
+        expect(idmOfALookup()).toEqual(LOOKUP_READS);
         expect(changes()).toEqual([]);
         expect(output).toContain(
           'Dry run: nothing is deleted. All 4 connector servers would be deleted: asdf, rcs, third, free.'
@@ -413,7 +425,7 @@ suite('config-manager delete remote-servers (fake tenant)', () => {
         const { code } = await deleteRemoteServers(['-d'], { entities: many });
 
         expect(code).toBe(0);
-        expect(idm()).toEqual([ENTITY, ENTITY, LIST]);
+        expect(idmOfALookup()).toEqual(LOOKUP_READS);
       },
       TIMEOUT
     );

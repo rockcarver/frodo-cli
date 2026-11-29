@@ -860,7 +860,8 @@ suite('config delete connector-mappings (fake tenant)', () => {
             tenant: { store: { sync } },
           });
           expect(code).toBe(0);
-          return reads();
+          // the library sends the reads of the lookup at the same time, so the tenant sees them in no fixed order on a loaded machine: the reads are compared as a multiset (sorted), never in the order of their arrival
+          return reads().sort();
         };
 
         const one = await readsFor(1);
