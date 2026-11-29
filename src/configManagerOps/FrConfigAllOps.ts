@@ -3,6 +3,7 @@ import path from 'path';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { configManagerExportApplications } from '../ops/ApplicationConfigOps';
 import { configManagerExportCIMDProfiles } from '../ops/CIMDProfileConfigOps';
+import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
 import { configManagerExportTrustedJwtIssuers } from '../ops/OAuth2TrustedJwtIssuerConfigOps';
 import {
   configManagerExportRemoteProxies,
@@ -80,10 +81,6 @@ import {
   configManagerExportJourneys,
   configManagerImportJourneys,
 } from './FrConfigJourneysOps';
-import {
-  configManagerExportKbaConfig,
-  configManagerImportKbaConfig,
-} from './FrConfigKbaOps';
 import {
   configManagerExportLocales,
   configManagerImportLocales,
@@ -291,7 +288,9 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('journeys', (options) =>
       configManagerExportJourneys(undefined, options.realm, false)
     ),
-    step('kba', () => configManagerExportKbaConfig()),
+    step('kba', () =>
+      pullToFolder(() => frodo.idm.config.pullKbaConfig(), 'KBA')
+    ),
     step('locales', () => configManagerExportLocales()),
     step('managed-objects', () => configManagerExportManagedObjects()),
     step('org-privileges', (options) =>
@@ -444,7 +443,9 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('journeys', (options) =>
       configManagerExportJourneys(undefined, options.realm, false)
     ),
-    step('kba', () => configManagerExportKbaConfig()),
+    step('kba', () =>
+      pullToFolder(() => frodo.idm.config.pullKbaConfig(), 'KBA')
+    ),
     step('locales', () => configManagerExportLocales()),
     step('managed-objects', () =>
       configManagerExportManagedObjects(undefined, true)
@@ -745,8 +746,12 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('idm-authentication-config/authentication.json'),
     }),
     step('kba', {
-      export: () => configManagerExportKbaConfig(),
-      import: () => configManagerImportKbaConfig(),
+      export: () => pullToFolder(() => frodo.idm.config.pullKbaConfig(), 'KBA'),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushKbaConfig(reader),
+          'KBA'
+        ),
       reads: readsPaths('kba/selfservice.kba.json'),
     }),
     step('locales', {
@@ -887,8 +892,12 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('endpoints'),
     }),
     step('kba', {
-      export: () => configManagerExportKbaConfig(),
-      import: () => configManagerImportKbaConfig(),
+      export: () => pullToFolder(() => frodo.idm.config.pullKbaConfig(), 'KBA'),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushKbaConfig(reader),
+          'KBA'
+        ),
       reads: readsPaths('kba/selfservice.kba.json'),
     }),
     step('locales', {

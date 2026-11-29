@@ -19,7 +19,7 @@ const {
  * tenant received and the bytes of the file say what the two commands do: this is the characterization of the
  * KBA configuration, written before the commands moved onto the file-set functions of the library, so that
  * the move is measured against the behaviour and not against the code. The rows that the move changes on
- * purpose are marked CHANGED and are the only ones that differ between the two states.
+ * purpose are in the last block (each is in MIGRATION.md); every other row was green on the code before the move.
  *
  * Pull: one read of the config entity `selfservice.kba` and nothing else, one file `kba/selfservice.kba.json`
  * (no `_rev`, no modified properties, the keys in order, a final newline) below the working directory (`-D`),
@@ -659,45 +659,36 @@ suite('config pull kba and config push kba against a fake tenant', () => {
     );
   });
 
-  describe('CHANGED by the move onto the library: a file with another id, and the text ${', () => {
-    // CHANGED: the push sent the entity of the id that the file held (none: the word `undefined`)
+  describe('what the move onto the library changed (MIGRATION.md)', () => {
+    // before: the push wrote the entity of the id that the file held (none: the word `undefined`)
     it.each([
-      ['another id', '{"_id":"managed","a":1}', 'PUT /openidm/config/managed'],
-      ['no id', '{"a":1}', 'PUT /openidm/config/undefined'],
+      ['another id', '{"_id":"managed","a":1}'],
+      ['no id', '{"a":1}'],
+      [
+        'an id that climbs out of the config path',
+        '{"_id":"../managed/x","a":1}',
+      ],
     ])(
-      'push: a file with %s is written to the entity of that id',
-      async (_label, text, expected) => {
+      'push: a file with %s is refused, and nothing is sent',
+      async (_label, text) => {
         const started = await tenant({ entity: null });
         writeFile(text);
 
-        const { code } = await push(started);
-
-        expect(code).toBe(0);
-        expect(requestsOf(started)).toEqual([expected]);
-      },
-      TIMEOUT
-    );
-
-    it(
-      'push: a file with an id that climbs out of the config path sends a write to another entity',
-      async () => {
-        const started = await tenant({ entity: null });
-        writeFile('{"_id":"../managed/x","a":1}');
-
-        const { code } = await push(started);
+        const { code, stdout, stderr } = await push(started);
 
         expect(code).toBe(1);
-        const sent = requestsOf(started);
-        expect(sent).toHaveLength(1);
-        expect(sent[0]).toMatch(/^PUT /);
-        expect(sent[0]).not.toBe(PUT_KBA);
+        expect(stdout).toBe('');
+        expect(headers(stderr, 'Error importing KBA')).toBe(1);
+        expect(stderr).toContain('Error processing kba/selfservice.kba.json');
+        noStack(stderr);
+        expect(requestsOf(started)).toEqual([]);
       },
       TIMEOUT
     );
 
-    // CHANGED: a pull wrote the text as the tenant has it
+    // before: a pull wrote the text as the tenant has it, and a push of it found no value for the name
     it(
-      'pull: the text ${NAME} is written as it is, and pull then push has no value for it',
+      'pull: the text ${NAME} is written escaped, and a push sends it back as text',
       async () => {
         const started = await tenant({
           entity: {
@@ -711,19 +702,21 @@ suite('config pull kba and config push kba against a fake tenant', () => {
 
         expect(pulled.code).toBe(0);
         expect(fs.readFileSync(fileOf(), 'utf8')).toBe(
-          '{\n  "_id": "selfservice.kba",\n  "note": "a ${KBA_TEXT} b",\n  "price": "$5 {x}"\n}\n'
+          '{\n  "_id": "selfservice.kba",\n  "note": "a \\\\${KBA_TEXT} b",\n  "price": "$5 {x}"\n}\n'
         );
         const pushed = await push(started);
-        expect(pushed.code).toBe(1);
-        expect(headers(pushed.stderr, 'Error importing KBA')).toBe(1);
-        expect(pushed.stderr).toContain('KBA_TEXT');
-        expect(requestsOf(started)).toEqual([GET_KBA]);
+        expect(pushed.code).toBe(0);
+        expect(pushed.stderr).toBe(EXPERIMENTAL_PUSH);
+        expect(requestsOf(started)).toEqual([GET_KBA, PUT_KBA]);
+        expect(bodiesOf(started)).toEqual([
+          { _id: 'selfservice.kba', note: 'a ${KBA_TEXT} b', price: '$5 {x}' },
+        ]);
       },
       TIMEOUT
     );
 
     it(
-      'pull then push with -E: the name that has a value is filled in',
+      'pull then push with -E: the name that has a value is filled in again',
       async () => {
         const started = await tenant({
           entity: { _id: 'selfservice.kba', note: 'a ${KBA_TEXT} b' },

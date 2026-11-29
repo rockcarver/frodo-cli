@@ -72,6 +72,24 @@ for (const [, names, from] of source.matchAll(
   }
   spies.set(target, exports);
 }
+// the two runners of the file-set functions serve every type that goes through the library: one spy for each
+// type behind them, found by the label that the call passes (`'KBA'`), so that a type that is added later has
+// its own spy and its own calls
+const runnerTarget = path.resolve(root, 'src/ops/FileSetRuns');
+const labelSpies = new Map();
+const labelSpy = (runner, label) => {
+  const key = `${runner}:${label}`;
+  if (!labelSpies.has(key)) labelSpies.set(key, jest.fn(async () => true));
+  return labelSpies.get(key);
+};
+const byLabel =
+  (runner) =>
+  (...args) =>
+    labelSpy(runner, args[1])(...args);
+spies.set(runnerTarget, {
+  pullToFolder: jest.fn(byLabel('pullToFolder')),
+  pushFromFolder: jest.fn(byLabel('pushFromFolder')),
+});
 // the real run tracker prints through these
 const consoleTarget = path.resolve(root, 'src/utils/Console');
 spies.set(consoleTarget, {
@@ -155,7 +173,10 @@ const SPEC = {
     reads: 'idm-authentication-config/authentication.json',
   },
   kba: {
-    call: ['FrConfigKbaOps', 'configManagerImportKbaConfig'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'KBA',
+    args: () => [expect.any(Function), 'KBA'],
     reads: 'kba/selfservice.kba.json',
   },
   locales: {
@@ -308,7 +329,10 @@ const PUSH_ONLY = ['config-metadata'];
 const PULL_ONLY = [];
 
 const specOf = (name) => SPEC[name];
-const importOf = (name) => spyOf(...specOf(name).call);
+const importOf = (name) => {
+  const { call, label } = specOf(name);
+  return label === undefined ? spyOf(...call) : labelSpy(call[1], label);
+};
 const pathOf = (name, realm = 'alpha') =>
   specOf(name).reads?.replace('<realm>', realm);
 
@@ -345,11 +369,17 @@ beforeEach(() => {
   jest.clearAllMocks();
   deploymentType = 'cloud';
   workingDirectory = '.';
+  for (const fn of labelSpies.values()) {
+    fn.mockReset();
+    fn.mockImplementation(async () => true);
+  }
   for (const [target, exports] of spies) {
-    for (const fn of Object.values(exports)) {
+    for (const [name, fn] of Object.entries(exports)) {
       fn.mockReset();
       // the imports succeed unless a test says otherwise; the console spies print nothing
-      if (target !== consoleTarget) fn.mockImplementation(async () => true);
+      if (target === runnerTarget) fn.mockImplementation(byLabel(name));
+      else if (target !== consoleTarget)
+        fn.mockImplementation(async () => true);
     }
   }
 });
