@@ -2618,6 +2618,14 @@ cases named below. These things differ:
   lines about that locale only, and none about another entry, and a push sends
   the file that holds its `_id` (not the file that has its name). A file beside
   it that cannot be read or parsed still fails the run, as before.
+- **`--allow-failures` forgives a locale that fails, and never the run.** With
+  it a refused id, a collision and an entry without an id on a pull, and a file
+  that a push refuses, are failed locales like a file that cannot be written or
+  a write that the tenant refuses: the summary stays, the exit code is 0, and
+  nothing is written (or sent) for the refused one either way. It does not
+  forgive what stops the whole run, which is exit code 1 whatever it says: a
+  `-D` that cannot be made, a list that cannot be read or a folder that cannot
+  be listed, a missing folder `locales`, and a named locale that is not found.
 - **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
   text; an `_id` that holds `${` is refused (see above). It used to write the
   `${` as it was, so that a push of what a pull had just written filled the name
@@ -2628,8 +2636,10 @@ cases named below. These things differ:
 - **A push reads the `.json` files of the folder `locales`, and no other entry,
   and sends them in the order of their ids.** Every entry used to be read, so a
   `.DS_Store`, a `notes.txt`, a `fr.json.bak` or a subfolder failed the run with
-  exit code 1 and a line for each; they are left alone now. The files used to be
-  sent in the order of the directory.
+  exit code 1 and a line for each; they are left alone now (a push that names a
+  locale used to find it in `fr.json.bak` and send it; it exits 1 with `Locale
+  'fr' not found in <folder>` when no `.json` file holds its `_id`). The files
+  used to be sent in the order of the directory.
 - **Nothing to do is silent.** A pull of a tenant without locales made no folder
   and printed `No locales found to export.`; it makes the folder `locales` (and
   the `-D` folder, when it is not there), empty, and prints nothing, exit code 0.
@@ -2653,7 +2663,16 @@ cases named below. These things differ:
   used to name them by `ko` and `fr.json`; its first line and `--allow-failures`
   are the same. A script that matched a line after the first, or the name in the
   summary, has to match the new text. Every id and path in these lines is written
-  out, so that no control character reaches the terminal.
+  out, so that no control character reaches the terminal. An answer of the
+  tenant that holds no list (no `result`, or one that is not a list) fails the
+  pull with `Error exporting locales` and `Error reading the locales: the answer
+  of the tenant holds no list`, exit code 1 as before (the second line was the
+  text of a `TypeError`, for example `Cannot read properties of undefined
+  (reading 'filter')`); an entry of the list that is not an object is a failed
+  locale with the line `locales: the entry is not an object that holds an id that
+  is a text`, and the other locales are written, exit code 1 (it was a
+  `TypeError`, for example `Cannot read properties of null (reading '_id')`, and
+  nothing was written).
 - **A working directory that cannot be made** (`-D` names a file, or a folder
   below one that cannot be written to) fails the pull whatever `--allow-failures`
   says, with `Error exporting locales` and the cause, and no summary. It used to
