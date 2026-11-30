@@ -951,6 +951,12 @@ suite(
         ['text in front of a reference', `${MARKER}&{a}`, MARKER],
         ['text behind a reference', `&{a}${MARKER}`, MARKER],
         ['a reference with a blank inside', '&{a b}', undefined],
+        // the stock text of ForgeOps is accepted only by the IDM authentication configuration
+        [
+          'the stock reference of ForgeOps for the IDM authentication configuration',
+          '&{rs.client.secret|password}',
+          undefined,
+        ],
         ['a number', NUMBER, String(NUMBER)],
         ['true', true, undefined],
         ['null', null, undefined],
@@ -980,6 +986,37 @@ suite(
               value: { data: 'ZGF0YQ==' },
             },
             clear: MARKER,
+          },
+          MARKER,
+        ],
+        [
+          '$crypto with a member beside type and value',
+          {
+            $crypto: {
+              type: 'x-simple-encryption',
+              value: { data: 'ZGF0YQ==' },
+              clear: MARKER,
+            },
+          },
+          MARKER,
+        ],
+        [
+          '$crypto with a type that holds a blank',
+          { $crypto: { type: 'x simple', value: { data: 'ZGF0YQ==' } } },
+          undefined,
+        ],
+        [
+          '$crypto with a value that holds no data',
+          { $crypto: { type: 'x-simple-encryption', value: { iv: 'aXY=' } } },
+          undefined,
+        ],
+        [
+          '$crypto with a member of the value that is an object',
+          {
+            $crypto: {
+              type: 'x-simple-encryption',
+              value: { data: 'ZGF0YQ==', clear: { text: MARKER } },
+            },
           },
           MARKER,
         ],
@@ -1140,6 +1177,170 @@ suite(
           }
           expect(stderr.split('\n')).toHaveLength(3);
           expect(stderr).not.toContain(MARKER);
+        },
+        TIMEOUT
+      );
+
+      /** The line that the library words for a secret that is not written, for the place that it names. */
+      const placeLine = (place, more = '') =>
+        `connector servers '${ID}': The member "${place}" holds a value that is neither a reference to a secret (&{name}) nor an encrypted value ({ "$crypto": ... }), so no file was written for the connector servers: a secret is never written in the clear.${more}`;
+
+      // the rule goes by the whole name of a member, and an encrypted value is looked at for its shape only
+      it(
+        'pull: other member names, and what an encrypted value holds beyond its shape, are written as the tenant has them, exit 0',
+        async () => {
+          const closed = {
+            $crypto: {
+              type: 'x-simple-encryption',
+              value: { data: MARKER, iv: 'aXY=' },
+            },
+          };
+          const started = await tenant({
+            entity: entityWith(
+              [
+                {
+                  name: 'matrix-rcs',
+                  key: closed,
+                  keyAlias: 'alias',
+                  privateKey: 'not-one-of-the-five',
+                  token: 'not-one-of-the-five',
+                },
+              ],
+              { keys: [], passwordPolicy: { minLength: 8 } }
+            ),
+          });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(experimental(PULL));
+          const written = JSON.parse(fs.readFileSync(fileOf(), 'utf8'));
+          expect(written.remoteConnectorServers).toEqual([
+            {
+              key: closed,
+              keyAlias: 'alias',
+              name: 'matrix-rcs',
+              privateKey: 'not-one-of-the-five',
+              token: 'not-one-of-the-five',
+            },
+          ]);
+          expect(written.passwordPolicy).toEqual({ minLength: 8 });
+        },
+        TIMEOUT
+      );
+
+      // the whole entity is looked at, by the name of a member (any case, with or without `_` and `-`), at any depth
+      it.each([
+        [
+          'a password inside a server',
+          entityWith([
+            { name: 'matrix-rcs', proxy: { password: MARKER, port: 1 } },
+          ]),
+          'remoteConnectorServers[0].proxy.password',
+        ],
+        [
+          'a sharedKey at the top of the entity',
+          entityWith([{ name: 'matrix-rcs' }], { sharedKey: MARKER }),
+          'sharedKey',
+        ],
+        [
+          'a Client_Secret (another case, with an underscore) of a group',
+          entityWith([{ name: 'matrix-rcs' }], {
+            remoteConnectorServersGroups: [
+              { name: 'g', Client_Secret: MARKER },
+            ],
+          }),
+          'remoteConnectorServersGroups[0].Client_Secret',
+        ],
+        [
+          'a secret of the groups of the clients',
+          entityWith([{ name: 'matrix-rcs' }], {
+            remoteConnectorClientsGroups: [{ name: 'g', secret: MARKER }],
+          }),
+          'remoteConnectorClientsGroups[0].secret',
+        ],
+        [
+          'a member called password that is an object',
+          entityWith([{ name: 'matrix-rcs' }], {
+            policy: { password: { minLength: 8 } },
+          }),
+          'policy.password',
+        ],
+      ])(
+        'pull: %s is refused, the line tells the place by its path, and no file is written',
+        async (_label, entity, place) => {
+          const started = await tenant({ entity });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          const lines = stderr.split('\n');
+          expect(lines[0] + '\n').toBe(experimental(PULL));
+          expect(lines[1]).toBe(placeLine(place));
+          expect(lines.slice(2)).toEqual(['']);
+          expect(stderr).not.toContain(MARKER);
+          expect(requestsOf(started)).toEqual([GET]);
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // a secret cannot be looked for in a list that is not a list, or in an entry that is not an object
+      it.each([
+        [
+          'a list that is a text',
+          entityWith([{ name: 'matrix-rcs' }], { remoteConnectorClients: 'x' }),
+          'remoteConnectorClients',
+          'a list',
+        ],
+        [
+          'a list that is null',
+          entityWith([{ name: 'matrix-rcs' }], {
+            remoteConnectorServersGroups: null,
+          }),
+          'remoteConnectorServersGroups',
+          'a list',
+        ],
+        [
+          'an entry that is a text',
+          entityWith(['matrix-rcs']),
+          'remoteConnectorServers[0]',
+          'an object',
+        ],
+      ])(
+        'pull: %s is refused, and no file is written',
+        async (_label, entity, place, expected) => {
+          const started = await tenant({ entity });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          const lines = stderr.split('\n');
+          expect(lines[1]).toBe(
+            `connector servers '${ID}': The member "${place}" is not ${expected}, so no file was written for the connector servers: a secret in the clear cannot be ruled out.`
+          );
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull all-static with --allow-failures: the refused step does not change the exit code, and no file is written for it',
+        async () => {
+          const started = await tenant({ entity: entityOf(MARKER) });
+
+          const { code, stdout, stderr } = await cli(
+            ['config', 'pull', 'all-static', '-D', work, '--allow-failures'],
+            started
+          );
+
+          expect(code).toBe(0);
+          expect(`${stdout}${stderr}`).toMatch(/- connector-servers\b/);
+          expect(`${stdout}${stderr}`).not.toContain(MARKER);
+          expect(fs.existsSync(path.join(work, 'sync', 'rcs'))).toBe(false);
         },
         TIMEOUT
       );
