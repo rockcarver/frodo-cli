@@ -993,7 +993,7 @@ suite(
     });
     // what the move onto the library changed, one row for each difference that MIGRATION.md names; every one of them was red
     // on the code before the type moved. `MOVED` names the types that have moved: a type that has not is left out of the rows.
-    const MOVED = ['idm-authentication'];
+    const MOVED = ['idm-authentication', 'cookie-domains'];
     const moved = TYPES.filter(({ command }) => MOVED.includes(command));
     const movedRows = moved.map((type) => [type.command, type]);
 
@@ -1459,6 +1459,74 @@ suite(
           expect(failed.code).toBe(1);
           expect(`${failed.stdout}${failed.stderr}`).toMatch(
             /1 of 1 steps? failed:\n\s+- idm-authentication\b/
+          );
+          expect(allowed.code).toBe(0);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+    });
+    describe('cookie-domains: the file must be a JSON object', () => {
+      const [, cookie] = TYPES;
+      const header = 'Error importing cookie domains';
+
+      // before: whatever the file held was sent
+      it.each([
+        ['a list', '[]'],
+        ['a text', '"x"'],
+        ['null', 'null'],
+        ['a number', '42'],
+        ['text that is not JSON', '{'],
+      ])(
+        'push: a file that holds %s is refused, and nothing is sent',
+        async (_label, text) => {
+          const started = await tenant(cookie, { entity: null });
+          writeFile(cookie, text);
+
+          const { code, stdout, stderr } = await push(cookie, started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, header)).toBe(1);
+          expect(stderr).toContain(`Error processing ${cookie.file}`);
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // before: the file was sent as it was, a list too
+      it(
+        'push: a list is said not to be an object, in the words of the library',
+        async () => {
+          const started = await tenant(cookie, { entity: null });
+          writeFile(cookie, '[]');
+
+          const { stderr } = await push(cookie, started);
+
+          expect(stderr).toContain(
+            `The file ${cookie.file} does not hold a JSON object.`
+          );
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push all-static: a file that is not an object fails the step, and nothing is sent; --allow-failures keeps the exit code 0',
+        async () => {
+          const started = await tenant(cookie, { entity: null });
+          writeFile(cookie, '[]');
+
+          const failed = await pushAllStatic(started, ['-D', work]);
+          const allowed = await pushAllStatic(started, [
+            '-D',
+            work,
+            '--allow-failures',
+          ]);
+
+          expect(failed.code).toBe(1);
+          expect(`${failed.stdout}${failed.stderr}`).toMatch(
+            /1 of 1 steps? failed:\n\s+- cookie-domains\b/
           );
           expect(allowed.code).toBe(0);
           expect(requestsOf(started)).toEqual([]);

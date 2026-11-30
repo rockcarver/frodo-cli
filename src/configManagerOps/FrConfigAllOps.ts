@@ -37,10 +37,6 @@ import {
   configManagerImportMappings,
 } from './FrConfigConnectorMappingOps';
 import {
-  configManagerExportCookieDomains,
-  configManagerImportCookieDomains,
-} from './FrConfigCookieDomainsOps';
-import {
   configManagerExportCors,
   configManagerImportCors,
 } from './FrConfigCorsOps';
@@ -435,7 +431,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
           configManagerExportAuthzPolicySets(file, false, options.realm)
       )
     ),
-    step('cookie-domains', () => configManagerExportCookieDomains()),
+    step('cookie-domains', () =>
+      pullToFolder(
+        () => frodo.cloud.env.pullCookieDomainsConfig(),
+        'cookie domains'
+      )
+    ),
     step('cors', () => configManagerExportCors()),
     step('csp', (options) =>
       configManagerExportCsp(
@@ -940,8 +941,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('sync/mappings'),
     }),
     step('cookie-domains', {
-      export: () => configManagerExportCookieDomains(),
-      import: () => configManagerImportCookieDomains(),
+      export: () =>
+        pullToFolder(
+          () => frodo.cloud.env.pullCookieDomainsConfig(),
+          'cookie domains'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.cloud.env.pushCookieDomainsConfig(reader),
+          'cookie domains'
+        ),
       reads: readsPaths('cookie-domains/cookie-domains.json'),
     }),
     step('cors', {

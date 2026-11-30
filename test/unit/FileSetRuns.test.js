@@ -1233,8 +1233,9 @@ describe('the locales name one locale by narrowing what the library gives', () =
  * errors, the one file that its pull writes, and the place of its steps in the six lists: `[position, step before, step
  * after]` for `pull all` on Cloud and on ForgeOps, `pull all-static` on Cloud and on ForgeOps, and `push all-static` on
  * Cloud and on ForgeOps, or `null` for a list that does not have the step (and a row of its own says that it does not).
- * The push lists count the step that writes the metadata of the tenant, which a pull does not
- * have, so the place of a step is one higher after it. The places are written out here, not read from the lists, so that
+ * `namespace` says where the facade has the two functions: `idm.config` (the default) or `cloud.env`. The push lists
+ * count the step that writes the metadata of the tenant, which a pull does not have, so the place of a step is one
+ * higher after it. The places are written out here, not read from the lists, so that
  * a step that moved is seen: a recording replays the same whichever place a step has.
  */
 const STEP_TYPES = [
@@ -1375,6 +1376,26 @@ const STEP_TYPES = [
       [11, 'endpoints', 'kba'],
     ],
   },
+  {
+    step: 'cookie-domains',
+    // the cookie domains of a tenant are an environment setting, so the library has them under `cloud.env`
+    namespace: 'cloud.env',
+    label: 'cookie domains',
+    pull: 'pullCookieDomainsConfig',
+    push: 'pushCookieDomainsConfig',
+    id: 'cookie-domains',
+    file: 'cookie-domains/cookie-domains.json',
+    folder: 'cookie-domains',
+    // on Cloud only
+    sites: [
+      [5, 'authz-policies', 'cors'],
+      null,
+      [5, 'connector-mappings', 'cors'],
+      null,
+      [6, 'connector-mappings', 'cors'],
+      null,
+    ],
+  },
 ];
 const SITE_NAMES = [
   'pull all, Cloud',
@@ -1389,6 +1410,9 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
   'the step `%s` of the lists that run many types',
   (_step, type) => {
     const textOf = (one) => `{\n  "_id": "${one.id}"\n}\n`;
+    /** The object of the facade that has the functions of a type. */
+    const namespaceOf = (one) =>
+      one.namespace === 'cloud.env' ? frodo.cloud.env : frodo.idm.config;
     let PULLS;
     let PUSHES;
 
@@ -1398,7 +1422,7 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
       PULLS = Object.fromEntries(
         STEP_TYPES.map((one) => [
           one.step,
-          jest.spyOn(frodo.idm.config, one.pull).mockImplementation(async () =>
+          jest.spyOn(namespaceOf(one), one.pull).mockImplementation(async () =>
             pulled([], {
               files: [{ path: one.file, content: textOf(one) }],
               ownedFolders: [one.folder],
@@ -1410,7 +1434,7 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
         STEP_TYPES.map((one) => [
           one.step,
           jest
-            .spyOn(frodo.idm.config, one.push)
+            .spyOn(namespaceOf(one), one.push)
             .mockImplementation(async () => [{ id: one.id }]),
         ])
       );

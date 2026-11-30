@@ -143,7 +143,10 @@ const SPEC = {
     reads: 'sync/mappings',
   },
   'cookie-domains': {
-    call: ['FrConfigCookieDomainsOps', 'configManagerImportCookieDomains'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'cookie domains',
+    args: () => [expect.any(Function), 'cookie domains'],
     reads: 'cookie-domains/cookie-domains.json',
   },
   cors: {
