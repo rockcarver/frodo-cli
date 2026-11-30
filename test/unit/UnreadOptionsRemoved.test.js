@@ -17,7 +17,8 @@ const {
  * and `--no-deep` of `esv variable delete` and of `oauth client delete` (neither
  * has a deep delete). A fourth, `--target` of the root `promote`, went with that
  * command, which 5.0.0 removes. The three are gone, and MIGRATION.md lists them
- * (record 0048).
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md,
+ * a major release may change commands).
  *
  * These tests run the built CLI against a host that nothing listens on: a
  * rejected option fails while the command line is parsed, before the command
@@ -131,6 +132,16 @@ describe('options that were declared and never read are gone (#1217)', () => {
       '`--no-deep` of `frodo oauth client delete`',
     ])('the 5.x section lists %s as removed', (row) => {
       expect(upgrading5).toContain(`| ${row}`);
+    });
+
+    test('the heading of the table counts the options that the tests above remove', () => {
+      const heading = upgrading5.match(
+        /\*\*(\w+) options that did nothing are removed\*\*/
+      );
+      const counts = { One: 1, Two: 2, Three: 3, Four: 4, Five: 5 };
+
+      expect(heading).not.toBeNull();
+      expect(counts[heading[1]]).toBe(REMOVED.length);
     });
   });
 });

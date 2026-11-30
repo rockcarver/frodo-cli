@@ -1676,8 +1676,8 @@ create-oauth2-client-with-admin-privileges`, `admin repair-org-model`, and
 `services`, `telemetry`, `connector-definitions`, `email-templates`,
 `internal-roles`, `remote-proxies` and `variables`, and `config-manager pull
 managed-objects`, `pull connector-mappings` and `push csp`, and `idm
-remote-proxy setup` and `teardown`, `mapping rename -a`, `promote`, `esv secret
-version prune`, `journey describe`, `journey prune` and `journey validate`. For
+remote-proxy setup` and `teardown`, `mapping rename -a`, `promote` (removed, see
+below), `esv secret version prune`, `journey describe`, `journey prune` and `journey validate`. For
 the deletes this means a
 failed delete used to be printed and the command still exited 0 (`esv secret
 delete -a`, `log key delete`), or the run ended at the first failure (`esv
@@ -2014,8 +2014,8 @@ so both are tried, and `--allow-failures` applies to those two. `mapping rename
 the old naming scheme; it now renames every mapping it can and names the others
 in one summary. A mapping that is in the new naming scheme already is found from
 the list of the mappings, not from a failed read, so a read that fails is a
-failed mapping instead of "already renamed". `promote` wrote the outcome of
-every file it imported or deleted to the log only and exited 0 when some could
+failed mapping instead of "already renamed". `promote` (removed, see below)
+wrote the outcome of every file it imported or deleted to the log only and exited 0 when some could
 not be; it now counts every file as one operation, prints one summary that names
 the files that failed (and the orphaned nodes that could not be pruned), and
 exits 1 unless `--allow-failures` was given. Without `-M` and `-e` it printed
@@ -2323,11 +2323,11 @@ do](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0048-a-majo
 A script that still runs it fails with `error: unknown command 'promote'` and
 exit code 1. To replace it:
 
-| What you used it for                                | Use instead                                                                                                                      |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Run the promotion of the platform                   | `frodo config-manager promote run-promotion <connection>` (and `run-dryrun-promotion`, `rollback`, `check-promotion-status`, ...) |
-| Bring a tenant to a tree of files                   | `frodo config import -A -D <master> <connection>` (add `--static` for what a promotion carries), or the `frodo config-manager push` commands |
-| Delete what was removed from a tree                 | `frodo config-manager delete <type> -i <id>`                                                                                     |
+| What you used it for                                | Use instead                                                                                                                                                                                                            |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run the promotion of the platform                   | `frodo config promote run <connection>` (and `dry-run`, `rollback`, `status`, `report`, `lock-status`, `lock`, `unlock`); the older spellings such as `run-promotion` and `frodo config-manager promote ...` still work and print a notice |
+| Bring a tenant to a tree of files                   | `frodo config import -A -D <master> <connection>` (add `--static` for what a promotion carries), or the `frodo config push` commands                                                                                    |
+| Delete what was removed from a tree                 | `frodo config delete <type>` with `-i <id>` or `-n <name>` (`frodo config delete -h` lists the types); `frodo config-manager delete` still works and prints a notice                                                    |
 
 There is no replacement yet for the automatic delete of the files that
 disappeared from the tree, and for the report of the differences (see

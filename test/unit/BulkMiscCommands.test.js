@@ -3,15 +3,17 @@ import { Command } from 'commander';
 
 /**
  * `idm remote-proxy setup`, `idm remote-proxy teardown`, `mapping rename`,
- * `journey describe`, `journey prune` and `journey validate` as record 0040
- * asks of a command that runs several operations: each one adds the shared
- * `--allow-failures` option (`.multiOp()`), hands its value to the ops
- * function, and exits 1 when the ops function reports a failure or when the
- * login fails (a failed login used to leave the exit code at 0 in
- * `journey describe`). `esv secret version prune` is covered by
- * EsvSecretVersionPruneFlow.test.js. What the ops functions do is covered by
- * RemoteProxyWorkflowOps.test.js, MappingRenameFailures.test.js,
- * JourneyDescribePruneFailures.test.js and JourneyValidationOps.test.js.
+ * `journey describe`, `journey prune` and `journey validate` as
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md
+ * (run them all, then fail if any failed) asks of a command that runs several
+ * operations: each one adds the shared `--allow-failures` option
+ * (`.multiOp()`), hands its value to the ops function, and exits 1 when the
+ * ops function reports a failure or when the login fails (a failed login used
+ * to leave the exit code at 0 in `journey describe`). `esv secret version
+ * prune` is covered by EsvSecretVersionPruneFlow.test.js. What the ops
+ * functions do is covered by RemoteProxyWorkflowOps.test.js,
+ * MappingRenameFailures.test.js, JourneyDescribePruneFailures.test.js and
+ * JourneyValidationOps.test.js.
  */
 
 const getTokens = jest.fn();

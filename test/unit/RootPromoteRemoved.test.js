@@ -158,11 +158,44 @@ describe('the root promote is removed (#1263)', () => {
       expect(entry).toContain("error: unknown command 'promote'");
     });
 
-    test('the entry keeps the replacements and the two gaps that have no replacement yet', () => {
+    test('the entry quotes the message and the exit code that the real CLI gives', () => {
+      const { status, stderr } = run(['promote']);
+      const message = stderr.split('\n')[0];
+
+      expect(entry.replace(/\s+/g, ' ')).toContain(
+        `\`${message}\` and exit code ${status}`
+      );
+    });
+
+    test('the table names the spellings of the current commands, every verb of config promote among them', () => {
+      const row = (what) =>
+        entry.split('\n').find((line) => line.startsWith(`| ${what}`)) ?? '';
+      const promoteRow = row('Run the promotion of the platform');
+      const bringRow = row('Bring a tenant to a tree of files');
+      const removeRow = row('Delete what was removed from a tree');
+
+      expect(promoteRow).toMatch(
+        /\|\s+`frodo config promote run <connection>`/
+      );
+      // `run` is in the command that opens the row, the other seven follow it
+      for (const verb of CONFIG_PROMOTE_VERBS.filter((v) => v !== 'run')) {
+        expect(promoteRow).toContain(`\`${verb}\``);
+      }
+      expect(bringRow).toMatch(
+        /`frodo config import -A -D <master> <connection>`/
+      );
+      expect(bringRow).toContain('the `frodo config push` commands');
+      expect(removeRow).toMatch(/\|\s+`frodo config delete <type>`/);
+      // the old spellings are named only as still working
+      for (const line of [promoteRow, bringRow, removeRow]) {
+        expect(line).not.toMatch(/\|\s+`frodo config-manager/);
+      }
+      expect(promoteRow).toContain('still work and print a notice');
+      expect(removeRow).toContain('still works and prints a notice');
+    });
+
+    test('the entry keeps the two gaps that have no replacement yet', () => {
       expect(entry).toContain('`frodo config promote`');
-      expect(entry).toMatch(/Run the promotion of the platform\s+\|/);
-      expect(entry).toMatch(/Bring a tenant to a tree of files\s+\|/);
-      expect(entry).toMatch(/Delete what was removed from a tree\s+\|/);
       expect(entry).toMatch(
         /There is no replacement yet for the automatic delete of the files that\s+disappeared from the tree, and for the report of the differences/
       );
