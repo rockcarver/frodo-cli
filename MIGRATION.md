@@ -25,10 +25,10 @@ listed here, is decided by
 
 - **`frodo config export` and `frodo config import` do not change**: the options, the output, the exit codes and the stability are as before. The one line that differs is in `-hh` and `-hhh`, and on every command that has the option, `script import` and `journey import` too: the description of the shared `-F, --force-update` says "the config push equivalents of previous commands" where it said "the config-manager equivalents". The `-h` page of both commands is the same byte for byte. Because the old group word is an alias of the whole group, `frodo config-manager export` and `frodo config-manager import` now reach them too and print the notice; that is a side effect of the join, not a way to type them.
 - **The five verb groups stay experimental**: every command under `pull`, `push`, `delete`, `migrate` and `promote` keeps its `[Experimental]` label in the lists and on its page, and the line `Experimental feature in use: 'frodo config pull cors'` names the new group (the deprecated `oauth2-agents` pair stays deprecated). The label sits on the five verbs, not on `config`, so `export` and `import` stay stable.
-- **Where the group is listed**: `frodo -h` lists `config` under `Continuous integration:`, next to `dcc` and `promote`, and no longer under `Commands:`; the JSON export and import appear under that heading too. The `config-manager` row is gone.
+- **Where the group is listed**: `frodo -h` lists `config` under `Continuous integration:`, next to `dcc`, and no longer under `Commands:`; the JSON export and import appear under that heading too. The `config-manager` row is gone.
 - **What a script sees on stderr of the old word**: the notice of the group first, then the notice of a renamed command if there is one, then the line `Experimental feature in use: ...`, which names the new spelling. A script that looks for `config-manager` in stderr has to look for `config`.
 - **Saved defaults are not carried over**: defaults saved with `--prompt --save-defaults` are kept per command path, so those saved for `config-manager pull ...` do not apply to `config pull ...`; save them again (`frodo settings defaults --clear 'frodo config-manager pull all'` removes an old one).
-- **The older entries of this guide**, and the notice and the `Experimental feature in use` line that two of their bullets quote (the deprecated `frodo promote` names `frodo config-manager promote run`, and `push nodes` prints `Experimental feature in use: 'frodo config-manager push nodes'`), say `frodo config-manager <verb>`: read `frodo config <verb>`; the deprecated `frodo promote` now names `frodo config promote run`, and the line names `frodo config push nodes`.
+- **The older entries of this guide**, and the notice and the `Experimental feature in use` line that two of their bullets quote (the notice of the removed `frodo promote` names `frodo config-manager promote run`, and `push nodes` prints `Experimental feature in use: 'frodo config-manager push nodes'`), say `frodo config-manager <verb>`: read `frodo config <verb>`; the notice of `frodo promote` named `frodo config promote run` before the command was removed, and the line names `frodo config push nodes`.
 - **Not renamed**: the folders and files on disk, `frodo settings config-manager-layout`, the layout file `frodo-config-manager.json`, and `fr-config-manager`, the tool whose format the commands write.
 - **What to change**: type `frodo config <verb> ...` in scripts, pipelines and documentation; nothing has to change before a major release removes the old word.
 
@@ -67,7 +67,7 @@ listed here, is decided by
 - **What a script sees on stderr of an old name**: the notice, and the line `Experimental feature in use: 'frodo config-manager push nodes'` names the new name, not the one that was typed. A script that looks for the old name in stderr has to look for the new one.
 - **The steps of `pull all`, `pull all-static` and `push all-static` carry the new names**: the warnings that name a step that was skipped and the summary of the steps that failed name the step by the name of its command, so `Skipping nodes: ...` replaces `Skipping custom-nodes: ...`. A script that reads those lines has to read the new names.
 - **The files on disk are not renamed**: the commands read and write the same folders and files as before (`custom-nodes/nodes/`, `realms/<realm>/secret-mappings/`, `realms/<realm>/applications/<name>/`, `sync/connectors/`, `realm-config/authentication.json`, and the layout marker with its `applications` entry), so a tree that was pulled with an old name can be pushed with the new one and the other way round.
-- **The notice of the deprecated `frodo promote`** names `frodo config-manager promote run` as the command that replaces it for the platform promotion.
+- **The notice of the removed `frodo promote`** names `frodo config-manager promote run` as the command that replaces it for the platform promotion.
 - **What to change**: type the new names in scripts, pipelines and documentation; nothing has to change before a major release removes the old names.
 
 **`frodo config-manager pull oauth2-agents` and `push oauth2-agents` are split into `oauth-clients` and `agents`, and stay as deprecated commands that run both**: the OAuth2 clients have a pair of commands and the agents have another, so that a pipeline can pull or push the one without the other, and each pair has its own selector and help. The old commands keep working as they did, in the same order of requests, with the same options, files and exit codes; the only difference a run shows is the notice on stderr, `Deprecated feature in use: 'frodo config-manager pull oauth2-agents'. ...` (it said `Experimental feature in use` before), which names the two new commands and says that a future major release removes the old one ([a major release may change commands](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md)). `frodo config-manager pull all` is unchanged: it keeps one step named `oauth2-agents`, which reads `oauth2-agents.json` and pulls both.
@@ -317,11 +317,11 @@ Defaults saved with `--prompt --save-defaults` are kept per command, so those
 saved for `agent ai ...` do not apply to `aiagent ...`; save them again (`frodo
 settings defaults --clear 'frodo agent ai list'` removes the old ones).
 
-**Journey import validation**: journey imports, full configuration imports,
-config-manager journey pushes, and `frodo promote` now validate journey
-references by default. Pass `--no-validate` to restore the previous behavior.
+**Journey import validation**: journey imports, full configuration imports and
+config-manager journey pushes now validate journey references by default. Pass
+`--no-validate` to restore the previous behavior.
 
-**`frodo promote` asks before it prunes**: after `promote` deletes a journey it
+**`frodo promote` (removed, see below) asks before it prunes**: after `promote` deletes a journey it
 prunes (permanently deletes) every orphaned node of the realm, not only those of
 that journey. In 4.x it did so without asking, and the two options that were
 meant to control it had no effect: `--propmt-prune` was misspelled and
@@ -2264,7 +2264,7 @@ profile once. A profile that the target deployment cannot hold is skipped with
 a message (`Skipped 1 CIMD profile: the alpha realm of this deployment does not
 offer CIMD profiles.`) and does not fail the import.
 
-**`frodo promote` does not carry trusted JWT issuers or CIMD profiles**: a full
+**`frodo promote` (removed, see below) does not carry trusted JWT issuers or CIMD profiles**: a full
 export keeps them in `trustedJwtIssuer/` and `cimdProfile/`, which `frodo
 promote` does not read, so a change to either is not applied. A tree exported
 before 5.0.0-38 also holds issuers under `agent/`; where a comparison counts such
@@ -2295,7 +2295,7 @@ whose `_id` is another object than the one `-i` names, and a file that has the
 wrapper, are refused. `--raw` works for one object at a time and cannot be used
 with `-a`, `-A` or `-e`.
 
-**Four options that did nothing are removed**: each of them was declared and
+**Three options that did nothing are removed**: each of them was declared and
 never read, so a command line that passed one was accepted and did what it would
 have done without it
 ([frodo-cli#1217](https://github.com/rockcarver/frodo-cli/issues/1217)). A
@@ -2307,16 +2307,21 @@ code 1, before the command connects. Drop the option from the script:
 | `-l, --long` of `frodo esv secret version list` | The table already shows every field the server returns for a version (version, status, loaded, created).                                                                                             |
 | `--no-deep` of `frodo esv variable delete`      | The command has no deep delete: it deleted the same with or without the option.                                                                                                                      |
 | `--no-deep` of `frodo oauth client delete`      | The command has no deep delete: it deleted the same with or without the option.                                                                                                                      |
-| `--target <host url>` of `frodo promote`        | The option was copied from the export commands, where it encrypts secret values for another environment. `promote` never read it, so a script that passed it got no encryption for that environment. |
 
-**`frodo promote` is deprecated and will be removed in 5.0.0** (cli#1263): the
-command never ran a promotion of Advanced Identity Cloud. It compares two local
-directories of a frodo export (a master export and a current export) and runs
-the ordinary import and delete for the files that differ; the platform's
-promotion (lock, dry run, promote, status, reports, rollback, unlock) is
-`frodo config-manager promote`, which exists since 5.0.0-19. In the 5.x
-prereleases `frodo promote` keeps working as it did and prints a deprecation
-notice; it gets no new options and no new kinds. To replace it:
+**`frodo promote` is removed** (cli#1263): the command never ran a promotion of
+Advanced Identity Cloud. It compared two local directories of a frodo export (a
+master export and a current export) and ran the ordinary import and delete for
+the files that differed; the platform's promotion (lock, dry run, promote,
+status, reports, rollback, unlock) is `frodo config promote`, which exists since
+5.0.0-19 as `frodo config-manager promote`. In the 5.x prereleases `frodo
+promote` kept working as it did and printed a deprecation notice; 5.0.0 removes
+it with its options (`-M, --master-dir`, `-e, --frodo-export-dir`, `--what-if`,
+`-S, --effect-secrets`, `-W, --wait-secrets`, `-P, --print-diff`,
+`--prompt-prune`, `--no-prune`, `-y, --yes` and `--no-validate`), as [a major
+release may
+do](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md).
+A script that still runs it fails with `error: unknown command 'promote'` and
+exit code 1. To replace it:
 
 | What you used it for                                | Use instead                                                                                                                      |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
