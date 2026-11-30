@@ -144,7 +144,6 @@ describe('which areas a command needs', () => {
         'iga workflow import',
         'iga workflow list',
         'iga workflow publish',
-        'promote',
       ].sort()
     );
   });

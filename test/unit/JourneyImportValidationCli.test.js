@@ -10,7 +10,6 @@ const importEverythingFromFile = jest.fn();
 const importEverythingFromFiles = jest.fn();
 const importEntityfromFile = jest.fn();
 const configManagerImportJourneys = jest.fn();
-const compareExportToDirectory = jest.fn();
 const verboseMessage = jest.fn();
 const printMessage = jest.fn();
 
@@ -47,10 +46,6 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
     multiOp() {
       return this;
     }
-    // promote is deprecated (cli#1263): the stability level does not matter here
-    withStability() {
-      return this;
-    }
   },
 }));
 // journey import logs in through trackLogin(), which hands out getTokens and remembers a failed login
@@ -84,9 +79,6 @@ jest.unstable_mockModule(
   '../../src/configManagerOps/FrConfigJourneysOps',
   () => ({ configManagerImportJourneys })
 );
-jest.unstable_mockModule('../../src/ops/PromoteOps', () => ({
-  compareExportToDirectory,
-}));
 
 const { default: setupJourneyImport } = await import(
   '../../src/cli/journey/journey-import'
@@ -96,9 +88,6 @@ const { default: setupConfigImport } = await import(
 );
 const { default: setupConfigManagerPush } = await import(
   '../../src/cli/config-manager/config-manager-push/config-manager-push-journeys'
-);
-const { default: setupPromote } = await import(
-  '../../src/cli/promote/promote'
 );
 
 async function invoke(program, options, realm = 'alpha') {
@@ -127,7 +116,6 @@ describe('CLI import validation option wiring', () => {
       importEverythingFromFiles,
       importEntityfromFile,
       configManagerImportJourneys,
-      compareExportToDirectory,
     ]) {
       operation.mockResolvedValue(true);
     }
@@ -298,30 +286,6 @@ describe('CLI import validation option wiring', () => {
         undefined,
         true,
         allowFailures
-      );
-    }
-  );
-
-  test.each([false, true])(
-    'promote forwards validate=%s',
-    async (validate) => {
-      const program = setupPromote();
-      await invoke(program, {
-        masterDir: 'master',
-        frodoExportDir: 'current',
-        validate,
-      });
-      expect(compareExportToDirectory).toHaveBeenCalledWith(
-        'master',
-        'current',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        validate,
-        undefined
       );
     }
   );

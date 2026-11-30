@@ -3,16 +3,15 @@ import { Command } from 'commander';
 
 /**
  * `idm remote-proxy setup`, `idm remote-proxy teardown`, `mapping rename`,
- * `promote`, `journey describe`, `journey prune` and `journey validate` as
- * record 0040 asks of a command that runs several operations: each one adds the
- * shared `--allow-failures` option (`.multiOp()`), hands its value to the ops
+ * `journey describe`, `journey prune` and `journey validate` as record 0040
+ * asks of a command that runs several operations: each one adds the shared
+ * `--allow-failures` option (`.multiOp()`), hands its value to the ops
  * function, and exits 1 when the ops function reports a failure or when the
- * login fails (a failed login used to leave the exit code at 0 in `promote`
- * and `journey describe`). `esv secret version prune` is covered by
+ * login fails (a failed login used to leave the exit code at 0 in
+ * `journey describe`). `esv secret version prune` is covered by
  * EsvSecretVersionPruneFlow.test.js. What the ops functions do is covered by
  * RemoteProxyWorkflowOps.test.js, MappingRenameFailures.test.js,
- * PromoteFailures.test.js, JourneyDescribePruneFailures.test.js and
- * JourneyValidationOps.test.js.
+ * JourneyDescribePruneFailures.test.js and JourneyValidationOps.test.js.
  */
 
 const getTokens = jest.fn();
@@ -23,7 +22,6 @@ const setupRemoteProxy = jest.fn();
 const teardownRemoteProxy = jest.fn();
 const renameMapping = jest.fn();
 const renameMappings = jest.fn();
-const compareExportToDirectory = jest.fn();
 const describeJourney = jest.fn();
 const describeJourneyMd = jest.fn();
 const describeJourneys = jest.fn();
@@ -70,10 +68,6 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
       this.multiOpCalled = true;
       return this;
     }
-    // promote is deprecated (cli#1263): the stability level does not matter here
-    withStability() {
-      return this;
-    }
   },
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
@@ -90,9 +84,6 @@ jest.unstable_mockModule('../../src/ops/RemoteProxyWorkflowOps', () => ({
 jest.unstable_mockModule('../../src/ops/MappingOps', () => ({
   renameMapping,
   renameMappings,
-}));
-jest.unstable_mockModule('../../src/ops/PromoteOps', () => ({
-  compareExportToDirectory,
 }));
 jest.unstable_mockModule('../../src/ops/JourneyOps', () => ({
   describeJourney,
@@ -123,7 +114,6 @@ const { default: setupRemoteProxyTeardown } =
   await import('../../src/cli/idm/idm-remote-proxy-teardown');
 const { default: setupMappingRename } =
   await import('../../src/cli/mapping/mapping-rename');
-const { default: setupPromote } = await import('../../src/cli/promote/promote');
 const { default: setupJourneyDescribe } =
   await import('../../src/cli/journey/journey-describe');
 const { default: setupJourneyPrune } =
@@ -152,7 +142,6 @@ const allOps = [
   teardownRemoteProxy,
   renameMapping,
   renameMappings,
-  compareExportToDirectory,
   describeJourney,
   describeJourneyMd,
   describeJourneys,
@@ -178,7 +167,6 @@ describe('commands that run several operations', () => {
     ['idm remote-proxy setup', setupRemoteProxySetup],
     ['idm remote-proxy teardown', setupRemoteProxyTeardown],
     ['mapping rename', setupMappingRename],
-    ['promote', setupPromote],
     ['journey describe', setupJourneyDescribe],
     ['journey prune', setupJourneyPrune],
     ['journey validate', setupJourneyValidate],
@@ -298,58 +286,6 @@ describe('commands that run several operations', () => {
       expect(renameMappings.mock.calls).toHaveLength(0);
       expect(process.exitCode).toBe(1);
     });
-  });
-
-  describe('promote', () => {
-    const options = { masterDir: 'master', frodoExportDir: 'current' };
-
-    test.each([true, undefined])(
-      'hands the value of --allow-failures (%s) to the ops function',
-      async (allowFailures) => {
-        await invoke(setupPromote(), { ...options, allowFailures });
-
-        expect(compareExportToDirectory.mock.calls).toHaveLength(1);
-        const args = compareExportToDirectory.mock.calls[0];
-        expect(args.slice(0, 2)).toEqual(['master', 'current']);
-        expect(args[args.length - 1]).toBe(allowFailures);
-        expect(process.exitCode).toBe(0);
-      }
-    );
-
-    test('exits 1 when the ops function reports a failure', async () => {
-      compareExportToDirectory.mockResolvedValue(false);
-
-      await invoke(setupPromote(), options);
-
-      expect(process.exitCode).toBe(1);
-    });
-
-    test('exits 1 and compares nothing when the login fails', async () => {
-      getTokens.mockResolvedValue(false);
-
-      await invoke(setupPromote(), options);
-
-      expect(compareExportToDirectory.mock.calls).toHaveLength(0);
-      expect(process.exitCode).toBe(1);
-    });
-
-    test.each([
-      ['the master directory', { frodoExportDir: 'current' }],
-      ['the export directory', { masterDir: 'master' }],
-      ['both directories', {}],
-    ])(
-      'says what is missing and exits 1 without logging in when %s is not named',
-      async (_, named) => {
-        await invoke(setupPromote(), named);
-
-        expect(printMessage.mock.calls).toHaveLength(1);
-        expect(printMessage.mock.calls[0][0]).toContain('master dir (-M)');
-        expect(printMessage.mock.calls[0][1]).toBe('error');
-        expect(getTokens.mock.calls).toHaveLength(0);
-        expect(compareExportToDirectory.mock.calls).toHaveLength(0);
-        expect(process.exitCode).toBe(1);
-      }
-    );
   });
 
   describe('journey describe', () => {

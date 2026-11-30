@@ -69,9 +69,6 @@ export const PATH_OPTIONS: Readonly<Record<string, PathOptionSpec>> = {
   '--config-file': { kind: 'file', access: 'read', extensions: JSON_FILES },
   // the raw backup of what a repair overwrites or deletes (feature validate --repair)
   '--backup-dir': { kind: 'directory', access: 'write' },
-  // promote
-  '--frodo-export-dir': { kind: 'directory', access: 'read' },
-  '--master-dir': { kind: 'directory', access: 'read' },
   // keys and configuration a command reads
   '--jwk-file': { kind: 'file', access: 'read', extensions: JSON_FILES },
   '--claims-config': { kind: 'file', access: 'read', extensions: JSON_FILES },

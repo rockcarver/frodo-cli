@@ -299,13 +299,8 @@ export const EXPECTED_SHORT_FORMS = [
 export const HERITAGE_OVERLAPS = [
   {
     letter: '-M',
-    longs: ['--master-dir', '--modified-properties'],
-    why: 'a value is set against a flag, so a mix-up fails loudly; --master-dir belongs to the root promote command that the program retires',
-  },
-  {
-    letter: '-P',
-    longs: ['--print-diff'],
-    why: 'a flag against the value --promoter, so a mix-up fails loudly; it belongs to the root promote command that the program retires',
+    longs: ['--modified-properties'],
+    why: 'a value is set against a flag, so a mix-up fails loudly',
   },
   {
     letter: '-a',
