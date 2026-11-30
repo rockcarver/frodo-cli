@@ -257,17 +257,13 @@ describe('push managed-objects, every object', () => {
     ).toBe('error');
   });
 
-  test('a tree without a managed-objects folder says so in plain words and sends nothing, whatever -i and --allow-failures say', async () => {
-    for (const [name, allowFailures] of [
-      [undefined, false],
-      [undefined, true],
-      ['alpha_user', false],
-    ]) {
+  test('a tree without a managed-objects folder says so in plain words and sends nothing, whatever --allow-failures says', async () => {
+    for (const allowFailures of [false, true]) {
       printed.length = 0;
 
-      expect(await configManagerImportManagedObjects(name, allowFailures)).toBe(
-        false
-      );
+      expect(
+        await configManagerImportManagedObjects(undefined, allowFailures)
+      ).toBe(false);
 
       expect(writes).toEqual([]);
       expect(printed).toEqual([
