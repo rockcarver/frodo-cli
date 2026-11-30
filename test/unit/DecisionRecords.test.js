@@ -352,7 +352,7 @@ describe('core decision records', () => {
     );
     const readme = fs.readFileSync(path.join(DIR, 'README.md'), 'utf8');
     const skill = fs.readFileSync(
-      path.join(ROOT, '.claude/skills/record-a-decision/SKILL.md'),
+      path.join(ROOT, '.claude/skills/record-a-core-decision/SKILL.md'),
       'utf8'
     );
 
@@ -377,12 +377,16 @@ describe('core decision records', () => {
       expect(row).toMatch(/Known deviations section is a status note/);
     });
 
-    it('the record-a-decision skill states the exception, with a link to core 0018', () => {
-      expect(skill).toMatch(/except for a typo and for a `Known deviations` section/);
+    it('the record-a-core-decision skill states the exception, with a link to core 0018', () => {
+      expect(skill).toMatch(
+        /Never edit an accepted core record, except its `## Known deviations` section/
+      );
+      expect(skill).toMatch(
+        /may be added, edited or removed, without a new record, in the pull request that fixes the deviation or opens its tracking issue/
+      );
       expect(skill).toMatch(
         /saying so in the description \(\[core 0018\]\(\.\.\/\.\.\/\.\.\/docs\/decisions\/core\/0018-core-decision-records-are-kept-in-each-repository\.md\)\)/
       );
-      expect(skill).toMatch(/The exception is a `## Known deviations` section/);
     });
   });
 
