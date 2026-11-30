@@ -567,8 +567,7 @@ async function deleteNamedConnectorDefinition(
 
   const run = new OperationRun({ unit: 'connector', allowFailures });
   const deleted = await run.run(printable(target), async () => {
-    // the library puts the name into the path as it is given
-    await deleteConnector(encodeURIComponent(target));
+    await deleteConnector(target);
     printMessage(`Deleted connector definition '${printable(target)}'.`);
   });
   if (deleted && found.length > 0) {
@@ -656,8 +655,7 @@ async function deleteAllConnectorDefinitions(
     }
     const connectorId = listedId.slice(CONNECTOR_PREFIX.length);
     await run.run(printable(connectorId), async () => {
-      // the library puts the name into the path as it is given
-      await deleteConnector(encodeURIComponent(connectorId));
+      await deleteConnector(connectorId);
       printMessage(`Deleted connector definition '${printable(connectorId)}'.`);
     });
   }

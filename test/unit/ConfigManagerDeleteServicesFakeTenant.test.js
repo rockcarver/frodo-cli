@@ -491,6 +491,7 @@ suite('config-manager delete services (fake tenant)', () => {
                 service('email'),
                 service('../realms/root'),
                 service('a#b'),
+                service('a;b'),
                 service('x/y'),
               ],
             },
@@ -505,8 +506,8 @@ suite('config-manager delete services (fake tenant)', () => {
         expect(deletes()).toEqual([
           'DELETE /json/realms/root/realms/alpha/realm-config/services/email',
         ]);
-        expect(output).toContain('3 of 4 services failed:');
-        for (const hostile of ['../realms/root', 'a#b', 'x/y']) {
+        expect(output).toContain('4 of 5 services failed:');
+        for (const hostile of ['../realms/root', 'a#b', 'a;b', 'x/y']) {
           expect(output).toContain(`- alpha/${hostile}`);
         }
         // the tenant can read the service with the slash, so it is the plain-name rule that stops it
@@ -531,6 +532,7 @@ suite('config-manager delete services (fake tenant)', () => {
       ],
       [['../session', 'x'], 'a type that climbs out of the service'],
       [['smtpTransports', 'a#b'], 'an id with a fragment'],
+      [['smtpTransports', 'a;b'], 'an id with a semicolon'],
       [['smtpTransports', 'q?x'], 'an id with a query'],
     ];
     const storeWith = (descendent) => ({

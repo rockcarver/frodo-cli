@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerImportCookieDomains } from '../../../configManagerOps/FrConfigCookieDomainsOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { pushFromFolder } from '../../../ops/FileSetRuns';
 import { verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -29,7 +29,10 @@ export default function setup() {
 
       if (await getTokens(false, true, deploymentTypes)) {
         verboseMessage('Importing cookie domains...');
-        const outcome = await configManagerImportCookieDomains();
+        const outcome = await pushFromFolder(
+          (reader) => frodo.cloud.env.pushCookieDomainsConfig(reader),
+          'cookie domains'
+        );
         if (!outcome) process.exitCode = 1;
       } else {
         // getTokens() failed (any option combination is valid here).
