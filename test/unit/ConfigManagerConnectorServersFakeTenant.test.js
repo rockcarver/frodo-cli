@@ -923,5 +923,695 @@ suite(
         TIMEOUT
       );
     });
+    // what the move onto the library changed, one row for each difference that MIGRATION.md names; every one of them was red
+    // on the code before the type moved, except where a row says that it holds on both
+    describe('a key in the clear is never written (a pull refuses it)', () => {
+      /** What the finding line of a refused pull says about an entry, as the library words it. */
+      const finding = (name) =>
+        new RegExp(
+          `^connector servers '${ID}': The entry "${name}" of remoteConnectorServers holds a key that is neither a reference to a secret \\(&\\{name\\}\\) nor an encrypted value \\(\\{ "\\$crypto": \\.\\.\\. \\}\\), so no file was written for the connector servers: a key is never written in the clear\\.$`
+        );
+      /** The flags that print most: nothing of a key may be in what they print. */
+      const LOUD = ['--verbose', '--debug', '--curlirize'];
+      /** A key that is a number, which a search for the marker text cannot find: its digits are looked for instead. */
+      const NUMBER = 424242424242;
+      /** What is in the first column is what the key of the entry is: a value that is neither absent, a reference nor an encrypted value. */
+      const REFUSED = [
+        ['a clear text', MARKER, MARKER],
+        ['an empty text', '', undefined],
+        ['an empty reference', '&{}', undefined],
+        [
+          'a reference with a default that holds a text',
+          `&{a|${MARKER}}`,
+          MARKER,
+        ],
+        ['a reference with a blank in front', ` &{a-${MARKER}}`, MARKER],
+        ['a reference with a blank behind', `&{a-${MARKER}} `, MARKER],
+        ['a reference with a line feed behind', `&{a-${MARKER}}\n`, MARKER],
+        ['text in front of a reference', `${MARKER}&{a}`, MARKER],
+        ['text behind a reference', `&{a}${MARKER}`, MARKER],
+        ['a reference with a blank inside', '&{a b}', undefined],
+        ['a number', NUMBER, String(NUMBER)],
+        ['true', true, undefined],
+        ['null', null, undefined],
+        ['a list', [MARKER], MARKER],
+        ['an object that is not an encrypted value', { clear: MARKER }, MARKER],
+        ['$crypto that is a text', { $crypto: MARKER }, MARKER],
+        [
+          '$crypto with a type that is a number',
+          { $crypto: { type: 7, value: { data: MARKER } } },
+          MARKER,
+        ],
+        [
+          '$crypto with an empty type',
+          { $crypto: { type: '', value: { data: MARKER } } },
+          MARKER,
+        ],
+        [
+          '$crypto with a value that is a list',
+          { $crypto: { type: 'x-simple-encryption', value: [MARKER] } },
+          MARKER,
+        ],
+        [
+          '$crypto beside another key',
+          {
+            $crypto: {
+              type: 'x-simple-encryption',
+              value: { data: 'ZGF0YQ==' },
+            },
+            clear: MARKER,
+          },
+          MARKER,
+        ],
+      ];
+      const entityOf = (key) =>
+        entityWith([
+          { name: 'matrix-rcs', host: 'rcs-matrix.example.com', key },
+        ]);
+
+      // before: the key was written to the file, and the command exited 0
+      it.each(REFUSED)(
+        'pull: %s as the key of a server writes no file, prints one line that names the entry, and exits 1',
+        async (_kind, key) => {
+          const started = await tenant({ entity: entityOf(key) });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          const lines = stderr.split('\n');
+          expect(lines[0] + '\n').toBe(experimental(PULL));
+          expect(lines[1]).toMatch(finding('matrix-rcs'));
+          expect(lines.slice(2)).toEqual(['']);
+          expect(requestsOf(started)).toEqual([GET]);
+          // no file and no folder
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // before: the key was written to the file and so was found in the folder (the streams held it on neither run)
+      it.each(REFUSED)(
+        'pull: %s as the key is in no stream, also with --verbose --debug --curlirize, and in no file under HOME or the folder',
+        async (_kind, key, leak) => {
+          const started = await tenant({ entity: entityOf(key) });
+
+          const quiet = await pull(started);
+          const loud = await pull(started, LOUD);
+
+          expect([quiet.code, loud.code]).toEqual([1, 1]);
+          if (leak !== undefined) {
+            for (const { stdout, stderr } of [quiet, loud]) {
+              expect(stdout).not.toContain(leak);
+              expect(stderr).not.toContain(leak);
+            }
+            expect(filesHolding(leak, home, work)).toEqual([]);
+          }
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // these hold before and after: the keys that may be written
+      it.each([
+        ['absent', undefined],
+        [
+          'a reference of letters, digits, a dot, a hyphen and an underscore',
+          '&{a_b-c.d}',
+        ],
+        ['an encrypted value', ENCRYPTED_KEY],
+      ])(
+        'pull: %s as the key is written as the tenant has it, exit 0',
+        async (_kind, key) => {
+          const started = await tenant({ entity: entityOf(key) });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(experimental(PULL));
+          const written = JSON.parse(fs.readFileSync(fileOf(), 'utf8'));
+          expect(written.remoteConnectorServers).toEqual([
+            {
+              host: 'rcs-matrix.example.com',
+              name: 'matrix-rcs',
+              ...(key === undefined ? {} : { key }),
+            },
+          ]);
+        },
+        TIMEOUT
+      );
+
+      // before: the entry that held the key was written, whatever it was
+      it(
+        'pull: the first entry that holds a key in the clear is the one that is named, the others are counted',
+        async () => {
+          const started = await tenant({
+            entity: entityWith([
+              { name: 'fine-rcs', key: '&{esv.rcs.key}' },
+              { name: 'first-rcs', key: MARKER },
+              { name: 'second-rcs', key: `${MARKER}-2` },
+              { name: 'third-rcs', key: true },
+            ]),
+          });
+
+          const { code, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          const lines = stderr.split('\n');
+          expect(lines[1]).toContain(
+            'The entry "first-rcs" of remoteConnectorServers, and 2 more entries, hold a key that is neither'
+          );
+          expect(lines[1]).not.toContain('second-rcs');
+          expect(lines[1]).not.toContain('third-rcs');
+          expect(stderr).not.toContain(MARKER);
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // before: the key was written, and so was an entry without a name
+      it(
+        'pull: one more entry is "1 more entry", and an entry that has no name is told by its place',
+        async () => {
+          const started = await tenant({
+            entity: entityWith([
+              { key: MARKER },
+              { name: 'second-rcs', key: false },
+            ]),
+          });
+
+          const { code, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(stderr.split('\n')[1]).toContain(
+            'The entry number 1 of remoteConnectorServers, and 1 more entry, hold a key that is neither'
+          );
+          expect(stderr).not.toContain(MARKER);
+        },
+        TIMEOUT
+      );
+
+      // the name of an entry comes from the tenant: it reaches a terminal only written out, and cut
+      it.each([
+        ['a bidirectional control', 'a‮b', 'a\\u{202e}b'],
+        ['an escape', 'a\u001b[31mb', 'a\\u{1b}[31mb'],
+        ['a line feed', 'a\nb', 'a\\u{a}b'],
+        ['a zero-width character', 'a​b', 'a\\u{200b}b'],
+        ['a quote', 'a"b', 'a\\"b'],
+        ['a backslash', 'a\\b', 'a\\\\b'],
+        ['100 characters', 'n'.repeat(100), `${'n'.repeat(64)}...`],
+      ])(
+        'pull: an entry named with %s is written out in the line, and no raw character reaches either stream',
+        async (_kind, name, shown) => {
+          const started = await tenant({
+            entity: entityWith([{ name, key: MARKER }]),
+          });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(stderr.split('\n')[1]).toContain(
+            `The entry "${shown}" of remoteConnectorServers holds a key`
+          );
+          // a line feed that is not between two lines, an escape, a bidirectional control, a zero-width character
+          for (const text of [stdout, stderr]) {
+            expect(text).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f​‮]/);
+          }
+          expect(stderr.split('\n')).toHaveLength(3);
+          expect(stderr).not.toContain(MARKER);
+        },
+        TIMEOUT
+      );
+
+      // before: the file of an earlier pull was replaced by the one with the key
+      it(
+        'pull: a file of an earlier pull stays as it is, byte for byte, and so does every other file',
+        async () => {
+          const started = await tenant({ entity: entityOf(MARKER) });
+          writeFile(ENTITY_TEXT);
+          fs.writeFileSync(path.join(work, FOLDER, 'other.json'), '{"keep":1}');
+
+          const { code } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
+          expect(listing(work)).toEqual([`${FOLDER}/other.json`, FILE]);
+        },
+        TIMEOUT
+      );
+
+      // before: the folder was made by the write of the file
+      it(
+        'pull: -D names a folder that is made, and nothing is made in it',
+        async () => {
+          const started = await tenant({ entity: entityOf(MARKER) });
+          const target = path.join(work, 'deep', 'er');
+
+          const { code } = await pull(started, ['-D', target]);
+
+          expect(code).toBe(1);
+          expect(fs.readdirSync(target)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // the rule of the entry holds for the aggregates too: the command that runs many steps runs the others
+      it(
+        'pull all-static: the step connector-servers fails, the finding is printed, the summary names the step, the others run, and nothing is written for it',
+        async () => {
+          const started = await tenant({ entity: entityOf(MARKER) });
+
+          const { code, stdout, stderr } = await cli(
+            ['config', 'pull', 'all-static', '-D', work],
+            started
+          );
+
+          const text = `${stdout}${stderr}`;
+          // other steps fail against this tenant too, so the exit code is not what is looked at
+          expect(code).toBe(1);
+          expect(stderr).toContain(
+            `connector servers '${ID}': The entry "matrix-rcs" of remoteConnectorServers holds a key that is neither`
+          );
+          expect(text).toMatch(/\d+ of \d+ steps failed:/);
+          expect(text).toMatch(/- connector-servers\b/);
+          expect(requestsOf(started)).toContain(GET);
+          expect(fs.existsSync(path.join(work, 'sync', 'rcs'))).toBe(false);
+          expect(text).not.toContain(MARKER);
+          expect(filesHolding(MARKER, home, work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+    });
+
+    describe('the id of the file must be the id of the entity', () => {
+      const header = 'Error importing connector servers';
+      // what the library says about the file: it holds another id, or none that is a text
+      const OTHER_ID = 'does not hold the id of this type';
+      const NOT_A_TEXT = 'holds no _id that is a text';
+      const refused = [
+        ['another id', '{"_id":"access","a":1}', OTHER_ID],
+        ['no id', '{"a":1}', NOT_A_TEXT],
+        [
+          'an id that climbs out of the config path',
+          '{"_id":"../managed/x","a":1}',
+          OTHER_ID,
+        ],
+        [
+          'the id in upper case',
+          `{"_id":"${ID.toUpperCase()}","a":1}`,
+          OTHER_ID,
+        ],
+        ['the id with a blank behind it', `{"_id":"${ID} ","a":1}`, OTHER_ID],
+        ['an id that is a number', '{"_id":42,"a":1}', NOT_A_TEXT],
+        ['an id that is a list', `{"_id":["${ID}"],"a":1}`, NOT_A_TEXT],
+      ];
+
+      // before: the push wrote the entity of the id that the file held (none: the word `undefined`)
+      it.each(refused)(
+        'push: a file with %s is refused, and nothing is sent',
+        async (_label, text, cause) => {
+          const started = await tenant({ entity: null });
+          writeFile(text);
+
+          const { code, stdout, stderr } = await push(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, header)).toBe(1);
+          expect(stderr).toContain(`Error processing ${FILE}`);
+          expect(stderr).toContain(`The file ${FILE} ${cause}`);
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push all-static: a file that holds another id fails the step, and nothing is sent; --allow-failures keeps the exit code 0',
+        async () => {
+          const started = await tenant({ entity: null });
+          writeFile('{"_id":"access","a":1}');
+
+          const failed = await pushAllStatic(started, ['-D', work]);
+          const allowed = await pushAllStatic(started, [
+            '-D',
+            work,
+            '--allow-failures',
+          ]);
+
+          expect(failed.code).toBe(1);
+          expect(`${failed.stdout}${failed.stderr}`).toMatch(
+            /1 of 1 steps? failed:\n\s+- connector-servers\b/
+          );
+          expect(allowed.code).toBe(0);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // before: the file was read with replacement characters and the entity was written with them
+      it(
+        'push: a file that is not valid UTF-8 is refused, and nothing is sent',
+        async () => {
+          const started = await tenant({ entity: null });
+          fs.mkdirSync(path.dirname(fileOf()), { recursive: true });
+          fs.writeFileSync(
+            fileOf(),
+            Buffer.concat([
+              Buffer.from(`{"_id":"${ID}","a":"`),
+              Buffer.from([0xff, 0xfe]),
+              Buffer.from('"}'),
+            ])
+          );
+
+          const { code, stdout, stderr } = await push(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, header)).toBe(1);
+          expect(stderr).toContain('not valid UTF-8');
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+    });
+
+    describe('a ${NAME} that a pull wrote is text, and a push fills in only what -E or --env-file holds', () => {
+      const tenantWithNote = () =>
+        tenant({
+          entity: { _id: ID, note: 'a ${T_TEXT} b', price: '$5 {x}' },
+        });
+
+      // before: a pull wrote the text as the tenant has it, and a push of it found no value for the name
+      it(
+        'pull: the text ${NAME} is written escaped, and a push sends it back as text',
+        async () => {
+          const started = await tenantWithNote();
+
+          const pulled = await pull(started);
+
+          expect(pulled.code).toBe(0);
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(
+            `{\n  "_id": "${ID}",\n  "note": "a \\\\\${T_TEXT} b",\n  "price": "$5 {x}"\n}\n`
+          );
+          const pushed = await push(started);
+          expect(pushed.code).toBe(0);
+          expect(pushed.stderr).toBe(experimental(PUSH));
+          expect(requestsOf(started)).toEqual([GET, PUT]);
+          expect(bodiesOf(started)).toEqual([
+            { _id: ID, note: 'a ${T_TEXT} b', price: '$5 {x}' },
+          ]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull then push with -E: the name that has a value is filled in again',
+        async () => {
+          const started = await tenantWithNote();
+
+          await pull(started);
+          const pushed = await push(started, ['-E', 'T_TEXT=filled']);
+
+          expect(pushed.code).toBe(0);
+          expect(bodiesOf(started)).toEqual([
+            { _id: ID, note: 'a filled b', price: '$5 {x}' },
+          ]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull then push with --env-file: the name that the file holds a value for is filled in again',
+        async () => {
+          const started = await tenantWithNote();
+          const variables = path.join(work, 'variables.env');
+          fs.writeFileSync(variables, 'T_TEXT=from-file\n');
+
+          await pull(started);
+          const pushed = await push(started, ['--env-file', variables]);
+
+          expect(pushed.code).toBe(0);
+          expect(bodiesOf(started)).toEqual([
+            { _id: ID, note: 'a from-file b', price: '$5 {x}' },
+          ]);
+        },
+        TIMEOUT
+      );
+
+      // before: the pull wrote the raw `${NAME}`, which the push filled in from the environment of the process
+      it(
+        'pull then push with the environment of the process alone: the name stays text',
+        async () => {
+          const started = await tenantWithNote();
+
+          await pull(started);
+          const pushed = await push(started, [], {
+            env: { T_TEXT: 'from-env' },
+          });
+
+          expect(pushed.code).toBe(0);
+          expect(bodiesOf(started)).toEqual([
+            { _id: ID, note: 'a ${T_TEXT} b', price: '$5 {x}' },
+          ]);
+        },
+        TIMEOUT
+      );
+    });
+
+    // before: the first line of an error was the first error of the library, or `RCS configuration: <id>`
+    describe('the first line of an error says what was being exported or imported', () => {
+      /** The lines of a failed run, without the line that says that the feature is experimental. */
+      const linesOf = (stderr) => stderr.split('\n').slice(1);
+
+      it(
+        'pull: the tenant refuses the read',
+        async () => {
+          const started = await tenant(failingRead);
+
+          const { code, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(linesOf(stderr)[0]).toBe('Error exporting connector servers');
+          expect(linesOf(stderr)[1]).toBe(`Error reading config entity ${ID}`);
+          expect(headers(stderr, 'Error exporting connector servers')).toBe(1);
+          expect(stderr).not.toContain('RCS configuration');
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push: the tenant refuses the write',
+        async () => {
+          const started = await tenant(failingWrite);
+          writeFile(ENTITY_TEXT);
+
+          const { code, stderr } = await push(started);
+
+          expect(code).toBe(1);
+          expect(linesOf(stderr)[0]).toBe('Error importing connector servers');
+          expect(linesOf(stderr)[1]).toBe(`Error processing ${ID}`);
+          expect(headers(stderr, 'Error importing connector servers')).toBe(1);
+          expect(stderr).not.toContain('RCS configuration');
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push: the file is missing, then the file is named',
+        async () => {
+          const started = await tenant({ entity: null });
+
+          const { code, stderr } = await push(started);
+
+          expect(code).toBe(1);
+          expect(linesOf(stderr)[0]).toBe('Error importing connector servers');
+          expect(linesOf(stderr)[1]).toBe(`Error processing ${FILE}`);
+        },
+        TIMEOUT
+      );
+    });
+
+    // what the file-set functions of the CLI (the writer and the reader of the working directory) do besides the text of the
+    // file, as MIGRATION.md names it: each row was red on the code before the move
+    describe('how the file is written and read (MIGRATION.md)', () => {
+      const header = 'Error importing connector servers';
+      const leads = (folder) =>
+        `The link '${folder}' leads out of the folder of the file set.`;
+
+      // before: a file that was read-only could not be opened for writing, and the pull failed with EACCES
+      it(
+        'pull: a read-only file at the place is replaced, and keeps its mode',
+        async () => {
+          const started = await tenant();
+          writeFile('{"ro":true}');
+          fs.chmodSync(fileOf(), 0o444);
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(experimental(PULL));
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
+          expect(fs.statSync(fileOf()).mode & 0o777).toBe(0o444);
+          expect(listing(work)).toEqual([FILE]);
+        },
+        TIMEOUT
+      );
+
+      // before: the file was written through the link, into the file that it leads to
+      it(
+        'pull: a link at the place of the file is replaced, and the file that it led to is left alone',
+        async () => {
+          const started = await tenant();
+          const root = path.join(work, 'root');
+          const target = path.join(work, 'outside', 'target.json');
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, '{"target":1}');
+          fs.mkdirSync(path.dirname(fileOf(root)), { recursive: true });
+          fs.symlinkSync(target, fileOf(root));
+
+          const { code } = await pull(started, ['-D', root]);
+
+          expect(code).toBe(0);
+          expect(fs.lstatSync(fileOf(root)).isSymbolicLink()).toBe(false);
+          expect(fs.readFileSync(fileOf(root), 'utf8')).toBe(ENTITY_TEXT);
+          expect(fs.readFileSync(target, 'utf8')).toBe('{"target":1}');
+        },
+        TIMEOUT
+      );
+
+      // before: the file was written through the link, into the other folder, and the pull succeeded
+      it(
+        'pull: the folder of the type that is a link leaving the working folder fails, and nothing is written behind it',
+        async () => {
+          const started = await tenant();
+          const root = path.join(work, 'root');
+          const elsewhere = path.join(work, 'elsewhere');
+          fs.mkdirSync(path.join(root, 'sync'), { recursive: true });
+          fs.mkdirSync(elsewhere);
+          fs.writeFileSync(path.join(elsewhere, 'x.json'), '{}');
+          fs.symlinkSync('../../elsewhere', path.join(root, FOLDER));
+
+          const { code, stdout, stderr } = await pull(started, ['-D', root]);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, 'Error exporting connector servers')).toBe(1);
+          expect(stderr).toContain(leads(FOLDER));
+          noStack(stderr);
+          expect(fs.readdirSync(elsewhere)).toEqual(['x.json']);
+          expect(fs.lstatSync(path.join(root, FOLDER)).isSymbolicLink()).toBe(
+            true
+          );
+        },
+        TIMEOUT
+      );
+
+      // before: the folder was looked up as the disk looks it up, so a folder under another spelling received the file
+      itOnCaseFoldingDisk(
+        'pull: a folder under another spelling fails the file, and nothing is written into it',
+        async () => {
+          const started = await tenant();
+          fs.mkdirSync(path.join(work, 'sync', 'RCS'), { recursive: true });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, 'Error exporting connector servers')).toBe(1);
+          expect(stderr).toContain(
+            `The folder '${FOLDER}' is there under another spelling, 'RCS'.`
+          );
+          expect(listing(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // before: the folders on the way were made before the path was resolved, so `a` was left behind
+      it(
+        'pull: -D with a .. in it does not leave the folder before the .. behind',
+        async () => {
+          const started = await tenant();
+
+          // written as text: `path.join` would take the `..` out before the CLI saw it
+          const { code } = await pull(started, ['-D', `${work}/a/../b`]);
+
+          expect(code).toBe(0);
+          expect(listing(work)).toEqual([`b/${FILE}`]);
+          expect(fs.existsSync(path.join(work, 'a'))).toBe(false);
+        },
+        TIMEOUT
+      );
+
+      // before: the debug line of the library said that the folder was made
+      it(
+        'pull: with --debug the line that the folder was made is not there any more',
+        async () => {
+          const started = await tenant();
+
+          const { code, stderr } = await pull(started, ['--debug']);
+
+          expect(code).toBe(0);
+          expect(stderr).not.toContain('creating directory');
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
+        },
+        TIMEOUT
+      );
+
+      // before: the push read the file through the link and sent it
+      it(
+        'push: a link that leaves the folder is not read, and nothing is sent',
+        async () => {
+          const started = await tenant({ entity: null });
+          const root = path.join(work, 'root');
+          const target = path.join(work, 'outside', 'target.json');
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, ENTITY_TEXT);
+          fs.mkdirSync(path.dirname(fileOf(root)), { recursive: true });
+          fs.symlinkSync(target, fileOf(root));
+
+          const { code, stdout, stderr } = await push(started, ['-D', root]);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, header)).toBe(1);
+          expect(stderr).toContain(leads(FILE));
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // before: the name was looked up as the disk looks it up, so a folder or a file under another spelling was read and sent
+      itOnCaseFoldingDisk.each([
+        ['a folder under another spelling', ['sync', 'RCS', `${ID}.json`]],
+        [
+          'a file under another spelling',
+          ['sync', 'rcs', `${ID.toUpperCase()}.json`],
+        ],
+      ])(
+        'push: %s is not read, and nothing is sent',
+        async (_label, parts) => {
+          const started = await tenant({ entity: null });
+          fs.mkdirSync(path.join(work, ...parts.slice(0, -1)), {
+            recursive: true,
+          });
+          fs.writeFileSync(path.join(work, ...parts), ENTITY_TEXT);
+
+          const { code, stdout, stderr } = await push(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(headers(stderr, header)).toBe(1);
+          expect(stderr).toContain(`The file ${FILE} does not exist.`);
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+    });
   }
 );

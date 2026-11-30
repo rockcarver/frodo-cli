@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerImportRemoteServers } from '../../../configManagerOps/FrConfigRemoteServersOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { pushFromFolder } from '../../../ops/FileSetRuns';
 import { verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -41,7 +41,10 @@ export default function setup() {
         return;
       }
       verboseMessage('Import RCS config.');
-      const outcome = await configManagerImportRemoteServers();
+      const outcome = await pushFromFolder(
+        (reader) => frodo.idm.config.pushConnectorServersConfig(reader),
+        'connector servers'
+      );
       if (!outcome) process.exitCode = 1;
     });
 

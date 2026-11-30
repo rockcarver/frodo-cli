@@ -88,10 +88,6 @@ import {
   configManagerImportPasswordPolicy,
 } from './FrConfigPasswordPolicyOps';
 import { configManagerExportRaw } from './FrConfigRawOps';
-import {
-  configManagerExportRemoteServers,
-  configManagerImportRemoteServers,
-} from './FrConfigRemoteServersOps';
 import { configManagerExportSaml } from './FrConfigSamlOps';
 import {
   configManagerExportSchedules,
@@ -302,7 +298,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
         optional: true,
       })
     ),
-    step('connector-servers', () => configManagerExportRemoteServers()),
+    step('connector-servers', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullConnectorServersConfig(),
+        'connector servers'
+      )
+    ),
     step('schedules', () => configManagerExportSchedules()),
     step('scripts', (options) =>
       configManagerExportScripts(undefined, options.realm)
@@ -480,7 +481,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('remote-proxies', () =>
       configManagerExportRemoteProxies(undefined, true)
     ),
-    step('connector-servers', () => configManagerExportRemoteServers()),
+    step('connector-servers', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullConnectorServersConfig(),
+        'connector servers'
+      )
+    ),
     step('schedules', () => configManagerExportSchedules()),
     step('scripts', (options) =>
       configManagerExportScripts(undefined, options.realm)
@@ -820,8 +826,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsInRealm('password-policy'),
     }),
     step('connector-servers', {
-      export: () => configManagerExportRemoteServers(),
-      import: () => configManagerImportRemoteServers(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullConnectorServersConfig(),
+          'connector servers'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushConnectorServersConfig(reader),
+          'connector servers'
+        ),
       reads: readsPaths(
         'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
       ),
@@ -1003,8 +1017,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('remote-proxies'),
     }),
     step('connector-servers', {
-      export: () => configManagerExportRemoteServers(),
-      import: () => configManagerImportRemoteServers(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullConnectorServersConfig(),
+          'connector servers'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushConnectorServersConfig(reader),
+          'connector servers'
+        ),
       reads: readsPaths(
         'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
       ),

@@ -245,6 +245,38 @@ describe('pullToFolder', () => {
     expect(read(FILE)).toBe(TEXT);
   });
 
+  test('a refusal with an empty file set fails the run, prints its message once and nothing else, and writes no file and no folder; a value in a field that no message uses is never printed', async () => {
+    const MARKER = 'UNRELATED-FIELD-MARKER-3b7e-0123456789';
+    const findings = [
+      {
+        kind: 'refused',
+        id: 'provisioner.openicf.connectorinfoprovider',
+        message: 'A key is never written in the clear.',
+        // what the runner has no use for: a finding is told by its kind, its id and its message
+        value: MARKER,
+      },
+    ];
+    const empty = { files: [], ownedFolders: [] };
+
+    const outcome = await pullToFolder(
+      async () => ({ fileSet: empty, findings, secret: MARKER }),
+      'connector servers'
+    );
+
+    expect(outcome).toBe(false);
+    expect(messages()).toEqual([
+      [
+        "connector servers 'provisioner.openicf.connectorinfoprovider': A key is never written in the clear.",
+        'error',
+      ],
+    ]);
+    expect(lines()).toHaveLength(1);
+    expect(lines().join('\n')).not.toContain(MARKER);
+    // nothing was written: the folder is not made, whatever the type owns
+    expect(fs.existsSync(at('sync'))).toBe(false);
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
   test('a notice and a refusal are both printed, in order, and the refusal fails the run', async () => {
     const findings = [
       { kind: 'not-of-type', id: 'x', message: 'Not of the type.' },
@@ -1305,6 +1337,23 @@ const STEP_TYPES = [
       [1, undefined, 'audit'],
       [1, undefined, 'audit'],
       [1, undefined, 'audit'],
+    ],
+  },
+  {
+    step: 'connector-servers',
+    label: 'connector servers',
+    pull: 'pullConnectorServersConfig',
+    push: 'pushConnectorServersConfig',
+    id: 'provisioner.openicf.connectorinfoprovider',
+    file: 'sync/rcs/provisioner.openicf.connectorinfoprovider.json',
+    folder: 'sync/rcs',
+    sites: [
+      [21, 'remote-proxies', 'schedules'],
+      [18, 'raw', 'schedules'],
+      [18, 'remote-proxies', 'schedules'],
+      [16, 'password-policy', 'schedules'],
+      [19, 'remote-proxies', 'schedules'],
+      [17, 'password-policy', 'schedules'],
     ],
   },
 ];

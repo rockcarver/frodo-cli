@@ -210,7 +210,10 @@ const SPEC = {
     reads: 'remote-proxies',
   },
   'connector-servers': {
-    call: ['FrConfigRemoteServersOps', 'configManagerImportRemoteServers'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'connector servers',
+    args: () => [expect.any(Function), 'connector servers'],
     reads: 'sync/rcs/provisioner.openicf.connectorinfoprovider.json',
   },
   schedules: {
