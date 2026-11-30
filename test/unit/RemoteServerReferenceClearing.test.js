@@ -41,7 +41,7 @@ const {
   planRemoteServerDelete,
   referenceLine,
   removeServerFromEntity,
-} = await import('../../src/configManagerOps/RemoteServerReferenceClearing');
+} = await import('../../src/ops/RemoteServerReferenceClearing');
 
 const cluster = (id) => ({
   source: 'server-cluster',

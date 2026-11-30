@@ -27,8 +27,8 @@ import {
   printable,
   shownId,
 } from '../utils/PlainName';
+import { reasonOf, unreadableSources } from '../utils/ReferenceDelete';
 import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
-import { reasonOf, unreadableSources } from './ReferenceDelete';
 
 const { getFilePath, readJsonFile, saveJsonToFile, getWorkingDirectory } =
   frodo.utils;

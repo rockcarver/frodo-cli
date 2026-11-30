@@ -7,7 +7,7 @@ import {
 
 /**
  * The table of `config-manager delete journeys --force`
- * (src/configManagerOps/JourneyReferenceClearing.ts): what is done for a holder
+ * (src/ops/JourneyReferenceClearing.ts): what is done for a holder
  * that still names the journey, by the `source` of the library's
  * `findJourneyReferences`. One test for every row of the table, for the plan
  * that is built from it, for the words of a holder, and for the exact writes of
@@ -43,7 +43,7 @@ const {
   setJourneyCleared,
   unlinkJourneyReference,
   unreadableSources,
-} = await import('../../src/configManagerOps/JourneyReferenceClearing');
+} = await import('../../src/ops/JourneyReferenceClearing');
 
 const JOURNEY = 'ZionLogin';
 

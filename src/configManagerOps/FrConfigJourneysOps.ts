@@ -14,6 +14,14 @@ import {
   printJourneyFindingsHint,
   wantsJourneyFindingsHint,
 } from '../ops/JourneyFindingsHint';
+import {
+  clearJourneyReference,
+  describeReference,
+  planJourneyDelete,
+  referenceLine,
+  unlinkJourneyReference,
+  type JourneyDeletePlan,
+} from '../ops/JourneyReferenceClearing';
 import { extractFrConfigDataToFile } from '../utils/Config';
 import {
   encodedName,
@@ -37,14 +45,9 @@ import {
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import {
-  clearJourneyReference,
-  describeReference,
-  planJourneyDelete,
-  referenceLine,
-  unlinkJourneyReference,
-  type JourneyDeletePlan,
-} from './JourneyReferenceClearing';
-import { unreadableSources, type ClearingError } from './ReferenceDelete';
+  unreadableSources,
+  type ClearingError,
+} from '../utils/ReferenceDelete';
 
 const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
 const { exportScript } = frodo.script;
