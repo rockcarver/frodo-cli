@@ -1,0 +1,927 @@
+import cp from 'child_process';
+import { generateKeyPairSync } from 'crypto';
+import fs from 'fs';
+import { createRequire } from 'module';
+import os from 'os';
+import path from 'path';
+import { readRequests } from '../utils/FakeAmLog.js';
+import { startFakeAm } from '../utils/StartFakeAm.js';
+import { ignoresCase } from './FsFileSetFixtures.js';
+
+const require = createRequire(import.meta.url);
+const {
+  binaryPath,
+  ensureFrodoArtifact,
+} = require('../e2e/utils/FrodoBinary.cjs');
+
+/**
+ * `frodo config pull connector-servers` and `frodo config push connector-servers` (the transition alias is
+ * `remote-servers`), the REAL CLI of this checkout against a fake AM (test/utils/FakeAm.mjs, in a separate process),
+ * through the real library. The log of the requests that the tenant received and the bytes of the file say what the
+ * commands do: this is the characterization of the type, written before it moved onto the file-set functions of the
+ * library, so that the move is measured against the behaviour and not against the code. The rows that the move changes
+ * on purpose are in the blocks that follow the characterization (each is in MIGRATION.md); every other row was green on
+ * the code before the move.
+ *
+ * Pull: one read of the config entity `provisioner.openicf.connectorinfoprovider` and nothing else, one file below the
+ * working directory (`-D`), which is made when it is missing, with the keys in order, a final newline, no modified
+ * properties and no `_rev`; a file that is already there is replaced and no other file is touched. Push: one write of the
+ * same entity with the body of the file. A failure is exit code 1, no stack, and the value of a placeholder is in no
+ * output.
+ *
+ * Every key below is a stand-in made of a marker text, and the encrypted values are made-up bytes: no tenant, no secret,
+ * no master key, no terminal. A temporary HOME and working directory keep it away from real profiles and files. Skipped on
+ * Windows: the CLI binary shim is a shell script.
+ */
+const suite = process.platform === 'win32' ? describe.skip : describe;
+const itWhenNotRoot =
+  typeof process.getuid === 'function' && process.getuid() === 0 ? it.skip : it;
+
+// the rows about a name under another spelling need a disk that ignores case (the default disk of macOS and Windows)
+const itOnCaseFoldingDisk = (() => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-rcs-probe-'));
+  try {
+    return ignoresCase(folder) ? it : it.skip;
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+})();
+
+const TIMEOUT = 120000;
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
+
+const ALIAS_NOTICE =
+  "'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.\n";
+const REMOTE_NOTICE =
+  "'remote-servers' is now called 'connector-servers'. The old name still works and will be removed in a future major release.\n";
+const experimental = (command) =>
+  `Experimental feature in use: '${command}'. This feature may change without notice.\n`;
+
+/** The requests of a login and a logout: what a run sends before and after its own work. */
+const LOGIN =
+  /\/json\/serverinfo\/|\/oauth2\/access_token|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?/;
+
+const ID = 'provisioner.openicf.connectorinfoprovider';
+const FOLDER = 'sync/rcs';
+const FILE = `${FOLDER}/${ID}.json`;
+const PULL = 'frodo config pull connector-servers';
+const PUSH = 'frodo config push connector-servers';
+const VERBOSE_PULL = 'Exporting RCS server configurations...';
+const VERBOSE_PUSH = 'Import RCS config.';
+
+/** What the tenant holds: the keys out of order, a `_rev`, modified properties, and no key that is in the clear. */
+const MODIFIED = '2026-01-01T00:00:00.000Z';
+const REV = '00000000-0000-0000-0000-000000000042';
+
+/** The key of a connector server as IDM writes it once it is encrypted: made-up bytes, never a clear text. */
+const ENCRYPTED_KEY = {
+  $crypto: {
+    type: 'x-simple-encryption',
+    value: {
+      cipher: 'AES/CBC/PKCS5Padding',
+      stableId: 'openidm-sym-default',
+      salt: 'c2FsdC1zYW1wbGU=',
+      data: 'ZGF0YS1zYW1wbGU=',
+      keySize: 16,
+      purpose: 'idm.config.encryption',
+      iv: 'aXYtc2FtcGxl',
+      mac: 'bWFjLXNhbXBsZQ==',
+    },
+  },
+};
+
+/**
+ * A stand-in for a key that is in the clear: a made-up text, never a real key. A test that must see that a value never
+ * reaches an output or a file looks for it by this text.
+ */
+const MARKER = 'CLEAR-RCS-KEY-MARKER-5e1c-9f0a77b3';
+
+const ENTITY = {
+  remoteConnectorServersGroups: [
+    {
+      name: 'matrix-group',
+      algorithm: 'roundrobin',
+      servers: [{ name: 'matrix-rcs' }, { name: 'zion-rcs' }],
+    },
+  ],
+  remoteConnectorServers: [
+    {
+      name: 'matrix-rcs',
+      host: 'rcs-matrix.example.com',
+      port: 8759,
+      useSSL: true,
+      timeout: 0,
+      protocolVersion: 'V1',
+      // a reference to a secret of the tenant: text, and it stays as it is
+      key: '&{esv.rcs.key}',
+    },
+    {
+      name: 'zion-rcs',
+      host: 'rcs-zion.example.com',
+      port: 8759,
+      useSSL: true,
+      key: ENCRYPTED_KEY,
+    },
+    // a server that has no key
+    {
+      name: 'plain-rcs',
+      host: 'rcs-plain.example.com',
+      port: 8759,
+      useSSL: false,
+    },
+  ],
+  remoteConnectorClients: [
+    { name: 'rcs', enabled: false, useSSL: true, clientId: 'rcs' },
+  ],
+  remoteConnectorClientsGroups: [],
+  connectorsLocation: 'connectors',
+  _rev: REV,
+  lastModifiedDate: MODIFIED,
+  _id: ID,
+};
+
+const ENTITY_TEXT = `{
+  "_id": "provisioner.openicf.connectorinfoprovider",
+  "connectorsLocation": "connectors",
+  "remoteConnectorClients": [
+    {
+      "clientId": "rcs",
+      "enabled": false,
+      "name": "rcs",
+      "useSSL": true
+    }
+  ],
+  "remoteConnectorClientsGroups": [],
+  "remoteConnectorServers": [
+    {
+      "host": "rcs-matrix.example.com",
+      "key": "&{esv.rcs.key}",
+      "name": "matrix-rcs",
+      "port": 8759,
+      "protocolVersion": "V1",
+      "timeout": 0,
+      "useSSL": true
+    },
+    {
+      "host": "rcs-zion.example.com",
+      "key": {
+        "$crypto": {
+          "type": "x-simple-encryption",
+          "value": {
+            "cipher": "AES/CBC/PKCS5Padding",
+            "data": "ZGF0YS1zYW1wbGU=",
+            "iv": "aXYtc2FtcGxl",
+            "keySize": 16,
+            "mac": "bWFjLXNhbXBsZQ==",
+            "purpose": "idm.config.encryption",
+            "salt": "c2FsdC1zYW1wbGU=",
+            "stableId": "openidm-sym-default"
+          }
+        }
+      },
+      "name": "zion-rcs",
+      "port": 8759,
+      "useSSL": true
+    },
+    {
+      "host": "rcs-plain.example.com",
+      "name": "plain-rcs",
+      "port": 8759,
+      "useSSL": false
+    }
+  ],
+  "remoteConnectorServersGroups": [
+    {
+      "algorithm": "roundrobin",
+      "name": "matrix-group",
+      "servers": [
+        {
+          "name": "matrix-rcs"
+        },
+        {
+          "name": "zion-rcs"
+        }
+      ]
+    }
+  ]
+}
+`;
+
+suite(
+  'config pull and config push of the connector servers against a fake tenant',
+  () => {
+    let home;
+    let work;
+    let fakes;
+    let counter;
+
+    beforeAll(() => {
+      ensureFrodoArtifact();
+    });
+
+    beforeEach(() => {
+      home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-rcs-home-'));
+      work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-rcs-work-'));
+      fakes = [];
+      counter = 0;
+    });
+
+    afterEach(() => {
+      for (const { fake } of fakes) fake.stop();
+      fs.rmSync(home, { recursive: true, force: true });
+      fs.rmSync(work, { recursive: true, force: true });
+    });
+
+    /** Starts a fake tenant that holds the entity (or none) and whose log is a file of its own. */
+    async function tenant({ entity = ENTITY, failRequests } = {}) {
+      counter += 1;
+      const record = path.join(home, `requests-${counter}.jsonl`);
+      const fake = await startFakeAm({
+        journey: 'service-account',
+        recordPath: record,
+        idmEntities: entity === null ? {} : { [ID]: entity },
+        ...(failRequests ? { failRequests } : {}),
+      });
+      const started = { fake, record };
+      fakes.push(started);
+      return started;
+    }
+
+    /** Runs the CLI once against a tenant, without a terminal. */
+    function cli(args, { fake }, { env = {}, cwd = work } = {}) {
+      return new Promise((resolve, reject) => {
+        const child = cp.spawn(
+          binaryPath,
+          [
+            args[0],
+            args[1],
+            args[2],
+            `http://127.0.0.1:${fake.port}/am`,
+            '--type',
+            'cloud',
+            ...args.slice(3),
+          ],
+          {
+            cwd,
+            env: {
+              ...process.env,
+              HOME: home,
+              USERPROFILE: home,
+              FRODO_REALM: '',
+              FRODO_TEST: '',
+              FRODO_NO_CACHE: 'true',
+              FRODO_NO_PROMPT: '1',
+              FRODO_NO_UPDATE_CHECK: '1',
+              FRODO_SA_ID: 'test-account',
+              FRODO_SA_JWK: serviceAccountJwk,
+              NODE_OPTIONS: '',
+              NO_COLOR: '1',
+              ...env,
+            },
+            stdio: ['ignore', 'pipe', 'pipe'],
+          }
+        );
+        let stdout = '';
+        let stderr = '';
+        child.stdout.on('data', (chunk) => (stdout += chunk));
+        child.stderr.on('data', (chunk) => (stderr += chunk));
+        child.once('error', reject);
+        child.once('close', (code) => resolve({ code, stdout, stderr }));
+      });
+    }
+
+    const pull = (started, extra = [], options) =>
+      cli(['config', 'pull', 'connector-servers', ...extra], started, options);
+    const push = (started, extra = [], options) =>
+      cli(['config', 'push', 'connector-servers', ...extra], started, options);
+    const pushAllStatic = (started, extra = [], options) =>
+      cli(['config', 'push', 'all-static', ...extra], started, options);
+
+    /** Every request of a run besides the login and the logout, as `METHOD path`. */
+    const requestsOf = ({ record }) =>
+      readRequests(record)
+        .filter(({ url }) => !LOGIN.test(url))
+        .map(({ method, url }) => `${method} ${url.split('?')[0]}`);
+    /** The bodies of the requests that changed the tenant. */
+    const bodiesOf = ({ record }) =>
+      readRequests(record)
+        .filter(({ method, url }) => method === 'PUT' && !LOGIN.test(url))
+        .map(({ body }) => JSON.parse(body));
+
+    /** The entity of the tenant with the given entries as its remote connector servers. */
+    const entityWith = (servers, rest = {}) => ({
+      _id: ID,
+      remoteConnectorServers: servers,
+      ...rest,
+    });
+    /** Every file below the folders, as `[path, text]`: the places that a value could be written to. */
+    const filesUnder = (...folders) =>
+      folders.flatMap((folder) =>
+        listing(folder).map((relative) => [
+          path.join(folder, relative),
+          fs.readFileSync(path.join(folder, relative), 'utf8'),
+        ])
+      );
+    /** The files below the folders that hold the text. */
+    const filesHolding = (text, ...folders) =>
+      filesUnder(...folders)
+        .filter(([, content]) => content.includes(text))
+        .map(([file]) => file);
+
+    const GET = `GET /openidm/config/${ID}`;
+    const PUT = `PUT /openidm/config/${ID}`;
+    /** The options of a fake tenant that answers 500 to the read of the entity, and to its write. */
+    const failingRead = {
+      failRequests: [{ method: 'GET', path: `/openidm/config/${ID}` }],
+    };
+    const failingWrite = {
+      entity: null,
+      failRequests: [{ method: 'PUT', path: `/openidm/config/${ID}` }],
+    };
+    const fileOf = (folder = work) => path.join(folder, ...FILE.split('/'));
+    const writeFile = (text, folder = work) => {
+      fs.mkdirSync(path.dirname(fileOf(folder)), { recursive: true });
+      fs.writeFileSync(fileOf(folder), text);
+    };
+    /** Every file below a folder, relative, sorted. */
+    const listing = (folder) => {
+      const found = [];
+      const walk = (current) => {
+        for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+          const full = path.join(current, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else found.push(path.relative(folder, full));
+        }
+      };
+      walk(folder);
+      return found.sort();
+    };
+    const noStack = (text) => expect(text).not.toMatch(/\n\s+at \S/);
+    const headers = (text, header) => text.split(header).length - 1;
+
+    describe('pull', () => {
+      it(
+        'reads the one config entity, writes one file byte for byte, and says nothing else',
+        async () => {
+          const started = await tenant();
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(experimental(PULL));
+          expect(requestsOf(started)).toEqual([GET]);
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
+          // nothing else is made: no other file, no temporary file left behind
+          expect(listing(work)).toEqual([FILE]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'through the old names config-manager and remote-servers does the same and adds the notices',
+        async () => {
+          const started = await tenant();
+
+          const { code, stdout, stderr } = await cli(
+            ['config-manager', 'pull', 'remote-servers'],
+            started
+          );
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(
+            ALIAS_NOTICE + REMOTE_NOTICE + experimental(PULL)
+          );
+          expect(requestsOf(started)).toEqual([GET]);
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'writes below the working directory that -D names, and makes it when it is missing',
+        async () => {
+          const started = await tenant();
+          const target = path.join(work, 'deep', 'er');
+
+          const { code } = await pull(started, ['-D', target]);
+
+          expect(code).toBe(0);
+          expect(fs.readFileSync(fileOf(target), 'utf8')).toBe(ENTITY_TEXT);
+          expect(listing(work)).toEqual([`deep/er/${FILE}`]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'replaces the file that is there, and leaves every other file of the folder and of the neighbour folders alone',
+        async () => {
+          const started = await tenant();
+          writeFile('{"old":true}');
+          fs.writeFileSync(path.join(work, FOLDER, 'other.json'), '{"keep":1}');
+          // `sync/connectors` and `sync/mappings` belong to other types
+          fs.mkdirSync(path.join(work, 'sync', 'connectors'), {
+            recursive: true,
+          });
+          fs.writeFileSync(
+            path.join(work, 'sync', 'connectors', 'zion.json'),
+            '{"c":1}'
+          );
+          fs.mkdirSync(path.join(work, 'sync', 'mappings'), {
+            recursive: true,
+          });
+          fs.writeFileSync(
+            path.join(work, 'sync', 'mappings', 'zion.json'),
+            '{"m":1}'
+          );
+          fs.writeFileSync(path.join(work, 'unrelated.txt'), 'unrelated');
+
+          const { code } = await pull(started);
+
+          expect(code).toBe(0);
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
+          expect(listing(work)).toEqual(
+            [
+              `${FOLDER}/other.json`,
+              FILE,
+              'sync/connectors/zion.json',
+              'sync/mappings/zion.json',
+              'unrelated.txt',
+            ].sort()
+          );
+          expect(
+            fs.readFileSync(path.join(work, FOLDER, 'other.json'), 'utf8')
+          ).toBe('{"keep":1}');
+          expect(
+            fs.readFileSync(
+              path.join(work, 'sync', 'connectors', 'zion.json'),
+              'utf8'
+            )
+          ).toBe('{"c":1}');
+        },
+        TIMEOUT
+      );
+
+      it(
+        'with --verbose says what it does on stderr, and still nothing on stdout',
+        async () => {
+          const started = await tenant();
+
+          const { code, stdout, stderr } = await pull(started, ['--verbose']);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          // the line of the command comes after the login
+          expect(stderr).toContain(`\n${VERBOSE_PULL}\n`);
+          expect(
+            stderr.split('\n').filter((line) => line === VERBOSE_PULL)
+          ).toHaveLength(1);
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'twice writes the same bytes',
+        async () => {
+          const started = await tenant();
+
+          const first = await pull(started);
+          const bytes = fs.readFileSync(fileOf(), 'utf8');
+          const second = await pull(started);
+
+          expect([first.code, second.code]).toEqual([0, 0]);
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(bytes);
+          expect(requestsOf(started)).toEqual([GET, GET]);
+          expect(listing(work)).toEqual([FILE]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'never writes a value for a placeholder: a variable of the process and of -E stay out of the file',
+        async () => {
+          const marker = 'PULL-MARKER-4c1e-0123456789';
+          const started = await tenant();
+
+          const { code } = await pull(started, ['-E', `T_NAME=${marker}`], {
+            env: { T_NAME: marker },
+          });
+
+          expect(code).toBe(0);
+          expect(fs.readFileSync(fileOf(), 'utf8')).not.toContain(marker);
+        },
+        TIMEOUT
+      );
+    });
+
+    describe('push', () => {
+      it(
+        'sends one write of the entity with the body of the file, and says nothing else',
+        async () => {
+          const started = await tenant({ entity: null });
+          writeFile(ENTITY_TEXT);
+
+          const { code, stdout, stderr } = await push(started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(experimental(PUSH));
+          expect(requestsOf(started)).toEqual([PUT]);
+          expect(bodiesOf(started)).toEqual([JSON.parse(ENTITY_TEXT)]);
+          // the push does not change the folder
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(ENTITY_TEXT);
+          expect(listing(work)).toEqual([FILE]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'through the old names config-manager and remote-servers does the same and adds the notices',
+        async () => {
+          const started = await tenant({ entity: null });
+          writeFile(ENTITY_TEXT);
+
+          const { code, stdout, stderr } = await cli(
+            ['config-manager', 'push', 'remote-servers'],
+            started
+          );
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(
+            ALIAS_NOTICE +
+              "'remote-servers' is now called 'connector-servers'. The old name still works and will be removed in a future major release.\n" +
+              experimental(PUSH)
+          );
+          expect(requestsOf(started)).toEqual([PUT]);
+          expect(bodiesOf(started)).toEqual([JSON.parse(ENTITY_TEXT)]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'reads the folder that -D names',
+        async () => {
+          const started = await tenant({ entity: null });
+          const source = path.join(work, 'elsewhere');
+          writeFile(ENTITY_TEXT, source);
+
+          const { code } = await push(started, ['-D', source]);
+
+          expect(code).toBe(0);
+          expect(requestsOf(started)).toEqual([PUT]);
+          expect(bodiesOf(started)).toEqual([JSON.parse(ENTITY_TEXT)]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'never reads any file of the folder but the one: a stray file with another id sends nothing',
+        async () => {
+          const started = await tenant({ entity: null });
+          writeFile(ENTITY_TEXT);
+          fs.writeFileSync(
+            path.join(work, FOLDER, 'other.json'),
+            '{"_id":"managed","a":1}'
+          );
+
+          const { code } = await push(started);
+
+          expect(code).toBe(0);
+          expect(requestsOf(started)).toEqual([PUT]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull, push, pull: the second pull writes the bytes of the first, the tenant holds what it held, and the keys survive as they are',
+        async () => {
+          const started = await tenant();
+
+          const first = await pull(started);
+          const bytes = fs.readFileSync(fileOf(), 'utf8');
+          const pushed = await push(started);
+          const second = await pull(started);
+
+          expect([first.code, pushed.code, second.code]).toEqual([0, 0, 0]);
+          expect(fs.readFileSync(fileOf(), 'utf8')).toBe(bytes);
+          expect(bytes).toBe(ENTITY_TEXT);
+          expect(requestsOf(started)).toEqual([GET, PUT, GET]);
+          const [body] = bodiesOf(started);
+          expect(body).toEqual(JSON.parse(ENTITY_TEXT));
+          // the reference and the encrypted key go back as they came, and no clear text is added
+          expect(body.remoteConnectorServers[0].key).toBe('&{esv.rcs.key}');
+          expect(body.remoteConnectorServers[1].key).toEqual(ENCRYPTED_KEY);
+          expect(Object.hasOwn(body.remoteConnectorServers[2], 'key')).toBe(
+            false
+          );
+          expect(JSON.stringify(body)).not.toMatch(/clear/i);
+          expect(Object.hasOwn(body, '_rev')).toBe(false);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'fills a placeholder that the file holds from -E',
+        async () => {
+          const started = await tenant({ entity: null });
+          writeFile(
+            JSON.stringify({
+              _id: ID,
+              fromFlag: '${T_FLAG}',
+            })
+          );
+
+          const { code } = await push(started, ['-E', 'T_FLAG=flag-value']);
+
+          expect(code).toBe(0);
+          expect(bodiesOf(started)).toEqual([
+            { _id: ID, fromFlag: 'flag-value' },
+          ]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'with --verbose says what it does on stderr, and still nothing on stdout',
+        async () => {
+          const started = await tenant({ entity: null });
+          writeFile(ENTITY_TEXT);
+
+          const { code, stdout, stderr } = await push(started, ['--verbose']);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toContain(`\n${VERBOSE_PUSH}\n`);
+          expect(
+            stderr.split('\n').filter((line) => line === VERBOSE_PUSH)
+          ).toHaveLength(1);
+          expect(requestsOf(started)).toEqual([PUT]);
+        },
+        TIMEOUT
+      );
+    });
+
+    describe('a failure is exit code 1 with no stack', () => {
+      it(
+        'pull: the tenant answers 500 to the read, and nothing is written',
+        async () => {
+          const started = await tenant(failingRead);
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(stderr).toMatch(/Error exporting /);
+          expect(stderr).toContain('Status: 500');
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([GET]);
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull: the tenant holds no such entity, and nothing is written',
+        async () => {
+          const started = await tenant({ entity: null });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(stderr).toMatch(/Error exporting /);
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([GET]);
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      itWhenNotRoot(
+        'pull: the folder cannot be made',
+        async () => {
+          const started = await tenant();
+          const locked = path.join(work, 'locked');
+          fs.mkdirSync(locked);
+          fs.chmodSync(locked, 0o555);
+
+          try {
+            const { code, stdout, stderr } = await pull(started, [
+              '-D',
+              path.join(locked, 'inside'),
+            ]);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(stderr).toMatch(/Error exporting /);
+            noStack(stderr);
+            expect(fs.readdirSync(locked)).toEqual([]);
+          } finally {
+            fs.chmodSync(locked, 0o755);
+          }
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push: the file is missing, and nothing is sent',
+        async () => {
+          const started = await tenant({ entity: null });
+
+          const { code, stdout, stderr } = await push(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(stderr).toMatch(/Error importing /);
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push: the file is not JSON, and nothing is sent',
+        async () => {
+          const started = await tenant({ entity: null });
+          writeFile('this is not json');
+
+          const { code, stdout, stderr } = await push(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(stderr).toMatch(/Error importing /);
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push: a placeholder has no value, and nothing is sent',
+        async () => {
+          const started = await tenant({ entity: null });
+          writeFile(`{"_id":"${ID}","a":"\${T_NO_VALUE}"}`);
+
+          const { code, stdout, stderr } = await push(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(stderr).toMatch(/Error importing /);
+          expect(stderr).toContain('T_NO_VALUE');
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push: the tenant answers 500 to the write',
+        async () => {
+          const started = await tenant(failingWrite);
+          writeFile(ENTITY_TEXT);
+
+          const { code, stdout, stderr } = await push(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(stderr).toMatch(/Error importing /);
+          expect(stderr).toContain('Status: 500');
+          noStack(stderr);
+          expect(requestsOf(started)).toEqual([PUT]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push: the value of a placeholder is in neither stream when the tenant refuses the write',
+        async () => {
+          const marker = 'CANARY-7d2b-LONG-SECRET-LOOKING-VALUE-0123456789';
+          const started = await tenant(failingWrite);
+          writeFile(`{"_id":"${ID}","other":"\${T_CANARY}"}`);
+
+          const { code, stdout, stderr } = await push(
+            started,
+            ['-E', `T_CANARY=${marker}`],
+            { env: { T_CANARY: marker } }
+          );
+
+          // the value did go into the request (the placeholder was filled), and the run failed
+          expect(code).toBe(1);
+          expect(bodiesOf(started)).toEqual([{ _id: ID, other: marker }]);
+          expect(stdout).not.toContain(marker);
+          expect(stderr).not.toContain(marker);
+        },
+        TIMEOUT
+      );
+    });
+
+    describe('push all-static', () => {
+      it(
+        'a tree that holds only the file of the type writes that one entity, and nothing else',
+        async () => {
+          const started = await tenant({ entity: null });
+          writeFile(ENTITY_TEXT);
+
+          const { code, stdout } = await pushAllStatic(started, ['-D', work]);
+
+          expect(code).toBe(0);
+          expect(stdout).not.toContain('steps failed');
+          expect(requestsOf(started)).toEqual([PUT]);
+          expect(bodiesOf(started)).toEqual([JSON.parse(ENTITY_TEXT)]);
+          expect(listing(work)).toEqual([FILE]);
+        },
+        TIMEOUT
+      );
+    });
+    describe('a value that stands for a key in the clear', () => {
+      /** The output flags that show most: nothing of a key may be in what they print. */
+      const LOUD = ['--verbose', '--debug', '--curlirize'];
+
+      it(
+        'pull: a key of the remote connector clients and of the groups is written as the tenant answers',
+        async () => {
+          // only the key of an entry of remoteConnectorServers is looked at: another list of the entity is written as the tenant has it
+          const started = await tenant({
+            entity: entityWith(
+              [{ name: 'matrix-rcs', key: '&{esv.rcs.key}' }],
+              {
+                remoteConnectorClients: [{ name: 'rcs', key: MARKER }],
+                remoteConnectorServersGroups: [
+                  { name: 'matrix-group', key: MARKER },
+                ],
+              }
+            ),
+          });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(experimental(PULL));
+          expect(JSON.parse(fs.readFileSync(fileOf(), 'utf8'))).toEqual({
+            _id: ID,
+            remoteConnectorClients: [{ key: MARKER, name: 'rcs' }],
+            remoteConnectorServers: [
+              { key: '&{esv.rcs.key}', name: 'matrix-rcs' },
+            ],
+            remoteConnectorServersGroups: [
+              { key: MARKER, name: 'matrix-group' },
+            ],
+          });
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull: the key of a server is on neither stream, also with --verbose --debug --curlirize',
+        async () => {
+          const started = await tenant({
+            entity: entityWith([{ name: 'matrix-rcs', key: MARKER }]),
+          });
+
+          const quiet = await pull(started);
+          const loud = await pull(started, LOUD);
+
+          for (const { stdout, stderr } of [quiet, loud]) {
+            expect(stdout).not.toContain(MARKER);
+            expect(stderr).not.toContain(MARKER);
+          }
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push: a file that holds a key is sent as the file holds it, and a refused write prints no key on either stream with --verbose --debug',
+        async () => {
+          const text = JSON.stringify({
+            _id: ID,
+            remoteConnectorServers: [{ name: 'matrix-rcs', key: MARKER }],
+          });
+          const accepted = await tenant({ entity: null });
+          writeFile(text);
+
+          const sent = await push(accepted);
+
+          // the push does not look at the keys: a person may write one to be set
+          expect(sent.code).toBe(0);
+          expect(bodiesOf(accepted)).toEqual([JSON.parse(text)]);
+          expect(sent.stdout).not.toContain(MARKER);
+          expect(sent.stderr).not.toContain(MARKER);
+
+          const refused = await tenant(failingWrite);
+          const failed = await push(refused, ['--verbose', '--debug']);
+
+          expect(failed.code).toBe(1);
+          expect(failed.stdout).not.toContain(MARKER);
+          expect(failed.stderr).not.toContain(MARKER);
+        },
+        TIMEOUT
+      );
+    });
+  }
+);
