@@ -2712,17 +2712,24 @@ and `cookie-domains` run on the library's file-set functions** (and so do their
 steps of `pull all`, `pull all-static` and `push all-static`: `connector-servers`
 in all of them, `cookie-domains` on Cloud, `idm-authentication` in the two
 static ones on ForgeOps), as `config pull kba` does in the block above. Each pull
-sends the same one request (`GET config/provisioner.openicf.connectorinfoprovider`,
-`GET config/authentication`, `GET /environment/cookie-domains`) and writes the
-same file below the folder given with `-D`
+sends the same one request
+(`GET /openidm/config/provisioner.openicf.connectorinfoprovider`,
+`GET /openidm/config/authentication`, `GET /environment/cookie-domains`) and
+writes the same file below the folder given with `-D`
 (`sync/rcs/provisioner.openicf.connectorinfoprovider.json`,
 `idm-authentication-config/authentication.json`,
 `cookie-domains/cookie-domains.json`), with the same text (the keys in order, no
-`_rev`, no modified properties); each push sends the same one write (a `PUT` to
-the same path) with the body of the file. The old name `remote-servers` of
-`connector-servers` still works and the commands still run on the deployment
-types they ran on. The exit codes are the same: 0, and 1 after any failure,
-except in the cases named below. These things differ:
+`_rev`, no modified properties; the one change, a `${`, is below). Each push
+sends the same one write with the body of the file, and that write changes the
+tenant: `PUT /openidm/config/provisioner.openicf.connectorinfoprovider` for
+`connector-servers`, `PUT /openidm/config/authentication` for
+`idm-authentication` (a wrong file can lock the callers of IDM out of the
+tenant) and `PUT /environment/cookie-domains` for `cookie-domains`. No push
+recording of a Cloud tenant exists for `connector-servers` or
+`idm-authentication` (the recorded pushes of both are ForgeOps). The old name
+`remote-servers` of `connector-servers` still works and the commands still run
+on the deployment types they ran on. The exit codes are the same: 0, and 1
+after any failure, except in the cases named below. These things differ:
 
 - **A key in the clear is never written, and a pull of the connector servers
   refuses it**
@@ -2765,19 +2772,24 @@ except in the cases named below. These things differ:
   holds a list (`[]`), a text, a number, `null`, or text that is not JSON exits 1
   and sends nothing, and fails its step in `push all-static`. It used to send
   whatever the file held. An object is sent as it is, whatever keys it has.
-- **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
-  text. It used to write the `${` as it was, so that a push of what a pull had
-  just written filled the name in from `-E`, `--env-file` or the environment of
-  the process, or failed with `No value found for placeholder` for a name that
-  had no value. For `connector-servers` a name that `-E` or `--env-file` holds a
-  value for is still filled in again, and a name that only the environment of the
-  process holds a value for is not. For `idm-authentication` and
-  `cookie-domains` the library writes with an update, which fills in nothing it
-  has escaped: a `\${NAME}` is sent as the text `${NAME}`, also when `-E` or
-  `--env-file` holds a value for `NAME` (any `${` of the file was filled in
-  before). A name that a person wrote by hand in the file, without the
-  backslash, is filled in from `-E`, `--env-file` and the environment of the
-  process, as before.
+- **A pull writes a `${` of the tenant as `\${`, and the push is the same as
+  before.** The old pull wrote the `${` as the tenant had it; the new pull writes
+  it with a backslash, so that a push reads it back as text. What a push does
+  with a file is not changed: a name that a person wrote by hand in the file,
+  without the backslash, is filled in from `-E`, `--env-file` and the
+  environment of the process, and fails with `No value found for placeholder`
+  when none of them has a value for it. So a push of a file that a pull has just
+  written used to fill the name in from `-E`, `--env-file` or the environment of
+  the process (or fail for a name that had no value), because the old pull had
+  written no backslash; now it sends the text. For `connector-servers` the push
+  still fills in a name with a backslash that `-E` or `--env-file` holds a value
+  for, and not one that only the environment of the process holds a value for,
+  as before: a pulled file is filled in from `-E` and `--env-file` as it was,
+  and no longer from the environment of the process alone. For
+  `idm-authentication` and `cookie-domains`, which the library writes with an
+  update, a name with a backslash is sent as the text `${NAME}` also when `-E`
+  or `--env-file` holds a value for `NAME`, as it was before the move: a pulled
+  file of these two is no longer filled in from any of the three.
 - **The text of an error differs.** A failed pull prints `Error exporting`
   and a failed push `Error importing` and then the name of the type
   (`connector servers`, `IDM authentication configuration`, `cookie domains`),
