@@ -1202,6 +1202,32 @@ suite(
         },
         TIMEOUT
       );
+
+      // before: the pull of the step wrote the file with the key, in every aggregate
+      it.each([
+        ['pull all', (folder) => ['config', 'pull', 'all', '-C', folder]],
+        ['pull all-static', () => ['config', 'pull', 'all-static']],
+      ])(
+        '%s with --verbose --debug --curlirize: the key is in no stream and in no file under HOME or the folder, and the summary names the step',
+        async (_command, argsOf) => {
+          const started = await tenant({ entity: entityOf(MARKER) });
+          const configFolder = path.join(home, 'config-folder');
+          fs.mkdirSync(configFolder);
+
+          const { code, stdout, stderr } = await cli(
+            [...argsOf(configFolder), '-D', work, ...LOUD],
+            started
+          );
+
+          const text = `${stdout}${stderr}`;
+          expect(code).toBe(1);
+          expect(text).toMatch(/- connector-servers\b/);
+          expect(text).not.toContain(MARKER);
+          expect(filesHolding(MARKER, home, work)).toEqual([]);
+          expect(fs.existsSync(path.join(work, 'sync', 'rcs'))).toBe(false);
+        },
+        TIMEOUT
+      );
     });
 
     describe('the id of the file must be the id of the entity', () => {
