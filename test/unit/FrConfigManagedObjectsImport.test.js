@@ -257,6 +257,28 @@ describe('push managed-objects, every object', () => {
     ).toBe('error');
   });
 
+  test('a tree without a managed-objects folder says so in plain words and sends nothing, whatever -i and --allow-failures say', async () => {
+    for (const [name, allowFailures] of [
+      [undefined, false],
+      [undefined, true],
+      ['alpha_user', false],
+    ]) {
+      printed.length = 0;
+
+      expect(await configManagerImportManagedObjects(name, allowFailures)).toBe(
+        false
+      );
+
+      expect(writes).toEqual([]);
+      expect(printed).toEqual([
+        {
+          msg: `No managed objects to import: the folder '${path.join(tree, 'managed-objects')}' does not exist.`,
+          type: 'error',
+        },
+      ]);
+    }
+  });
+
   test('an empty folder fails whatever --allow-failures says: it is no operation that can be forgiven', async () => {
     fs.mkdirSync(path.join(tree, 'managed-objects'));
 

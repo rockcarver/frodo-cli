@@ -428,6 +428,15 @@ export async function configManagerImportManagedObjects(
   const run = new OperationRun({ unit: 'relationship schema', allowFailures });
   try {
     const managedObjectsPath = getFilePath('managed-objects');
+    // a name that is a path names no object, whatever the folder holds: it is refused first
+    if (objectName) objectFolderPath(managedObjectsPath, objectName);
+    if (!fs.existsSync(managedObjectsPath)) {
+      printMessage(
+        `No managed objects to import: the folder '${managedObjectsPath}' does not exist.`,
+        'error'
+      );
+      return false;
+    }
     const names = objectName
       ? [objectName]
       : fs.readdirSync(managedObjectsPath, 'utf-8');

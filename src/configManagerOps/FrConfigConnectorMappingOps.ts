@@ -310,6 +310,13 @@ export async function configManagerImportMappings(
       return true;
     } else {
       const mappingDir = getFilePath('sync/mappings');
+      if (!fs.existsSync(mappingDir)) {
+        printMessage(
+          `No connector mappings to import: the folder '${mappingDir}' does not exist.`,
+          'error'
+        );
+        return false;
+      }
       const mappingFiles = fs.readdirSync(mappingDir);
       const importMappingData = {
         idm: { sync: { _id: 'sync', mappings: [] as any } },

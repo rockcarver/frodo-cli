@@ -50,18 +50,6 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
  * each. A listed row or test must still deviate; the change that fixes one deletes its line.
  */
 const KNOWN_DEVIATIONS = {
-  'push cors': 'A2: a missing cors/cors-config.json is a raw file-system error',
-  'push terms-and-conditions':
-    'A3: a missing terms-conditions/terms-conditions.json is a raw file-system error',
-  'push managed-objects':
-    'A4: a missing managed-objects folder is a raw file-system error',
-  'push connector-mappings':
-    'A5: a missing sync/mappings folder is a raw file-system error',
-  'push apps': 'A6: a tree without a realms folder is a success (exit 0)',
-  'push restart':
-    'A7: it restarts the environment unasked, without a terminal and without -y, --yes',
-  'push restart --yes':
-    'A7: -y, --yes does not exist, so the guard cannot be passed',
   'pull all':
     'A1: -C, --config-folder is mandatory, so the plain form is refused',
   'pull all, no -C':
@@ -295,7 +283,7 @@ const PUSHES = {
   ),
   nodes: fails(/No custom nodes to import: the folder .* does not exist/),
   csp: fails(/No CSP file found: csp\/csp\.json does not exist/),
-  // record 0058: it asks first, so a run that nobody can be asked is refused before the login
+  // it asks first (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0058-confirmation-and-the-experimental-label.md, confirmation first), so a run that nobody can be asked is refused before the login
   restart: fails(
     /Refusing to restart the environment without confirmation.*-y\/--yes/s,
     { noRequests: true }
@@ -602,7 +590,7 @@ suite(
       });
     });
 
-    describe('f. push restart asks first (record 0058): -s only reads, --yes and --check are not refused before the login (the plain form is the row `push restart`)', () => {
+    describe('f. push restart asks first: -s only reads, --yes and --check are not refused before the login (the plain form is the row `push restart`)', () => {
       check('push restart -s', async () => {
         const { output, requests } = await runAgainst([
           'config',
