@@ -843,9 +843,10 @@ suite(
       const LOUD = ['--verbose', '--debug', '--curlirize'];
 
       it(
-        'pull: a key of the remote connector clients and of the groups is written as the tenant answers',
+        'pull: a key in the clear in the remote connector clients or in the groups is refused, and the first place is told by its path',
         async () => {
-          // only the key of an entry of remoteConnectorServers is looked at: another list of the entity is written as the tenant has it
+          // the whole entity is looked at, not only the entries of remoteConnectorServers: the keys of the other lists are refused as
+          // well, in the order of the entity, and a place that is not an entry of remoteConnectorServers is told by its path
           const started = await tenant({
             entity: entityWith(
               [{ name: 'matrix-rcs', key: '&{esv.rcs.key}' }],
@@ -860,19 +861,18 @@ suite(
 
           const { code, stdout, stderr } = await pull(started);
 
-          expect(code).toBe(0);
+          expect(code).toBe(1);
           expect(stdout).toBe('');
-          expect(stderr).toBe(experimental(PULL));
-          expect(JSON.parse(fs.readFileSync(fileOf(), 'utf8'))).toEqual({
-            _id: ID,
-            remoteConnectorClients: [{ key: MARKER, name: 'rcs' }],
-            remoteConnectorServers: [
-              { key: '&{esv.rcs.key}', name: 'matrix-rcs' },
-            ],
-            remoteConnectorServersGroups: [
-              { key: MARKER, name: 'matrix-group' },
-            ],
-          });
+          const lines = stderr.split('\n');
+          expect(lines[0] + '\n').toBe(experimental(PULL));
+          expect(lines[1]).toBe(
+            `connector servers '${ID}': The member "remoteConnectorClients[0].key" holds a value that is neither a reference to a secret (&{name}) nor an encrypted value ({ "$crypto": ... }), so no file was written for the connector servers: a secret is never written in the clear. 1 more place is refused as well.`
+          );
+          expect(lines.slice(2)).toEqual(['']);
+          expect(stderr).not.toContain(MARKER);
+          expect(requestsOf(started)).toEqual([GET]);
+          // no file and no folder
+          expect(fs.readdirSync(work)).toEqual([]);
         },
         TIMEOUT
       );
