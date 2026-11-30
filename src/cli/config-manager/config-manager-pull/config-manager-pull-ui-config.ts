@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportUiConfig } from '../../../configManagerOps/FrConfigUiConfigOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { pullToFolder } from '../../../ops/FileSetRuns';
 import { verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -33,7 +33,10 @@ export default function setup() {
 
       if (await getTokens(false, true, deploymentTypes)) {
         verboseMessage('Exporting IDM UI configuration...');
-        const outcome = await configManagerExportUiConfig();
+        const outcome = await pullToFolder(
+          () => frodo.idm.config.pullUiConfig(),
+          'IDM UI configuration'
+        );
         if (!outcome) process.exitCode = 1;
       } else {
         // getTokens() failed (any option combination is valid here).

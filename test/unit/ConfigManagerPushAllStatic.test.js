@@ -72,6 +72,24 @@ for (const [, names, from] of source.matchAll(
   }
   spies.set(target, exports);
 }
+// the two runners of the file-set functions serve every type that goes through the library: one spy for each
+// type behind them, found by the label that the call passes (`'KBA'`), so that a type that is added later has
+// its own spy and its own calls
+const runnerTarget = path.resolve(root, 'src/ops/FileSetRuns');
+const labelSpies = new Map();
+const labelSpy = (runner, label) => {
+  const key = `${runner}:${label}`;
+  if (!labelSpies.has(key)) labelSpies.set(key, jest.fn(async () => true));
+  return labelSpies.get(key);
+};
+const byLabel =
+  (runner) =>
+  (...args) =>
+    labelSpy(runner, args[1])(...args);
+spies.set(runnerTarget, {
+  pullToFolder: jest.fn(byLabel('pullToFolder')),
+  pushFromFolder: jest.fn(byLabel('pushFromFolder')),
+});
 // the real run tracker prints through these
 const consoleTarget = path.resolve(root, 'src/utils/Console');
 spies.set(consoleTarget, {
@@ -99,11 +117,17 @@ const { configManagerImportAllStatic, deploymentMapAllStatic } = await import(
  */
 const SPEC = {
   'access-config': {
-    call: ['FrConfigAccessConfigOps', 'configManagerImportAccessConfig'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM access configuration',
+    args: () => [expect.any(Function), 'IDM access configuration'],
     reads: 'access-config/access.json',
   },
   audit: {
-    call: ['FrConfigAuditOps', 'configManagerImportAudit'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM audit configuration',
+    args: () => [expect.any(Function), 'IDM audit configuration'],
     reads: 'audit/audit.json',
   },
   'config-metadata': {
@@ -119,7 +143,10 @@ const SPEC = {
     reads: 'sync/mappings',
   },
   'cookie-domains': {
-    call: ['FrConfigCookieDomainsOps', 'configManagerImportCookieDomains'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'cookie domains',
+    args: () => [expect.any(Function), 'cookie domains'],
     reads: 'cookie-domains/cookie-domains.json',
   },
   cors: {
@@ -136,7 +163,10 @@ const SPEC = {
     reads: 'custom-nodes/nodes',
   },
   'email-provider': {
-    call: ['FrConfigEmailProviderOps', 'configManagerImportEmailProvider'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'email provider configuration',
+    args: () => [expect.any(Function), 'email provider configuration'],
     reads: 'email-provider/external.email.json',
   },
   'email-templates': {
@@ -148,14 +178,17 @@ const SPEC = {
     reads: 'endpoints',
   },
   'idm-authentication': {
-    call: [
-      'FrConfigIdmAuthenticationOpts',
-      'configManagerImportIdmAuthentication',
-    ],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM authentication configuration',
+    args: () => [expect.any(Function), 'IDM authentication configuration'],
     reads: 'idm-authentication-config/authentication.json',
   },
   kba: {
-    call: ['FrConfigKbaOps', 'configManagerImportKbaConfig'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'KBA',
+    args: () => [expect.any(Function), 'KBA'],
     reads: 'kba/selfservice.kba.json',
   },
   locales: {
@@ -180,7 +213,10 @@ const SPEC = {
     reads: 'remote-proxies',
   },
   'connector-servers': {
-    call: ['FrConfigRemoteServersOps', 'configManagerImportRemoteServers'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'connector servers',
+    args: () => [expect.any(Function), 'connector servers'],
     reads: 'sync/rcs/provisioner.openicf.connectorinfoprovider.json',
   },
   schedules: {
@@ -200,7 +236,10 @@ const SPEC = {
     reads: 'realms/<realm>/themes',
   },
   'ui-config': {
-    call: ['FrConfigUiConfigOps', 'configManagerImportUiConfig'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM UI configuration',
+    args: () => [expect.any(Function), 'IDM UI configuration'],
     reads: 'ui/ui-configuration.json',
   },
   'secretstore-mappings': {
@@ -308,7 +347,10 @@ const PUSH_ONLY = ['config-metadata'];
 const PULL_ONLY = [];
 
 const specOf = (name) => SPEC[name];
-const importOf = (name) => spyOf(...specOf(name).call);
+const importOf = (name) => {
+  const { call, label } = specOf(name);
+  return label === undefined ? spyOf(...call) : labelSpy(call[1], label);
+};
 const pathOf = (name, realm = 'alpha') =>
   specOf(name).reads?.replace('<realm>', realm);
 
@@ -345,11 +387,17 @@ beforeEach(() => {
   jest.clearAllMocks();
   deploymentType = 'cloud';
   workingDirectory = '.';
+  for (const fn of labelSpies.values()) {
+    fn.mockReset();
+    fn.mockImplementation(async () => true);
+  }
   for (const [target, exports] of spies) {
-    for (const fn of Object.values(exports)) {
+    for (const [name, fn] of Object.entries(exports)) {
       fn.mockReset();
       // the imports succeed unless a test says otherwise; the console spies print nothing
-      if (target !== consoleTarget) fn.mockImplementation(async () => true);
+      if (target === runnerTarget) fn.mockImplementation(byLabel(name));
+      else if (target !== consoleTarget)
+        fn.mockImplementation(async () => true);
     }
   }
 });

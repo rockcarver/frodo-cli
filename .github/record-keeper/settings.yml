@@ -1,0 +1,9 @@
+# The settings of Record Keeper for this repository, edited by the maintainers. The check reads this file from the base branch, never from a pull
+# request, and a change to it needs the approval of the owners. Only the keys that differ from the defaults, or that say where the records are,
+# are set; the other keys of the kit (extra-keys, witnesses) keep their defaults.
+
+folder: docs/decisions                                   # where the records live: the default of the kit, named here so that a reader does not have to look it up
+shared-folder: core                                      # docs/decisions/core/ holds the records that bind frodo-cli and frodo-lib; the kit does not read it
+shared-changes: allow                                    # the kit raises no P-08 for a change in docs/decisions/core/; the repository's own check (test/unit/DecisionRecords.test.js) judges it
+owners: [vscheuber/28791378, atomicsamurai/16958965]     # the accounts that approve acts, as login/id
+approvals: 2                                             # two owners approve an act: the author of the pull request counts as one, one more approving review is needed

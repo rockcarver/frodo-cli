@@ -406,7 +406,14 @@ suite('config-manager delete cors (fake tenant)', () => {
       'a listed id that is not a plain name is never deleted: the others are, the exit is 1, and the summary names each; no request carries any of them',
       async () => {
         await startTenant({
-          service: SERVICE(['cors', '../realms/root', 'a#b', 'x/y', 'custom']),
+          service: SERVICE([
+            'cors',
+            '../realms/root',
+            'a#b',
+            'a;b',
+            'x/y',
+            'custom',
+          ]),
         });
 
         const { code, output } = await runCli(['-y']);
@@ -416,8 +423,8 @@ suite('config-manager delete cors (fake tenant)', () => {
           'DELETE /json/global-config/services/CorsService/configuration/cors',
           'DELETE /json/global-config/services/CorsService/configuration/custom',
         ]);
-        expect(output).toContain('3 of 5 CORS operations failed:');
-        for (const hostile of ['../realms/root', 'a#b', 'x/y']) {
+        expect(output).toContain('4 of 6 CORS operations failed:');
+        for (const hostile of ['../realms/root', 'a#b', 'a;b', 'x/y']) {
           expect(output).toContain(`- CORS configuration ${hostile}:`);
         }
         const sent = requests()
@@ -425,6 +432,7 @@ suite('config-manager delete cors (fake tenant)', () => {
           .map(({ url }) => decodeURIComponent(url));
         expect(sent.some((url) => url.includes('realms/root'))).toBe(false);
         expect(sent.some((url) => url.includes('a#b'))).toBe(false);
+        expect(sent.some((url) => url.includes('a;b'))).toBe(false);
         expect(sent.some((url) => url.includes('x/y'))).toBe(false);
         expect(entryTouched()).toEqual([]);
       },
@@ -490,12 +498,12 @@ suite('config-manager delete cors (fake tenant)', () => {
       TIMEOUT
     );
 
-    test(
-      'a listed id that is not a plain name is not deleted even when it is typed exactly: exit 1, no request for it',
-      async () => {
-        await startTenant({ service: SERVICE(['cors', 'a#b']) });
+    test.each([['a#b'], ['a;b']])(
+      'a listed id %j that is not a plain name is not deleted even when it is typed exactly: exit 1, no request for it',
+      async (id) => {
+        await startTenant({ service: SERVICE(['cors', id]) });
 
-        const { code, output } = await runCli(['-i', 'a#b']);
+        const { code, output } = await runCli(['-i', id]);
 
         expect(code).toBe(1);
         expect(output).toContain('is not a plain name');

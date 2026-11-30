@@ -13,7 +13,9 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `push` of
- * `iga-workflows`, `locales`, `schedules`, `services` and `telemetry`. When one
+ * `iga-workflows`, `schedules`, `services` and `telemetry` (the locales run through
+ * the file-set functions of the library, and ConfigManagerLocalesFakeTenant.test.js
+ * runs their failures against the real command). When one
  * item fails, the others still run, one summary names the failed one, and the
  * command fails, unless --allow-failures was given. A failure to read what
  * there is to export or import fails the command whatever the flag says.
@@ -118,59 +120,6 @@ function importEntities({ failing, attempted, prefix }) {
  *   once its file cannot be parsed)
  */
 const CASES = [
-  {
-    name: 'config-manager pull locales',
-    file: 'src/configManagerOps/FrConfigLocalesOps.ts',
-    summaryName: nameOf,
-    unit: 'locale',
-    reason: (id) => `could not save ${id}`,
-    arrange({ failing, attempted }) {
-      frodo.idm.config.readConfigEntitiesByType
-        .mockReset()
-        .mockResolvedValue(IDS.map((id) => ({ _id: `uilocale/${id}` })));
-      frodo.utils.saveJsonToFile.mockImplementation((data) => {
-        const id = data._id.split('/')[1];
-        attempted.push(id);
-        if (failing.has(id)) throw new Error(`could not save ${id}`);
-      });
-    },
-    empty: () =>
-      frodo.idm.config.readConfigEntitiesByType
-        .mockReset()
-        .mockResolvedValue([]),
-    emptyMessage: /No locales found to export\./,
-    failToRead: () =>
-      frodo.idm.config.readConfigEntitiesByType
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    notFound: (m) => m.configManagerExportLocales('zzz', false),
-    runNamed: (m) => m.configManagerExportLocales('b', false),
-    run: (m, allowFailures) =>
-      m.configManagerExportLocales(undefined, allowFailures),
-  },
-  {
-    name: 'config-manager push locales',
-    file: 'src/configManagerOps/FrConfigLocalesOps.ts',
-    summaryName: nameOf,
-    unit: 'locale',
-    reason: (id) => `could not import ${id}`,
-    arrange({ failing, attempted }) {
-      for (const id of IDS)
-        write(`locales/${id}.json`, { _id: `uilocale/${id}` });
-      importEntities({ failing, attempted, prefix: 'uilocale' });
-    },
-    folder: 'locales',
-    folderMessage: /Locales folder not found: .*locales/,
-    fileOf: (id) => `locales/${id}.json`,
-    unreadableName: (id) => `${id}.json`,
-    empty: () => fs.mkdirSync(path.join(tmp, 'locales')),
-    emptyMessage: /No locales found to import in .*locales/,
-    failToRead: () => write('locales', 'not a folder'),
-    notFound: (m) => m.configManagerImportLocales('zzz', false),
-    runNamed: (m) => m.configManagerImportLocales('b', false),
-    run: (m, allowFailures) =>
-      m.configManagerImportLocales(undefined, allowFailures),
-  },
   {
     name: 'config-manager pull schedules',
     file: 'src/configManagerOps/FrConfigSchedulesOps.ts',

@@ -536,15 +536,27 @@ proof that a connector definition is unused: one that a script, an endpoint, a
 reconciliation or a client of the REST API names is not seen.
 
 A connector definition that the tenant lists with an id that is not a plain name
-(a name is not blank, is not just a dot, and has no `/`, `\`, `?`, `#`, `%`,
+(a name is not blank, is not just a dot, and has no `/`, `\`, `?`, `#`, `%`, `;`,
 `..`, control character, text direction control or invisible separator in it) is
-never sent to the tenant: it is skipped with a message, and it counts as a
-failed delete. The text direction controls are U+202A to U+202E and U+2066 to
-U+2069, the invisible separators U+200B, U+2060 and U+FEFF: they make a name
-look like another one. Any other format character (a joiner or non-joiner, a
-mark, a tag character) is part of a name, as it is of the spelling of many
-languages, and a message writes it as `\uXXXX`. The name of every other
-connector definition is percent-encoded in the path of the request.
+never sent to the tenant: no request is made for it. A `;` is on the list
+because a server may read what follows a `;` as a path parameter, so that a raw
+`a;b` could address `a`. A named delete (`-i`) of such a connector definition
+says so and exits with code 1, also with `--allow-failures`, `--force` and `-d`.
+In a delete of all it is skipped with a message and counts as one failed delete:
+the other connector definitions are still deleted, and the command prints one
+summary and exits with code 1, or with code 0 if `--allow-failures` is given.
+The text direction controls are U+202A to U+202E and U+2066 to U+2069, the
+invisible separators U+200B, U+2060 and U+FEFF: they make a name look like
+another one. Any other format character (a joiner or non-joiner, a mark, a tag
+character) is part of a name, as it is of the spelling of many languages, and a
+message writes it as `\uXXXX`. The name of every other connector definition goes
+into the path of the request as the library sends it: the command writes
+nothing for the path itself, and the HTTP client writes a space and a non-ASCII
+letter as `%XX` (`my connector` goes out as `my%20connector`), while `+`, `,`,
+`&`, `=`, `$`, `:` and `@` go out as they are.
+`frodo config delete connector-definitions -d` says how a real delete of all
+would end: it names such an id and exits with code 1, and `--allow-failures`
+keeps the exit code at 0, as it does for the real run.
 
 `--force` (long form only, only with `-i`) deletes the connector definition
 anyway, and **changes nothing else**: every mapping, application, schedule or
@@ -568,9 +580,12 @@ configuration are refused until one allows them again. Deleting all asks first
 (on a terminal, after a plan, with the answer defaulting to no), and without a
 terminal it refuses before it connects and exits with code 1, unless you pass
 `-y`; `-d` previews with reads only. A configuration that the tenant lists with
-an id (or a type) that is not a plain name is never sent to the tenant: it counts
-as a failed delete. The command runs every delete, prints one summary and exits
-with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for them
+an id (or a type) that is not a plain name (the same as for a connector
+definition above, `;` included) is never sent to the tenant: no request is made
+for it. A named delete (`-i`) of it exits with code 1, also with `-d` and
+`--allow-failures`; in a delete of all it counts as one failed delete. The
+command runs every delete, prints one summary and exits with code 1 if any
+failed; `--allow-failures` keeps the exit code at 0 for them
 ([a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
 
 `--deep` also resets the IDM CORS filter (the IDM configuration
@@ -729,12 +744,12 @@ a value that is written as a path (`-i ../x`) is a service that does not exist
 ([a selector is an id or a name, never a path](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md)),
 and an id that the realm lists for a service, or a type or an id that it lists
 for one of its next descendents, that is not a plain name (a slash, a `..`, a
-`?`, a `#`, a `%`, a control character, a text direction control or an invisible
-separator in it: the same as for a connector definition above) is never
+`?`, a `#`, a `%`, a `;`, a control character, a text direction control or an
+invisible separator in it: the same as for a connector definition above) is never
 deleted: no delete request is sent for it, and it counts as one failed service,
 however many of its next descendents are not plain, also in a dry run. (The
-services of a realm are read as before, with the ids as the realm lists them;
-only the delete is refused.) `--allow-failures` forgives that in a delete of
+services of a realm are read with the ids as the realm lists them; only the
+delete is refused.) `--allow-failures` forgives that in a delete of
 all services, and never in a delete that names the service with `-i`. A
 service that is not in the realm exits with code 1, also with `--dry-run` and
 `--allow-failures`, because the id names one service. A service
@@ -2456,6 +2471,359 @@ read it back: every `config push` command, `push apps` and
 `push remote-proxies`. `config import` and `service import` do not read their
 files this way and are not affected, nor are the files that are read with
 placeholders off (the `--config-file` of a pull).
+
+**`config pull kba` and `config push kba` run on the library's file-set
+functions** (and so do the `kba` steps of `pull all`, `pull all-static` and
+`push all-static`): a pull sends the same one request for the entity
+`selfservice.kba` and writes the same file, `kba/selfservice.kba.json`, below
+the folder given with `-D`, with the same text; a push sends the same one write
+and prints nothing when it works. The exit codes are the same: 0, and 1 after
+any failure, except in the cases named below. These things differ:
+
+- **A file whose `_id` is not `selfservice.kba` is refused**: `push` exits 1
+  and sends nothing. It used to write the entity named by the `_id` of the file
+  (`undefined` for a file without one, and the text of an `_id` such as
+  `../managed/x` went into the path of the request). The file is always read
+  from `kba/selfservice.kba.json`, and no other file of the folder is read.
+- **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
+  text. It used to write the `${` as it was, so that a push of what a pull had
+  just written failed with `No value found for placeholder` for a name that had
+  no value. A name that `-E` or `--env-file` holds a value for is still filled
+  in again; a name that only the environment of the process holds a value for
+  is not.
+- **The text of an error differs**: a failed pull prints `Error exporting KBA`
+  and then the error of the library (for a file that cannot be written,
+  `Error writing kba/selfservice.kba.json` and its cause, and, when the folder
+  `kba` cannot be made, `Error creating the folder kba` and the same cause
+  again); a failed push prints `Error importing KBA`, then
+  `Error processing kba/selfservice.kba.json` or the id of the entity, and the
+  cause. A script that matched the old second line has to match the new one;
+  the first line is the same.
+- **The file is written the way the other file-set functions write**: through a
+  temporary file in its folder that is renamed onto the file, so a file is never
+  half written. A link at the place of the file is replaced and not followed
+  (the pull used to write through it), and a read-only file at that place is
+  replaced too and keeps its mode (the pull used to fail with `EACCES`, exit
+  code 1). A `kba` folder that is a link leaving the working folder fails the
+  pull with exit code 1 and writes nothing behind the link (the file used to be
+  written through the link and the pull exited 0), and a folder that is there
+  under another spelling (`KBA` for `kba`) on a disk that ignores case fails the
+  file.
+- **A push reads the file the way the other file-set functions read**: as strict
+  UTF-8, so a file that is not valid UTF-8 fails the push (it used to be read
+  with replacement characters and sent). It does not read a link that leaves
+  the folder, and on a disk that ignores case it does not read a folder or a
+  file under another spelling of its name (`KBA/selfservice.kba.json` or
+  `kba/Selfservice.KBA.json`): the push exits 1 with `The file
+  kba/selfservice.kba.json does not exist.` and sends nothing (it used to read
+  the file and send it, exit code 0).
+- **Two small things**: with `--debug` the line
+  `ExportImportUtils.getFilePath: creating directory 'kba'` is no longer
+  printed, and `-D` with a `..` in it (`-D a/../b`) no longer leaves an empty
+  folder `a` behind.
+
+**`config pull` and `config push` of `access-config`, `audit`, `email-provider`
+and `ui-config` run on the library's file-set functions** (and so do their steps
+of `pull all`, `pull all-static` and `push all-static`), as `config pull kba`
+does in the block above. Each pull sends the same one request for its entity
+(`access`, `audit`, `external.email`, `ui/configuration`) and writes the same
+file below the folder given with `-D` (`access-config/access.json`,
+`audit/audit.json`, `email-provider/external.email.json`,
+`ui/ui-configuration.json`), with the same text; each push sends the same one
+write and prints nothing when it works. The file of `email-provider` keeps its
+`_rev`, as before, and the other three never have one. The exit codes are the
+same: 0, and 1 after any failure, except in the cases named below. These things
+differ:
+
+- **The `_id` of the file must be the id of its entity**, spelled exactly:
+  `access`, `audit`, `external.email`, and `ui/configuration` for `ui-config`. A
+  push of a file with another `_id` (`managed`, `AUDIT`, the id of another of
+  the four, for `ui-config` also `ui`, `ui/other` or `ui/configuration/`), with
+  none, or with one that is not a text, exits 1 and sends nothing. It used to
+  write the entity named by the `_id` of the file and exit 0 when the tenant
+  took it (`undefined` for a file without one, and the text of an `_id` such as
+  `../managed/x` went into the path of the request). In `push all-static` the
+  same file fails its step: the summary (`1 of 1 step failed:` for a tree of one
+  file) names the step and the exit code is 1; with `--allow-failures` it stays
+  0. Only the file of the type is read, and no other file of its folder.
+- **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
+  text. It used to write the `${` as it was, so that a push of what a pull had
+  just written filled the name in from `-E`, `--env-file` or the environment of
+  the process, or failed with `No value found for placeholder` for a name that
+  had no value. A name that `-E` or `--env-file` holds a value for is still
+  filled in again; a name that only the environment of the process holds a
+  value for is not.
+- **The text of an error differs.** A failed pull prints `Error exporting`
+  and a failed push `Error importing` and then the name of the type
+  (`IDM access configuration`, `IDM audit configuration`,
+  `email provider configuration`, `IDM UI configuration`), and then the error of
+  the library; a failed push then prints `Error processing` with the path of the
+  file or the id of the entity, and puts the cause one level below it (it used
+  to come right after the first line). A file that cannot be written is
+  `Error writing <file>` and its cause, and, when the folder cannot be made,
+  `Error creating the folder <folder>` and the same cause again. The first line
+  of `access-config` and `audit` is the one they printed before. The first line
+  of `email-provider` and `ui-config` is new: `email-provider` began with the
+  error of the library (for example `Error reading config entity external.email`
+  for a pull, `Error importing idm config entities` or
+  `Error reading file email-provider/external.email.json` for a push),
+  `ui-config` printed `Error exporting config entity ui-configuration` for a
+  pull and nothing of its own for a push. A script that matched a line after the
+  first, or the first line of these two, has to match the new text.
+- **The file is written and read the way the other file-set functions do**, as
+  the block above says for `kba`: the pull writes through a temporary file that
+  is renamed onto the file, so a link at its place is replaced and not followed,
+  and a read-only file is replaced and keeps its mode (it failed with `EACCES`,
+  exit code 1); a folder of the type that is a link leaving the working folder
+  fails the pull (it used to be written through), and so does a folder under
+  another spelling on a disk that ignores case (`ACCESS-CONFIG` for
+  `access-config`). A push reads strict UTF-8, so a file that is not valid UTF-8
+  fails it (it used to be read with replacement characters and sent); it does
+  not read a link that leaves the folder, and on a disk that ignores case it
+  does not read a folder or file under another spelling of its name (exit 1,
+  nothing sent, where it used to read the file and send it). With `--debug` the
+  line `ExportImportUtils.getFilePath: creating directory '<folder>'` is no
+  longer printed, and `-D a/../b` no longer leaves an empty folder `a` behind.
+
+**`config pull locales` and `config push locales` run on the library's file-set
+functions** (and so do the `locales` steps of `pull all`, `pull all-static` and
+`push all-static`), as `config pull kba` does in the block above. A pull sends the
+same one request for the list of the locales (`_id sw 'uilocale'`) and writes the
+same file for each locale below the folder given with `-D`, `locales/<name>.json`,
+with the same text (the keys in order, `_rev` kept, no modified properties); a
+push sends the same one write for each file, `uilocale/<name>`, with the body of
+the file. `-i`, `--locale-id` and its alias `-n`, `--name` still name one locale,
+and both commands keep `--allow-failures` and the summary `N of M locales
+failed:`. The exit codes are the same: 0, and 1 after any failure, except in the
+cases named below. These things differ:
+
+- **An id must be `uilocale/` and one name, and a pull says what it leaves
+  out.** A locale whose id is `uilocale/a/b` (it was written as
+  `locales/a.json`, the part after the first slash), whose name holds `\`, `?`,
+  `#` or `%`, a blank at either end, a `;` at the start, or a control character
+  (these were written as files, some with `%XX` in the name, as `a%5Cb.json`) is
+  left out: one line `locales 'uilocale/a/b': ...` names the id, the other
+  locales are written, and the exit code is 1 (it was 0; `.` and `..` were
+  refused before, with other words). An entry with an empty `_id` or none that
+  is a text is a line of its own and exit code 1 (an empty id was written as
+  `locales/undefined.json`, and an entry without one stopped the whole pull with
+  `Cannot read properties of null (reading 'split')`, exit code 1; the locales
+  before that entry were written and the ones after it were not). An id that the
+  answer of the tenant holds twice is a line, exit code 1. An entry whose id is
+  not `uilocale/` and a name (`uilocale`, `uilocalefoo/x`) is a notice and exit
+  code 0 (it was written as
+  `locales/undefined.json` and `locales/x.json`). Two ids that become one file
+  name (`Fr` and `fr`, or two ids of 300 characters that share a shortened name)
+  are a line for the one that sorts last, exit code 1, and the one that sorts
+  first keeps the name (it was the first in the answer of the tenant).
+- **A push refuses a file whose `_id` is not `uilocale/` and one name**
+  (`access`, `uilocale/a/b`, `uilocale/..`, `../managed/x`, one with `${`, or
+  none): that file fails with `Error processing <file>`, nothing is sent for it,
+  the other files are sent, and the exit code is 1. It used to write the entity
+  that the `_id` named (`PUT config/access`, `config/undefined` for a file
+  without one, `config/` for `uilocale/..`, and the text of an `_id` such as
+  `../managed/x` went into the path of the request), exit code 0 when the tenant
+  took it. In `push all-static` such a file fails its step. Of two files with
+  one `_id` the later one is refused, exit code 1 (the last one used to win,
+  exit code 0).
+- **Naming a locale** (`-i`, `--locale-id`, `-n`, `--name`) cuts it out of what
+  the library gives, so the requests are the same as before: a pull prints the
+  lines about that locale only, and none about another entry, and a push sends
+  the file that holds its `_id` (not the file that has its name). A file beside
+  it that cannot be read or parsed still fails the run, as before.
+- **`--allow-failures` forgives a locale that fails, and never the run.** With
+  it a refused id, a collision and an entry without an id on a pull, and a file
+  that a push refuses, are failed locales like a file that cannot be written or
+  a write that the tenant refuses: the summary stays, the exit code is 0, and
+  nothing is written (or sent) for the refused one either way. It does not
+  forgive what stops the whole run, which is exit code 1 whatever it says: a
+  `-D` that cannot be made, a list that cannot be read or a folder that cannot
+  be listed, a missing folder `locales`, and a named locale that is not found.
+- **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
+  text; an `_id` that holds `${` is refused (see above). It used to write the
+  `${` as it was, so that a push of what a pull had just written filled the name
+  in from `-E`, `--env-file` or the environment of the process, or failed with
+  `No value found for placeholder` for a name that had no value. A name that `-E`
+  or `--env-file` holds a value for is still filled in again; a name that only
+  the environment of the process holds a value for is not.
+- **A push reads the `.json` files of the folder `locales`, and no other entry,
+  and sends them in the order of their ids.** Every entry used to be read, so a
+  `.DS_Store`, a `notes.txt`, a `fr.json.bak` or a subfolder failed the run with
+  exit code 1 and a line for each; they are left alone now (a push that names a
+  locale used to find it in `fr.json.bak` and send it; it exits 1 with `Locale
+  'fr' not found in <folder>` when no `.json` file holds its `_id`). The files
+  used to be sent in the order of the directory.
+- **Nothing to do is silent.** A pull of a tenant without locales made no folder
+  and printed `No locales found to export.`; it makes the folder `locales` (and
+  the `-D` folder, when it is not there), empty, and prints nothing, exit code 0.
+  A pull that names a locale which the tenant does not have makes the `-D` folder
+  too, and prints the same `Locale '<name>' not found.`, exit code 1. A push of
+  an empty folder printed `No locales found to import in <folder>` and prints
+  nothing now, exit code 0. A missing folder `locales` is the same: one line
+  `Locales folder not found: <folder>`, exit code 1, whatever `--allow-failures`
+  says.
+- **The text of an error differs.** A failed pull begins with `Error exporting
+  locales` (for one locale it began with `Error exporting locale <name>`), a
+  failed push with `Error importing locales` once for each file that failed (it
+  began with `Error reading locale file <file>` for a file that could not be
+  read or parsed, and with `Error importing idm config entity uilocale/<name>`
+  for one that the tenant refused), and then the error of the library: `Error
+  processing <file>` or `Error processing uilocale/<name>`, with the cause one
+  level below it; a file that cannot be written is `Error writing <file>` and its
+  cause, and, when the folder cannot be made, `Error creating the folder
+  locales` and the same cause again. The summary names the failed locales by the
+  id (`uilocale/ko`) or by the path of the file (`locales/fr.json`), where it
+  used to name them by `ko` and `fr.json`; its first line and `--allow-failures`
+  are the same. A script that matched a line after the first, or the name in the
+  summary, has to match the new text. Every id and path in these lines is written
+  out, so that no control character reaches the terminal. An answer of the
+  tenant that holds no list (no `result`, or one that is not a list) fails the
+  pull with `Error exporting locales` and `Error reading the locales: the answer
+  of the tenant holds no list`, exit code 1 as before (the second line was the
+  text of a `TypeError`, for example `Cannot read properties of undefined
+  (reading 'filter')`); an entry of the list that is not an object is a failed
+  locale with the line `locales: the entry is not an object that holds an id that
+  is a text`, and the other locales are written, exit code 1 (it was a
+  `TypeError`, for example `Cannot read properties of null (reading '_id')`; the
+  locales before that entry were written and the ones after it were not).
+- **A working directory that cannot be made** (`-D` names a file, or a folder
+  below one that cannot be written to) fails the pull whatever `--allow-failures`
+  says, with `Error exporting locales` and the cause, and no summary. It used to
+  fail every locale on its own, and exit code 0 with `--allow-failures`.
+- **The files are written and read the way the other file-set functions do**, as
+  the block of `kba` above says: the pull writes through a temporary file that is
+  renamed onto the file, so a link at its place is replaced and not followed, and
+  a read-only file is replaced and keeps its mode (it failed with `EACCES`, exit
+  code 1). A folder `locales` that is a link leaving the working folder fails
+  every file of the pull, exit code 1 (the files used to be written through the
+  link, exit code 0), and so does a folder under another spelling (`LOCALES`) on
+  a disk that ignores case. A push reads strict UTF-8, so a file that is not
+  valid UTF-8 fails with exit code 1 and nothing is sent for that file (it used
+  to be read with replacement characters and sent); it does not read a link that
+  leaves the folder (exit code 1, nothing sent for that file, where it used to
+  send it), and on a disk that ignores case it finds no folder `locales` under another spelling
+  (`LOCALES`): exit code 1 with `Locales folder not found: <folder>`, where it
+  used to read the files and send them. With `--debug` the line
+  `ExportImportUtils.getFilePath: creating directory 'locales'` is no longer
+  printed, and `-D a/../b` no longer leaves an empty folder `a` behind.
+
+**`config pull` and `config push` of `connector-servers`, `idm-authentication`
+and `cookie-domains` run on the library's file-set functions** (and so do their
+steps of `pull all`, `pull all-static` and `push all-static`: `connector-servers`
+in all of them, `cookie-domains` on Cloud, `idm-authentication` in the two
+static ones on ForgeOps), as `config pull kba` does in the block above. Each pull
+sends the same one request
+(`GET /openidm/config/provisioner.openicf.connectorinfoprovider`,
+`GET /openidm/config/authentication`, `GET /environment/cookie-domains`) and
+writes the same file below the folder given with `-D`
+(`sync/rcs/provisioner.openicf.connectorinfoprovider.json`,
+`idm-authentication-config/authentication.json`,
+`cookie-domains/cookie-domains.json`), with the same text (the keys in order, no
+`_rev`, no modified properties; the one change, a `${`, is below). Each push
+sends the same one write with the body of the file, and that write changes the
+tenant: `PUT /openidm/config/provisioner.openicf.connectorinfoprovider` for
+`connector-servers`, `PUT /openidm/config/authentication` for
+`idm-authentication` (a wrong file can lock the callers of IDM out of the
+tenant) and `PUT /environment/cookie-domains` for `cookie-domains`. No push
+recording of a Cloud tenant exists for `connector-servers` or
+`idm-authentication` (the recorded pushes of both are ForgeOps). The old name
+`remote-servers` of `connector-servers` still works and the commands still run
+on the deployment types they ran on. The exit codes are the same: 0, and 1
+after any failure, except in the cases named below. These things differ:
+
+- **A key in the clear is never written, and a pull of the connector servers
+  refuses it**
+  ([secrets are never exported in the clear](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md)).
+  The `key` of an entry of `remoteConnectorServers` may be absent, a reference to
+  a secret (`&{name}`, a name of letters, digits, `.`, `-` and `_`), or an
+  encrypted value in the shape that IDM writes (`{ "$crypto": { "type": ...,
+  "value": {...} } }`). Anything else (a text, an empty text, a number, `true`,
+  `null`, a list, a reference with a default such as `&{name|x}`, a reference
+  with a blank or other text around it, any other object) makes the pull write
+  no file for the connector servers and make no folder `sync` or `sync/rcs`: it
+  prints one line, `connector servers
+  'provisioner.openicf.connectorinfoprovider': The entry "<name>" of
+  remoteConnectorServers holds a key that is neither ...` (the name of the first
+  such entry, written out and cut at 64 characters, then `and N more` entries
+  counted; never the key), and exits 1. It used to write the key and exit 0.
+  In `pull all` and `pull all-static` it is one failed step: the other steps
+  run, the summary `1 of N steps failed:` names `connector-servers`, and the exit
+  code is 1; with `--allow-failures` the exit code stays 0, as for any failed
+  step, and no file is written. **A file of an earlier pull is left as it is, and
+  may hold a key: the old command wrote it.** Look at `sync/rcs` of a folder that
+  an earlier pull wrote, and replace the keys with references. The rule covers
+  only the `key` of an entry of `remoteConnectorServers`: a `key` in
+  `remoteConnectorClients` or in the groups, `rsFilter.clientSecret` of
+  `idm-authentication` (a reference such as `&{rs.client.secret|password}` is
+  text and stays as it is) and the cookie domains are written as the tenant
+  answers. A push does not look at the keys: it sends the file as it is, so that
+  a file written by hand can set one.
+- **The `_id` of the file must be the id of its entity**, spelled exactly:
+  `provisioner.openicf.connectorinfoprovider` and `authentication`. A push of a
+  file with another `_id` (`access`, the id in upper case, one with a blank
+  behind it, `../managed/x`), with none, or with one that is not a text exits 1
+  and sends nothing. It used to write the entity named by the `_id` of the file
+  and exit 0 when the tenant took it (`undefined` for a file without one, and
+  the text of an `_id` such as `../managed/x` went into the path of the request).
+  In `push all-static` the same file fails its step: the summary names the step
+  and the exit code is 1; with `--allow-failures` it stays 0. Only the file of the
+  type is read, and no other file of its folder.
+- **The file of the cookie domains must be a JSON object.** A push of a file that
+  holds a list (`[]`), a text, a number, `null`, or text that is not JSON exits 1
+  and sends nothing, and fails its step in `push all-static`. It used to send
+  whatever the file held. An object is sent as it is, whatever keys it has.
+- **A pull writes a `${` of the tenant as `\${`, and the push is the same as
+  before.** The old pull wrote the `${` as the tenant had it; the new pull writes
+  it with a backslash, so that a push reads it back as text. What a push does
+  with a file is not changed: a name that a person wrote by hand in the file,
+  without the backslash, is filled in from `-E`, `--env-file` and the
+  environment of the process, and fails with `No value found for placeholder`
+  when none of them has a value for it. So a push of a file that a pull has just
+  written used to fill the name in from `-E`, `--env-file` or the environment of
+  the process (or fail for a name that had no value), because the old pull had
+  written no backslash; now it sends the text. For `connector-servers` the push
+  still fills in a name with a backslash that `-E` or `--env-file` holds a value
+  for, and not one that only the environment of the process holds a value for,
+  as before: a pulled file is filled in from `-E` and `--env-file` as it was,
+  and no longer from the environment of the process alone. For
+  `idm-authentication` and `cookie-domains`, which the library writes with an
+  update, a name with a backslash is sent as the text `${NAME}` also when `-E`
+  or `--env-file` holds a value for `NAME`, as it was before the move: a pulled
+  file of these two is no longer filled in from any of the three.
+- **The text of an error differs.** A failed pull prints `Error exporting`
+  and a failed push `Error importing` and then the name of the type
+  (`connector servers`, `IDM authentication configuration`, `cookie domains`),
+  and then the error of the library; a failed push then prints `Error
+  processing` with the path of the file or the id of the entity, and puts the
+  cause one level below it. A file that cannot be written is `Error writing
+  <file>` and its cause, and, when the folder cannot be made, `Error creating the
+  folder <folder>` and the same cause again. The first line of the cookie domains
+  is the one they printed before. The first line of `connector-servers` was
+  `Error exporting RCS configuration: provisioner.openicf.connectorinfoprovider`
+  (`Error importing RCS configuration: ...` for a push), and the first line of
+  the pull of `idm-authentication` was `Error exporting config entity
+  selfservice.kba` (a copy of the text of another command); its push printed no
+  first line of its own. A script that matched a line after the first, or one of
+  these first lines, has to match the new text.
+- **The file is written and read the way the other file-set functions do**, as
+  the block of `kba` above says: the pull writes through a temporary file that is
+  renamed onto the file, so a link at its place is replaced and not followed, and
+  a read-only file is replaced and keeps its mode (it failed with `EACCES`, exit
+  code 1), but a folder that cannot be written to (mode `0555`, say) fails the
+  pull with `Error writing <file>` and an `EACCES` that names the temporary file
+  (`.frodo-<hex>.tmp`), exit code 1, also when it already holds the file,
+  because the temporary file is made in that folder (the old pull wrote into the
+  existing file in place, which such a folder did not stop: exit code 0); a
+  folder of the type that is a link leaving the working folder fails
+  the pull (it used to be written through), and so does a folder under another
+  spelling on a disk that ignores case (`RCS` for `sync/rcs`). A push reads
+  strict UTF-8, so a file that is not valid UTF-8 fails it (it used to be read
+  with replacement characters and sent); it does not read a link that leaves the
+  folder, and on a disk that ignores case it does not read a folder or file under
+  another spelling of its name (exit 1, nothing sent, where it used to read the
+  file and send it). With `--debug` the line `ExportImportUtils.getFilePath:
+  creating directory '<folder>'` is no longer printed, and `-D a/../b` no longer
+  leaves an empty folder `a` behind.
 
 ### Node.js version matrix changes in 5.x
 

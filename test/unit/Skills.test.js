@@ -47,6 +47,12 @@ const SENSITIVE = [
   [/\bopenam-[a-z0-9-]+\./i, 'a tenant host name'],
 ];
 
+// Record Keeper writes a block of its own text between two markers of AGENTS.md
+// and rewrites it at every update, so the maintainers cannot shorten it. It is
+// not counted in the length of the repository's own text; the block has a
+// ceiling of its own, and there must be exactly one (ClaudeRules.test.js).
+const KIT_BLOCK = /<!-- record-keeper:begin -->[\s\S]*?<!-- record-keeper:end -->\n?/g;
+
 const read = (p) => fs.readFileSync(p, 'utf8');
 const pkg = JSON.parse(read(path.join(ROOT, 'package.json')));
 const decisions = fs.existsSync(path.join(ROOT, 'docs/decisions'))
@@ -200,8 +206,9 @@ describe('agent skills', () => {
       }
     });
 
-    it('AGENTS.md stays short', () => {
-      expect(read(path.join(ROOT, 'AGENTS.md')).split('\n').length).toBeLessThan(60);
+    it('AGENTS.md stays short, not counting the block of Record Keeper', () => {
+      const own = read(path.join(ROOT, 'AGENTS.md')).replace(KIT_BLOCK, '');
+      expect(own.split('\n').length).toBeLessThan(60);
     });
   });
 });

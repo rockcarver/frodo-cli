@@ -594,6 +594,27 @@ describe('a delete of all connector definitions', () => {
     expect(findConnectorReferences).not.toHaveBeenCalled();
   });
 
+  test.each([[false], [true]])(
+    'a dry run with nothing to delete is a success with a warning, as the real run is, also with --allow-failures (%s)',
+    async (allowFailures) => {
+      readConnectors.mockResolvedValue([]);
+
+      expect(
+        await configManagerDeleteConnectorDefinitions(
+          undefined,
+          true,
+          allowFailures
+        )
+      ).toBe(true);
+
+      expect(output()).toContain('No connector definitions found to delete.');
+      expect(levelOf('No connector definitions found')).toBe('warn');
+      expect(output()).not.toContain('failed');
+      expect(deleteConnector).not.toHaveBeenCalled();
+      expect(findConnectorReferences).not.toHaveBeenCalled();
+    }
+  );
+
   test('an entry of the list that is not a connector definition is never deleted, and no other object is named by cutting the prefix', async () => {
     readConnectors.mockResolvedValue([
       { _id: `${PREFIX}Azure` },
@@ -792,7 +813,8 @@ describe('a dry run of a delete of all: the plan looks up what names them once, 
  * What a tenant could list after the type prefix that is not a plain name: put
  * into a path as it is, each of these names another object than the one that
  * was listed (`..` the configuration `managed`, `#` and `?` the connector
- * before them, a slash or a backslash a deeper path), or none at all.
+ * before them, a slash or a backslash a deeper path, a `;` a server that reads
+ * a path parameter the part before it), or none at all.
  */
 const NOT_PLAIN = [
   ['a parent segment', '../managed'],
@@ -806,6 +828,9 @@ const NOT_PLAIN = [
   ['a backslash', 'a\\b'],
   ['an encoded slash', 'a%2Fb'],
   ['a percent sign', 'a%b'],
+  ['a semicolon', 'a;b'],
+  ['a semicolon at the start', ';a'],
+  ['a semicolon at the end', 'a;'],
   ['a control character', 'a\u0001b'],
   ['a newline', 'a\nb'],
   ['a delete character', 'a\u007fb'],
@@ -909,11 +934,11 @@ describe('a listed id that is not a plain name is never sent to the tenant', () 
       expect(output()).toContain(`- ${shown}: its id is not a plain name`);
       expect(noRawControl()).toBe(true);
 
-      // its plan
+      // its dry run: it fails, as the real run did above
       printMessage.mockClear();
       expect(
         await configManagerDeleteConnectorDefinitions(undefined, true)
-      ).toBe(true);
+      ).toBe(false);
       expect(output()).toContain(shown);
       expect(noRawControl()).toBe(true);
 
@@ -939,7 +964,7 @@ describe('a listed id that is not a plain name is never sent to the tenant', () 
     expect(output()).toContain('2 of 2 connectors failed');
   });
 
-  test('the plan skips them: it looks up and lists only the plain ones, names the others, and does not fail', async () => {
+  test('the dry run skips them: it looks up and lists only the plain ones, names the others, and fails like the real run', async () => {
     readConnectors.mockResolvedValue([
       { _id: `${PREFIX}Azure` },
       { _id: `${PREFIX}../managed` },
@@ -951,7 +976,7 @@ describe('a listed id that is not a plain name is never sent to the tenant', () 
     });
 
     expect(await configManagerDeleteConnectorDefinitions(undefined, true)).toBe(
-      true
+      false
     );
 
     expect(findConnectorReferences).toHaveBeenCalledTimes(1);
@@ -960,21 +985,125 @@ describe('a listed id that is not a plain name is never sent to the tenant', () 
       'The one connector definition would be deleted: Azure.'
     );
     expect(output()).toContain(
-      `These listed ids are not plain names (a plain name is not blank, is not just a dot, and has no /, \\, ?, #, %, .., control character, text direction control or invisible separator). No request would be sent for them, and each would count as a failed delete: "${PREFIX}../managed", "${PREFIX}a#b".`
+      `These listed ids are not plain names (a plain name is not blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character, text direction control or invisible separator). No request would be sent for them, and each would count as a failed delete: "${PREFIX}../managed", "${PREFIX}a#b".`
     );
+    // the same summary as the real run: the two refused ids are two failed operations of three
+    expect(output()).toContain(
+      `2 of 3 connectors failed:\n  - "${PREFIX}../managed": its id is not a plain name\n  - "${PREFIX}a#b": its id is not a plain name`
+    );
+    expect(levelOf('2 of 3 connectors failed')).toBe('error');
     expect(deleteConnector).not.toHaveBeenCalled();
+    expect(stray).toEqual([]);
   });
 
-  test('a plan in which nothing is a plain name looks nothing up and only names them', async () => {
-    readConnectors.mockResolvedValue([{ _id: `${PREFIX}../managed` }]);
+  test('a dry run with one refused id among plain ones exits 1, still prints the whole plan, and sends nothing', async () => {
+    readConnectors.mockResolvedValue([
+      { _id: `${PREFIX}Azure` },
+      { _id: `${PREFIX}a#b` },
+      { _id: `${PREFIX}salesforce` },
+    ]);
+    findConnectorReferences.mockResolvedValue({
+      references: { Azure: [], salesforce: [] },
+      unreadable: [],
+    });
+
+    expect(await configManagerDeleteConnectorDefinitions(undefined, true)).toBe(
+      false
+    );
+
+    expect(output()).toContain(
+      'Dry run: nothing is deleted. All 2 connector definitions would be deleted: Azure, salesforce.'
+    );
+    expect(output()).toContain('  No other object names them.');
+    expect(output()).toContain(
+      `each would count as a failed delete: "${PREFIX}a#b".`
+    );
+    expect(output()).toContain(
+      `1 of 3 connectors failed:\n  - "${PREFIX}a#b": its id is not a plain name`
+    );
+    expect(deleteConnector).not.toHaveBeenCalled();
+    expect(stray).toEqual([]);
+  });
+
+  test('a dry run without a refused id exits 0 and prints no summary of failures', async () => {
+    findConnectorReferences.mockResolvedValue({
+      references: { Azure: [], GoogleApps: [], salesforce: [] },
+      unreadable: [],
+    });
 
     expect(await configManagerDeleteConnectorDefinitions(undefined, true)).toBe(
       true
     );
 
+    expect(output()).toContain(
+      'Dry run: nothing is deleted. All 3 connector definitions would be deleted: Azure, GoogleApps, salesforce.'
+    );
+    expect(output()).not.toContain('failed');
+    expect(output()).not.toContain('not plain names');
+    expect(printError).not.toHaveBeenCalled();
+    expect(deleteConnector).not.toHaveBeenCalled();
+  });
+
+  test('a dry run says how the real run would end: --allow-failures keeps its exit code at 0 for a refused id, as it does for the real run', async () => {
+    readConnectors.mockResolvedValue([
+      { _id: `${PREFIX}Azure` },
+      { _id: `${PREFIX}a#b` },
+    ]);
+    findConnectorReferences.mockResolvedValue({
+      references: { Azure: [] },
+      unreadable: [],
+    });
+
+    expect(
+      await configManagerDeleteConnectorDefinitions(undefined, true, true)
+    ).toBe(true);
+
+    expect(output()).toContain(
+      `1 of 2 connectors failed:\n  - "${PREFIX}a#b": its id is not a plain name\nThe exit code stays 0 because --allow-failures was given.`
+    );
+    expect(levelOf('1 of 2 connectors failed')).toBe('warn');
+    expect(deleteConnector).not.toHaveBeenCalled();
+  });
+
+  test('the plan before a question names the refused ids but does not fail and prints no summary: the question follows, and the delete says what failed', async () => {
+    readConnectors.mockResolvedValue([
+      { _id: `${PREFIX}Azure` },
+      { _id: `${PREFIX}a#b` },
+    ]);
+    findConnectorReferences.mockResolvedValue({
+      references: { Azure: [] },
+      unreadable: [],
+    });
+
+    expect(
+      await configManagerDeleteConnectorDefinitions(undefined, true, false, {
+        plan: true,
+      })
+    ).toBe(true);
+
+    expect(output()).toContain(
+      'Plan: The one connector definition would be deleted: Azure.'
+    );
+    expect(output()).toContain(
+      `each would count as a failed delete: "${PREFIX}a#b".`
+    );
+    expect(output()).not.toContain('connectors failed');
+    expect(deleteConnector).not.toHaveBeenCalled();
+  });
+
+  test('a dry run in which nothing is a plain name looks nothing up, only names them, and fails', async () => {
+    readConnectors.mockResolvedValue([{ _id: `${PREFIX}../managed` }]);
+
+    expect(await configManagerDeleteConnectorDefinitions(undefined, true)).toBe(
+      false
+    );
+
     expect(findConnectorReferences).not.toHaveBeenCalled();
     expect(output()).toContain('These listed ids are not plain names');
     expect(output()).not.toContain('would be deleted:');
+    expect(output()).toContain(
+      `1 of 1 connector failed:\n  - "${PREFIX}../managed": its id is not a plain name`
+    );
   });
 
   test.each([[''], ['   ']])(
@@ -989,51 +1118,48 @@ describe('a listed id that is not a plain name is never sent to the tenant', () 
     }
   );
 
-  test('a name that is odd but plain is deleted, with the name written for a path', async () => {
+  test('a name that is odd but plain is deleted, with the name as it is: the command writes nothing for the path', async () => {
     readConnectors.mockResolvedValue([
       { _id: `${PREFIX}my connector` },
       { _id: `${PREFIX}a+b` },
       { _id: `${PREFIX}caf\u00e9` },
       { _id: `${PREFIX}-dash.dot` },
       { _id: `${PREFIX}a'b(c)` },
-      { _id: `${PREFIX}a;b` },
     ]);
 
     expect(await configManagerDeleteConnectorDefinitions()).toBe(true);
 
     expect(deleteConnector.mock.calls).toEqual([
-      ['my%20connector'],
-      ['a%2Bb'],
-      ['caf%C3%A9'],
+      ['my connector'],
+      ['a+b'],
+      ['caf\u00e9'],
       ['-dash.dot'],
       ["a'b(c)"],
-      ['a%3Bb'],
     ]);
     // the message names the connector definition as it is listed
     expect(output()).toContain("Deleted connector definition 'my connector'.");
   });
 
-  // `;` `,` `&` `$` `=` `+` `:` `@` are left alone by `encodeURI`: a name that has one of them is written for a path by
-  // `encodeURIComponent` only (a `;` starts a path parameter in a servlet, a `+` is a space in a query)
+  // a name that `encodeURIComponent` used to change is given to the library as it is: the command does not write it for a
+  // path (the library refuses a `%`), and the HTTP client writes a space and a non-ASCII letter as `%XX` itself
   test.each([
-    ['my connector', 'my%20connector'],
-    ['a;b', 'a%3Bb'],
-    ['a+b', 'a%2Bb'],
-    ['a,b', 'a%2Cb'],
-    ['a&b', 'a%26b'],
-    ['a$b', 'a%24b'],
-    ['a=b', 'a%3Db'],
-    ['a:b', 'a%3Ab'],
-    ['a@b', 'a%40b'],
-    ['caf\u00e9', 'caf%C3%A9'],
+    ['my connector'],
+    ['a+b'],
+    ['a,b'],
+    ['a&b'],
+    ['a$b'],
+    ['a=b'],
+    ['a:b'],
+    ['a@b'],
+    ['caf\u00e9'],
   ])(
-    'a named delete of the odd but plain name %j sends the name written for a path (%s), and says the plain name',
-    async (name, written) => {
+    'a named delete of the odd but plain name %j gives the library the name as it is, and says the plain name',
+    async (name) => {
       readConnectors.mockResolvedValue([{ _id: `${PREFIX}${name}` }]);
 
       expect(await configManagerDeleteConnectorDefinitions(name)).toBe(true);
 
-      expect(deleteConnector.mock.calls).toEqual([[written]]);
+      expect(deleteConnector.mock.calls).toEqual([[name]]);
       expect(output()).toContain(`Deleted connector definition '${name}'.`);
       // what names it is looked up by the name, not by its path form
       expect(findConnectorReferences).toHaveBeenCalledWith(name);
@@ -1112,7 +1238,7 @@ describe('a connector definition whose id holds a format character that a name m
     });
 
   test.each(LEGIT)(
-    '%j (%s) is deleted by a delete of all and by a named delete, the id written for a path, and no message shows it raw',
+    '%j (%s) is deleted by a delete of all and by a named delete, the id as it is, and no message shows it raw',
     async (id) => {
       readConnectors.mockResolvedValue([
         { _id: `${PREFIX}Azure` },
@@ -1120,10 +1246,7 @@ describe('a connector definition whose id holds a format character that a name m
       ]);
 
       expect(await configManagerDeleteConnectorDefinitions()).toBe(true);
-      expect(deleteConnector.mock.calls).toEqual([
-        ['Azure'],
-        [encodeURIComponent(id)],
-      ]);
+      expect(deleteConnector.mock.calls).toEqual([['Azure'], [id]]);
       expect(output()).toContain(
         `Deleted connector definition '${written(id)}'.`
       );
@@ -1133,7 +1256,7 @@ describe('a connector definition whose id holds a format character that a name m
       readConnectors.mockResolvedValue([{ _id: `${PREFIX}${id}` }]);
       findConnectorReferences.mockResolvedValue([]);
       expect(await configManagerDeleteConnectorDefinitions(id)).toBe(true);
-      expect(deleteConnector.mock.calls).toEqual([[encodeURIComponent(id)]]);
+      expect(deleteConnector.mock.calls).toEqual([[id]]);
       expect(output()).toContain(
         `Deleted connector definition '${written(id)}'.`
       );
@@ -1189,7 +1312,7 @@ describe('every message that shows a listed id writes it out', () => {
       { _id: `${PREFIX}${ID}` },
     ]);
     deleteConnector.mockImplementation(async (sent) => {
-      if (sent === encodeURIComponent(ID)) throw new Error('refused');
+      if (sent === ID) throw new Error('refused');
     });
 
     expect(await configManagerDeleteConnectorDefinitions()).toBe(false);

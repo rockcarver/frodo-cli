@@ -23,6 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
+ * The locales are not a family of this table: they run through the file-set functions of the library, and the same names
+ * (and the ids that a pull has to refuse) are rows of ConfigManagerLocalesFakeTenant.test.js, which runs the real command.
+ *
  * The classes of a name:
  * - `encoded`: one name that holds a character of a path; it is written as one file or folder with the
  *   character as `%XX` (`a/b` is `a%2Fb`), and the `file` reference inside the file is the same text;
@@ -106,7 +109,6 @@ const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
 const customNodes = await ops('FrConfigCustomNodesOps');
 const schedules = await ops('FrConfigSchedulesOps');
-const locales = await ops('FrConfigLocalesOps');
 const internalRoles = await ops('FrConfigInternalRolesOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
@@ -926,17 +928,6 @@ const FAMILIES = [
       `schedules/${n}/${stem}.js`,
     ],
     stem: true,
-    skipValue: (value) => typeof value === 'string' && value.includes('/'),
-  },
-  {
-    family: 'locales',
-    under: 'locales',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntitiesByType.mockResolvedValue(
-        values.map((name) => ({ _id: `uilocale/${name}` }))
-      ),
-    run: () => locales.configManagerExportLocales(),
-    files: (n) => [`locales/${n}.json`],
     skipValue: (value) => typeof value === 'string' && value.includes('/'),
   },
   {

@@ -39,7 +39,7 @@ Lasting design decisions are recorded one per file in [docs/decisions/](docs/dec
 
 ## Procedures
 
-How to do a recurring task (add a command, record a decision, build the CLI or the binary, run the tests, create test recordings, review an agent's pull request, change the CI pipeline, pin the library, release the CLI, triage a security report) is a skill in [.claude/skills/](.claude/skills/), read by Claude Code and by the GitHub Copilot cloud agent. A skill says how and links the records and rules it must obey; it never overrides them.
+How to do a recurring task (add a command, record a decision, record a core decision, build the CLI or the binary, run the tests, create test recordings, review an agent's pull request, change the CI pipeline, pin the library, release the CLI, triage a security report) is a skill in [.claude/skills/](.claude/skills/), read by Claude Code and by the GitHub Copilot cloud agent. A skill says how and links the records and rules it must obey; it never overrides them.
 
 ## Where things live
 
@@ -52,3 +52,19 @@ How to do a recurring task (add a command, record a decision, build the CLI or t
 | `test/unit`, `test/client_cli/en`, `test/e2e` | Unit and PTY tests, `-h` output snapshots, recorded end-to-end tests.                                           |
 
 More specific rules load when you open a matching file: GitHub Copilot reads them from `.github/instructions/`, Claude Code from `.claude/rules/`, which is generated from them (`npm run generate:claude-rules`; never edit it): [cli-commands](.github/instructions/cli-commands.instructions.md), [interactive-layering](.github/instructions/interactive-layering.instructions.md), [tests](.github/instructions/tests.instructions.md), [dependencies](.github/instructions/dependencies.instructions.md), [github-files](.github/instructions/github-files.instructions.md). If asked which instruction files you loaded, list AGENTS.md and each rule that has been loaded into your context this session; do not guess.
+
+<!-- record-keeper:begin -->
+<!-- Managed by Record Keeper: the updater rewrites everything between the two markers, so a change made here is lost. Change the text in the kit. -->
+## Decision records
+
+Lasting decisions are kept as records in the folder named by `folder` in `.github/record-keeper/settings.yml` (`docs/decisions` when the setting is absent). Read its `README.md` and its index before you change behaviour that a record may cover.
+
+- An accepted record binds people and coding agents. Never edit one. It changes only by a new record that supersedes it, by an erratum, or by an entry in its deviations section, and the owners approve all three.
+- If your task conflicts with an accepted record, stop and say so in the issue or pull request. Do not work around the record.
+- A pull request that changes a decided behaviour adds a record, or supersedes the old one, in the same pull request.
+- To propose a decision, follow the `record-a-decision` skill in `.claude/skills/record-a-decision/SKILL.md`. Write the record with the status `proposed`.
+- Never accept or seal a record. Accepting is an act of the owners, made in their own pull request.
+- Numbers of records are never reused, and a record is never deleted, renamed or renumbered.
+- Before you push a change to a record, run `node .github/record-keeper/record-keeper.mjs validate` (give the folder when it is not `docs/decisions`).
+- Keep secrets, credentials, tenant names and personal data out of a record: it, its history and its pull request are read by many people.
+<!-- record-keeper:end -->

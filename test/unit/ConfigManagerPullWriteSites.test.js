@@ -75,6 +75,7 @@ function modulesOfPull() {
       (name) =>
         /^Application(Config|Migrate)Ops\.ts$/.test(name) ||
         name === 'ConfigManagerAgentKind.ts' ||
+        name === 'FileSetRuns.ts' ||
         name === 'RemoteProxyOps.ts'
     )
     .map((name) => `src/ops/${name}`);
@@ -783,31 +784,23 @@ describe('the scan can fail: each form of a write that it knows is found', () =>
  * has them. A module that is not in the table has none.
  */
 const GATE_CALLS = {
-  'src/configManagerOps/FrConfigAccessConfigOps.ts': 1,
-  'src/configManagerOps/FrConfigAuditOps.ts': 1,
   'src/configManagerOps/FrConfigAuthenticationOps.ts': 1,
   'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': 6,
   'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': 1,
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': 3,
-  'src/configManagerOps/FrConfigCookieDomainsOps.ts': 1,
   'src/configManagerOps/FrConfigCorsOps.ts': 1,
   'src/configManagerOps/FrConfigCspOps.ts': 1,
   'src/configManagerOps/FrConfigCustomNodesOps.ts': 4,
-  'src/configManagerOps/FrConfigEmailProviderOps.ts': 1,
   'src/configManagerOps/FrConfigEmailTemplatesOps.ts': 4,
   'src/configManagerOps/FrConfigEndpointsOps.ts': 3,
-  'src/configManagerOps/FrConfigIdmAuthenticationOpts.ts': 1,
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': 4,
   'src/configManagerOps/FrConfigInternalRolesOps.ts': 1,
   'src/configManagerOps/FrConfigJourneysOps.ts': 5,
-  'src/configManagerOps/FrConfigKbaOps.ts': 1,
-  'src/configManagerOps/FrConfigLocalesOps.ts': 1,
   'src/configManagerOps/FrConfigManagedObjectsOps.ts': 3,
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': 1,
   'src/configManagerOps/FrConfigOrgPrivilegesOps.ts': 1,
   'src/configManagerOps/FrConfigPasswordPolicyOps.ts': 1,
   'src/configManagerOps/FrConfigRawOps.ts': 1,
-  'src/configManagerOps/FrConfigRemoteServersOps.ts': 1,
   'src/configManagerOps/FrConfigSamlOps.ts': 2,
   'src/configManagerOps/FrConfigSchedulesOps.ts': 3,
   'src/configManagerOps/FrConfigScriptOps.ts': 2,
@@ -818,7 +811,6 @@ const GATE_CALLS = {
   'src/configManagerOps/FrConfigTelemetryOps.ts': 1,
   'src/configManagerOps/FrConfigTermsAndConditionsOps.ts': 2,
   'src/configManagerOps/FrConfigThemeOps.ts': 6,
-  'src/configManagerOps/FrConfigUiConfigOps.ts': 1,
   'src/configManagerOps/FrConfigVariableOps.ts': 1,
   'src/ops/ApplicationConfigOps.ts': 4,
   'src/ops/ApplicationMigrateOps.ts': 1,

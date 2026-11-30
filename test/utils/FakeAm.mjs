@@ -289,6 +289,11 @@
  * status is the object of the platform with the members the script leaves out filled in (`globalLock`,
  * `promotionId` = the id of the lock, `type`, `timeStamp`, `blockingError`). The request log holds every call and
  * its body. Without the option the whole API answers 404.
+ * FAKE_AM_COOKIE_DOMAINS_FILE=<path> names a JSON object (the cookie domains of a Cloud tenant, `{ "domains": [...] }`) that the
+ * fake serves as `GET /environment/cookie-domains`, replaces with the body of a `PUT` to the same path and answers with
+ * that body. Any JSON value is taken as the body of a `PUT` (a body that is not JSON answers `400`), so a test sees what
+ * a command sent in the request log. Without the option the route answers as any other that nothing serves does (a read
+ * `404`; a write only with FAKE_AM_ACCEPT_WRITES). A write that must fail is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_EMPTY_COLLECTIONS=1 makes the fake answer every collection query it has no
  * route for as an empty collection, the way a realm that holds nothing answers it: a
  * `GET` with a `_queryFilter` and a `POST` with `_action=nextdescendents` get `200`
@@ -344,6 +349,7 @@ const idmSchemaProperties = readJson(
 );
 const managedObjects = readJson(process.env.FAKE_AM_MANAGED_OBJECTS_FILE);
 const failRequests = JSON.parse(process.env.FAKE_AM_FAIL_REQUESTS ?? '[]');
+let cookieDomains = readJson(process.env.FAKE_AM_COOKIE_DOMAINS_FILE);
 const directConfiguration = readJson(
   process.env.FAKE_AM_DIRECT_CONFIGURATION_FILE
 );
@@ -1921,6 +1927,24 @@ const server = http.createServer((req, res) => {
     }
     if (serveIdmSchemaProperty(req, body, send)) return;
     if (serveIdmConfigList(req, send)) return;
+    if (
+      cookieDomains !== undefined &&
+      pathname === '/environment/cookie-domains'
+    ) {
+      if (req.method === 'GET') return send(200, cookieDomains);
+      if (req.method === 'PUT') {
+        try {
+          cookieDomains = JSON.parse(body);
+        } catch {
+          return send(400, {
+            code: 400,
+            reason: 'Bad Request',
+            message: 'the fake tenant takes the cookie domains as JSON',
+          });
+        }
+        return send(200, cookieDomains);
+      }
+    }
     if (idmEntities && pathname.includes('/openidm/config/')) {
       const id = decodeURIComponent(pathname.split('/openidm/config/')[1]);
       if (req.method === 'GET' && idmEntities[id] !== undefined) {

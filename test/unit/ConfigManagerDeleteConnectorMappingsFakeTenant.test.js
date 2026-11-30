@@ -703,8 +703,9 @@ suite('config delete connector-mappings (fake tenant)', () => {
     );
   });
 
-  // "every other object" below does not include the other entries of the sync configuration: the library writes
-  // them again with the mapping gone, see https://github.com/rockcarver/frodo-lib/issues/1153
+  // "every other object" below does not include the other entries of the sync configuration: the library writes the
+  // stored document back minus the one entry (frodo-lib 5.0.0-58 and later; before that it wrote every remaining
+  // entry again, see https://github.com/rockcarver/frodo-lib/issues/1153)
   describe('--force deletes the mapping and clears no reference', () => {
     test(
       'every holder is named, one write of the sync configuration is sent, and every other object is exactly as it was afterwards',
@@ -859,7 +860,8 @@ suite('config delete connector-mappings (fake tenant)', () => {
             tenant: { store: { sync } },
           });
           expect(code).toBe(0);
-          return reads();
+          // the library sends the reads of the lookup at the same time, so the tenant sees them in no fixed order on a loaded machine: the reads are compared as a multiset (sorted), never in the order of their arrival
+          return reads().sort();
         };
 
         const one = await readsFor(1);
