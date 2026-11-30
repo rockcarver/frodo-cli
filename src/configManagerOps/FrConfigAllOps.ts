@@ -37,10 +37,6 @@ import {
   configManagerImportMappings,
 } from './FrConfigConnectorMappingOps';
 import {
-  configManagerExportCookieDomains,
-  configManagerImportCookieDomains,
-} from './FrConfigCookieDomainsOps';
-import {
   configManagerExportCors,
   configManagerImportCors,
 } from './FrConfigCorsOps';
@@ -60,10 +56,6 @@ import {
   configManagerExportEndpoints,
   configManagerImportEndpoints,
 } from './FrConfigEndpointsOps';
-import {
-  configManagerExportIdmAuthentication,
-  configManagerImportIdmAuthentication,
-} from './FrConfigIdmAuthenticationOpts';
 import { configManagerExportInternalRoles } from './FrConfigInternalRolesOps';
 import {
   configManagerExportJourneys,
@@ -88,10 +80,6 @@ import {
   configManagerImportPasswordPolicy,
 } from './FrConfigPasswordPolicyOps';
 import { configManagerExportRaw } from './FrConfigRawOps';
-import {
-  configManagerExportRemoteServers,
-  configManagerImportRemoteServers,
-} from './FrConfigRemoteServersOps';
 import { configManagerExportSaml } from './FrConfigSamlOps';
 import {
   configManagerExportSchedules,
@@ -302,7 +290,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
         optional: true,
       })
     ),
-    step('connector-servers', () => configManagerExportRemoteServers()),
+    step('connector-servers', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullConnectorServersConfig(),
+        'connector servers'
+      )
+    ),
     step('schedules', () => configManagerExportSchedules()),
     step('scripts', (options) =>
       configManagerExportScripts(undefined, options.realm)
@@ -438,7 +431,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
           configManagerExportAuthzPolicySets(file, false, options.realm)
       )
     ),
-    step('cookie-domains', () => configManagerExportCookieDomains()),
+    step('cookie-domains', () =>
+      pullToFolder(
+        () => frodo.cloud.env.pullCookieDomainsConfig(),
+        'cookie domains'
+      )
+    ),
     step('cors', () => configManagerExportCors()),
     step('csp', (options) =>
       configManagerExportCsp(
@@ -480,7 +478,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
     step('remote-proxies', () =>
       configManagerExportRemoteProxies(undefined, true)
     ),
-    step('connector-servers', () => configManagerExportRemoteServers()),
+    step('connector-servers', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullConnectorServersConfig(),
+        'connector servers'
+      )
+    ),
     step('schedules', () => configManagerExportSchedules()),
     step('scripts', (options) =>
       configManagerExportScripts(undefined, options.realm)
@@ -785,8 +788,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('endpoints'),
     }),
     step('idm-authentication', {
-      export: () => configManagerExportIdmAuthentication(),
-      import: () => configManagerImportIdmAuthentication(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullIdmAuthenticationConfig(),
+          'IDM authentication configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushIdmAuthenticationConfig(reader),
+          'IDM authentication configuration'
+        ),
       reads: readsPaths('idm-authentication-config/authentication.json'),
     }),
     step('kba', {
@@ -820,8 +831,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsInRealm('password-policy'),
     }),
     step('connector-servers', {
-      export: () => configManagerExportRemoteServers(),
-      import: () => configManagerImportRemoteServers(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullConnectorServersConfig(),
+          'connector servers'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushConnectorServersConfig(reader),
+          'connector servers'
+        ),
       reads: readsPaths(
         'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
       ),
@@ -922,8 +941,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('sync/mappings'),
     }),
     step('cookie-domains', {
-      export: () => configManagerExportCookieDomains(),
-      import: () => configManagerImportCookieDomains(),
+      export: () =>
+        pullToFolder(
+          () => frodo.cloud.env.pullCookieDomainsConfig(),
+          'cookie domains'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.cloud.env.pushCookieDomainsConfig(reader),
+          'cookie domains'
+        ),
       reads: readsPaths('cookie-domains/cookie-domains.json'),
     }),
     step('cors', {
@@ -1003,8 +1030,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('remote-proxies'),
     }),
     step('connector-servers', {
-      export: () => configManagerExportRemoteServers(),
-      import: () => configManagerImportRemoteServers(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullConnectorServersConfig(),
+          'connector servers'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushConnectorServersConfig(reader),
+          'connector servers'
+        ),
       reads: readsPaths(
         'sync/rcs/provisioner.openicf.connectorinfoprovider.json'
       ),

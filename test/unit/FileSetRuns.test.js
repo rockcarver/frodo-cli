@@ -245,6 +245,38 @@ describe('pullToFolder', () => {
     expect(read(FILE)).toBe(TEXT);
   });
 
+  test('a refusal with an empty file set fails the run, prints its message once and nothing else, and writes no file and no folder; a value in a field that no message uses is never printed', async () => {
+    const MARKER = 'UNRELATED-FIELD-MARKER-3b7e-0123456789';
+    const findings = [
+      {
+        kind: 'refused',
+        id: 'provisioner.openicf.connectorinfoprovider',
+        message: 'A key is never written in the clear.',
+        // what the runner has no use for: what is printed is the id and the message of a finding
+        value: MARKER,
+      },
+    ];
+    const empty = { files: [], ownedFolders: [] };
+
+    const outcome = await pullToFolder(
+      async () => ({ fileSet: empty, findings, secret: MARKER }),
+      'connector servers'
+    );
+
+    expect(outcome).toBe(false);
+    expect(messages()).toEqual([
+      [
+        "connector servers 'provisioner.openicf.connectorinfoprovider': A key is never written in the clear.",
+        'error',
+      ],
+    ]);
+    expect(lines()).toHaveLength(1);
+    expect(lines().join('\n')).not.toContain(MARKER);
+    // nothing was written: the folder is not made, whatever the type owns
+    expect(fs.existsSync(at('sync'))).toBe(false);
+    expect(fs.readdirSync(root)).toEqual([]);
+  });
+
   test('a notice and a refusal are both printed, in order, and the refusal fails the run', async () => {
     const findings = [
       { kind: 'not-of-type', id: 'x', message: 'Not of the type.' },
@@ -1200,8 +1232,10 @@ describe('the locales name one locale by narrowing what the library gives', () =
  * The types that run through the two functions, each with the facade functions that its steps call, the label of its
  * errors, the one file that its pull writes, and the place of its steps in the six lists: `[position, step before, step
  * after]` for `pull all` on Cloud and on ForgeOps, `pull all-static` on Cloud and on ForgeOps, and `push all-static` on
- * Cloud and on ForgeOps. The push lists count the step that writes the metadata of the tenant, which a pull does not
- * have, so the place of a step is one higher after it. The places are written out here, not read from the lists, so that
+ * Cloud and on ForgeOps, or `null` for a list that does not have the step (and a row of its own says that it does not).
+ * `namespace` says where the facade has the two functions: `idm.config` (the default) or `cloud.env`. The push lists
+ * count the step that writes the metadata of the tenant, which a pull does not have, so the place of a step is one
+ * higher after it. The places are written out here, not read from the lists, so that
  * a step that moved is seen: a recording replays the same whichever place a step has.
  */
 const STEP_TYPES = [
@@ -1307,6 +1341,61 @@ const STEP_TYPES = [
       [1, undefined, 'audit'],
     ],
   },
+  {
+    step: 'connector-servers',
+    label: 'connector servers',
+    pull: 'pullConnectorServersConfig',
+    push: 'pushConnectorServersConfig',
+    id: 'provisioner.openicf.connectorinfoprovider',
+    file: 'sync/rcs/provisioner.openicf.connectorinfoprovider.json',
+    folder: 'sync/rcs',
+    sites: [
+      [21, 'remote-proxies', 'schedules'],
+      [18, 'raw', 'schedules'],
+      [18, 'remote-proxies', 'schedules'],
+      [16, 'password-policy', 'schedules'],
+      [19, 'remote-proxies', 'schedules'],
+      [17, 'password-policy', 'schedules'],
+    ],
+  },
+  {
+    step: 'idm-authentication',
+    label: 'IDM authentication configuration',
+    pull: 'pullIdmAuthenticationConfig',
+    push: 'pushIdmAuthenticationConfig',
+    id: 'authentication',
+    file: 'idm-authentication-config/authentication.json',
+    folder: 'idm-authentication-config',
+    // in no `pull all`, and in the two static lists of ForgeOps only
+    sites: [
+      null,
+      null,
+      null,
+      [10, 'endpoints', 'kba'],
+      null,
+      [11, 'endpoints', 'kba'],
+    ],
+  },
+  {
+    step: 'cookie-domains',
+    // the cookie domains of a tenant are an environment setting, so the library has them under `cloud.env`
+    namespace: 'cloud.env',
+    label: 'cookie domains',
+    pull: 'pullCookieDomainsConfig',
+    push: 'pushCookieDomainsConfig',
+    id: 'cookie-domains',
+    file: 'cookie-domains/cookie-domains.json',
+    folder: 'cookie-domains',
+    // on Cloud only
+    sites: [
+      [5, 'authz-policies', 'cors'],
+      null,
+      [5, 'connector-mappings', 'cors'],
+      null,
+      [6, 'connector-mappings', 'cors'],
+      null,
+    ],
+  },
 ];
 const SITE_NAMES = [
   'pull all, Cloud',
@@ -1321,6 +1410,9 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
   'the step `%s` of the lists that run many types',
   (_step, type) => {
     const textOf = (one) => `{\n  "_id": "${one.id}"\n}\n`;
+    /** The object of the facade that has the functions of a type. */
+    const namespaceOf = (one) =>
+      one.namespace === 'cloud.env' ? frodo.cloud.env : frodo.idm.config;
     let PULLS;
     let PUSHES;
 
@@ -1330,7 +1422,7 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
       PULLS = Object.fromEntries(
         STEP_TYPES.map((one) => [
           one.step,
-          jest.spyOn(frodo.idm.config, one.pull).mockImplementation(async () =>
+          jest.spyOn(namespaceOf(one), one.pull).mockImplementation(async () =>
             pulled([], {
               files: [{ path: one.file, content: textOf(one) }],
               ownedFolders: [one.folder],
@@ -1342,7 +1434,7 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
         STEP_TYPES.map((one) => [
           one.step,
           jest
-            .spyOn(frodo.idm.config, one.push)
+            .spyOn(namespaceOf(one), one.push)
             .mockImplementation(async () => [{ id: one.id }]),
         ])
       );
@@ -1362,14 +1454,19 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
         SITE_NAMES[index],
         steps,
         operation,
-        ...type.sites[index],
+        ...(type.sites[index] ?? []),
       ]);
     };
+    /** The rows of the lists that have the step, and the rows of the lists that do not. */
+    const presentRows = () =>
+      siteRows().filter(([, , , position]) => position !== undefined);
+    const absentRows = () =>
+      siteRows().filter(([, , , position]) => position === undefined);
     /** The names of the steps that have the operation, in order: what the aggregate runs. */
     const namesOf = (steps, operation) =>
       steps.filter((one) => one[operation]).map((one) => one.name);
 
-    test.each(siteRows())(
+    test.each(presentRows())(
       '%s: the step stands at place %i, after %s and before %s',
       (_site, steps, operation, position, before, after) => {
         const names = namesOf(steps, operation);
@@ -1384,7 +1481,9 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
       }
     );
 
-    test.each(siteRows().filter(([, , operation]) => operation === 'export'))(
+    test.each(
+      presentRows().filter(([, , operation]) => operation === 'export')
+    )(
       '%s: the step pulls through the library and writes the file, and a pull that fails fails the step under the header of the type',
       async (_site, steps) => {
         const step = steps.find((one) => one.name === type.step);
@@ -1412,7 +1511,9 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
       }
     );
 
-    test.each(siteRows().filter(([, , operation]) => operation === 'import'))(
+    test.each(
+      presentRows().filter(([, , operation]) => operation === 'import')
+    )(
       '%s: the step pushes through the library with the reader, and a failed outcome fails the step under the header of the type',
       async (_site, steps) => {
         const step = steps.find((one) => one.name === type.step);
@@ -1439,5 +1540,15 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
         expect(lines().join('\n')).toContain(`Error importing ${type.label}`);
       }
     );
+    // the lists that do not have the step: it is in none of them, so that a list does not run it by accident
+    if (absentRows().length > 0) {
+      test.each(absentRows())(
+        '%s: the list does not have this step',
+        (_site, steps, operation) => {
+          expect(namesOf(steps, operation)).not.toContain(type.step);
+          expect(steps.map((one) => one.name)).not.toContain(type.step);
+        }
+      );
+    }
   }
 );

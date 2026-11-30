@@ -143,7 +143,10 @@ const SPEC = {
     reads: 'sync/mappings',
   },
   'cookie-domains': {
-    call: ['FrConfigCookieDomainsOps', 'configManagerImportCookieDomains'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'cookie domains',
+    args: () => [expect.any(Function), 'cookie domains'],
     reads: 'cookie-domains/cookie-domains.json',
   },
   cors: {
@@ -175,10 +178,10 @@ const SPEC = {
     reads: 'endpoints',
   },
   'idm-authentication': {
-    call: [
-      'FrConfigIdmAuthenticationOpts',
-      'configManagerImportIdmAuthentication',
-    ],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM authentication configuration',
+    args: () => [expect.any(Function), 'IDM authentication configuration'],
     reads: 'idm-authentication-config/authentication.json',
   },
   kba: {
@@ -210,7 +213,10 @@ const SPEC = {
     reads: 'remote-proxies',
   },
   'connector-servers': {
-    call: ['FrConfigRemoteServersOps', 'configManagerImportRemoteServers'],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'connector servers',
+    args: () => [expect.any(Function), 'connector servers'],
     reads: 'sync/rcs/provisioner.openicf.connectorinfoprovider.json',
   },
   schedules: {
