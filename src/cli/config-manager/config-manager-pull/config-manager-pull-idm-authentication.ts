@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerExportIdmAuthentication } from '../../../configManagerOps/FrConfigIdmAuthenticationOpts';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { pullToFolder } from '../../../ops/FileSetRuns';
 import { verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -41,7 +41,10 @@ export default function setup() {
         return;
       }
       verboseMessage('Exporting idm authentication configuration.');
-      const outcome = await configManagerExportIdmAuthentication();
+      const outcome = await pullToFolder(
+        () => frodo.idm.config.pullIdmAuthenticationConfig(),
+        'IDM authentication configuration'
+      );
       if (!outcome) process.exitCode = 1;
     });
 

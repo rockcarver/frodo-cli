@@ -1232,7 +1232,8 @@ describe('the locales name one locale by narrowing what the library gives', () =
  * The types that run through the two functions, each with the facade functions that its steps call, the label of its
  * errors, the one file that its pull writes, and the place of its steps in the six lists: `[position, step before, step
  * after]` for `pull all` on Cloud and on ForgeOps, `pull all-static` on Cloud and on ForgeOps, and `push all-static` on
- * Cloud and on ForgeOps. The push lists count the step that writes the metadata of the tenant, which a pull does not
+ * Cloud and on ForgeOps, or `null` for a list that does not have the step (and a row of its own says that it does not).
+ * The push lists count the step that writes the metadata of the tenant, which a pull does not
  * have, so the place of a step is one higher after it. The places are written out here, not read from the lists, so that
  * a step that moved is seen: a recording replays the same whichever place a step has.
  */
@@ -1356,6 +1357,24 @@ const STEP_TYPES = [
       [17, 'password-policy', 'schedules'],
     ],
   },
+  {
+    step: 'idm-authentication',
+    label: 'IDM authentication configuration',
+    pull: 'pullIdmAuthenticationConfig',
+    push: 'pushIdmAuthenticationConfig',
+    id: 'authentication',
+    file: 'idm-authentication-config/authentication.json',
+    folder: 'idm-authentication-config',
+    // in no `pull all`, and in the two static lists of ForgeOps only
+    sites: [
+      null,
+      null,
+      null,
+      [10, 'endpoints', 'kba'],
+      null,
+      [11, 'endpoints', 'kba'],
+    ],
+  },
 ];
 const SITE_NAMES = [
   'pull all, Cloud',
@@ -1411,14 +1430,19 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
         SITE_NAMES[index],
         steps,
         operation,
-        ...type.sites[index],
+        ...(type.sites[index] ?? []),
       ]);
     };
+    /** The rows of the lists that have the step, and the rows of the lists that do not. */
+    const presentRows = () =>
+      siteRows().filter(([, , , position]) => position !== undefined);
+    const absentRows = () =>
+      siteRows().filter(([, , , position]) => position === undefined);
     /** The names of the steps that have the operation, in order: what the aggregate runs. */
     const namesOf = (steps, operation) =>
       steps.filter((one) => one[operation]).map((one) => one.name);
 
-    test.each(siteRows())(
+    test.each(presentRows())(
       '%s: the step stands at place %i, after %s and before %s',
       (_site, steps, operation, position, before, after) => {
         const names = namesOf(steps, operation);
@@ -1433,7 +1457,9 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
       }
     );
 
-    test.each(siteRows().filter(([, , operation]) => operation === 'export'))(
+    test.each(
+      presentRows().filter(([, , operation]) => operation === 'export')
+    )(
       '%s: the step pulls through the library and writes the file, and a pull that fails fails the step under the header of the type',
       async (_site, steps) => {
         const step = steps.find((one) => one.name === type.step);
@@ -1461,7 +1487,9 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
       }
     );
 
-    test.each(siteRows().filter(([, , operation]) => operation === 'import'))(
+    test.each(
+      presentRows().filter(([, , operation]) => operation === 'import')
+    )(
       '%s: the step pushes through the library with the reader, and a failed outcome fails the step under the header of the type',
       async (_site, steps) => {
         const step = steps.find((one) => one.name === type.step);
@@ -1488,5 +1516,15 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
         expect(lines().join('\n')).toContain(`Error importing ${type.label}`);
       }
     );
+    // the lists that do not have the step: it is in none of them, so that a list does not run it by accident
+    if (absentRows().length > 0) {
+      test.each(absentRows())(
+        '%s: the list does not have this step',
+        (_site, steps, operation) => {
+          expect(namesOf(steps, operation)).not.toContain(type.step);
+          expect(steps.map((one) => one.name)).not.toContain(type.step);
+        }
+      );
+    }
   }
 );

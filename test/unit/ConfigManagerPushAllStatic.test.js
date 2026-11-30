@@ -175,10 +175,10 @@ const SPEC = {
     reads: 'endpoints',
   },
   'idm-authentication': {
-    call: [
-      'FrConfigIdmAuthenticationOpts',
-      'configManagerImportIdmAuthentication',
-    ],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'IDM authentication configuration',
+    args: () => [expect.any(Function), 'IDM authentication configuration'],
     reads: 'idm-authentication-config/authentication.json',
   },
   kba: {

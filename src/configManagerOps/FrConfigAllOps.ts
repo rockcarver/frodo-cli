@@ -60,10 +60,6 @@ import {
   configManagerExportEndpoints,
   configManagerImportEndpoints,
 } from './FrConfigEndpointsOps';
-import {
-  configManagerExportIdmAuthentication,
-  configManagerImportIdmAuthentication,
-} from './FrConfigIdmAuthenticationOpts';
 import { configManagerExportInternalRoles } from './FrConfigInternalRolesOps';
 import {
   configManagerExportJourneys,
@@ -791,8 +787,16 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('endpoints'),
     }),
     step('idm-authentication', {
-      export: () => configManagerExportIdmAuthentication(),
-      import: () => configManagerImportIdmAuthentication(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullIdmAuthenticationConfig(),
+          'IDM authentication configuration'
+        ),
+      import: () =>
+        pushFromFolder(
+          (reader) => frodo.idm.config.pushIdmAuthenticationConfig(reader),
+          'IDM authentication configuration'
+        ),
       reads: readsPaths('idm-authentication-config/authentication.json'),
     }),
     step('kba', {
