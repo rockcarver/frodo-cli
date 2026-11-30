@@ -309,6 +309,28 @@
  * or an id that it does not hold), so a test sees what a delete changed in the request log and in the next read. The
  * exporters are kept in memory for the life of the process. Without the option the routes answer as any other that nothing
  * serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_ANSWER_REQUESTS=<JSON> names an array `[{ "method": "GET", "path": "<URL fragment>", "status": 200, "body": <any JSON>,
+ * "text": "<raw text>", "nth": 2 }]` of requests that the fake answers with what the entry says instead of what it serves: the
+ * status (default `200`) and either the JSON value `body` (`null` and `[]` included) or the raw `text` as it is (`""` is an answer
+ * with no body at all). `nth` makes only the n-th matching request get that answer, as in FAKE_AM_FAIL_REQUESTS, which is checked
+ * before it. It is for the answers a real tenant should not give and that a command must still survive: an empty answer, one that
+ * is not an object, a `403` with the text of the platform.
+ * FAKE_AM_CSP_FILE=<path> names a JSON object `{ "enforced": { ... }, "report-only": { ... } }` (the content security policies of a Cloud
+ * tenant, each a JSON object) that the fake serves as `GET /environment/content-security-policy/enforced` and `.../report-only`
+ * (a policy that the object does not hold answers `404`), replaces with the body of a `PUT` to the same path (a `PUT` creates a policy
+ * that is not held yet, so `{}` is a tenant that holds none and takes both writes) and answers with that body. Any JSON value is taken
+ * as the body of a `PUT` (a body that is not JSON answers `400`), so a test sees what a command sent in the request log. A write that
+ * must fail is one of FAKE_AM_FAIL_REQUESTS. Without the option the routes answer as any other that nothing serves does.
+ * FAKE_AM_INTERNAL_ROLES_FILE=<path> names a JSON array of internal roles (`_id`, `name`, `privileges`, `condition`, `description`,
+ * `temporalConstraints`, ...) that the fake serves as IDM does: `GET /openidm/internal/role?_queryFilter=true` answers all of them
+ * and `?_queryFilter=name eq '<name>'` the ones with that name (a quote in the name is escaped with a backslash), with `_pageSize`
+ * and `_pagedResultsCookie` (the next offset, `null` on the last page) and `_fields` (the roles reduced to `_id`, `_rev` and those
+ * fields; a role without a `_rev` is answered with one made of its content); `PUT /openidm/internal/role/<id>` replaces the role
+ * (`_id` taken from the URL) or creates it, and is answered with `200` and the role. Any other filter answers `400`, and a body that
+ * is not JSON `400`. The request log holds every body. Without the option the routes answer as any other that nothing serves does.
+ * FAKE_AM_RECORD_HEADERS=<names> (comma separated, case does not matter) adds the members `headers` to each line of the request log:
+ * the values of those request headers that the request carried (`{ "content-type": "application/json" }`), so that a test can say
+ * what a write sent besides its URL and body. Without it the lines hold `method`, `url` and `body` only.
  * FAKE_AM_EMPTY_COLLECTIONS=1 makes the fake answer every collection query it has no
  * route for as an empty collection, the way a realm that holds nothing answers it: a
  * `GET` with a `_queryFilter` and a `POST` with `_action=nextdescendents` get `200`
@@ -366,6 +388,15 @@ const managedObjects = readJson(process.env.FAKE_AM_MANAGED_OBJECTS_FILE);
 const failRequests = JSON.parse(process.env.FAKE_AM_FAIL_REQUESTS ?? '[]');
 let cookieDomains = readJson(process.env.FAKE_AM_COOKIE_DOMAINS_FILE);
 const telemetry = readJson(process.env.FAKE_AM_TELEMETRY_FILE);
+const answerRequests = JSON.parse(
+  process.env.FAKE_AM_ANSWER_REQUESTS ?? '[]'
+);
+const contentSecurityPolicy = readJson(process.env.FAKE_AM_CSP_FILE);
+const internalRoles = readJson(process.env.FAKE_AM_INTERNAL_ROLES_FILE);
+const recordHeaders = (process.env.FAKE_AM_RECORD_HEADERS ?? '')
+  .toLowerCase()
+  .split(',')
+  .filter(Boolean);
 const directConfiguration = readJson(
   process.env.FAKE_AM_DIRECT_CONFIGURATION_FILE
 );
@@ -1176,6 +1207,86 @@ function serveManagedObjects(req, send) {
   });
   return true;
 }
+
+/**
+ * Answers the internal roles (`GET /openidm/internal/role?_queryFilter=...` and `PUT /openidm/internal/role/<id>`)
+ * from `internalRoles`, or returns false when the request is not one or there is no such store. `send(status,
+ * payload)` writes the answer.
+ */
+function serveInternalRoles(req, body, send) {
+  const { pathname, searchParams } = new URL(req.url, 'http://fake');
+  if (!internalRoles) return false;
+  const refuse = (message) =>
+    send(400, { code: 400, reason: 'Bad Request', message });
+  const revOf = (role) =>
+    role._rev ?? createHash('sha1').update(JSON.stringify(role)).digest('hex');
+  if (req.method === 'GET' && pathname === '/openidm/internal/role') {
+    const filter = searchParams.get('_queryFilter');
+    const named =
+      filter === null ? undefined : filter.match(/^name eq '((?:[^'\\]|\\.)*)'$/);
+    if (filter !== 'true' && !named) {
+      refuse(
+        `the fake tenant lists internal roles by the filter true or name eq '<name>' only, not: ${filter}`
+      );
+      return true;
+    }
+    const name = named?.[1].replace(/\\(.)/g, '$1');
+    const pageSize = searchParams.get('_pageSize');
+    if (pageSize !== null && !/^[1-9]\d*$/.test(pageSize)) {
+      refuse('the fake tenant takes a _pageSize that is a positive number only');
+      return true;
+    }
+    const cookie = searchParams.get('_pagedResultsCookie');
+    if (cookie !== null && !/^\d+$/.test(cookie)) {
+      refuse(
+        'the fake tenant takes the _pagedResultsCookie it answered with only'
+      );
+      return true;
+    }
+    const roles = internalRoles.filter(
+      (role) => name === undefined || role.name === name
+    );
+    const offset = cookie === null ? 0 : Number(cookie);
+    const end = pageSize === null ? roles.length : offset + Number(pageSize);
+    const result = roles
+      .slice(offset, end)
+      .map((role) =>
+        selectFields(
+          { _id: role._id, _rev: revOf(role), ...role },
+          searchParams.get('_fields'),
+          ['_rev']
+        )
+      );
+    send(200, {
+      result,
+      resultCount: result.length,
+      pagedResultsCookie: end < roles.length ? String(end) : null,
+      totalPagedResultsPolicy: 'NONE',
+      totalPagedResults: -1,
+      remainingPagedResults: -1,
+    });
+    return true;
+  }
+  const id = pathname.match(/^\/openidm\/internal\/role\/([^/]+)$/)?.[1];
+  if (req.method === 'PUT' && id !== undefined) {
+    let posted;
+    try {
+      posted = JSON.parse(body);
+    } catch {
+      refuse('the fake tenant takes an internal role as JSON');
+      return true;
+    }
+    const roleId = decodeURIComponent(id);
+    const held = { ...posted, _id: roleId };
+    const at = internalRoles.findIndex((role) => role._id === roleId);
+    if (at === -1) internalRoles.push(held);
+    else internalRoles[at] = held;
+    send(200, { ...held, _rev: revOf(held) });
+    return true;
+  }
+  return false;
+}
+
 let step = 0;
 
 const nameCallback = (prompt) => ({
@@ -1194,9 +1305,19 @@ const server = http.createServer((req, res) => {
   req.on('data', (chunk) => (body += chunk));
   req.on('end', () => {
     if (recordPath) {
+      const headers = Object.fromEntries(
+        recordHeaders
+          .filter((name) => req.headers[name] !== undefined)
+          .map((name) => [name, req.headers[name]])
+      );
       fs.appendFileSync(
         recordPath,
-        JSON.stringify({ method: req.method, url: req.url, body }) + '\n'
+        JSON.stringify({
+          method: req.method,
+          url: req.url,
+          body,
+          ...(recordHeaders.length > 0 ? { headers } : {}),
+        }) + '\n'
       );
     }
     const send = (status, payload) => {
@@ -1235,6 +1356,23 @@ const server = http.createServer((req, res) => {
             }
           : {}),
       });
+    }
+    const answering = answerRequests.find((entry) => {
+      if (req.method !== entry.method || !req.url.includes(entry.path)) {
+        return false;
+      }
+      if (entry.nth === undefined) return true;
+      entry.seen = (entry.seen ?? 0) + 1;
+      return entry.seen === entry.nth;
+    });
+    if (answering) {
+      if (answering.text !== undefined) {
+        res.writeHead(answering.status ?? 200, {
+          'content-type': 'application/json',
+        });
+        return res.end(answering.text);
+      }
+      return send(answering.status ?? 200, answering.body ?? null);
     }
     if (logApiKeys && req.method === 'GET' && req.url === '/keys') {
       return send(200, { result: logApiKeys });
@@ -2045,6 +2183,30 @@ const server = http.createServer((req, res) => {
         });
       }
     }
+    if (
+      contentSecurityPolicy &&
+      /^\/environment\/content-security-policy\/(enforced|report-only)$/.test(
+        pathname
+      )
+    ) {
+      const policy = pathname.split('/').pop();
+      if (req.method === 'GET' && Object.hasOwn(contentSecurityPolicy, policy)) {
+        return send(200, contentSecurityPolicy[policy]);
+      }
+      if (req.method === 'PUT') {
+        try {
+          contentSecurityPolicy[policy] = JSON.parse(body);
+        } catch {
+          return send(400, {
+            code: 400,
+            reason: 'Bad Request',
+            message:
+              'the fake tenant takes a content security policy as JSON',
+          });
+        }
+        return send(200, contentSecurityPolicy[policy]);
+      }
+    }
     if (idmEntities && pathname.includes('/openidm/config/')) {
       const id = decodeURIComponent(pathname.split('/openidm/config/')[1]);
       if (req.method === 'GET' && idmEntities[id] !== undefined) {
@@ -2066,6 +2228,7 @@ const server = http.createServer((req, res) => {
         message: 'Not Found',
       });
     }
+    if (serveInternalRoles(req, body, send)) return;
     if (serveManagedObjects(req, send)) return;
     if (users && pathname.includes('/json/') && pathname.endsWith('/users')) {
       const query = new URL(req.url, 'http://fake').searchParams;
