@@ -18,7 +18,9 @@ import {
  * also for a name that starts with a letter and a colon, which a reference could not name before.
  *
  * ConfigManagerPullHostileNames.test.js is the table of what a pull writes; ConfigManagerPushHostileSelectors.test.js
- * is the table of what a push looks for. The library is a set of fakes here, the file functions are
+ * is the table of what a push looks for. The locales are not in the rows of this file: they run through the file-set
+ * functions of the library, and their round trip of the same names (and the refusal of `C:\x` and `a\b`) is in
+ * ConfigManagerLocalesFakeTenant.test.js; only the refusal of `.` and `..` by a push stays here. The library is a set of fakes here, the file functions are
  * real, and the files are in a temporary folder.
  */
 
@@ -118,21 +120,6 @@ const importedEntities = () =>
   );
 
 describe.each(NAMES)('the name %j', (name) => {
-  test('a locale is imported by listing and by name', async () => {
-    facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-      { _id: `uilocale/${name}` },
-    ]);
-    expect(await locales.configManagerExportLocales()).toBe(true);
-
-    expect(await locales.configManagerImportLocales()).toBe(true);
-    expect(await locales.configManagerImportLocales(name)).toBe(true);
-
-    expect(importedEntities().map(([id]) => id)).toEqual([
-      `uilocale/${name}`,
-      `uilocale/${name}`,
-    ]);
-  });
-
   test('an endpoint is imported with the text of its script, by listing and by name', async () => {
     facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
       {

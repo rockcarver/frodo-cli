@@ -2581,6 +2581,128 @@ differ:
   line `ExportImportUtils.getFilePath: creating directory '<folder>'` is no
   longer printed, and `-D a/../b` no longer leaves an empty folder `a` behind.
 
+**`config pull locales` and `config push locales` run on the library's file-set
+functions** (and so do the `locales` steps of `pull all`, `pull all-static` and
+`push all-static`), as `config pull kba` does in the block above. A pull sends the
+same one request for the list of the locales (`_id sw 'uilocale'`) and writes the
+same file for each locale below the folder given with `-D`, `locales/<name>.json`,
+with the same text (the keys in order, `_rev` kept, no modified properties); a
+push sends the same one write for each file, `uilocale/<name>`, with the body of
+the file. `-i`, `--locale-id` and its alias `-n`, `--name` still name one locale,
+and both commands keep `--allow-failures` and the summary `N of M locales
+failed:`. The exit codes are the same: 0, and 1 after any failure, except in the
+cases named below. These things differ:
+
+- **An id must be `uilocale/` and one name, and a pull says what it leaves
+  out.** A locale whose id is `uilocale/a/b` (it was written as
+  `locales/a.json`, the part after the first slash), whose name holds `\`, `?`,
+  `#` or `%`, a blank at either end, a `;` at the start, or a control character
+  (these were written as files, some with `%XX` in the name, as `a%5Cb.json`) is
+  left out: one line `locales 'uilocale/a/b': ...` names the id, the other
+  locales are written, and the exit code is 1 (it was 0; `.` and `..` were
+  refused before, with other words). An entry with an empty `_id` or none that
+  is a text is a line of its own and exit code 1 (an empty id was written as
+  `locales/undefined.json`, and an entry without one stopped the whole pull with
+  `Cannot read properties of null (reading 'split')`, exit code 1; the locales
+  before that entry were written and the ones after it were not). An id that the
+  answer of the tenant holds twice is a line, exit code 1. An entry whose id is
+  not `uilocale/` and a name (`uilocale`, `uilocalefoo/x`) is a notice and exit
+  code 0 (it was written as
+  `locales/undefined.json` and `locales/x.json`). Two ids that become one file
+  name (`Fr` and `fr`, or two ids of 300 characters that share a shortened name)
+  are a line for the one that sorts last, exit code 1, and the one that sorts
+  first keeps the name (it was the first in the answer of the tenant).
+- **A push refuses a file whose `_id` is not `uilocale/` and one name**
+  (`access`, `uilocale/a/b`, `uilocale/..`, `../managed/x`, one with `${`, or
+  none): that file fails with `Error processing <file>`, nothing is sent for it,
+  the other files are sent, and the exit code is 1. It used to write the entity
+  that the `_id` named (`PUT config/access`, `config/undefined` for a file
+  without one, `config/` for `uilocale/..`, and the text of an `_id` such as
+  `../managed/x` went into the path of the request), exit code 0 when the tenant
+  took it. In `push all-static` such a file fails its step. Of two files with
+  one `_id` the later one is refused, exit code 1 (the last one used to win,
+  exit code 0).
+- **Naming a locale** (`-i`, `--locale-id`, `-n`, `--name`) cuts it out of what
+  the library gives, so the requests are the same as before: a pull prints the
+  lines about that locale only, and none about another entry, and a push sends
+  the file that holds its `_id` (not the file that has its name). A file beside
+  it that cannot be read or parsed still fails the run, as before.
+- **`--allow-failures` forgives a locale that fails, and never the run.** With
+  it a refused id, a collision and an entry without an id on a pull, and a file
+  that a push refuses, are failed locales like a file that cannot be written or
+  a write that the tenant refuses: the summary stays, the exit code is 0, and
+  nothing is written (or sent) for the refused one either way. It does not
+  forgive what stops the whole run, which is exit code 1 whatever it says: a
+  `-D` that cannot be made, a list that cannot be read or a folder that cannot
+  be listed, a missing folder `locales`, and a named locale that is not found.
+- **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
+  text; an `_id` that holds `${` is refused (see above). It used to write the
+  `${` as it was, so that a push of what a pull had just written filled the name
+  in from `-E`, `--env-file` or the environment of the process, or failed with
+  `No value found for placeholder` for a name that had no value. A name that `-E`
+  or `--env-file` holds a value for is still filled in again; a name that only
+  the environment of the process holds a value for is not.
+- **A push reads the `.json` files of the folder `locales`, and no other entry,
+  and sends them in the order of their ids.** Every entry used to be read, so a
+  `.DS_Store`, a `notes.txt`, a `fr.json.bak` or a subfolder failed the run with
+  exit code 1 and a line for each; they are left alone now (a push that names a
+  locale used to find it in `fr.json.bak` and send it; it exits 1 with `Locale
+  'fr' not found in <folder>` when no `.json` file holds its `_id`). The files
+  used to be sent in the order of the directory.
+- **Nothing to do is silent.** A pull of a tenant without locales made no folder
+  and printed `No locales found to export.`; it makes the folder `locales` (and
+  the `-D` folder, when it is not there), empty, and prints nothing, exit code 0.
+  A pull that names a locale which the tenant does not have makes the `-D` folder
+  too, and prints the same `Locale '<name>' not found.`, exit code 1. A push of
+  an empty folder printed `No locales found to import in <folder>` and prints
+  nothing now, exit code 0. A missing folder `locales` is the same: one line
+  `Locales folder not found: <folder>`, exit code 1, whatever `--allow-failures`
+  says.
+- **The text of an error differs.** A failed pull begins with `Error exporting
+  locales` (for one locale it began with `Error exporting locale <name>`), a
+  failed push with `Error importing locales` once for each file that failed (it
+  began with `Error reading locale file <file>` for a file that could not be
+  read or parsed, and with `Error importing idm config entity uilocale/<name>`
+  for one that the tenant refused), and then the error of the library: `Error
+  processing <file>` or `Error processing uilocale/<name>`, with the cause one
+  level below it; a file that cannot be written is `Error writing <file>` and its
+  cause, and, when the folder cannot be made, `Error creating the folder
+  locales` and the same cause again. The summary names the failed locales by the
+  id (`uilocale/ko`) or by the path of the file (`locales/fr.json`), where it
+  used to name them by `ko` and `fr.json`; its first line and `--allow-failures`
+  are the same. A script that matched a line after the first, or the name in the
+  summary, has to match the new text. Every id and path in these lines is written
+  out, so that no control character reaches the terminal. An answer of the
+  tenant that holds no list (no `result`, or one that is not a list) fails the
+  pull with `Error exporting locales` and `Error reading the locales: the answer
+  of the tenant holds no list`, exit code 1 as before (the second line was the
+  text of a `TypeError`, for example `Cannot read properties of undefined
+  (reading 'filter')`); an entry of the list that is not an object is a failed
+  locale with the line `locales: the entry is not an object that holds an id that
+  is a text`, and the other locales are written, exit code 1 (it was a
+  `TypeError`, for example `Cannot read properties of null (reading '_id')`; the
+  locales before that entry were written and the ones after it were not).
+- **A working directory that cannot be made** (`-D` names a file, or a folder
+  below one that cannot be written to) fails the pull whatever `--allow-failures`
+  says, with `Error exporting locales` and the cause, and no summary. It used to
+  fail every locale on its own, and exit code 0 with `--allow-failures`.
+- **The files are written and read the way the other file-set functions do**, as
+  the block of `kba` above says: the pull writes through a temporary file that is
+  renamed onto the file, so a link at its place is replaced and not followed, and
+  a read-only file is replaced and keeps its mode (it failed with `EACCES`, exit
+  code 1). A folder `locales` that is a link leaving the working folder fails
+  every file of the pull, exit code 1 (the files used to be written through the
+  link, exit code 0), and so does a folder under another spelling (`LOCALES`) on
+  a disk that ignores case. A push reads strict UTF-8, so a file that is not
+  valid UTF-8 fails with exit code 1 and nothing is sent for that file (it used
+  to be read with replacement characters and sent); it does not read a link that
+  leaves the folder (exit code 1, nothing sent for that file, where it used to
+  send it), and on a disk that ignores case it finds no folder `locales` under another spelling
+  (`LOCALES`): exit code 1 with `Locales folder not found: <folder>`, where it
+  used to read the files and send them. With `--debug` the line
+  `ExportImportUtils.getFilePath: creating directory 'locales'` is no longer
+  printed, and `-D a/../b` no longer leaves an empty folder `a` behind.
+
 ### Node.js version matrix changes in 5.x
 
 - 5.x is tested on Node.js 26 only, and building frodo from source (the npm

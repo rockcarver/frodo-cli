@@ -82,7 +82,6 @@ const scripts = await ops('FrConfigScriptOps');
 const endpoints = await ops('FrConfigEndpointsOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
-const locales = await ops('FrConfigLocalesOps');
 const schedules = await ops('FrConfigSchedulesOps');
 const customNodes = await ops('FrConfigCustomNodesOps');
 const internalRoles = await ops('FrConfigInternalRolesOps');
@@ -621,18 +620,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
   const pushedAgents = [];
 
   const FAMILIES = [
-    {
-      family: 'locales',
-      arrange: (id = LONG) =>
-        facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-          { _id: `uilocale/${id}` },
-          { _id: 'uilocale/en' },
-        ]),
-      pull: () => locales.configManagerExportLocales(),
-      push: (name) => locales.configManagerImportLocales(name),
-      sent: entities,
-      rename: () => renameFiles('locales'),
-    },
     {
       family: 'endpoints',
       arrange: (id = LONG) =>
@@ -1370,7 +1357,7 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     'push apps: the lookup of an owned mapping derives its folder with `.json` and misses a mapping whose name was shortened for a longer ending; the push of the other owned objects reads fixed names (the follow-up on the lookups by name)'
   );
 
-  test.each(['locales', 'endpoints', 'email templates'])(
+  test.each(['endpoints', 'email templates'])(
     '%s: a pull twice writes the same files with the same content',
     async (title) => {
       const family = FAMILIES.find((candidate) => candidate.family === title);
@@ -1393,28 +1380,4 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       expect(Object.keys(first).length).toBeGreaterThan(1);
     }
   );
-
-  test('two ids that share the start and the 8 characters of their checksums are one name: the later one is a named failure, the first is written', async () => {
-    // a pair that was found by trying: both have the checksum `5b2c45dc` (the independent implementation of FileNameVectors.js
-    // gives the same value)
-    const first = `${'a'.repeat(300)}22501`;
-    const second = `${'a'.repeat(300)}7449`;
-    facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-      { _id: `uilocale/${first}` },
-      { _id: `uilocale/${second}` },
-    ]);
-
-    expect(await locales.configManagerExportLocales()).toBe(false);
-
-    expect(listed('locales')).toEqual([`${'a'.repeat(241)}~5b2c45dc.json`]);
-    expect(
-      JSON.parse(
-        fs.readFileSync(
-          path.join(tree, 'locales', `${'a'.repeat(241)}~5b2c45dc.json`),
-          'utf8'
-        )
-      )._id
-    ).toBe(`uilocale/${first}`);
-    expect(printed.join('\n')).toContain('two names that become one file name');
-  });
 });
