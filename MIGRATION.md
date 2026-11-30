@@ -2707,6 +2707,107 @@ cases named below. These things differ:
   `ExportImportUtils.getFilePath: creating directory 'locales'` is no longer
   printed, and `-D a/../b` no longer leaves an empty folder `a` behind.
 
+**`config pull` and `config push` of `connector-servers`, `idm-authentication`
+and `cookie-domains` run on the library's file-set functions** (and so do their
+steps of `pull all`, `pull all-static` and `push all-static`: `connector-servers`
+in all of them, `cookie-domains` on Cloud, `idm-authentication` in the two
+static ones on ForgeOps), as `config pull kba` does in the block above. Each pull
+sends the same one request (`GET config/provisioner.openicf.connectorinfoprovider`,
+`GET config/authentication`, `GET /environment/cookie-domains`) and writes the
+same file below the folder given with `-D`
+(`sync/rcs/provisioner.openicf.connectorinfoprovider.json`,
+`idm-authentication-config/authentication.json`,
+`cookie-domains/cookie-domains.json`), with the same text (the keys in order, no
+`_rev`, no modified properties); each push sends the same one write (a `PUT` to
+the same path) with the body of the file. The old name `remote-servers` of
+`connector-servers` still works and the commands still run on the deployment
+types they ran on. The exit codes are the same: 0, and 1 after any failure,
+except in the cases named below. These things differ:
+
+- **A key in the clear is never written, and a pull of the connector servers
+  refuses it**
+  ([secrets are never exported in the clear](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md)).
+  The `key` of an entry of `remoteConnectorServers` may be absent, a reference to
+  a secret (`&{name}`, a name of letters, digits, `.`, `-` and `_`), or an
+  encrypted value in the shape that IDM writes (`{ "$crypto": { "type": ...,
+  "value": {...} } }`). Anything else (a text, an empty text, a number, `true`,
+  `null`, a list, a reference with a default such as `&{name|x}`, a reference
+  with a blank or other text around it, any other object) makes the pull write
+  no file for the connector servers and make no folder `sync` or `sync/rcs`: it
+  prints one line, `connector servers
+  'provisioner.openicf.connectorinfoprovider': The entry "<name>" of
+  remoteConnectorServers holds a key that is neither ...` (the name of the first
+  such entry, written out and cut at 64 characters, then `and N more` entries
+  counted; never the key), and exits 1. It used to write the key and exit 0.
+  In `pull all` and `pull all-static` it is one failed step: the other steps
+  run, the summary `1 of N steps failed:` names `connector-servers`, and the exit
+  code is 1; with `--allow-failures` the exit code stays 0, as for any failed
+  step, and no file is written. **A file of an earlier pull is left as it is, and
+  may hold a key: the old command wrote it.** Look at `sync/rcs` of a folder that
+  an earlier pull wrote, and replace the keys with references. The rule covers
+  only the `key` of an entry of `remoteConnectorServers`: a `key` in
+  `remoteConnectorClients` or in the groups, `rsFilter.clientSecret` of
+  `idm-authentication` (a reference such as `&{rs.client.secret|password}` is
+  text and stays as it is) and the cookie domains are written as the tenant
+  answers. A push does not look at the keys: it sends the file as it is, so that
+  a file written by hand can set one.
+- **The `_id` of the file must be the id of its entity**, spelled exactly:
+  `provisioner.openicf.connectorinfoprovider` and `authentication`. A push of a
+  file with another `_id` (`access`, the id in upper case, one with a blank
+  behind it, `../managed/x`), with none, or with one that is not a text exits 1
+  and sends nothing. It used to write the entity named by the `_id` of the file
+  and exit 0 when the tenant took it (`undefined` for a file without one, and
+  the text of an `_id` such as `../managed/x` went into the path of the request).
+  In `push all-static` the same file fails its step: the summary names the step
+  and the exit code is 1; with `--allow-failures` it stays 0. Only the file of the
+  type is read, and no other file of its folder.
+- **The file of the cookie domains must be a JSON object.** A push of a file that
+  holds a list (`[]`), a text, a number, `null`, or text that is not JSON exits 1
+  and sends nothing, and fails its step in `push all-static`. It used to send
+  whatever the file held. An object is sent as it is, whatever keys it has.
+- **A pull writes a `${` of the tenant as `\${`**, and a push reads it back as
+  text. It used to write the `${` as it was, so that a push of what a pull had
+  just written filled the name in from `-E`, `--env-file` or the environment of
+  the process, or failed with `No value found for placeholder` for a name that
+  had no value. For `connector-servers` a name that `-E` or `--env-file` holds a
+  value for is still filled in again, and a name that only the environment of the
+  process holds a value for is not. For `idm-authentication` and
+  `cookie-domains` the library writes with an update, which fills in nothing it
+  has escaped: a `\${NAME}` is sent as the text `${NAME}`, also when `-E` or
+  `--env-file` holds a value for `NAME` (any `${` of the file was filled in
+  before). A name that a person wrote by hand in the file, without the
+  backslash, is filled in from `-E`, `--env-file` and the environment of the
+  process, as before.
+- **The text of an error differs.** A failed pull prints `Error exporting`
+  and a failed push `Error importing` and then the name of the type
+  (`connector servers`, `IDM authentication configuration`, `cookie domains`),
+  and then the error of the library; a failed push then prints `Error
+  processing` with the path of the file or the id of the entity, and puts the
+  cause one level below it. A file that cannot be written is `Error writing
+  <file>` and its cause, and, when the folder cannot be made, `Error creating the
+  folder <folder>` and the same cause again. The first line of the cookie domains
+  is the one they printed before. The first line of `connector-servers` was
+  `Error exporting RCS configuration: provisioner.openicf.connectorinfoprovider`
+  (`Error importing RCS configuration: ...` for a push), and the first line of
+  the pull of `idm-authentication` was `Error exporting config entity
+  selfservice.kba` (a copy of the text of another command); its push printed no
+  first line of its own. A script that matched a line after the first, or one of
+  these first lines, has to match the new text.
+- **The file is written and read the way the other file-set functions do**, as
+  the block of `kba` above says: the pull writes through a temporary file that is
+  renamed onto the file, so a link at its place is replaced and not followed, and
+  a read-only file is replaced and keeps its mode (it failed with `EACCES`, exit
+  code 1); a folder of the type that is a link leaving the working folder fails
+  the pull (it used to be written through), and so does a folder under another
+  spelling on a disk that ignores case (`RCS` for `sync/rcs`). A push reads
+  strict UTF-8, so a file that is not valid UTF-8 fails it (it used to be read
+  with replacement characters and sent); it does not read a link that leaves the
+  folder, and on a disk that ignores case it does not read a folder or file under
+  another spelling of its name (exit 1, nothing sent, where it used to read the
+  file and send it). With `--debug` the line `ExportImportUtils.getFilePath:
+  creating directory '<folder>'` is no longer printed, and `-D a/../b` no longer
+  leaves an empty folder `a` behind.
+
 ### Node.js version matrix changes in 5.x
 
 - 5.x is tested on Node.js 26 only, and building frodo from source (the npm
