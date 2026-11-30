@@ -2809,7 +2809,12 @@ after any failure, except in the cases named below. These things differ:
   the block of `kba` above says: the pull writes through a temporary file that is
   renamed onto the file, so a link at its place is replaced and not followed, and
   a read-only file is replaced and keeps its mode (it failed with `EACCES`, exit
-  code 1); a folder of the type that is a link leaving the working folder fails
+  code 1), but a folder that cannot be written to (mode `0555`, say) fails the
+  pull with `Error writing <file>` and an `EACCES` that names the temporary file
+  (`.frodo-<hex>.tmp`), exit code 1, also when it already holds the file,
+  because the temporary file is made in that folder (the old pull wrote into the
+  existing file in place, which such a folder did not stop: exit code 0); a
+  folder of the type that is a link leaving the working folder fails
   the pull (it used to be written through), and so does a folder under another
   spelling on a disk that ignores case (`RCS` for `sync/rcs`). A push reads
   strict UTF-8, so a file that is not valid UTF-8 fails it (it used to be read
