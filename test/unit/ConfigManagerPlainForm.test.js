@@ -49,14 +49,7 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
  * The deviations of the plain form that the audit of rockcarver/frodo-cli#1112 found, by the name of the row or test that shows
  * each. A listed row or test must still deviate; the change that fixes one deletes its line.
  */
-const KNOWN_DEVIATIONS = {
-  'pull all':
-    'A1: -C, --config-folder is mandatory, so the plain form is refused',
-  'pull all, no -C':
-    'A1: -C, --config-folder is mandatory, so the plain form is refused',
-  'pull all, -D and no -C':
-    'A1: -C, --config-folder is mandatory, so the plain form is refused',
-};
+const KNOWN_DEVIATIONS = {};
 
 /** The names of the rows and tests that were registered, so that a known deviation cannot name one that does not exist. */
 const registered = new Set();
