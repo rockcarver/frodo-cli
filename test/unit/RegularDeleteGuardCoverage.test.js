@@ -1,0 +1,164 @@
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import {
+  extractExamples,
+  fullName,
+  loadCommandTree,
+  renderFullHelp,
+} from '../utils/CommandExamples.js';
+import { refuseEmptySelector } from '../../src/cli/SelectorOption.ts';
+
+/**
+ * The regular `delete` commands that have the guard of their `config delete`
+ * leaf (cli record 0037, 0040 and 0033): `-d, --dry-run`, `-y, --yes`, `-a`,
+ * `--allow-failures`, the refusal before the login that names `--dry-run`, the
+ * plan before the question, an empty selector refused while the command line is
+ * parsed, usage examples that carry `-y` or `-d` on every `-a`. The guard
+ * itself is checked through the real CLI by
+ * test/client_cli/en/bulk-delete-guard.test.js and the cases of
+ * RegularDeleteCommands.test.js and RegularDeleteFakeTenant.test.js; this file
+ * checks that no command of the table escapes it. A command joins the table in
+ * the commit that gives it the guard; the commands of later batches append rows.
+ *
+ * `file` is the command file under src/cli, `selectors` the options that name
+ * one object (their value is never empty), `all` how the command spells "all".
+ */
+const AT_PAR = {
+  'frodo esv secret delete': {
+    file: 'esv/esv-secret-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
+  'frodo esv variable delete': {
+    file: 'esv/esv-variable-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
+};
+
+const cliDirectory = new URL('../../src/cli/', import.meta.url);
+const guardTestSource = fs.readFileSync(
+  fileURLToPath(
+    new URL('../client_cli/en/bulk-delete-guard.test.js', import.meta.url)
+  ),
+  'utf8'
+);
+/** The block of the guard test that lists the commands that name `--dry-run` in their refusal and are not refused with `-d`. */
+const dryRunBlock = guardTestSource.slice(
+  guardTestSource.indexOf('const WITH_DRY_RUN = ['),
+  guardTestSource.indexOf('];', guardTestSource.indexOf('const WITH_DRY_RUN = ['))
+);
+
+const originalArgv = process.argv;
+let leaves;
+
+beforeAll(async () => {
+  process.argv = [...originalArgv, '--help-all'];
+  ({ leaves } = await loadCommandTree());
+});
+
+afterAll(() => {
+  process.argv = originalArgv;
+});
+
+const commandOf = (name) => leaves.find((leaf) => fullName(leaf) === name);
+const sourceOf = (row) =>
+  fs.readFileSync(fileURLToPath(new URL(row.file, cliDirectory)), 'utf8');
+const rows = Object.entries(AT_PAR);
+
+describe('the regular delete commands at par with their config delete leaf', () => {
+  test.each(rows)('%s is in the command tree', (name) => {
+    expect(commandOf(name)).toBeDefined();
+  });
+
+  test.each(rows)(
+    '%s has -d, --dry-run (short and long), -y, -a and --allow-failures',
+    (name, row) => {
+      const command = commandOf(name);
+      const flags = command.options.map((option) => option.flags);
+      expect(command.options.map((option) => option.long)).toEqual(
+        expect.arrayContaining(['--dry-run', '--yes', '--allow-failures'])
+      );
+      expect(flags.some((flag) => /^-d, --dry-run\b/.test(flag))).toBe(true);
+      expect(flags.some((flag) => /^-y, --yes\b/.test(flag))).toBe(true);
+      expect(
+        command.options.some((option) => option.long === row.all[1])
+      ).toBe(true);
+    }
+  );
+
+  test.each(rows)(
+    '%s refuses before the login (checkBulkDelete), logs in, then asks (confirmBulkDelete), and never switches the preview off',
+    (name, row) => {
+      const source = sourceOf(row);
+      const check = source.indexOf('checkBulkDelete(');
+      const login = source.indexOf('getTokens(');
+      const confirm = source.indexOf('confirmBulkDelete(');
+      expect({ name, check: check >= 0, confirm: confirm >= 0 }).toEqual({
+        name,
+        check: true,
+        confirm: true,
+      });
+      expect({ name, order: check < login && login < confirm }).toEqual({
+        name,
+        order: true,
+      });
+      // a refusal that does not name --dry-run is a command without a preview
+      expect(source).not.toMatch(/dryRunAvailable:\s*false/);
+      // the preview option reaches the guard
+      expect(source).toMatch(/dryRun:\s*options\.dryRun/);
+    }
+  );
+
+  test.each(rows)(
+    '%s refuses an empty value of its selector options while the command line is parsed',
+    (name, row) => {
+      const command = commandOf(name);
+      for (const selector of row.selectors) {
+        const option = command.options.find(
+          (candidate) => candidate.short === selector
+        );
+        expect({ name, selector, option: option !== undefined }).toEqual({
+          name,
+          selector,
+          option: true,
+        });
+        expect({ name, selector, parser: option.parseArg }).toEqual({
+          name,
+          selector,
+          parser: refuseEmptySelector,
+        });
+      }
+    }
+  );
+
+  test.each(rows)(
+    '%s is in the guard test of the real CLI with a refusal that names --dry-run',
+    (name) => {
+      const shortName = name.replace(/^frodo /, '');
+      expect(dryRunBlock).toContain(`'${shortName}'`);
+    }
+  );
+
+  test.each(rows)(
+    '%s: every usage example that deletes all carries -y or -d, and one example is a dry run',
+    (name, row) => {
+      const examples = extractExamples(renderFullHelp(commandOf(name)));
+      expect(examples.length).toBeGreaterThan(0);
+      const words = (line) => line.split(/\s+/);
+      for (const example of examples.filter((line) =>
+        words(line).some((word) => row.all.includes(word))
+      )) {
+        expect({ example, safe: /\s(-y|--yes|-d|--dry-run)(\s|$)/.test(example) }).toEqual({
+          example,
+          safe: true,
+        });
+      }
+      expect(
+        examples.some((line) =>
+          words(line).some((word) => ['-d', '--dry-run'].includes(word))
+        )
+      ).toBe(true);
+    }
+  );
+});

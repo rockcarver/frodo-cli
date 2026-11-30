@@ -29,6 +29,8 @@ Options:
                                    with code 0. Without this option the command
                                    runs every operation, prints a summary of
                                    what failed and exits with code 1.
+  -d, --dry-run                    Show which variables would be deleted without
+                                   deleting them.
   -i, --variable-id <variable-id>  Variable id. Cannot be used with -a. (pick
                                    from variable)
   -y, --yes                        Do not ask for confirmation before deleting

@@ -480,6 +480,22 @@ named object never asks. This affects `frodo agent delete -a` and
 `theme delete -a`. It is a safety guard added in a major release: see
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
 
+**`esv secret delete` and `esv variable delete` show what they would delete**:
+both take `-d, --dry-run`, with `-i` or `-a`, which reads the tenant, prints
+which secrets or variables a delete would remove and deletes nothing. A named
+one that does not exist exits with code 1 (also with `--allow-failures`), as the
+delete of it does; a list that cannot be read exits with code 1. On a terminal,
+`-a` now shows the list before it asks, and for secrets says that the values of
+a deleted secret cannot be recovered. The refusal without a terminal names
+`--dry-run` too: `Refusing to delete all secrets without confirmation: there is
+no interactive terminal to ask. Pass -y/--yes to delete without asking, or
+--dry-run to only show what would be deleted.` An empty value of `-i` (`-i ""`,
+for example from an unset variable) is refused while the command line is parsed,
+with `An empty value never selects all objects: leave the option out to select
+all.`, where it used to end in the message that one of `-i` or `-a` is required.
+Nothing else changes: `-i` and `-a -y` send the same requests as before. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
+
 **New command: `frodo config-manager delete tenant-config`** deletes all ESV
 secrets and all ESV variables of a Cloud tenant, and nothing else: no journeys,
 scripts, realms, applications or other configuration. The values of a deleted

@@ -22,6 +22,8 @@ const confirmBulkDelete = jest.fn();
 const secretOps = {
   deleteSecret: jest.fn(),
   deleteSecrets: jest.fn(),
+  previewSecretDelete: jest.fn(),
+  printSecretDeletePlan: jest.fn(),
   createVersionOfSecret: jest.fn(),
   createVersionOfSecretFromFile: jest.fn(),
 };
