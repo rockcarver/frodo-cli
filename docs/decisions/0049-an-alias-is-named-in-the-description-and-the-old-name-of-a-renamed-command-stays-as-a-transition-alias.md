@@ -1,11 +1,13 @@
 ---
 status: accepted
 date: 2026-11-17
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
 issues:
   - rockcarver/frodo-cli#1273
+seal: sha256-g1:383507fbc25f68858b6da8bfdca1d67037d1e7115c97ffbac2f45ac7f0d12bfb
 ---
 
 # An alias is named in the description, and the old name of a renamed command stays as a transition alias

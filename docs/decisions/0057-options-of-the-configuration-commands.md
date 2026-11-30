@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-17
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/config-manager/**
   - src/cli/config/**
@@ -9,6 +10,7 @@ applies-to:
   - src/cli/service/service-import.ts
 issues:
   - rockcarver/frodo-cli#1264
+seal: sha256-g1:919107e4d2de9a974e073fa9723de8aa244c4d60b5f2f3d9257d68e1be02b937
 ---
 
 # Options of the configuration commands

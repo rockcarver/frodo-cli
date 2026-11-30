@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-10-27
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
   - test/unit/OptionConflicts.test.js
@@ -9,6 +10,7 @@ applies-to:
 issues:
   - rockcarver/frodo-cli#968
   - rockcarver/frodo-cli#967
+seal: sha256-g1:0c150362854e27e1d43cc3320c35b4e14ba8808d14554a8a7b3939ceca9743bc
 ---
 
 # Mutually exclusive options are declared with `.conflicts()` and never contradict a requirement

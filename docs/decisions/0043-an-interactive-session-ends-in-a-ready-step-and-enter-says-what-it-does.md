@@ -1,10 +1,12 @@
 ---
 status: superseded by 0044
 date: 2026-11-10
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/ResolveInteractiveInputs.ts
   - src/utils/interactive/**
+seal: sha256-g1:c3e81a73467e7e2492fb8eb61d94ae7d94f88ea4591b93552cf6e1ad31238f5c
 ---
 
 # An interactive session ends in a Ready step, and Enter says what it does

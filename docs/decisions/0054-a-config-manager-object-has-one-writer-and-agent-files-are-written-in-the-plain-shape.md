@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-16
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/ops/DedicatedAgentKinds.ts
   - src/ops/ConfigManagerAgentKind.ts
@@ -13,6 +14,9 @@ issues:
   - rockcarver/frodo-cli#1355
   - rockcarver/frodo-cli#1254
   - rockcarver/frodo-cli#1346
+supersedes:
+  - 0053
+seal: sha256-g1:1f02d1d03540d48da86a6dff000ba983134ec86a212a2a5dca65043dd123eb18
 ---
 
 # A config-manager object has one writer, and agent files are written in the plain shape

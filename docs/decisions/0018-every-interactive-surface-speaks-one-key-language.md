@@ -1,9 +1,11 @@
 ---
 status: accepted
 date: 2026-10-13
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/interactive/**
+seal: sha256-g1:2907891e5bc4a493ab470822f598f20df11344e432f032ed9353edb43d23a033
 ---
 
 # Every interactive surface speaks one key language

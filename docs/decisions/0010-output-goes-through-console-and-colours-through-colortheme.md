@@ -1,9 +1,11 @@
 ---
 status: accepted
 date: 2026-10-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/**/*.ts
+seal: sha256-g1:12e71663c6086918bf3e21a388af895b41826c0fb101acbd887a6e70eb0bd021
 ---
 
 # The CLI prints through Console.ts and takes colours from ColorTheme.ts

@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-10-23
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/interactive/**
   - src/utils/TextLayout.ts
@@ -10,6 +11,7 @@ issues:
   - rockcarver/frodo-cli#890
   - rockcarver/frodo-cli#894
   - rockcarver/frodo-cli#902
+seal: sha256-g1:3e572863b93d729abde72987831ddc9f6f4a718273f14a53e49c5327ecfa0ef2
 ---
 
 # Prompt frames follow the terminal width

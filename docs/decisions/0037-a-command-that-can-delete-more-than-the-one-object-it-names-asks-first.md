@@ -1,10 +1,12 @@
 ---
 status: accepted
 date: 2026-11-07
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
   - src/ops/**
+seal: sha256-g1:7cfbb96a82fe5f2e1cc5d79068dad81bda2a34be462ea7ca03c88b17d257f16c
 ---
 
 # A command that can delete more than the one object it names asks first

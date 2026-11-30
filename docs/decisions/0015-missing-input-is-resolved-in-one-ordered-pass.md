@@ -1,12 +1,14 @@
 ---
 status: accepted
 date: 2026-10-12
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/ResolveInteractiveInputs.ts
   - src/utils/interactive/DefaultsStore.ts
 issues:
   - rockcarver/frodo-cli#796
+seal: sha256-g1:02fade9fccc39c3db655be25cdd12d9c2079ffe2a5e40be8b1568c56b29b03ee
 ---
 
 # Missing input is resolved in one pass, in a fixed order, with a fixed precedence

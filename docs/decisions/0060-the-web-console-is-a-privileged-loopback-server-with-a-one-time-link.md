@@ -1,13 +1,15 @@
 ---
 status: superseded by 0062
 date: 2026-11-11
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/shell/**
   - src/ops/ShellWebServerOps.ts
   - src/ops/ShellWebEngineOps.ts
   - src/ops/ShellWebPage.ts
   - src/ops/ShellWebSerializeOps.ts
+seal: sha256-g1:73d232a5d4a25634eb41960258dce09a2f9cbb4d15de727b1290783b07b003f6
 ---
 
 # The web console is a privileged loopback server behind a one-time link

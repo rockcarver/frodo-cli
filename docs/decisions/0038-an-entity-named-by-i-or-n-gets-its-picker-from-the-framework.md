@@ -1,11 +1,15 @@
 ---
 status: accepted
 date: 2026-11-07
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/interactive/EntityPickers.ts
   - src/cli/ResolveInteractiveInputs.ts
   - src/cli/**
+supersedes:
+  - 0017
+seal: sha256-g1:f09dd9aa6f4603fa478f1206fb3890b87db434eb9cef36f23ab29b1356321bd7
 ---
 
 # An entity named by -i or -n gets its picker from the framework

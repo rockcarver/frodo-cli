@@ -1,10 +1,12 @@
 ---
 status: accepted
 date: 2026-10-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
   - src/app.ts
+seal: sha256-g1:c60bc67f4567d06a044fc97c47ebb317f815c1c15d6c078d7e19c7643b9d5427
 ---
 
 # A command is a thin FrodoCommand file, in a group, with the usual verbs and options

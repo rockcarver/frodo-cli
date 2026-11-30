@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-10-23
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/interactive/RealmPickers.ts
   - src/cli/ResolveInteractiveInputs.ts
@@ -9,6 +10,7 @@ applies-to:
 issues:
   - rockcarver/frodo-cli#885
   - rockcarver/frodo-cli#906
+seal: sha256-g1:e25be4e2586d94301df05b314c2f4eeb7a76fb58d26fb318a41442d91d774e89
 ---
 
 # The realm picker opens only when the command is incomplete

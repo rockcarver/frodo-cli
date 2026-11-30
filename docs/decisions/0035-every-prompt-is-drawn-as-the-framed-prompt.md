@@ -1,10 +1,12 @@
 ---
 status: accepted
 date: 2026-10-29
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/interactive/**
   - test/unit/PromptsAreFramed.test.js
+seal: sha256-g1:145f6a288858f0dcda4f09b53d23f7a2124a26631248acc3fffea15aa9c21ea0
 ---
 
 # Every prompt is drawn as the framed prompt

@@ -1,7 +1,8 @@
 ---
 status: proposed
 date: 2026-11-23
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/ConfigTreePath.ts
   - src/utils/Config.ts

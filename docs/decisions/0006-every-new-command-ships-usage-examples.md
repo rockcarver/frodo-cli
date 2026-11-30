@@ -1,11 +1,13 @@
 ---
 status: accepted
 date: 2026-10-23
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
 issues:
   - rockcarver/frodo-cli#888
+seal: sha256-g1:6ee887ff769f5b4429866ba8fe82162e76fe39cd38bbb959dfc626e5935e1ad1
 ---
 
 # Every new command ships usage examples

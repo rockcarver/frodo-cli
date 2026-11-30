@@ -1,7 +1,8 @@
 ---
 status: proposed
 date: YYYY-MM-DD
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/path/**
 issues:

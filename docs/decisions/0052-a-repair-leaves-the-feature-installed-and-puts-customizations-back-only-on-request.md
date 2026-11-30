@@ -1,13 +1,17 @@
 ---
 status: accepted
 date: 2026-11-15
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/feature/**
   - src/ops/FeatureRepairOps.ts
   - src/ops/FeatureBackup.ts
 issues:
   - rockcarver/frodo-cli#1300
+supersedes:
+  - 0051
+seal: sha256-g1:70e49418e7085bd02d0cfc4b0c13ad376095c07c109559727e2320221cdd1e36
 ---
 
 # A repair leaves the feature installed and puts customizations back only on request

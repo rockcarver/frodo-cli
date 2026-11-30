@@ -1,10 +1,12 @@
 ---
 status: accepted
 date: 2026-10-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/ops/McpServerOps.ts
   - src/cli/mcp/**
+seal: sha256-g1:a36e739f8cc2c272cacf6e82ae955d577ea691cc514aff80cfd2849989ef8217
 ---
 
 # The MCP HTTP server stays on loopback until it is given a token

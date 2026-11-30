@@ -1,13 +1,15 @@
 ---
 status: accepted
 date: 2026-10-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - package.json
   - scripts/**
   - sea-config.json
   - tsdown.config.ts
   - tsdown.sea.config.mts
+seal: sha256-g1:1abed8b04ec6451e100743c4977d8704406a90ec95be947dd392f01ce2f75580
 ---
 
 # The CLI ships as native Node.js binaries and supports Node.js 26 only

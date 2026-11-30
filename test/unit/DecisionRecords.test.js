@@ -1,19 +1,30 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterAll, describe, expect, it } from '@jest/globals';
+import { spawnSync } from 'node:child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 /**
- * The decision records in docs/decisions/ (docs/decisions/README.md): one file
- * per decision, `NNNN-short-title.md`, with front matter and fixed sections.
- * This test keeps the records well formed and the index honest: required keys,
- * valid statuses, contiguous numbering, supersede links that point at a newer
- * record, paths in `applies-to` that exist, an index row per record whose title
- * and status match, and the two tool-neutral entry points (AGENTS.md and
- * CLAUDE.md) that lead to them. The core records in docs/decisions/core/ (the
- * decisions that bind more than one repository, kept as the same file in each
- * of them) have their own checks at the end. It does not judge what a decision
- * says.
+ * Two checks keep the decision records of this repository, each for its own
+ * folder (docs/decisions/README.md):
+ *
+ * - docs/decisions/ is checked by Record Keeper. Its check of a pull request,
+ *   `Records integrity`, judges what a change does to the records; the first
+ *   describe below runs its `validate` on the folder as it is, as a ratchet
+ *   with a baseline. That covers the file names and numbers, the front matter,
+ *   the status values, the sections, the length, the credentials and e-mail
+ *   addresses, and the index of the README.
+ * - docs/decisions/core/ holds the core records, the decisions that bind more
+ *   than one repository, kept as the same file in each of them (core 0018).
+ *   Record Keeper leaves that folder alone (`shared-folder: core` and
+ *   `shared-changes: allow` in .github/record-keeper/settings.yml), so the
+ *   describes of the core records below are its only check.
+ *
+ * The entry points that lead to the records (AGENTS.md and CLAUDE.md), the
+ * links to the records from everywhere else and the Known deviations rule are
+ * not records of this folder, and stay here too. It does not judge what a
+ * decision says.
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -28,7 +39,9 @@ const SECTIONS = [
   'Consequences',
   'Alternatives considered',
 ];
-const TOOL_NAMES = /\b(copilot|claude|grok|chatgpt|codex)\b/i;
+// Record Keeper: the program, and the settings file that names the folders it judges.
+const KIT = path.join(ROOT, '.github/record-keeper/record-keeper.mjs');
+const SETTINGS = path.join(ROOT, '.github/record-keeper/settings.yml');
 // Core records (docs/decisions/core/): the same file serves every repository it binds.
 const CORE_DIR = path.join(DIR, 'core');
 const THIS_REPOSITORY = 'rockcarver/frodo-cli';
@@ -63,152 +76,156 @@ function parse(file, dir = DIR) {
   return { file, text, data, body, title, headings };
 }
 
-const files = fs
-  .readdirSync(DIR)
-  .filter(
-    (f) =>
-      !f.startsWith('.') &&
-      f !== 'README.md' &&
-      f !== 'template.md' &&
-      fs.statSync(path.join(DIR, f)).isFile()
-  )
-  .sort();
-const records = files.map((f) => parse(f));
-const byNumber = new Map(records.map((r) => [r.file.slice(0, 4), r]));
-const pathPrefixExists = (glob) => {
-  const parts = glob.split('/');
-  const fixed = [];
-  for (const part of parts) {
-    if (part.includes('*')) break;
-    fixed.push(part);
+/** The temporary folders that the tests made, removed when the file is done. */
+const made = [];
+afterAll(() => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+describe('the records of docs/decisions (Record Keeper)', () => {
+  /**
+   * The problems that Record Keeper's `validate` reports for docs/decisions and
+   * that are accepted until a record supersedes each of them: four records have
+   * the status `deprecated`, so V-19 says that a record ends only by a
+   * successor, and each still has its `decision-makers` as a single value, so
+   * V-14 says that it must be a list. They were left as they were when Record
+   * Keeper was adopted: any change to a deprecated record makes the pull
+   * request check judge it by every rule, and V-19 then fails. A record that
+   * supersedes one of them gives it the status `superseded by NNNN` and, in the
+   * same pull request, the list form, and `validate` stops reporting both.
+   *
+   * This is a ratchet. The test fails on any problem that is not in this list,
+   * and it fails as well when an entry of this list no longer occurs, so the
+   * entries are removed in the pull request that supersedes their record and
+   * the list only gets shorter. Never add an entry to make a run green.
+   */
+  const BASELINE = [
+    'docs/decisions/0023-config-manager-has-its-own-layer-outside-ops.md: [V-14] has a key of the wrong kind (decision-makers must be a list)',
+    'docs/decisions/0023-config-manager-has-its-own-layer-outside-ops.md: [V-19] has the status deprecated; a record ends only by a successor',
+    'docs/decisions/0024-config-manager-logic-lives-in-the-cli.md: [V-14] has a key of the wrong kind (decision-makers must be a list)',
+    'docs/decisions/0024-config-manager-logic-lives-in-the-cli.md: [V-19] has the status deprecated; a record ends only by a successor',
+    'docs/decisions/0025-promote-compares-and-applies-configuration-in-the-cli.md: [V-14] has a key of the wrong kind (decision-makers must be a list)',
+    'docs/decisions/0025-promote-compares-and-applies-configuration-in-the-cli.md: [V-19] has the status deprecated; a record ends only by a successor',
+    'docs/decisions/0029-smaller-inconsistencies-with-the-documented-conventions.md: [V-14] has a key of the wrong kind (decision-makers must be a list)',
+    'docs/decisions/0029-smaller-inconsistencies-with-the-documented-conventions.md: [V-19] has the status deprecated; a record ends only by a successor',
+  ];
+
+  /** The value of a single-valued key of the settings file of Record Keeper. */
+  const setting = (key) => {
+    const m = fs.readFileSync(SETTINGS, 'utf8').match(new RegExp(`^${key}:\\s*(\\S+)`, 'm'));
+    if (!m) throw new Error(`${key} is not set in ${SETTINGS}`);
+    return m[1];
+  };
+
+  /**
+   * Runs `validate` of Record Keeper in `cwd` on the folder and the shared
+   * folder that the settings name, and returns its problems, one for each line,
+   * without the line that counts them.
+   */
+  function kitValidate(cwd) {
+    const folder = setting('folder');
+    const result = spawnSync(process.execPath, [KIT, 'validate', folder, '--shared-folder', setting('shared-folder')], {
+      cwd,
+      encoding: 'utf8',
+      env: { ...process.env },
+    });
+    const lines = `${result.stdout}${result.stderr}`.split(/\r?\n/).filter((l) => l !== '');
+    const countLine = new RegExp(`^${folder}: \\d+ problems?$`);
+    return {
+      status: result.status,
+      problems: lines.filter((l) => !countLine.test(l)),
+      count: lines.find((l) => countLine.test(l)) ?? '',
+    };
   }
-  return fs.existsSync(path.join(ROOT, ...fixed));
-};
 
-describe('decision records', () => {
-  it('has the README and the template, and at least one record', () => {
-    expect(fs.existsSync(path.join(DIR, 'README.md'))).toBe(true);
-    expect(fs.existsSync(path.join(DIR, 'template.md'))).toBe(true);
-    expect(records.length).toBeGreaterThan(0);
+  /** Splits the problems into those that the baseline does not hold and the entries of the baseline that did not occur. */
+  function ratchet(problems, baseline) {
+    const left = [...baseline];
+    const added = [];
+    for (const problem of problems) {
+      const at = left.indexOf(problem);
+      if (at < 0) added.push(problem);
+      else left.splice(at, 1);
+    }
+    return { added, gone: left };
+  }
+
+  /** A copy of docs/decisions in a folder of its own, for a test that damages it. */
+  function copyOfRecords(mutate = () => {}) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-decisions-'));
+    made.push(root);
+    fs.cpSync(DIR, path.join(root, setting('folder')), { recursive: true });
+    mutate(root);
+    return root;
+  }
+
+  it('the settings send docs/decisions to the kit and leave docs/decisions/core to the checks below', () => {
+    expect(setting('folder')).toBe('docs/decisions');
+    expect(setting('shared-changes')).toBe('allow');
+    // The folder that the kit leaves alone is the one that the checks below judge.
+    expect(path.relative(ROOT, CORE_DIR).split(path.sep).join('/')).toBe(`${setting('folder')}/${setting('shared-folder')}`);
   });
 
-  it('names every file NNNN-short-title.md, numbered from 0001 without gaps', () => {
-    const bad = files.filter((f) => !/^\d{4}-[a-z0-9]+(-[a-z0-9]+)*\.md$/.test(f));
-    expect(bad).toEqual([]);
-    expect(files.map((f) => Number(f.slice(0, 4)))).toEqual(
-      files.map((_, i) => i + 1)
+  it('the kit finds no problem in docs/decisions that the baseline does not hold', () => {
+    const { status, problems, count } = kitValidate(ROOT);
+    expect(count).toBe(`${setting('folder')}: ${problems.length} problem${problems.length === 1 ? '' : 's'}`);
+    expect(status).toBe(problems.length === 0 ? 0 : 1);
+    expect(ratchet(problems, BASELINE).added).toEqual([]);
+  });
+
+  it('every entry of the baseline is still a problem: remove it when its record is superseded', () => {
+    const { problems } = kitValidate(ROOT);
+    expect(ratchet(problems, BASELINE).gone).toEqual([]);
+  });
+
+  it('the ratchet reports a problem that is not in the baseline, and an entry that no longer occurs', () => {
+    const extra = 'docs/decisions/0099-x.md: [V-24] does not start with a title';
+    expect(ratchet([...BASELINE, extra], BASELINE)).toEqual({ added: [extra], gone: [] });
+    expect(ratchet(BASELINE.slice(1), BASELINE)).toEqual({ added: [], gone: [BASELINE[0]] });
+    // The same problem twice is one entry and one more problem.
+    expect(ratchet([BASELINE[0], BASELINE[0]], [BASELINE[0]])).toEqual({ added: [BASELINE[0]], gone: [] });
+    expect(ratchet(BASELINE, BASELINE)).toEqual({ added: [], gone: [] });
+  });
+
+  it('a record without a title is a new problem, and a baseline entry that the kit does not report is left over', () => {
+    const whole = kitValidate(copyOfRecords());
+    expect(ratchet(whole.problems, BASELINE)).toEqual({ added: [], gone: [] });
+
+    const first = fs.readdirSync(DIR).find((f) => /^0001-.*\.md$/.test(f));
+    const untitled = kitValidate(
+      copyOfRecords((root) => {
+        const file = path.join(root, setting('folder'), first);
+        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^# .*\n/m, ''));
+      })
     );
+    expect(untitled.status).toBe(1);
+    const { added, gone } = ratchet(untitled.problems, BASELINE);
+    expect(gone).toEqual([]);
+    expect(added).toHaveLength(1);
+    expect(added[0]).toMatch(/0001-.*\[V-24\]/);
+
+    // An entry of the baseline whose problem the kit no longer reports.
+    const vanished =
+      'docs/decisions/0010-output-goes-through-console-and-colours-through-colortheme.md: [V-19] has the status deprecated; a record ends only by a successor';
+    expect(ratchet(whole.problems, [...BASELINE, vanished]).gone).toEqual([vanished]);
+  });
+});
+
+describe('entry points for every tool', () => {
+  it('AGENTS.md points at the records and states that they bind', () => {
+    const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
+    expect(agents).toContain('docs/decisions/README.md');
+    expect(agents).toMatch(/accepted record is binding/i);
   });
 
-  describe.each(records)('$file', (record) => {
-    const { data } = record;
-
-    it('has parseable front matter with only known keys and the required ones', () => {
-      expect(record.error).toBeUndefined();
-      expect(Object.keys(data).filter((k) => !KEYS.includes(k))).toEqual([]);
-      expect(REQUIRED_KEYS.filter((k) => !(k in data))).toEqual([]);
-    });
-
-    it('has a valid status; a superseded record points at a newer record', () => {
-      const m = String(data.status).match(STATUS);
-      expect(m).not.toBeNull();
-      if (m[2]) {
-        expect(byNumber.has(m[2])).toBe(true);
-        expect(Number(m[2])).toBeGreaterThan(Number(record.file.slice(0, 4)));
-      }
-    });
-
-    it('has a real date and a non-empty role in decision-makers', () => {
-      const date = String(data.date);
-      expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10)).toBe(date);
-      expect(String(data['decision-makers']).trim()).not.toBe('');
-    });
-
-    it('lists issues as owner/repo#number and applies-to as paths that exist', () => {
-      for (const issue of data.issues ?? []) {
-        expect(issue).toMatch(/^[\w.-]+\/[\w.-]+#\d+$/);
-      }
-      if ('applies-to' in data) {
-        expect(data['applies-to'].length).toBeGreaterThan(0);
-        // A superseded or deprecated record may outlive its paths.
-        if (data.status === 'accepted') {
-          expect(data['applies-to'].filter((g) => !pathPrefixExists(g))).toEqual([]);
-        }
-      }
-    });
-
-    it('has a title and the fixed sections in order, and nothing else', () => {
-      expect(record.title && record.title.trim()).toBeTruthy();
-      const required = SECTIONS.slice(0, 3);
-      expect(record.headings.slice(0, 3)).toEqual(required);
-      expect(
-        record.headings.slice(3).every((h) => h === SECTIONS[3])
-      ).toBe(true);
-      expect(record.headings.length).toBeLessThanOrEqual(4);
-    });
-
-    it(`stays short (at most ${MAX_LINES} lines), names no tool and holds no e-mail address`, () => {
-      expect(record.text.split('\n').length).toBeLessThanOrEqual(MAX_LINES);
-      expect(record.text).not.toMatch(TOOL_NAMES);
-      expect(record.text).not.toMatch(/\S+@\S+\.\S+/);
-    });
+  it('CLAUDE.md only imports AGENTS.md', () => {
+    const claude = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
+    expect(claude.split('\n')).toContain('@AGENTS.md');
   });
 
-  describe('README index', () => {
-    const readme = read('README.md');
-    const index = readme.split(/^## Index$/m)[1] ?? '';
-    const rows = index
-      .split('\n')
-      .filter((l) => /^\|\s*\[\d{4}\]\(/.test(l))
-      .map((l) => {
-        const cells = l.split('|').slice(1, -1).map((c) => c.trim());
-        const link = cells[0].match(/^\[(\d{4})\]\(([^)]+)\)$/);
-        return { number: link?.[1], target: link?.[2], title: cells[1], status: cells[2], appliesTo: cells[3] };
-      });
-
-    it('lists every record exactly once and nothing else', () => {
-      expect(rows.map((r) => r.target)).toEqual(files);
-      expect(rows.every((r, i) => r.number === files[i].slice(0, 4))).toBe(true);
-    });
-
-    it('shows each record\'s title and status as the record says', () => {
-      for (const record of records) {
-        const row = rows.find((r) => r.target === record.file);
-        expect(row.title).toBe(record.title.trim());
-        expect(row.status).toBe(String(record.data.status));
-      }
-    });
-
-    it('shows what each record applies to', () => {
-      for (const record of records) {
-        const row = rows.find((r) => r.target === record.file);
-        const globs = record.data['applies-to'];
-        if (globs) {
-          for (const glob of globs) expect(row.appliesTo).toContain(`\`${glob}\``);
-        } else {
-          expect(row.appliesTo).toMatch(/repository-wide/i);
-        }
-      }
-    });
-  });
-
-  describe('entry points for every tool', () => {
-    it('AGENTS.md points at the records and states that they bind', () => {
-      const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
-      expect(agents).toContain('docs/decisions/README.md');
-      expect(agents).toMatch(/accepted record is binding/i);
-    });
-
-    it('CLAUDE.md only imports AGENTS.md', () => {
-      const claude = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
-      expect(claude.split('\n')).toContain('@AGENTS.md');
-    });
-
-    it('the template has the same sections', () => {
-      const template = read('template.md');
-      for (const section of SECTIONS) expect(template).toContain(`## ${section}`);
-    });
+  it('the template has the same sections', () => {
+    const template = read('template.md');
+    for (const section of SECTIONS) expect(template).toContain(`## ${section}`);
   });
 });
 

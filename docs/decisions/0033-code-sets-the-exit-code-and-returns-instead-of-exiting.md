@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-10-27
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
   - src/ops/**
@@ -9,6 +10,7 @@ applies-to:
   - src/utils/**
 issues:
   - rockcarver/frodo-cli#974
+seal: sha256-g1:6f4e4033bdbde230564ce9965b8b72f9073b2a8d0e59fffeb83956f678193314
 ---
 
 # Code sets the exit code and returns instead of calling `process.exit()`

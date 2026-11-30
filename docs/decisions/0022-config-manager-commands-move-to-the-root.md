@@ -1,10 +1,12 @@
 ---
 status: superseded by 0056
 date: 2026-11-17
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/config-manager/**
   - src/app.ts
+seal: sha256-g1:7741eb2772c73e2a0275e767220e0074371f3ab1e4f4346858bd4acba6445065
 ---
 
 # The config-manager commands move to the root as pull, push and delete (proposed)

@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-19
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/ConfigTreePath.ts
   - src/cli/FrodoCommand.ts
@@ -12,6 +13,7 @@ applies-to:
 issues:
   - rockcarver/frodo-cli#1264
   - rockcarver/frodo-cli#1365
+seal: sha256-g1:4dad9f5e610f2038dcd9b07e5a6232dc0f96d0c89453d2203838b9e4ed07d91f
 ---
 
 # A selector is an id or a name, never a path

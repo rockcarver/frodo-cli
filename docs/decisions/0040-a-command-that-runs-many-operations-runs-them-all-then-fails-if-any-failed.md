@@ -1,13 +1,15 @@
 ---
 status: accepted
 date: 2026-11-07
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
   - src/ops/**
   - src/configManagerOps/**
 issues:
   - rockcarver/frodo-cli#1087
+seal: sha256-g1:80ecaf26ce22e1d821bd26bf9c4246a671766a2adf3a905927440f06492c4e05
 ---
 
 # A command that runs many operations runs them all, then fails if any failed

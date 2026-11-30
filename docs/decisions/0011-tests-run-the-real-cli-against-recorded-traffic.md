@@ -1,10 +1,12 @@
 ---
 status: accepted
 date: 2026-10-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - test/**
   - src/**/*.test.ts
+seal: sha256-g1:94f8f16a68eb31ff9c8f45f50bd695e324807be53af3d92e8f3f5d489e81621e
 ---
 
 # Tests run the real CLI against recorded traffic

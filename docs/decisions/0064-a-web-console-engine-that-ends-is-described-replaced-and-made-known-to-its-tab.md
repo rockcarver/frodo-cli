@@ -1,7 +1,8 @@
 ---
 status: accepted
 date: 2026-11-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/app.ts
   - src/cli/shell/**
@@ -11,12 +12,14 @@ applies-to:
   - src/ops/ShellWebLauncher.ts
   - src/ops/ShellWebPage.ts
   - src/ops/ShellWebSerializeOps.ts
+supersedes:
+  - 0062
+seal: sha256-g1:12bdece44e16e0ba61e14fbbf68c7fb2b919516b362d6dbddeb8f88fb70b4077
 ---
 
 # A web console engine that ends is described, replaced and made known to its tab
 
 ## Context and problem statement
-
 `frodo shell` runs JavaScript against the connected environment with its credentials. `--web` serves the same console as a local page, so the scripts no longer run in a terminal but on request from a browser. Whoever can send that server a request can run code with the environment's credentials, exactly as if they had typed it in the terminal; a listening port is therefore a privileged one (compare the MCP server, record 0021). The browser model differs from the MCP server's in one important way: the client is a page the server itself renders, so the server can bind the session to that page instead of asking the user to manage a token.
 
 Three things were not decided there. When the console ran from the native binary its engines did not start: the executable of a native binary always runs its embedded program and reads a script path as a command. The help said the console opens in a browser while nothing opened it; on 2026-11-21 the maintainers decided that it does, by default, with the off switch of the browser login. And an address given to the program that opens a browser is an argument of that program: any process of the machine can list the arguments of the others while it runs, a browser that the program starts may keep them for its whole life, and process-creation auditing records them in a log. On 2026-11-22 an unprivileged watcher that listed arguments saw the link in 91 of 100 launches and used it first in all 91, 11 to 26 ms after the opener started (a stand-in browser asked 40 to 177 ms after). Whoever uses the link first gets the whole console: a session cookie and an engine with the person's saved profiles, that is, code that runs with the person's credentials; a link that nobody uses stays valid until the console's idle shutdown. The URL of the browser login is a different thing: it holds no secret that signs anyone in (the tenant authenticates the person).
@@ -24,7 +27,6 @@ Three things were not decided there. When the console ran from the native binary
 On 2026-11-24 an engine of a tab that ended after it had answered was never forgotten: every request of that tab failed at once with "Internal error" until the server was restarted. Forgetting it is not enough, because the tab learned its engine id only from the session answer and went on carrying the old id: each request then started another engine that the tab never heard of, so processes piled up and the variables of the person were lost again each time.
 
 ## Decision
-
 - This record replaces [The web console opens a browser through a private launcher file, and its engine in the binary is the executable itself](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0062-the-web-console-opens-a-browser-through-a-private-launcher-file-and-its-engine-in-the-binary-is-the-executable-itself.md). Every bullet below is that record's, word for word, except the two marked **Changed.** (the bullets marked **New.** were new in that record).
 - The server binds the loopback address only. Every request passes the same checks in the same order before any route runs: the `Host` header must name this server (a foreign host is the shape of a DNS-rebinding attack and is answered with 403); an `Origin` header, when present, must be this server's own origin, and a `null` origin is refused.
 - The page signs in once with a one-time link that frodo prints to the terminal. The link never goes to a log, to a command line or to an environment variable, and it goes to a file only when frodo opens the browser itself: one launcher file in a new folder that only the current user can enter (mode 0700, file mode 0600), removed when the link is used, after two minutes and when the console stops (a file that a killed run left behind is removed at the next start: only folders that are ours and older than ten minutes). The link's secret is swapped for an HttpOnly, SameSite=Strict session cookie with a bounded lifetime (a working day) and is then dead: a second use of the link is answered with 403. The answer to the first use is a page that goes on to the console, not a redirect, so that a browser sent by another site's page (the launcher file) still sends the cookie.
@@ -41,7 +43,6 @@ On 2026-11-24 an engine of a tab that ended after it had answered was never forg
 - **Changed.** An engine that never came up, or that ended after it had answered, is the one exception to the rule above that internal failures are never described: the signed-in page gets 503 with one line that the engine process wrote (the first that names an error, cleaned of control characters, scrubbed of secrets in its first 2,000 characters, at most 200 characters; an engine that never came up with no such line says its first line, and one that had answered looks only at the lines it wrote since it last answered and, with no such line, says how the process ended; for an engine that ended the line is followed by a sentence that the next input starts a new engine and its variables are gone), the engine is forgotten, so that the next request of the tab starts a new one, the terminal prints it once for each engine that ended and nothing for an end that the console itself asked for, and every other internal failure stays "Internal error".
 
 ## Consequences
-
 - The checks live in one place (the route guard of `ShellWebServerOps.ts`); a new route inherits them by construction. A test suite covers each check individually (Host, Origin, one-time link, cookie/header split, JSON-only writes, caps, CSP, no CORS, no secret leakage).
 - Anyone widening the bind, relaxing a check, or loading a new external resource needs a new record: the CSP names exact URLs so a CDN's other files never become part of this page's trust.
 - The engine holds a real REPL in Node; its domain-based error routing (an undocumented REPL option) is asserted at startup so a Node change fails loudly instead of silently losing errors.

@@ -1,12 +1,14 @@
 ---
 status: accepted
 date: 2026-10-12
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/utils/interactive/PromptGateState.ts
   - src/cli/FrodoCommand.ts
 issues:
   - rockcarver/frodo-cli#796
+seal: sha256-g1:a9483a3cd8b58ca48005f140183e591dd28cb0ad8a0eca3e56e60ef1cc8dd8d6
 ---
 
 # Interactive mode is ambient, gated, and invisible outside the gate

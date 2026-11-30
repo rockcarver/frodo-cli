@@ -1,11 +1,13 @@
 ---
 status: accepted
 date: 2026-11-07
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
   - src/help/**
   - test/unit/HelpHostsAreSamples.test.js
+seal: sha256-g1:b8fc9e2a210af0c78271d54b47228e1eac4c4c3c0dcf2040ed7ce6a968c64d45
 ---
 
 # Public help and examples use the sample data, never a real environment

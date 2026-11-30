@@ -1,7 +1,8 @@
 ---
 status: superseded by 0064
 date: 2026-11-22
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/app.ts
   - src/cli/shell/**
@@ -11,12 +12,14 @@ applies-to:
   - src/ops/ShellWebLauncher.ts
   - src/ops/ShellWebPage.ts
   - src/ops/ShellWebSerializeOps.ts
+supersedes:
+  - 0060
+seal: sha256-g1:3525f4eea2341d67dafad1facfa3c0212b936fc33775bd82a9a8341f74d3a577
 ---
 
 # The web console opens a browser through a private launcher file, and its engine in the binary is the executable itself
 
 ## Context and problem statement
-
 `frodo shell` runs JavaScript against the connected environment with its credentials. `--web` serves the same console as a local page, so the scripts no longer run in a terminal but on request from a browser. Whoever can send that server a request can run code with the environment's credentials, exactly as if they had typed it in the terminal; a listening port is therefore a privileged one (compare the MCP server, record 0021). The browser model differs from the MCP server's in one important way: the client is a page the server itself renders, so the server can bind the session to that page instead of asking the user to manage a token.
 
 Three things were not decided there. When the console ran from the native binary its engines did not start: the executable of a native binary always runs its embedded program and reads a script path as a command. The help said the console opens in a browser while nothing opened it; on 2026-11-21 the maintainers decided that it does, by default, with the off switch of the browser login. And an address given to the program that opens a browser is an argument of that program: any process of the machine can list the arguments of the others while it runs, a browser that the program starts may keep them for its whole life, and process-creation auditing records them in a log. On 2026-11-22 an unprivileged watcher that listed arguments saw the link in 91 of 100 launches and used it first in all 91, 11 to 26 ms after the opener started (a stand-in browser asked 40 to 177 ms after). Whoever uses the link first gets the whole console: a session cookie and an engine with the person's saved profiles, that is, code that runs with the person's credentials; a link that nobody uses stays valid until the console's idle shutdown. The URL of the browser login is a different thing: it holds no secret that signs anyone in (the tenant authenticates the person).

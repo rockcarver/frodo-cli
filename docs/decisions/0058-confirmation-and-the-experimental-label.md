@@ -1,12 +1,14 @@
 ---
 status: accepted
 date: 2026-11-17
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/config-manager/**
   - src/utils/BulkDeleteGuard.ts
 issues:
   - rockcarver/frodo-cli#1264
+seal: sha256-g1:bf76ed9814a209441c23b977a82995a7326662cf4911c0a45ff689a3c5007491
 ---
 
 # Confirmation and the experimental label

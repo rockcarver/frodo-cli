@@ -1,12 +1,14 @@
 ---
 status: superseded by 0047
 date: 2026-11-10
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/ResolveInteractiveInputs.ts
   - src/utils/interactive/**
 issues:
   - rockcarver/frodo-cli#886
+seal: sha256-g1:91d3c1570d1bf82789cbe1f6cabb8d169e84d8d9c7b8e17f69b02d8dc8b01c40
 ---
 
 # Interactive mode never prompts for what 4.x accepted

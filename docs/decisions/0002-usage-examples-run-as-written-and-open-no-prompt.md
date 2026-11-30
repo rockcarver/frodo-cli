@@ -1,12 +1,14 @@
 ---
 status: accepted
 date: 2026-10-23
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
 issues:
   - rockcarver/frodo-cli#900
   - rockcarver/frodo-cli#904
+seal: sha256-g1:a594e86559b7988e8c8ffc31f9eb11234304a1a7139ec23b6cc58d81fa4fb42e
 ---
 
 # Usage examples run as written and open no prompt

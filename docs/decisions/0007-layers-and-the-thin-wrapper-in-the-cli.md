@@ -1,11 +1,13 @@
 ---
 status: accepted
 date: 2026-10-24
-decision-makers: maintainers
+decision-makers:
+  - maintainers
 applies-to:
   - src/cli/**
   - src/ops/**
   - src/utils/**
+seal: sha256-g1:ae11248ae70203ea8e06831ea315478aa030492234b85cf1df672b88ec5631a5
 ---
 
 # The CLI has command files, an ops layer and utilities, and wraps the library thinly
