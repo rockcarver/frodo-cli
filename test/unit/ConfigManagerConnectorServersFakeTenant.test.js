@@ -992,7 +992,7 @@ suite(
       // before: the key was written to the file, and the command exited 0
       it.each(REFUSED)(
         'pull: %s as the key of a server writes no file, prints one line that names the entry, and exits 1',
-        async (_kind, key) => {
+        async (_label, key) => {
           const started = await tenant({ entity: entityOf(key) });
 
           const { code, stdout, stderr } = await pull(started);
@@ -1013,7 +1013,7 @@ suite(
       // before: the key was written to the file and so was found in the folder (the streams held it on neither run)
       it.each(REFUSED)(
         'pull: %s as the key is in no stream, also with --verbose --debug --curlirize, and in no file under HOME or the folder',
-        async (_kind, key, leak) => {
+        async (_label, key, leak) => {
           const started = await tenant({ entity: entityOf(key) });
 
           const quiet = await pull(started);
@@ -1042,7 +1042,7 @@ suite(
         ['an encrypted value', ENCRYPTED_KEY],
       ])(
         'pull: %s as the key is written as the tenant has it, exit 0',
-        async (_kind, key) => {
+        async (_label, key) => {
           const started = await tenant({ entity: entityOf(key) });
 
           const { code, stdout, stderr } = await pull(started);
@@ -1123,7 +1123,7 @@ suite(
         ['100 characters', 'n'.repeat(100), `${'n'.repeat(64)}...`],
       ])(
         'pull: an entry named with %s is written out in the line, and no raw character reaches either stream',
-        async (_kind, name, shown) => {
+        async (_label, name, shown) => {
           const started = await tenant({
             entity: entityWith([{ name, key: MARKER }]),
           });

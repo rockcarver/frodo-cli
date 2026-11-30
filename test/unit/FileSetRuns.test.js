@@ -252,7 +252,7 @@ describe('pullToFolder', () => {
         kind: 'refused',
         id: 'provisioner.openicf.connectorinfoprovider',
         message: 'A key is never written in the clear.',
-        // what the runner has no use for: a finding is told by its kind, its id and its message
+        // what the runner has no use for: what is printed is the id and the message of a finding
         value: MARKER,
       },
     ];
