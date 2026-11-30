@@ -874,11 +874,12 @@ suite('config delete connector-definitions (fake tenant)', () => {
 
   describe('a tenant that lists an id that is not a plain name', () => {
     // put into the path of a request as they are, each of these would name another object than the one that
-    // was listed: `..` the configuration `managed`, `#` and `?` the connector `a`, a slash a deeper path
+    // was listed: `..` the configuration `managed`, `#`, `?` and `;` the connector `a`, a slash a deeper path
     const MALFORMED = [
       'provisioner.openicf/../managed',
       'provisioner.openicf/a#b',
       'provisioner.openicf/a?b',
+      'provisioner.openicf/a;b',
       'provisioner.openicf/x/y',
       'provisioner.openicf/',
       'provisioner.openicf/a%2Fb',
@@ -909,7 +910,7 @@ suite('config delete connector-definitions (fake tenant)', () => {
             `Connector definition ${JSON.stringify(id)} is listed with an id that is not a plain name`
           );
         }
-        expect(output).toContain('7 of 11 connectors failed');
+        expect(output).toContain('8 of 12 connectors failed');
         // no request was sent whose path could name the configuration `managed`
         expect(
           requests().filter(({ method }) => method === 'DELETE')
@@ -929,7 +930,7 @@ suite('config delete connector-definitions (fake tenant)', () => {
 
         expect(code).toBe(0);
         expect(changes()).toHaveLength(4);
-        expect(output).toContain('7 of 11 connectors failed');
+        expect(output).toContain('8 of 12 connectors failed');
       },
       TIMEOUT
     );
@@ -948,8 +949,8 @@ suite('config delete connector-definitions (fake tenant)', () => {
         );
         expect(output).toContain('These listed ids are not plain names');
         expect(output).toContain('"provisioner.openicf/../managed"');
-        // the same summary as the real run, which says 7 of 11
-        expect(output).toContain('7 of 11 connectors failed');
+        // the same summary as the real run, which says 8 of 12
+        expect(output).toContain('8 of 12 connectors failed');
         expect(await held('managed')).toBeDefined();
       },
       TIMEOUT
@@ -966,7 +967,7 @@ suite('config delete connector-definitions (fake tenant)', () => {
         expect(code).toBe(0);
         expect(changes()).toEqual([]);
         expect(output).toContain('These listed ids are not plain names');
-        expect(output).toContain('7 of 11 connectors failed');
+        expect(output).toContain('8 of 12 connectors failed');
         expect(output).toContain(
           'The exit code stays 0 because --allow-failures was given.'
         );
@@ -999,6 +1000,7 @@ suite('config delete connector-definitions (fake tenant)', () => {
       ['../managed'],
       ['a#b'],
       ['a?b'],
+      ['a;b'],
       ['x/y'],
       ['a%2Fb'],
       ['a\u0001b'],
@@ -1023,7 +1025,7 @@ suite('config delete connector-definitions (fake tenant)', () => {
     );
 
     test(
-      'a name that is odd but plain is deleted, and is written for the path: one DELETE each, with the escapes of a path',
+      'a name that is odd but plain is deleted with the name as it is: one DELETE each, and the HTTP client writes a space and a non-ASCII letter as an escape',
       async () => {
         const odd = {
           'provisioner.openicf/my connector': connector('my connector'),
@@ -1043,7 +1045,7 @@ suite('config delete connector-definitions (fake tenant)', () => {
           'provisioner.openicf/GoogleApps',
           'provisioner.openicf/salesforce',
           'provisioner.openicf/my%20connector',
-          'provisioner.openicf/a%2Bb',
+          'provisioner.openicf/a+b',
           'provisioner.openicf/caf%C3%A9',
         ]);
         expect(output).toContain("Deleted connector definition 'my connector'.");
@@ -1054,15 +1056,9 @@ suite('config delete connector-definitions (fake tenant)', () => {
       TIMEOUT
     );
 
-    test.each([
-      ['a;b', 'a%3Bb'],
-      ['a+b', 'a%2Bb'],
-      ['a,b', 'a%2Cb'],
-      ['a&b', 'a%26b'],
-      ['a=b', 'a%3Db'],
-    ])(
-      'a named delete of %j sends the name written for a path (%s), as one DELETE, and removes that connector definition only',
-      async (name, written) => {
+    test.each([['a+b'], ['a,b'], ['a&b'], ['a=b']])(
+      'a named delete of %j sends the name as it is, as one DELETE, and removes that connector definition only',
+      async (name) => {
         const { code } = await deleteConnectors(['-i', name], {
           tenant: {
             store: {
@@ -1076,9 +1072,57 @@ suite('config delete connector-definitions (fake tenant)', () => {
         const deletes = requests()
           .filter(({ method }) => method === 'DELETE')
           .map(({ url }) => url.replace(/^.*\/openidm\/config\//, ''));
-        expect(deletes).toEqual([`provisioner.openicf/${written}`]);
+        expect(deletes).toEqual([`provisioner.openicf/${name}`]);
         expect(await held(`provisioner.openicf/${name}`)).toBeUndefined();
         expect(await held('provisioner.openicf/a')).toBeDefined();
+      },
+      TIMEOUT
+    );
+
+    const SEMICOLON_RULE =
+      'is listed with an id that is not a plain name (a plain name is not blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character';
+    const withSemicolon = () => ({
+      'provisioner.openicf/a;b': connector('a;b'),
+      'provisioner.openicf/a': connector('a'),
+    });
+
+    test(
+      'a named delete of an id with a semicolon is refused: the message gives the rule with the semicolon, exit 1, no request at all for it, and the connector definition a, which a raw a;b could address, is still there',
+      async () => {
+        const { code, output } = await deleteConnectors(['-i', 'a;b'], {
+          tenant: { store: withSemicolon() },
+        });
+
+        expect(code).toBe(1);
+        expect(output).toContain(SEMICOLON_RULE);
+        expect(
+          requests().filter(({ method }) => method === 'DELETE')
+        ).toEqual([]);
+        expect(requests().filter(({ url }) => /;|%3B/i.test(url))).toEqual([]);
+        expect(await held('provisioner.openicf/a;b')).toBeDefined();
+        expect(await held('provisioner.openicf/a')).toBeDefined();
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a delete of all leaves the id with a semicolon alone, gives the rule with the semicolon, deletes the plain ones and exits 1',
+      async () => {
+        const { code, output } = await deleteConnectors(['-y'], {
+          tenant: { store: withSemicolon() },
+        });
+
+        expect(code).toBe(1);
+        expect(output).toContain(SEMICOLON_RULE);
+        expect(output).toContain('1 of 5 connectors failed');
+        expect(changes()).toEqual([
+          'DELETE provisioner.openicf/Azure',
+          'DELETE provisioner.openicf/GoogleApps',
+          'DELETE provisioner.openicf/salesforce',
+          'DELETE provisioner.openicf/a',
+        ]);
+        expect(requests().filter(({ url }) => /;|%3B/i.test(url))).toEqual([]);
+        expect(await held('provisioner.openicf/a;b')).toBeDefined();
       },
       TIMEOUT
     );

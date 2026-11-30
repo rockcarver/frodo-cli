@@ -275,6 +275,7 @@ describe('a named delete: the id is looked up in what the service lists', () => 
     'x/y',
     'a#b',
     'a?b',
+    'a;b',
     'a%2Fb',
     '.',
     '..',
@@ -420,6 +421,7 @@ describe('a delete of all', () => {
       configuration('cors'),
       configuration('../realms/root'),
       configuration('a#b'),
+      configuration('a;b'),
       configuration('x/y'),
       configuration('custom'),
     ];
@@ -431,8 +433,8 @@ describe('a delete of all', () => {
       'cors',
       'custom',
     ]);
-    expect(summary()[0]).toContain('3 of 5 CORS operations failed');
-    for (const id of ['../realms/root', 'a#b', 'x/y']) {
+    expect(summary()[0]).toContain('4 of 6 CORS operations failed');
+    for (const id of ['../realms/root', 'a#b', 'a;b', 'x/y']) {
       expect(summary()[0]).toContain(`CORS configuration ${id}:`);
     }
     // the same with --allow-failures: the exit is 0 only for what a failed operation counts

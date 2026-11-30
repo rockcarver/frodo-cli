@@ -536,15 +536,23 @@ proof that a connector definition is unused: one that a script, an endpoint, a
 reconciliation or a client of the REST API names is not seen.
 
 A connector definition that the tenant lists with an id that is not a plain name
-(a name is not blank, is not just a dot, and has no `/`, `\`, `?`, `#`, `%`,
+(a name is not blank, is not just a dot, and has no `/`, `\`, `?`, `#`, `%`, `;`,
 `..`, control character, text direction control or invisible separator in it) is
 never sent to the tenant: it is skipped with a message, and it counts as a
 failed delete. The text direction controls are U+202A to U+202E and U+2066 to
 U+2069, the invisible separators U+200B, U+2060 and U+FEFF: they make a name
 look like another one. Any other format character (a joiner or non-joiner, a
 mark, a tag character) is part of a name, as it is of the spelling of many
-languages, and a message writes it as `\uXXXX`. The name of every other
-connector definition is percent-encoded in the path of the request.
+languages, and a message writes it as `\uXXXX`. A name with a `;` is refused
+because a server may read what follows a `;` as a path parameter, so that a raw
+`a;b` could address `a`: `config-manager delete connector-definitions` refuses
+it with the message above, exits with code 1 and sends nothing. The name of
+every other connector definition goes into the path of the request as the
+library sends it, and the command no longer percent-encodes it first (the
+library now refuses a name with a `%`). A name that `encodeURIComponent` used to
+change (a space, `+`, `,`, `&`, `=`, `$`, `:`, `@`, a non-ASCII letter) is now
+sent raw, and the HTTP client writes a space and a non-ASCII letter as `%XX`
+itself: the request for `my connector` is the same as before.
 `frodo config delete connector-definitions -d` says how the real run would end:
 it names such an id and exits with code 1, and `--allow-failures` keeps the exit
 code at 0, as it does for the real run.
@@ -732,8 +740,8 @@ a value that is written as a path (`-i ../x`) is a service that does not exist
 ([a selector is an id or a name, never a path](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md)),
 and an id that the realm lists for a service, or a type or an id that it lists
 for one of its next descendents, that is not a plain name (a slash, a `..`, a
-`?`, a `#`, a `%`, a control character, a text direction control or an invisible
-separator in it: the same as for a connector definition above) is never
+`?`, a `#`, a `%`, a `;`, a control character, a text direction control or an
+invisible separator in it: the same as for a connector definition above) is never
 deleted: no delete request is sent for it, and it counts as one failed service,
 however many of its next descendents are not plain, also in a dry run. (The
 services of a realm are read as before, with the ids as the realm lists them;

@@ -11,8 +11,8 @@ import {
  * The rule for an id that the tenant lists and that a delete puts into the path of a request as it is
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md,
  * a selector is an id or a name, never a path), and the text of such an id in a message. It is pure: no I/O.
- * The connector definitions and the services use it; what each does with an id that is not plain is in
- * their own tests.
+ * The connector definitions, the CORS configurations and the services use it; what each does with an id that is
+ * not plain is in their own tests.
  */
 
 describe('isPlainName', () => {
@@ -28,6 +28,15 @@ describe('isPlainName', () => {
     ['a b'],
     ['.hidden'],
     ['name.'],
+    // a name that `encodeURIComponent` would change is still a plain name: the command no longer writes a name for a path
+    ['a+b'],
+    ['a,b'],
+    ['a&b'],
+    ['a=b'],
+    ['a$b'],
+    ['a:b'],
+    ['a@b'],
+    ['caf\u00e9'],
   ])('%j is a plain name', (name) => {
     expect(isPlainName(name)).toBe(true);
   });
@@ -75,6 +84,11 @@ describe('isPlainName', () => {
     ['a?b', 'a question mark'],
     ['a#b', 'a hash'],
     ['a%2Fb', 'a percent sign'],
+    ['a;b', 'a semicolon'],
+    [';a', 'a semicolon at the start'],
+    ['a;', 'a semicolon at the end'],
+    [';', 'a semicolon alone'],
+    ['a ; b', 'a semicolon with blanks around it'],
     ['a\u0000b', 'NUL'],
     ['a\u0001b', 'a control character'],
     ['a\u001bb', 'ESC'],
@@ -99,6 +113,8 @@ describe('isPlainName', () => {
   test('the rule says what it refuses, in the words of a message', () => {
     expect(PLAIN_NAME_RULE).toContain('a plain name is not blank');
     expect(PLAIN_NAME_RULE).toContain('..');
+    // the semicolon sits with the other characters of a path: `?, #, %, ;`
+    expect(PLAIN_NAME_RULE).toContain('?, #, %, ;, ..');
     expect(PLAIN_NAME_RULE).toContain('control character');
     expect(PLAIN_NAME_RULE).toContain('text direction control');
     expect(PLAIN_NAME_RULE).toContain('invisible separator');
