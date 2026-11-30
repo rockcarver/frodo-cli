@@ -205,7 +205,7 @@ describe('the options', () => {
       'or the type or id of one of its next descendents, is not a plain name'
     );
     expect(help).toContain(
-      '(no slash, backslash, question mark, hash, percent sign, double dot, control character, text direction control or invisible separator)'
+      '(no slash, backslash, question mark, hash, percent sign, semicolon, double dot, control character, text direction control or invisible separator)'
     );
     // only the delete is promised away: the realm is still read, with the ids as it lists them
     expect(help).toContain(

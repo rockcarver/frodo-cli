@@ -536,18 +536,27 @@ proof that a connector definition is unused: one that a script, an endpoint, a
 reconciliation or a client of the REST API names is not seen.
 
 A connector definition that the tenant lists with an id that is not a plain name
-(a name is not blank, is not just a dot, and has no `/`, `\`, `?`, `#`, `%`,
+(a name is not blank, is not just a dot, and has no `/`, `\`, `?`, `#`, `%`, `;`,
 `..`, control character, text direction control or invisible separator in it) is
-never sent to the tenant: it is skipped with a message, and it counts as a
-failed delete. The text direction controls are U+202A to U+202E and U+2066 to
-U+2069, the invisible separators U+200B, U+2060 and U+FEFF: they make a name
-look like another one. Any other format character (a joiner or non-joiner, a
-mark, a tag character) is part of a name, as it is of the spelling of many
-languages, and a message writes it as `\uXXXX`. The name of every other
-connector definition is percent-encoded in the path of the request.
-`frodo config delete connector-definitions -d` says how the real run would end:
-it names such an id and exits with code 1, and `--allow-failures` keeps the exit
-code at 0, as it does for the real run.
+never sent to the tenant: no request is made for it. A `;` is on the list
+because a server may read what follows a `;` as a path parameter, so that a raw
+`a;b` could address `a`. A named delete (`-i`) of such a connector definition
+says so and exits with code 1, also with `--allow-failures`, `--force` and `-d`.
+In a delete of all it is skipped with a message and counts as one failed delete:
+the other connector definitions are still deleted, and the command prints one
+summary and exits with code 1, or with code 0 if `--allow-failures` is given.
+The text direction controls are U+202A to U+202E and U+2066 to U+2069, the
+invisible separators U+200B, U+2060 and U+FEFF: they make a name look like
+another one. Any other format character (a joiner or non-joiner, a mark, a tag
+character) is part of a name, as it is of the spelling of many languages, and a
+message writes it as `\uXXXX`. The name of every other connector definition goes
+into the path of the request as the library sends it: the command writes
+nothing for the path itself, and the HTTP client writes a space and a non-ASCII
+letter as `%XX` (`my connector` goes out as `my%20connector`), while `+`, `,`,
+`&`, `=`, `$`, `:` and `@` go out as they are.
+`frodo config delete connector-definitions -d` says how a real delete of all
+would end: it names such an id and exits with code 1, and `--allow-failures`
+keeps the exit code at 0, as it does for the real run.
 
 `--force` (long form only, only with `-i`) deletes the connector definition
 anyway, and **changes nothing else**: every mapping, application, schedule or
@@ -571,9 +580,12 @@ configuration are refused until one allows them again. Deleting all asks first
 (on a terminal, after a plan, with the answer defaulting to no), and without a
 terminal it refuses before it connects and exits with code 1, unless you pass
 `-y`; `-d` previews with reads only. A configuration that the tenant lists with
-an id (or a type) that is not a plain name is never sent to the tenant: it counts
-as a failed delete. The command runs every delete, prints one summary and exits
-with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for them
+an id (or a type) that is not a plain name (the same as for a connector
+definition above, `;` included) is never sent to the tenant: no request is made
+for it. A named delete (`-i`) of it exits with code 1, also with `-d` and
+`--allow-failures`; in a delete of all it counts as one failed delete. The
+command runs every delete, prints one summary and exits with code 1 if any
+failed; `--allow-failures` keeps the exit code at 0 for them
 ([a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
 
 `--deep` also resets the IDM CORS filter (the IDM configuration
@@ -732,12 +744,12 @@ a value that is written as a path (`-i ../x`) is a service that does not exist
 ([a selector is an id or a name, never a path](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md)),
 and an id that the realm lists for a service, or a type or an id that it lists
 for one of its next descendents, that is not a plain name (a slash, a `..`, a
-`?`, a `#`, a `%`, a control character, a text direction control or an invisible
-separator in it: the same as for a connector definition above) is never
+`?`, a `#`, a `%`, a `;`, a control character, a text direction control or an
+invisible separator in it: the same as for a connector definition above) is never
 deleted: no delete request is sent for it, and it counts as one failed service,
 however many of its next descendents are not plain, also in a dry run. (The
-services of a realm are read as before, with the ids as the realm lists them;
-only the delete is refused.) `--allow-failures` forgives that in a delete of
+services of a realm are read with the ids as the realm lists them; only the
+delete is refused.) `--allow-failures` forgives that in a delete of
 all services, and never in a delete that names the service with `-i`. A
 service that is not in the realm exits with code 1, also with `--dry-run` and
 `--allow-failures`, because the id names one service. A service
