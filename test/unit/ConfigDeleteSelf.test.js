@@ -29,8 +29,8 @@ describe('identitiesOf', () => {
         adminClientId: 'idmAdminClient',
       })
     ).toEqual([
-      { kind: 'service account', id: 'sa-1' },
-      { kind: 'admin client', id: 'idmAdminClient' },
+      { category: 'service account', id: 'sa-1' },
+      { category: 'admin client', id: 'idmAdminClient' },
     ]);
   });
 
@@ -41,7 +41,7 @@ describe('identitiesOf', () => {
         adminClientId: '',
         username: ' admin ',
       })
-    ).toEqual([{ kind: 'user', id: 'admin' }]);
+    ).toEqual([{ category: 'user', id: 'admin' }]);
     expect(identitiesOf({})).toEqual([]);
   });
 });
@@ -66,11 +66,11 @@ describe('resolveSelf', () => {
 
 describe('describeSelf and isSelf', () => {
   const identities = [
-    { kind: 'service account', id: 'sa-1' },
-    { kind: 'admin client', id: 'idmAdminClient' },
+    { category: 'service account', id: 'sa-1' },
+    { category: 'admin client', id: 'idmAdminClient' },
   ];
 
-  test('the plan names each identity with its kind', () => {
+  test('the plan names each identity with its category', () => {
     expect(describeSelf(identities)).toBe(
       'service account sa-1, admin client idmAdminClient'
     );

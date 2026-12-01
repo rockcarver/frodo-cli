@@ -132,7 +132,7 @@ describe('keepingReferences: which holders keep a journey', () => {
     ]);
   });
 
-  test('every kind of holder that a journey can have is mapped to the step that deletes it, or to none', () => {
+  test('every sort of holder that a journey can have is mapped to the step that deletes it, or to none', () => {
     expect(HOLDER_STEP['oauth2-client']).toBe('oauth2-agents');
     expect(HOLDER_STEP['saml2-provider']).toBe('saml');
     expect(HOLDER_STEP['authentication-settings']).toBeUndefined();

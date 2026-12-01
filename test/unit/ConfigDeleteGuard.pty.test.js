@@ -2,7 +2,12 @@ import cp from 'child_process';
 import { generateKeyPairSync } from 'crypto';
 import path from 'path';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
-import { tenantData } from '../utils/ConfigDeleteTenant.js';
+import {
+  stepLines,
+  stepNameOfLine,
+  stepOfWrite,
+  tenantData,
+} from '../utils/ConfigDeleteTenant.js';
 import { readRequests } from '../utils/FakeAmLog.js';
 import {
   createShellTestHome,
@@ -77,12 +82,16 @@ suite(
       removeShellTestHome(home);
     });
 
-    /** Runs `frodo config delete --all` on a terminal against the fake tenant and plays `actions`. */
-    async function run(actions) {
+    /**
+     * Runs `frodo config delete --all` on a terminal against the fake tenant and plays `actions`.
+     * @param {object[]} actions what the terminal does
+     * @param {object} [options] `extra`: more options of the command; `realm`: the realm after the host
+     */
+    async function run(actions, { extra = [], realm } = {}) {
       fakeAm = await startFakeAm({
         recordPath,
         journey: 'service-account',
-        ...tenantData(),
+        ...tenantData({ realms: ['/', 'alpha', 'bravo'] }),
       });
       return runShellScenario({
         homeDir: home,
@@ -97,7 +106,9 @@ suite(
           'config',
           'delete',
           '--all',
+          ...extra,
           `http://127.0.0.1:${fakeAm.port}/am`,
+          ...(realm ? [realm] : []),
           '--type',
           'cloud',
         ],
@@ -174,6 +185,84 @@ suite(
           deleted.some((url) => url.includes('/environment/secrets/esv-a'))
         ).toBe(true);
         expect(deleted.some((url) => url.includes('/trees/Login'))).toBe(true);
+      },
+      TIMEOUT
+    );
+    /** What the plan before the question and the run after it announce, in the order they were printed. */
+    const planAndRun = (plain) => ({
+      plan: stepLines(plain.slice(0, plain.indexOf('Type the host name'))),
+      run: stepLines(plain.slice(plain.lastIndexOf('Type the host name'))),
+    });
+
+    test.each([
+      ['all', [], undefined],
+      ['--static', ['--static'], undefined],
+      ['--dynamic', ['--dynamic'], undefined],
+      ['--global-only', ['--global-only'], undefined],
+      ['--realm-only alpha', ['--realm-only'], 'alpha'],
+      ['--static --realm-only bravo', ['--static', '--realm-only'], 'bravo'],
+    ])(
+      '%s: the plan before the question is the plan of this run, and the run does what was planned and no more',
+      async (_scope, extra, realm) => {
+        const result = await run([...typeText(HOST_NAME), ...finish], {
+          extra,
+          realm,
+        });
+        const { plan, run: ran } = planAndRun(result.plainOutput);
+
+        expect(result.exitCode).toBe(0);
+        expect(plan.length).toBeGreaterThan(0);
+        expect(ran).toEqual(plan);
+        // the writes after the question belong to the planned steps
+        const planned = new Set(plan.map(stepNameOfLine));
+        const written = writes().map((request) =>
+          stepOfWrite(`${request.method} ${request.url}`)
+        );
+        expect(written.length).toBeGreaterThan(0);
+        expect(written.filter((name) => !planned.has(name))).toEqual([]);
+        if (extra.includes('--static')) {
+          expect(plan.join('\n')).not.toMatch(
+            /environment secrets|applications/
+          );
+        }
+        if (extra.includes('--dynamic')) {
+          expect(plan.join('\n')).not.toMatch(/journeys|scripts/);
+        }
+        if (extra.includes('--global-only')) {
+          expect(plan.join('\n')).not.toContain('(realm');
+        }
+        if (realm) {
+          expect(
+            plan.every(
+              (line) =>
+                !line.includes('(realm') || line.endsWith(`(realm ${realm})`)
+            )
+          ).toBe(true);
+          const other = realm === 'alpha' ? 'bravo' : 'alpha';
+          expect(
+            readRequests(recordPath).filter((request) =>
+              request.url.includes(`/realms/${other}/`)
+            )
+          ).toEqual([]);
+        }
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the footer of the question is the command of this run, not the command of the whole tenant',
+      async () => {
+        const result = await run([...typeText('n'), ...finish], {
+          extra: ['--static', '--realm-only'],
+          realm: 'alpha',
+        });
+        const plain = result.plainOutput;
+
+        expect(plain).toMatch(
+          /frodo config delete --all --static --realm-only --yes http:\/\/127\.0\.0\.1:\d+\/am alpha/
+        );
+        expect(plain).not.toMatch(/frodo config delete --all --yes /);
+        expect(writes()).toEqual([]);
       },
       TIMEOUT
     );

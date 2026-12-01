@@ -9,8 +9,8 @@ import {
   loadCommandTree,
   loadLeafCommands,
 } from '../utils/CommandExamples.js';
-import { REMOVED_DELETE_COMMANDS } from '../utils/ConfigDeleteReplacements.js';
 import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
+import { REMOVED_DELETE_COMMANDS } from '../utils/ConfigDeleteReplacements.js';
 
 const require = createRequire(import.meta.url);
 const {
@@ -148,18 +148,12 @@ describe('frodo config delete is the delete of the whole configuration and nothi
     const { groups } = await loadCommandTree();
     const config = groups.find((group) => group.name() === 'config');
 
-    expect(
-      names.filter((name) => /^frodo config delete( |$)/.test(name))
-    ).toEqual(['frodo config delete']);
-    expect(config.commands.map((command) => command.name()).sort()).toEqual([
-      'delete',
-      'export',
-      'import',
-      'migrate',
-      'promote',
-      'pull',
-      'push',
-    ]);
+    expect(names.filter((name) => /^frodo config delete( |$)/.test(name))).toEqual(
+      ['frodo config delete']
+    );
+    expect(config.commands.map((command) => command.name()).sort()).toEqual(
+      ['delete', 'export', 'import', 'migrate', 'promote', 'pull', 'push']
+    );
     // the old group word reaches no delete either
     expect(
       names.filter((name) => /^frodo config-manager delete( |$)/.test(name))
@@ -171,14 +165,7 @@ describe('frodo config delete is the delete of the whole configuration and nothi
 
     expect(status).toBe(0);
     expect(stdout).not.toMatch(/^\s+delete\s/m);
-    for (const verb of [
-      'export',
-      'import',
-      'migrate',
-      'promote',
-      'pull',
-      'push',
-    ]) {
+    for (const verb of ['export', 'import', 'migrate', 'promote', 'pull', 'push']) {
       expect(stdout).toMatch(new RegExp(`^\\s+${verb}\\s`, 'm'));
     }
     expect(stdout).not.toMatch(/pull, push, delete/);
@@ -223,12 +210,7 @@ describe('frodo config delete is the delete of the whole configuration and nothi
   );
 
   test('frodo config-manager delete reaches the same command, after the notice of the old group word', () => {
-    const { status, stderr } = run([
-      'config-manager',
-      'delete',
-      'journeys',
-      HOST,
-    ]);
+    const { status, stderr } = run(['config-manager', 'delete', 'journeys', HOST]);
 
     expect(status).toBe(1);
     expect(stderr).toContain(
@@ -264,9 +246,7 @@ describe('MIGRATION.md', () => {
   test('quotes the message and the exit code that the real CLI gives', () => {
     const { status, stderr } = run(['config', 'delete', 'journeys', HOST]);
     // the line `Experimental feature in use` comes first, then the error
-    const message = stderr
-      .split('\n')
-      .find((line) => line.startsWith('error:'));
+    const message = stderr.split('\n').find((line) => line.startsWith('error:'));
 
     expect(message).toBe(
       "error: one of '--all' is required to choose what to delete"
@@ -390,9 +370,7 @@ describe('the live text', () => {
 
   test('the source of the removed commands is gone', () => {
     expect(
-      fs.existsSync(
-        path.join(ROOT, 'src/cli/config-manager/config-manager-delete')
-      )
+      fs.existsSync(path.join(ROOT, 'src/cli/config-manager/config-manager-delete'))
     ).toBe(false);
   });
 });

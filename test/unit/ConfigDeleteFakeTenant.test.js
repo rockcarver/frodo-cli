@@ -3,7 +3,13 @@ import { generateKeyPairSync } from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
-import { clientNaming, tenantData } from '../utils/ConfigDeleteTenant.js';
+import {
+  clientNaming,
+  stepLines,
+  stepNameOfLine,
+  stepOfWrite,
+  tenantData,
+} from '../utils/ConfigDeleteTenant.js';
 import { readRequests } from '../utils/FakeAmLog.js';
 import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
@@ -43,15 +49,16 @@ beforeAll(() => {
  * A fake tenant for one test, and `run('--all -d')` for the real CLI against
  * it with a service account and no terminal.
  * @param {() => object} data what the tenant holds, made again for every test
+ * @param {object} [options] `classic`: a classic deployment (a user name and a password) instead of a Cloud tenant
  */
-function useTenant(data) {
+function useTenant(data, { classic = false } = {}) {
   const tenant = {};
   beforeEach(async () => {
     tenant.home = createShellTestHome();
     tenant.record = path.join(tenant.home, 'requests.jsonl');
     tenant.fake = await startFakeAm({
       recordPath: tenant.record,
-      journey: 'service-account',
+      journey: classic ? 'password' : 'service-account',
       ...data(),
     });
   });
@@ -69,10 +76,10 @@ function useTenant(data) {
       [
         launch,
         ...(Array.isArray(line) ? line : line.split(' ').filter(Boolean)),
+        ...(classic ? ['-m', 'classic'] : []),
         `http://127.0.0.1:${tenant.fake.port}/am`,
         ...(realm ? [realm] : []),
-        '--type',
-        'cloud',
+        ...(classic ? [] : ['--type', 'cloud']),
       ],
       {
         cwd: tenant.home,
@@ -89,10 +96,10 @@ function useTenant(data) {
           NO_COLOR: '1',
           FRODO_HOST: '',
           FRODO_REALM: '',
-          FRODO_USERNAME: '',
-          FRODO_PASSWORD: '',
-          FRODO_SA_ID: 'test-account',
-          FRODO_SA_JWK: jwk,
+          FRODO_USERNAME: classic ? 'admin' : '',
+          FRODO_PASSWORD: classic ? 'secret' : '',
+          FRODO_SA_ID: classic ? '' : 'test-account',
+          FRODO_SA_JWK: classic ? '' : jwk,
           FRODO_CREDENTIAL: '',
         },
       }
@@ -109,40 +116,6 @@ function useTenant(data) {
       .map((request) => `${request.method} ${request.url}`);
   return tenant;
 }
-
-/**
- * The step of the command that a write belongs to, by the address that it
- * changes (the table of the commands is in src/ops/ConfigDeleteSteps.ts).
- */
-const STEP_OF_WRITE = [
-  [/\/realm-config\/agents\/SoftwarePublisher\//, 'oauth-software-publishers'],
-  [/\/openidm\/config\/ui\/themerealm$/, 'themes'],
-  [/\/realm-config\/services\//, 'services'],
-  [/\/authenticationtrees\//, 'journeys'],
-  [/\/scripts\//, 'scripts'],
-  [/\/realm-config\/secrets\/stores\//, 'secretstore-mappings'],
-  [/\/openidm\/config\/schedule\//, 'schedules'],
-  [/\/openidm\/config\/sync$/, 'connector-mappings'],
-  [/\/openidm\/config\/provisioner\.openicf\//, 'connectors'],
-  [
-    /\/openidm\/config\/provisioner\.openicf\.connectorinfoprovider$/,
-    'connector-servers',
-  ],
-  [/\/openidm\/config\/emailTemplate\//, 'email-templates'],
-  [/\/openidm\/config\/endpoint\//, 'endpoints'],
-  [/\/openidm\/config\/uilocale\//, 'locales'],
-  [/\/openidm\/config\/selfservice\.terms$/, 'terms-and-conditions'],
-  [/\/global-config\/services\/CorsService\//, 'cors'],
-  [/\/environment\/telemetry\//, 'telemetry'],
-  [/\/environment\/variables\//, 'variables'],
-  [/\/environment\/secrets\//, 'secrets'],
-];
-const stepOfWrite = (write) => {
-  const url = write.split(' ')[1];
-  // the connector server entity is also a provisioner entity: the longer pattern wins
-  const found = STEP_OF_WRITE.filter(([pattern]) => pattern.test(url));
-  return found.length > 0 ? found[found.length - 1][1] : undefined;
-};
 
 describe('a delete of the whole configuration, on a tenant with a configuration of every type', () => {
   const tenant = useTenant(() => tenantData());
@@ -190,9 +163,7 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
     for (const post of requests
       .slice(login + 1)
       .filter((request) => request.method === 'POST')) {
-      expect(post.url).toMatch(
-        /_action=|authenticate|sessions|access_token|token/
-      );
+      expect(post.url).toMatch(/_action=(nextdescendents|getAllTypes)/);
     }
   });
 
@@ -330,6 +301,10 @@ describe('a journey that an OAuth2 client names', () => {
     expect(journeyWrites().join('\n')).not.toContain('/trees/Payment');
     expect(journeyWrites().join('\n')).toContain('/trees/Login');
     expect(journeyWrites().join('\n')).toContain('/trees/Checkout');
+    // the orphaned nodes of the realm go as they do in the regular delete of all journeys
+    expect(journeyWrites().join('\n')).toContain(
+      '/nodes/PasswordCollectorNode/orphan1'
+    );
     expect(result.output).toContain(
       "Kept: journey 'Payment' in realm 'alpha' is named by OAuth2 client 'rp'"
     );
@@ -489,6 +464,142 @@ describe('a run in two realms', () => {
       'DELETE /am/json/realms/root/realms/alpha/realm-config/services/baseurl',
       'DELETE /am/json/realms/root/realms/bravo/realm-config/services/baseurl',
     ]);
+  });
+});
+
+describe('the plan is the run, for every scope', () => {
+  // the same command line twice, on two tenants that hold the same: once with -d, once with -y
+  const planned = useTenant(() =>
+    tenantData({ realms: ['/', 'alpha', 'bravo'] })
+  );
+  const ran = useTenant(() => tenantData({ realms: ['/', 'alpha', 'bravo'] }));
+
+  test.each([
+    ['all', 'config delete --all', undefined],
+    ['--static', 'config delete --all --static', undefined],
+    ['--dynamic', 'config delete --all --dynamic', undefined],
+    ['--realm-only alpha', 'config delete --all --realm-only', 'alpha'],
+    ['--global-only', 'config delete --all --global-only', undefined],
+    [
+      '--static --realm-only bravo',
+      'config delete --all --static --realm-only',
+      'bravo',
+    ],
+  ])(
+    '%s: the steps of -d are the steps of the run, and the run writes nothing outside them',
+    (_scope, line, realm) => {
+      const plan = planned.run(`${line} -d`, { realm });
+      const run = ran.run(`${line} -y`, { realm });
+
+      expect(plan.status).toBe(0);
+      expect(run.status).toBe(0);
+      expect(planned.writes()).toEqual([]);
+      const planSteps = stepLines(plan.output);
+      expect(planSteps.length).toBeGreaterThan(0);
+      expect(stepLines(run.output)).toEqual(planSteps);
+      const heading = (text) =>
+        text
+          .split('\n')
+          .find((l) => l.startsWith('Whole-configuration delete:'));
+      expect(heading(run.output)).toBe(heading(plan.output));
+      // what the run changed belongs to a step of the plan
+      const names = new Set(planSteps.map(stepNameOfLine));
+      const written = ran.writes().map(stepOfWrite);
+      expect(written).not.toContain(undefined);
+      expect(written.filter((name) => !names.has(name))).toEqual([]);
+      // and every step of the plan that has something to delete in this tenant wrote
+      expect(written.length).toBeGreaterThan(0);
+    }
+  );
+
+  test('the scope words choose the steps: no dynamic step with --static, no static one with --dynamic, only the realm that is named, only the tenant', () => {
+    const names = (line, realm) =>
+      stepLines(planned.run(`${line} -d`, { realm }).output);
+    expect(names('config delete --all --static').join('\n')).not.toMatch(
+      /environment secrets|applications|log exporters/
+    );
+    expect(names('config delete --all --dynamic').join('\n')).not.toMatch(
+      /journeys|scripts|services/
+    );
+    const realmOnly = names('config delete --all --realm-only', 'alpha');
+    expect(realmOnly.every((line) => line.endsWith('(realm alpha)'))).toBe(
+      true
+    );
+    expect(names('config delete --all --global-only').join('\n')).not.toContain(
+      '(realm'
+    );
+  });
+});
+
+describe('the root realm', () => {
+  const cloud = useTenant(() =>
+    tenantData({ realms: ['/', 'alpha', 'bravo'] })
+  );
+
+  test('a bare / after the host is the placeholder it is on a ForgeOps or classic deployment: it changes nothing and nothing is sent for the root realm', () => {
+    const withRealm = cloud.run('config delete --all -d', { realm: '/' });
+
+    expect(withRealm.status).toBe(0);
+    expect(withRealm.output).not.toContain(
+      'limits nothing without --realm-only'
+    );
+    expect(stepLines(withRealm.output).join('\n')).not.toContain('(realm /)');
+    expect(stepLines(withRealm.output).join('\n')).toContain('(realm alpha)');
+    expect(cloud.writes()).toEqual([]);
+  });
+
+  test('any other realm after the host without --realm-only is still refused, and the message does not send a person to the root realm', () => {
+    const result = cloud.run('config delete --all -d', { realm: 'alpha' });
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      "The realm 'alpha' limits nothing without --realm-only"
+    );
+  });
+
+  describe('on a classic deployment', () => {
+    const classic = useTenant(
+      () => ({
+        ...tenantData({ realms: ['/', 'alpha'] }),
+        realmServices: {
+          realms: { '/': [{ _id: 'rootOnly' }], alpha: [{ _id: 'baseurl' }] },
+          global: [],
+        },
+      }),
+      { classic: true }
+    );
+
+    test('--realm-only with the root realm named visits it, and the output does not say that it is never touched', () => {
+      const result = classic.run('config delete --all --realm-only -d', {
+        realm: '/',
+      });
+
+      expect(result.output).toContain('realms /');
+      expect(result.output).toContain('(realm /)');
+      expect(result.output).toContain(
+        'the root realm itself (only its configuration is deleted, because it was named)'
+      );
+      expect(result.output).not.toContain('the root realm (it is visited only');
+      expect(classic.writes()).toEqual([]);
+    });
+
+    test('by default the root realm is not visited, and the output says when it would be', () => {
+      const result = classic.run('config delete --all -d');
+
+      expect(stepLines(result.output).join('\n')).not.toContain('(realm /)');
+      expect(result.output).toContain(
+        'the root realm (it is visited only when it is named, and never on Identity Cloud)'
+      );
+    });
+
+    test('a bare / after the host is the placeholder: nothing is refused and nothing is visited in the root realm', () => {
+      const result = classic.run('config delete --all -d', { realm: '/' });
+
+      expect(result.output).not.toContain(
+        'limits nothing without --realm-only'
+      );
+      expect(stepLines(result.output).join('\n')).not.toContain('(realm /)');
+    });
   });
 });
 

@@ -90,11 +90,11 @@ describe('a step is offered where its type is pulled', () => {
     }
   });
 
-  test('a step has what the plan prints: a label, a phase, a kind and the regular command it composes', () => {
+  test('a step has what the plan prints: a label, a phase, a category and the regular command it composes', () => {
     for (const step of DELETE_STEPS) {
       expect([step.name, step.label.length > 0]).toEqual([step.name, true]);
       expect(['realm', 'global']).toContain(step.phase);
-      expect(['static', 'dynamic']).toContain(step.kind);
+      expect(['static', 'dynamic']).toContain(step.category);
       expect([
         step.name,
         /^[a-z -]+ -a$|^[a-z -]+ delete -a$/.test(step.composes),

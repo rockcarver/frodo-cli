@@ -31,6 +31,7 @@ const {
   headingLine,
   neverTouchedLine,
   confirmationOf,
+  rerunCommand,
   BASELINE_OLD_AFTER_DAYS,
 } = await import('../../src/ops/ConfigDeleteOps.ts');
 const { scopeOf } = await import('../../src/ops/ConfigDeleteScope.ts');
@@ -46,7 +47,7 @@ function request(overrides = {}) {
     scope: scopeOf({}),
     realms: ['alpha', 'bravo'],
     skippedRealms: [],
-    self: [{ kind: 'service account', id: 'sa-1' }],
+    self: [{ category: 'service account', id: 'sa-1' }],
     dryRun: false,
     allowFailures: false,
     force: false,
@@ -363,6 +364,87 @@ describe('the baseline of platform defaults', () => {
     expect(baselineKeys('forgeops', 'scripts', 'realm', data)).toBeUndefined();
     expect(baselineKeys('cloud', 'scripts', 'realm')).toBeUndefined();
   });
+});
+
+describe('the root realm in the lines of the plan', () => {
+  const steps = stepsFor('cloud', scopeOf({}));
+
+  test('a run that does not visit it says that it is visited only when it is named, and never on Identity Cloud', () => {
+    const line = neverTouchedLine(request(), steps);
+    expect(line).toContain(
+      'the root realm (it is visited only when it is named, and never on Identity Cloud)'
+    );
+    expect(line).not.toContain('the root realm itself');
+  });
+
+  test('a run that visits it does not say that it is never touched: the realm itself is, its configuration is not', () => {
+    const line = neverTouchedLine(request({ realms: ['/'] }), steps);
+    expect(line).toContain(
+      'the root realm itself (only its configuration is deleted, because it was named)'
+    );
+    expect(line).not.toContain('it is visited only when it is named');
+    expect(headingLine(request({ realms: ['/'] }), steps)).toContain(
+      'realms /'
+    );
+  });
+
+  test('the same holds with other realms next to it', () => {
+    expect(
+      neverTouchedLine(request({ realms: ['alpha', '/'] }), steps)
+    ).toContain('the root realm itself');
+  });
+});
+
+describe('the heading and the command line of the question', () => {
+  const steps = stepsFor('cloud', scopeOf({}));
+
+  test('the heading says safe mode, or forced with --force, which clears holders before it deletes', () => {
+    expect(headingLine(request(), steps)).toMatch(/, safe mode$/);
+    expect(headingLine(request({ force: true }), steps)).toMatch(/, forced$/);
+    expect(headingLine(request({ force: true }), steps)).not.toContain(
+      'safe mode'
+    );
+  });
+
+  test('the command line of the footer has the scope of the run: two scopes, two command lines', () => {
+    const all = rerunCommand({ host: 'matrix' });
+    const scoped = rerunCommand({
+      host: 'matrix',
+      realm: 'alpha',
+      static: true,
+      realmOnly: true,
+    });
+    expect(all).toBe('frodo config delete --all --yes matrix');
+    expect(scoped).toBe(
+      'frodo config delete --all --static --realm-only --yes matrix alpha'
+    );
+    expect(scoped).not.toBe(all);
+  });
+
+  test.each([
+    [{ dynamic: true }, '--dynamic'],
+    [{ globalOnly: true }, '--global-only'],
+    [{ force: true }, '--force'],
+    [{ allowFailures: true }, '--allow-failures'],
+  ])(
+    '%j puts %s into the command line, and a word that is not given is not in it',
+    (options, word) => {
+      const line = rerunCommand({ host: 'matrix', ...options });
+      expect(line).toContain(word);
+      for (const other of [
+        '--static',
+        '--realm-only',
+        '--dynamic',
+        '--global-only',
+        '--force',
+        '--allow-failures',
+      ].filter((w) => w !== word)) {
+        expect(line).not.toContain(other);
+      }
+      // the question is answered with --yes, and nothing secret is in the line
+      expect(line).toContain('--yes matrix');
+    }
+  );
 });
 
 describe('the lines of the plan and of the question', () => {
