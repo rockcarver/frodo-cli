@@ -3923,13 +3923,16 @@ suite(
           TIMEOUT
         );
 
+        // a role that has no privileges and is not one of the seven that IDM defines (frodo-lib 5.0.0-65 no longer lists those)
+        const EMPTY = roleOf('a9', 'empty', { privileges: [] });
+
         it.each([
-          ['-n', ['-n', 'openidm-admin']],
-          ['-i', ['-i', 'openidm-admin']],
+          ['-n', ['-n', 'empty'], 'empty'],
+          ['-i', ['-i', 'a9'], 'a9'],
         ])(
           '%s of a role that has no privileges: one line says so, nothing is written, exit code 0, and the list is read once more to tell it from a role that is not there',
-          async (_option, extra) => {
-            const started = await holding();
+          async (_option, extra, shown) => {
+            const started = await tenant({ internalRoles: [...TENANT, EMPTY] });
 
             const { code, stdout, stderr } = await pull(
               'internal-roles',
@@ -3940,8 +3943,39 @@ suite(
             expect(code).toBe(0);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              'Internal role openidm-admin has no privileges and is not exported.',
+              `Internal role ${shown} has no privileges and is not exported.`,
             ]);
+            expect(queriesOf(started)).toEqual([LIST_QUERY, LIST_QUERY]);
+            expect(fs.readdirSync(work)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it.each([
+          [
+            '-n',
+            ['-n', 'openidm-admin'],
+            "Internal role 'openidm-admin' not found.",
+          ],
+          [
+            '-i',
+            ['-i', 'openidm-admin'],
+            "Internal role with id 'openidm-admin' not found.",
+          ],
+        ])(
+          '%s of one of the seven roles that IDM defines: the library no longer lists them, so the role is not found, exit code 1',
+          async (_option, extra, line) => {
+            const started = await holding();
+
+            const { code, stdout, stderr } = await pull(
+              'internal-roles',
+              started,
+              extra
+            );
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([line]);
             expect(queriesOf(started)).toEqual([LIST_QUERY, LIST_QUERY]);
             expect(fs.readdirSync(work)).toEqual([]);
           },
@@ -4535,15 +4569,42 @@ suite(
           async () => {
             const started = await none();
             writeFile(
-              'internal-roles/openidm-admin.json',
-              fileOf({ ...ADMIN, _rev: undefined })
+              'internal-roles/empty.json',
+              fileOf(roleOf('a9', 'empty', { privileges: [] }))
             );
 
             const { code } = await push('internal-roles', started);
 
             expect(code).toBe(0);
-            expect(requestsOf(started)).toEqual([putOf('openidm-admin')]);
+            expect(requestsOf(started)).toEqual([putOf('a9')]);
             expect(jsonOf(started)[0].privileges).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a file that holds one of the seven roles that IDM defines is a failed item with the refusal of the library, nothing is sent for it, the other file is, and nothing is said about skipping',
+          async () => {
+            const started = await none();
+            writeFile(
+              'internal-roles/openidm-admin.json',
+              fileOf({ ...ADMIN, _rev: undefined })
+            );
+            writeFile('internal-roles/role-a.json', fileOf(roleOf('a1', 'a')));
+
+            const { code, stdout, stderr } = await push(
+              'internal-roles',
+              started
+            );
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(stderr).toContain('1 of 2 internal roles failed:');
+            expect(stderr).toContain(
+              "  - openidm-admin: Internal role 'openidm-admin' is an internal system role."
+            );
+            expect(stderr).not.toContain('Skipped');
+            expect(requestsOf(started)).toEqual([putOf('a1')]);
           },
           TIMEOUT
         );
