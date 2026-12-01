@@ -25,6 +25,7 @@ const COMMANDS = [
   ['authz set delete', '-a', '-i x'],
   ['authz type delete', '-a', '-i x'],
   ['connector delete', '-a', '-i x'],
+  ['connector server delete', '-a', '-i x'],
   ['email template delete', '-a', '-i x'],
   ['esv secret delete', '-a', '-i x'],
   ['esv variable delete', '-a', '-i x'],
@@ -53,11 +54,14 @@ const COMMANDS = [
 
 // the commands that are at par with their `config delete` leaf (cli record
 // 0037): their refusal names --dry-run, and a dry run is not refused
-const WITH_DRY_RUN = ['connector delete'];
+const WITH_DRY_RUN = ['connector delete', 'connector server delete'];
 
 // a named delete that goes ahead although other objects name the object
 // (--force) asks like a bulk delete does: [command, the forced form]
-const FORCED = [['connector delete', '-i x --force']];
+const FORCED = [
+  ['connector delete', '-i x --force'],
+  ['connector server delete', '-i x --force'],
+];
 
 async function run(command, args, extra = '') {
   try {
@@ -94,7 +98,9 @@ describe('a forced delete without a terminal, without --yes and without --dry-ru
 
     expect(code).toBe(1);
     expect(stderr).toContain('Refusing to delete');
-    expect(stderr).toContain('although other objects may name it');
+    expect(stderr).toMatch(
+      /although other objects may name it|and change the server clusters that list it/
+    );
     expect(stderr).toContain('-y/--yes');
     expect(stderr).toContain('--dry-run');
     expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);

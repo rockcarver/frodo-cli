@@ -889,6 +889,33 @@ same connectors as before. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**New command: `frodo connector server delete`** deletes one connector server, or
+all of them. Before, the only way was `idm delete -i
+provisioner.openicf.connectorinfoprovider`, which removes the whole document: every
+connector server and every server cluster. `-i, --server-id <id>` names the
+connector server by its name. It is looked up in the list of the connector
+servers, an exact and case-sensitive match, and the name that the list holds is
+what is deleted; one that is not there exits with code 1, also with `-d` and with
+`--allow-failures`. **A connector server that a server cluster lists or that a
+connector uses as its host is not deleted**: the command says which, deletes
+nothing and exits with code 1, also with `--allow-failures`. `--force` (long form
+only, with `-i`) deletes it anyway: it removes the name from the server clusters
+that list it in the same single write, reads the configuration back to check it
+(and writes the original back if anything else changed), and leaves every
+connector that names it alone, listed; `--keep-links` (with `--force`) leaves the
+server clusters as they are. `-a` deletes all connector servers, never refuses
+and never changes a server cluster; it shows what names them before it asks.
+`-d/--dry-run` shows what would be deleted or changed and writes nothing. `-a`
+and `--force` ask on a terminal, after a plan, and without a terminal they are
+refused before the login unless you pass `-y/--yes` (or `-d`). It works on Cloud
+and ForgeOps, and `-i` gets a picker on a terminal. An empty answer is not proof
+that a connector server is unused: the connector server process itself, an OAuth2
+client that the platform keeps for it and a connector server name inside a script
+are not seen. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **`frodo config-manager push managed-objects` also pushes custom relationship schemas (experimental)**: `frodo config-manager push managed-objects` also pushes the custom relationship schema files in the `schema` folder of a managed object (the files that `pull managed-objects --custom-relationships` writes), one write for each file, after the managed configuration. The files are written through the relationship schema API of IDM 7.5 or later; a tenant without it fails each file with its own cause. The command tries every file, prints one summary and exits 1 if any failed; `--allow-failures` keeps the exit code at 0. A file whose property name is empty, `.` or `..`, or holds `/`, `\`, `?`, `#`, `%` or a control character (a name that a request cannot carry) is not pushed: it counts as a failed file and the summary names it, and so does a file of an object whose own name is such a name. A file that holds JSON but no object (`null`, a list, a text) is a failed file too: nothing is sent for it. Everything is read before anything is written: a schema file that cannot be read or parsed, or that holds a placeholder without a value, ends the command with exit code 1 before anything is sent, the managed configuration included, and so do a configuration that cannot be written (no file is pushed then, and the command names the files that were not attempted) and an object that does not exist, in every case also with `--allow-failures`. A tree without `schema` folders is pushed as before. A `managed-objects` folder that holds no managed object is not pushed: the command says so, sends nothing and exits with code 1 (also with `--allow-failures`), because an empty list would remove the managed objects of the tenant. This is the exit code of `push managed-objects` itself: inside `push all-static` the step `managed-objects` fails by name, and `--allow-failures` keeps the exit code of that run at 0, as it does for every step. Writing a relationship property can create its reverse side on the other type, as the documentation of the library's call for this API says; that was not tried on a real tenant, so a later pull may show a property that the tree did not hold.
 
 **`config-manager push secrets --prune` asks before it deletes, and `-p` is
