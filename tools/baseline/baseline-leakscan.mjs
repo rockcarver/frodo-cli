@@ -10,7 +10,9 @@
 // --deny, --allow and --platform-ids), and writes nothing. One finding is
 // enough to fail.
 //
-// Exit status: 0 clean, 2 bad command line or unreadable input, 3 a finding.
+// Exit status: 0 clean, 2 bad command line or unreadable input, 3 a finding,
+// 5 nothing to check (a folder without a file). A run that could not apply a
+// rule says so in a line that starts with NOTE.
 //
 // A message of this tool never contains a value from the data it reads: only
 // the rule that fired and where (a file path, a JSON path or a line number).
@@ -20,7 +22,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-export const EXIT = { OK: 0, USAGE: 2, LEAK: 3, UNSTABLE: 4 };
+/**
+ * 0 done; 2 usage or unusable input; 3 a rule stopped the run; 4 the takes differ;
+ * 5 the input holds nothing the tool knows (no file, no object): a wrong folder.
+ */
+export const EXIT = { OK: 0, USAGE: 2, LEAK: 3, UNSTABLE: 4, EMPTY: 5 };
 
 /** An error that can be printed: a rule id and where, never a value. */
 export class ToolError extends Error {
@@ -108,21 +114,39 @@ export function parsePath(text) {
 
 // -------------------------------------------------------------- patterns
 
-/** A key that must hold nothing but a placeholder (R3). */
+/** A key that must hold nothing but a reference (R3). */
 export const SECRET_KEY =
-  /password|secret|passphrase|privatekey|jwk|token|credential|apikey/i;
+  /password|secret|passphrase|privatekey|jwk|token|credential|apikey|sharedkey|signingkey|encryptionkey|pwd|pem/i;
 
-/** True for a key that looks like a secret: api_key, API-KEY and apiKey all count. */
-export const isSecretKey = (key) => SECRET_KEY.test(key.replace(/[-_\s]/g, ''));
+/**
+ * True for a key that looks like a secret: api_key, api.key, API-KEY and apiKey
+ * all count, and so does a key that is just `key`.
+ */
+export const isSecretKey = (key) =>
+  /^key$/i.test(key) || SECRET_KEY.test(key.replace(/[-_.\s]/g, ''));
 
-/** A whole string that is a placeholder such as &{esv.name|default} or ${NAME}. */
+/** A whole string that is a placeholder, with or without a default: &{esv.name|text} or ${NAME}. */
 export const PLACEHOLDER = /^[&$]\{[^{}\r\n]*\}$/;
 
+/**
+ * A whole string that is a reference and nothing else: &{esv.name} or ${NAME}.
+ * A reference with a default (&{esv.name|text}) is not one, because the default
+ * is in the clear.
+ */
+export const REFERENCE = /^[&$]\{[A-Za-z0-9._-]+\}$/;
+
 /** Rules a platform-field entry may exempt. The others (JWT, PEM, CERT, DENY) never. */
-export const EXEMPTABLE = ['HOST', 'EMAIL', 'UUID', 'IPV4', 'SECRET-KEY'];
+export const EXEMPTABLE = [
+  'HOST',
+  'EMAIL',
+  'UUID',
+  'IPV4',
+  'BLOB',
+  'SECRET-KEY',
+];
 
 /** Rules R2 removes from a default (a tenant-specific leaf). */
-export const R2_RULES = ['HOST', 'EMAIL', 'UUID', 'IPV4', 'CERT'];
+export const R2_RULES = ['HOST', 'EMAIL', 'UUID', 'IPV4', 'CERT', 'BLOB'];
 
 /** Rules that stop a run at once: the value is not removable data. */
 export const HARD_RULES = ['JWT', 'PEM', 'DENY'];
@@ -136,6 +160,7 @@ const RULE_ORDER = [
   'EMAIL',
   'UUID',
   'IPV4',
+  'BLOB',
 ];
 const JWT_RE = /eyJ[A-Za-z0-9_-]{8,}/;
 const PEM_RE = /-----BEGIN ([A-Z0-9 ]+)-----/g;
@@ -149,6 +174,8 @@ const EMAIL_RE =
 const UUID_RE =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const IPV4_RE = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)/g;
+const HEX_BLOB_RE = /^[0-9a-fA-F]{32,}$/;
+const BASE64_BLOB_RE = /^[A-Za-z0-9+/]{40,}={0,2}$/;
 /** Addresses that name no tenant. */
 const IPV4_PLATFORM = new Set(['0.0.0.0', '127.0.0.1']);
 
@@ -162,7 +189,7 @@ export const EMPTY_CONTEXT = Object.freeze({
  * The rules that a string trips, in a fixed order.
  * @param {string} text a leaf value, a key or a path segment
  * @param {{deny: string[], platformIds: Set<string>}} ctx the denylist (lower case) and the platform UUIDs (lower case)
- * @returns {string[]} rule ids: JWT, PEM, CERT, DENY, HOST, EMAIL, UUID, IPV4
+ * @returns {string[]} rule ids: JWT, PEM, CERT, DENY, HOST, EMAIL, UUID, IPV4, BLOB
  */
 export function scanString(text, ctx = EMPTY_CONTEXT) {
   if (typeof text !== 'string' || text.length === 0) return [];
@@ -187,6 +214,17 @@ export function scanString(text, ctx = EMPTY_CONTEXT) {
       found.add('IPV4');
       break;
     }
+  }
+  // a long key or secret without a header: the whole string is hex, or base64 of mixed case with digits
+  const compact = text.replace(/\s+/g, '');
+  if (
+    HEX_BLOB_RE.test(compact) ||
+    (BASE64_BLOB_RE.test(compact) &&
+      /\d/.test(compact) &&
+      /[a-z]/.test(compact) &&
+      /[A-Z]/.test(compact))
+  ) {
+    found.add('BLOB');
   }
   if (ctx.deny.length > 0) {
     const lower = text.toLowerCase();
@@ -226,32 +264,75 @@ export const VALUE_SHAPES = {
  * Platform fields whose key or value looks like a secret or like tenant data
  * although it is a platform default. Each entry: the settings type (the file
  * stem of a row), the key path below `default` (a `*` segment matches any one
- * key), the rules it exempts, the shape the value must have, and why. The
- * list holds key paths and shapes only, never a value of a tenant.
+ * key), the rules it exempts, the value it must have (`exact`: a list of the
+ * strings that the platform ships) or the shape it must have (`value`), and
+ * why. Every `exact` string is a value that the repository's own public
+ * export fixtures hold; none comes from a tenant.
  */
+// the address that the platform ships in the placeholder of its SMTP user; it
+// names no person, and is written in parts so that no address stands in the source
+const PLATFORM_ADDRESS = ['donotuse', 'pingidentity.com'].join('@');
+
 export const PLATFORM_FIELD_ALLOW = [
   {
     type: 'email-provider',
     path: ['auth', 'username'],
     rules: ['EMAIL'],
-    value: 'placeholder',
+    exact: [`&{aic.customer.sasl.user|${PLATFORM_ADDRESS}}`],
     reason:
-      'a placeholder whose default text is a platform address, not a person',
+      'the placeholder that the platform ships for the SMTP user, with its stock default address that names no person',
   },
   {
     type: 'idm-authentication',
     path: ['rsFilter', 'tokenIntrospectUrl'],
     rules: ['SECRET-KEY'],
-    value: 'cluster-url',
+    exact: ['http://am/am/oauth2/introspect'],
     reason:
-      'the address of the platform introspection endpoint on an internal one-label host, not a credential',
+      'the address of the platform introspection endpoint on its internal host, not a credential',
+  },
+  {
+    type: 'idm-authentication',
+    path: ['rsFilter', 'clientSecret'],
+    rules: ['SECRET-KEY'],
+    exact: ['&{rs.client.secret|password}'],
+    reason:
+      'the stock reference that the platform ships for the resource server, with the default text it ships',
   },
   {
     type: 'password-policy',
     path: ['passwordAttribute'],
     rules: ['SECRET-KEY'],
-    value: 'attribute-name',
-    reason: 'the name of a user attribute, not a password',
+    exact: ['password'],
+    reason: 'the name of the user attribute, not a password',
+  },
+  {
+    type: 'password-policy',
+    path: ['defaultPasswordStorageScheme', '*', '_id'],
+    rules: ['SECRET-KEY'],
+    exact: ['PBKDF2-HMAC-SHA256'],
+    reason:
+      'the name of the storage scheme of a password policy, not a password',
+  },
+  {
+    type: 'password-policy',
+    path: ['validator', '*', 'minPasswordLength'],
+    rules: ['SECRET-KEY'],
+    value: 'number',
+    reason: 'a length that a password must have, not a password',
+  },
+  {
+    type: 'password-policy',
+    path: ['validator', '*', 'maxPasswordLength'],
+    rules: ['SECRET-KEY'],
+    value: 'number',
+    reason: 'a length that a password may have, not a password',
+  },
+  {
+    type: 'audit',
+    path: ['eventTopics', '*', 'passwordFields'],
+    rules: ['SECRET-KEY'],
+    exact: ['password'],
+    reason: 'the name of the field that the audit log hides, not a password',
   },
 ];
 
@@ -280,14 +361,27 @@ export function loadAllow(file) {
     if (!entry.rules.every((rule) => EXEMPTABLE.includes(rule))) {
       throw new ToolError('ALLOW-RULE', where);
     }
-    if (!Object.hasOwn(VALUE_SHAPES, entry.value)) {
+    const hasExact = entry.exact !== undefined;
+    const hasShape = entry.value !== undefined;
+    if (hasExact === hasShape) throw new ToolError('ALLOW-VALUE', where);
+    if (
+      hasExact &&
+      !(
+        Array.isArray(entry.exact) &&
+        entry.exact.length > 0 &&
+        entry.exact.every((v) => typeof v === 'string' && v !== '')
+      )
+    ) {
+      throw new ToolError('ALLOW-VALUE', where);
+    }
+    if (hasShape && !Object.hasOwn(VALUE_SHAPES, entry.value)) {
       throw new ToolError('ALLOW-VALUE', where);
     }
     return {
       type: entry.type,
       path: parsePath(entry.path),
       rules: entry.rules,
-      value: entry.value,
+      ...(hasExact ? { exact: entry.exact } : { value: entry.value }),
       reason: entry.reason,
     };
   });
@@ -315,7 +409,9 @@ export function findAllow(allow, type, segments, rule, value) {
       (entry.type === type || entry.type === '*') &&
       entry.rules.includes(rule) &&
       pathCovers(entry.path, segments) &&
-      VALUE_SHAPES[entry.value](value)
+      (entry.exact
+        ? entry.exact.includes(value)
+        : VALUE_SHAPES[entry.value](value))
   );
 }
 
@@ -342,6 +438,8 @@ export function loadDeny(file) {
     }
     deny.add(line.toLowerCase());
   });
+  // a list without a string would switch the rule off without a word
+  if (deny.size === 0) throw new ToolError('DENY-EMPTY', ['--deny']);
   return [...deny].sort();
 }
 
@@ -554,10 +652,19 @@ export function scanJsonValue(value, options, file, hits, used) {
         );
         return;
       }
+      // a pair { name: 'password', value: ... } names the secret in a value
+      const named =
+        typeof node.name === 'string' &&
+        isSecretKey(node.name) &&
+        Object.hasOwn(node, 'value');
       for (const key of Object.keys(node)) {
         const next = [...segments, key];
         for (const rule of scanString(key, ctx)) add(rule, next);
-        visit(node[key], next, inSecret || isSecretKey(key));
+        visit(
+          node[key],
+          next,
+          inSecret || isSecretKey(key) || (named && key === 'value')
+        );
       }
       return;
     }
@@ -577,7 +684,7 @@ export function scanJsonValue(value, options, file, hits, used) {
         node === null ||
         typeof node === 'boolean' ||
         node === '' ||
-        (typeof node === 'string' && PLACEHOLDER.test(node));
+        (typeof node === 'string' && REFERENCE.test(node));
       if (!harmless && !exempt('SECRET-KEY', segments, node)) {
         add('SECRET-KEY', segments);
       }
@@ -598,13 +705,15 @@ export function settingsTypeOf(relative) {
  * @param {string} text the file's text
  * @param {object} ctx scan context (makeContext)
  * @param {{settingsDir?: string}} options folder name whose JSON files are rows of defaults (R3 applies there)
- * @returns {{hits: object[], used: Map<object, number>}}
+ * @returns {{hits: object[], used: Map<object, number>, row: boolean}} `row` is true when the file was read as a row of defaults (R3 applied)
  */
 export function scanContent(relative, text, ctx, options = {}) {
   const settingsDir = options.settingsDir ?? 'settings';
   const file = relative.split('/');
   const hits = [];
   const used = new Map();
+  const isRow =
+    relative.endsWith('.json') && file.slice(0, -1).includes(settingsDir);
   for (const segment of file) {
     for (const rule of scanString(segment, ctx)) {
       hits.push({ rule, file, path: undefined, name: true });
@@ -616,9 +725,8 @@ export function scanContent(relative, text, ctx, options = {}) {
       parsed = JSON.parse(text);
     } catch {
       hits.push({ rule: 'UNPARSEABLE', file });
-      return { hits, used };
+      return { hits, used, row: isRow };
     }
-    const isRow = file.slice(0, -1).includes(settingsDir);
     scanJsonValue(
       parsed,
       {
@@ -631,14 +739,14 @@ export function scanContent(relative, text, ctx, options = {}) {
       hits,
       used
     );
-    return { hits: dedupe(hits), used };
+    return { hits: dedupe(hits), used, row: isRow };
   }
   text.split(/\r?\n/).forEach((line, index) => {
     for (const rule of scanString(line, ctx)) {
       hits.push({ rule, file, line: index + 1 });
     }
   });
-  return { hits: dedupe(hits), used };
+  return { hits: dedupe(hits), used, row: false };
 }
 
 function dedupe(hits) {
@@ -667,12 +775,13 @@ export function describeHit(hit, ctx) {
  * @param {string} root real path of the folder
  * @param {object} ctx scan context
  * @param {{settingsDir?: string}} options see scanContent
- * @returns {{files: number, hits: object[], used: Map<object, number>}}
+ * @returns {{files: number, rows: number, hits: object[], used: Map<object, number>}} `rows` counts the files that were read as rows of defaults
  */
 export function scanTree(root, ctx, options = {}) {
   const files = listTree(root);
   const hits = [];
   const used = new Map();
+  let rows = 0;
   for (const relative of files) {
     let text;
     try {
@@ -685,12 +794,13 @@ export function scanTree(root, ctx, options = {}) {
       throw error;
     }
     const result = scanContent(relative, text, ctx, options);
+    if (result.row) rows++;
     hits.push(...result.hits);
     for (const [entry, count] of result.used) {
       used.set(entry, (used.get(entry) || 0) + count);
     }
   }
-  return { files: files.length, hits, used };
+  return { files: files.length, rows, hits, used };
 }
 
 const MAX_PRINTED = 200;
@@ -707,7 +817,7 @@ const OPTIONS = {
 
 const USAGE = `usage: baseline-leakscan.mjs --in <dir> --deny <file> [--allow <file>] [--platform-ids <file>] [--settings-dir <name>]
        baseline-leakscan.mjs --in <dir> --patterns-only      (no denylist: weaker, say so in your notes)
-exit: 0 clean, 2 usage or unreadable input, 3 a finding`;
+exit: 0 clean, 2 usage or unreadable input, 3 a finding, 5 the folder holds no file`;
 
 /**
  * The command line of the leak scan.
@@ -725,6 +835,11 @@ export function main(argv, io = consoleIo) {
     if (!args.in) throw new ToolError('USAGE', ['--in is required']);
     if (!args.deny && !args['patterns-only']) {
       throw new ToolError('USAGE', ['--deny is required']);
+    }
+    if (args.deny && args['patterns-only']) {
+      throw new ToolError('USAGE', [
+        '--deny and --patterns-only exclude each other',
+      ]);
     }
     const root = realDir(args.in, '--in');
     const deny = args.deny ? loadDeny(args.deny) : [];
@@ -751,11 +866,17 @@ export function main(argv, io = consoleIo) {
     }
     const ctx = makeContext({ deny, platformIds: [...platformIds], allow });
     state.ctx = ctx;
-    const { files, hits, used } = scanTree(root, ctx, {
-      settingsDir: args['settings-dir'],
-    });
+    const settingsDir = args['settings-dir'] ?? 'settings';
+    const { files, rows, hits, used } = scanTree(root, ctx, { settingsDir });
+    // a folder without a file is a wrong folder, not a clean one
+    if (files === 0) throw new ToolError('NO-FILES', ['--in'], EXIT.EMPTY);
     if (args['patterns-only']) {
       io.out('NOTE denylist not used (--patterns-only)');
+    }
+    if (rows === 0) {
+      io.out(
+        `NOTE SECRET-KEY not applied: no JSON file below a folder named ${settingsDir}`
+      );
     }
     hits.slice(0, MAX_PRINTED).forEach((hit) => io.out(describeHit(hit, ctx)));
     if (hits.length > MAX_PRINTED) {

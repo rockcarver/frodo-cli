@@ -180,7 +180,7 @@ describe('the five classes on a three-tree toy', () => {
     ]);
   });
 
-  it('lists exactly the classes of the plan', () => {
+  it('lists the six classes', () => {
     expect(CLASSES).toEqual([
       'FRESH-STABLE',
       'FRESH-AND-DEV',
@@ -373,6 +373,27 @@ describe('the files it writes', () => {
 });
 
 describe('what the tool reads and writes', () => {
+  it('exits 5 for a take that lists no object, and names the option', () => {
+    const trees = toy();
+    const emptyTake = (name) => ({ ...trees, [name]: {} });
+    for (const [name, option] of [
+      ['take1', '--take1'],
+      ['take2', '--take2'],
+      ['dev', '--dev'],
+    ]) {
+      const result = runTool(emptyTake(name));
+      expect(result.code).toBe(5);
+      expect(result.err).toBe(`baseline-classify: EMPTY-LISTS ${option}`);
+      expect(fs.existsSync(result.dir)).toBe(false);
+    }
+    // a type without any entry is as empty
+    const hollow = runTool({
+      ...trees,
+      take1: { script: { global: [], realm: {} } },
+    });
+    expect(hollow.code).toBe(5);
+  });
+
   it('exits 2 on a bad command line, a missing lists.json and a bad setup file', () => {
     expect(main([], { out: () => {}, err: () => {} })).toBe(2);
     expect(main(['--bogus'], { out: () => {}, err: () => {} })).toBe(2);

@@ -54,6 +54,8 @@ const PLANTED = {
   IPV4: '10.20.30.40',
   DENY: 'PlantedTenantName and more',
 };
+// what the platform ships for the SMTP user, with its stock default address
+const PLATFORM_USER = `&{aic.customer.sasl.user|${['donotuse', 'pingidentity.com'].join('@')}}`;
 /** Distinct fragments of the planted values: none may appear in any output. */
 const FRAGMENTS = [
   'eyJhbGci',
@@ -203,6 +205,53 @@ describe('the patterns', () => {
     expect(scanString('server 10.0.0.7')).toEqual(['IPV4']);
   });
 
+  it('finds a key or a secret that has no header: a long hex string or a long base64 string under an innocent key', () => {
+    const hex = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
+    const base64 = 'dGhlIHF1aWNrIEJyb3duIGZveDEyMzQ1Njc4OTBhYmNkZWY=';
+    for (const value of [
+      hex,
+      hex.slice(0, 32),
+      base64,
+      `${base64.slice(0, 20)}\n${base64.slice(20)}`,
+    ]) {
+      const result = scanOne('data/lists.json', { note: value });
+      expect(result.code).toBe(3);
+      expect(result.out).toContain('LEAK BLOB data/lists.json note');
+      expect(result.out).not.toContain(hex.slice(0, 12));
+      expect(result.out).not.toContain(base64.slice(0, 12));
+    }
+    // short ids, words, paths and dotted names are no blob
+    for (const value of [
+      hex.slice(0, 31),
+      'z'.repeat(60),
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      'org.forgerock.openidm.sample.configuration.Service1',
+      '/am/json/realms/root/realms/alpha/realm-config/services',
+    ]) {
+      expect(scanString(value)).toEqual([]);
+    }
+  });
+
+  it('finds a secret named in a value: a pair of name and value', () => {
+    const result = scanOne('settings/sample.json', {
+      type: 'sample',
+      scope: 'global',
+      keep: [],
+      default: {
+        items: [
+          { name: 'password', value: 'hunter2planted' },
+          { name: 'timeout', value: 'hunter2planted' },
+        ],
+      },
+    });
+    expect(result.code).toBe(3);
+    expect(result.out).toContain(
+      'LEAK SECRET-KEY settings/sample.json default.items.0.value'
+    );
+    expect(result.out).not.toContain('default.items.1.value');
+    expectNoValue(result);
+  });
+
   it('reads a platform UUID as no finding, from the manifest or from a file', () => {
     const work = tmp();
     const root = path.join(work, 'tree');
@@ -230,11 +279,11 @@ describe('a key that looks like a secret (R3)', () => {
     keep: [],
   });
 
-  it('may hold a placeholder, a boolean, null or an empty string and nothing else', () => {
+  it('may hold a reference without a default, a boolean, null or an empty string and nothing else', () => {
     for (const value of [
       '&{esv.sample.key}',
-      '&{esv.x|fallback}',
       '${SAMPLE}',
+      '&{rs.sample-1.secret}',
       true,
       false,
       null,
@@ -250,6 +299,7 @@ describe('a key that looks like a secret (R3)', () => {
       'hunter2planted',
       12345,
       'prefix-&{esv.x}',
+      '&{}',
       ['a'],
       { $crypto: { value: 'x' } },
     ]) {
@@ -261,6 +311,25 @@ describe('a key that looks like a secret (R3)', () => {
       expect(result.out).toContain(
         'LEAK SECRET-KEY settings/sample.json default.clientSecret'
       );
+      expectNoValue(result);
+    }
+  });
+
+  it('does not take a placeholder with a clear-text default for a reference', () => {
+    for (const value of [
+      '&{esv.x|hunter2planted}',
+      '${SAMPLE|hunter2planted}',
+      '&{esv.x|}',
+    ]) {
+      const result = scanOne(
+        'settings/sample.json',
+        row({ clientSecret: value, nested: { password: value } })
+      );
+      expect(result.code).toBe(3);
+      expect(result.out).toContain(
+        'LEAK SECRET-KEY settings/sample.json default.clientSecret'
+      );
+      expect(result.out).toContain('default.nested.password');
       expectNoValue(result);
     }
   });
@@ -279,10 +348,18 @@ describe('a key that looks like a secret (R3)', () => {
     for (const key of [
       'passwordAttribute2',
       'x_API_KEY_y',
+      'api.key',
       'myPrivateKey',
       'JWKS',
       'accessToken',
       'passphrase',
+      'sharedKey',
+      'signingKey',
+      'encryption-key',
+      'pwd',
+      'trustedPem',
+      'key',
+      'Key',
     ]) {
       const result = scanOne(
         'settings/sample.json',
@@ -315,81 +392,141 @@ describe('the platform-field allow-list', () => {
     keep: [],
   });
 
-  it('holds key paths, shapes and reasons, and no value', () => {
+  it('holds key paths, exact platform values or shapes, and reasons, and no value of a tenant', () => {
     expect(PLATFORM_FIELD_ALLOW.length).toBeGreaterThan(0);
     for (const entry of PLATFORM_FIELD_ALLOW) {
-      expect(Object.keys(entry).sort()).toEqual([
-        'path',
-        'reason',
-        'rules',
-        'type',
-        'value',
-      ]);
+      expect(
+        Object.keys(entry)
+          .filter((k) => !['exact', 'value'].includes(k))
+          .sort()
+      ).toEqual(['path', 'reason', 'rules', 'type']);
+      // exactly one of: the strings the platform ships, or a shape
+      expect(Object.hasOwn(entry, 'exact')).not.toBe(
+        Object.hasOwn(entry, 'value')
+      );
       expect(Array.isArray(entry.path)).toBe(true);
       expect(entry.reason.length).toBeGreaterThan(10);
-      expect(Object.keys(VALUE_SHAPES)).toContain(entry.value);
       expect(
         entry.rules.every((r) =>
-          ['HOST', 'EMAIL', 'UUID', 'IPV4', 'SECRET-KEY'].includes(r)
+          ['HOST', 'EMAIL', 'UUID', 'IPV4', 'BLOB', 'SECRET-KEY'].includes(r)
         )
       ).toBe(true);
+      if (entry.exact) {
+        expect(entry.exact.length).toBeGreaterThan(0);
+        for (const text of entry.exact) {
+          // an exact value trips no rule that its entry does not exempt
+          expect(
+            scanString(text).filter((rule) => !entry.rules.includes(rule))
+          ).toEqual([]);
+        }
+      } else {
+        expect(Object.keys(VALUE_SHAPES)).toContain(entry.value);
+      }
     }
   });
 
-  it('lets a field that is no secret pass while its value has the platform shape', () => {
-    const ok = scanOne(
-      'settings/password-policy.json',
-      row('password-policy', { passwordAttribute: 'password' })
-    );
-    expect(ok.code).toBe(0);
-    expect(ok.out).toContain(
-      'NOTE allow-list: password-policy passwordAttribute'
-    );
-
-    const url = scanOne(
-      'settings/idm-authentication.json',
-      row('idm-authentication', {
-        rsFilter: { tokenIntrospectUrl: 'http://am/am/oauth2/introspect' },
-      })
-    );
-    expect(url.code).toBe(0);
-
-    const mail = scanOne(
-      'settings/email-provider.json',
-      row('email-provider', {
-        auth: { username: `&{aic.sample.user|${PLANTED.EMAIL}}` },
-      })
-    );
-    expect(mail.code).toBe(0);
-    expect(mail.out).toContain('NOTE allow-list: email-provider auth.username');
+  it('lets each platform field pass while it holds the value the platform ships', () => {
+    const cases = [
+      [
+        'password-policy',
+        { passwordAttribute: 'password' },
+        'password-policy passwordAttribute',
+      ],
+      [
+        'idm-authentication',
+        { rsFilter: { tokenIntrospectUrl: 'http://am/am/oauth2/introspect' } },
+        'idm-authentication rsFilter.tokenIntrospectUrl',
+      ],
+      [
+        'idm-authentication',
+        { rsFilter: { clientSecret: '&{rs.client.secret|password}' } },
+        'idm-authentication rsFilter.clientSecret',
+      ],
+      [
+        'email-provider',
+        { auth: { username: PLATFORM_USER } },
+        'email-provider auth.username',
+      ],
+      [
+        'password-policy',
+        { defaultPasswordStorageScheme: [{ _id: 'PBKDF2-HMAC-SHA256' }] },
+        'password-policy defaultPasswordStorageScheme.*._id',
+      ],
+      [
+        'password-policy',
+        { validator: [{ minPasswordLength: 10, maxPasswordLength: 0 }] },
+        'password-policy validator.*.minPasswordLength',
+      ],
+      [
+        'audit',
+        { eventTopics: { activity: { passwordFields: ['password'] } } },
+        'audit eventTopics.*.passwordFields',
+      ],
+    ];
+    for (const [type, defaults, note] of cases) {
+      const result = scanOne(`settings/${type}.json`, row(type, defaults));
+      expect(result.out).toContain(`NOTE allow-list: ${note}`);
+      expect(result.code).toBe(0);
+    }
   });
 
-  it('stops exempting when the value does not have the platform shape', () => {
-    const attribute = scanOne(
-      'settings/password-policy.json',
-      row('password-policy', { passwordAttribute: 'hunter2planted value' })
-    );
-    expect(attribute.code).toBe(3);
-    expectNoValue(attribute);
+  it('stops exempting when the value is not the one the platform ships', () => {
+    const cases = [
+      ['password-policy', { passwordAttribute: 'hunter2planted' }],
+      ['password-policy', { passwordAttribute: 'hunter2planted value' }],
+      [
+        'idm-authentication',
+        { rsFilter: { tokenIntrospectUrl: 'http://x/hunter2planted' } },
+      ],
+      [
+        'idm-authentication',
+        {
+          rsFilter: { tokenIntrospectUrl: `https://${PLANTED.HOST.slice(8)}` },
+        },
+      ],
+      [
+        'idm-authentication',
+        { rsFilter: { clientSecret: '&{rs.client.secret|hunter2planted}' } },
+      ],
+      [
+        'password-policy',
+        { defaultPasswordStorageScheme: [{ _id: 'hunter2planted' }] },
+      ],
+      [
+        'password-policy',
+        { validator: [{ minPasswordLength: 'hunter2planted' }] },
+      ],
+      [
+        'audit',
+        { eventTopics: { activity: { passwordFields: ['hunter2planted'] } } },
+      ],
+    ];
+    for (const [type, defaults] of cases) {
+      const result = scanOne(`settings/${type}.json`, row(type, defaults));
+      expect(result.code).toBe(3);
+      expect(result.out).toContain('LEAK SECRET-KEY');
+      expectNoValue(result);
+    }
+  });
 
-    const url = scanOne(
-      'settings/idm-authentication.json',
-      row('idm-authentication', {
-        rsFilter: { tokenIntrospectUrl: `https://${PLANTED.HOST.slice(8)}` },
-      })
-    );
-    expect(url.code).toBe(3);
-    expect(url.out).toContain('LEAK SECRET-KEY');
-
-    // a plain address where the platform has a placeholder is a finding
-    const mail = scanOne(
-      'settings/email-provider.json',
-      row('email-provider', { auth: { username: PLANTED.EMAIL } })
-    );
-    expect(mail.code).toBe(3);
-    expect(mail.out).toContain(
-      'LEAK EMAIL settings/email-provider.json default.auth.username'
-    );
+  it('takes a placeholder for the SMTP user only with the exact default text of the platform', () => {
+    for (const value of [
+      PLANTED.EMAIL,
+      `&{aic.customer.sasl.user|${PLANTED.EMAIL}}`,
+      `&{esv.mine|${PLANTED.EMAIL}}`,
+      '$' + `{anything|${PLANTED.EMAIL}}`,
+      `${PLATFORM_USER}x`,
+    ]) {
+      const result = scanOne(
+        'settings/email-provider.json',
+        row('email-provider', { auth: { username: value } })
+      );
+      expect(result.code).toBe(3);
+      expect(result.out).toContain(
+        'LEAK EMAIL settings/email-provider.json default.auth.username'
+      );
+      expectNoValue(result);
+    }
   });
 
   it('exempts only the type and the path it names', () => {
@@ -461,11 +598,42 @@ describe('the platform-field allow-list', () => {
     expect(
       run(['--in', root, '--deny', deny, '--allow', write([entry])]).code
     ).toBe(0);
+    // a value of the platform can be named exactly instead of by shape
+    const exact = {
+      type: 'audit',
+      path: 'tokenLifetime',
+      rules: ['SECRET-KEY'],
+      exact: ['3600'],
+      reason: 'a lifetime in seconds',
+    };
+    // ... and then it exempts that value and no other
+    const exactRoot = path.join(work, 'exact');
+    put(
+      exactRoot,
+      'settings/audit.json',
+      row('audit', { tokenLifetime: '3600' })
+    );
+    expect(
+      run(['--in', exactRoot, '--deny', deny, '--allow', write([exact])]).code
+    ).toBe(0);
+    put(
+      exactRoot,
+      'settings/audit.json',
+      row('audit', { tokenLifetime: '3601' })
+    );
+    expect(
+      run(['--in', exactRoot, '--deny', deny, '--allow', write([exact])]).code
+    ).toBe(3);
     for (const bad of [
       [{ ...entry, reason: ' ' }],
       [{ ...entry, rules: ['JWT'] }],
       [{ ...entry, value: 'anything' }],
       [{ ...entry, rules: [] }],
+      [{ ...entry, exact: ['3600'] }],
+      [{ ...exact, exact: [] }],
+      [{ ...exact, exact: [''] }],
+      [{ ...exact, exact: [3600] }],
+      [{ type: entry.type, path: entry.path, rules: entry.rules, reason: 'x' }],
       { not: 'a list' },
     ]) {
       const result = run(['--in', root, '--deny', deny, '--allow', write(bad)]);
@@ -498,6 +666,75 @@ describe('what the tool reads, and what it says', () => {
       'NOTE denylist not used'
     );
     expect(run(['--help']).out).toContain('usage:');
+  });
+
+  it('refuses a denylist that holds no string, because the DENY rule would be off without a word', () => {
+    const work = tmp();
+    const root = path.join(work, 'tree');
+    put(root, 'a.json', { x: PLANTED.DENY });
+    for (const lines of [[], [''], ['# only a comment', '', '   ']]) {
+      const result = run(['--in', root, '--deny', denyFile(work, lines)]);
+      expect(result.code).toBe(2);
+      expect(result.err).toBe('baseline-leakscan: DENY-EMPTY --deny');
+      expect(result.out).toBe('');
+    }
+    // the explicit way to run without one says so, and the two do not go together
+    const without = run(['--in', root, '--patterns-only']);
+    expect(without.out).toContain('NOTE denylist not used');
+    expect(
+      run(['--in', root, '--patterns-only', '--deny', denyFile(work)]).code
+    ).toBe(2);
+  });
+
+  it('exits 5 for a folder that holds no file, and says which folder option', () => {
+    const work = tmp();
+    const empty = path.join(work, 'empty');
+    fs.mkdirSync(path.join(empty, 'sub'), { recursive: true });
+    const result = run(['--in', empty, '--deny', denyFile(work)]);
+    expect(result.code).toBe(5);
+    expect(result.err).toBe('baseline-leakscan: NO-FILES --in');
+    expect(result.out).toBe('');
+    expect(run(['--in', empty, '--patterns-only']).code).toBe(5);
+  });
+
+  it('says when the secret-key rule had no row to read', () => {
+    const work = tmp();
+    const deny = denyFile(work);
+    // the rows folder pointed at directly: the file is no row of a folder named settings
+    const inside = path.join(work, 'settings');
+    put(inside, 'x.json', { default: { password: 'hunter2planted' } });
+    const lost = run(['--in', inside, '--deny', deny]);
+    expect(lost.code).toBe(0);
+    expect(lost.out).toContain(
+      'NOTE SECRET-KEY not applied: no JSON file below a folder named settings'
+    );
+    // the same file one level up is a row, and the rule applies
+    const found = run(['--in', work, '--deny', deny]);
+    expect(found.code).toBe(3);
+    expect(found.out).not.toContain('NOTE SECRET-KEY not applied');
+    // another folder name is an option
+    put(path.join(work, 'rows'), 'y.json', { default: { token: 'x1' } });
+    expect(
+      run(['--in', path.join(work, 'rows'), '--deny', deny]).out
+    ).toContain('no JSON file below a folder named settings');
+  });
+
+  it('prints only the code of an error it did not expect', () => {
+    if (process.platform === 'win32' || process.getuid?.() === 0) return;
+    const work = tmp();
+    const root = path.join(work, 'tree');
+    put(root, 'a.json', {});
+    const locked = path.join(root, `locked-${PLANTED.DENY.slice(0, 7)}`);
+    fs.mkdirSync(locked);
+    fs.chmodSync(locked, 0o000);
+    try {
+      const result = run(['--in', root, '--deny', denyFile(work)]);
+      expect(result.code).toBe(2);
+      expect(result.err).toBe('baseline-leakscan: INTERNAL EACCES');
+      expect(result.out).toBe('');
+    } finally {
+      fs.chmodSync(locked, 0o700);
+    }
   });
 
   it('refuses a link instead of following it out of the folder', () => {

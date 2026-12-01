@@ -17,7 +17,7 @@
 //   FRESH-STABLE   in both takes of the fresh tenant (a baseline key unless SETUP-CREATED)
 //   FRESH-AND-DEV  FRESH-STABLE and also on the development tenant
 //   FRESH-ONLY     FRESH-STABLE and not on the development tenant
-//   SETUP-CREATED  FRESH-STABLE and named by --setup (made by creating the account that harvests)
+//   SETUP-CREATED  FRESH-STABLE and named by --setup (made by creating the account that reads the tenant)
 //   DEV-ONLY       on the development tenant, not on the fresh one
 //   FRESH-UNSTABLE in one take of the fresh tenant only (not a baseline key; look at it)
 //
@@ -25,7 +25,8 @@
 // although their ids differ (a theme gets a new id on each tenant): a type
 // where that happens is keyed by NAME, any other by id.
 //
-// Exit status: 0 done, 2 bad command line or unreadable input.
+// Exit status: 0 done, 2 bad command line or unreadable input, 5 a take lists
+// no object at all (a folder that is no output of baseline-extract).
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -295,7 +296,7 @@ const OPTIONS = {
 };
 
 const USAGE = `usage: baseline-classify.mjs --take1 <dir> --take2 <dir> --dev <dir> --out <dir> [--setup <file>] [--realms alpha,bravo]
-exit: 0 done, 2 usage or unreadable input`;
+exit: 0 done, 2 usage or unreadable input, 5 a take lists no object`;
 
 /**
  * The command line of the classify tool.
@@ -326,8 +327,18 @@ export function main(argv, io = consoleIo) {
       realDir(args.dev, '--dev'),
     ];
     const setup = args.setup ? loadSetup(args.setup) : [];
-    const outReal = prepareOut(args.out, dirs);
     const [take1, take2, dev] = dirs.map(readLists);
+    // a list without an object is a folder of another layout, not a tenant without objects
+    [take1, take2, dev].forEach((types, index) => {
+      if (countEntries(types) === 0) {
+        throw new ToolError(
+          'EMPTY-LISTS',
+          [['--take1', '--take2', '--dev'][index]],
+          EXIT.EMPTY
+        );
+      }
+    });
+    const outReal = prepareOut(args.out, dirs);
     const classification = classify({ take1, take2, dev, setup, realms });
     const sizes = [take1, take2, dev].map(countEntries);
     writeOut(

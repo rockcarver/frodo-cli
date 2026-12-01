@@ -52,6 +52,8 @@ const PLANTED = {
   SECRET: 'hunter2planted',
   DENY: 'PlantedTenantName',
 };
+// what the platform ships for the SMTP user, with its stock default address
+const PLATFORM_USER = `&{aic.customer.sasl.user|${['donotuse', 'pingidentity.com'].join('@')}}`;
 const FRAGMENTS = [
   'planted.person',
   'planted-tenant',
@@ -101,7 +103,7 @@ function denyFile(lines = ['PlantedTenantName']) {
   return file;
 }
 
-function run({ take1, take2, other, extra = [] }) {
+function run({ take1, take2, other, extra = [], deny }) {
   const out = [];
   const err = [];
   const outDir = path.join(tmp(), 'out');
@@ -112,7 +114,7 @@ function run({ take1, take2, other, extra = [] }) {
     take2,
     ...(other ? ['--other', other] : []),
     '--deny',
-    denyFile(),
+    deny ?? denyFile(),
     '--out',
     outDir,
     ...extra,
@@ -180,7 +182,7 @@ describe('R1: structural keys are dropped at any depth', () => {
     expect(result.report().dropped._rev).toBeGreaterThanOrEqual(4);
   });
 
-  it('has the fixed list of the plan and no blanket word', () => {
+  it('has the fixed list of dropped keys and no blanket word', () => {
     expect(DROP_KEYS).toEqual(
       expect.arrayContaining([
         '_rev',
@@ -278,18 +280,19 @@ describe('R2: a tenant-specific leaf is removed and its path is kept, never repl
     expectNoValue(result);
   });
 
-  it('lets a platform placeholder with a default text stay, and removes the same text when it is plain', () => {
-    const takes = bothTakes((change) => {
-      change('settings/global/email-provider.json', (o) => ({
-        ...o,
-        auth: { ...o.auth, username: `&{aic.sample.user|${PLANTED.EMAIL}}` },
-      }));
-    });
-    const kept = run(takes);
+  it('lets the placeholder that the platform ships for the SMTP user stay, and removes any other address, with or without a placeholder around it', () => {
+    const kept = run(
+      bothTakes((change) => {
+        change('settings/global/email-provider.json', (o) => ({
+          ...o,
+          auth: { ...o.auth, username: PLATFORM_USER },
+        }));
+      })
+    );
     expect(kept.code).toBe(0);
     expect(
       kept.read('settings/email-provider.json').default.auth.username
-    ).toBe(`&{aic.sample.user|${PLANTED.EMAIL}}`);
+    ).toBe(PLATFORM_USER);
     expect(kept.report().allowUsed).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -300,22 +303,28 @@ describe('R2: a tenant-specific leaf is removed and its path is kept, never repl
       ])
     );
 
-    const plain = run(
-      bothTakes((change) => {
-        change('settings/global/email-provider.json', (o) => ({
-          ...o,
-          auth: { ...o.auth, username: PLANTED.EMAIL },
-        }));
-      })
-    );
-    expect(plain.code).toBe(0);
-    expect(
-      plain.read('settings/email-provider.json').default.auth.username
-    ).toBeUndefined();
-    expect(plain.read('settings/email-provider.json').keep).toEqual([
-      'auth.username',
-    ]);
-    expectNoValue(plain);
+    for (const value of [
+      PLANTED.EMAIL,
+      `&{aic.customer.sasl.user|${PLANTED.EMAIL}}`,
+      `&{esv.mine|${PLANTED.EMAIL}}`,
+    ]) {
+      const other = run(
+        bothTakes((change) => {
+          change('settings/global/email-provider.json', (o) => ({
+            ...o,
+            auth: { ...o.auth, username: value },
+          }));
+        })
+      );
+      expect(other.code).toBe(0);
+      expect(
+        other.read('settings/email-provider.json').default.auth.username
+      ).toBeUndefined();
+      expect(other.read('settings/email-provider.json').keep).toEqual([
+        'auth.username',
+      ]);
+      expectNoValue(other);
+    }
   });
 
   it("takes the paths a maintainer names as the customer's out of the default and into keep", () => {
@@ -358,13 +367,13 @@ describe('R3 and R8: a secret-like key must hold a placeholder, and the scan sto
     expectNoValue(result);
   });
 
-  it('lets placeholders, booleans, null and empty strings through', () => {
+  it('lets references without a default, booleans, null and empty strings through', () => {
     const takes = bothTakes((change) => {
       change('settings/global/idm-authentication.json', (o) => ({
         ...o,
         rsFilter: {
           ...o.rsFilter,
-          clientSecret: '&{sample.secret|fallback}',
+          clientSecret: '&{sample.secret}',
           tokenOk: true,
           passwordNull: null,
           secretEmpty: '',
@@ -372,6 +381,25 @@ describe('R3 and R8: a secret-like key must hold a placeholder, and the scan sto
       }));
     });
     expect(run(takes).code).toBe(0);
+  });
+
+  it('stops on a placeholder with a clear-text default under a secret-like key', () => {
+    const takes = bothTakes((change) => {
+      change('settings/global/idm-authentication.json', (o) => ({
+        ...o,
+        rsFilter: {
+          ...o.rsFilter,
+          clientSecret: `&{sample.secret|${PLANTED.SECRET}}`,
+        },
+      }));
+    });
+    const result = run(takes);
+    expect(result.code).toBe(3);
+    expect(result.out).toContain(
+      'FINDING SECRET-KEY settings/idm-authentication.json default.rsFilter.clientSecret'
+    );
+    expect(result.rows()).toEqual([]);
+    expectNoValue(result);
   });
 
   it('knows the platform fields that look like secrets and are none', () => {
@@ -806,6 +834,10 @@ describe('what the tool reads and writes', () => {
     expect(
       fs.existsSync(path.join(path.dirname(escaped.out), 'escaped.json'))
     ).toBe(false);
+    // a sibling folder whose name starts like --out is outside it too
+    const sibling = withReport('../out-sibling/report.json');
+    expect(sibling.code).toBe(2);
+    expect(sibling.err).toBe('baseline-redact: REPORT-OUTSIDE-OUT --report');
     const elsewhere = withReport(path.join(tmp(), 'elsewhere.json'));
     expect(elsewhere.code).toBe(2);
     expect(elsewhere.err).toBe('baseline-redact: REPORT-OUTSIDE-OUT --report');
@@ -833,6 +865,115 @@ describe('what the tool reads and writes', () => {
     expect(result.code).toBe(2);
     expect(result.err).toBe(
       'baseline-redact: EXTRACT-LAYOUT settings/stray.json'
+    );
+  });
+
+  it('refuses a denylist that holds no string', () => {
+    const takes = bothTakes();
+    const result = run({ ...takes, deny: denyFile(['# nothing here', '']) });
+    expect(result.code).toBe(2);
+    expect(result.err).toBe('baseline-redact: DENY-EMPTY --deny');
+    expect(fs.existsSync(result.dir)).toBe(false);
+  });
+
+  it('exits 5 for a folder that holds no settings object, and names the option', () => {
+    const good = takeFolder();
+    const nothing = tmp();
+    fs.writeFileSync(path.join(nothing, 'lists.json'), '{}');
+    const first = run({ take1: nothing, take2: good });
+    expect(first.code).toBe(5);
+    expect(first.err).toBe('baseline-redact: EMPTY-TAKE --take1');
+    const second = run({ take1: good, take2: tmp() });
+    expect(second.code).toBe(5);
+    expect(second.err).toBe('baseline-redact: EMPTY-TAKE --take2');
+    const third = run({ take1: good, take2: takeFolder(), other: tmp() });
+    expect(third.code).toBe(5);
+    expect(third.err).toBe('baseline-redact: EMPTY-TAKE --other');
+    // nothing was made
+    expect(fs.existsSync(first.dir)).toBe(false);
+    expect(fs.existsSync(third.dir)).toBe(false);
+  });
+
+  it('does not say that rows exist when it stopped, and lists none in the report', () => {
+    const leak = (change) =>
+      change('settings/global/kba.json', (o) => ({
+        ...o,
+        note: PLANTED.JWT,
+      }));
+    const stopped = run(bothTakes(leak));
+    expect(stopped.code).toBe(3);
+    expect(stopped.out).toContain('redact: stopped, 0 rows written');
+    expect(stopped.out).not.toMatch(/[1-9]\d* rows written/);
+    expect(stopped.report().rows).toEqual([]);
+    expect(stopped.report().files).toEqual({});
+    const unstable = run({
+      take1: takeFolder(),
+      take2: takeFolder((change) =>
+        change('settings/global/kba.json', (o) => ({
+          ...o,
+          minimumAnswersToDefine: 9,
+        }))
+      ),
+    });
+    expect(unstable.code).toBe(4);
+    expect(unstable.out).toContain('redact: stopped, 0 rows written');
+    expect(unstable.report().rows).toEqual([]);
+    const done = run(bothTakes());
+    expect(done.out).toContain('redact: 13 rows written');
+  });
+
+  it('puts a leak (3) before an unstable take (4)', () => {
+    const leak = (change) =>
+      change('settings/global/kba.json', (o) => ({ ...o, note: PLANTED.JWT }));
+    const result = run({
+      take1: takeFolder(leak),
+      take2: takeFolder((change) => {
+        leak(change);
+        change('settings/global/audit.json', (o) => ({ ...o, extra: 1 }));
+      }),
+    });
+    expect(result.out).toContain('UNSTABLE audit extra');
+    expect(result.out).toContain('FINDING JWT settings/kba.json default.note');
+    expect(result.code).toBe(3);
+    expectNoValue(result);
+  });
+
+  it('names the --keep and --volatile entries that matched nothing', () => {
+    const keep = path.join(tmp(), 'keep.json');
+    fs.writeFileSync(
+      keep,
+      JSON.stringify({ cors: ['filterClass', 'filterClas'], kba: ['nope'] })
+    );
+    const volatile = path.join(tmp(), 'volatile.json');
+    fs.writeFileSync(
+      volatile,
+      JSON.stringify([{ type: 'audit', path: 'no.such.field' }])
+    );
+    const result = run({
+      ...bothTakes(),
+      extra: ['--keep', keep, '--volatile', volatile],
+    });
+    expect(result.code).toBe(0);
+    expect(result.out).toContain(
+      'NOTE --keep entry matched nothing: cors filterClas'
+    );
+    expect(result.out).toContain('NOTE --keep entry matched nothing: kba nope');
+    expect(result.out).toContain(
+      'NOTE --volatile entry matched nothing: audit no.such.field'
+    );
+    expect(result.out).not.toContain('matched nothing: cors filterClass');
+    const report = result.report();
+    expect(report.unusedKeep).toEqual([
+      { type: 'cors', path: 'filterClas' },
+      { type: 'kba', path: 'nope' },
+    ]);
+    expect(report.unusedVolatile).toEqual([
+      { type: 'audit', path: 'no.such.field' },
+    ]);
+    // an entry that did something is not listed
+    const used = run({ ...bothTakes(), extra: ['--keep', keep] });
+    expect(used.report().unusedKeep.map((u) => u.path)).not.toContain(
+      'filterClass'
     );
   });
 

@@ -19,7 +19,9 @@
 // Exit status: 0 done, 2 bad command line or unreadable input, 3 a rule that
 // stops the run (a secret-like key that holds a value, a JWT, a private key,
 // a denylist string), 4 take 1 differs from take 2 outside the named volatile
-// fields.
+// fields, 5 a take holds no settings object (a folder that is no output of
+// baseline-extract). A line that starts with NOTE names an entry of --keep or
+// --volatile that matched nothing.
 //
 // A message of this tool never contains a value: only a rule id, a type and a
 // path (a path segment that trips a rule is printed as <masked>).
@@ -292,6 +294,8 @@ export function redact({
     kept: [],
     volatile: [],
     unstable: [],
+    unusedVolatile: [],
+    unusedKeep: [],
     absent: [],
     crossTenant: [],
     findings: [],
@@ -301,6 +305,8 @@ export function redact({
   };
   const rows = [];
   const cleaned = new Map(); // unit key -> { unit, base, kept, pre }
+  const usedVolatile = new Set();
+  const usedKeep = new Set();
 
   for (const spec of SETTINGS) {
     for (const realm of spec.scope === 'realm' ? realms : [undefined]) {
@@ -325,10 +331,11 @@ export function redact({
       // R5: what differs between the takes
       let pre = a1;
       for (const diff of diffLeaves(a1, a2)) {
-        const named = volatile.some(
+        const named = volatile.findIndex(
           (entry) => entry.type === spec.type && covers(entry.path, diff)
         );
-        if (named) {
+        if (named >= 0) {
+          usedVolatile.add(named);
           report.volatile.push({ ...unit, path: diff });
           pre = removeAt(pre, diff);
         } else {
@@ -342,12 +349,13 @@ export function redact({
       // customer-owned parts named by the maintainer
       const kept = [];
       let base = pre;
-      for (const segments of keep[spec.type] ?? []) {
+      (keep[spec.type] ?? []).forEach((segments, index) => {
         if (removeAt(base, segments) !== base) {
           base = removeAt(base, segments);
           kept.push(segments);
+          usedKeep.add(`${spec.type}\u0000${index}`);
         }
-      }
+      });
       // R2
       base = removeTenantLeaves(base, spec.type, ctx, kept);
       cleaned.set(key, { unit, base, kept, pre });
@@ -449,8 +457,19 @@ export function redact({
     count,
     reason: entry.reason,
   }));
-  report.rows = rows.map((r) => r.file);
   report.exit = exitFor();
+  // what the maintainer named and the takes did not need
+  report.unusedVolatile = volatile
+    .filter((_, index) => !usedVolatile.has(index))
+    .map((entry) => ({ type: entry.type, path: entry.path }));
+  report.unusedKeep = Object.entries(keep).flatMap(([type, list]) =>
+    list
+      .map((segments, index) => ({ type, path: segments, index }))
+      .filter((item) => !usedKeep.has(`${type}\u0000${item.index}`))
+      .map(({ type: t, path: p }) => ({ type: t, path: p }))
+  );
+  // no row is written when a rule stops the run: the report does not list any either
+  report.rows = report.exit === EXIT.OK ? rows.map((r) => r.file) : [];
   if (report.exit !== EXIT.OK) report.files = {};
   return {
     rows: report.exit === EXIT.OK ? rows : [],
@@ -516,7 +535,7 @@ const OPTIONS = {
 
 const USAGE = `usage: baseline-redact.mjs --take1 <dir> --take2 <dir> [--other <dir>] --deny <file> --out <dir>
          [--report <name>] [--realms alpha,bravo] [--volatile <file>] [--keep <file>] [--allow <file>] [--platform-ids <file>]
-exit: 0 done, 2 usage or unreadable input, 3 a rule stopped the run, 4 take 1 differs from take 2`;
+exit: 0 done, 2 usage or unreadable input, 3 a rule stopped the run, 4 take 1 differs from take 2, 5 a take holds no settings object`;
 
 const REALM_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,40}$/;
 
@@ -556,6 +575,17 @@ export function main(argv, io = consoleIo) {
     state.ctx = ctx;
     const volatile = args.volatile ? loadVolatile(args.volatile) : [];
     const keep = args.keep ? loadKeep(args.keep) : {};
+    const take1 = readExtract(dir1, realms);
+    const take2 = readExtract(dir2, realms);
+    const other = dirOther ? readExtract(dirOther, realms) : undefined;
+    // a folder that holds no settings object is not a take
+    if (take1.size === 0)
+      throw new ToolError('EMPTY-TAKE', ['--take1'], EXIT.EMPTY);
+    if (take2.size === 0)
+      throw new ToolError('EMPTY-TAKE', ['--take2'], EXIT.EMPTY);
+    if (other && other.size === 0) {
+      throw new ToolError('EMPTY-TAKE', ['--other'], EXIT.EMPTY);
+    }
     const outReal = prepareOut(args.out, [
       dir1,
       dir2,
@@ -570,9 +600,9 @@ export function main(argv, io = consoleIo) {
     }
 
     const result = redact({
-      take1: readExtract(dir1, realms),
-      take2: readExtract(dir2, realms),
-      other: dirOther ? readExtract(dirOther, realms) : undefined,
+      take1,
+      take2,
+      other,
       realms,
       ctx,
       volatile,
@@ -589,6 +619,8 @@ export function main(argv, io = consoleIo) {
       volatile: printable(report.volatile),
       unstable: printable(report.unstable),
       crossTenant: printable(report.crossTenant),
+      unusedVolatile: printable(report.unusedVolatile),
+      unusedKeep: printable(report.unusedKeep),
       findings: report.findings.map((f) => ({
         ...f,
         file: f.file
@@ -614,8 +646,18 @@ export function main(argv, io = consoleIo) {
     for (const u of fileReport.unstable) {
       io.out(`UNSTABLE ${unitLabel(u)} ${u.path || u.reason}`.trimEnd());
     }
+    for (const u of fileReport.unusedKeep) {
+      io.out(`NOTE --keep entry matched nothing: ${u.type} ${u.path}`);
+    }
+    for (const u of fileReport.unusedVolatile) {
+      io.out(`NOTE --volatile entry matched nothing: ${u.type} ${u.path}`);
+    }
+    const outcome =
+      result.exit === EXIT.OK
+        ? `${report.rows.length} rows written`
+        : `stopped, 0 rows written`;
     io.out(
-      `redact: ${report.rows.length} rows, ${report.kept.length} kept, ${report.volatile.length} volatile, ` +
+      `redact: ${outcome}, ${report.kept.length} kept, ${report.volatile.length} volatile, ` +
         `${report.unstable.length} unstable, ${report.findings.length} findings, ` +
         `${report.crossTenant.length} differ from the other tenant, ${report.absent.length} units absent; exit ${result.exit}`
     );

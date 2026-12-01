@@ -12,9 +12,9 @@ import {
 
 /**
  * tools/baseline/baseline-extract.mjs picks the settings objects and the list
- * keys out of one tree that a harvest read. The trees here are synthetic
+ * keys out of one tree that a read of a tenant found. The trees here are synthetic
  * (test/unit/baseline-trees/fresh holds the layout of `config export -A -D`
- * and of `config pull ... -D`, one sub folder each, as the harvest writes
+ * and of `config pull ... -D`, one sub folder each, as a read of a tenant writes
  * them) and never hold a value of a tenant.
  */
 
@@ -350,6 +350,53 @@ describe('what the tool reads and writes', () => {
     );
     expect(fs.existsSync(path.join(tree, 'inside'))).toBe(false);
     expect(run(['--tree', tree, '--out', path.dirname(tree)]).code).toBe(2);
+  });
+
+  it('exits 5 for a tree of another layout, names the option and makes no output', () => {
+    const unknown = path.join(tmp(), 'unknown');
+    fs.mkdirSync(path.join(unknown, 'some', 'folder'), { recursive: true });
+    fs.writeFileSync(
+      path.join(unknown, 'some', 'folder', 'a.json'),
+      '{"a": 1}'
+    );
+    fs.writeFileSync(path.join(unknown, 'notes.txt'), 'text');
+    const result = extract(unknown);
+    expect(result.code).toBe(5);
+    expect(result.err).toBe('baseline-extract: NOTHING-FOUND --tree');
+    expect(result.out).toBe('');
+    expect(fs.existsSync(result.dir)).toBe(false);
+
+    const empty = path.join(tmp(), 'empty');
+    fs.mkdirSync(empty);
+    expect(extract(empty).code).toBe(5);
+    // a tree that holds one object, and no other, is a tree
+    const one = path.join(tmp(), 'one');
+    fs.mkdirSync(path.join(one, 'audit'), { recursive: true });
+    fs.writeFileSync(path.join(one, 'audit', 'audit.json'), '{"_id": "audit"}');
+    expect(extract(one).code).toBe(0);
+  });
+
+  it('refuses an output folder that is a link, also when it points to an empty folder', () => {
+    const work = tmp();
+    const target = path.join(work, 'target');
+    fs.mkdirSync(target);
+    const link = path.join(work, 'out');
+    fs.symlinkSync(target, link);
+    const result = run(['--tree', FIXTURE, '--out', link]);
+    expect(result.code).toBe(2);
+    expect(result.err).toBe('baseline-extract: OUT-NOT-A-FOLDER --out');
+    expect(fs.readdirSync(target)).toEqual([]);
+    // a link to a folder inside the tree is no way in either
+    const tree = copyFixture();
+    const inside = path.join(work, 'inside');
+    fs.symlinkSync(path.join(tree, 'f-t1-b2'), inside);
+    const into = run(['--tree', tree, '--out', inside]);
+    expect(into.code).toBe(2);
+    expect(fs.readdirSync(path.join(tree, 'f-t1-b2')).sort()).toEqual([
+      'access-config',
+      'cookie-domains',
+      'csp',
+    ]);
   });
 
   it('refuses a link in the tree instead of reading what it points to', () => {

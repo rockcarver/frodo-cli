@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Picks the settings objects and the list keys out of one tree that the
-// harvest read from a tenant (a folder written by `config export -A -D` and
+// read of a tenant found (a folder written by `config export -A -D` and
 // `config pull all -D`, or a folder that holds both as sub folders). Offline:
 // it reads the tree and nothing else. See README.md in this folder.
 //
@@ -14,7 +14,8 @@
 // The output is as private as the tree: it holds the values of the tenant.
 //
 // Exit status: 0 done (an absent object is reported, not an error), 2 bad
-// command line or an input that cannot be read.
+// command line or an input that cannot be read, 5 the tree holds neither a
+// settings object nor a list entry (a folder of another layout).
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -32,7 +33,7 @@ import {
 } from './baseline-leakscan.mjs';
 
 /**
- * The settings objects the harvest keeps (13 types). Each source is one place
+ * The settings objects that are kept (13 types). Each source is one place
  * in a tree: `layout` is the command that writes it (`export` = `config export
  * -A -D`, `pull` = `config pull ... -D`), `file` the path below the folder of
  * that command (`{realm}` is the realm of a realm-scoped type), `select` the
@@ -456,7 +457,7 @@ const OPTIONS = {
 };
 
 const USAGE = `usage: baseline-extract.mjs --tree <dir> --out <dir> [--realms alpha,bravo]
-exit: 0 done (absent objects are reported), 2 usage or unreadable input`;
+exit: 0 done (absent objects are reported), 2 usage or unreadable input, 5 nothing found in the tree`;
 
 /**
  * The command line of the extract tool.
@@ -476,8 +477,19 @@ export function main(argv, io = consoleIo) {
     }
     const realms = parseRealms(args.realms);
     const root = realDir(args.tree, '--tree');
-    const outReal = prepareOut(args.out, [root]);
     const { found, absent, lists, bases } = extractTree(root, realms);
+    const entryCount = Object.values(lists.types).reduce(
+      (n, t) =>
+        n +
+        t.global.length +
+        Object.values(t.realm).reduce((m, list) => m + list.length, 0),
+      0
+    );
+    // nothing found at all is a tree of another layout, not a tenant without settings
+    if (found.length === 0 && entryCount === 0) {
+      throw new ToolError('NOTHING-FOUND', ['--tree'], EXIT.EMPTY);
+    }
+    const outReal = prepareOut(args.out, [root]);
 
     for (const item of found) {
       const segments =
@@ -492,13 +504,6 @@ export function main(argv, io = consoleIo) {
       stableJson({ schema: 1, types: lists.types })
     );
     const unitOf = (u) => ({ type: u.type, scope: u.scope, realm: u.realm });
-    const entryCount = Object.values(lists.types).reduce(
-      (n, t) =>
-        n +
-        t.global.length +
-        Object.values(t.realm).reduce((m, list) => m + list.length, 0),
-      0
-    );
     const foundTypes = new Set(found.map((f) => f.type));
     const absentTypes = SETTINGS.map((s) => s.type).filter(
       (type) => !foundTypes.has(type)
