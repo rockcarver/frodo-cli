@@ -420,8 +420,9 @@ export function exportItem(
  * Import everything from a single file
  * The library reports every part of the configuration it could or could not import to the result
  * callback of an {@link OperationRun}: what can be imported is imported, and one summary names
- * what could not be. A file that cannot be read or parsed ends the command whatever
- * `--allow-failures` says.
+ * what could not be. The built-in internal roles that an old export holds are not imported and are
+ * not failures: one note says that they were skipped. A file that cannot be read or parsed ends
+ * the command whatever `--allow-failures` says.
  * @param {string} file The file path
  * @param {FullImportOptions} options import options
  * @param {boolean} allowFailures true to report what could not be imported but still succeed. Default: false
@@ -449,7 +450,7 @@ export async function importEverythingFromFile(
     const importedEntities = await importFullConfiguration(
       data,
       options,
-      run.resultCallback()
+      run.resultCallbackSkippingBuiltInRoles()
     );
     if (!importedEntities.length) {
       printMessage('No configuration was imported.', 'warn');
@@ -468,8 +469,9 @@ export async function importEverythingFromFile(
  * Import everything from separate files
  * The library reports every part of the configuration it could or could not import to the result
  * callback of an {@link OperationRun}: what can be imported is imported, and one summary names
- * what could not be. A directory that cannot be read ends the command whatever
- * `--allow-failures` says.
+ * what could not be. The built-in internal roles that an old export holds are not imported and are
+ * not failures: one note says that they were skipped. A directory that cannot be read ends the
+ * command whatever `--allow-failures` says.
  * @param {FullImportOptions} options import options
  * @param {boolean} allowFailures true to report what could not be imported but still succeed. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
@@ -495,7 +497,7 @@ export async function importEverythingFromFiles(
     const importedEntities = await importFullConfiguration(
       data,
       options,
-      run.resultCallback()
+      run.resultCallbackSkippingBuiltInRoles()
     );
     if (!importedEntities.length) {
       printMessage('No configuration was imported.', 'warn');

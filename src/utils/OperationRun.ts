@@ -1,6 +1,6 @@
 import type { FrodoError } from '@rockcarver/frodo-lib';
 import { printError, printMessage } from './Console';
-import { causeOf } from './ErrorCause';
+import { causeOf, withoutBuiltInRoleRefusals } from './ErrorCause';
 import { printable } from './PlainName';
 
 /**
@@ -43,6 +43,19 @@ export interface RunSettings {
 interface Failure {
   name: string;
   reason?: string;
+}
+
+/**
+ * Says once that built-in internal roles of an import file were skipped: frodo-lib no longer imports
+ * them, and an export that was made before that holds them. Nothing is printed when none were.
+ * @param {string[]} refused the id of every skipped role
+ */
+export function printSkippedBuiltInRoles(refused: string[]): void {
+  if (refused.length === 0) return;
+  printMessage(
+    `Skipped the built-in internal roles (${refused.length}): they are not imported.\n  ${[...new Set(refused)].join(', ')}`,
+    'warn'
+  );
 }
 
 function reasonOf(error: unknown): string {
@@ -237,6 +250,29 @@ export class OperationRun {
       printError(error);
       const described = describeFailure(error);
       this.recordFailure(itemName?.(error) ?? described.name, described.reason);
+    };
+  }
+
+  /**
+   * The result callback of a full import of an export file that may be older than the library: it
+   * is {@link resultCallback}, except that the built-in internal roles that the library refuses
+   * (see {@link withoutBuiltInRoleRefusals}) are not failures. It prints one note for them and
+   * counts what is left: the section of the roles is one item that succeeded when they were all that
+   * failed in it, and one that failed, without them in its error, when something else did.
+   * @returns the callback to hand to the library
+   */
+  resultCallbackSkippingBuiltInRoles<R>(): (
+    error?: FrodoError,
+    result?: R
+  ) => void {
+    const record = this.resultCallback<R>();
+    return (error?: FrodoError, result?: R) => {
+      if (!error) return record(error, result);
+      const { refused, remaining } = withoutBuiltInRoleRefusals(error);
+      if (refused.length === 0) return record(error, result);
+      printSkippedBuiltInRoles(refused);
+      if (remaining === undefined) return this.recordSuccess();
+      record(remaining as FrodoError, result);
     };
   }
 

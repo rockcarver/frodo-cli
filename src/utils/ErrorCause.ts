@@ -56,3 +56,82 @@ export function isNotFoundError(error: unknown): boolean {
   };
   return visit(error);
 }
+
+/**
+ * The text of the error with which frodo-lib refuses to import one of the built-in internal roles
+ * (the library calls them internal system roles): `Internal role '<id>' is an internal system role.
+ * Use the internal system role functions for this role.` The refusal has no error code, so the
+ * message is what there is to recognise it by; the library's own tests pin the text, and a test of
+ * this repository (test/unit/BuiltInRoleRefusals.test.js) provokes the real refusal of the
+ * installed library, so a release that words it differently fails there, at the pin.
+ */
+const BUILT_IN_ROLE_REFUSAL =
+  /^Internal role '(.+)' is an internal system role\. Use the internal system role functions for this role\.$/;
+
+/** The id that a refusal names, or undefined when the error is anything else. */
+function refusedBuiltInRole(error: unknown): string | undefined {
+  const { message, originalErrors } = (error ?? {}) as {
+    message?: unknown;
+    originalErrors?: unknown;
+  };
+  // only the innermost error of a chain is the refusal itself; an error that wraps another one is not
+  if (Array.isArray(originalErrors) && originalErrors.length > 0) {
+    return undefined;
+  }
+  return typeof message === 'string'
+    ? BUILT_IN_ROLE_REFUSAL.exec(message)?.[1]
+    : undefined;
+}
+
+/** The same library error as `node`, with the errors it wraps replaced by `kept`. */
+function withNested(node: unknown, kept: unknown[]): unknown {
+  const original = node as {
+    name?: string;
+    message: string;
+    code?: string;
+    constructor: new (
+      message: string,
+      originalErrors: unknown[],
+      code?: string
+    ) => unknown;
+  };
+  // only the library's own error wraps other errors
+  if (original.name !== 'FrodoError') return node;
+  return new original.constructor(original.message, kept, original.code);
+}
+
+/**
+ * Takes the refusals of built-in internal roles out of an error that frodo-lib threw or reported for
+ * an import. An old export file (one made before the library kept these roles apart) holds them,
+ * and the library refuses each one as a failed item. They are not failures of the import: the
+ * command never imports them, whatever the file holds. Every error that wraps nothing but refusals
+ * is dropped with them, so what is left names only what really failed. The error that was given is
+ * not changed.
+ * @param {unknown} error the error of the import (the one error of a file, or the error of a section of a full import)
+ * @returns {{ refused: string[]; remaining?: unknown }} the id of every refused role, as the library names it, and the error without them: the error itself when it holds no refusal, undefined when nothing but refusals was in it
+ */
+export function withoutBuiltInRoleRefusals(error: unknown): {
+  refused: string[];
+  remaining?: unknown;
+} {
+  const refused: string[] = [];
+  const prune = (node: unknown): unknown => {
+    const id = refusedBuiltInRole(node);
+    if (id !== undefined) {
+      refused.push(id);
+      return undefined;
+    }
+    const nested = (node as { originalErrors?: unknown } | undefined)
+      ?.originalErrors;
+    if (!Array.isArray(nested) || nested.length === 0) return node;
+    const kept = nested.map(prune).filter((item) => item !== undefined);
+    if (
+      kept.length === nested.length &&
+      kept.every((k, i) => k === nested[i])
+    ) {
+      return node;
+    }
+    return kept.length === 0 ? undefined : withNested(node, kept);
+  };
+  return { refused, remaining: prune(error) };
+}

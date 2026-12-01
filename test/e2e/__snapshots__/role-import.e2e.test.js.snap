@@ -12,6 +12,14 @@ exports[`frodo role import "frodo role import -AD test/e2e/exports/all-separate/
 
 exports[`frodo role import "frodo role import -af test/e2e/exports/all/allInternalRoles.internalRole.json": should import all roles from the file "test/e2e/exports/all/allInternalRoles.internalRole.json" 1`] = `""`;
 
+exports[`frodo role import "frodo role import -af test/e2e/exports/all/allInternalRoles.with-system-roles.internalRole.json": should skip the built-in roles of an old export, say so, and import the other roles 1`] = `""`;
+
+exports[`frodo role import "frodo role import -af test/e2e/exports/all/allInternalRoles.with-system-roles.internalRole.json": should skip the built-in roles of an old export, say so, and import the other roles 2`] = `
+"Skipped the built-in internal roles (6): they are not imported.
+  openidm-admin, openidm-authorized, openidm-cert, openidm-reg, openidm-tasks-manager, platform-provisioning
+"
+`;
+
 exports[`frodo role import "frodo role import -f test/e2e/exports/all/allInternalRoles.internalRole.json": should import the first role from the file "test/e2e/exports/all/allInternalRoles.internalRole.json" 1`] = `""`;
 
 exports[`frodo role import "frodo role import -i ccb11ba1-333b-4197-95db-89bb08a2ab56 -f test/e2e/exports/all/allInternalRoles.internalRole.json": should import the role with the id "ccb11ba1-333b-4197-95db-89bb08a2ab56" from the file "test/e2e/exports/all/allInternalRoles.internalRole.json" 1`] = `""`;
