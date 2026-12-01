@@ -1,0 +1,40 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo idm endpoint delete "frodo idm endpoint delete --dry-run -i Javascript -m forgeops": should dry-run delete a specific endpoint by name in forgeops 1`] = `""`;
+
+exports[`frodo idm endpoint delete "frodo idm endpoint delete --dry-run -i Javascript -m forgeops": should dry-run delete a specific endpoint by name in forgeops 2`] = `
+"Dry run: Deleting endpoint: Javascript
+"
+`;
+
+exports[`frodo idm endpoint delete "frodo idm endpoint delete -a -d -m forgeops": should dry-run delete all endpoints in forgeops 1`] = `""`;
+
+exports[`frodo idm endpoint delete "frodo idm endpoint delete -a -d -m forgeops": should dry-run delete all endpoints in forgeops 2`] = `
+"Dry run: Deleting endpoint: Groovy
+Dry run: Deleting endpoint: Javascript
+Dry run: Deleting endpoint: joshTest
+Dry run: Deleting endpoint: joshTestCustomNodes
+Dry run: Deleting endpoint: joshTestEndpoints
+Dry run: Deleting endpoint: joshTestSchedules
+"
+`;
+
+exports[`frodo idm endpoint delete "frodo idm endpoint delete -a -y -m forgeops": should delete all endpoints in forgeops 1`] = `""`;
+
+exports[`frodo idm endpoint delete "frodo idm endpoint delete -a -y -m forgeops": should delete all endpoints in forgeops 2`] = `
+"Deleting endpoint: groovy
+Deleting endpoint: Groovy
+Deleting endpoint: Javascript
+Deleting endpoint: joshTest
+Deleting endpoint: joshTestCustomNodes
+Deleting endpoint: joshTestEndpoints
+Deleting endpoint: joshTestSchedules
+"
+`;
+
+exports[`frodo idm endpoint delete "frodo idm endpoint delete -i Javascript -m forgeops": should delete a specific endpoint by name in forgeops 1`] = `""`;
+
+exports[`frodo idm endpoint delete "frodo idm endpoint delete -i Javascript -m forgeops": should delete a specific endpoint by name in forgeops 2`] = `
+"Deleting endpoint: Javascript
+"
+`;

@@ -1,0 +1,22 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo log exporter delete "frodo log exporter delete -a --dry-run -c splunk": should dry-run delete the exporters of a category 1`] = `""`;
+
+exports[`frodo log exporter delete "frodo log exporter delete -a --dry-run -c splunk": should dry-run delete the exporters of a category 2`] = `
+"Dry run: Deleting telemetry exporter: splunk/frodo-test-splunk-1
+"
+`;
+
+exports[`frodo log exporter delete "frodo log exporter delete -c splunk -a -y": should delete the exporters of a category 1`] = `""`;
+
+exports[`frodo log exporter delete "frodo log exporter delete -c splunk -a -y": should delete the exporters of a category 2`] = `
+"Deleted telemetry exporter: splunk/frodo-test-splunk-1
+"
+`;
+
+exports[`frodo log exporter delete "frodo log exporter delete -c splunk -i frodo-test-splunk-1": should delete a specific exporter by id 1`] = `""`;
+
+exports[`frodo log exporter delete "frodo log exporter delete -c splunk -i frodo-test-splunk-1": should delete a specific exporter by id 2`] = `
+"Deleted telemetry exporter: splunk/frodo-test-splunk-1
+"
+`;
