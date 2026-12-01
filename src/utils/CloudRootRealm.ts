@@ -17,11 +17,15 @@ const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
  * @returns {boolean} true, after printing why, if nothing is to be done for the realm
  */
 export function skipsCloudRootRealm(named: boolean): boolean {
-  if (
-    state.getRealm() === '/' &&
-    state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
-  ) {
-    printMessage('The root realm (/) is skipped on a Cloud tenant.');
+  const realm = state.getRealm();
+  // the library reads `/`, `//` and every run of slashes as the root realm
+  const isRoot = typeof realm === 'string' && /^\/+$/.test(realm);
+  if (isRoot && state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY) {
+    printMessage(
+      named
+        ? 'The root realm (/) is skipped on a Cloud tenant. Nothing was deleted.'
+        : 'The root realm (/) is skipped on a Cloud tenant.'
+    );
     if (named) process.exitCode = 1;
     return true;
   }

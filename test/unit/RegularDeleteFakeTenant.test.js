@@ -39,9 +39,9 @@ beforeAll(() => {
  * runs the built CLI against it with a service account and no terminal (a list
  * of words instead of a line says an empty word too).
  * @param {object} options what the fake tenant holds (`startFakeAm`)
- * @param {{ realm?: string }} [config] the realm operand of the command line; none for a command that has no realm
+ * @param {{ realm?: string, classic?: boolean }} [config] the realm operand of the command line (none for a command that has no realm), and whether the tenant is a classic deployment (a user name and a password, `-m classic`) instead of a Cloud tenant (a service account)
  */
-function useTenant(options, { realm } = {}) {
+function useTenant(options, { realm, classic = false } = {}) {
   const tenant = {};
   // a tenant of its own for every test: a delete changes what it holds
   beforeEach(async () => {
@@ -49,7 +49,7 @@ function useTenant(options, { realm } = {}) {
     tenant.record = path.join(tenant.home, 'requests.jsonl');
     tenant.fake = await startFakeAm({
       recordPath: tenant.record,
-      journey: 'service-account',
+      journey: classic ? 'password' : 'service-account',
       ...options,
     });
   });
@@ -63,10 +63,10 @@ function useTenant(options, { realm } = {}) {
       [
         launch,
         ...(Array.isArray(line) ? line : line.split(' ').filter(Boolean)),
+        ...(classic ? ['-m', 'classic'] : []),
         `http://127.0.0.1:${tenant.fake.port}/am`,
         ...(realm ? [realm] : []),
-        '--type',
-        'cloud',
+        ...(classic ? [] : ['--type', 'cloud']),
       ],
       {
         cwd: tenant.home,
@@ -84,10 +84,10 @@ function useTenant(options, { realm } = {}) {
           NO_COLOR: '1',
           FRODO_HOST: '',
           FRODO_REALM: '',
-          FRODO_USERNAME: '',
-          FRODO_PASSWORD: '',
-          FRODO_SA_ID: 'test-account',
-          FRODO_SA_JWK: jwk,
+          FRODO_USERNAME: classic ? 'admin' : '',
+          FRODO_PASSWORD: classic ? 'secret' : '',
+          FRODO_SA_ID: classic ? '' : 'test-account',
+          FRODO_SA_JWK: classic ? '' : jwk,
           FRODO_CREDENTIAL: '',
         },
       }
@@ -733,62 +733,158 @@ describe('service delete', () => {
  * the delete commands of themes, scripts and services say so, send no request
  * for it and exit 0, whether they delete or only preview.
  */
-describe('the root realm of a Cloud tenant is skipped by the delete and by its dry run', () => {
-  const ROOT_SKIPPED = 'The root realm (/) is skipped on a Cloud tenant.';
-  const tenant = useTenant(
-    {
-      idmEntities: {
-        'ui/themerealm': {
-          _id: 'ui/themerealm',
-          realm: { '/': [{ _id: 't1', name: 'RootTheme' }] },
-        },
+const ROOT_SKIPPED = 'The root realm (/) is skipped on a Cloud tenant.';
+/** What the delete commands find in each realm of the fake tenants below. */
+const ROOT_DATA = {
+  idmEntities: {
+    'ui/themerealm': {
+      _id: 'ui/themerealm',
+      realm: {
+        '/': [{ _id: 't1', name: 'RootTheme' }],
+        alpha: [{ _id: 't9', name: 'AlphaTheme' }],
       },
-      scriptStore: [{ name: 'RootScript', _id: 'r1' }],
-      realmServices: { realms: { '/': [{ _id: 'rootsvc' }] } },
     },
-    { realm: '/' }
-  );
+  },
+  scriptStore: [{ name: 'RootScript', _id: 'r1' }],
+  realmServices: {
+    realms: { '/': [{ _id: 'rootsvc' }], alpha: [{ _id: 'alphasvc' }] },
+  },
+};
 
-  const CASES = [
-    [
-      'theme',
-      'ui/themerealm',
-      [
-        '-a -d',
-        '-a -y',
-        '-n RootTheme -d',
-        '-n RootTheme',
-        '-i t1 -d',
-        '-i t1',
-      ],
-    ],
-    [
-      'script',
-      '/scripts',
-      [
-        '-a -d',
-        '-a -y',
-        '-n RootScript -d',
-        '-n RootScript',
-        '-i r1 -d',
-        '-i r1',
-      ],
-    ],
-    ['service', '/services', ['-a -d', '-a -y', '-i rootsvc -d', '-i rootsvc']],
-  ];
+describe.each([['/'], ['//']])(
+  'the root realm (%s) of a Cloud tenant is skipped by the delete and by its dry run',
+  (realm) => {
+    const tenant = useTenant(ROOT_DATA, { realm });
 
-  describe.each(CASES)('%s delete', (command, configPath, lines) => {
-    test.each(lines)(`${'%s'}`, (line) => {
-      const result = tenant.run(`${command} delete ${line}`);
-      // nothing to delete for a delete of all is a success; an object that was
-      // named and not deleted is a failure
-      expect(result.status).toBe(/ -[ins] /.test(` ${line} `) ? 1 : 0);
-      expect(result.output).toContain(ROOT_SKIPPED);
-      // no request for the configuration of the realm, and nothing that changes the tenant
-      expect(tenant.urls().filter((url) => url.includes(configPath))).toEqual(
-        []
+    const CASES = [
+      [
+        'theme',
+        'ui/themerealm',
+        [
+          '-a -d',
+          '-a -y',
+          '-n RootTheme -d',
+          '-n RootTheme',
+          '-i t1 -d',
+          '-i t1',
+        ],
+      ],
+      [
+        'script',
+        '/scripts',
+        [
+          '-a -d',
+          '-a -y',
+          '-n RootScript -d',
+          '-n RootScript',
+          '-i r1 -d',
+          '-i r1',
+        ],
+      ],
+    ];
+
+    describe.each(CASES)('%s delete', (command, configPath, lines) => {
+      test.each(lines)(`${'%s'}`, (line) => {
+        const result = tenant.run(`${command} delete ${line}`);
+        const named = / -[ins] /.test(` ${line} `);
+        // nothing to delete for a delete of all is a success; an object that was
+        // named and not deleted is a failure, and the message says so
+        expect(result.status).toBe(named ? 1 : 0);
+        expect(result.output).toContain(ROOT_SKIPPED);
+        if (named) expect(result.output).toContain('Nothing was deleted.');
+        // no request for the configuration of the realm, and nothing that changes the tenant
+        expect(tenant.urls().filter((url) => url.includes(configPath))).toEqual(
+          []
+        );
+        expect(tenant.writes()).toEqual([]);
+      });
+    });
+
+    if (realm === '/') {
+      // service delete runs the delete code of `config delete services`, which
+      // skips the root realm of a Cloud tenant itself; it refuses `//` as a name
+      describe.each([['-a -d'], ['-a -y'], ['-i rootsvc -d'], ['-i rootsvc']])(
+        'service delete %s',
+        (line) => {
+          test('says the root realm is skipped, sends no request for it and changes nothing', () => {
+            const result = tenant.run(`service delete ${line}`);
+            expect(result.status).toBe(/ -i /.test(` ${line} `) ? 1 : 0);
+            expect(result.output).toContain(ROOT_SKIPPED);
+            expect(
+              tenant.urls().filter((url) => url.includes('/services'))
+            ).toEqual([]);
+            expect(tenant.writes()).toEqual([]);
+          });
+        }
       );
-      expect(tenant.writes()).toEqual([]);
+    } else {
+      test.each([['-a -d'], ['-a -y'], ['-i rootsvc']])(
+        'service delete %s refuses the realm name and changes nothing',
+        (line) => {
+          const result = tenant.run(`service delete ${line}`);
+          expect(result.status).toBe(1);
+          expect(result.output).toContain("The realm '//' is not '/'");
+          expect(tenant.writes()).toEqual([]);
+        }
+      );
+    }
+  }
+);
+
+/**
+ * The skip is for the root realm of a Cloud tenant and for nothing else: a
+ * classic deployment deletes in its root realm, and a Cloud realm that merely
+ * starts with a slash (`/alpha`) is deleted from.
+ */
+describe('the root realm is skipped on a Cloud tenant only, and only the root realm', () => {
+  describe('a classic deployment, realm /', () => {
+    const tenant = useTenant(ROOT_DATA, { realm: '/', classic: true });
+
+    test('script delete -a -y deletes in the root realm', () => {
+      const result = tenant.run('script delete -a -y');
+      expect(result.status).toBe(0);
+      expect(result.output).not.toContain(ROOT_SKIPPED);
+      expect(tenant.writes()).toEqual([
+        'DELETE /am/json/realms/root/scripts/r1',
+      ]);
+    });
+
+    test('script delete -n RootScript deletes that script in the root realm', () => {
+      const result = tenant.run('script delete -n RootScript');
+      expect(result.status).toBe(0);
+      expect(result.output).not.toContain(ROOT_SKIPPED);
+      expect(tenant.writes()).toEqual([
+        'DELETE /am/json/realms/root/scripts/r1',
+      ]);
+    });
+
+    test('script delete -a -d lists the script of the root realm', () => {
+      const result = tenant.run('script delete -a -d');
+      expect(result.status).toBe(0);
+      expect(result.output).toContain('RootScript');
+      expect(result.output).not.toContain(ROOT_SKIPPED);
+    });
+
+    test('service delete -a -y deletes the services of the root realm', () => {
+      const result = tenant.run('service delete -a -y');
+      expect(result.status).toBe(0);
+      expect(result.output).not.toContain(ROOT_SKIPPED);
+      expect(tenant.writes()).toEqual([
+        'DELETE /am/json/realms/root/realm-config/services/rootsvc',
+      ]);
+    });
+  });
+
+  describe('a Cloud tenant, realm /alpha', () => {
+    const tenant = useTenant(ROOT_DATA, { realm: '/alpha' });
+
+    test('script delete -a -y deletes in that realm', () => {
+      const result = tenant.run('script delete -a -y');
+      expect(result.status).toBe(0);
+      expect(result.output).not.toContain(ROOT_SKIPPED);
+      expect(tenant.writes()).toEqual([
+        'DELETE /am/json/realms/root/realms/alpha/scripts/r1',
+      ]);
     });
   });
 });

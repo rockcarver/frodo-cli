@@ -46,7 +46,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all services. Cannot be used with -i.'
+        'Delete all services. In a realm DataStoreService is kept; with -g every global service is deleted. Cannot be used with -i.'
       ).conflicts(['id'])
     )
     .addOption(
