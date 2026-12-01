@@ -1067,4 +1067,25 @@ export const RENAMED = [
     pin: '0_dry-run_m',
     why: COPIED_RECORD_WHY,
   },
+  {
+    file: 'log-exporter-delete.e2e.test.js',
+    cmd: 'frodo log exporter delete -a --dry-run -c splunk',
+    was: 'frodo config-manager delete telemetry --dry-run -c splunk',
+    pin: '0_dry-run_c',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'log-exporter-delete.e2e.test.js',
+    cmd: 'frodo log exporter delete -c splunk -a -y',
+    was: 'frodo config-manager delete telemetry -c splunk -y',
+    pin: '0_c_y',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'log-exporter-delete.e2e.test.js',
+    cmd: 'frodo log exporter delete -c splunk -i frodo-test-splunk-1',
+    was: 'frodo config-manager delete telemetry -c splunk -n frodo-test-splunk-1',
+    pin: '0_c_n',
+    why: COPIED_RECORD_WHY,
+  },
 ];
