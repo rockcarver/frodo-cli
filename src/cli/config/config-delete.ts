@@ -2,9 +2,17 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { confirmationOf, runConfigDelete } from '../../ops/ConfigDeleteOps';
+import {
+  confirmationOf,
+  rerunCommand,
+  runConfigDelete,
+} from '../../ops/ConfigDeleteOps';
 import type { DeleteRequest } from '../../ops/ConfigDeleteOps';
-import { realmsToVisit, scopeOf } from '../../ops/ConfigDeleteScope';
+import {
+  isRootRealm,
+  realmsToVisit,
+  scopeOf,
+} from '../../ops/ConfigDeleteScope';
 import { resolveSelf } from '../../ops/ConfigDeleteSelf';
 import { STEP_RUNS } from '../../ops/ConfigDeleteStepRuns';
 import { baselineOf, stepsFor } from '../../ops/ConfigDeleteSteps';
@@ -53,7 +61,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--all',
-        'Delete everything the scope covers. Required: this command deletes configuration in bulk, and an option that names no configuration is how a script written for one of the removed per-type commands is stopped before it logs in.'
+        'Delete the configuration that the scope covers. Required.'
       )
     )
     .addOption(
@@ -110,7 +118,7 @@ export default function setup() {
     .addHelpText(
       'after',
       `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment secrets and variables last. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). Run the same command again to continue after a partial run.\n` +
-        `The command never deletes the root realm, a system object, a settings object, a managed object type or the identity it runs as. A kept object is not proof that it is unused. The objects that the platform ships cannot be told from yours yet: there is no baseline of platform defaults, so the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.\n` +
+        `The command never deletes the root realm itself, a system object, a settings object, a managed object type or the identity it runs as. It does not visit the root realm unless it is named with --realm-only (on a ForgeOps or classic deployment; never on Identity Cloud), and then it deletes the configuration in that realm and not the realm. A kept object is not proof that it is unused, and a kept journey is not kept together with what it uses: the journeys inside it and its scripts are deleted by the same run. The objects that the platform ships cannot be told from yours yet: there is no baseline of platform defaults, so the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.\n` +
         `A script written for one of the removed per-type commands, which put the word of a type where the host goes, is refused before the login: use the delete command of the type (frodo journey delete).\n\n` +
         `Usage Examples:\n` +
         `  Show what would be deleted from every realm and from the tenant, and delete nothing:\n` +
@@ -140,7 +148,7 @@ export default function setup() {
         const replacement = formerConfigDeleteReplacement(host);
         if (replacement) {
           printMessage(
-            `'${host}' is the name of a removed command, not a host: 'frodo config delete' now deletes the whole configuration. Delete one type with ${replacement.join(' or ')}.`,
+            `'${host}' is the name of a removed command, not a host: 'frodo config delete' now deletes the whole configuration. Delete one type with ${replacement.join(' or ')}. If it is a host, give its full URL.`,
             'error'
           );
           process.exitCode = 1;
@@ -152,9 +160,13 @@ export default function setup() {
           realm && realm !== DEFAULT_REALM_KEY ? (realm as string) : undefined;
         // `--realm-only` is the only thing that makes a realm limit the run: given
         // without it the realm would be ignored and more deleted than was typed
-        if (named !== undefined && !options.realmOnly) {
+        // The root realm `/` is the default realm of a ForgeOps or classic
+        // deployment, and a person types it to reach the user name and the
+        // password that follow it. It limits nothing and deletes nothing more, so it
+        // is accepted as that placeholder, and nothing is deleted in it.
+        if (named !== undefined && !options.realmOnly && !isRootRealm(named)) {
           printMessage(
-            `The realm '${named}' limits nothing without --realm-only: the whole configuration of every realm would be deleted. Add --realm-only to delete in that realm only.`,
+            `The realm '${named}' limits nothing without --realm-only: the whole configuration of every realm would be deleted. Add --realm-only to delete in that realm only, or leave the realm out.`,
             'error'
           );
           process.exitCode = 1;
@@ -257,7 +269,12 @@ export default function setup() {
               phrase: hostName,
               message: `Type the host name to delete everything: ${hostName}`,
               hint: `This deletes the configuration in the plan above. Type the host name exactly as it is shown, or press Escape to cancel. -y answers the question without typing.`,
-              preview: `frodo config delete --all --yes ${hostName}`,
+              // what is copied from the footer deletes what this run's plan shows
+              preview: rerunCommand({
+                host: host ?? hostName,
+                realm: named,
+                ...options,
+              }),
             },
             showPlan: planAfterHeading(async () => {
               await runConfigDelete({ ...request, dryRun: true }, deps);

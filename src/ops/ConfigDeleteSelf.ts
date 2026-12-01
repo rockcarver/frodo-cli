@@ -10,7 +10,7 @@ import { state } from '@rockcarver/frodo-lib';
 
 /** One identity the run uses. */
 export type SelfIdentity = {
-  kind: 'service account' | 'admin client' | 'user';
+  category: 'service account' | 'admin client' | 'user';
   id: string;
 };
 
@@ -34,19 +34,26 @@ export function identitiesOf({
 }): SelfIdentity[] {
   const identities: SelfIdentity[] = [];
   if (serviceAccountId?.trim()) {
-    identities.push({ kind: 'service account', id: serviceAccountId.trim() });
+    identities.push({
+      category: 'service account',
+      id: serviceAccountId.trim(),
+    });
   }
   if (adminClientId?.trim()) {
-    identities.push({ kind: 'admin client', id: adminClientId.trim() });
+    identities.push({ category: 'admin client', id: adminClientId.trim() });
   }
   if (username?.trim()) {
-    identities.push({ kind: 'user', id: username.trim() });
+    identities.push({ category: 'user', id: username.trim() });
   }
   return identities;
 }
 
 /**
- * The identities that the current login uses.
+ * The identities that the current login uses: what the login put into the
+ * state. The admin OAuth2 client that the library uses by default for a user or
+ * service account login is not in the state, so it is not in the list: the first
+ * step that lists OAuth2 clients, agents or roles has to add it and to leave the
+ * identities alone through {@link isSelf}. No step of this version does.
  * @returns {SelfIdentity[]} the identities; empty if the login recorded none, in which case the run must not go on
  */
 export function resolveSelf(): SelfIdentity[] {
@@ -63,7 +70,7 @@ export function resolveSelf(): SelfIdentity[] {
  * @returns {string} the phrase
  */
 export function describeSelf(identities: SelfIdentity[]): string {
-  return identities.map(({ kind, id }) => `${kind} ${id}`).join(', ');
+  return identities.map(({ category, id }) => `${category} ${id}`).join(', ');
 }
 
 /**

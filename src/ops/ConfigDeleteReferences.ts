@@ -201,7 +201,7 @@ export const DELETE_REFERENCES: readonly DeleteReference[] = [
   },
 ];
 
-/** The step that deletes a kind of holder of a journey, if there is one; a holder with no step is a setting. */
+/** The step that deletes a sort of holder of a journey, if there is one; a holder with no step is a setting. */
 export const HOLDER_STEP: Record<
   JourneyReference['source'],
   string | undefined

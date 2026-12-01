@@ -1,5 +1,5 @@
 /**
- * What `frodo config delete` visits: which kinds of configuration (static,
+ * What `frodo config delete` visits: which categories of configuration (static,
  * dynamic), which phases (the realms, the global configuration) and which
  * realms. The functions are pure: no library call, no output, no state, so that
  * a test pins every combination of the words.

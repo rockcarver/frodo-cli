@@ -22,10 +22,7 @@ Arguments:
   password          Password.
 
 Options:
-  --all             Delete everything the scope covers. Required: this command
-                    deletes configuration in bulk, and an option that names no
-                    configuration is how a script written for one of the removed
-                    per-type commands is stopped before it logs in.
+  --all             Delete the configuration that the scope covers. Required.
   --allow-failures  Report operations that fail, but still exit with code 0.
                     Without this option the command runs every operation, prints
                     a summary of what failed and exits with code 1.

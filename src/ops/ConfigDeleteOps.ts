@@ -3,7 +3,7 @@ import { renderFramedBox } from '../utils/interactive/NavigationMenu';
 import { terminalFrameWidth } from '../utils/interactive/TerminalWidth';
 import { OperationRun } from '../utils/OperationRun';
 import type { Baseline } from './configDeleteBaseline';
-import type { DeleteScope } from './ConfigDeleteScope';
+import { isRootRealm, type DeleteScope } from './ConfigDeleteScope';
 import { describeSelf, type SelfIdentity } from './ConfigDeleteSelf';
 import type { StepResult, StepRun } from './ConfigDeleteStepRuns';
 import {
@@ -140,13 +140,13 @@ export function headingLine(
       ? `realms ${request.realms.join(', ')}`
       : 'no realm'
     : 'no realm';
-  const kinds =
+  const categories =
     request.scope.includeStatic && request.scope.includeDynamic
       ? 'static and dynamic'
       : request.scope.includeStatic
         ? 'static only'
         : 'dynamic only';
-  return `Whole-configuration delete: ${request.host} (${request.deployment}), ${realms}${request.scope.includeGlobal ? ' and the tenant configuration' : ''}, ${kinds}, safe mode`;
+  return `Whole-configuration delete: ${request.host} (${request.deployment}), ${realms}${request.scope.includeGlobal ? ' and the tenant configuration' : ''}, ${categories}, ${request.force ? 'forced' : 'safe mode'}`;
 }
 
 /**
@@ -159,8 +159,12 @@ export function neverTouchedLine(
   request: DeleteRequest,
   steps: DeleteStep[]
 ): string {
+  // the realm itself is never deleted; its configuration is, when it was named
+  const rootVisited = request.realms.some(isRootRealm);
   const parts = [
-    'the root realm',
+    rootVisited
+      ? 'the root realm itself (only its configuration is deleted, because it was named)'
+      : 'the root realm (it is visited only when it is named, and never on Identity Cloud)',
     'system objects',
     'settings objects (access, audit, authentication, email provider, UI, ...)',
     'managed object types',
@@ -362,4 +366,54 @@ export async function runConfigDelete(
     );
   }
   return { ok, steps: total };
+}
+
+/**
+ * The command line that runs what the plan shows without a question: the scope
+ * words, `--force` and `--allow-failures` of this run, `--yes`, the host as it
+ * was typed and the realm named after it. It is the footer of the typed
+ * question, which exists to be copied, so it must delete what the plan above it
+ * says and no more. The credentials are not part of it.
+ * @param {object} run what this run was called with
+ * @param {string} run.host the host as it was typed, or the host name
+ * @param {string} run.realm the realm named after the host, if one was
+ * @param {boolean} run.static `--static` was given
+ * @param {boolean} run.dynamic `--dynamic` was given
+ * @param {boolean} run.realmOnly `--realm-only` was given
+ * @param {boolean} run.globalOnly `--global-only` was given
+ * @param {boolean} run.force `--force` was given
+ * @param {boolean} run.allowFailures `--allow-failures` was given
+ * @returns {string} the command line
+ */
+export function rerunCommand({
+  host,
+  realm,
+  static: staticOnly,
+  dynamic,
+  realmOnly,
+  globalOnly,
+  force,
+  allowFailures,
+}: {
+  host: string;
+  realm?: string;
+  static?: boolean;
+  dynamic?: boolean;
+  realmOnly?: boolean;
+  globalOnly?: boolean;
+  force?: boolean;
+  allowFailures?: boolean;
+}): string {
+  return [
+    'frodo config delete --all',
+    ...(staticOnly ? ['--static'] : []),
+    ...(dynamic ? ['--dynamic'] : []),
+    ...(realmOnly ? ['--realm-only'] : []),
+    ...(globalOnly ? ['--global-only'] : []),
+    ...(force ? ['--force'] : []),
+    ...(allowFailures ? ['--allow-failures'] : []),
+    '--yes',
+    host,
+    ...(realm ? [realm] : []),
+  ].join(' ');
 }

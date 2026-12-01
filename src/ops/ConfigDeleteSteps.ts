@@ -24,7 +24,7 @@ export type StepPhase = 'realm' | 'global';
  * `static` is what an environment promotion carries, `dynamic` the rest: the
  * split of `config export --static|--dynamic`.
  */
-export type StepKind = 'static' | 'dynamic';
+export type StepCategory = 'static' | 'dynamic';
 
 export type DeleteStep = {
   /** The name of the type in `config pull all` (`deploymentMapAll`); `telemetry` has none there. */
@@ -32,7 +32,7 @@ export type DeleteStep = {
   /** The plural noun the plan and the summary use. */
   label: string;
   phase: StepPhase;
-  kind: StepKind;
+  category: StepCategory;
   /** The deployment types the step is offered on (`deploymentMapAll` has the type there). */
   deployments: Deployment[];
   /** The regular command whose delete of everything the step runs, as the words after `frodo`. */
@@ -57,7 +57,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'apps',
     label: 'applications',
     phase: 'realm',
-    kind: 'dynamic',
+    category: 'dynamic',
     deployments: CLOUD_FORGEOPS,
     composes: 'app delete -a',
     never: ['objects that another application names'],
@@ -67,7 +67,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'oauth-cimd-profiles',
     label: 'CIMD profiles',
     phase: 'realm',
-    kind: 'dynamic',
+    category: 'dynamic',
     deployments: ALL,
     composes: 'oauth cimd delete -a',
     never: [],
@@ -77,7 +77,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'oauth-issuers',
     label: 'trusted JWT issuers',
     phase: 'realm',
-    kind: 'dynamic',
+    category: 'dynamic',
     deployments: ALL,
     composes: 'oauth issuer delete -a',
     never: [],
@@ -87,7 +87,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'oauth-software-publishers',
     label: 'software publishers',
     phase: 'realm',
-    kind: 'dynamic',
+    category: 'dynamic',
     deployments: ALL,
     composes: 'oauth publisher delete -a',
     never: [],
@@ -97,7 +97,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'themes',
     label: 'themes',
     phase: 'realm',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'theme delete -a',
     never: [],
@@ -107,7 +107,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'services',
     label: 'services',
     phase: 'realm',
-    kind: 'static',
+    category: 'static',
     deployments: ALL,
     composes: 'service delete -a',
     never: ['DataStoreService', 'global services'],
@@ -117,7 +117,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'journeys',
     label: 'journeys',
     phase: 'realm',
-    kind: 'static',
+    category: 'static',
     deployments: ALL,
     composes: 'journey delete -a',
     never: ['journeys that an object outside the run names'],
@@ -127,7 +127,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'scripts',
     label: 'scripts',
     phase: 'realm',
-    kind: 'static',
+    category: 'static',
     deployments: ALL,
     composes: 'script delete -a',
     never: ['default scripts'],
@@ -138,7 +138,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'secretstore-mappings',
     label: 'secret store mappings',
     phase: 'realm',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD,
     composes: 'secretstore mapping delete -a',
     never: [],
@@ -148,7 +148,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'schedules',
     label: 'schedules',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'idm schedule delete -a',
     never: ['the settings of the scheduler'],
@@ -158,7 +158,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'connector-mappings',
     label: 'connector mappings',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'mapping delete -a',
     never: [],
@@ -168,7 +168,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'connectors',
     label: 'connectors',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'connector delete -a',
     never: ['the connector server configuration'],
@@ -178,7 +178,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'connector-servers',
     label: 'connector servers',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'connector server delete -a',
     never: ['the connector info provider entity itself'],
@@ -188,7 +188,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'nodes',
     label: 'custom nodes',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: ALL,
     composes: 'node delete -a',
     never: ['built-in nodes'],
@@ -198,7 +198,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'email-templates',
     label: 'email templates',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'email template delete -a',
     never: [],
@@ -208,7 +208,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'endpoints',
     label: 'endpoints',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'idm endpoint delete -a',
     never: ['endpoints that run a script file'],
@@ -218,7 +218,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'locales',
     label: 'locales',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'idm locale delete -a',
     never: [],
@@ -228,7 +228,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'terms-and-conditions',
     label: 'terms and conditions',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: CLOUD_FORGEOPS,
     composes: 'idm terms-and-conditions delete -a',
     never: ['the terms entity and its active version'],
@@ -238,7 +238,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'cors',
     label: 'CORS configurations',
     phase: 'global',
-    kind: 'static',
+    category: 'static',
     deployments: ALL,
     composes: 'service cors delete -a',
     never: ['the CORS service entry', 'the IDM CORS filter'],
@@ -248,7 +248,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'telemetry',
     label: 'log exporters',
     phase: 'global',
-    kind: 'dynamic',
+    category: 'dynamic',
     deployments: CLOUD,
     composes: 'log exporter delete -a',
     never: [],
@@ -258,7 +258,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'variables',
     label: 'environment variables',
     phase: 'global',
-    kind: 'dynamic',
+    category: 'dynamic',
     deployments: CLOUD,
     composes: 'esv variable delete -a',
     never: [],
@@ -268,7 +268,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     name: 'secrets',
     label: 'environment secrets',
     phase: 'global',
-    kind: 'dynamic',
+    category: 'dynamic',
     deployments: CLOUD,
     composes: 'esv secret delete -a',
     never: [],
@@ -337,7 +337,9 @@ export function stepsFor(
 ): DeleteStep[] {
   return (deploymentMapDelete[deployment] ?? []).filter(
     (step) =>
-      (step.kind === 'static' ? scope.includeStatic : scope.includeDynamic) &&
+      (step.category === 'static'
+        ? scope.includeStatic
+        : scope.includeDynamic) &&
       (step.phase === 'realm' ? scope.includeRealms : scope.includeGlobal)
   );
 }
