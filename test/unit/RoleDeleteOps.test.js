@@ -308,6 +308,13 @@ describe('deleteRoles({ roleName })', () => {
         'error'
       );
     }
+    // the name of a system role is compared like its id: any case of the ASCII letters
+    printMessage.mockClear();
+    expect(await deleteRoles({ roleName: 'ADMINISTRATORS' })).toBe(false);
+    expect(printMessage).toHaveBeenCalledWith(
+      "Internal role 'ADMINISTRATORS' is an internal system role and is not deleted by this command.",
+      'error'
+    );
     // -i is the id: the name of a system role is not its id
     printMessage.mockClear();
     expect(await deleteRoles({ roleId: 'Administrators' })).toBe(false);
