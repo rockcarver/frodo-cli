@@ -1,15 +1,18 @@
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
-  deleteAllEmailTemplates,
-  deleteEmailTemplateById,
+  deleteEmailTemplates,
+  previewEmailTemplateDelete,
 } from '../../ops/EmailTemplateOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
+import { selectorOption } from '../SelectorOption';
 
 export default function setup() {
   const program = new FrodoCommand('frodo email template delete');
@@ -17,7 +20,7 @@ export default function setup() {
   program
     .description('Delete email templates.')
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --template-id <template-id>',
         'Email template id/name. Cannot be used with -a'
       ).conflicts(['all'])
@@ -30,9 +33,31 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which email templates would be deleted without deleting them.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all email templates. Required with -a when there is no terminal.'
       )
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Delete an email template by id:\n` +
+        c.command(
+          `  $ frodo email template delete -i welcome ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Show which email template would be deleted, without deleting it:\n` +
+        c.command(
+          `  $ frodo email template delete -i welcome -d ${s.connId}\n`
+        ) +
+        `  Show which email templates would be deleted, without deleting any:\n` +
+        c.command(`  $ frodo email template delete -a -d ${s.connId}\n`) +
+        `  Delete all email templates without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
+        c.command(`  $ frodo email template delete -a -y ${s.connId}\n`)
     )
     .requireOneOf({ options: ['all', 'templateId'], purpose: 'what to delete' })
     .multiOp()
@@ -54,7 +79,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all email templates',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -69,8 +94,20 @@ export default function setup() {
         }
         // delete by id
         if (options.templateId) {
+          // a preview reads the email templates and deletes nothing; one that
+          // is not there fails it, as it fails the delete
+          if (options.dryRun) {
+            const outcome = await previewEmailTemplateDelete(
+              options.templateId
+            );
+            if (!outcome) process.exitCode = 1;
+            return;
+          }
           verboseMessage('Deleting email template...');
-          const outcome = await deleteEmailTemplateById(options.templateId);
+          const outcome = await deleteEmailTemplates(
+            options.templateId,
+            options.allowFailures
+          );
           if (!outcome) process.exitCode = 1;
         }
         // --all -a
@@ -79,14 +116,23 @@ export default function setup() {
             !(await confirmBulkDelete({
               what: 'all email templates',
               yes: options.yes,
-              dryRunAvailable: false,
+              dryRun: options.dryRun,
+              showPlan: () => previewEmailTemplateDelete(),
             }))
           ) {
             process.exitCode = 1;
             return;
           }
+          if (options.dryRun) {
+            const outcome = await previewEmailTemplateDelete();
+            if (!outcome) process.exitCode = 1;
+            return;
+          }
           verboseMessage('Deleting all email templates...');
-          const outcome = await deleteAllEmailTemplates(options.allowFailures);
+          const outcome = await deleteEmailTemplates(
+            undefined,
+            options.allowFailures
+          );
           if (!outcome) process.exitCode = 1;
         } else {
           // an empty list leaves nothing to pick from

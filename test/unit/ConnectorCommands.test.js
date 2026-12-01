@@ -78,6 +78,16 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),
 }));
+// `connector delete` and `connector server delete` run the delete functions of the
+// `config delete` leaves; the group file loads them, and this test is about other verbs
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigConnectorDefinitionsOps',
+  () => ({ configManagerDeleteConnectorDefinitions: jest.fn() })
+);
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigRemoteServersOps',
+  () => ({ configManagerDeleteRemoteServers: jest.fn() })
+);
 
 const { default: setupEnable } =
   await import('../../src/cli/connector/connector-enable');
@@ -232,7 +242,7 @@ describe('connector disable', () => {
 });
 
 describe('the connector group', () => {
-  test('has all its verbs, and says it is not frodo conn', () => {
+  test('has all its verbs and the group of the connector servers, and says it is not frodo conn', () => {
     const group = setupGroup();
 
     expect(group.commands.map((command) => command.name()).sort()).toEqual([
@@ -243,6 +253,7 @@ describe('the connector group', () => {
       'export',
       'import',
       'list',
+      'server',
     ]);
     expect(group.name()).toBe('connector');
   });

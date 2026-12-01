@@ -905,6 +905,63 @@ export async function deleteSecretStoreMappings(
 }
 
 /**
+ * Show which secret store mappings a delete would delete, deleting nothing: the
+ * mappings of one secret store, or the one mapping with the given label (a
+ * label that the store does not have is an error). The mappings are read the
+ * way the delete reads them, from the one secret store that was named.
+ * @param {string} secretStoreId the secret store id
+ * @param {string | undefined} secretStoreTypeId the secret store type id (optional)
+ * @param {boolean} global true if the secret store is global, false otherwise
+ * @param {string} secretId the secret store mapping label. If omitted, all mappings of the store are shown.
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function printSecretStoreMappingDeletePlan(
+  secretStoreId: string,
+  secretStoreTypeId: string | undefined,
+  global: boolean = false,
+  secretId?: string
+): Promise<boolean> {
+  try {
+    const mappings = await readSecretStoreMappings(
+      secretStoreId,
+      secretStoreTypeId,
+      global
+    );
+    const selected =
+      secretId === undefined
+        ? mappings
+        : mappings.filter((mapping) => mapping.secretId === secretId);
+    if (selected.length === 0) {
+      if (secretId !== undefined) {
+        printMessage(
+          `Secret store mapping '${secretId}' not found in secret store '${secretStoreId}'.`,
+          'error'
+        );
+        return false;
+      }
+      printMessage(
+        `No mappings found to delete in secret store '${secretStoreId}'.`
+      );
+      return true;
+    }
+    for (const mapping of selected) {
+      printMessage(
+        `Dry run: Deleting secret store mapping '${mapping.secretId}' from secret store '${secretStoreId}'`
+      );
+    }
+    if (secretId === undefined) {
+      printMessage(
+        `${selected.length} ${selected.length === 1 ? 'mapping' : 'mappings'} would be deleted.`
+      );
+    }
+    return true;
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
  * Delete secret store mapping alias
  * @param {string} secretStoreId the secret store id
  * @param {string | undefined} secretStoreTypeId the secret store type id (optional)

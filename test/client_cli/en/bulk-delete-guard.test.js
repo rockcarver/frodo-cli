@@ -25,6 +25,7 @@ const COMMANDS = [
   ['authz set delete', '-a', '-i x'],
   ['authz type delete', '-a', '-i x'],
   ['connector delete', '-a', '-i x'],
+  ['connector server delete', '-a', '-i x'],
   ['email template delete', '-a', '-i x'],
   ['esv secret delete', '-a', '-i x'],
   ['esv variable delete', '-a', '-i x'],
@@ -58,10 +59,24 @@ const COMMANDS = [
   ['theme delete', '-a', '-i x'],
 ];
 
-// the commands that are at par with their `config delete` leaf (a command that
-// can delete more than the one object it names asks first, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md):
+// the commands that are at par with their `config delete` leaf (a delete that can
+// remove more than one object asks first and says --dry-run in its refusal:
+// https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md):
 // their refusal names --dry-run, and a dry run is not refused
 const WITH_DRY_RUN = [
+  'service delete',
+  'secretstore mapping delete',
+  'script delete',
+  'theme delete',
+  'node delete',
+  'email template delete',
+  'esv secret delete',
+  'esv variable delete',
+  'connector delete',
+  'connector server delete',
+  'mapping delete',
+  'journey delete',
+  'app delete',
   'idm endpoint delete',
   'idm locale delete',
   'idm schedule delete',
@@ -69,6 +84,15 @@ const WITH_DRY_RUN = [
   'service cors delete',
   'log exporter delete',
   'oauth publisher delete',
+];
+
+// a named delete that goes ahead although other objects name the object
+// (--force) asks like a bulk delete does: [command, the forced form]
+const FORCED = [
+  ['connector delete', '-i x --force'],
+  ['connector server delete', '-i x --force'],
+  ['mapping delete', '-i sync/x --force'],
+  ['journey delete', '-i x --force'],
 ];
 
 async function run(command, args, extra = '') {
@@ -97,6 +121,30 @@ describe('a bulk delete without a terminal and without --yes', () => {
       expect(stderr).not.toContain('--dry-run');
     }
     expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+});
+
+describe('a forced delete without a terminal, without --yes and without --dry-run', () => {
+  test.each(FORCED)('"frodo %s %s" is refused before the login', async (command, forced) => {
+    const { code, stderr } = await run(command, forced);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain('Refusing to delete');
+    // the refusal says what the forced delete does besides deleting the object
+    expect(stderr).toMatch(
+      /although other objects may name it|and change the server clusters that list it|and change the objects that name it/
+    );
+    expect(stderr).toContain('-y/--yes');
+    expect(stderr).toContain('--dry-run');
+    expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+
+  test.each(FORCED)('"frodo %s %s" with --yes or --dry-run goes on to the login', async (command, forced) => {
+    for (const extra of ['-y', '-d']) {
+      const { stderr } = await run(command, forced, extra);
+
+      expect(stderr).not.toContain('Refusing to delete');
+    }
   });
 });
 

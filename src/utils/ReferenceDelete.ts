@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { causeOf } from '../utils/ErrorCause';
+import { causeOf } from './ErrorCause';
 
 /**
  * The helpers that a reference-aware delete shares, whatever the type it

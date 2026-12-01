@@ -1,12 +1,20 @@
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { deleteCustomNode, deleteCustomNodes } from '../../ops/NodeOps';
+import {
+  deleteCustomNode,
+  deleteCustomNodes,
+  previewCustomNodeDelete,
+  printCustomNodesDeletePlan,
+} from '../../ops/NodeOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
+import { selectorOption } from '../SelectorOption';
 
 export default function setup() {
   const program = new FrodoCommand('frodo node delete');
@@ -14,13 +22,13 @@ export default function setup() {
   program
     .description('Delete custom nodes.')
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --node-id <node-id>',
         'Custom node id or service name. Cannot be used with -n or -a.'
       ).conflicts(['nodeName', 'all'])
     )
     .addOption(
-      new Option(
+      selectorOption(
         '-n, --node-name <node-name>',
         'Custom node display name. Cannot be used with -i or -a.'
       ).conflicts(['nodeId', 'all'])
@@ -33,9 +41,31 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which custom nodes would be deleted without deleting them.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all custom nodes. Required with -a when there is no terminal.'
       )
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Delete a custom node by id or service name:\n` +
+        c.command(`  $ frodo node delete -i ExampleNode ${s.connId}\n`) +
+        `  Delete a custom node by display name:\n` +
+        c.command(`  $ frodo node delete -n 'Example Node' ${s.connId}\n`) +
+        `  Show which custom node would be deleted, without deleting it:\n` +
+        c.command(`  $ frodo node delete -i ExampleNode -d ${s.connId}\n`) +
+        `  Show which custom nodes would be deleted, without deleting any:\n` +
+        c.command(`  $ frodo node delete -a -d ${s.connId}\n`) +
+        `  Delete all custom nodes without asking, which is required without a terminal (without -y a terminal is asked first), and log in with AM base URL, username, and password:\n` +
+        c.command(
+          `  $ frodo node delete -a -y ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        )
     )
     .requireOneOf({
       options: ['all', 'nodeId', 'nodeName'],
@@ -58,7 +88,7 @@ export default function setup() {
         !checkBulkDelete({
           what: 'all custom nodes',
           yes: options.yes,
-          dryRunAvailable: false,
+          dryRun: options.dryRun,
         })
       ) {
         process.exitCode = 1;
@@ -72,6 +102,16 @@ export default function setup() {
         return;
       }
       if (options.nodeId || options.nodeName) {
+        // a preview reads the custom node and deletes nothing; one that is not
+        // there fails it, as it fails the delete
+        if (options.dryRun) {
+          const outcome = await previewCustomNodeDelete(
+            options.nodeId,
+            options.nodeName
+          );
+          if (!outcome) process.exitCode = 1;
+          return;
+        }
         verboseMessage(
           `Deleting custom node ${options.nodeName ? options.nodeName : options.nodeId}...`
         );
@@ -85,10 +125,16 @@ export default function setup() {
           !(await confirmBulkDelete({
             what: 'all custom nodes',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
+            showPlan: printCustomNodesDeletePlan,
           }))
         ) {
           process.exitCode = 1;
+          return;
+        }
+        if (options.dryRun) {
+          const outcome = await printCustomNodesDeletePlan();
+          if (!outcome) process.exitCode = 1;
           return;
         }
         verboseMessage(`Deleting all custom nodes...`);

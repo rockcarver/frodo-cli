@@ -31,6 +31,8 @@ Options:
                                    with code 0. Without this option the command
                                    runs every operation, prints a summary of
                                    what failed and exits with code 1.
+  -d, --dry-run                    Show which email templates would be deleted
+                                   without deleting them.
   -i, --template-id <template-id>  Email template id/name. Cannot be used with
                                    -a (pick from email template)
   -y, --yes                        Do not ask for confirmation before deleting

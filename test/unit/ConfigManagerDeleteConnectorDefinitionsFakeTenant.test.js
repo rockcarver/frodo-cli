@@ -46,6 +46,26 @@ const {
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
+/**
+ * The two spellings of the same delete: the `config delete` leaf and the regular
+ * command. Every case runs for both, with the same assertions; the regular
+ * spelling says `-a` where the leaf leaves `-i` out, and a few texts name the
+ * command or say "connector" where the leaf says "connector definition".
+ * What only the leaf has (`-n`, an empty id refused while the command line is
+ * parsed, `--force` without `-i` refused by its own text) runs for the leaf only.
+ */
+const SPELLINGS = [
+  {
+    name: 'config delete connector-definitions',
+    leaf: true,
+    words: ['config', 'delete', 'connector-definitions'],
+  },
+  { name: 'connector delete', leaf: false, words: ['connector', 'delete'] },
+];
+
+/** The flags that name one connector definition, in either spelling. */
+const SELECTOR = ['-i', '--connector-id', '-n', '--name'];
+
 const TIMEOUT = 120000;
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -119,7 +139,7 @@ const APPLICATIONS = {
   ],
 };
 
-suite('config delete connector-definitions (fake tenant)', () => {
+suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   let home;
   let work;
   let record;
@@ -155,7 +175,27 @@ suite('config delete connector-definitions (fake tenant)', () => {
     });
   }
 
-  /** Runs `frodo config delete connector-definitions <args>` once against the running tenant, without a terminal. */
+  /** The arguments of the spelling under test: the regular command says `-a` where the leaf leaves `-i` out. */
+  const spell = (args) =>
+    spelling.leaf ||
+    args.some(
+      (arg) =>
+        SELECTOR.includes(arg) ||
+        arg.startsWith('--connector-id=') ||
+        arg.startsWith('--name=')
+    )
+      ? args
+      : ['-a', ...args];
+
+  /** A text of the leaf, as the spelling under test says it. */
+  const said = (text) =>
+    spelling.leaf
+      ? text
+      : text
+          .replaceAll('all connector definitions', 'all connectors')
+          .replaceAll("delete connector definition '", "delete connector '");
+
+  /** Runs the delete of the spelling under test once against the running tenant, without a terminal. */
   function runCli(args, { deployment = 'cloud', before = [] } = {}) {
     const login =
       deployment === 'cloud'
@@ -166,10 +206,8 @@ suite('config delete connector-definitions (fake tenant)', () => {
         binaryPath,
         [
           ...before,
-          'config',
-          'delete',
-          'connector-definitions',
-          ...args,
+          ...spelling.words,
+          ...spell(args),
           `http://127.0.0.1:${fakeAm.port}/am`,
           ...login,
         ],
@@ -268,7 +306,11 @@ suite('config delete connector-definitions (fake tenant)', () => {
       TIMEOUT
     );
 
-    test.each([['-i'], ['--connector-id'], ['-n'], ['--name']])(
+    test.each(
+      SELECTOR.filter((flag) => spelling.leaf || !['-n', '--name'].includes(flag)).map(
+        (flag) => [flag]
+      )
+    )(
       '%s names it',
       async (flag) => {
         const { code } = await deleteConnectors([flag, 'salesforce']);
@@ -347,16 +389,25 @@ suite('config delete connector-definitions (fake tenant)', () => {
     test(
       'an empty id is refused while the command line is parsed, even with -y: no request at all, exit 1',
       async () => {
-        for (const args of [
-          ['-n', '', '-y'],
-          ['-i', '', '-y'],
-          ['--name=', '-y'],
-          ['--connector-id=', '-y'],
-        ]) {
+        // the leaf refuses it while the command line is parsed, the regular command as a missing -i: both before any request
+        const emptyIds = spelling.leaf
+          ? [
+              ['-n', '', '-y'],
+              ['-i', '', '-y'],
+              ['--name=', '-y'],
+              ['--connector-id=', '-y'],
+            ]
+          : [['-i', '', '-y']];
+        for (const args of emptyIds) {
           const { code, output } = await deleteConnectors(args);
 
           expect([args, code]).toEqual([args, 1]);
-          expect(output).toContain('An empty value never selects all objects');
+          // the regular command's framework answers an empty -i as a missing one
+          expect(output).toContain(
+            spelling.leaf
+              ? 'An empty value never selects all objects'
+              : 'is required to choose what to delete'
+          );
           expect(requestCount()).toBe(0);
         }
         expect(await held('provisioner.openicf/Azure')).toBeDefined();
@@ -540,6 +591,121 @@ suite('config delete connector-definitions (fake tenant)', () => {
     );
   });
 
+  // --deep is an option of the regular command: the leaf command has none
+  if (!spelling.leaf) {
+    describe('--deep deletes the mappings of the connector definition with it', () => {
+      test(
+        'a mapping of the mapping/ store does not refuse: it is deleted first, then the connector definition, and nothing else is written',
+        async () => {
+          const { code, output } = await deleteConnectors(
+            ['-i', 'Azure', '--deep'],
+            { tenant: { store: { [MAPPING._id]: MAPPING } } }
+          );
+
+          expect(output).toContain("Deleted connector definition 'Azure'.");
+          expect(code).toBe(0);
+          expect(changes()).toEqual([
+            `DELETE mapping/${MAPPING_NAME}`,
+            'DELETE provisioner.openicf/Azure',
+          ]);
+          expect(await held(MAPPING._id)).toBeUndefined();
+          expect(await held('provisioner.openicf/GoogleApps')).toBeDefined();
+        },
+        TIMEOUT
+      );
+
+      test(
+        'a holder that is not a mapping still refuses, with --allow-failures too: exit 1, nothing is written, the mapping is not named as a holder',
+        async () => {
+          for (const extra of [[], ['--allow-failures']]) {
+            const { code, output } = await deleteConnectors(
+              ['-i', 'Azure', '--deep', ...extra],
+              {
+                tenant: {
+                  store: { [MAPPING._id]: MAPPING, [SCHEDULE._id]: SCHEDULE },
+                },
+              }
+            );
+
+            expect([extra, code]).toEqual([extra, 1]);
+            expect(output).toContain(
+              "Connector definition 'Azure' is still named by:\n  - schedule 'schedule/azure-live-sync' (invokeContext.source), hard"
+            );
+            expect(output).not.toContain(`mapping '${MAPPING_NAME}'`);
+            expect(changes()).toEqual([]);
+            expect(await held(MAPPING._id)).toBeDefined();
+          }
+        },
+        TIMEOUT
+      );
+
+      test(
+        'a dry run lists the mappings as deleted with it, says that what names them is not looked up, and sends no write',
+        async () => {
+          const { code, output } = await deleteConnectors(
+            ['-i', 'Azure', '--deep', '-d'],
+            { tenant: { store: { [MAPPING._id]: MAPPING } } }
+          );
+
+          expect(code).toBe(0);
+          expect(output).toContain(
+            `These mappings of the connector definition would be deleted with it:\n    - mapping '${MAPPING_NAME}' (target), hard`
+          );
+          expect(output).toContain('What names those mappings is not looked up.');
+          expect(changes()).toEqual([]);
+          expect(await held(MAPPING._id)).toBeDefined();
+        },
+        TIMEOUT
+      );
+
+      test(
+        'with --force the other holders are left as they are and listed, and the mappings are deleted with it',
+        async () => {
+          const { code, output } = await deleteConnectors(
+            ['-i', 'Azure', '--deep', '--force', '-y'],
+            {
+              tenant: {
+                store: { [MAPPING._id]: MAPPING, [SCHEDULE._id]: SCHEDULE },
+              },
+            }
+          );
+
+          expect(code).toBe(0);
+          expect(changes()).toEqual([
+            `DELETE mapping/${MAPPING_NAME}`,
+            'DELETE provisioner.openicf/Azure',
+          ]);
+          expect(output).toContain(
+            "Left alone, these now name a connector definition that does not exist:\n  - schedule 'schedule/azure-live-sync' (invokeContext.source), hard"
+          );
+          expect(await held(SCHEDULE._id)).toEqual(SCHEDULE);
+        },
+        TIMEOUT
+      );
+
+      test(
+        'a delete of all with -y deletes the mappings of each connector definition and the connector definitions, and sends no lookup',
+        async () => {
+          const { code } = await deleteConnectors(['-a', '-y', '--deep'], {
+            tenant: { store: { [MAPPING._id]: MAPPING } },
+          });
+
+          expect(code).toBe(0);
+          expect(changes()).toEqual(
+            expect.arrayContaining([
+              `DELETE mapping/${MAPPING_NAME}`,
+              'DELETE provisioner.openicf/Azure',
+              'DELETE provisioner.openicf/GoogleApps',
+              'DELETE provisioner.openicf/salesforce',
+            ])
+          );
+          expect(await held(MAPPING._id)).toBeUndefined();
+        },
+        TIMEOUT
+      );
+    });
+  }
+
   describe('a source that cannot be read', () => {
     const unreadable = [{ method: 'GET', path: '/openidm/config/sync' }];
 
@@ -657,7 +823,7 @@ suite('config delete connector-definitions (fake tenant)', () => {
         const { code, output } = await deleteConnectors(['-i', 'Azure', '--force']);
 
         expect(code).toBe(1);
-        expect(output).toContain('Refusing to delete connector definition');
+        expect(output).toContain(said("Refusing to delete connector definition '"));
         expect(requestCount()).toBe(0);
       },
       TIMEOUT
@@ -667,10 +833,19 @@ suite('config delete connector-definitions (fake tenant)', () => {
       'without -i it is refused before the login: no request at all, exit 1',
       async () => {
         for (const extra of [[], ['-y'], ['-d']]) {
-          const { code, output } = await deleteConnectors(['--force', ...extra]);
+          // the leaf has -i or nothing, so --force alone is its own refusal; the regular
+          // command cannot use --force with -a, and without -a or -i it asks which to use
+          const args = spelling.leaf
+            ? ['--force', ...extra]
+            : ['--force', ...extra, ...(extra.length ? [] : ['-a'])];
+          const { code, output } = await deleteConnectors(args);
 
           expect([extra, code]).toEqual([extra, 1]);
-          expect(output).toContain('--force applies to a named connector definition only');
+          if (spelling.leaf) {
+            expect(output).toContain(
+              '--force applies to a named connector definition only'
+            );
+          }
           expect(requestCount()).toBe(0);
         }
       },
@@ -685,7 +860,7 @@ suite('config delete connector-definitions (fake tenant)', () => {
         const { code, output } = await deleteConnectors([]);
 
         expect(code).toBe(1);
-        expect(output).toContain('Refusing to delete all connector definitions');
+        expect(output).toContain(said('Refusing to delete all connector definitions'));
         expect(output).toContain('-y/--yes');
         expect(requestCount()).toBe(0);
         expect(await held('provisioner.openicf/Azure')).toBeDefined();
@@ -1183,7 +1358,7 @@ suite('config delete connector-definitions (fake tenant)', () => {
 
         expect(code).toBe(1);
         expect(output).toContain(
-          'An application owns the connector definition that it names: config delete apps removes both.'
+          'An application owns the connector definition that it names: frodo app delete removes both.'
         );
         expect(changes()).toEqual([]);
       },

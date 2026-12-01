@@ -1344,4 +1344,37 @@ export function registerEntityPickFamilies(): void {
       }),
     ],
   });
+
+  // `connector server`: the connector servers, by name. They are the entries
+  // of `remoteConnectorClients` in the one configuration of the connector info
+  // provider, read here with the library (this layer never imports an ops
+  // module); an entry without a name cannot be selected and is left out.
+  type ConnectorServerEntry = { name: string };
+
+  registerEntityPickFamily({
+    family: 'connector server',
+    picks: [
+      entityPick<ConnectorServerEntry>({
+        name: 'serverId',
+        kind: 'connector server',
+        load: async () => {
+          const entity = (await frodo.idm.config.readConfigEntity(
+            'provisioner.openicf.connectorinfoprovider'
+          )) as { remoteConnectorClients?: unknown };
+          const clients = Array.isArray(entity.remoteConnectorClients)
+            ? (entity.remoteConnectorClients as unknown[])
+            : [];
+          const names = new Set<string>();
+          for (const client of clients) {
+            const name = (client as { name?: unknown } | null)?.name;
+            if (typeof name === 'string' && name !== '') names.add(name);
+          }
+          return [...names]
+            .sort((a, b) => a.localeCompare(b))
+            .map((name) => ({ name }));
+        },
+        label: (server) => server.name,
+      }),
+    ],
+  });
 }

@@ -238,6 +238,11 @@ const lib = {
   },
 };
 
+// the ops module also reaches the plan of `config-manager delete`, which this test does not run
+jest.unstable_mockModule('../../src/ops/CIMDProfileConfigOps', () => ({
+  showCIMDProfileDeletePlan: jest.fn(),
+}));
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {
     getHost: () => HOST,
@@ -246,6 +251,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
   frodo: {
     utils: {
+      constants: { DEFAULT_REALM_KEY: '__default__realm__' },
       // as the library has it: the root realm is '/'
       getRealmName: (name) => (name === '/' ? '/' : name.split('/').pop()),
       getTypedFilename,

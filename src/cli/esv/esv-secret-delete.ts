@@ -1,13 +1,21 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { deleteSecret, deleteSecrets } from '../../ops/cloud/SecretsOps';
+import {
+  deleteSecret,
+  deleteSecrets,
+  previewSecretDelete,
+  printSecretDeletePlan,
+} from '../../ops/cloud/SecretsOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
+import { selectorOption } from '../SelectorOption';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
@@ -23,7 +31,7 @@ export default function setup() {
   program
     .description('Delete secrets.')
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --secret-id <secret-id>',
         'Secret id. Cannot be used with -a.'
       ).conflicts(['all'])
@@ -36,9 +44,29 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which secrets would be deleted without deleting them.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all secrets. Required with -a when there is no terminal.'
       )
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Delete a secret by id:\n` +
+        c.command(`  $ frodo esv secret delete -i esv-example ${s.connId}\n`) +
+        `  Show which secret would be deleted, without deleting it:\n` +
+        c.command(
+          `  $ frodo esv secret delete -i esv-example -d ${s.connId}\n`
+        ) +
+        `  Show which secrets would be deleted, without deleting any:\n` +
+        c.command(`  $ frodo esv secret delete -a -d ${s.connId}\n`) +
+        `  Delete all secrets without asking, which is required without a terminal (without -y a terminal is asked first). The values of a deleted secret cannot be recovered:\n` +
+        c.command(`  $ frodo esv secret delete -a -y ${s.connId}\n`)
     )
     .requireOneOf({ options: ['secretId', 'all'], purpose: 'which secrets' })
     .multiOp()
@@ -59,7 +87,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all secrets',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -71,6 +99,13 @@ export default function setup() {
         if (await getTokens(false, true, deploymentTypes)) {
           // delete by id
           if (options.secretId) {
+            // a preview reads the secrets and deletes nothing; a named secret
+            // that is not there fails it, as it fails the delete
+            if (options.dryRun) {
+              const outcome = await previewSecretDelete(options.secretId);
+              if (!outcome) process.exitCode = 1;
+              return;
+            }
             verboseMessage(`Deleting secret ${options.secretId}...`);
             const outcome = await deleteSecret(options.secretId);
             if (!outcome) process.exitCode = 1;
@@ -81,10 +116,16 @@ export default function setup() {
               !(await confirmBulkDelete({
                 what: 'all secrets',
                 yes: options.yes,
-                dryRunAvailable: false,
+                dryRun: options.dryRun,
+                showPlan: printSecretDeletePlan,
               }))
             ) {
               process.exitCode = 1;
+              return;
+            }
+            if (options.dryRun) {
+              const outcome = await previewSecretDelete();
+              if (!outcome) process.exitCode = 1;
               return;
             }
             verboseMessage('Deleting all secrets...');

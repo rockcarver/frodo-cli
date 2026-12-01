@@ -33,6 +33,8 @@ Options:
   --context <context>            Filter scripts by context when using -a. Values
                                  are case-insensitive; kebab-case and underscore
                                  formats are both accepted.
+  -d, --dry-run                  Show which scripts would be deleted without
+                                 deleting them.
   --evaluator-version <version>  Filter scripts by evaluator version when using
                                  -a. Combine with other filters to imply AND
                                  matching.
@@ -43,6 +45,11 @@ Options:
                                  (choices: "javascript", "groovy")
   -n, --script-name <name>       Name of the script. If specified, -i or -a
                                  cannot be used. (pick from script)
+  -p, --prefix <prefix>          Delete only the non-default scripts whose name
+                                 starts with a prefix, with -a. Repetition of
+                                 this flag is allowed. An empty prefix is
+                                 refused: it would match every script. Cannot be
+                                 used with -i or -n. (default: [])
   -y, --yes                      Do not ask for confirmation before deleting all
                                  non-default scripts. Required with -a when
                                  there is no terminal.
