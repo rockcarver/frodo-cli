@@ -156,7 +156,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo debug oauth',
   'frodo debug saml',
   'frodo debug sync',
-  'frodo email template delete',
   'frodo email template export',
   'frodo email template import',
   'frodo email template list',

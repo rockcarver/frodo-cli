@@ -43,7 +43,8 @@ beforeAll(() => {
  */
 function useTenant(options, { realm } = {}) {
   const tenant = {};
-  beforeAll(async () => {
+  // a tenant of its own for every test: a delete changes what it holds
+  beforeEach(async () => {
     tenant.home = createShellTestHome();
     tenant.record = path.join(tenant.home, 'requests.jsonl');
     tenant.fake = await startFakeAm({
@@ -52,12 +53,9 @@ function useTenant(options, { realm } = {}) {
       ...options,
     });
   });
-  afterAll(() => {
+  afterEach(() => {
     tenant.fake?.stop();
     removeShellTestHome(tenant.home);
-  });
-  beforeEach(() => {
-    fs.writeFileSync(tenant.record, '');
   });
   tenant.run = (line, { stdin = '' } = {}) => {
     const result = cp.spawnSync(
@@ -172,5 +170,129 @@ describe('esv secret delete', () => {
     expect(result.status).toBe(1);
     expect(result.output).toContain('An empty value never selects all objects');
     expect(tenant.requests()).toEqual([]);
+  });
+});
+
+describe('email template delete', () => {
+  const entity = (id) => ({ _id: `emailTemplate/${id}`, enabled: true });
+  const tenant = useTenant(
+    {
+      idmEntities: {
+        'emailTemplate/welcome': entity('welcome'),
+        'emailTemplate/resetPassword': entity('resetPassword'),
+      },
+    },
+    { realm: 'alpha' }
+  );
+
+  test('-a -d lists the templates, names them, deletes none and exits 0', () => {
+    const result = tenant.run('email template delete -a -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('Dry run: Deleting emailTemplate: welcome');
+    expect(result.output).toContain(
+      'Dry run: Deleting emailTemplate: resetPassword'
+    );
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-i welcome -d names that template only and deletes none', () => {
+    const result = tenant.run('email template delete -i welcome -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('Dry run: Deleting emailTemplate: welcome');
+    expect(result.output).not.toContain('resetPassword');
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-i missing exits 1 with and without -d, also with --allow-failures, and deletes none', () => {
+    for (const extra of ['', ' -d', ' -d --allow-failures']) {
+      const result = tenant.run(`email template delete -i missing${extra}`);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain("Email template 'missing' not found.");
+      expect(tenant.writes()).toEqual([]);
+    }
+  });
+
+  test('-a without -y or -d is refused before the login, and names --dry-run', () => {
+    const result = tenant.run('email template delete -a');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(REFUSED);
+    expect(result.output).toContain('--dry-run');
+    expect(tenant.requests()).toEqual([]);
+  });
+
+  test('-a -y deletes every template, and only the templates', () => {
+    const result = tenant.run('email template delete -a -y');
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([
+      'DELETE /openidm/config/emailTemplate/welcome',
+      'DELETE /openidm/config/emailTemplate/resetPassword',
+    ]);
+  });
+
+  test('-i welcome deletes that template and no other', () => {
+    const result = tenant.run('email template delete -i welcome');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('Deleting emailTemplate: welcome');
+    expect(tenant.writes()).toEqual([
+      'DELETE /openidm/config/emailTemplate/welcome',
+    ]);
+  });
+});
+
+describe('email template delete when a delete fails', () => {
+  const failing = [{ method: 'DELETE', path: 'emailTemplate/resetPassword' }];
+  const tenant = useTenant(
+    {
+      failRequests: failing,
+      idmEntities: {
+        'emailTemplate/welcome': { _id: 'emailTemplate/welcome' },
+        'emailTemplate/resetPassword': { _id: 'emailTemplate/resetPassword' },
+      },
+    },
+    { realm: 'alpha' }
+  );
+
+  test('-a -y tries both, summarises and exits 1; --allow-failures exits 0', () => {
+    const failed = tenant.run('email template delete -a -y');
+    expect(failed.status).toBe(1);
+    expect(tenant.writes()).toEqual([
+      'DELETE /openidm/config/emailTemplate/welcome',
+      'DELETE /openidm/config/emailTemplate/resetPassword',
+    ]);
+    fs.writeFileSync(tenant.record, '');
+    const forgiven = tenant.run('email template delete -a -y --allow-failures');
+    expect(forgiven.status).toBe(0);
+    expect(forgiven.output).toContain('resetPassword');
+  });
+
+  test('-d never fails because of a delete that would fail: it sends none', () => {
+    const result = tenant.run('email template delete -a -d');
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([]);
+  });
+});
+
+/**
+ * An empty value of a selector never selects all objects: it is refused while
+ * the command line is parsed, with its own message, before any request. (The
+ * rule that one of -i or -a is required refuses an empty value too, but with a
+ * message that does not say why; the message below is what the parse-time
+ * refusal prints.)
+ */
+const EMPTY_SELECTOR = [
+  [['esv', 'secret', 'delete', '-i', ''], undefined],
+  [['esv', 'variable', 'delete', '-i', ''], undefined],
+  [['email', 'template', 'delete', '-i', ''], 'alpha'],
+];
+
+describe('an empty selector is refused before the login', () => {
+  const tenant = useTenant({});
+  const tenantWithRealm = useTenant({}, { realm: 'alpha' });
+
+  test.each(EMPTY_SELECTOR)('frodo %j', (words, realm) => {
+    const result = (realm ? tenantWithRealm : tenant).run(words);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('An empty value never selects all objects');
+    expect((realm ? tenantWithRealm : tenant).requests()).toEqual([]);
   });
 });

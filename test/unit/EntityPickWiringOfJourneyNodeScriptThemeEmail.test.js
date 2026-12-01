@@ -53,8 +53,8 @@ const ops = {
     'exportThemesToFiles',
   ],
   EmailTemplateOps: [
-    'deleteAllEmailTemplates',
-    'deleteEmailTemplateById',
+    'deleteEmailTemplates',
+    'previewEmailTemplateDelete',
     'exportEmailTemplatesToFile',
     'exportEmailTemplatesToFiles',
     'exportEmailTemplateToFile',
@@ -230,8 +230,7 @@ const TABLE = [
   {
     file: 'email/email-template-delete',
     option: 'templateId',
-    single: 'deleteEmailTemplateById',
-    bulk: 'deleteAllEmailTemplates',
+    single: 'deleteEmailTemplates',
     empty: { code: 0, message: 'No email templates found to delete.' },
   },
   {

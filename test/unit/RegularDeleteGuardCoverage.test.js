@@ -24,6 +24,11 @@ import { refuseEmptySelector } from '../../src/cli/SelectorOption.ts';
  * one object (their value is never empty), `all` how the command spells "all".
  */
 const AT_PAR = {
+  'frodo email template delete': {
+    file: 'email/email-template-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
   'frodo esv secret delete': {
     file: 'esv/esv-secret-delete.ts',
     selectors: ['-i'],

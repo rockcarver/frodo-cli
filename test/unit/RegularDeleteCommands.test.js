@@ -17,6 +17,23 @@ import { Command } from 'commander';
  */
 const ROWS = [
   {
+    command: 'email/email-template-delete',
+    ops: '../../src/ops/EmailTemplateOps',
+    what: 'all email templates',
+    named: {
+      options: { templateId: 'welcome' },
+      real: ['deleteEmailTemplates', ['welcome', undefined]],
+      preview: ['previewEmailTemplateDelete', ['welcome']],
+    },
+    all: {
+      options: { all: true },
+      real: ['deleteEmailTemplates', [undefined, false]],
+      preview: ['previewEmailTemplateDelete', []],
+      plan: ['previewEmailTemplateDelete', []],
+      allowFailuresAt: 1,
+    },
+  },
+  {
     command: 'esv/esv-secret-delete',
     ops: '../../src/ops/cloud/SecretsOps',
     what: 'all secrets',
@@ -167,10 +184,11 @@ describe.each(ROWS)('$command', (row) => {
     await run(row.command, { ...row.all.options });
     const { showPlan } = confirmBulkDelete.mock.calls[0][0];
     expect(called(row)).not.toContain(planFn);
+    const deletesBefore = ops(row)[realAll].mock.calls.length;
     await showPlan();
     expect(ops(row)[planFn]).toHaveBeenCalledWith(...planArgs);
     // showing the plan deletes nothing
-    expect(ops(row)[realAll]).not.toHaveBeenCalled();
+    expect(ops(row)[realAll]).toHaveBeenCalledTimes(deletesBefore);
   });
 
   it('a refusal before the login: exit 1, no login, no delete', async () => {

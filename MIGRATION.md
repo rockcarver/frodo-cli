@@ -496,6 +496,21 @@ all.`, where it used to end in the message that one of `-i` or `-a` is required.
 Nothing else changes: `-i` and `-a -y` send the same requests as before. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
 
+**`email template delete` shows what it would delete and checks the name**:
+it takes `-d, --dry-run`, with `-i` or `-a`, which reads the email templates,
+prints which ones a delete would remove and deletes nothing. It now runs the
+same code as `config-manager delete email-templates`: a delete by name reads the
+list first and says `Email template 'x' not found.` with exit code 1 when no
+template has that name, and every delete prints `Deleting emailTemplate: x`
+(the spinner of the old command is gone); a delete of all of them tries every
+template, prints one summary of the ones that failed and exits with code 1 if
+any failed, as before. On a terminal, `-a` shows the list before it asks. The
+refusal without a terminal names `--dry-run` too. An empty `-i ""` is refused
+while the command line is parsed (see `esv secret delete` above). See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete tenant-config`** deletes all ESV
 secrets and all ESV variables of a Cloud tenant, and nothing else: no journeys,
 scripts, realms, applications or other configuration. The values of a deleted

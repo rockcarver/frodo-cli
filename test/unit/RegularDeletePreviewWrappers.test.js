@@ -1,0 +1,86 @@
+import { jest } from '@jest/globals';
+
+/**
+ * The wrappers that the regular delete commands call to reach the delete code
+ * of their `config delete` leaf (src/ops/<Type>Ops.ts): a preview is the leaf
+ * with `dryRun` and without `allowFailures`, whatever the command line says (a
+ * named object that is not there must fail a dry run, so the flag that forgives
+ * failed deletes never reaches it), and the real delete is the leaf without
+ * `dryRun`. The leaf is mocked, so that the arguments it gets are the proof.
+ * Where a leaf can be forgiven for a miss (a theme by name), the wrapper's
+ * argument decides the exit code of the dry run, and the tenant tests show it.
+ */
+const ROWS = [
+  {
+    ops: '../../src/ops/cloud/SecretsOps',
+    leaf: '../../src/configManagerOps/FrConfigSecretOps',
+    leafFn: 'configManagerDeleteSecrets',
+    alsoUsed: ['showSecretDeletePlan'],
+    preview: 'previewSecretDelete',
+  },
+  {
+    ops: '../../src/ops/cloud/VariablesOps',
+    leaf: '../../src/configManagerOps/FrConfigVariableOps',
+    leafFn: 'configManagerDeleteVariables',
+    preview: 'previewVariableDelete',
+  },
+  {
+    ops: '../../src/ops/EmailTemplateOps',
+    leaf: '../../src/configManagerOps/FrConfigEmailTemplatesOps',
+    leafFn: 'configManagerDeleteEmailTemplates',
+    preview: 'previewEmailTemplateDelete',
+    real: 'deleteEmailTemplates',
+  },
+];
+
+const leafMocks = {};
+const opsModules = {};
+for (const row of ROWS) {
+  // only the function the wrapper calls: the real module is not loaded, so
+  // that nothing that imports the wrapper's module is loaded before the mock
+  leafMocks[row.leaf] = Object.fromEntries(
+    [row.leafFn, ...(row.alsoUsed ?? [])].map((name) => [name, jest.fn()])
+  );
+  jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
+}
+for (const row of ROWS) {
+  opsModules[row.ops] = await import(`${row.ops}.ts`);
+}
+
+beforeEach(() => {
+  for (const module of Object.values(leafMocks)) {
+    for (const fn of Object.values(module))
+      fn.mockReset().mockResolvedValue(true);
+  }
+});
+
+describe.each(ROWS)('$preview', (row) => {
+  const leaf = () => leafMocks[row.leaf][row.leafFn];
+
+  it('is the leaf with dryRun and without allowFailures, for one object', async () => {
+    expect(await opsModules[row.ops][row.preview]('x')).toBe(true);
+    expect(leaf()).toHaveBeenCalledTimes(1);
+    expect(leaf().mock.calls[0]).toEqual(['x', true, false]);
+  });
+
+  it('is the leaf with dryRun and without allowFailures, for all of them', async () => {
+    await opsModules[row.ops][row.preview]();
+    expect(leaf().mock.calls[0]).toEqual([undefined, true, false]);
+  });
+
+  it('answers what the leaf answers, a failure included', async () => {
+    leaf().mockResolvedValue(false);
+    expect(await opsModules[row.ops][row.preview]('x')).toBe(false);
+  });
+
+  if (row.real) {
+    it(`${row.real} is the leaf without dryRun, and passes allowFailures on`, async () => {
+      await opsModules[row.ops][row.real]('x', true);
+      await opsModules[row.ops][row.real](undefined, false);
+      expect(leaf().mock.calls).toEqual([
+        ['x', false, true],
+        [undefined, false, false],
+      ]);
+    });
+  }
+});
