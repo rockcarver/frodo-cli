@@ -231,6 +231,8 @@ describe('role delete -a', () => {
   test('-a with --allow-failures and no -y is refused as well', () => {
     const result = tenant.run('role delete -a --allow-failures');
     expect(result.status).toBe(1);
+    expect(result.output).toContain(REFUSED);
+    expect(result.output).toContain('-y/--yes');
     expect(tenant.requests()).toEqual([]);
   });
 });
@@ -416,7 +418,10 @@ describe('role delete -i and -n of a role that is not a system role', () => {
   test('no -i, -n or -a: exit 1 before the login (nothing to choose from without a terminal), nothing requested', () => {
     const result = tenant.run(['role', 'delete']);
     expect(result.status).toBe(1);
-    expect(tenant.writes()).toEqual([]);
+    expect(result.output).toContain(
+      "one of '-a, --all | -i, --role-id <role-id> | -n, --role-name <role-name>' is required to choose what to delete"
+    );
+    expect(tenant.requests()).toEqual([]);
   });
 
   test.each([['-i'], ['-n']])(
@@ -432,7 +437,10 @@ describe('role delete -i and -n of a role that is not a system role', () => {
   test('-i with a value of blanks: exit 1, nothing deleted', () => {
     const result = tenant.run(['role', 'delete', '-i', '   ']);
     expect(result.status).toBe(1);
-    expect(tenant.writes()).toEqual([]);
+    expect(result.output).toContain(
+      'The internal role id (-i) must not be empty. To delete all internal roles, use -a.'
+    );
+    expect(tenant.requests()).toEqual([]);
   });
 });
 
@@ -485,6 +493,8 @@ describe('role delete -i and -n of an internal system role', () => {
 
   test('the refusal is not an error of the library: the system roles are known from their own list', () => {
     const result = tenant.run(['role', 'delete', '-i', 'platform-provisioning']);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(REFUSAL('platform-provisioning'));
     expect(result.output).not.toContain('Use the internal system role functions');
     expect(result.output).not.toContain('Error deleting');
   });
@@ -567,5 +577,137 @@ describe('role delete -i of a role that has no name', () => {
     expect(tenant.writes()).toEqual([
       'DELETE /openidm/internal/role/bbbbbbbb-0000-4000-8000-000000000002',
     ]);
+  });
+});
+
+/**
+ * Roles whose ids only look like the id of an internal system role. The
+ * library decides what it takes for one: it leaves out of its lists the roles
+ * whose id folds onto a system id (letters of another width, other dashes, the
+ * Kelvin sign), and it lists but refuses to delete an id that is not one name
+ * (a blank at an end, a `;`). It exports no function to ask which, so these rows
+ * pin what the command does with each kind, for the library of the pin: a
+ * system role is never sent a delete and a look-alike is never sent one either,
+ * so a later library that reads an id differently cannot change that unseen.
+ */
+describe('role delete when a role has an id that only looks like the id of a system role', () => {
+  const NORMAL = {
+    _id: 'aaaaaaaa-0000-4000-8000-000000000001',
+    name: 'zion-normal',
+    privileges: [],
+  };
+  // the library leaves these out of the roles it lists, and they are no system role
+  const HIDDEN = [
+    [
+      'full-width letters',
+      '\uff4f\uff50\uff45\uff4e\uff49\uff44\uff4d-admin',
+      'hidden-width',
+    ],
+    ['a Unicode hyphen', 'openidm\u2010cert', 'hidden-hyphen'],
+    ['the Kelvin sign', 'openidm-tas\u212As-manager', 'hidden-kelvin'],
+  ];
+  // the library lists these, and refuses to delete them
+  const REFUSED_BY_LIBRARY = [
+    ['a semicolon after a system id', 'openidm-admin;x', 'refused-semicolon'],
+    ['a blank at the end', 'openidm-reg ', 'refused-blank'],
+  ];
+  const lookalike = (id, name) => ({ _id: id, name, privileges: [] });
+  const tenant = useTenant(() => ({
+    internalRoles: [
+      ...systemRoles(),
+      { ...NORMAL },
+      ...HIDDEN.map(([, id, name]) => lookalike(id, name)),
+      ...REFUSED_BY_LIBRARY.map(([, id, name]) => lookalike(id, name)),
+    ],
+  }));
+  const deletes = () => tenant.writes();
+
+  test.each(HIDDEN)(
+    '%s: the role is not in the plan and not in the run, and no delete is sent for it',
+    (_label, _id, name) => {
+      const plan = tenant.run('role delete -a -d');
+      expect(plan.status).toBe(0);
+      expect(plan.output).not.toContain(name);
+      // seven Keeping lines and no eighth
+      expect(
+        lines(plan.output).filter((line) => line.startsWith('Keeping'))
+      ).toHaveLength(SYSTEM_IDS.length);
+      const result = tenant.run('role delete -a -y');
+      expect(result.output).not.toContain(name);
+      // the one request is the delete of the normal role: the roles that the
+      // library lists and refuses are not sent either (see below)
+      expect(deletes()).toEqual([`DELETE /openidm/internal/role/${NORMAL._id}`]);
+    }
+  );
+
+  test.each(HIDDEN)(
+    '%s: -i and -n of it say that no such role is listed and name what it may be, exit 1, with and without --allow-failures, no delete',
+    (_label, id) => {
+      for (const extra of [[], ['--allow-failures'], ['-d']]) {
+        const byId = tenant.run(['role', 'delete', '-i', id, ...extra]);
+        expect(byId.status).toBe(1);
+        expect(byId.output).toContain(`Internal role '${id}' not found. A role whose id is another spelling of the id of an internal system role`);
+        expect(byId.output).not.toContain('is an internal system role and is not deleted');
+        const byName = tenant.run(['role', 'delete', '-n', id, ...extra]);
+        expect(byName.status).toBe(1);
+        expect(byName.output).toContain(`Internal role '${id}' not found. A role whose id is another spelling`);
+      }
+      expect(deletes()).toEqual([]);
+    }
+  );
+
+  test('a plain name that the library hides is not found, without the hint', () => {
+    const result = tenant.run(['role', 'delete', '-n', 'hidden-kelvin']);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("Internal role 'hidden-kelvin' not found.");
+    expect(result.output).not.toContain('another spelling');
+    expect(deletes()).toEqual([]);
+  });
+
+  test('-a -d lists the roles that the library refuses to delete, because it cannot know', () => {
+    const result = tenant.run('role delete -a -d');
+    expect(result.status).toBe(0);
+    for (const [, , name] of REFUSED_BY_LIBRARY) {
+      expect(result.output).toContain(`Dry run: Deleting internal role: ${name}`);
+    }
+    expect(deletes()).toEqual([]);
+  });
+
+  test('-a -y: the id that reads as a system id is refused and the other id fails as one item; the normal role is deleted; exit 1; no request for either', () => {
+    const result = tenant.run('role delete -a -y');
+    expect(result.status).toBe(1);
+    expect(deletes()).toEqual([`DELETE /openidm/internal/role/${NORMAL._id}`]);
+    expect(result.output).toContain(
+      "Internal role 'refused-semicolon' (id 'openidm-admin;x') counts as an internal system role because of its id, and is not deleted by this command."
+    );
+    expect(result.output).toContain('1 of 2 internal roles failed');
+    expect(result.output).toContain('refused-blank');
+    expect(result.output).toContain('1 internal role was refused and not deleted: refused-semicolon.');
+  });
+
+  test('-a -y --allow-failures: the failed item is forgiven, the refusal as a system id is not: exit 1', () => {
+    const result = tenant.run('role delete -a -y --allow-failures');
+    expect(result.status).toBe(1);
+    expect(deletes()).toEqual([`DELETE /openidm/internal/role/${NORMAL._id}`]);
+    expect(result.output).toContain('--allow-failures does not apply to that.');
+    // the summary does not say that the exit code stays 0
+    expect(result.output).not.toContain('The exit code stays 0');
+  });
+
+  test('-i of the id that reads as a system id: refused, exit 1, also with --allow-failures, no request for it', () => {
+    for (const extra of [[], ['--allow-failures']]) {
+      const result = tenant.run(['role', 'delete', '-i', 'openidm-admin;x', ...extra]);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('counts as an internal system role because of its id');
+    }
+    expect(deletes()).toEqual([]);
+  });
+
+  test('-i of the id with a blank at the end: it fails as an item, exit 1, and 0 with --allow-failures; no request for it', () => {
+    expect(tenant.run(['role', 'delete', '-i', 'openidm-reg ']).status).toBe(1);
+    const forgiven = tenant.run(['role', 'delete', '-i', 'openidm-reg ', '--allow-failures']);
+    expect(forgiven.status).toBe(0);
+    expect(forgiven.output).toContain('1 of 1 internal role failed');
+    expect(deletes()).toEqual([]);
   });
 });

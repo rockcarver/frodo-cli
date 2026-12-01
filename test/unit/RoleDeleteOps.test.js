@@ -16,7 +16,7 @@ const consoleMocks = Object.fromEntries(
 jest.unstable_mockModule('../../src/utils/Console', () => consoleMocks);
 const { printMessage, printError } = consoleMocks;
 
-const { frodo } = await import('@rockcarver/frodo-lib');
+const { frodo, FrodoError } = await import('@rockcarver/frodo-lib');
 const { deleteRoles } = await import('../../src/ops/InternalRoleOps.ts');
 
 const system = (id, extra = {}) => ({
@@ -142,6 +142,8 @@ describe('deleteRoles({ all: true })', () => {
       'Keeping internal system role: openidm-cert',
       'No internal roles found to delete.',
     ]);
+    // said at the one level that the command says it at: nothing to delete is no warning
+    expect(printMessage).toHaveBeenCalledWith('No internal roles found to delete.');
     expect(deleteCalls()).toEqual([]);
   });
 
@@ -368,5 +370,122 @@ describe('what no selector can make deleteRoles do', () => {
     expect(
       deleted.mock.calls.every(([id]) => [OPERATORS._id, AUDITORS._id].includes(id))
     ).toBe(true);
+  });
+});
+
+describe('spellings of a system id that the library takes for the role', () => {
+  // the library leaves these out of its lists and no system function takes them
+  const HIDDEN = [
+    ['full-width letters', '\uff4f\uff50\uff45\uff4e\uff49\uff44\uff4d-admin'],
+    ['another hyphen', 'openidm\u2010admin'],
+    ['the Kelvin sign', 'openidm-tas\u212As-manager'],
+  ];
+  const HINT =
+    'A role whose id is another spelling of the id of an internal system role (other letter widths, other dashes, invisible or control characters) counts as that role: it is not listed and this command does not delete it.';
+
+  beforeEach(() => {
+    held.mockResolvedValue([
+      system('openidm-admin'),
+      system('openidm-tasks-manager'),
+    ]);
+  });
+
+  it.each(HIDDEN)(
+    '%s: -i and -n say that no such role is listed and what it may be, never the refusal of a system role, and delete nothing',
+    async (_label, typed) => {
+      for (const selector of [{ roleId: typed }, { roleName: typed }]) {
+        printMessage.mockClear();
+        expect(await deleteRoles(selector, false, true)).toBe(false);
+        expect(printMessage).toHaveBeenCalledWith(
+          `Internal role '${typed}' not found. ${HINT}`,
+          'error'
+        );
+      }
+      expect(deleteCalls()).toEqual([]);
+    }
+  );
+
+  it('the Kelvin sign is not a letter of a system id here either: the comparison is the ASCII one of the library', async () => {
+    const typed = 'openidm-tas\u212As-manager';
+    expect(await deleteRoles({ roleId: typed })).toBe(false);
+    expect(printed().join('\n')).not.toContain('is an internal system role and is not deleted');
+  });
+
+  it('the hint is for text that is not plain ASCII only: a plain id that is not there is just not found', async () => {
+    expect(await deleteRoles({ roleId: 'nope' })).toBe(false);
+    expect(await deleteRoles({ roleName: 'a name' })).toBe(false);
+    expect(printMessage).toHaveBeenCalledWith("Internal role 'nope' not found.", 'error');
+    expect(printMessage).toHaveBeenCalledWith("Internal role 'a name' not found. " + HINT, 'error');
+  });
+});
+
+describe('a role that the library lists and refuses to delete', () => {
+  const REFUSAL_TEXT =
+    "Internal role 'openidm-admin' is an internal system role. Use the internal system role functions for this role.";
+  const SEMICOLON = { _id: 'openidm-admin;x', name: 'refused-semicolon' };
+  const BLANK = { _id: 'openidm-reg ', name: 'refused-blank' };
+  const refusal = () =>
+    new FrodoError('Error deleting internal role openidm-admin;x', new Error(REFUSAL_TEXT));
+  const notOneName = () =>
+    new FrodoError('Error deleting internal role openidm-reg ', new Error('The internal role id is not one name'));
+
+  beforeEach(() => {
+    regular.mockResolvedValue([OPERATORS, SEMICOLON, BLANK]);
+    deleted.mockImplementation(async (id) => {
+      if (id === SEMICOLON._id) throw refusal();
+      if (id === BLANK._id) throw notOneName();
+      return {};
+    });
+  });
+
+  it('the plan names it, because nothing tells the plan beforehand', async () => {
+    expect(await deleteRoles({ all: true }, true)).toBe(true);
+    expect(printed()).toEqual(
+      expect.arrayContaining([
+        'Dry run: Deleting internal role: refused-semicolon',
+        'Dry run: Deleting internal role: refused-blank',
+      ])
+    );
+  });
+
+  it('a refusal as a system id is the refusal of a named system role in its effect: the others are still deleted, false', async () => {
+    expect(await deleteRoles({ all: true })).toBe(false);
+    expect(deleted).toHaveBeenCalledTimes(3);
+    expect(printed()).toEqual(
+      expect.arrayContaining([
+        'Deleting internal role: zion-operators',
+        "Internal role 'refused-semicolon' (id 'openidm-admin;x') counts as an internal system role because of its id, and is not deleted by this command.",
+      ])
+    );
+    expect(printed().join('\n')).toContain('1 internal role was refused and not deleted: refused-semicolon. --allow-failures does not apply to that.');
+  });
+
+  it('--allow-failures forgives the id that is not one name, and never the refusal as a system id', async () => {
+    // the id that is not one name alone: forgiven
+    regular.mockResolvedValue([OPERATORS, BLANK]);
+    expect(await deleteRoles({ all: true }, false, true)).toBe(true);
+    expect(printed().join('\n')).toContain('1 of 2 internal roles failed');
+    printMessage.mockClear();
+    // with the refusal as a system id: not forgiven, and the summary does not promise exit code 0
+    regular.mockResolvedValue([OPERATORS, SEMICOLON, BLANK]);
+    expect(await deleteRoles({ all: true }, false, true)).toBe(false);
+    expect(printed().join('\n')).not.toContain('The exit code stays 0');
+    expect(printed().join('\n')).toContain('--allow-failures does not apply to that.');
+  });
+
+  it('named by -i: refused as a system id, false with and without --allow-failures', async () => {
+    for (const allowFailures of [false, true]) {
+      expect(await deleteRoles({ roleId: SEMICOLON._id }, false, allowFailures)).toBe(false);
+    }
+    expect(printed().join('\n')).toContain("Internal role 'refused-semicolon' (id 'openidm-admin;x') counts as an internal system role");
+  });
+
+  it('only the library text of the refusal counts: any other error is a failed item', async () => {
+    deleted.mockImplementation(async () => {
+      throw new FrodoError('Error deleting internal role x', new Error('Internal role x is somewhat refused'));
+    });
+    regular.mockResolvedValue([OPERATORS]);
+    expect(await deleteRoles({ all: true })).toBe(false);
+    expect(await deleteRoles({ all: true }, false, true)).toBe(true);
   });
 });

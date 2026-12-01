@@ -11,7 +11,12 @@ import {
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { importItemsOfFile } from '../utils/ImportItems';
-import { OperationRun, printSkippedBuiltInRoles } from '../utils/OperationRun';
+import {
+  ALLOW_FAILURES_OPTION,
+  OperationRun,
+  printSkippedBuiltInRoles,
+  withoutBuiltInRoleRefusals,
+} from '../utils/OperationRun';
 
 const {
   getTypedFilename,
@@ -348,16 +353,48 @@ function roleLabel(role: InternalRole): string {
   return role.name || role._id || '';
 }
 
-/** True if the two texts are the same apart from the case of their letters. */
+/**
+ * True if the two texts are the same apart from the case of their ASCII
+ * letters, which is how the library compares the id of an internal system role
+ * with its list. The library takes more spellings than that for the id of a
+ * system role (letters of another width, other dashes, the Kelvin sign) and
+ * does not list such a role; the library does not export what it folds, so
+ * nothing here tries to.
+ */
 function sameIgnoringCase(a: string | undefined, b: string): boolean {
-  return a !== undefined && a.toLowerCase() === b.toLowerCase();
+  const lower = (text: string) =>
+    text.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+  return a !== undefined && lower(a) === lower(b);
+}
+
+/** Printable ASCII without a blank: the characters of every id that the library lists as one name. */
+const PLAIN_TEXT = /^[\x21-\x7e]+$/;
+
+/**
+ * What a role that is not found may be, said for an id or a name that holds
+ * anything else than printable ASCII: the library reads some of those
+ * spellings as the id of an internal system role and then lists no such role.
+ * @param {string} typed the id or name that was typed
+ * @returns {string} the message
+ */
+function notFound(typed: string): string {
+  return PLAIN_TEXT.test(typed)
+    ? `Internal role '${typed}' not found.`
+    : `Internal role '${typed}' not found. A role whose id is another spelling of the id of an internal system role (other letter widths, other dashes, invisible or control characters) counts as that role: it is not listed and this command does not delete it.`;
 }
 
 /**
  * Delete internal roles: the one with the given id or name, or all of the
  * regular ones. One function does the plan, the dry run and the delete (the dry
  * run is the same code with nothing sent), so what a preview shows is what a
- * delete does.
+ * delete does, with one exception that cannot be seen beforehand: the library
+ * lists a role whose id it does not take as one name (it holds a `;`, a `/`, a
+ * `%` or a blank at an end), and refuses to delete it. The plan names such a
+ * role, the delete fails for it as one item, and the others are still deleted.
+ * An id that the library reads as the id of an internal system role (`;` after
+ * a system id) is refused with the refusal of a named system role, which
+ * `allowFailures` does not forgive. The library does not export what it folds
+ * onto a system id, so nothing here tries to tell these ids apart in advance.
  *
  * The internal system roles (the built-in roles that IDM defines when it first
  * starts) are never deleted by this function and the function never asks the
@@ -375,7 +412,7 @@ function sameIgnoringCase(a: string | undefined, b: string): boolean {
  * @param {RoleDeleteSelector} selector all regular roles, or the one with this exact id or this exact name
  * @param {boolean} dryRun true to show which roles would be deleted and delete none. Default: false
  * @param {boolean} allowFailures true to succeed although some roles could not be deleted (the failures are still summarised). Default: false
- * @returns {Promise<boolean>} false, after printing why, if the id or name is empty, names an internal system role, is not found or is the name of more than one role, the roles cannot be read, or a delete failed (unless failures are allowed); true otherwise, also when there is nothing to delete and no role was named
+ * @returns {Promise<boolean>} false, after printing why, if the id or name is empty, names an internal system role, is not found or is the name of more than one role, the roles cannot be read, a role was refused for the id of an internal system role, or a delete failed (unless failures are allowed); true otherwise, also when there is nothing to delete and no role was named
  */
 export async function deleteRoles(
   selector: RoleDeleteSelector,
@@ -433,7 +470,7 @@ export async function deleteRoles(
       'roleId' in selector ? role._id === typedValue : role.name === typedValue
     );
     if (selected.length === 0) {
-      printMessage(`Internal role '${typedValue}' not found.`, 'error');
+      printMessage(notFound(typedValue), 'error');
       return false;
     }
     if (selected.length > 1) {
@@ -445,10 +482,16 @@ export async function deleteRoles(
     }
   }
   if (selected.length === 0) {
-    printMessage('No internal roles found to delete.', 'warn');
+    printMessage('No internal roles found to delete.');
     return true;
   }
-  const run = new OperationRun({ unit: 'internal role', allowFailures });
+  // what happened, told to the run once every role was tried: a role that the
+  // library refused as a system role makes the run fail whatever
+  // `allowFailures` says, which the run has to know when it prints its summary
+  let deleted = 0;
+  const failed: { label: string; reason: string }[] = [];
+  // roles that the library refused as the id of an internal system role
+  const refused: string[] = [];
   for (const role of selected) {
     const label = roleLabel(role);
     if (dryRun) {
@@ -459,12 +502,37 @@ export async function deleteRoles(
       // the id the role was listed with, never the text that was typed
       await frodo.role.deleteInternalRole(role._id as string);
       printMessage(`Deleting internal role: ${label}`);
-      run.recordSuccess();
+      deleted++;
     } catch (error) {
+      if (withoutBuiltInRoleRefusals(error).refused.length > 0) {
+        // the library lists this role, and refuses its id as the one of an
+        // internal system role (`openidm-admin;x` is read as `openidm-admin`):
+        // the same refusal as for a named system role, which no option forgives
+        printMessage(
+          `Internal role '${label}' (id '${role._id}') counts as an internal system role because of its id, and is not deleted by this command.`,
+          'error'
+        );
+        refused.push(label);
+        continue;
+      }
       // the error of the library names the id: the line names the role
       printError(error, `Error deleting internal role ${label}`);
-      run.recordFailure(label, causeOf(error));
+      failed.push({ label, reason: causeOf(error) });
     }
   }
-  return run.finish();
+  const run = new OperationRun({
+    unit: 'internal role',
+    allowFailures: allowFailures && refused.length === 0,
+  });
+  for (let i = 0; i < deleted; i++) run.recordSuccess();
+  for (const { label, reason } of failed) run.recordFailure(label, reason);
+  const succeeded = run.finish();
+  if (refused.length > 0) {
+    printMessage(
+      `${refused.length} internal ${refused.length === 1 ? 'role was' : 'roles were'} refused and not deleted: ${refused.join(', ')}. ${ALLOW_FAILURES_OPTION} does not apply to that.`,
+      'error'
+    );
+    return false;
+  }
+  return succeeded;
 }
