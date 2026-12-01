@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
- * Decision records 0040 and 0041 for the bulk deletes of part 2a:
- * `config-manager delete custom-nodes|email-templates|endpoints|scripts|telemetry|themes`
- * and `script delete -a` (with and without filters). When one delete fails, the
+ * Decision records 0040 and 0041 for the bulk deletes of part 2a: the
+ * operations behind `node delete`, `email template delete`, `idm endpoint
+ * delete`, `script delete`, `log exporter delete` and `theme delete`, and
+ * `script delete -a` (with and without filters). When one delete fails, the
  * others still run, one summary names the failed one, and the command fails,
  * unless --allow-failures was given. A failure to read what there is to delete
  * fails the command whatever the flag says. Nothing to delete, when nothing was
@@ -63,7 +64,7 @@ const nameOf = (id) => id;
  */
 const CASES = [
   {
-    name: 'config-manager delete custom-nodes',
+    name: 'the operation behind node delete',
     file: 'src/configManagerOps/FrConfigCustomNodesOps.ts',
     summaryName: nameOf,
     unit: 'custom node',
@@ -102,7 +103,7 @@ const CASES = [
     fn: 'configManagerDeleteCustomNodes',
   },
   {
-    name: 'config-manager delete email-templates',
+    name: 'the operation behind email template delete',
     file: 'src/configManagerOps/FrConfigEmailTemplatesOps.ts',
     summaryName: nameOf,
     unit: 'email template',
@@ -130,7 +131,7 @@ const CASES = [
     fn: 'configManagerDeleteEmailTemplates',
   },
   {
-    name: 'config-manager delete endpoints',
+    name: 'the operation behind idm endpoint delete',
     file: 'src/configManagerOps/FrConfigEndpointsOps.ts',
     summaryName: nameOf,
     unit: 'endpoint',
@@ -161,7 +162,7 @@ const CASES = [
     fn: 'configManagerDeleteEndpoints',
   },
   {
-    name: 'config-manager delete connector-definitions',
+    name: 'the operation behind connector delete',
     file: 'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts',
     summaryName: nameOf,
     unit: 'connector',
@@ -194,7 +195,7 @@ const CASES = [
     fn: 'configManagerDeleteConnectorDefinitions',
   },
   {
-    name: 'config-manager delete connector-mappings',
+    name: 'the operation behind mapping delete',
     file: 'src/configManagerOps/FrConfigConnectorMappingOps.ts',
     summaryName: nameOf,
     unit: 'mapping',
@@ -223,7 +224,7 @@ const CASES = [
     fn: 'configManagerDeleteMappings',
   },
   {
-    name: 'config-manager delete cors',
+    name: 'the operation behind service cors delete',
     file: 'src/configManagerOps/FrConfigCorsOps.ts',
     summaryName: (id) => `CORS configuration ${id}`,
     unit: 'CORS operation',
@@ -262,7 +263,7 @@ const CASES = [
     fn: 'configManagerDeleteCors',
   },
   {
-    name: 'config-manager delete scripts',
+    name: 'the operation behind script delete',
     file: 'src/configManagerOps/FrConfigScriptOps.ts',
     summaryName: (id) => `${id} in realm /alpha`,
     unit: 'script',
@@ -304,7 +305,7 @@ const CASES = [
     fn: 'configManagerDeleteScripts',
   },
   {
-    name: 'config-manager delete remote-servers',
+    name: 'the operation behind connector server delete',
     file: 'src/configManagerOps/FrConfigRemoteServersOps.ts',
     summaryName: nameOf,
     unit: 'connector server',
@@ -351,7 +352,7 @@ const CASES = [
     fn: 'configManagerDeleteRemoteServers',
   },
   {
-    name: 'config-manager delete journeys',
+    name: 'the operation behind journey delete',
     file: 'src/configManagerOps/FrConfigJourneysOps.ts',
     summaryName: (id) => `journey '${id}' in realm 'alpha'`,
     unit: 'deletion',
@@ -399,7 +400,7 @@ const CASES = [
     fn: 'configManagerDeleteJourneys',
   },
   {
-    name: 'config-manager delete services',
+    name: 'the operation behind service delete',
     file: 'src/configManagerOps/FrConfigServiceOps.ts',
     summaryName: (id) => `alpha/${id}`,
     unit: 'service',
@@ -439,7 +440,7 @@ const CASES = [
     fn: 'configManagerDeleteServices',
   },
   {
-    name: 'config-manager delete themes',
+    name: 'the operation behind theme delete',
     file: 'src/configManagerOps/FrConfigThemeOps.ts',
     summaryName: (id) => `/${id}`,
     unit: 'realm',
@@ -465,7 +466,7 @@ const CASES = [
     fn: 'configManagerDeleteThemes',
   },
   {
-    name: 'config-manager delete telemetry',
+    name: 'the operation behind log exporter delete',
     file: 'src/configManagerOps/FrConfigTelemetryOps.ts',
     summaryName: (id) => `otlp/${id}`,
     unit: 'telemetry exporter',

@@ -8,16 +8,14 @@ import {
 } from '@jest/globals';
 
 /**
- * `frodo config-manager delete oauth-cimd-profiles` (frodo-cli#1251): the profiles are
- * read first (the plan, the dry run and the answer "not found" for a name come
- * from that list, because the server answers 404 for a profile that is gone and
- * for one that never was), then deleted one by one by their stored id, every
- * deletion one operation of a run that goes on after a failure (decision record
- * 0040). A name that is empty, a name without a single realm and a named profile
- * that does not exist fail whatever `--allow-failures` says (record 0041). The
- * guard that asks before a bulk delete belongs to the command and is tested with
- * it (ConfigManagerDeleteCimdProfilesCommand.test.js and the guard test of the
- * real CLI).
+ * The plan of the delete of the CIMD profiles (frodo-cli#1251), which
+ * `frodo oauth cimd delete` shows before it asks: the profiles are read first
+ * (the plan and the answer "not found" for a name come from that list, because
+ * the server answers 404 for a profile that is gone and for one that never was).
+ * The delete itself is `deleteCIMDProfile` and is tested with the command; the
+ * rules of the family's own delete function (the selection of a name, the named
+ * and the unnamed failures) are tested with the software publishers, the one
+ * kind that still calls it.
  *
  * The library is a fake that records its calls; nothing here contacts a tenant.
  */
@@ -93,7 +91,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   verboseMessage: jest.fn(),
 }));
 
-const { configManagerDeleteCIMDProfiles, showCIMDProfileDeletePlan } =
+const { showCIMDProfileDeletePlan } =
   await import('../../src/ops/CIMDProfileConfigOps.ts');
 
 const output = () => printed.join('\n');
@@ -141,247 +139,8 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-describe('deleting all CIMD profiles', () => {
-  test('deletes every profile of every realm that has some, saying so for each, and nothing for a realm without', async () => {
-    world.profiles.alpha = [
-      profile('zion-b'),
-      profile('zion-a'),
-      profile('zion-c'),
-    ];
-
-    expect(await configManagerDeleteCIMDProfiles()).toBe(true);
-
-    // in the order of the ids; the root realm of a Cloud tenant is not visited
-    expect(deleted).toEqual(['alpha/zion-a', 'alpha/zion-b', 'alpha/zion-c']);
-    expect(output()).toContain('Deleted CIMD profile: alpha/zion-a');
-    expect(output()).toContain('Deleted CIMD profile: alpha/zion-b');
-    expect(output()).toContain('Deleted CIMD profile: alpha/zion-c');
-    expect(isAvailable).toHaveBeenCalledTimes(2);
-    expect(output()).not.toContain('failed');
-  });
-
-  test('a dry run deletes nothing and says what would be deleted', async () => {
-    world.profiles.alpha = [profile('zion-a'), profile('zion-b')];
-
-    expect(
-      await configManagerDeleteCIMDProfiles(undefined, undefined, true)
-    ).toBe(true);
-
-    expect(deleteCIMDProfile).not.toHaveBeenCalled();
-    expect(output()).toContain('Dry run: Deleting CIMD profile: alpha/zion-a');
-    expect(output()).toContain('Dry run: Deleting CIMD profile: alpha/zion-b');
-    expect(output()).not.toContain('Deleted');
-  });
-
-  test('nothing to delete without a name is a success with one line', async () => {
-    expect(await configManagerDeleteCIMDProfiles()).toBe(true);
-
-    expect(output()).toContain('No CIMD profiles found to delete.');
-    expect(deleteCIMDProfile).not.toHaveBeenCalled();
-  });
-
-  test('one deletion that fails is named in one summary, the others are deleted, --allow-failures keeps the exit code at 0', async () => {
-    world.profiles.alpha = [
-      profile('zion-a'),
-      profile('zion-b'),
-      profile('zion-c'),
-    ];
-    world.deleteFails.set('alpha/zion-b', 'the server answered 500');
-
-    expect(await configManagerDeleteCIMDProfiles()).toBe(false);
-
-    expect(deleted).toEqual(['alpha/zion-a', 'alpha/zion-c']);
-    expect(output()).toContain('1 of 3 CIMD profiles failed');
-    expect(output()).toContain('alpha/zion-b: the server answered 500');
-
-    printed = [];
-    expect(
-      await configManagerDeleteCIMDProfiles(undefined, undefined, false, true)
-    ).toBe(true);
-    expect(output()).toContain('alpha/zion-b');
-    expect(output()).toContain('The exit code stays 0');
-  });
-
-  test('a realm whose profiles cannot be read is one failed operation named after the realm, and the other realm is deleted', async () => {
-    world.profiles.alpha = [profile('zion-a')];
-    world.profiles.bravo = [profile('zion-b')];
-    world.listFails.add('bravo');
-
-    expect(await configManagerDeleteCIMDProfiles()).toBe(false);
-
-    expect(deleted).toEqual(['alpha/zion-a']);
-    expect(output()).toContain('realm bravo');
-    expect(output()).not.toContain('No CIMD profiles found to delete.');
-  });
-
-  test('a realm that does not offer the type has nothing to delete: no failure, no request for profiles', async () => {
-    world.offers = new Set(['bravo']);
-    world.profiles.alpha = [profile('zion-a')];
-    world.profiles.bravo = [profile('zion-b')];
-
-    expect(await configManagerDeleteCIMDProfiles()).toBe(true);
-
-    expect(deleted).toEqual(['bravo/zion-b']);
-    expect(readCIMDProfiles).toHaveBeenCalledTimes(1);
-  });
-
-  test('a deployment that does not offer the type at all is a success that deletes nothing', async () => {
-    world.offers = new Set();
-
-    expect(await configManagerDeleteCIMDProfiles()).toBe(true);
-
-    expect(readCIMDProfiles).not.toHaveBeenCalled();
-    expect(deleteCIMDProfile).not.toHaveBeenCalled();
-    expect(output()).not.toContain('failed');
-  });
-
-  test.each(['forgeops', 'classic'])(
-    'on %s the root realm is visited, and the output names it root',
-    async (shape) => {
-      deployment = shape;
-      world.profiles['/'] = [profile('zion-root')];
-
-      expect(await configManagerDeleteCIMDProfiles()).toBe(true);
-
-      expect(deleted).toEqual(['//zion-root']);
-      expect(output()).toContain('Deleted CIMD profile: root/zion-root');
-    }
-  );
-
-  test('the root realm of a Cloud tenant given as the realm is a message and a success', async () => {
-    world.profiles['/'] = [profile('zion-root')];
-
-    expect(await configManagerDeleteCIMDProfiles(undefined, '/')).toBe(true);
-
-    expect(output()).toContain(
-      'The root realm of an Identity Cloud tenant has no CIMD profiles.'
-    );
-    expect(readCIMDProfiles).not.toHaveBeenCalled();
-  });
-});
-
-describe('deleting one named CIMD profile', () => {
-  test('deletes only that profile, by its stored id, matched ignoring case', async () => {
-    world.profiles.alpha = [profile('zion-agents'), profile('zion-tools')];
-
-    expect(await configManagerDeleteCIMDProfiles('Zion-Agents', 'alpha')).toBe(
-      true
-    );
-
-    expect(deleted).toEqual(['alpha/zion-agents']);
-  });
-
-  test('finds a profile with a character outside the basic multilingual plane, because it is picked from the list', async () => {
-    const id = 'zion-\u{1F916}';
-    world.profiles.alpha = [profile(id)];
-
-    expect(await configManagerDeleteCIMDProfiles(id, 'alpha')).toBe(true);
-
-    expect(deleted).toEqual([`alpha/${id}`]);
-  });
-
-  test('a dry run with a name deletes nothing', async () => {
-    world.profiles.alpha = [profile('zion-agents')];
-
-    expect(
-      await configManagerDeleteCIMDProfiles('zion-agents', 'alpha', true)
-    ).toBe(true);
-
-    expect(deleteCIMDProfile).not.toHaveBeenCalled();
-    expect(output()).toContain(
-      'Dry run: Deleting CIMD profile: alpha/zion-agents'
-    );
-  });
-
-  test.each([false, true])(
-    'that does not exist fails in plain words whatever --allow-failures says (%s)',
-    async (allowFailures) => {
-      world.profiles.alpha = [profile('zion-agents')];
-
-      expect(
-        await configManagerDeleteCIMDProfiles(
-          'zion-missing',
-          'alpha',
-          false,
-          allowFailures
-        )
-      ).toBe(false);
-
-      expect(output()).toContain(
-        "CIMD profile 'zion-missing' not found in realm 'alpha'."
-      );
-      expect(deleteCIMDProfile).not.toHaveBeenCalled();
-    }
-  );
-
-  test.each(['', '   '])(
-    'an empty name (%j) fails before any request: it is never "all"',
-    async (name) => {
-      world.profiles.alpha = [profile('zion-agents')];
-
-      expect(await configManagerDeleteCIMDProfiles(name, 'alpha')).toBe(false);
-
-      expect(output()).toContain(
-        'The CIMD profile name must not be empty. To delete all CIMD profiles, leave out -n.'
-      );
-      expect(isAvailable).not.toHaveBeenCalled();
-      expect(readCIMDProfiles).not.toHaveBeenCalled();
-      expect(deleteCIMDProfile).not.toHaveBeenCalled();
-    }
-  );
-
-  test('needs a single realm: with two realms it is an error before any request', async () => {
-    expect(await configManagerDeleteCIMDProfiles('zion-agents')).toBe(false);
-
-    expect(output()).toContain(
-      'Error: for a named CIMD profile, specify a single realm'
-    );
-    expect(isAvailable).not.toHaveBeenCalled();
-    expect(deleteCIMDProfile).not.toHaveBeenCalled();
-  });
-
-  test.each([false, true])(
-    'in a realm that does not offer the type fails in plain words whatever --allow-failures says (%s)',
-    async (allowFailures) => {
-      world.offers = new Set();
-
-      expect(
-        await configManagerDeleteCIMDProfiles(
-          'zion-agents',
-          'alpha',
-          false,
-          allowFailures
-        )
-      ).toBe(false);
-
-      expect(output()).toContain(
-        "CIMD profiles are not available in realm 'alpha' of this deployment, so 'zion-agents' cannot be deleted."
-      );
-      expect(readCIMDProfiles).not.toHaveBeenCalled();
-    }
-  );
-
-  test('a failed deletion of the named profile is a failure, and --allow-failures does not make it a success of the name', async () => {
-    world.profiles.alpha = [profile('zion-agents')];
-    world.deleteFails.set('alpha/zion-agents', 'the server answered 500');
-
-    expect(await configManagerDeleteCIMDProfiles('zion-agents', 'alpha')).toBe(
-      false
-    );
-    expect(output()).toContain('alpha/zion-agents: the server answered 500');
-  });
-
-  test('a list that cannot be read is a failure whatever --allow-failures says', async () => {
-    world.listFails.add('alpha');
-
-    expect(
-      await configManagerDeleteCIMDProfiles('zion-agents', 'alpha', false, true)
-    ).toBe(false);
-  });
-});
-
 describe('the plan', () => {
-  test('lists exactly what the deletion deletes, then says what that does to the clients', async () => {
+  test('lists what the deletion deletes, then says what that does to the clients', async () => {
     world.profiles.alpha = [profile('zion-b'), profile('zion-a')];
     world.profiles.bravo = [profile('zion-c')];
 
@@ -392,11 +151,7 @@ describe('the plan', () => {
         line.startsWith('TEXT') ||
         line.startsWith('WARN')
     );
-    printed = [];
-    await configManagerDeleteCIMDProfiles(undefined, undefined, true);
-    const dryRun = printed.filter((line) => line.startsWith('TEXT'));
 
-    expect(plan.filter((line) => line.startsWith('TEXT'))).toEqual(dryRun);
     expect(plan).toEqual([
       'TEXT Dry run: Deleting CIMD profile: alpha/zion-a',
       'TEXT Dry run: Deleting CIMD profile: alpha/zion-b',
