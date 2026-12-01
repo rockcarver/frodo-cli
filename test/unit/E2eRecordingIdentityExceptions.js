@@ -1011,4 +1011,32 @@ export const RENAMED = [
     pin: '0_d_n_m',
     why: COPIED_RECORD_WHY,
   },
+  {
+    file: 'email-template-delete.e2e.test.js',
+    cmd: 'frodo email template delete -i frodoNameTest -m forgeops',
+    was: 'frodo config-manager delete email-templates -n frodoNameTest -m forgeops',
+    pin: '0_n_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'email-template-delete.e2e.test.js',
+    cmd: 'frodo email template delete -a -y -m forgeops',
+    was: 'frodo config-manager delete email-templates -y -m forgeops',
+    pin: '0_y_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'email-template-delete.e2e.test.js',
+    cmd: 'frodo email template delete -d -i test -m forgeops',
+    was: 'frodo config-manager delete email-templates -d -n test -m forgeops',
+    pin: '0_d_n_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'email-template-delete.e2e.test.js',
+    cmd: 'frodo email template delete -a --dry-run -m forgeops',
+    was: 'frodo config-manager delete email-templates --dry-run -m forgeops',
+    pin: '0_dry-run_m',
+    why: COPIED_RECORD_WHY,
+  },
 ];
