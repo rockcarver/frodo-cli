@@ -499,7 +499,7 @@ Nothing else changes: `-i` and `-a -y` send the same requests as before. See
 **`email template delete` shows what it would delete and checks the name**:
 it takes `-d, --dry-run`, with `-i` or `-a`, which reads the email templates,
 prints which ones a delete would remove and deletes nothing. It now runs the
-same code as `config-manager delete email-templates`: a delete by name reads the
+same code as `config delete email-templates`: a delete by name reads the
 list first and says `Email template 'x' not found.` with exit code 1 when no
 template has that name, and every delete prints `Deleting emailTemplate: x`
 (the spinner of the old command is gone); a delete of all of them tries every
@@ -549,7 +549,7 @@ with how many there are of each context and deletes nothing; `-i x -d` and
 that is not there, a default script, or a name that two scripts have exits with
 code 1, also with `--allow-failures`. `-p, --prefix <prefix>` (repeatable)
 narrows `-a` to the non-default scripts whose name starts with a prefix, as
-`config-manager delete scripts -p` does; it cannot be used with `-i` or `-n`
+`config delete scripts -p` does; it cannot be used with `-i` or `-n`
 and needs `-a`, and an empty prefix is refused. On a terminal, `-a` shows the
 list before it asks, and the question names the prefixes. The refusal without a
 terminal names `--dry-run` too. An empty `-i ""` or `-n ""` is refused while the
@@ -583,7 +583,7 @@ secret delete` above). See
 
 **`service delete` shows what it would delete, and `service delete -a` keeps
 `DataStoreService`**: it takes `-d, --dry-run`, with `-i` or `-a`. The services
-of a realm are now deleted by the code of `config-manager delete services`, for
+of a realm are now deleted by the code of `config delete services`, for
 the one realm of the connection and no other: `-a` deletes every service of the
 realm except `DataStoreService` (it was deleted before), a service that a realm
 commonly depends on is named in the plan and after the delete, a listed id or

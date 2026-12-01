@@ -398,17 +398,26 @@ suite(
           expect(footer(lastFrame(result.captures.ready.plain))).toContain(
             '--id authenticatorOath'
           );
-          // the services of the realm were listed, and only the picked one was addressed
+          // the services of the realm were listed by the picker and again by the
+          // delete, which reads the services of the realm before it deletes one
           expect(
             calls('POST', '/realms/alpha/realm-config/services?_action')
-          ).toHaveLength(1);
-          const addressed = requests().filter((request) =>
-            request.url.includes('/services/')
+          ).toHaveLength(2);
+          // what it sent that changes the tenant addresses the picked service only
+          const changed = requests().filter(
+            (request) =>
+              request.url.includes('/services/') &&
+              request.method !== 'GET' &&
+              !request.url.includes('_action=nextdescendents')
           );
-          expect(addressed.length).toBeGreaterThan(0);
-          for (const request of addressed) {
+          for (const request of changed) {
             expect(request.url).toContain('/services/authenticatorOath');
           }
+          expect(
+            requests().some((request) =>
+              request.url.includes('/services/authenticatorOath')
+            )
+          ).toBe(true);
         },
         TIMEOUT
       );
