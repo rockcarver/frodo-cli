@@ -1011,6 +1011,16 @@ suite(
           undefined,
         ],
         [
+          '$crypto with a data that is an empty text',
+          { $crypto: { type: 'x-simple-encryption', value: { data: '' } } },
+          undefined,
+        ],
+        [
+          '$crypto with a data that is a number',
+          { $crypto: { type: 'x-simple-encryption', value: { data: 5 } } },
+          undefined,
+        ],
+        [
           '$crypto with a member of the value that is an object',
           {
             $crypto: {
@@ -1282,6 +1292,34 @@ suite(
           expect(lines.slice(2)).toEqual(['']);
           expect(stderr).not.toContain(MARKER);
           expect(requestsOf(started)).toEqual([GET]);
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      // when every refused place is the key of a server the line names the entry; with another place it is told by its path
+      it(
+        'pull: a clear key of a server and a refused place elsewhere are told by their path, the first place first',
+        async () => {
+          const started = await tenant({
+            entity: entityWith([{ name: 'matrix-rcs', key: MARKER }], {
+              remoteConnectorServersGroups: [{ name: 'g', password: MARKER }],
+            }),
+          });
+
+          const { code, stdout, stderr } = await pull(started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          const lines = stderr.split('\n');
+          expect(lines[1]).toBe(
+            placeLine(
+              'remoteConnectorServers[0].key',
+              ' 1 more place is refused as well.'
+            )
+          );
+          expect(lines[1]).not.toContain('The entry');
+          expect(stderr).not.toContain(MARKER);
           expect(fs.readdirSync(work)).toEqual([]);
         },
         TIMEOUT

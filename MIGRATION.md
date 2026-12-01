@@ -2743,11 +2743,12 @@ after any failure, except in the cases named below. These things differ:
   `remoteConnectorServers`: a member named `key`, `secret`, `password`,
   `sharedKey` or `clientSecret` (in any case, with or without `_` and `-`:
   `Client_Secret` is one) may be absent, a reference to a secret (`&{name}`, a
-  name of letters, digits, `.`, `-` and `_`), or an encrypted value in the shape
+  name of ASCII letters, digits, `.`, `-` and `_`), or an encrypted value in the shape
   that IDM writes (`{ "$crypto": { "type": ..., "value": { "data": ..., ... } } }`:
-  `$crypto` is the only member, it holds exactly a `type` that is a name and a
-  `value` that is an object of texts and numbers with a `data` that is not
-  empty). In the IDM authentication configuration the text
+  `$crypto` is the only member, it holds exactly a `type` that is a name of ASCII
+  letters, digits, `.`, `-` and `_`, and a `value` that is an object of texts and
+  numbers with a `data` that is a text that is not empty). In the IDM
+  authentication configuration the text
   `&{rs.client.secret|password}`, as it stands, is also accepted at these
   members: it is the reference that a stock ForgeOps deployment has for
   `rsFilter.clientSecret`, with the public word `password` as its default. In the
@@ -2868,8 +2869,6 @@ answered. These commands are affected:
 - `frodo agent gateway delete -i`, `frodo agent java delete -i`,
   `frodo agent web delete -i` and `frodo aiagent delete -i` (and its deprecated
   spelling `frodo agent ai delete -i`): the id of the agent.
-  `frodo promote` deletes agents with the same functions, so the rule applies to
-  the ids that its files hold.
 - `frodo app delete -n`: the name of the application. `frodo app delete -i` is
   not affected: it deletes by id.
 - `frodo script delete -n`: the name of the script.
@@ -2887,13 +2886,34 @@ exactly that text, nothing is deleted (`More than one agent has this id: none wa
 deleted`; the same for a script and for an application name). Type the id or the
 name as it is stored. When you leave `-i` or `-n` out, the picker passes the
 stored text, and a bulk delete (`-a`) deletes the ids that the tenant lists, so
-neither is changed. The commands that read an object by the same text use the
-same exact match: `frodo script describe -n` and `frodo script export -n`,
+neither is changed.
+
+The commands that read an object by the text that you type use the same exact
+match: `frodo script describe -n` and `frodo script export -n`,
 `frodo config pull scripts -n`, `frodo role export -n`,
 `frodo config pull internal-roles -n`, `frodo authz type describe -n` and
 `frodo authz type export -n`, `frodo saml describe -i` and `frodo saml export -i`.
 The reads of an application by its name (`frodo app export -n` and the like) are
 not changed: they still find an application that is typed in another case.
+
+Other commands take the text from stored configuration, not from you. You see a
+difference only where that text differs from the name or id of the stored object
+in its case, or where one id is the beginning of another:
+
+- A script can name a library script in its text (`require('<name>')`). The
+  exports that follow it, `frodo script export` and `frodo journey export`
+  (unless `--no-deps` is given), now find a library script only under exactly
+  that name, and fail with a "not found" error for a name in another case.
+- An application record names the SAML providers that belong to it. `frodo app
+  export` (unless `--no-deps` is given), `frodo app delete` (unless `--no-deep`
+  is given) and `frodo config delete applications` find those providers only
+  under exactly that entity id.
+- The clean-up of the assignments of request forms that `frodo iga workflow
+  delete`, `frodo iga workflow import` and `frodo app delete` (unless `--no-deep`
+  is given) run after they change a workflow or an application looks only at the
+  assignments of exactly that workflow or application id. It used to look at
+  those of every id that begins with the same letters too, so it can remove
+  fewer assignments than before and never more.
 
 ### Node.js version matrix changes in 5.x
 

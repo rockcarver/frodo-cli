@@ -1540,6 +1540,16 @@ suite(
           { $crypto: { type: 'x-simple-encryption', value: { iv: 'aXY=' } } },
           undefined,
         ],
+        [
+          '$crypto with a data that is an empty text',
+          { $crypto: { type: 'x-simple-encryption', value: { data: '' } } },
+          undefined,
+        ],
+        [
+          '$crypto with a data that is a number',
+          { $crypto: { type: 'x-simple-encryption', value: { data: 5 } } },
+          undefined,
+        ],
       ])(
         'pull: %s as rsFilter.clientSecret writes no file, prints one line that names the place, and exits 1',
         async (_label, secret, leak) => {
