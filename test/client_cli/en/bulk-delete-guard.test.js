@@ -51,8 +51,10 @@ const COMMANDS = [
   ['theme delete', '-a', '-i x'],
 ];
 
-// the commands that are at par with their `config delete` leaf (cli record
-// 0037): their refusal names --dry-run, and a dry run is not refused
+// the commands that are at par with their `config delete` leaf (a delete that can
+// remove more than the one object it names asks first, and says --dry-run in
+// its refusal: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md): their refusal names
+// --dry-run, and a dry run is not refused
 const WITH_DRY_RUN = [
   'service delete',
   'secretstore mapping delete',

@@ -10,7 +10,7 @@ import {
 
 /**
  * The regular `delete` commands that have the guard of their `config delete`
- * leaf (cli record 0037, 0040 and 0033): `-d, --dry-run`, `-y, --yes`, `-a`,
+ * leaf (it asks first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; it runs every operation and then fails if any failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; the code sets the exit code: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md): `-d, --dry-run`, `-y, --yes`, `-a`,
  * `--allow-failures`, the refusal before the login that names `--dry-run`, the
  * plan before the question, an empty selector refused while the command line is
  * parsed, usage examples that carry `-y` or `-d` on every `-a`. The guard

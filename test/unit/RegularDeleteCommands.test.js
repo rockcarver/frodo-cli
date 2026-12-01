@@ -3,7 +3,7 @@ import { Command, Option } from 'commander';
 
 /**
  * The wiring of the regular delete commands that are at par with their
- * `config delete` leaf (cli records 0037, 0040 and 0033), with the operations
+ * `config delete` leaf (it asks first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; it runs every operation and then fails if any failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; the code sets the exit code: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), with the operations
  * mocked: the guard sequence (refusal before the login, plan and question after
  * it), what `-d` and `-i x -d` may reach (a preview, never a delete), a declined
  * question, a failing preview, and where `--allow-failures` goes (to the real
@@ -430,7 +430,7 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
         allowFailures: true,
       });
       // the preview gets what it is for and nothing else, so the flag cannot reach it
-    expect(ops(row)[previewAll].mock.calls[0]).toEqual(previewAllArgs);
+      expect(ops(row)[previewAll].mock.calls[0]).toEqual(previewAllArgs);
       jest.clearAllMocks();
       await run(row.command, {
         ...row.named.options,

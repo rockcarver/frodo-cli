@@ -191,9 +191,12 @@ const lib = {
 };
 
 // the ops module also reaches the plan of `config-manager delete`, which this test does not run
-jest.unstable_mockModule('../../src/ops/OAuth2TrustedJwtIssuerConfigOps', () => ({
-  showTrustedJwtIssuerDeletePlan: jest.fn(),
-}));
+jest.unstable_mockModule(
+  '../../src/ops/OAuth2TrustedJwtIssuerConfigOps',
+  () => ({
+    showTrustedJwtIssuerDeletePlan: jest.fn(),
+  })
+);
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {

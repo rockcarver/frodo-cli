@@ -370,8 +370,14 @@ suite(
       test(
         'picks the service to delete and deletes that one',
         async () => {
+          // a fake that serves the services of the realm as a store: the list, a
+          // read of one service and its delete
           const tenant = await startTenant({
-            services: ['baseurl', 'authenticatorOath'],
+            realmServices: {
+              realms: {
+                alpha: [{ _id: 'baseurl' }, { _id: 'authenticatorOath' }],
+              },
+            },
           });
           const result = run(
             tenant,
@@ -403,21 +409,14 @@ suite(
           expect(
             calls('POST', '/realms/alpha/realm-config/services?_action')
           ).toHaveLength(2);
-          // what it sent that changes the tenant addresses the picked service only
-          const changed = requests().filter(
-            (request) =>
-              request.url.includes('/services/') &&
-              request.method !== 'GET' &&
-              !request.url.includes('_action=nextdescendents')
-          );
-          for (const request of changed) {
-            expect(request.url).toContain('/services/authenticatorOath');
-          }
+          // exactly one delete was sent, of the service that was picked
           expect(
-            requests().some((request) =>
-              request.url.includes('/services/authenticatorOath')
-            )
-          ).toBe(true);
+            requests()
+              .filter((request) => request.method === 'DELETE')
+              .map((request) => request.url.split('?')[0])
+          ).toEqual([
+            '/am/json/realms/root/realms/alpha/realm-config/services/authenticatorOath',
+          ]);
         },
         TIMEOUT
       );
