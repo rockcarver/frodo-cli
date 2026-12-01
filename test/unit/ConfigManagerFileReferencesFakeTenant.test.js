@@ -318,6 +318,24 @@ suite(
             !url.includes('/oauth2/access_token'))
       );
 
+    it(
+      'refuses an empty mappings folder without sending a write',
+      async () => {
+        fs.mkdirSync(path.join(work, 'sync/mappings'), { recursive: true });
+        const { code, output } = await runAgainst(
+          { sync: { _id: 'sync', mappings: [{ name: 'existing' }] } },
+          ['config', 'push', 'connector-mappings']
+        );
+
+        expect(code).toBe(1);
+        expect(output).toContain(
+          'The sync/mappings folder holds no connector mapping: nothing was sent'
+        );
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
     describe.each(COMMANDS)('push $command', (c) => {
       const push = (entities = c.entities) =>
         runAgainst(entities, [

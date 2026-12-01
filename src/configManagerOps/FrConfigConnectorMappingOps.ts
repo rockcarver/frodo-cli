@@ -334,6 +334,13 @@ export async function configManagerImportMappings(
           await importSubConfigEntity('sync', mapping);
         }
       } else {
+        if (importMappingData.idm.sync.mappings.length === 0) {
+          printMessage(
+            'The sync/mappings folder holds no connector mapping: nothing was sent, because pushing it would write an empty list of mappings to the tenant.',
+            'error'
+          );
+          return false;
+        }
         await importConfigEntities(importMappingData);
       }
     }
