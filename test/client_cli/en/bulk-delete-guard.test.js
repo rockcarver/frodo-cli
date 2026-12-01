@@ -54,13 +54,18 @@ const COMMANDS = [
 
 // the commands that are at par with their `config delete` leaf (cli record
 // 0037): their refusal names --dry-run, and a dry run is not refused
-const WITH_DRY_RUN = ['connector delete', 'connector server delete'];
+const WITH_DRY_RUN = [
+  'connector delete',
+  'connector server delete',
+  'mapping delete',
+];
 
 // a named delete that goes ahead although other objects name the object
 // (--force) asks like a bulk delete does: [command, the forced form]
 const FORCED = [
   ['connector delete', '-i x --force'],
   ['connector server delete', '-i x --force'],
+  ['mapping delete', '-i sync/x --force'],
 ];
 
 async function run(command, args, extra = '') {

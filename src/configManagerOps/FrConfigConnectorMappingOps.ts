@@ -369,6 +369,12 @@ export type DeleteMappingsOptions = {
   force?: boolean;
   /** With `dryRun`: the dry run is the plan that is shown before a question, so its text says plan and not dry run. */
   plan?: boolean;
+  /**
+   * Where the mappings are: `'sync'` (the default) is the sync configuration only, and the name is
+   * a mapping name; `'all'` is the sync configuration and the mapping configurations, and the name
+   * is the full id of a mapping, `sync/<name>` or `mapping/<name>`.
+   */
+  stores?: 'sync' | 'all';
 };
 
 /** The most holders that the plan of a delete of all mappings lists for one mapping. */
@@ -376,6 +382,9 @@ const MOST_HOLDERS_LISTED = 20;
 
 /** The prefix of the id that the library lists for a mapping of the sync configuration. */
 const SYNC_PREFIX = 'sync/';
+
+/** The prefix of the id that the library lists for a mapping that is a configuration of its own. */
+const MAPPING_PREFIX = 'mapping/';
 
 /** What a source of the lookup is called when it could not be read. */
 const SOURCE_LABELS: Record<MappingReference['source'], string> = {
@@ -500,15 +509,19 @@ async function lookUpAllReferences(names: string[]): Promise<BulkLookup> {
  * @param {number} nameless how many entries of the sync configuration have no name and would count as failed
  * @param {BulkLookup} lookup what names them
  * @param {boolean} asPlan true for the plan shown before a question, false for a dry run
+ * @param {'sync' | 'all'} stores which holders are deleted in the same run: those of the sync configuration, or those of both stores
  * @returns {string[]} the lines
  */
 function bulkPlanLines(
   names: string[],
   nameless: number,
   lookup: BulkLookup,
-  asPlan: boolean
+  asPlan: boolean,
+  stores: 'sync' | 'all' = 'sync'
 ): string[] {
   const deleted = new Set(names);
+  const deletedPrefixes =
+    stores === 'all' ? [SYNC_PREFIX, MAPPING_PREFIX] : [SYNC_PREFIX];
   const lines = names.map(
     (name) =>
       `${asPlan ? 'Plan' : 'Dry run'}: Deleting mapping: ${printable(name)}`
@@ -518,8 +531,11 @@ function bulkPlanLines(
       (reference) =>
         !(
           reference.source === 'mapping' &&
-          reference.id.startsWith(SYNC_PREFIX) &&
-          deleted.has(reference.id.slice(SYNC_PREFIX.length))
+          deletedPrefixes.some(
+            (prefix) =>
+              reference.id.startsWith(prefix) &&
+              deleted.has(reference.id.slice(prefix.length))
+          )
         )
     );
   const named = names.filter((name) => holdersOf(name).length > 0);
@@ -617,14 +633,14 @@ async function deleteListedMapping(
  * @param {string} name Exact name of the mapping, without the type prefix. An empty name is an error, never "all". Omit it to delete all.
  * @param {boolean} dryRun Show what would be done without doing any of it.
  * @param {boolean} allowFailures Keep the result true when a deletion failed. Neither a named mapping that does not exist, a refusal because something still names it, nor a list of mappings that cannot be read is a failure that it can turn into success.
- * @param {DeleteMappingsOptions} options `force`, for a named delete, and `plan`.
+ * @param {DeleteMappingsOptions} options `force`, for a named delete, `plan`, and `stores`.
  * @returns {Promise<boolean>} False if the name is refused, the mappings cannot be read, a named mapping does not exist or is still named (or cannot be checked) and `force` was not given, or, unless failures are allowed, a deletion failed. Nothing to delete is a success.
  */
 export async function configManagerDeleteMappings(
   name?: string,
   dryRun: boolean = false,
   allowFailures: boolean = false,
-  { force = false, plan = false }: DeleteMappingsOptions = {}
+  { force = false, plan = false, stores = 'sync' }: DeleteMappingsOptions = {}
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty name must never
   // select every mapping
@@ -637,7 +653,10 @@ export async function configManagerDeleteMappings(
   }
   let mappings: MappingSkeleton[];
   try {
-    mappings = await frodo.idm.mapping.readSyncMappings();
+    mappings =
+      stores === 'all'
+        ? await frodo.idm.mapping.readMappings()
+        : await frodo.idm.mapping.readSyncMappings();
   } catch (error) {
     printError(error, 'Error reading the mappings');
     return false;
@@ -649,7 +668,8 @@ export async function configManagerDeleteMappings(
       dryRun,
       allowFailures,
       force,
-      plan
+      plan,
+      stores
     );
   }
   return deleteAllMappings(mappings, dryRun, allowFailures, plan);
@@ -657,27 +677,47 @@ export async function configManagerDeleteMappings(
 
 /**
  * Delete one mapping. See {@link configManagerDeleteMappings}.
- * @param {string} name the name of the command line
- * @param {MappingSkeleton[]} mappings the mappings of the sync configuration
+ * @param {string} typed the name of the command line, or with both stores its full id
+ * @param {MappingSkeleton[]} mappings the mappings that are listed
  * @param {boolean} dryRun show what would be done
  * @param {boolean} allowFailures keep the result true when the delete failed
  * @param {boolean} force go ahead although something names the mapping
  * @param {boolean} asPlan the dry run is the plan shown before a question
+ * @param {'sync' | 'all'} stores `'sync'`: `name` is a mapping name of the sync configuration; `'all'`: it is a full id, `sync/<name>` or `mapping/<name>`
  * @returns {Promise<boolean>} true if the command succeeded
  */
 async function deleteNamedMapping(
-  name: string,
+  typed: string,
   mappings: MappingSkeleton[],
   dryRun: boolean,
   allowFailures: boolean,
   force: boolean,
-  asPlan: boolean
+  asPlan: boolean,
+  stores: 'sync' | 'all'
 ): Promise<boolean> {
-  const listed = mappings.find((candidate) => candidate.name === name);
+  // with both stores the typed text is a full id: the store is in its prefix, and
+  // what names the mapping is asked for the name that follows it
+  const prefix =
+    stores === 'all'
+      ? [SYNC_PREFIX, MAPPING_PREFIX].find((candidate) =>
+          typed.startsWith(candidate)
+        )
+      : undefined;
+  if (stores === 'all' && prefix === undefined) {
+    printMessage(
+      `Invalid mapping id ${printable(typed)}. Must start with 'sync/' or 'mapping/'`,
+      'error'
+    );
+    return false;
+  }
+  const name = prefix === undefined ? typed : typed.slice(prefix.length);
+  const listed = mappings.find((candidate) =>
+    stores === 'all' ? candidate._id === typed : candidate.name === typed
+  );
   if (!listed) {
     // a named mapping that is not there is not an operation that failed among
     // others: it fails the command whatever --allow-failures says
-    printMessage(`Mapping '${printable(name)}' not found.`, 'error');
+    printMessage(`Mapping '${printable(typed)}' not found.`, 'error');
     return false;
   }
 
@@ -706,7 +746,7 @@ async function deleteNamedMapping(
   if (found.length > 0 && !force) {
     // an application owns the mapping that it names
     const owner = found.some((reference) => reference.source === 'application')
-      ? '\nAn application owns the mapping that it names: config delete apps removes both.'
+      ? '\nAn application owns the mapping that it names: frodo app delete removes both.'
       : '';
     printMessage(
       `${dryRun ? 'Dry run: the delete would be refused. ' : ''}Mapping '${printable(name)}' is still named by:\n${namedByLines(found).join('\n')}${owner}\nNothing was deleted. --force deletes it anyway: it deletes the mapping and clears no reference itself, and every object above names a mapping that does not exist afterwards.`,
@@ -790,4 +830,53 @@ async function deleteAllMappings(
     await deleteListedMapping(run, mapping);
   }
   return run.finish();
+}
+
+/**
+ * Prints the plan of a delete of all mappings of the sync configuration and of
+ * the mapping configurations, optionally of one connector or one managed object
+ * type: which mappings would be deleted and what names them, from one lookup for
+ * all of them. It reads and changes nothing else, and never refuses: a delete of
+ * all goes ahead, and says what is left naming a mapping that does not exist
+ * afterwards. A holder that is a mapping that the same run deletes is left out.
+ * @param {string} connectorId limit the mappings to this connector
+ * @param {string} moType limit the mappings to this managed object type
+ * @param {boolean} asPlan true for the plan shown before a question, false for a dry run
+ * @returns {Promise<boolean>} false if the mappings cannot be read
+ */
+export async function showMappingDeletePlan(
+  connectorId?: string,
+  moType?: string,
+  asPlan: boolean = false
+): Promise<boolean> {
+  let mappings: MappingSkeleton[];
+  try {
+    mappings = await frodo.idm.mapping.readMappings(connectorId, moType);
+  } catch (error) {
+    printError(error, 'Error reading the mappings');
+    return false;
+  }
+  if (mappings.length === 0) {
+    printMessage('No mappings found to delete.', 'warn');
+    return true;
+  }
+  const hasName = (mapping: MappingSkeleton) =>
+    typeof mapping.name === 'string' && mapping.name.trim() !== '';
+  const named = mappings.filter(hasName);
+  // a name that is in both stores is one name to look up, and one line
+  const names = [...new Set(named.map((mapping) => mapping.name))];
+  const lookup =
+    names.length > 0
+      ? await lookUpAllReferences(names)
+      : { references: {}, unreadable: [] };
+  printMessage(
+    bulkPlanLines(
+      names,
+      mappings.length - named.length,
+      lookup,
+      asPlan,
+      'all'
+    ).join('\n')
+  );
+  return true;
 }

@@ -47,6 +47,29 @@ const {
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
+/**
+ * The two spellings of the same delete: the `config delete` leaf and the regular
+ * command. Every case runs for both, with the same assertions; the regular
+ * spelling says `-a` where the leaf leaves `-i` out, takes the full id of a
+ * mapping (`sync/<name>`, which the adapter adds to the name that the case
+ * gives), and says "mapping" where the leaf says "connector mapping". What only
+ * the leaf has (`-n`, an empty id refused while the command line is parsed,
+ * `--force` without `-i` refused by its own text, the sync configuration as the
+ * only place that is covered) runs for the leaf only; the regular command covers
+ * the mapping configurations too, which its own cases below show.
+ */
+const SPELLINGS = [
+  {
+    name: 'config delete connector-mappings',
+    leaf: true,
+    words: ['config', 'delete', 'connector-mappings'],
+  },
+  { name: 'mapping delete', leaf: false, words: ['mapping', 'delete'] },
+];
+
+/** The flags that name one mapping, in either spelling. */
+const SELECTOR = ['-i', '--connector-mapping-id', '-n', '--name', '--mapping-id'];
+
 const TIMEOUT = 120000;
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -129,7 +152,7 @@ const APPLICATIONS = {
   ],
 };
 
-suite('config delete connector-mappings (fake tenant)', () => {
+suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   let home;
   let work;
   let record;
@@ -165,8 +188,42 @@ suite('config delete connector-mappings (fake tenant)', () => {
     });
   }
 
-  /** Runs `frodo config delete connector-mappings <args>` once against the running tenant, without a terminal. */
-  function runCli(args, { deployment = 'cloud', before = [] } = {}) {
+  /**
+   * The arguments of the spelling under test. The regular command says `-a`
+   * where the leaf leaves `-i` out, and names a mapping by its full id: the
+   * name that a case gives is put behind `sync/` (a blank one is left as it is,
+   * so that it is still a blank id).
+   */
+  const spell = (args) => {
+    if (spelling.leaf) return args;
+    const named = args.some((arg) => SELECTOR.includes(arg));
+    const out = args.map((arg, index) =>
+      SELECTOR.includes(args[index - 1]) && arg.trim() !== ''
+        ? `sync/${arg}`
+        : arg === '--connector-mapping-id'
+          ? '--mapping-id'
+          : arg
+    );
+    return named || args.includes('-a') ? out : ['-a', ...out];
+  };
+
+  /** A test that only the leaf has: the regular command deletes all mappings with the library's own delete of all, which sends other requests. */
+  const leafTest = spelling.leaf ? test : () => {};
+
+  /** A text of the leaf, as the spelling under test says it. */
+  const said = (text) =>
+    spelling.leaf
+      ? text
+      : text
+          .replace(/^Mapping '(.*)' not found\.$/, "Mapping 'sync/$1' not found.")
+          .replaceAll('connector mappings', 'mappings')
+          .replaceAll('connector mapping', 'mapping');
+
+  /** Runs the delete of the spelling under test once against the running tenant, without a terminal. */
+  function runCli(
+    args,
+    { deployment = 'cloud', before = [], raw = false } = {}
+  ) {
     const login =
       deployment === 'cloud'
         ? ['-m', 'cloud']
@@ -176,10 +233,8 @@ suite('config delete connector-mappings (fake tenant)', () => {
         binaryPath,
         [
           ...before,
-          'config',
-          'delete',
-          'connector-mappings',
-          ...args,
+          ...spelling.words,
+          ...(raw ? args : spell(args)),
           `http://127.0.0.1:${fakeAm.port}/am`,
           ...login,
         ],
@@ -289,7 +344,12 @@ suite('config delete connector-mappings (fake tenant)', () => {
       TIMEOUT
     );
 
-    test.each([['-i'], ['--connector-mapping-id'], ['-n'], ['--name']])(
+    test.each(
+      (spelling.leaf
+        ? ['-i', '--connector-mapping-id', '-n', '--name']
+        : ['-i', '--mapping-id']
+      ).map((flag) => [flag])
+    )(
       '%s names it',
       async (flag) => {
         const { code } = await deleteMappings([flag, 'mapC']);
@@ -318,7 +378,7 @@ suite('config delete connector-mappings (fake tenant)', () => {
         const { code, output } = await deleteMappings(['-i', typed]);
 
         expect(code).toBe(1);
-        expect(output).toContain(`Mapping '${typed}' not found.`);
+        expect(output).toContain(said(`Mapping '${typed}' not found.`));
         expect(changes()).toEqual([]);
         expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
         // no request carries the typed text as a path: the configuration object that has it as an id is never read
@@ -339,7 +399,7 @@ suite('config delete connector-mappings (fake tenant)', () => {
         const { code, output } = await deleteMappings(['-i', 'NOPE', ...extra]);
 
         expect(code).toBe(1);
-        expect(output).toContain("Mapping 'NOPE' not found.");
+        expect(output).toContain(said("Mapping 'NOPE' not found."));
         expect(changes()).toEqual([]);
       },
       TIMEOUT
@@ -348,17 +408,25 @@ suite('config delete connector-mappings (fake tenant)', () => {
     test(
       'an empty name is refused while the command line is parsed, even with -y: no request at all, exit 1, and nothing is deleted',
       async () => {
-        for (const args of [
-          ['-n', '', '-y'],
-          ['-i', '', '-y'],
-          ['--name', '', '-y'],
-          ['--name=', '-y'],
-          ['--connector-mapping-id=', '-y'],
-        ]) {
+        // the leaf refuses it while the command line is parsed, the regular command as a missing -i: both before any request
+        const emptyNames = spelling.leaf
+          ? [
+              ['-n', '', '-y'],
+              ['-i', '', '-y'],
+              ['--name', '', '-y'],
+              ['--name=', '-y'],
+              ['--connector-mapping-id=', '-y'],
+            ]
+          : [['-i', '', '-y'], ['--mapping-id', '', '-y']];
+        for (const args of emptyNames) {
           const { code, output } = await deleteMappings(args);
 
           expect([args, code]).toEqual([args, 1]);
-          expect(output).toContain('An empty value never selects all objects');
+          expect(output).toContain(
+            spelling.leaf
+              ? 'An empty value never selects all objects'
+              : 'is required to choose what to delete'
+          );
           expect(requestCount()).toBe(0);
         }
         expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
@@ -580,7 +648,7 @@ suite('config delete connector-mappings (fake tenant)', () => {
 
         expect(code).toBe(1);
         expect(output).toContain(
-          'An application owns the mapping that it names: config delete apps removes both.'
+          'An application owns the mapping that it names: frodo app delete removes both.'
         );
         expect(changes()).toEqual([]);
       },
@@ -776,7 +844,7 @@ suite('config delete connector-mappings (fake tenant)', () => {
         ]);
 
         expect(code).toBe(1);
-        expect(output).toContain('Refusing to delete connector mapping');
+        expect(output).toContain(said('Refusing to delete connector mapping'));
         expect(requestCount()).toBe(0);
         expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
       },
@@ -787,12 +855,19 @@ suite('config delete connector-mappings (fake tenant)', () => {
       'without -i it is refused before the login: no request at all, exit 1',
       async () => {
         for (const extra of [[], ['-y'], ['-d']]) {
-          const { code, output } = await deleteMappings(['--force', ...extra]);
+          // the leaf has -i or nothing, so --force alone is its own refusal; the regular
+          // command cannot use --force with -a, and without -a or -i it asks which to use
+          const args = spelling.leaf
+            ? ['--force', ...extra]
+            : ['--force', ...extra, ...(extra.length ? [] : ['-a'])];
+          const { code, output } = await deleteMappings(args);
 
           expect([extra, code]).toEqual([extra, 1]);
-          expect(output).toContain(
-            '--force applies to a named connector mapping only'
-          );
+          if (spelling.leaf) {
+            expect(output).toContain(
+              '--force applies to a named connector mapping only'
+            );
+          }
           expect(requestCount()).toBe(0);
         }
       },
@@ -807,7 +882,7 @@ suite('config delete connector-mappings (fake tenant)', () => {
         const { code, output } = await deleteMappings([]);
 
         expect(code).toBe(1);
-        expect(output).toContain('Refusing to delete all connector mappings');
+        expect(output).toContain(said('Refusing to delete all connector mappings'));
         expect(output).toContain('-y/--yes');
         expect(output).toContain('--dry-run');
         expect(requestCount()).toBe(0);
@@ -832,9 +907,16 @@ suite('config delete connector-mappings (fake tenant)', () => {
         // the holders that the same run deletes (mapB and mapC are mappings of the sync configuration) are left out
         expect(output).not.toContain("mapA: mapping 'sync/mapB'");
         expect(output).not.toContain("mapA: mapping 'sync/mapC'");
-        expect(output).toContain(
-          "    - mapA: mapping 'mapping/newMap' (syncAfter), soft"
-        );
+        // the leaf deletes the sync configuration only, so a holder in the mapping store stays a holder;
+        // the regular command deletes the mapping store too, so that holder is deleted in the same run
+        if (spelling.leaf) {
+          expect(output).toContain(
+            "    - mapA: mapping 'mapping/newMap' (syncAfter), soft"
+          );
+        } else {
+          expect(output).not.toContain("mapping 'mapping/newMap'");
+          expect(output).toContain('Dry run: Deleting mapping: newMap');
+        }
         expect(output).toContain(
           "    - mapA: application 'Zion Portal' of realm 'alpha' (mappingNames), hard"
         );
@@ -876,7 +958,7 @@ suite('config delete connector-mappings (fake tenant)', () => {
       TIMEOUT
     );
 
-    test(
+    leafTest(
       '-y deletes every mapping, one write of the sync configuration each, and sends no lookup at all: only the sync configuration is read',
       async () => {
         const { code, output } = await deleteMappings(['-y'], {
@@ -906,7 +988,7 @@ suite('config delete connector-mappings (fake tenant)', () => {
       TIMEOUT
     );
 
-    test(
+    leafTest(
       'the second of four writes is refused: the others are deleted, the summary names it, the exit code is 1, and the mapping is still in the sync configuration',
       async () => {
         const failing = [
@@ -947,7 +1029,7 @@ suite('config delete connector-mappings (fake tenant)', () => {
       TIMEOUT
     );
 
-    test(
+    leafTest(
       'every write is refused: nothing is deleted, every mapping is named, and the exit code is 1',
       async () => {
         const { code, output } = await deleteMappings(['-y'], {
@@ -978,8 +1060,9 @@ suite('config delete connector-mappings (fake tenant)', () => {
           });
 
           expect([extra, code]).toEqual([extra, 0]);
-          expect(output).toContain('No connector mappings found to delete.');
-          expect(changes()).toEqual([]);
+          expect(output).toContain(said('No connector mappings found to delete.'));
+          // the library's own delete of all, which the regular command keeps for -y, writes the sync configuration even when there is nothing in it
+          if (spelling.leaf || extra[0] === '-d') expect(changes()).toEqual([]);
         }
       },
       TIMEOUT
@@ -994,7 +1077,11 @@ suite('config delete connector-mappings (fake tenant)', () => {
           });
 
           expect([extra, code]).toEqual([extra, 1]);
-          expect(output).toContain('Error reading the mappings');
+          expect(output).toContain(
+            spelling.leaf || extra[0] === '-d'
+              ? 'Error reading the mappings'
+              : 'Error deleting mappings'
+          );
           expect(changes()).toEqual([]);
         }
       },
@@ -1060,115 +1147,385 @@ suite('config delete connector-mappings (fake tenant)', () => {
     );
   });
 
-  describe('a mapping that is stored as mapping/<name> is not covered', () => {
-    test(
-      'a delete of all leaves it where it is, and says nothing to delete when the sync configuration has none',
-      async () => {
-        const { code, output } = await deleteMappings(['-y'], {
-          tenant: {
-            store: {
-              sync: undefined,
-              'mapping/newMap': {
-                _id: 'mapping/newMap',
-                name: 'newMap',
+  // the leaf covers the sync configuration only; the regular command covers both stores (its own cases are below)
+  if (spelling.leaf) {
+    describe('a mapping that is stored as mapping/<name> is not covered', () => {
+      test(
+        'a delete of all leaves it where it is, and says nothing to delete when the sync configuration has none',
+        async () => {
+          const { code, output } = await deleteMappings(['-y'], {
+            tenant: {
+              store: {
+                sync: undefined,
+                'mapping/newMap': {
+                  _id: 'mapping/newMap',
+                  name: 'newMap',
+                  source: 'managed/alpha_user',
+                  target: 'system/Zion/User',
+                },
+              },
+            },
+          });
+
+          expect(code).toBe(0);
+          expect(output).toContain(said('No connector mappings found to delete.'));
+          expect(changes()).toEqual([]);
+          expect(await held('mapping/newMap')).toBeDefined();
+        },
+        TIMEOUT
+      );
+
+      test(
+        'a name of that store is not found',
+        async () => {
+          const { code, output } = await deleteMappings(['-i', 'newMap'], {
+            tenant: {
+              store: {
+                'mapping/newMap': {
+                  _id: 'mapping/newMap',
+                  name: 'newMap',
+                },
+              },
+            },
+          });
+
+          expect(code).toBe(1);
+          expect(output).toContain("Mapping 'newMap' not found.");
+          expect(changes()).toEqual([]);
+          expect(await held('mapping/newMap')).toBeDefined();
+        },
+        TIMEOUT
+      );
+    });
+  }
+
+  if (spelling.leaf) {
+    describe('the usage examples run as written', () => {
+      /** The examples of the command, as `-hhh` prints them: the arguments after the command and before the connection profile. */
+      function examples() {
+        const help = cp.spawnSync(
+          binaryPath,
+          ['config', 'delete', 'connector-mappings', '-hhh'],
+          {
+            env: { ...process.env, HOME: home, NO_COLOR: '1', NODE_OPTIONS: '' },
+            encoding: 'utf8',
+          }
+        ).stdout;
+        return help
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) =>
+            line.startsWith('$ frodo config delete connector-mappings ')
+          )
+          .map((line) =>
+            line
+              .replace('$ frodo config delete connector-mappings ', '')
+              .replace(/ matrix$/, '')
+              .split(' ')
+          );
+      }
+
+      test(
+        'each runs without a prompt against the sample mapping and exits 0: delete all with -y, preview all, delete one, preview one, delete one with --force -y',
+        async () => {
+          const found = examples();
+          expect(found.map((args) => args.join(' '))).toEqual([
+            '-y',
+            '-d',
+            `-i ${SAMPLE}`,
+            `-i ${SAMPLE} -d`,
+            `-i ${SAMPLE} --force -y`,
+          ]);
+          for (const args of found) {
+            const store = {
+              sync: {
+                _id: 'sync',
+                mappings: [mapping(SAMPLE), mapping('other')],
+              },
+            };
+            const { code, output } = await deleteMappings(args, {
+              tenant: { store },
+            });
+
+            expect([args.join(' '), code]).toEqual([args.join(' '), 0]);
+            expect(output).not.toMatch(/\bprompt\b|\? /i);
+            // a real run changes the sync configuration, a preview does not
+            const preview = args.includes('-d');
+            expect([args.join(' '), changes().length > 0]).toEqual([
+              args.join(' '),
+              !preview,
+            ]);
+          }
+        },
+        TIMEOUT
+      );
+    });
+  }
+
+  // the regular command takes the full id of a mapping, from either store, and shows a plan of a delete of all
+  if (!spelling.leaf) {
+    describe('a mapping of the mapping configurations, and the plan of a delete of all', () => {
+      const MAPPED = {
+        _id: 'mapping/newMap',
+        name: 'newMap',
+        source: 'managed/alpha_user',
+        target: 'system/Zion/User',
+      };
+      /** The sync configuration, the mapping configuration `newMap`, and a schedule that names `newMap`. */
+      const BOTH = {
+        sync: SYNC(),
+        [MAPPED._id]: MAPPED,
+        'schedule/reconNew': reconciliation('reconNew', 'newMap'),
+      };
+
+      test(
+        'a mapping/<name> that a schedule names is refused, with --allow-failures too: exit 1, nothing is written, and the holder is named',
+        async () => {
+          for (const extra of [[], ['--allow-failures']]) {
+            const { code, output } = await deleteMappings(
+              ['-i', 'mapping/newMap', ...extra],
+              { raw: true, tenant: { store: BOTH } }
+            );
+
+            expect([extra, code]).toEqual([extra, 1]);
+            expect(output).toContain("Mapping 'newMap' is still named by:");
+            expect(output).toContain("schedule 'schedule/reconNew'");
+            expect(output).toContain('Nothing was deleted.');
+            expect(changes()).toEqual([]);
+            expect(await held(MAPPED._id)).toBeDefined();
+          }
+        },
+        TIMEOUT
+      );
+
+      test(
+        'a mapping/<name> that nothing names is deleted with one DELETE of that configuration, and the sync configuration is untouched',
+        async () => {
+          const { code, output } = await deleteMappings(
+            ['-i', 'mapping/newMap'],
+            { raw: true, tenant: { store: { [MAPPED._id]: MAPPED } } }
+          );
+
+          expect(code).toBe(0);
+          expect(output).toContain('Deleted mapping: newMap');
+          expect(changes()).toEqual(['DELETE mapping/newMap']);
+          expect(await held(MAPPED._id)).toBeUndefined();
+          expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
+        },
+        TIMEOUT
+      );
+
+      test(
+        'with --force -y a mapping/<name> that a schedule names is deleted and the schedule is left as it is',
+        async () => {
+          const { code, output } = await deleteMappings(
+            ['-i', 'mapping/newMap', '--force', '-y'],
+            { raw: true, tenant: { store: BOTH } }
+          );
+
+          expect(code).toBe(0);
+          expect(changes()).toEqual(['DELETE mapping/newMap']);
+          expect(output).toContain(
+            'These named the mapping before it was deleted; this command clears no reference:'
+          );
+          expect(await held('schedule/reconNew')).toEqual(BOTH['schedule/reconNew']);
+        },
+        TIMEOUT
+      );
+
+      test(
+        'a dry run of a mapping/<name> sends no write and says what would be deleted',
+        async () => {
+          const { code, output } = await deleteMappings(
+            ['-i', 'mapping/newMap', '-d'],
+            { raw: true, tenant: { store: { [MAPPED._id]: MAPPED } } }
+          );
+
+          expect(code).toBe(0);
+          expect(output).toContain('Dry run: Deleting mapping: newMap');
+          expect(changes()).toEqual([]);
+          expect(await held(MAPPED._id)).toBeDefined();
+        },
+        TIMEOUT
+      );
+
+      test.each([
+        ['mapping/mapA'],
+        ['sync/newMap'],
+        ['mapA'],
+      ])(
+        'an id that is not listed (%j) is not found or invalid: exit 1, nothing is written',
+        async (typed) => {
+          const { code, output } = await deleteMappings(['-i', typed], {
+            raw: true,
+            tenant: { store: { [MAPPED._id]: MAPPED } },
+          });
+
+          expect(code).toBe(1);
+          expect(output).toMatch(
+            typed.includes('/')
+              ? new RegExp(`Mapping '${typed}' not found\\.`)
+              : /Invalid mapping id mapA. Must start with 'sync\/' or 'mapping\/'/
+          );
+          expect(changes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      test(
+        '-a -d prints one plan that lists what names the mappings of both stores, leaves out a holder that the same run deletes, and sends no write',
+        async () => {
+          const { code, output } = await deleteMappings(['-a', '-d'], {
+            raw: true,
+            tenant: {
+              store: {
+                ...BOTH,
+                // a holder in the mapping store, which the run deletes too
+                'mapping/holder': {
+                  _id: 'mapping/holder',
+                  name: 'holder',
+                  source: 'managed/alpha_user',
+                  target: 'system/Zion/User',
+                  syncAfter: ['mapA'],
+                },
+              },
+            },
+          });
+
+          expect(code).toBe(0);
+          expect(output).toContain('Dry run: Deleting mapping: mapA');
+          expect(output).toContain('Dry run: Deleting mapping: newMap');
+          expect(output).toContain('Dry run: Deleting mapping: holder');
+          // the schedule is a holder that the run does not delete; the mapping 'holder' is deleted in the same run
+          expect(output).toContain("schedule 'schedule/reconNew'");
+          expect(output).not.toContain("mapping 'mapping/holder'");
+          expect(changes()).toEqual([]);
+          expect(await held('mapping/holder')).toBeDefined();
+        },
+        TIMEOUT
+      );
+
+      test(
+        '-a -y deletes the mappings of both stores with the library delete of all: the sync configuration is written empty, the mapping configuration is deleted, and no lookup is sent',
+        async () => {
+          const { code, output } = await deleteMappings(['-a', '-y'], {
+            raw: true,
+            tenant: { store: BOTH },
+          });
+
+          expect(code).toBe(0);
+          expect(changes()).toEqual(['PUT sync []', 'DELETE mapping/newMap']);
+          // the lists and the reads of the delete: never a schedule or an application
+          expect(reads().join('\n')).not.toMatch(/schedule|application/);
+          expect(output).not.toContain('Error');
+          expect(await syncNames()).toEqual([]);
+          expect(await held(MAPPED._id)).toBeUndefined();
+          expect(await held('schedule/reconNew')).toBeDefined();
+        },
+        TIMEOUT
+      );
+
+      test(
+        'a refused write of the sync configuration exits 1 and the mapping is still in it; --allow-failures keeps the exit code at 0',
+        async () => {
+          const failing = [{ method: 'PUT', path: '/openidm/config/sync' }];
+
+          const failed = await deleteMappings(['-a', '-y'], {
+            raw: true,
+            tenant: { failRequests: failing },
+          });
+          expect(failed.code).toBe(1);
+          expect(failed.output).toContain('failed');
+          expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
+
+          const allowed = await deleteMappings(['-a', '-y', '--allow-failures'], {
+            raw: true,
+            tenant: { failRequests: failing },
+          });
+          expect(allowed.code).toBe(0);
+          expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
+        },
+        TIMEOUT
+      );
+
+      test(
+        '-a -d with -c limits the plan to the mappings of that connector, and sends no write',
+        async () => {
+          const { code, output } = await deleteMappings(
+            ['-a', '-c', 'Nobody', '-d'],
+            { raw: true, tenant: { store: BOTH } }
+          );
+
+          expect(code).toBe(0);
+          expect(output).toContain('No mappings found to delete.');
+          expect(changes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+    });
+
+    describe('the usage examples run as written', () => {
+      /** The examples of the command, as `-hhh` prints them: the arguments after the command and before the connection profile. */
+      function examples() {
+        const help = cp.spawnSync(binaryPath, ['mapping', 'delete', '-hhh'], {
+          env: { ...process.env, HOME: home, NO_COLOR: '1', NODE_OPTIONS: '' },
+          encoding: 'utf8',
+        }).stdout;
+        return help
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line.startsWith('$ frodo mapping delete '))
+          .map((line) =>
+            line
+              .replace('$ frodo mapping delete ', '')
+              .replace(/ matrix$/, '')
+              .split(' ')
+          );
+      }
+
+      test(
+        'each runs without a prompt against the sample mapping and exits 0',
+        async () => {
+          const found = examples();
+          expect(found.map((args) => args.join(' '))).toEqual([
+            `-i sync/${SAMPLE}`,
+            `-i mapping/${SAMPLE}`,
+            `-i sync/${SAMPLE} -d`,
+            `-i sync/${SAMPLE} --force -y`,
+            '-a -c ZionDirectory -y',
+            '-a -d',
+          ]);
+          for (const args of found) {
+            const store = {
+              sync: {
+                _id: 'sync',
+                mappings: [mapping(SAMPLE), mapping('other')],
+              },
+              [`mapping/${SAMPLE}`]: {
+                _id: `mapping/${SAMPLE}`,
+                name: SAMPLE,
                 source: 'managed/alpha_user',
                 target: 'system/Zion/User',
               },
-            },
-          },
-        });
+            };
+            const { code, output } = await deleteMappings(args, {
+              raw: true,
+              tenant: { store },
+            });
 
-        expect(code).toBe(0);
-        expect(output).toContain('No connector mappings found to delete.');
-        expect(changes()).toEqual([]);
-        expect(await held('mapping/newMap')).toBeDefined();
-      },
-      TIMEOUT
-    );
-
-    test(
-      'a name of that store is not found',
-      async () => {
-        const { code, output } = await deleteMappings(['-i', 'newMap'], {
-          tenant: {
-            store: {
-              'mapping/newMap': {
-                _id: 'mapping/newMap',
-                name: 'newMap',
-              },
-            },
-          },
-        });
-
-        expect(code).toBe(1);
-        expect(output).toContain("Mapping 'newMap' not found.");
-        expect(changes()).toEqual([]);
-        expect(await held('mapping/newMap')).toBeDefined();
-      },
-      TIMEOUT
-    );
-  });
-
-  describe('the usage examples run as written', () => {
-    /** The examples of the command, as `-hhh` prints them: the arguments after the command and before the connection profile. */
-    function examples() {
-      const help = cp.spawnSync(
-        binaryPath,
-        ['config', 'delete', 'connector-mappings', '-hhh'],
-        {
-          env: { ...process.env, HOME: home, NO_COLOR: '1', NODE_OPTIONS: '' },
-          encoding: 'utf8',
-        }
-      ).stdout;
-      return help
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) =>
-          line.startsWith('$ frodo config delete connector-mappings ')
-        )
-        .map((line) =>
-          line
-            .replace('$ frodo config delete connector-mappings ', '')
-            .replace(/ matrix$/, '')
-            .split(' ')
-        );
-    }
-
-    test(
-      'each runs without a prompt against the sample mapping and exits 0: delete all with -y, preview all, delete one, preview one, delete one with --force -y',
-      async () => {
-        const found = examples();
-        expect(found.map((args) => args.join(' '))).toEqual([
-          '-y',
-          '-d',
-          `-i ${SAMPLE}`,
-          `-i ${SAMPLE} -d`,
-          `-i ${SAMPLE} --force -y`,
-        ]);
-        for (const args of found) {
-          const store = {
-            sync: {
-              _id: 'sync',
-              mappings: [mapping(SAMPLE), mapping('other')],
-            },
-          };
-          const { code, output } = await deleteMappings(args, {
-            tenant: { store },
-          });
-
-          expect([args.join(' '), code]).toEqual([args.join(' '), 0]);
-          expect(output).not.toMatch(/\bprompt\b|\? /i);
-          // a real run changes the sync configuration, a preview does not
-          const preview = args.includes('-d');
-          expect([args.join(' '), changes().length > 0]).toEqual([
-            args.join(' '),
-            !preview,
-          ]);
-        }
-      },
-      TIMEOUT
-    );
-  });
+            expect([args.join(' '), code]).toEqual([args.join(' '), 0]);
+            expect(output).not.toMatch(/\bprompt\b|\? /i);
+            // an example that deletes one changes the tenant, a preview does not
+            if (args.join(' ').includes('-d')) expect(changes()).toEqual([]);
+            if (args.includes('-i') && !args.includes('-d')) {
+              expect(changes().length).toBeGreaterThan(0);
+            }
+          }
+        },
+        TIMEOUT
+      );
+    });
+  }
 
   describe('deployments', () => {
     test(

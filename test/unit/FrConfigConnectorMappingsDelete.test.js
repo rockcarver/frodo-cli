@@ -74,6 +74,7 @@ let store;
 let refusedIds;
 
 const readSyncMappings = jest.fn();
+const readMappings = jest.fn();
 const deleteMapping = jest.fn();
 const findMappingReferences = jest.fn();
 const printMessage = jest.fn();
@@ -90,7 +91,12 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       idm: withStray(
         {
           mapping: withStray(
-            { readSyncMappings, deleteMapping, findMappingReferences },
+            {
+              readSyncMappings,
+              readMappings,
+              deleteMapping,
+              findMappingReferences,
+            },
             'frodo.idm.mapping'
           ),
         },
@@ -127,7 +133,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
   referencedFilePath: jest.fn(),
 }));
 
-const { configManagerDeleteMappings } =
+const { configManagerDeleteMappings, showMappingDeletePlan } =
   await import('../../src/configManagerOps/FrConfigConnectorMappingOps');
 
 const NAMES = ['mapA', 'mapB', 'mapC'];
@@ -403,7 +409,7 @@ describe('a named delete is refused while something names the mapping', () => {
       .filter((line) => line.startsWith('  - '));
     expect(lines).toHaveLength(4);
     expect(output()).toContain(
-      'An application owns the mapping that it names: config delete apps removes both.'
+      'An application owns the mapping that it names: frodo app delete removes both.'
     );
     // the sentence that a user reads when deciding on --force says what it does, and no more than that
     expect(output()).toContain(
@@ -877,6 +883,185 @@ describe('the plan of a delete of all mappings', () => {
     expect(findMappingReferences.mock.calls[0]).toEqual([['mapA', 'mapC']]);
     expect(output()).toContain(
       '2 entries have no name and cannot be deleted: each would count as a failed delete.'
+    );
+  });
+});
+
+/** What the library lists in both stores: the sync configuration of the store above, and the mapping configuration `newMap`. */
+const listBoth = () => [
+  ...listStore(),
+  { _id: 'mapping/newMap', name: 'newMap' },
+];
+
+describe('with both stores, the typed text is the full id of a mapping', () => {
+  const BOTH = { stores: 'all' };
+
+  beforeEach(() => {
+    store = NAMES.map((name) => ({ name }));
+    readMappings.mockReset().mockImplementation(async () => listBoth());
+    // the library deletes either store: what it deletes is the id that it is given
+    deleteMapping.mockReset().mockImplementation(async (id) => ({ _id: id }));
+  });
+
+  test.each([
+    ['sync/mapB', 'mapB'],
+    ['mapping/newMap', 'newMap'],
+  ])(
+    '%s is listed, looked up by the name that follows the prefix, and the listed id is deleted',
+    async (typed, name) => {
+      expect(
+        await configManagerDeleteMappings(typed, false, false, BOTH)
+      ).toBe(true);
+
+      expect(readMappings).toHaveBeenCalledTimes(1);
+      expect(readSyncMappings).not.toHaveBeenCalled();
+      expect(findMappingReferences.mock.calls).toEqual([[name]]);
+      expect(deleted()).toEqual([typed]);
+      expect(output()).toContain(`Deleted mapping: ${name}`);
+    }
+  );
+
+  test('the sync configuration only is read, and a name is matched as before, when no store is given', async () => {
+    readSyncMappings.mockImplementation(async () => listStore());
+
+    expect(await configManagerDeleteMappings('mapB')).toBe(true);
+
+    expect(readSyncMappings).toHaveBeenCalledTimes(1);
+    expect(readMappings).not.toHaveBeenCalled();
+    expect(deleted()).toEqual(['sync/mapB']);
+  });
+
+  test.each([
+    ['mapB', "Invalid mapping id mapB. Must start with 'sync/' or 'mapping/'"],
+    ['other/mapB', "Invalid mapping id other/mapB. Must start with 'sync/' or 'mapping/'"],
+  ])(
+    'an id that has neither prefix (%s) is refused with the library words, and nothing is looked up or deleted',
+    async (typed, message) => {
+      expect(
+        await configManagerDeleteMappings(typed, false, true, BOTH)
+      ).toBe(false);
+
+      expect(output()).toContain(message);
+      expect(findMappingReferences).not.toHaveBeenCalled();
+      expect(deleteMapping).not.toHaveBeenCalled();
+    }
+  );
+
+  test.each([
+    ['sync/newMap'],
+    ['mapping/mapB'],
+    ['sync/MAPB'],
+    ['sync/mapB '],
+    ['sync/map'],
+  ])(
+    'an id that is not listed (%s) is not found, also with --allow-failures and --force, and nothing is deleted',
+    async (typed) => {
+      expect(
+        await configManagerDeleteMappings(typed, false, true, {
+          ...BOTH,
+          force: true,
+        })
+      ).toBe(false);
+
+      expect(output()).toContain(`Mapping '${typed}' not found.`);
+      expect(deleteMapping).not.toHaveBeenCalled();
+    }
+  );
+
+  test('a holder refuses the delete of a mapping/<name>, and --force deletes it and lists the holder', async () => {
+    findMappingReferences.mockResolvedValue([SCHEDULE]);
+
+    expect(
+      await configManagerDeleteMappings('mapping/newMap', false, true, BOTH)
+    ).toBe(false);
+    expect(deleteMapping).not.toHaveBeenCalled();
+    expect(output()).toContain("Mapping 'newMap' is still named by:");
+
+    expect(
+      await configManagerDeleteMappings('mapping/newMap', false, false, {
+        ...BOTH,
+        force: true,
+      })
+    ).toBe(true);
+    expect(deleted()).toEqual(['mapping/newMap']);
+    expect(output()).toContain('this command clears no reference');
+  });
+});
+
+describe('the plan of a delete of all mappings of both stores', () => {
+  beforeEach(() => {
+    store = NAMES.map((name) => ({ name }));
+    readMappings.mockReset().mockImplementation(async () => listBoth());
+    findMappingReferences.mockReset().mockResolvedValue({
+      references: {
+        mapA: [
+          // mappings that the same run deletes, one in each store: they are no holders
+          { ...LINKS, id: 'sync/mapB' },
+          { ...SYNC_AFTER, id: 'mapping/newMap' },
+          SCHEDULE,
+        ],
+      },
+      unreadable: [],
+    });
+  });
+
+  test('reads both stores narrowed by the connector and the managed object type, asks once for every name, drops the holders that the run deletes from both stores, and deletes nothing', async () => {
+    expect(await showMappingDeletePlan('Zion', 'user', true)).toBe(true);
+
+    expect(readMappings.mock.calls).toEqual([['Zion', 'user']]);
+    expect(findMappingReferences.mock.calls).toEqual([
+      [['mapA', 'mapB', 'mapC', 'newMap']],
+    ]);
+    expect(deleteMapping).not.toHaveBeenCalled();
+    for (const name of ['mapA', 'mapB', 'mapC', 'newMap']) {
+      expect(output()).toContain(`Plan: Deleting mapping: ${name}`);
+    }
+    expect(output()).toContain(
+      "    - mapA: schedule 'schedule/reconA' (invokeContext.mapping), hard"
+    );
+    expect(output()).not.toContain("mapping 'sync/mapB'");
+    expect(output()).not.toContain("mapping 'mapping/newMap'");
+  });
+
+  test('a dry run says dry run and not plan', async () => {
+    await showMappingDeletePlan();
+
+    expect(output()).toContain('Dry run: Deleting mapping: mapA');
+    expect(output()).not.toContain('Plan:');
+  });
+
+  test('says that there is nothing to delete, and looks nothing up', async () => {
+    readMappings.mockResolvedValue([]);
+
+    expect(await showMappingDeletePlan('Nobody')).toBe(true);
+
+    expect(output()).toContain('No mappings found to delete.');
+    expect(findMappingReferences).not.toHaveBeenCalled();
+  });
+
+  test('fails when the mappings cannot be read', async () => {
+    readMappings.mockRejectedValue(new Error('no'));
+
+    expect(await showMappingDeletePlan()).toBe(false);
+
+    expect(printError).toHaveBeenCalled();
+    expect(findMappingReferences).not.toHaveBeenCalled();
+  });
+
+  test('names a name that is in both stores once, and counts the entries that have no name', async () => {
+    readMappings.mockResolvedValue([
+      { _id: 'sync/mapA', name: 'mapA' },
+      { _id: 'mapping/mapA', name: 'mapA' },
+      { _id: 'sync/undefined' },
+    ]);
+    findMappingReferences.mockResolvedValue({ references: {}, unreadable: [] });
+
+    await showMappingDeletePlan();
+
+    expect(findMappingReferences.mock.calls).toEqual([[['mapA']]]);
+    expect(output().match(/Deleting mapping: mapA/g)).toHaveLength(1);
+    expect(output()).toContain(
+      '1 entry has no name and cannot be deleted: each would count as a failed delete.'
     );
   });
 });
