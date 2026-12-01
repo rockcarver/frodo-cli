@@ -1,9 +1,27 @@
+import path from 'path';
+import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import { configFolderProblem } from '../../../configManagerOps/ConfigFileStep';
 import { configManagerExportAllWithConfigFolder } from '../../../configManagerOps/FrConfigAllOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { verboseMessage } from '../../../utils/Console';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../../FrodoCommand';
+
+const { getWorkingDirectory } = frodo.utils;
+
+/**
+ * The folder that the config files are read from: the one that -C names, otherwise the working directory, which is also where
+ * the files are exported to. A working directory that is not there yet (the command is about to make it) holds no config
+ * files, and is no config folder to complain about, as nobody named it.
+ * @param {string | undefined} given the value of -C, if there was one
+ * @returns {string | undefined} the config folder, none for a default that is not there
+ */
+function configFolderOf(given: string | undefined): string | undefined {
+  if (given) return given;
+  const workingDirectory = path.resolve(getWorkingDirectory());
+  return configFolderProblem(workingDirectory) ? undefined : workingDirectory;
+}
 
 export default function setup() {
   const program = new FrodoCommand('frodo config pull all');
@@ -17,12 +35,14 @@ export default function setup() {
     .addOption(
       new Option(
         '-C, --config-folder <config-folder-path>',
-        'Path to the folder containing the config files that the entities below read. It is only read from: the exported files are written to the working directory (-D), which the command names when it starts.\n'
-      ).makeOptionMandatory()
+        'Path to the folder containing the config files that the entities below read. It is only read from: the exported files are written to the working directory (-D), which the command names when it starts. Default: the working directory.'
+      )
     )
     .addHelpText(
       'after',
-      'The following entities read a config file from the config folder to know what to export:\n' +
+      'The config folder is the one given with -C. Without -C it is the working directory (-D),\n' +
+        'so a pipeline that keeps the config files where it exports to needs no option.\n\n' +
+        'The following entities read a config file from the config folder to know what to export:\n' +
         '- authz-policies\n' +
         '- oauth2-agents\n' +
         '- saml\n' +
@@ -65,7 +85,7 @@ export default function setup() {
       }
       verboseMessage('Exporting config files that fr-config-manager supports.');
       const outcome = await configManagerExportAllWithConfigFolder({
-        configFolder: options.configFolder,
+        configFolder: configFolderOf(options.configFolder),
         realm: realmOfRun(command, realm),
         allowFailures: options.allowFailures,
       });
