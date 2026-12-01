@@ -117,6 +117,24 @@ export const LABELS = [
     pin: 'pushOne',
     why: 'recorded under the label pushOne; the recording keeps its name',
   },
+  {
+    file: 'oauth-cimd-delete.e2e.test.js',
+    cmd: 'frodo oauth cimd delete -i zz-e2e-cimd',
+    pin: 'deleteOne',
+    why: 'recorded under the label deleteOne as the command that this command replaced, and copied unchanged; the recording keeps its name',
+  },
+  {
+    file: 'oauth-issuer-delete.e2e.test.js',
+    cmd: 'frodo oauth issuer delete -i zz-e2e-issuer',
+    pin: 'deleteOne',
+    why: 'recorded under the label deleteOne as the command that this command replaced, and copied unchanged; the recording keeps its name',
+  },
+  {
+    file: 'oauth-publisher-delete.e2e.test.js',
+    cmd: 'frodo oauth publisher delete -i zz-e2e-publisher',
+    pin: 'deleteOne',
+    why: 'recorded under the label deleteOne as the command that this command replaced, and copied unchanged; the recording keeps its name',
+  },
 ];
 
 export const NO_RECORDING = [
