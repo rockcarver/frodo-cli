@@ -10,7 +10,7 @@ import {
   updateProgressIndicator,
 } from '../utils/Console';
 import { importItemsOfFile } from '../utils/ImportItems';
-import { OperationRun } from '../utils/OperationRun';
+import { OperationRun, printSkippedBuiltInRoles } from '../utils/OperationRun';
 
 const {
   getTypedFilename,
@@ -210,8 +210,9 @@ export async function importInternalRoleFromFile(
 /**
  * Import internal roles from file
  * Every role in the file is tried: one that cannot be imported is printed and named in one summary,
- * and the others are still imported. A file that cannot be read or parsed ends the command
- * whatever `--allow-failures` says.
+ * and the others are still imported. The built-in roles that an old export holds are not imported
+ * and are not failures: one note says that they were skipped. A file that cannot be read or parsed
+ * ends the command whatever `--allow-failures` says.
  * @param {String} file file name
  * @param {boolean} allowFailures true to report roles that could not be imported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
@@ -231,11 +232,15 @@ export async function importInternalRolesFromFile(
     printError(error, `Error importing internal roles from file`);
     return false;
   }
-  await importItemsOfFile(run, importData, {
-    count: (data) => Object.keys(data.internalRole).length,
-    importItems: (data) => importInternalRoles(data),
-    fallbackName: file,
-  });
+  // an old export holds the built-in roles, which the library no longer imports: they are skipped, not failures
+  printSkippedBuiltInRoles(
+    await importItemsOfFile(run, importData, {
+      count: (data) => Object.keys(data.internalRole).length,
+      importItems: (data) => importInternalRoles(data),
+      fallbackName: file,
+      skipBuiltInRoles: true,
+    })
+  );
   debugMessage(`importInternalRolesFromFile: end`);
   return run.finish();
 }
@@ -243,9 +248,10 @@ export async function importInternalRolesFromFile(
 /**
  * Import all internal roles from separate files
  * Every file is tried: a file that cannot be read, or a role in it that cannot be imported, is
- * printed and named in one summary, and the others are still imported. A directory that cannot be
- * read ends the command whatever `--allow-failures` says. No role files is nothing to import,
- * which is not a failure.
+ * printed and named in one summary, and the others are still imported. The built-in roles that an
+ * old export holds are not imported and are not failures: one note says that they were skipped. A
+ * directory that cannot be read ends the command whatever `--allow-failures` says. No role files
+ * is nothing to import, which is not a failure.
  * @param {boolean} allowFailures true to report roles that could not be imported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
@@ -267,6 +273,7 @@ export async function importInternalRolesFromFiles(
     printMessage('No internal role files found to import.', 'warn');
     return true;
   }
+  const skipped: string[] = [];
   for (const file of roleFiles) {
     let importData: InternalRoleExportInterface;
     try {
@@ -276,12 +283,17 @@ export async function importInternalRolesFromFiles(
       run.recordFailure(file, error);
       continue;
     }
-    await importItemsOfFile(run, importData, {
-      count: (data) => Object.keys(data.internalRole).length,
-      importItems: (data) => importInternalRoles(data),
-      fallbackName: file,
-    });
+    skipped.push(
+      ...(await importItemsOfFile(run, importData, {
+        count: (data) => Object.keys(data.internalRole).length,
+        importItems: (data) => importInternalRoles(data),
+        fallbackName: file,
+        skipBuiltInRoles: true,
+      }))
+    );
   }
+  // an old export holds the built-in roles, which the library no longer imports: one note for all files
+  printSkippedBuiltInRoles(skipped);
   return run.finish();
 }
 
