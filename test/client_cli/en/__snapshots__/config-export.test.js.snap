@@ -3,12 +3,15 @@
 exports[`CLI help interface for 'config export' should be expected english 1`] = `
 "Usage: frodo config export [options] [host] [realm] [username] [password]
 
-Export full cloud configuration.
-By default, it only exports importable config (i.e. config that is not
-read-only) for the current deployment (e.g. if exporting from cloud, realm
-config would NOT be exported since it can't be imported back into cloud even
-though it can be imported into classic deployments). There is a flag to export
-all config including read only config.
+Export the full configuration of an Identity Cloud, ForgeOps or Classic
+deployment as JSON, to a single file (-a) or to separate files (-A).
+By default, it exports the global config and the realms (on Identity Cloud alpha
+and bravo), without read-only config such as the application, condition and
+subject types and the default email templates. On Identity Cloud it also leaves
+out the realm definitions and the script types, which an import into Identity
+Cloud skips (an export from Classic or ForgeOps always holds them). Add -R,
+--read-only to include all of that; on Identity Cloud it also adds a root realm,
+which holds read-only authorization config. Default scripts need -d, --default.
 Additionally, there is a flag to export config for only the specified realm, a
 flag to export only global config, and many other flags to customize the export.
 Use the -h or --help to see them all and to also see usage examples.

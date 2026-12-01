@@ -15,7 +15,7 @@ export default function setup() {
   const program = new FrodoCommand('frodo config import');
 
   program
-    .description('Import full cloud configuration.')
+    .description('Import the full configuration from JSON.')
     .addOption(
       new Option(
         '-f, --file <file>',

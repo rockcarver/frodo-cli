@@ -14,9 +14,10 @@ export default function setup() {
   const program = new FrodoCommand('frodo config export');
 
   program
+    .summary('Export the full configuration as JSON.')
     .description(
-      `Export full cloud configuration.\n` +
-        `By default, it only exports importable config (i.e. config that is not read-only) for the current deployment (e.g. if exporting from cloud, realm config would NOT be exported since it can't be imported back into cloud even though it can be imported into classic deployments). There is a flag to export all config including read only config.\n` +
+      `Export the full configuration of an Identity Cloud, ForgeOps or Classic deployment as JSON, to a single file (-a) or to separate files (-A).\n` +
+        `By default, it exports the global config and the realms (on Identity Cloud alpha and bravo), without read-only config such as the application, condition and subject types and the default email templates. On Identity Cloud it also leaves out the realm definitions and the script types, which an import into Identity Cloud skips (an export from Classic or ForgeOps always holds them). Add -R, --read-only to include all of that; on Identity Cloud it also adds a root realm, which holds read-only authorization config. Default scripts need -d, --default.\n` +
         `Additionally, there is a flag to export config for only the specified realm, a flag to export only global config, and many other flags to customize the export. Use the -h or --help to see them all and to also see usage examples.`
     )
     .addOption(
@@ -143,7 +144,7 @@ export default function setup() {
         `  Export the global config and only the active realm for version control (on Identity Cloud the active realm is alpha unless you name another one after the connection profile, for example bravo):\n` +
         c.command(`  $ frodo config export -rgAND . ${s.connId}\n`) +
         `  Export global and realm configuration from cloud to be later imported into a classic, on-prem deployment.\n` +
-        `  Note -dR is used for exporting all read-only config from cloud since certain cloud read-only config (like the realm config) can be imported into a classic on-prem deployment:\n` +
+        `  Note -R is needed because a default export from cloud leaves out the realm definitions and the script types, which a classic on-prem deployment can import, and -d adds the default scripts:\n` +
         c.command(`  $ frodo config export -adR ${s.connId}\n`) +
         `  Export only the bravo realm configuration:\n` +
         c.command(`  $ frodo config export -ar ${s.connId} bravo\n`) +
