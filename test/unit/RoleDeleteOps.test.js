@@ -293,9 +293,26 @@ describe('deleteRoles({ roleName })', () => {
 
   it('a system role whose name is not its id is refused by either', async () => {
     held.mockResolvedValue([system('openidm-admin', { name: 'Administrators' })]);
-    expect(await deleteRoles({ roleName: 'Administrators' })).toBe(false);
-    expect(await deleteRoles({ roleName: 'openidm-admin' })).toBe(false);
-    expect(await deleteRoles({ roleId: 'openidm-admin' })).toBe(false);
+    for (const [selector, typed] of [
+      [{ roleName: 'Administrators' }, 'Administrators'],
+      [{ roleName: 'openidm-admin' }, 'openidm-admin'],
+      [{ roleId: 'openidm-admin' }, 'openidm-admin'],
+    ]) {
+      printMessage.mockClear();
+      expect(await deleteRoles(selector)).toBe(false);
+      // the refusal, not "not found": the typed text names a system role
+      expect(printMessage).toHaveBeenCalledWith(
+        `Internal role '${typed}' is an internal system role and is not deleted by this command.`,
+        'error'
+      );
+    }
+    // -i is the id: the name of a system role is not its id
+    printMessage.mockClear();
+    expect(await deleteRoles({ roleId: 'Administrators' })).toBe(false);
+    expect(printMessage).toHaveBeenCalledWith(
+      "Internal role 'Administrators' not found.",
+      'error'
+    );
     expect(deleteCalls()).toEqual([]);
   });
 
