@@ -1208,4 +1208,32 @@ export const RENAMED = [
     pin: '0_dry-run',
     why: COPIED_RECORD_WHY,
   },
+  {
+    file: 'secretstore-mapping-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo secretstore mapping delete --dry-run -i ESV -t GoogleSecretManagerSecretStoreProvider -s am.applications.agents.remote.consent.request.signing.ES256',
+    was: 'frodo config-manager delete secret-mappings --dry-run -n am.applications.agents.remote.consent.request.signing.ES256',
+    pin: '0_dry-run_n',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'secretstore-mapping-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo secretstore mapping delete -i ESV -t GoogleSecretManagerSecretStoreProvider -s am.applications.agents.remote.consent.request.signing.ES256',
+    was: 'frodo config-manager delete secret-mappings -n am.applications.agents.remote.consent.request.signing.ES256',
+    pin: '0_n',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'secretstore-mapping-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo secretstore mapping delete -a --dry-run -i ESV -t GoogleSecretManagerSecretStoreProvider',
+    was: 'frodo config-manager delete secret-mappings --dry-run',
+    pin: '0_dry-run',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'secretstore-mapping-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo secretstore mapping delete -a -y -i ESV -t GoogleSecretManagerSecretStoreProvider',
+    was: 'frodo config-manager delete secret-mappings -y',
+    pin: '0_y',
+    why: COPIED_RECORD_WHY,
+  },
 ];
