@@ -511,39 +511,27 @@ describe('script delete', () => {
   });
 
   // The delete by name of the library deletes the script whose name is exactly the typed
-  // one from library 5.0.0-63 on (library pull request 1221); before, it deleted the
+  // one (from library 5.0.0-63 on, library pull request 1221); before, it deleted the
   // first script that the lookup answered, and the lookup of a server matches either case.
-  const prerelease = Number(
-    JSON.parse(
-      fs.readFileSync(
-        path.join(ROOT, 'node_modules/@rockcarver/frodo-lib/package.json'),
-        'utf8'
-      )
-    ).version.match(/^5\.0\.0-(\d+)$/)?.[1] ?? Infinity
-  );
-  const exactLibrary = prerelease >= 63 ? describe : describe.skip;
-  exactLibrary(
-    'on a library whose delete by name is exact (5.0.0-63 or later)',
-    () => {
-      const tenant = useTenant(
-        {
-          scriptStore: [
-            { name: 'Zion', _id: 'z-upper' },
-            { name: 'zion', _id: 'z-lower' },
-          ],
-        },
-        { realm: 'alpha' }
-      );
+  describe('on a library whose delete by name is exact', () => {
+    const tenant = useTenant(
+      {
+        scriptStore: [
+          { name: 'Zion', _id: 'z-upper' },
+          { name: 'zion', _id: 'z-lower' },
+        ],
+      },
+      { realm: 'alpha' }
+    );
 
-      test('-n zion deletes the script named zion and not the one named Zion', () => {
-        const result = tenant.run(['script', 'delete', '-n', 'zion']);
-        expect(result.status).toBe(0);
-        expect(tenant.writes()).toEqual([
-          expect.stringContaining('/scripts/z-lower'),
-        ]);
-      });
-    }
-  );
+    test('-n zion deletes the script named zion and not the one named Zion', () => {
+      const result = tenant.run(['script', 'delete', '-n', 'zion']);
+      expect(result.status).toBe(0);
+      expect(tenant.writes()).toEqual([
+        expect.stringContaining('/scripts/z-lower'),
+      ]);
+    });
+  });
 
   describe('a realm other than the selected one', () => {
     const tenant = useTenant({ scriptStore: scripts }, { realm: 'alpha' });
