@@ -241,10 +241,7 @@ describe('the module', () => {
   test('imports only node:util and the error cause helper: no library, no journeys module, nothing that imports one', () => {
     const source = fs.readFileSync(
       fileURLToPath(
-        new URL(
-          '../../src/utils/ReferenceDelete.ts',
-          import.meta.url
-        )
+        new URL('../../src/utils/ReferenceDelete.ts', import.meta.url)
       ),
       'utf8'
     );
@@ -261,8 +258,7 @@ describe('the module', () => {
   test('is what the journeys module still exports as unreadableSources', async () => {
     // the journeys module reads the library through `frodo` only when a function runs
     jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({ frodo: {} }));
-    const journeys =
-      await import('../../src/ops/JourneyReferenceClearing');
+    const journeys = await import('../../src/ops/JourneyReferenceClearing');
 
     expect(journeys.unreadableSources).toBe(unreadableSources);
   });

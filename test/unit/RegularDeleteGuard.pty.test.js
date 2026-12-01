@@ -12,8 +12,9 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
  * The question of a regular delete of everything, on a real terminal against a
- * fake tenant (a delete that can remove more than the one object it names asks first,
- * ): the plan appears BEFORE the question, a "no"
+ * fake tenant (a delete that can remove more than the one object it names asks
+ * first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md):
+ * the list appears BEFORE the question, a "no"
  * deletes nothing and exits 1, and the request log of the fake tenant shows no
  * DELETE. The commands run on a complete command line, so the pass adds no
  * prompt of its own and the only prompt is the question of the command. The
