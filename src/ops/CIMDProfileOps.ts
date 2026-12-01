@@ -19,6 +19,7 @@ import {
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { OperationRun } from '../utils/OperationRun';
+import { showCIMDProfileDeletePlan } from './CIMDProfileConfigOps';
 import { valueOf } from './utils/InheritedValue';
 import { safeTypedFilename } from './utils/SafeFilename';
 
@@ -36,6 +37,8 @@ const {
   readCIMDProfile,
   readCIMDProfiles,
 } = frodo.oauth2oidc.cimd;
+
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 const {
   getFilePath,
@@ -779,6 +782,27 @@ export async function printCIMDProfilePlan(): Promise<boolean> {
     printError(error, 'Error reading the CIMD profiles');
   }
   return false;
+}
+
+/**
+ * Show which CIMD profile a delete would delete and what that does to the
+ * clients that only it allows, deleting nothing. The profile is looked up the
+ * way the delete of all of them selects it, in the one realm of the
+ * connection; a profile that is not there is an error.
+ * @param {string} profileId id of the profile
+ * @returns {Promise<boolean>} true if successful, false after printing why
+ */
+export async function previewCIMDProfileDelete(
+  profileId: string
+): Promise<boolean> {
+  const realm = state.getRealm();
+  if (!realm || realm === DEFAULT_REALM_KEY || !profileId) {
+    // a realm or a profile that is not named would make the plan cover every
+    // realm or every profile
+    printMessage('The realm and the CIMD profile are not set.', 'error');
+    return false;
+  }
+  return showCIMDProfileDeletePlan(profileId, realm);
 }
 
 /**

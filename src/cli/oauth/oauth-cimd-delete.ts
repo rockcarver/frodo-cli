@@ -4,6 +4,7 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import {
   deleteCIMDProfile,
   deleteCIMDProfiles,
+  previewCIMDProfileDelete,
   printCIMDProfilePlan,
 } from '../../ops/CIMDProfileOps';
 import {
@@ -13,6 +14,7 @@ import {
 import c from '../../utils/ColorTheme';
 import { verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
+import { selectorOption } from '../SelectorOption';
 
 export default function setup() {
   const program = new FrodoCommand('frodo oauth cimd delete');
@@ -20,10 +22,10 @@ export default function setup() {
   program
     .description('Delete CIMD profiles.')
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --profile-id <profile-id>',
-        'Profile id: the id of the CIMD profile. Cannot be used with -a or --dry-run.'
-      ).conflicts(['all', 'dryRun'])
+        'Profile id: the id of the CIMD profile. Cannot be used with -a.'
+      ).conflicts(['all'])
     )
     .addOption(
       new Option(
@@ -33,9 +35,9 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--dry-run',
-        'Show which CIMD profiles would be deleted and delete nothing. Only with -a. Cannot be used with -i.'
-      ).conflicts(['profileId'])
+        '-d, --dry-run',
+        'Show which CIMD profiles would be deleted and delete nothing.'
+      )
     )
     .addOption(
       new Option(
@@ -55,10 +57,14 @@ export default function setup() {
         c.command(
           `  $ frodo oauth cimd delete -i ${s.cimdProfileId} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
+        `  Show which CIMD profile would be deleted, and delete nothing:\n` +
+        c.command(
+          `  $ frodo oauth cimd delete -i ${s.cimdProfileId} -d ${s.connId}\n`
+        ) +
         `  Show which CIMD profiles would be deleted by -a, and delete nothing:\n` +
-        c.command(`  $ frodo oauth cimd delete -a --dry-run ${s.connId}\n`) +
-        `  Delete all CIMD profiles without asking, which is required without a terminal (without --yes a terminal is asked first):\n` +
-        c.command(`  $ frodo oauth cimd delete -a --yes ${s.connId}\n`)
+        c.command(`  $ frodo oauth cimd delete -a -d ${s.connId}\n`) +
+        `  Delete all CIMD profiles without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
+        c.command(`  $ frodo oauth cimd delete -a -y ${s.connId}\n`)
     )
     .multiOp()
     .action(
@@ -117,8 +123,14 @@ export default function setup() {
             // -i; it is unset when the picker found no profile (an empty list
             // counts as satisfied): there is nothing to delete and nothing to
             // confirm, and never a fall through to the delete of everything
-            verboseMessage(`Deleting CIMD profile ${options.profileId}...`);
-            outcome = await deleteCIMDProfile(options.profileId);
+            if (options.dryRun && options.profileId) {
+              // a preview reads the profile and deletes nothing; a profile that
+              // is not there fails it, as it fails the delete
+              outcome = await previewCIMDProfileDelete(options.profileId);
+            } else {
+              verboseMessage(`Deleting CIMD profile ${options.profileId}...`);
+              outcome = await deleteCIMDProfile(options.profileId);
+            }
           }
           if (!outcome) process.exitCode = 1;
         } else {

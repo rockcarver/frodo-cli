@@ -54,6 +54,25 @@ for (const row of ROWS) {
   );
   jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
 }
+// the preview of one object of a kind that has an engine plan: the engine with the name and the one realm
+const ENGINE_PLANS = [
+  {
+    ops: '../../src/ops/CIMDProfileOps',
+    leaf: '../../src/ops/CIMDProfileConfigOps',
+    leafFn: 'showCIMDProfileDeletePlan',
+    preview: 'previewCIMDProfileDelete',
+  },
+  {
+    ops: '../../src/ops/OAuth2TrustedJwtIssuerOps',
+    leaf: '../../src/ops/OAuth2TrustedJwtIssuerConfigOps',
+    leafFn: 'showTrustedJwtIssuerDeletePlan',
+    preview: 'previewTrustedIssuerDelete',
+  },
+];
+for (const row of ENGINE_PLANS) {
+  leafMocks[row.leaf] = { [row.leafFn]: jest.fn() };
+  jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
+}
 const SCRIPT_LEAF = '../../src/configManagerOps/FrConfigScriptOps';
 leafMocks[SCRIPT_LEAF] = { configManagerDeleteScripts: jest.fn() };
 jest.unstable_mockModule(SCRIPT_LEAF, () => leafMocks[SCRIPT_LEAF]);
@@ -171,5 +190,34 @@ describe('previewScriptDelete', () => {
     state.setRealm('alpha');
     expect(await previewScriptDelete()).toBe(false);
     expect(deleteScripts()).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(ENGINE_PLANS)('$preview', (row) => {
+  // the realm is the one of the connection and an object is named: otherwise the
+  // plan would cover every realm or every object
+  const { state } = frodoLib;
+  let preview;
+  beforeAll(async () => {
+    preview = (await import(`${row.ops}.ts`))[row.preview];
+  });
+  const engine = () => leafMocks[row.leaf][row.leafFn];
+
+  it('is the engine plan with the name and the one realm of the connection', async () => {
+    engine().mockReset().mockResolvedValue(true);
+    state.setRealm('alpha');
+    expect(await preview('x')).toBe(true);
+    expect(engine().mock.calls).toEqual([['x', 'alpha']]);
+    engine().mockResolvedValue(false);
+    expect(await preview('x')).toBe(false);
+  });
+
+  it('never runs for a realm that is not set, or without a name', async () => {
+    engine().mockReset().mockResolvedValue(true);
+    state.setRealm(undefined);
+    expect(await preview('x')).toBe(false);
+    state.setRealm('alpha');
+    expect(await preview('')).toBe(false);
+    expect(engine()).not.toHaveBeenCalled();
   });
 });

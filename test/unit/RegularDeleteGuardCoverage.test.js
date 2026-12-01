@@ -1,12 +1,12 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { refuseEmptySelector } from '../../src/cli/SelectorOption.ts';
 import {
   extractExamples,
   fullName,
   loadCommandTree,
   renderFullHelp,
 } from '../utils/CommandExamples.js';
-import { refuseEmptySelector } from '../../src/cli/SelectorOption.ts';
 
 /**
  * The regular `delete` commands that have the guard of their `config delete`
@@ -24,6 +24,19 @@ import { refuseEmptySelector } from '../../src/cli/SelectorOption.ts';
  * one object (their value is never empty), `all` how the command spells "all".
  */
 const AT_PAR = {
+  'frodo oauth cimd delete': {
+    file: 'oauth/oauth-cimd-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+    // not among the rows of bulk-delete-guard.test.js: the refusal is asserted by its own tests
+    guardTest: 'CIMDProfileFakeAm.test.js',
+  },
+  'frodo oauth issuer delete': {
+    file: 'oauth/oauth-issuer-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+    guardTest: 'TrustedIssuerFakeAm.test.js',
+  },
   'frodo secretstore mapping delete': {
     file: 'secretstore/secretstore-mapping-delete.ts',
     selectors: ['-i', '-s'],
@@ -71,7 +84,10 @@ const guardTestSource = fs.readFileSync(
 /** The block of the guard test that lists the commands that name `--dry-run` in their refusal and are not refused with `-d`. */
 const dryRunBlock = guardTestSource.slice(
   guardTestSource.indexOf('const WITH_DRY_RUN = ['),
-  guardTestSource.indexOf('];', guardTestSource.indexOf('const WITH_DRY_RUN = ['))
+  guardTestSource.indexOf(
+    '];',
+    guardTestSource.indexOf('const WITH_DRY_RUN = [')
+  )
 );
 
 const originalArgv = process.argv;
@@ -106,9 +122,9 @@ describe('the regular delete commands at par with their config delete leaf', () 
       );
       expect(flags.some((flag) => /^-d, --dry-run\b/.test(flag))).toBe(true);
       expect(flags.some((flag) => /^-y, --yes\b/.test(flag))).toBe(true);
-      expect(
-        command.options.some((option) => option.long === row.all[1])
-      ).toBe(true);
+      expect(command.options.some((option) => option.long === row.all[1])).toBe(
+        true
+      );
     }
   );
 
@@ -159,7 +175,19 @@ describe('the regular delete commands at par with their config delete leaf', () 
 
   test.each(rows)(
     '%s is in the guard test of the real CLI with a refusal that names --dry-run',
-    (name) => {
+    (name, row) => {
+      if (row.guardTest) {
+        // a command outside the table of bulk-delete-guard.test.js: its own
+        // fake tenant test refuses -a before the login and says --dry-run
+        const own = fs.readFileSync(
+          fileURLToPath(new URL(`../unit/${row.guardTest}`, import.meta.url)),
+          'utf8'
+        );
+        expect(own).toMatch(
+          /refused before the login: the error names --yes and --dry-run/
+        );
+        return;
+      }
       const shortName = name.replace(/^frodo /, '');
       expect(dryRunBlock).toContain(`'${shortName}'`);
     }
@@ -174,7 +202,10 @@ describe('the regular delete commands at par with their config delete leaf', () 
       for (const example of examples.filter((line) =>
         words(line).some((word) => row.all.includes(word))
       )) {
-        expect({ example, safe: /\s(-y|--yes|-d|--dry-run)(\s|$)/.test(example) }).toEqual({
+        expect({
+          example,
+          safe: /\s(-y|--yes|-d|--dry-run)(\s|$)/.test(example),
+        }).toEqual({
           example,
           safe: true,
         });

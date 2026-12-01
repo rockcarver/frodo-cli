@@ -569,6 +569,18 @@ delete` above). `-i x -s y` and `-i x -a -y` send the same requests as before.
 See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
 
+**`oauth cimd delete` and `oauth issuer delete`: `-d` is the short form of
+`--dry-run`, and it works with `-i`**: `--dry-run` was spelled in full only and
+needed `-a`. It is now `-d, --dry-run`, and `-i x -d` reads the one CIMD profile
+or trusted JWT issuer and prints what deleting it would do (the clients or the
+grants that only it allows), deleting nothing; one that does not exist exits
+with code 1, also with `--allow-failures`. `-i` with `--dry-run` was rejected
+while the command line was parsed and is accepted now; `-i` with `-a` still is
+rejected. `-a --dry-run` and the question on a terminal print what they printed
+before. An empty `-i ""` is refused while the command line is parsed (see `esv
+secret delete` above). See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
+
 **New command: `frodo config-manager delete tenant-config`** deletes all ESV
 secrets and all ESV variables of a Cloud tenant, and nothing else: no journeys,
 scripts, realms, applications or other configuration. The values of a deleted

@@ -626,6 +626,8 @@ const EMPTY_SELECTOR = [
   [['theme', 'delete', '-n', ''], 'alpha'],
   [['script', 'delete', '-i', ''], 'alpha'],
   [['script', 'delete', '-n', ''], 'alpha'],
+  [['oauth', 'cimd', 'delete', '-i', ''], 'alpha'],
+  [['oauth', 'issuer', 'delete', '-i', ''], 'alpha'],
   [['secretstore', 'mapping', 'delete', '-i', ''], 'alpha'],
   [['secretstore', 'mapping', 'delete', '-i', 'ESV', '-s', ''], 'alpha'],
 ];
