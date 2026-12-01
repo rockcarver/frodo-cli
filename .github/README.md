@@ -249,8 +249,8 @@ which sub-commands each family offers.
 `frodo journey validate` checks journeys in the selected tenant, export file, or
 all-separate directory (`-A -D`); use `-i` to validate one journey, `-a` to
 explicitly select all, and `--strict` to treat warnings as failures. Journey
-imports, `config push journeys`, full configuration imports, and
-`frodo promote` validate by default; pass `--no-validate` to skip validation.
+imports, `config push journeys` and full configuration imports validate by
+default; pass `--no-validate` to skip validation.
 Journey exports always report findings as warnings and are not blocked by them.
 
 ### Utility commands
@@ -309,9 +309,7 @@ format: tenant configuration as code, one file per object, `dcc` manages staged,
 session-based configuration changes that can be reviewed and applied (or
 aborted) in one step. The promotion of Advanced Identity Cloud itself
 (dev -> uat -> prod: lock, dry run, promote, status, reports, rollback, unlock) is
-`config promote`. The root `promote` command does not run it: it only
-compares two local directories of a frodo export and imports and deletes what
-differs; it is deprecated and will be removed in 5.0.0.
+`config promote`.
 
 | Command                |  Since  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | :--------------------- | :-----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -326,7 +324,6 @@ differs; it is deprecated and will be removed in 5.0.0.
 | &emsp;`apply`          |  4.0.0  | [Cloud-only] [Preview] Apply configuration and end a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | &emsp;`init`           |  4.0.0  | [Cloud-only] [Preview] Initialize a direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | &emsp;`state`          |  4.0.0  | [Preview] Retrieve the state of the direct configuration session.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `frodo promote`        |  3.0.1  | [Deprecated] Compares two local directories of a frodo export and imports and deletes what differs. It does not run a platform promotion (use `frodo config promote`) and will be removed in 5.0.0.                                                                                                                                                                                                                                                                                                                                       |
 
 **Key:** `[Cloud-only]` runs only against Identity Cloud.
 
