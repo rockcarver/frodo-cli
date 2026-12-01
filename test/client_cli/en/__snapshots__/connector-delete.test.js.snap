@@ -22,19 +22,34 @@ Arguments:
   password                 Password.
 
 Options:
-  -a, --all                Delete all connectors. Cannot be used with -i.
+  -a, --all                Delete all connectors. Cannot be used with -i or
+                           --force.
   --allow-failures         Report operations that fail, but still exit with code
                            0. Without this option the command runs every
                            operation, prints a summary of what failed and exits
                            with code 1.
-  --deep                   Delete the mappings of the connector too. Without it
-                           only the connector is deleted. (default: false)
+  -d, --dry-run            Show what would be deleted, and what other objects
+                           name it (at most 20 for each connector when all are
+                           deleted), without deleting anything.
+  --deep                   Delete the mappings of the connector too, and do not
+                           refuse for them. Without it only the connector is
+                           deleted. What names those mappings is not looked up.
+                           (default: false)
+  --force                  Delete the connector with -i although other objects
+                           still name it. It deletes the connector (and with
+                           --deep its mappings) and nothing else: every other
+                           object that names it is left as it is, is listed, and
+                           names a connector that does not exist afterwards. It
+                           also deletes it when not every source of what names
+                           it could be read. Cannot be used with -a.
   -i, --connector-id <id>  Connector id: the name of the connector configuration
-                           without the provisioner.openicf/ prefix. Cannot be
-                           used with -a. (pick from connector)
+                           without the provisioner.openicf/ prefix, matched
+                           exactly. Cannot be used with -a. (pick from
+                           connector)
   -y, --yes                Do not ask for confirmation before deleting all
-                           connectors. Required with -a when there is no
-                           terminal.
+                           connectors, or before deleting one with --force.
+                           Without a terminal those two are refused unless -y or
+                           -d is given; deleting one without --force never asks.
   -h, --help               Help
   -hh, --help-more         Help with all options.
   -hhh, --help-all         Help with all options, environment variables, and

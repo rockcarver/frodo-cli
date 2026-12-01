@@ -193,7 +193,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo log key list',
   'frodo log list',
   'frodo log tail',
-  'frodo mapping delete',
   'frodo mapping export',
   'frodo mapping import',
   'frodo mapping list',

@@ -232,6 +232,12 @@ export type DeleteConnectorDefinitionsOptions = {
   force?: boolean;
   /** With `dryRun`: the dry run is the plan that is shown before a question, so its text says plan and not dry run. */
   plan?: boolean;
+  /**
+   * Delete the mappings of each connector definition with it. A mapping that names the connector
+   * definition then does not hold the delete back; every other holder still does. What names those
+   * mappings is not looked up.
+   */
+  deep?: boolean;
 };
 
 /** The most holders that the plan of a delete of all connector definitions lists for one connector definition. */
@@ -300,19 +306,28 @@ async function lookUpReferences(
  * @param {ConnectorReference[]} references what still names it (only with `--force` is there any)
  * @param {boolean} lookupFailed true if not every source could be read
  * @param {boolean} asPlan true for the plan shown before a question, false for a dry run
+ * @param {ConnectorReference[]} ownMappings the mappings that are deleted with it (only when they are deleted too)
  * @returns {string[]} the lines
  */
 function namedPlanLines(
   connectorId: string,
   references: ConnectorReference[],
   lookupFailed: boolean,
-  asPlan: boolean
+  asPlan: boolean,
+  ownMappings: ConnectorReference[] = []
 ): string[] {
   const lines = [
     asPlan
       ? `Plan: connector definition '${printable(connectorId)}' would be deleted.`
       : `Dry run: would delete connector definition '${printable(connectorId)}'.`,
   ];
+  if (ownMappings.length > 0) {
+    lines.push(
+      '  These mappings of the connector definition would be deleted with it:',
+      ...ownMappings.map((reference) => `    - ${holderLine(reference)}`),
+      '  What names those mappings is not looked up.'
+    );
+  }
   if (references.length > 0) {
     lines.push(
       '  Leave these alone, they would name a connector definition that does not exist afterwards:',
@@ -326,7 +341,9 @@ function namedPlanLines(
     );
   } else if (references.length === 0) {
     lines.push(
-      '  Nothing else names the connector definition, and nothing else is changed.'
+      ownMappings.length > 0
+        ? '  Nothing else names the connector definition.'
+        : '  Nothing else names the connector definition, and nothing else is changed.'
     );
   }
   return lines;
@@ -370,12 +387,14 @@ async function lookUpAllReferences(
  * @param {string[]} connectorIds the connector definitions that would be deleted
  * @param {BulkLookup} lookup what names them
  * @param {boolean} asPlan true for the plan shown before a question, false for a dry run
+ * @param {boolean} deep true if the mappings of each are deleted with it: they are not listed as holders
  * @returns {string[]} the lines
  */
 function bulkPlanLines(
   connectorIds: string[],
   lookup: BulkLookup,
-  asPlan: boolean
+  asPlan: boolean,
+  deep: boolean = false
 ): string[] {
   const count = connectorIds.length;
   const what =
@@ -385,15 +404,23 @@ function bulkPlanLines(
   const lines = [
     asPlan ? `Plan: ${what}` : `Dry run: nothing is deleted. ${what}`,
   ];
-  const named = connectorIds.filter(
-    (id) => (lookup.references[id] ?? []).length > 0
-  );
+  // the mappings that are deleted with a connector definition do not name it in a way that matters
+  const holdersOf = (id: string) =>
+    (lookup.references[id] ?? []).filter(
+      (reference) => !deep || reference.source !== 'mapping'
+    );
+  if (deep) {
+    lines.push(
+      '  The mappings of each connector definition would be deleted with it, and what names those mappings is not looked up.'
+    );
+  }
+  const named = connectorIds.filter((id) => holdersOf(id).length > 0);
   if (named.length > 0) {
     lines.push(
       `  ${named.length} of them ${named.length === 1 ? 'is' : 'are'} named by other objects. Those objects are not changed, and they would name connector definitions that do not exist afterwards:`
     );
     for (const id of named) {
-      const holders = lookup.references[id];
+      const holders = holdersOf(id);
       for (const reference of holders.slice(0, MOST_HOLDERS_LISTED)) {
         lines.push(`    - ${printable(id)}: ${holderLine(reference)}`);
       }
@@ -440,14 +467,18 @@ function bulkPlanLines(
  * @param {string} id Exact id of the connector definition, without the type prefix. An empty id is an error, never "all". Omit it to delete all.
  * @param {boolean} dryRun Show what would be done without doing any of it.
  * @param {boolean} allowFailures Keep the result true when a deletion failed. Neither a named connector definition that does not exist, nor a refusal because something still names it, is a failure that it can turn into success.
- * @param {DeleteConnectorDefinitionsOptions} options `force`, for a named delete, and `plan`.
+ * @param {DeleteConnectorDefinitionsOptions} options `force`, for a named delete, `plan`, and `deep`.
  * @returns {Promise<boolean>} False if the id is refused, the connector definitions cannot be read, a named connector definition does not exist or is still named (or cannot be checked) and `force` was not given, or, unless failures are allowed, a deletion failed, or a dry run of a delete of all lists an id that is not a plain name. Nothing to delete is a success.
  */
 export async function configManagerDeleteConnectorDefinitions(
   id?: string,
   dryRun: boolean = false,
   allowFailures: boolean = false,
-  { force = false, plan = false }: DeleteConnectorDefinitionsOptions = {}
+  {
+    force = false,
+    plan = false,
+    deep = false,
+  }: DeleteConnectorDefinitionsOptions = {}
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty id must never
   // select every connector definition
@@ -472,10 +503,31 @@ export async function configManagerDeleteConnectorDefinitions(
       dryRun,
       allowFailures,
       force,
-      plan
+      plan,
+      deep
     );
   }
-  return deleteAllConnectorDefinitions(connectors, dryRun, allowFailures, plan);
+  return deleteAllConnectorDefinitions(
+    connectors,
+    dryRun,
+    allowFailures,
+    plan,
+    deep
+  );
+}
+
+/**
+ * Deletes one connector definition; with `deep` its mappings go first. Without `deep` the library
+ * is called with the id alone.
+ * @param {string} target the id of the connector definition, without the type prefix
+ * @param {boolean} deep true to delete the mappings of the connector definition too
+ * @returns {Promise<unknown>} what the library answers
+ */
+function removeConnectorDefinition(
+  target: string,
+  deep: boolean
+): Promise<unknown> {
+  return deep ? deleteConnector(target, true) : deleteConnector(target);
 }
 
 /**
@@ -486,6 +538,7 @@ export async function configManagerDeleteConnectorDefinitions(
  * @param {boolean} allowFailures keep the result true when the delete failed
  * @param {boolean} force go ahead although something names the connector definition
  * @param {boolean} asPlan the dry run is the plan shown before a question
+ * @param {boolean} deep delete the mappings of the connector definition with it
  * @returns {Promise<boolean>} true if the command succeeded
  */
 async function deleteNamedConnectorDefinition(
@@ -494,7 +547,8 @@ async function deleteNamedConnectorDefinition(
   dryRun: boolean,
   allowFailures: boolean,
   force: boolean,
-  asPlan: boolean
+  asPlan: boolean,
+  deep: boolean
 ): Promise<boolean> {
   const listed = connectors.find(
     (candidate) => candidate._id === `${CONNECTOR_PREFIX}${id}`
@@ -545,11 +599,18 @@ async function deleteNamedConnectorDefinition(
     );
   }
 
-  const found = references ?? [];
+  const every = references ?? [];
+  // with deep the mappings of the connector definition go with it: they do not hold it back
+  const ownMappings = deep
+    ? every.filter((reference) => reference.source === 'mapping')
+    : [];
+  const found = deep
+    ? every.filter((reference) => reference.source !== 'mapping')
+    : every;
   if (found.length > 0 && !force) {
     // an application owns the connector definition that it names
     const owner = found.some((reference) => reference.source === 'application')
-      ? '\nAn application owns the connector definition that it names: config delete apps removes both.'
+      ? '\nAn application owns the connector definition that it names: frodo app delete removes both.'
       : '';
     printMessage(
       `${dryRun ? 'Dry run: the delete would be refused. ' : ''}Connector definition '${printable(target)}' is still named by:\n${namedByLines(found).join('\n')}${owner}\nNothing was deleted. --force deletes it anyway: it deletes the connector definition and nothing else, every object above is left as it is and names a connector definition that does not exist afterwards.`,
@@ -560,14 +621,20 @@ async function deleteNamedConnectorDefinition(
 
   if (dryRun) {
     printMessage(
-      namedPlanLines(target, found, unreadable !== undefined, asPlan).join('\n')
+      namedPlanLines(
+        target,
+        found,
+        unreadable !== undefined,
+        asPlan,
+        ownMappings
+      ).join('\n')
     );
     return true;
   }
 
   const run = new OperationRun({ unit: 'connector', allowFailures });
   const deleted = await run.run(printable(target), async () => {
-    await deleteConnector(target);
+    await removeConnectorDefinition(target, deep);
     printMessage(`Deleted connector definition '${printable(target)}'.`);
   });
   if (deleted && found.length > 0) {
@@ -586,13 +653,15 @@ async function deleteNamedConnectorDefinition(
  * @param {boolean} dryRun show what would be deleted
  * @param {boolean} allowFailures keep the result true when a deletion failed
  * @param {boolean} asPlan the dry run is the plan shown before a question
+ * @param {boolean} deep delete the mappings of each connector definition with it
  * @returns {Promise<boolean>} true if the command succeeded
  */
 async function deleteAllConnectorDefinitions(
   connectors: ConnectorSkeleton[],
   dryRun: boolean,
   allowFailures: boolean,
-  asPlan: boolean
+  asPlan: boolean,
+  deep: boolean
 ): Promise<boolean> {
   // only what the library lists as a connector definition: an id that does not
   // start with the prefix is not one, and cutting the prefix off it would name
@@ -622,7 +691,8 @@ async function deleteAllConnectorDefinitions(
         ? bulkPlanLines(
             connectorIds,
             await lookUpAllReferences(connectorIds),
-            asPlan
+            asPlan,
+            deep
           )
         : [];
     if (notPlain.length > 0) {
@@ -655,7 +725,7 @@ async function deleteAllConnectorDefinitions(
     }
     const connectorId = listedId.slice(CONNECTOR_PREFIX.length);
     await run.run(printable(connectorId), async () => {
-      await deleteConnector(connectorId);
+      await removeConnectorDefinition(connectorId, deep);
       printMessage(`Deleted connector definition '${printable(connectorId)}'.`);
     });
   }

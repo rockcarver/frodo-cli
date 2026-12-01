@@ -41,6 +41,29 @@ const {
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
+/**
+ * The two spellings of the same delete: the `config-manager delete` leaf and the
+ * regular command. Every case runs for both, with the same assertions; the
+ * regular spelling says `-a` where the leaf leaves `-i` out. What only the leaf
+ * has (`-n` and `--name`, `--force` without `-i` refused by its own text) runs
+ * for the leaf only, and the regular command has its own refusals for `-a`.
+ */
+const SPELLINGS = [
+  {
+    name: 'config-manager delete remote-servers',
+    leaf: true,
+    words: ['config-manager', 'delete', 'remote-servers'],
+  },
+  {
+    name: 'connector server delete',
+    leaf: false,
+    words: ['connector', 'server', 'delete'],
+  },
+];
+
+/** The flags that name one connector server, in either spelling. */
+const SELECTOR = ['-i', '--server-id', '-n', '--name'];
+
 const TIMEOUT = 120000;
 
 const CONFIG = 'provisioner.openicf.connectorinfoprovider';
@@ -78,7 +101,7 @@ const STORE = {
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
-suite('config-manager delete remote-servers (fake tenant)', () => {
+suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   let home;
   let record;
   let fakeAm;
@@ -97,6 +120,14 @@ suite('config-manager delete remote-servers (fake tenant)', () => {
     fakeAm = undefined;
     fs.rmSync(home, { recursive: true, force: true });
   });
+
+  /** The arguments of the spelling under test: the regular command says `-a` where the leaf leaves `-i` out. */
+  const spell = (args) =>
+    spelling.leaf ||
+    args.includes('-a') ||
+    args.some((arg) => SELECTOR.includes(arg))
+      ? args
+      : ['-a', ...args];
 
   /**
    * Starts a fresh fake tenant with the store and runs the CLI once against it.
@@ -119,10 +150,8 @@ suite('config-manager delete remote-servers (fake tenant)', () => {
       const child = cp.spawn(
         binaryPath,
         [
-          'config-manager',
-          'delete',
-          'remote-servers',
-          ...args,
+          ...spelling.words,
+          ...spell(args),
           ...(classic
             ? ['-m', 'classic', `http://127.0.0.1:${fakeAm.port}/am`]
             : [`http://127.0.0.1:${fakeAm.port}/am`, '--type', 'cloud']),
@@ -244,7 +273,11 @@ suite('config-manager delete remote-servers (fake tenant)', () => {
   });
 
   describe('a named delete of a connector server that nothing names', () => {
-    it.each([['-i'], ['-n'], ['--name'], ['--server-id']])(
+    it.each(
+      SELECTOR.filter(
+        (flag) => spelling.leaf || !['-n', '--name'].includes(flag)
+      ).map((flag) => [flag])
+    )(
       '%s deletes it with one write, the configuration without that entry and nothing else changed',
       async (flag) => {
         const { code, output } = await deleteRemoteServers([flag, 'free']);
@@ -492,7 +525,19 @@ suite('config-manager delete remote-servers (fake tenant)', () => {
   describe('what is refused before the login sends no request at all', () => {
     it.each([
       [['-i', 'rcs', '--force'], "Refusing to delete connector server 'rcs'"],
-      [['--force', '-y'], 'applies to a named connector server only'],
+      // the leaf has -i or nothing; the regular command cannot use --force or --keep-links with -a
+      ...(spelling.leaf
+        ? [
+            [['--force', '-y'], 'applies to a named connector server only'],
+            [
+              ['--keep-links', '--force', '-y'],
+              'applies to a named connector server only',
+            ],
+          ]
+        : [
+            [['-a', '--force', '-y'], 'cannot be used with'],
+            [['-a', '--keep-links', '--force', '-y'], 'cannot be used with'],
+          ]),
       [['-i', 'rcs', '--keep-links'], '--keep-links applies together with --force only'],
       [['-i', '  '], 'must not be empty'],
     ])('%j', async (args, message) => {

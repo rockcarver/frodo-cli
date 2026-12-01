@@ -23,19 +23,35 @@ Arguments:
   password                    Password.
 
 Options:
-  -a, --all                   Delete all the journeys/trees in a realm. Cannot
-                              be used with -i.
+  -a, --all                   Delete all the journeys/trees in a realm, and then
+                              every orphaned node of the realm. Cannot be used
+                              with -i, --force or --keep-links.
   --allow-failures            Report operations that fail, but still exit with
                               code 0. Without this option the command runs every
                               operation, prints a summary of what failed and
                               exits with code 1.
+  -d, --dry-run               Show what would be deleted or changed without
+                              deleting or changing anything.
   --deep                      Deep delete. Also delete journey node artifacts
                               (for older AM versions).
-  -i, --journey-id <journey>  Name of a journey/tree. Cannot be used with -a.
-                              (pick from journey)
+  --force                     Delete the journey with -i although other objects
+                              still name it. First the journey is cleared in the
+                              OAuth2 clients, SAML providers and AI agents that
+                              name it, and removed from the themes that link it.
+                              Every other object that names it is left alone, it
+                              names a journey that does not exist afterwards.
+                              What was cleared and what was left is printed.
+                              Cannot be used with -a.
+  -i, --journey-id <journey>  Name of a journey/tree, matched exactly. Cannot be
+                              used with -a. (pick from journey)
+  --keep-links                With --force: leave the links of the themes to the
+                              journey as they are. Only with -i and --force.
+                              Cannot be used with -a.
   -y, --yes                   Do not ask for confirmation before deleting all
-                              journeys. Required with -a when there is no
-                              terminal.
+                              journeys, or before deleting a journey with
+                              --force. Without a terminal those two are refused
+                              unless -y or -d is given; deleting one without
+                              --force never asks.
   -h, --help                  Help
   -hh, --help-more            Help with all options.
   -hhh, --help-all            Help with all options, environment variables, and

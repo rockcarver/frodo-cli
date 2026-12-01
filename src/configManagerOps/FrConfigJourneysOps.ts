@@ -699,6 +699,8 @@ export type DeleteJourneysOptions = {
   keepLinks?: boolean;
   /** With `dryRun`: the dry run is the plan that is shown before a question, so its text says plan and not dry run. */
   plan?: boolean;
+  /** Delete the node artifacts of each journey too (the library's deep delete, for older Access Management versions). */
+  deep?: boolean;
 };
 
 /** The deletion of one journey or of every journey is one operation of the run, and so is each orphaned node. */
@@ -724,7 +726,7 @@ const DELETE_UNIT = 'deletion';
  * @param {string} realm Realm to process. Omit to use every realm, for a delete of all journeys.
  * @param {boolean} dryRun Show what would be done without doing any of it.
  * @param {boolean} allowFailures Keep the result true when a deletion failed. Neither a named journey that does not exist, nor a refusal because something still names it, nor a failed clearing is a failure that it can turn into success.
- * @param {DeleteJourneysOptions} options `force` and `keepLinks`, for a named delete, and `plan`.
+ * @param {DeleteJourneysOptions} options `force` and `keepLinks`, for a named delete, `plan`, and `deep`.
  * @returns {Promise<boolean>} False if the arguments are refused, the realms cannot be listed, a named journey is not in the realm or is still named by something and `force` was not given, a clearing failed, or, unless failures are allowed, a deletion failed. Nothing to delete is a success.
  */
 export async function configManagerDeleteJourneys(
@@ -732,7 +734,12 @@ export async function configManagerDeleteJourneys(
   realm?: string,
   dryRun = false,
   allowFailures = false,
-  { force = false, keepLinks = false, plan = false }: DeleteJourneysOptions = {}
+  {
+    force = false,
+    keepLinks = false,
+    plan = false,
+    deep = false,
+  }: DeleteJourneysOptions = {}
 ): Promise<boolean> {
   // "not given" and "given but empty" are different: an empty id must never
   // select every journey
@@ -764,7 +771,8 @@ export async function configManagerDeleteJourneys(
         allowFailures,
         force,
         keepLinks,
-        plan
+        plan,
+        deep
       );
     }
     let realms: string[];
@@ -774,7 +782,7 @@ export async function configManagerDeleteJourneys(
       printError(error, 'Error reading realms');
       return false;
     }
-    return await deleteAllJourneys(realms, dryRun, allowFailures);
+    return await deleteAllJourneys(realms, dryRun, allowFailures, deep);
   } finally {
     state.setRealm(realmBefore);
   }
@@ -866,6 +874,7 @@ async function lookUpReferences(
  * @param {boolean} force go ahead although something names the journey
  * @param {boolean} keepLinks leave the links of the themes
  * @param {boolean} asPlan the dry run is the plan shown before a question
+ * @param {boolean} deep delete the node artifacts of the journey too
  * @returns {Promise<boolean>} true if the command succeeded
  */
 async function deleteNamedJourney(
@@ -875,7 +884,8 @@ async function deleteNamedJourney(
   allowFailures: boolean,
   force: boolean,
   keepLinks: boolean,
-  asPlan: boolean
+  asPlan: boolean,
+  deep: boolean
 ): Promise<boolean> {
   state.setRealm(realm);
   let journeys: TreeSkeleton[];
@@ -1007,7 +1017,7 @@ async function deleteNamedJourney(
       // the library answers a failed delete with a status that carries the
       // error, and does not throw
       const status = await deleteJourney(target, {
-        deep: false,
+        deep,
         verbose: false,
         progress: false,
       });
@@ -1077,12 +1087,14 @@ async function deleteNamedJourney(
  * @param {string[]} realms the realms
  * @param {boolean} dryRun show what would be deleted
  * @param {boolean} allowFailures keep the result true when a deletion failed
+ * @param {boolean} deep delete the node artifacts of each journey too
  * @returns {Promise<boolean>} true if the command succeeded
  */
 async function deleteAllJourneys(
   realms: string[],
   dryRun: boolean,
-  allowFailures: boolean
+  allowFailures: boolean,
+  deep: boolean
 ): Promise<boolean> {
   if (realms.length === 0) {
     printMessage('No realms found to delete journeys from.', 'warn');
@@ -1117,11 +1129,11 @@ async function deleteAllJourneys(
         journeyCount += journeys.length;
         if (journeys.length === 0) printNoJourneys(currentRealm);
       } else {
-        // without `deep`: the delete of a journey already takes its nodes with it,
+        // unless `deep` is given: the delete of a journey already takes its nodes with it,
         // and the orphaned nodes that are left are cleaned up below. The library
         // tries every journey and answers with the status of each, a failed one
         // included (it carries the error); it throws only when it cannot list them
-        const statuses = await deleteJourneys({ deep: false, verbose: false });
+        const statuses = await deleteJourneys({ deep, verbose: false });
         for (const [journeyId, status] of Object.entries(statuses)) {
           if (status.status === 'success') {
             printMessage(

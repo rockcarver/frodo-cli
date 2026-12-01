@@ -7,6 +7,7 @@ import EnableCmd from './connector-enable.js';
 import ExportCmd from './connector-export.js';
 import ImportCmd from './connector-import.js';
 import ListCmd from './connector-list.js';
+import ServerCmd from './connector-server.js';
 
 export default function setup() {
   const program = new FrodoStubCommand('connector')
@@ -30,6 +31,8 @@ export default function setup() {
   program.addCommand(ImportCmd().name('import'));
 
   program.addCommand(ListCmd().name('list'));
+
+  program.addCommand(ServerCmd().name('server'));
 
   return program;
 }

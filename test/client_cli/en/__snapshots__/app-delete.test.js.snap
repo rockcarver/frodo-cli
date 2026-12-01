@@ -22,20 +22,26 @@ Arguments:
   password               Password.
 
 Options:
-  -a, --all              Delete all applications. Cannot be used with -i or -n.
+  -a, --all              Delete all applications of the realm. Cannot be used
+                         with -i or -n.
   --allow-failures       Report operations that fail, but still exit with code
                          0. Without this option the command runs every
                          operation, prints a summary of what failed and exits
                          with code 1.
-  -i, --app-id <id>      Application id. Cannot be used with -n or -a. (pick
-                         from application)
-  -n, --app-name <name>  Application name. Cannot be used with -i or -a. (pick
-                         from application)
-  --no-deep              No deep delete. This leaves orphaned configuration
-                         artifacts behind.
+  -d, --dry-run          Show which applications and objects would be deleted
+                         without deleting them. Cannot be used with --no-deep.
+  -i, --app-id <id>      Application id: the id that the application has on the
+                         tenant. Deletes only that application, without asking.
+                         Cannot be used with -n or -a. (pick from application)
+  -n, --app-name <name>  Application name. Deletes only the application with the
+                         given name, without asking. Cannot be used with -i or
+                         -a. (pick from application)
+  --no-deep              No deep delete: only the application record is deleted,
+                         and the objects that it owns stay. This leaves orphaned
+                         configuration artifacts behind. Cannot be used with -d.
   -y, --yes              Do not ask for confirmation before deleting all
-                         applications. Required with -a when there is no
-                         terminal.
+                         applications. Without a terminal -a is refused unless
+                         -y or -d is given.
   -h, --help             Help
   -hh, --help-more       Help with all options.
   -hhh, --help-all       Help with all options, environment variables, and usage

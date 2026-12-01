@@ -1281,3 +1281,53 @@ describe('a delete of all journeys', () => {
     expect(deleteJourneys).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('with deep, the library deletes the node artifacts of each journey too', () => {
+  const ORPHANS = [
+    { _id: 'orphan-1', _type: { _id: 'SetStateNode', version: '1.0' } },
+  ];
+  const statuses = (...ids) =>
+    Object.fromEntries(ids.map((id) => [id, { status: 'success', nodes: {} }]));
+
+  test('a named delete hands deep to the library, and nothing else about the call changes', async () => {
+    expect(
+      await configManagerDeleteJourneys(JOURNEY, 'alpha', false, false, {
+        deep: true,
+      })
+    ).toBe(true);
+
+    expect(deleteJourney).toHaveBeenCalledTimes(1);
+    expect(deleteJourney).toHaveBeenCalledWith(JOURNEY, {
+      deep: true,
+      verbose: false,
+      progress: false,
+    });
+  });
+
+  test('a delete of all hands deep to the library, and still removes the orphaned nodes', async () => {
+    deleteJourneys.mockResolvedValue(statuses(JOURNEY, 'Registration'));
+    findOrphanedNodes.mockResolvedValue(ORPHANS);
+
+    expect(
+      await configManagerDeleteJourneys(undefined, 'alpha', false, false, {
+        deep: true,
+      })
+    ).toBe(true);
+
+    expect(deleteJourneys).toHaveBeenCalledWith({
+      deep: true,
+      verbose: false,
+    });
+    expect(removeOrphanedNodes).toHaveBeenCalledTimes(1);
+  });
+
+  test('without deep it is false, in a named delete and in a delete of all', async () => {
+    deleteJourneys.mockResolvedValue(statuses(JOURNEY));
+
+    await configManagerDeleteJourneys(JOURNEY, 'alpha');
+    await configManagerDeleteJourneys(undefined, 'alpha');
+
+    expect(deleteJourney.mock.calls[0][1].deep).toBe(false);
+    expect(deleteJourneys.mock.calls[0][0].deep).toBe(false);
+  });
+});

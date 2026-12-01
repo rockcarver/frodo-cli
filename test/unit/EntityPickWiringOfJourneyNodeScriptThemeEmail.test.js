@@ -14,7 +14,9 @@ const getTokens = jest.fn();
 const printMessage = jest.fn();
 const verboseMessage = jest.fn();
 const checkBulkDelete = jest.fn();
+const checkProceed = jest.fn();
 const confirmBulkDelete = jest.fn();
+const confirmProceed = jest.fn();
 
 const ops = {
   JourneyOps: [
@@ -73,6 +75,16 @@ for (const [module, names] of Object.entries(ops)) {
   );
 }
 
+// `journey delete` runs the delete of the `config delete journeys` leaf, one
+// function for the named delete and for -a: its first argument says which
+fn.configManagerDeleteJourneys = jest.fn();
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigJourneysOps',
+  () => ({
+    configManagerDeleteJourneys: fn.configManagerDeleteJourneys,
+  })
+);
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},
   frodo: {
@@ -127,7 +139,9 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 }));
 jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   checkBulkDelete,
+  checkProceed,
   confirmBulkDelete,
+  confirmProceed,
 }));
 
 const commands = {
@@ -169,8 +183,8 @@ const TABLE = [
   {
     file: 'journey/journey-delete',
     option: 'journeyId',
-    single: 'deleteJourney',
-    bulk: 'deleteJourneys',
+    single: 'configManagerDeleteJourneys',
+    bulk: 'configManagerDeleteJourneys',
     empty: { code: 0, message: 'No journeys found to delete.' },
   },
   {
@@ -279,7 +293,9 @@ beforeEach(() => {
   jest.resetAllMocks();
   for (const operation of Object.values(fn)) operation.mockResolvedValue(true);
   checkBulkDelete.mockReturnValue(true);
+  checkProceed.mockReturnValue(true);
   confirmBulkDelete.mockResolvedValue(true);
+  confirmProceed.mockResolvedValue(true);
   run.login = true;
   run.pick = undefined;
 });
@@ -324,7 +340,12 @@ describe.each(TABLE)('$file', ({ file, option, single, bulk, empty }) => {
     it('does the bulk operation for -a, and never runs the single one', async () => {
       expect(await run(file, { all: true })).toBe(0);
       expect(fn[bulk]).toHaveBeenCalledTimes(1);
-      expect(fn[single]).not.toHaveBeenCalled();
+      if (bulk === single) {
+        // one function serves both: it is the bulk operation when it is given no id
+        expect(fn[bulk].mock.calls[0][0]).toBeUndefined();
+      } else {
+        expect(fn[single]).not.toHaveBeenCalled();
+      }
     });
   }
 });

@@ -27,6 +27,11 @@ const ops = {
     'deleteApplication',
     'deleteApplications'
   ),
+  // `app delete` runs the delete of the `config delete apps` leaf
+  applicationDelete: fns(
+    'configManagerDeleteApplications',
+    'showApplicationDeletePlan'
+  ),
   idp: fns(
     'exportSocialIdentityProvidersToFile',
     'exportSocialIdentityProvidersToFiles',
@@ -112,6 +117,10 @@ jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   confirmBulkDelete,
 }));
 jest.unstable_mockModule('../../src/ops/ApplicationOps', () => ops.application);
+jest.unstable_mockModule(
+  '../../src/ops/ApplicationConfigDeleteOps',
+  () => ops.applicationDelete
+);
 jest.unstable_mockModule('../../src/ops/IdpOps', () => ops.idp);
 jest.unstable_mockModule('../../src/ops/OAuth2ClientOps', () => ops.oauth);
 jest.unstable_mockModule('../../src/ops/RealmOps', () => ops.realm);
@@ -127,8 +136,18 @@ const load = async (path) => (await import(`../../src/cli/${path}`)).default;
  */
 const CASES = [
   ['app/app-export', 'appId', ops.application.exportApplicationToFile],
-  ['app/app-delete', 'appId', ops.application.deleteApplication],
-  ['app/app-delete', 'appName', ops.application.deleteApplication, 1],
+  // the id is the fifth argument of the delete of the leaf, the name the first
+  [
+    'app/app-delete',
+    'appId',
+    ops.applicationDelete.configManagerDeleteApplications,
+    4,
+  ],
+  [
+    'app/app-delete',
+    'appName',
+    ops.applicationDelete.configManagerDeleteApplications,
+  ],
   ['idp/idp-export', 'idpId', ops.idp.exportSocialIdentityProviderToFile],
   ['idp/idp-delete', 'idpId', ops.idp.deleteSocialIdentityProviderById],
   ['oauth/oauth-client-export', 'appId', ops.oauth.exportOAuth2ClientToFile],
