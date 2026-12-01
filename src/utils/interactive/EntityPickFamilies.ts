@@ -647,6 +647,52 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
+  // `log exporter`: the telemetry exporters (OTLP and Splunk) of a Cloud tenant,
+  // by id. An id can exist in both categories, so a row says its category in the
+  // description, and `-c` narrows the list to that category: the loader reads it
+  // from the command that runs the pick.
+  type LogExporterEntry = { category: string; id: string };
+
+  const logExporters = async (
+    category?: unknown
+  ): Promise<LogExporterEntry[]> => {
+    const telemetry = (await frodo.cloud.telemetry.readTelemetry()) as Record<
+      string,
+      unknown
+    >;
+    const entries: LogExporterEntry[] = [];
+    const seen = new Set<string>();
+    for (const [name, exporters] of Object.entries(telemetry ?? {})) {
+      if (category !== undefined && name !== category) continue;
+      if (!Array.isArray(exporters)) continue;
+      for (const exporter of exporters) {
+        const id = (exporter as { id?: unknown } | null)?.id;
+        // an exporter without an id cannot be named, and is never deleted
+        if (typeof id !== 'string' || id.trim() === '') continue;
+        if (seen.has(`${name}/${id}`)) continue;
+        seen.add(`${name}/${id}`);
+        entries.push({ category: name, id });
+      }
+    }
+    return entries.sort(
+      (a, b) => a.category.localeCompare(b.category) || a.id.localeCompare(b.id)
+    );
+  };
+
+  registerEntityPickFamily({
+    family: 'log exporter',
+    picks: [
+      entityPick<LogExporterEntry>({
+        name: 'exporterId',
+        kind: 'log exporter',
+        load: () => logExporters(),
+        loadFor: (command) => logExporters(command.getOptionValue('category')),
+        label: (exporter) => exporter.id,
+        description: (exporter) => exporter.category,
+      }),
+    ],
+  });
+
   // `mapping delete` narrows the list by `-c` and `-t`: the loader reads them
   // from the command that runs the pick. The other commands of the family have
   // no such options, and get the whole list.

@@ -37,7 +37,14 @@ jest.unstable_mockModule('../../src/configManagerOps/FrConfigCorsOps', () => ({
   configManagerDeleteCors: leafCors,
 }));
 
+const leafTelemetry = jest.fn();
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigTelemetryOps',
+  () => ({ configManagerDeleteTelemetry: leafTelemetry })
+);
+
 const { deleteLocales } = await import('../../src/ops/LocaleOps.ts');
+const { deleteLogExporters } = await import('../../src/ops/LogExporterOps.ts');
 const { deleteCors } = await import('../../src/ops/CorsOps.ts');
 const { deleteTermsAndConditions } =
   await import('../../src/ops/TermsAndConditionsOps.ts');
@@ -53,6 +60,7 @@ beforeEach(() => {
   leafEndpoints.mockResolvedValue(true);
   leafTerms.mockResolvedValue(true);
   leafCors.mockResolvedValue(true);
+  leafTelemetry.mockResolvedValue(true);
 });
 
 describe('deleteLocales', () => {
@@ -166,5 +174,31 @@ describe('deleteCors', () => {
     expect(leafCors).toHaveBeenCalledWith('cors', false, false, {});
     leafCors.mockResolvedValue(false);
     expect(await deleteCors()).toBe(false);
+  });
+});
+
+describe('deleteLogExporters', () => {
+  it('hands the category, the id, the dry run and the allowance for failures to the delete of exporters, as they are', async () => {
+    await deleteLogExporters('otlp', 'zion-otlp', true, true);
+    expect(leafTelemetry).toHaveBeenCalledWith('otlp', 'zion-otlp', true, true);
+    await deleteLogExporters(undefined, undefined, false, false);
+    expect(leafTelemetry).toHaveBeenLastCalledWith(
+      undefined,
+      undefined,
+      false,
+      false
+    );
+  });
+
+  it('defaults to a real delete without the allowance for failures, and answers what the delete answers', async () => {
+    await deleteLogExporters('splunk');
+    expect(leafTelemetry).toHaveBeenCalledWith(
+      'splunk',
+      undefined,
+      false,
+      false
+    );
+    leafTelemetry.mockResolvedValue(false);
+    expect(await deleteLogExporters()).toBe(false);
   });
 });

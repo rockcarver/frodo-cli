@@ -35,6 +35,7 @@ const COMMANDS = [
   ['idm terms-and-conditions delete', '-a', '-i x'],
   ['iga workflow delete', '-a --draft-only', '-i x --draft-only'],
   ['journey delete', '-a', '-i x'],
+  ['log exporter delete', '-a', '-c otlp -i x'],
   ['log key delete', '-a', '-i x'],
   ['mapping delete', '-a', '-i x'],
   ['node delete', '-a', '-i x'],
@@ -65,6 +66,7 @@ const WITH_DRY_RUN = [
   'idm schedule delete',
   'idm terms-and-conditions delete',
   'service cors delete',
+  'log exporter delete',
 ];
 
 async function run(command, args, extra = '') {

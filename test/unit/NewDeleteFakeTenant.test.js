@@ -166,6 +166,19 @@ function useTenant(options, { realm } = {}) {
 
 const sorted = (list) => [...list].sort();
 
+/** The log exporters of a tenant: two in each category, one id in both, and a token that no output may show. */
+const TELEMETRY_SECRET = 'zion-token-value';
+const telemetryTenant = () => ({
+  otlp: [
+    { id: 'zion-otlp', config: { endpoint: 'https://otel.example.com' } },
+    { id: 'shared', config: { token: TELEMETRY_SECRET } },
+  ],
+  splunk: [
+    { id: 'zion-splunk', config: { token: TELEMETRY_SECRET } },
+    { id: 'shared', config: { token: TELEMETRY_SECRET } },
+  ],
+});
+
 /** A named CORS configuration as the global CORS service lists it. */
 const corsConfiguration = (id) => ({
   _id: id,
@@ -447,6 +460,48 @@ const COMMANDS = [
     // works on a classic deployment too: the rows of its own suite cover that
     classic: false,
   },
+  {
+    name: 'log exporter delete',
+    words: 'log exporter delete',
+    fake: () => ({ telemetry: telemetryTenant() }),
+    empty: () => ({ telemetry: { otlp: [], splunk: [] } }),
+    // an id that exists in both categories: -c says which one
+    named: {
+      id: 'shared',
+      more: ' -c otlp',
+      line: 'Dry run: Deleting telemetry exporter: otlp/shared',
+      writes: ['DELETE /environment/telemetry/otlp/shared'],
+    },
+    // an exporter of the other category is not found either
+    missing: ['nope', 'zion-splunk'],
+    dryRunLines: [
+      'Dry run: Deleting telemetry exporter: otlp/shared',
+      'Dry run: Deleting telemetry exporter: otlp/zion-otlp',
+      'Dry run: Deleting telemetry exporter: splunk/shared',
+      'Dry run: Deleting telemetry exporter: splunk/zion-splunk',
+    ],
+    eligible: [
+      'DELETE /environment/telemetry/otlp/shared',
+      'DELETE /environment/telemetry/otlp/zion-otlp',
+      'DELETE /environment/telemetry/splunk/shared',
+      'DELETE /environment/telemetry/splunk/zion-splunk',
+    ],
+    nothing: 'No telemetry exporters found to delete.',
+    failing: {
+      request: {
+        method: 'DELETE',
+        path: '/environment/telemetry/otlp/zion-otlp',
+      },
+      summary: '1 of 4 telemetry exporters failed',
+      item: 'otlp/zion-otlp',
+      others: [
+        'DELETE /environment/telemetry/otlp/shared',
+        'DELETE /environment/telemetry/splunk/shared',
+        'DELETE /environment/telemetry/splunk/zion-splunk',
+      ],
+    },
+    configUrl: '/environment/telemetry',
+  },
 ];
 
 describe.each(COMMANDS)('$name against a tenant', (command) => {
@@ -471,13 +526,15 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
     });
 
     test('-i <name> deletes that one object and never asks', () => {
-      const result = run(`-i ${command.named.id}`);
+      const result = run(`-i ${command.named.id}${command.named.more ?? ''}`);
       expect(result.status).toBe(0);
       expect(tenant.writes()).toEqual(command.named.writes);
     });
 
     test('-i <name> -d shows that object and sends no write', () => {
-      const result = run(`-i ${command.named.id} -d`);
+      const result = run(
+        `-i ${command.named.id}${command.named.more ?? ''} -d`
+      );
       expect(result.status).toBe(0);
       expect(result.output).toContain(command.named.line);
       for (const line of command.dryRunLines.filter(
@@ -497,7 +554,7 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
           ' --allow-failures',
           ' -d --allow-failures',
         ]) {
-          const result = run(`-i ${id}${extra}`);
+          const result = run(`-i ${id}${command.named.more ?? ''}${extra}`);
           expect(result.status).toBe(1);
           expect(tenant.writes()).toEqual([]);
         }
@@ -536,7 +593,9 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
     });
 
     test('-a and -i together are refused while the command line is parsed', () => {
-      const result = run(`-a -i ${command.named.id}`);
+      const result = run(
+        `-a -i ${command.named.id}${command.named.more ?? ''}`
+      );
       expect(result.status).toBe(1);
       expect(result.output).toContain('cannot be used with');
       expect(tenant.requests()).toEqual([]);
@@ -592,7 +651,11 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
           "Command does not support deployment type 'classic'"
         );
         expect(
-          tenant.urls().filter((url) => url.includes('/openidm/config'))
+          tenant
+            .urls()
+            .filter((url) =>
+              url.includes(command.configUrl ?? '/openidm/config')
+            )
         ).toEqual([]);
         expect(tenant.writes()).toEqual([]);
       });
@@ -763,5 +826,71 @@ describe('service cors delete: what only the regular command says', () => {
     expect(writes.filter((write) => write.startsWith('DELETE'))).toHaveLength(
       2
     );
+  });
+});
+
+describe('log exporter delete: the category and what it prints', () => {
+  const tenant = useTenant(() => ({ telemetry: telemetryTenant() }));
+  const run = (args) => tenant.run(`log exporter delete ${args}`);
+
+  test('-i without -c is refused before the login: exit 1 and no request at all', () => {
+    for (const args of ['-i zion-otlp', '-i zion-otlp -d', '-i zion-otlp -y']) {
+      const result = run(args);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('needs its category (-c)');
+    }
+    expect(tenant.requests()).toEqual([]);
+  });
+
+  test('-a -c splunk -y deletes the exporters of that category and no other', () => {
+    const result = run('-a -c splunk -y');
+    expect(result.status).toBe(0);
+    expect(sorted(tenant.writes())).toEqual([
+      'DELETE /environment/telemetry/splunk/shared',
+      'DELETE /environment/telemetry/splunk/zion-splunk',
+    ]);
+  });
+
+  test('-a -c otlp -d lists the exporters of that category only', () => {
+    const result = run('-a -c otlp -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain(
+      'Dry run: Deleting telemetry exporter: otlp/zion-otlp'
+    );
+    expect(result.output).not.toContain('splunk/');
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('nothing that is configured in an exporter is printed, whatever the command does', () => {
+    for (const args of [
+      '-a -d',
+      '-a -c otlp -d',
+      '-i shared -c splunk -d',
+      '-i shared -c splunk',
+      '-a -y',
+    ]) {
+      const result = run(args);
+      expect(result.output).not.toContain(TELEMETRY_SECRET);
+    }
+  });
+});
+
+describe('log exporter delete: an exporter that has no id', () => {
+  const tenant = useTenant(() => ({
+    telemetry: {
+      otlp: [{ config: {} }, { id: 'zion-otlp' }],
+      splunk: [],
+    },
+  }));
+
+  test('is never handed to the platform, which would take the missing id for every exporter of the category: the others go on, and the exit is 1', () => {
+    const result = tenant.run('log exporter delete -a -y');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      'Cannot delete a telemetry exporter without an id: otlp/(no id)'
+    );
+    expect(tenant.writes()).toEqual([
+      'DELETE /environment/telemetry/otlp/zion-otlp',
+    ]);
   });
 });

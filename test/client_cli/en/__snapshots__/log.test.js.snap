@@ -20,6 +20,8 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
+  exporter          [Cloud-only] Manage the telemetry exporters (OTLP and
+                    Splunk) of the tenant.
   fetch             [Cloud-only] Fetch Identity Cloud logs between a specified
                     begin and end time period.  WARNING: depending on filters
                     and time period specified, this could take substantial time

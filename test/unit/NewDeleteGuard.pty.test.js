@@ -147,6 +147,22 @@ const ROWS = [
     warning: 'This permanently deletes all CORS configurations from',
     tenantWide: true,
   },
+  {
+    args: ['log', 'exporter', 'delete', '-a'],
+    fake: {
+      telemetry: {
+        otlp: [{ id: 'zion-otlp' }],
+        splunk: [{ id: 'zion-splunk' }],
+      },
+    },
+    plan: [
+      'Dry run: Deleting telemetry exporter: otlp/zion-otlp',
+      'Dry run: Deleting telemetry exporter: splunk/zion-splunk',
+    ],
+    question: 'Delete all telemetry exporters?',
+    warning: 'This permanently deletes all telemetry exporters from',
+    tenantWide: true,
+  },
 ];
 
 suite('a delete of everything asks after it shows the plan', () => {

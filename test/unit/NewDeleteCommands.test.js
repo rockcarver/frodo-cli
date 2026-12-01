@@ -82,6 +82,24 @@ const ROWS = [
     plan: [undefined, true, false, { deep: undefined, plan: true }],
     none: 'No CORS configurations found to delete.',
   },
+  {
+    command: 'log/log-exporter-delete',
+    ops: '../../src/ops/LogExporterOps',
+    fn: 'deleteLogExporters',
+    what: 'all telemetry exporters',
+    idOption: 'exporterId',
+    id: 'zion-otlp',
+    // the id of one exporter needs its category
+    namedOptions: { category: 'otlp' },
+    call: (id, dryRun, allowFailures) => [
+      id === undefined ? undefined : 'otlp',
+      id,
+      dryRun,
+      allowFailures,
+    ],
+    plan: [undefined, undefined, true],
+    none: 'No telemetry exporters found to delete.',
+  },
 ];
 
 const getTokens = jest.fn();
@@ -143,12 +161,24 @@ jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
 
 const load = async (file) => (await import(`../../src/cli/${file}`)).default();
 
-/** Runs the action of a command with these option values; resolves to its exit code. */
-async function run(file, options) {
+/**
+ * Runs the action of a command with these option values; resolves to its exit
+ * code. `afterLogin` are option values that the login sets, as a picker of the
+ * framework does for an option that was left out.
+ */
+async function run(file, options, afterLogin) {
   process.exitCode = 0;
   const program = await load(file);
   for (const [key, value] of Object.entries(options)) {
     program.setOptionValue(key, value);
+  }
+  if (afterLogin) {
+    getTokens.mockImplementationOnce(async () => {
+      for (const [key, value] of Object.entries(afterLogin)) {
+        program.setOptionValue(key, value);
+      }
+      return true;
+    });
   }
   const args = program.registeredArguments.map(() => undefined);
   await program._actionHandler.call(program, args);
@@ -175,7 +205,12 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
   '$command $variant',
   (row) => {
     const fn = () => modules[row.ops][row.fn];
-    const named = (options = {}) => ({ [row.idOption]: row.id, ...options });
+    // the options that name one object: its id, and what the id needs besides
+    const named = (options = {}) => ({
+      ...row.namedOptions,
+      [row.idOption]: row.id,
+      ...options,
+    });
     const touched = () =>
       Object.values(modules[row.ops]).flatMap((mock) => mock.mock.calls);
 
@@ -365,5 +400,67 @@ describe('service cors delete --deep', () => {
     expect(ops().deleteCors).toHaveBeenCalledWith(undefined, true, undefined, {
       deep: true,
     });
+  });
+});
+
+describe('log exporter delete: the category', () => {
+  const FILE = 'log/log-exporter-delete';
+  const ops = () => modules['../../src/ops/LogExporterOps'];
+  const NEEDS = /needs its category \(-c\)/;
+
+  it('-i without -c is refused before the login: exit 1, no login, no delete', async () => {
+    expect(await run(FILE, { exporterId: 'zion-otlp' })).toBe(1);
+    expect(printMessage).toHaveBeenCalledWith(
+      expect.stringMatching(NEEDS),
+      'error'
+    );
+    expect(getTokens).not.toHaveBeenCalled();
+    expect(ops().deleteLogExporters).not.toHaveBeenCalled();
+  });
+
+  it('-i without -c is refused with -d and with --allow-failures too', async () => {
+    for (const extra of [{ dryRun: true }, { allowFailures: true }]) {
+      expect(await run(FILE, { exporterId: 'zion-otlp', ...extra })).toBe(1);
+    }
+    expect(getTokens).not.toHaveBeenCalled();
+    expect(ops().deleteLogExporters).not.toHaveBeenCalled();
+  });
+
+  it('an id that a picker chose after the login needs its category too: exit 1, nothing is deleted', async () => {
+    expect(await run(FILE, {}, { exporterId: 'zion-otlp' })).toBe(1);
+    expect(getTokens).toHaveBeenCalled();
+    expect(printMessage).toHaveBeenCalledWith(
+      expect.stringMatching(NEEDS),
+      'error'
+    );
+    expect(ops().deleteLogExporters).not.toHaveBeenCalled();
+  });
+
+  it('-a -c otlp: the refusal, the question and the plan are about that category, and so is the delete', async () => {
+    expect(await run(FILE, { all: true, category: 'otlp' })).toBe(0);
+    const what = "all telemetry exporters in category 'otlp'";
+    expect(checkBulkDelete).toHaveBeenCalledWith({
+      what,
+      yes: undefined,
+      dryRun: undefined,
+    });
+    const asked = confirmBulkDelete.mock.calls[0][0];
+    expect(asked.what).toBe(what);
+    expect(asked.warning).toBe(
+      `This permanently deletes ${what} from https://openam-matrix.example.com/am.`
+    );
+    expect(ops().deleteLogExporters).toHaveBeenCalledWith(
+      'otlp',
+      undefined,
+      undefined,
+      undefined
+    );
+    ops().deleteLogExporters.mockClear();
+    await asked.showPlan();
+    expect(ops().deleteLogExporters).toHaveBeenCalledWith(
+      'otlp',
+      undefined,
+      true
+    );
   });
 });

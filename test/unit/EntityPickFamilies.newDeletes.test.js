@@ -71,6 +71,12 @@ const ROWS = [
     // the family of the group above has picks of its own for -i
     siblings: ['frodo service delete', 'frodo service export'],
   },
+  {
+    command: 'frodo log exporter delete',
+    option: 'exporterId',
+    kind: 'log exporter',
+    siblings: ['frodo log key delete'],
+  },
 ];
 
 describe.each(ROWS)('the picker of $command', (row) => {
@@ -261,6 +267,66 @@ describe('the list of service cors delete', () => {
       service: { CorsService: {} },
     });
 
+    expect(await pickOf().load()).toEqual([]);
+  });
+});
+
+describe('the list of log exporter delete', () => {
+  const pickOf = () =>
+    picksNamed(leafNamed('frodo log exporter delete'), 'exporterId')[0];
+  const telemetry = () => ({
+    otlp: [
+      { id: 'zion-otlp' },
+      { id: 'shared' },
+      { id: 'shared' },
+      {},
+      { id: '' },
+    ],
+    splunk: [{ id: 'zion-splunk' }, { id: 'shared' }, null],
+  });
+  /** The command that runs the pick, with the option the loader reads. */
+  const commandWith = (category) => ({ getOptionValue: () => category });
+
+  it('is the exporters of both categories, sorted by category and id, with the category as the description, without one that has no id', async () => {
+    jest
+      .spyOn(frodo.cloud.telemetry, 'readTelemetry')
+      .mockResolvedValue(telemetry());
+
+    const entries = await pickOf().loadFor(commandWith(undefined));
+
+    expect(
+      entries.map((entry) => [
+        pickOf().label(entry),
+        pickOf().description(entry),
+      ])
+    ).toEqual([
+      ['shared', 'otlp'],
+      ['zion-otlp', 'otlp'],
+      ['shared', 'splunk'],
+      ['zion-splunk', 'splunk'],
+    ]);
+  });
+
+  it('is the exporters of the category that -c names, and only those', async () => {
+    jest
+      .spyOn(frodo.cloud.telemetry, 'readTelemetry')
+      .mockResolvedValue(telemetry());
+
+    const entries = await pickOf().loadFor(commandWith('splunk'));
+
+    expect(entries.map((entry) => pickOf().label(entry))).toEqual([
+      'shared',
+      'zion-splunk',
+    ]);
+  });
+
+  it('is the exporters of both categories without a command, and empty when the tenant has none', async () => {
+    jest
+      .spyOn(frodo.cloud.telemetry, 'readTelemetry')
+      .mockResolvedValueOnce(telemetry())
+      .mockResolvedValueOnce({ otlp: [], splunk: [] });
+
+    expect(await pickOf().load()).toHaveLength(4);
     expect(await pickOf().load()).toEqual([]);
   });
 });
