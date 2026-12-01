@@ -598,6 +598,9 @@ describe('R5: take 1 and take 2 must agree', () => {
         path: 'auditServiceConfig.handlerForQueries',
       }),
     ]);
+    // a name that did its work is not reported as unused
+    expect(result.report().unusedVolatile).toEqual([]);
+    expect(result.out).not.toContain('matched nothing');
     // the name applies to its own type and path only
     const other = path.join(tmp(), 'volatile2.json');
     fs.writeFileSync(
