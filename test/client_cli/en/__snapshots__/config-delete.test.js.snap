@@ -1,0 +1,73 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'config delete' should be expected english 1`] = `
+"Usage: frodo config delete [options] [host] [realm] [username] [password]
+
+[Experimental] Delete the whole configuration of a tenant: every realm except
+the root realm, and the configuration of the tenant itself (--all is required).
+
+Arguments:
+  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
+                    connection profile, just specify a unique substring or
+                    alias.
+  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
+                    '/parent/child' otherwise. (default: "alpha" for Identity
+                    Cloud tenants, "/" otherwise.)
+  username          Username to login with. Must be an admin user with
+                    appropriate rights to manage authentication journeys/trees.
+                    If given without a password, and it matches the username
+                    already stored in the connection profile for the target
+                    host, frodo uses that profile's stored password instead of
+                    requiring it on the command line.
+  password          Password.
+
+Options:
+  --all             Delete everything the scope covers. Required: this command
+                    deletes configuration in bulk, and an option that names no
+                    configuration is how a script written for one of the removed
+                    per-type commands is stopped before it logs in.
+  --allow-failures  Report operations that fail, but still exit with code 0.
+                    Without this option the command runs every operation, prints
+                    a summary of what failed and exits with code 1.
+  -d, --dry-run     Show what would be deleted, in the order it would be
+                    deleted, and delete nothing. The exit code is what a real
+                    run would give.
+  --dynamic         Delete only dynamic configuration: what an environment
+                    promotion does not carry (applications, CIMD profiles,
+                    trusted issuers, software publishers, log exporters,
+                    environment secrets and variables). With --static it deletes
+                    both, which is also what happens without either.
+  --force           Delete a journey that an OAuth2 client, a SAML provider or
+                    an AI agent outside the run still names, after clearing it
+                    in them, as frodo journey delete --force does. Without it
+                    such a journey is kept and the command exits with code 1.
+                    Cannot be used with --reset.
+  --global-only     Delete only the configuration of the tenant, in no realm. If
+                    --realm-only is also given, the realm is visited as well.
+  --realm-only      Delete only in one realm, and leave the configuration of the
+                    tenant alone: the realm that is named after the host. If
+                    --global-only is also given, the tenant configuration is
+                    deleted as well. Without it the realm named after the host
+                    is refused: it would delete more than was asked for. The
+                    root realm is only visited when it is named, and never on
+                    Identity Cloud.
+  --reset           Restore the necessary configuration to a verified default
+                    instead of deleting it. Not available yet: no default has
+                    been verified. Cannot be used with --force.
+  --static          Delete only static configuration: what an environment
+                    promotion carries (journeys, scripts, themes, services, IDM
+                    files and the like). With --dynamic it deletes both, which
+                    is also what happens without either.
+  -y, --yes         Do not ask for confirmation. Without a terminal the command
+                    is refused unless -y or -d is given. With a terminal the
+                    host name of the tenant is asked to be typed.
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Rule:
+  one of --all is required -- choose what to delete
+
+"
+`;

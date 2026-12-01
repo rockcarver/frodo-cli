@@ -264,7 +264,8 @@ A configuration type that frodo-lib turns into a file set ([core 0028, the libra
 9. **Recordings replay unchanged.** No recording and no snapshot is edited or recorded again for a move. A replay proves that the new requests are a subset of the recorded ones, so the characterization test carries the claim that the requests and their order are the same.
 10. **Put each difference that a user can see into [MIGRATION.md](../MIGRATION.md)**, one sentence each, as the record asks.
 11. **Nothing for the MCP server goes into the CLI**: the library marks the verbs it does not offer there.
-12. **Before the pull request**: `npm run test:guidance`, `npm run check`, `npx tsc --noEmit`, `npx tsdown` and the whole suite. The text of the pull request says which differences the files meet, quotes records as full links with a few words, and carries `Part of` lines.
+12. **Say what `frodo config delete` does with the type.** The whole-configuration delete (`src/ops/ConfigDeleteSteps.ts`) runs one step for each type that the regular `delete -a` command of its group deletes, and `test/unit/ConfigDeleteStepsCoverage.test.js` fails for a type of `deploymentMapAll` that has no step and is not in `OUT_OF_SCOPE` (with the reason) or in `PLANNED_STEPS`. A step goes in the table in the place where what names an object is deleted before that object, and a new edge goes in `DELETE_REFERENCES` (`src/ops/ConfigDeleteReferences.ts`), which `test/unit/ConfigDeleteOrder.test.js` reads.
+13. **Before the pull request**: `npm run test:guidance`, `npm run check`, `npx tsc --noEmit`, `npx tsdown` and the whole suite. The text of the pull request says which differences the files meet, quotes records as full links with a few words, and carries `Part of` lines.
 
 ### Recording decisions
 
