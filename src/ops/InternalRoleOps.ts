@@ -367,7 +367,7 @@ function sameIgnoringCase(a: string | undefined, b: string): boolean {
   return a !== undefined && lower(a) === lower(b);
 }
 
-/** Printable ASCII without a blank: the characters of every id that the library lists as one name. */
+/** Printable ASCII characters only, no blank: text that holds anything else may be an id that the library folds onto a system id. */
 const PLAIN_TEXT = /^[\x21-\x7e]+$/;
 
 /**
@@ -453,7 +453,7 @@ export async function deleteRoles(
     const typedValue = typed as string;
     // a system role is named by its id or its name: refuse both, whichever
     // option was used (a role of an id of its own that is named like one is
-    // reached by its id only)
+    // not a system role: -i takes it by its id, and so does -a)
     const namesSystemRole = systemRoles.some(
       (role) =>
         sameIgnoringCase(role._id, typedValue) ||
