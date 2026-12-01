@@ -1,6 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { configManagerImportTermsAndConditions } from '../../../configManagerOps/FrConfigTermsAndConditionsOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import { pushFromFolder } from '../../../ops/FileSetRuns';
 import { verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -33,7 +33,10 @@ export default function setup() {
 
       if (await getTokens(false, true, deploymentTypes)) {
         verboseMessage('Exporting config entity ui-configuration');
-        const outcome = await configManagerImportTermsAndConditions();
+        const outcome = await pushFromFolder(
+          (reader) => frodo.idm.config.pushTermsAndConditionsConfig(reader),
+          'terms and conditions'
+        );
         if (!outcome) process.exitCode = 1;
       } else {
         // getTokens() failed (any option combination is valid here).

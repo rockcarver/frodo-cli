@@ -118,7 +118,6 @@ const secretMappings = await ops('FrConfigSecretMappingsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
 const telemetry = await ops('FrConfigTelemetryOps');
-const terms = await ops('FrConfigTermsAndConditionsOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const journeys = await ops('FrConfigJourneysOps');
 const remoteProxies = await import('../../src/ops/RemoteProxyOps.ts');
@@ -1019,41 +1018,6 @@ const FAMILIES = [
     files: (n) => [`telemetry/${n}/one.json`],
   },
   {
-    family: 'terms and conditions (a version)',
-    under: 'terms-conditions',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntity.mockResolvedValue({
-        _id: 'selfservice.terms',
-        versions: values.map((version) => ({
-          version,
-          termsTranslations: { en: '<p>terms</p>' },
-        })),
-      }),
-    run: () => terms.configManagerExportTermsAndConditions(),
-    files: (n, stem = n) => [`terms-conditions/${stem}/en.html`],
-    stem: true,
-    objectsAreKeys: true,
-  },
-  {
-    family: 'terms and conditions (a language)',
-    under: 'terms-conditions',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntity.mockResolvedValue({
-        _id: 'selfservice.terms',
-        versions: [
-          {
-            version: '1.0',
-            termsTranslations: Object.fromEntries(
-              values.map((language) => [language, '<p>terms</p>'])
-            ),
-          },
-        ],
-      }),
-    run: () => terms.configManagerExportTermsAndConditions(),
-    files: (n) => [`terms-conditions/1.0/${n}.html`],
-    objectsAreKeys: true,
-  },
-  {
     family: 'service objects',
     under: 'service-objects',
     arrange: (values) => {
@@ -1678,24 +1642,4 @@ describe('a theme that is refused is named in the reason of its realm', () => {
     expect(said).toContain('1 of 1 realm failed');
     expect(said).toMatch(/- alpha: 1 of 3 themes not pulled, the first 'a': /);
   });
-});
-
-describe('terms and conditions: a collision is found before the first file is written', () => {
-  test.each([
-    ['a version', 'terms and conditions (a version)'],
-    ['a language', 'terms and conditions (a language)'],
-  ])(
-    'two names of %s that become one file name write nothing',
-    async (_what, title) => {
-      const family = FAMILIES.find((candidate) => candidate.family === title);
-      family.arrange(['a/b', 'a%2Fb']);
-
-      expect(await family.run()).toBe(false);
-
-      expect(printed.join('\n')).toContain(
-        'two names that become one file name'
-      );
-      expect(filesInside()).toEqual([]);
-    }
-  );
 });

@@ -208,7 +208,7 @@ const fails = (says, more = {}) => ({ exit: 1, says, ...more });
 const PUSHES = {
   themes: fails(/No themes to import: the folder '.*themes' does not exist/),
   'terms-and-conditions': fails(
-    /No terms and conditions file found: .*terms-conditions\.json does not exist/
+    /The file terms-conditions\/terms-conditions\.json does not exist/
   ),
   'password-policy': fails(
     /There is no password policy file for realm 'alpha'/

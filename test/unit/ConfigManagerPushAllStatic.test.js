@@ -224,10 +224,10 @@ const SPEC = {
     reads: 'schedules',
   },
   'terms-and-conditions': {
-    call: [
-      'FrConfigTermsAndConditionsOps',
-      'configManagerImportTermsAndConditions',
-    ],
+    call: ['FileSetRuns', 'pushFromFolder'],
+    // the push of the library, and the label of the type
+    label: 'terms and conditions',
+    args: () => [expect.any(Function), 'terms and conditions'],
     reads: 'terms-conditions/terms-conditions.json',
   },
   themes: {

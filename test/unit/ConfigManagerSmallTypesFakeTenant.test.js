@@ -1807,7 +1807,7 @@ suite(
         );
 
         it(
-          'a ${ is written as it is, in the text and in the JSON: nothing is escaped (the text of a pull of other types escapes it)',
+          'a ${ is written as it is in the text of a file, and escaped in the JSON so that a push reads it as text',
           async () => {
             const started = await tenant({
               idmEntities: {
@@ -1821,10 +1821,10 @@ suite(
 
             expect(code).toBe(0);
             expect(read(EN_1)).toBe('Dear ${name}\n');
-            expect(read(JSON_FILE)).toContain('"description": "see ${ref}"');
-            for (const file of [EN_1, JSON_FILE]) {
-              expect(read(file)).not.toContain('\\${');
-            }
+            expect(read(EN_1)).not.toContain('\\${');
+            expect(read(JSON_FILE)).toContain(
+              '"description": "see \\\\${ref}"'
+            );
           },
           TIMEOUT
         );
@@ -1895,36 +1895,37 @@ suite(
         );
 
         it.each([
-          ['an object', { a: 1 }, '{\n  "a": 1\n}\n'],
-          ['the JSON null', null, 'null\n'],
-          ['a number', 5, '5\n'],
-          ['a boolean', true, 'true\n'],
+          ['an object', { a: 1 }],
+          ['the JSON null', null],
+          ['a number', 5],
+          ['a boolean', true],
         ])(
-          'a translation that is %s is written as its JSON text in the file, with exit code 0',
-          async (_label, translation, written) => {
+          'a translation that is %s refuses the whole pull: one line from the library, exit code 1, nothing is written',
+          async (_label, translation) => {
             const started = await tenant({
               idmEntities: {
                 [TERMS_ID]: entityOf([version('0.1', { en: translation })]),
               },
             });
 
-            const { code, stdout } = await pull(
+            const { code, stdout, stderr } = await pull(
               'terms-and-conditions',
               started
             );
 
-            expect(code).toBe(0);
+            expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(read(EN_1)).toBe(written);
-            expect(
-              JSON.parse(read(JSON_FILE)).versions[0].termsTranslations.en
-            ).toEqual({ file: '0.1/en.html' });
+            expect(linesOf(stderr)).toEqual([
+              `terms and conditions '${TERMS_ID}': No file was written for the terms and conditions: the text in "en" of the version "0.1" is not a text.`,
+            ]);
+            expect(requestsOf(started)).toEqual([GET]);
+            expect(fs.readdirSync(work)).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'a version that has no name is a folder called undefined, and a version that is a number is a folder of that number',
+          'a version that has no name refuses the whole pull: one line from the library, exit code 1, nothing is written; so does a version that is a number',
           async () => {
             const started = await tenant({
               idmEntities: {
@@ -1935,17 +1936,22 @@ suite(
               },
             });
 
-            const { code } = await pull('terms-and-conditions', started);
+            const { code, stderr } = await pull(
+              'terms-and-conditions',
+              started
+            );
 
-            expect(code).toBe(0);
-            expect(read('terms-conditions/undefined/en.html')).toBe('x\n');
-            expect(read('terms-conditions/5/en.html')).toBe('y\n');
+            expect(code).toBe(1);
+            expect(linesOf(stderr)).toEqual([
+              `terms and conditions '${TERMS_ID}': No file was written for the terms and conditions: the version number 1 has no name that is a text.`,
+            ]);
+            expect(fs.readdirSync(work)).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'two versions with one name: both are listed, they share one file, and the text of the second is in it, said nowhere',
+          'two versions with one name refuse the whole pull: one line from the library, exit code 1, nothing is written',
           async () => {
             const started = await tenant({
               idmEntities: {
@@ -1961,15 +1967,12 @@ suite(
               started
             );
 
-            expect(code).toBe(0);
+            expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
-            expect(read(EN_1)).toBe('second\n');
-            expect(listing()).toEqual([EN_1, JSON_FILE]);
-            const { versions } = JSON.parse(read(JSON_FILE));
-            expect(
-              versions.map((entry) => entry.termsTranslations.en.file)
-            ).toEqual(['0.1/en.html', '0.1/en.html']);
+            expect(linesOf(stderr)).toEqual([
+              `terms and conditions '${TERMS_ID}': No file was written for the terms and conditions: the text in "en" of the version "0.1" would have the file name of another text.`,
+            ]);
+            expect(fs.readdirSync(work)).toEqual([]);
           },
           TIMEOUT
         );
@@ -2028,11 +2031,23 @@ suite(
         );
 
         it.each([
-          ['a version', (name) => [version(name, { en: 'x' })]],
-          ['a language', (name) => [version('0.1', { [name]: 'x' })]],
+          [
+            'a version',
+            (name) => [version(name, { en: 'x' })],
+            (name) =>
+              name === ''
+                ? 'the version number 2 has no name that is a text.'
+                : `the version "${name}" is not a name that a file can have.`,
+          ],
+          [
+            'a language',
+            (name) => [version('0.1', { [name]: 'x' })],
+            (name) =>
+              `the language "${name}" is not a name that a file can have.`,
+          ],
         ])(
-          '%s that is not a name (.., ., the empty text) refuses the whole pull: one line, nothing written, not even the other versions',
-          async (_label, versionsOf) => {
+          '%s that is not a name (.., ., the empty text) refuses the whole pull: one line from the library, nothing written, not even the other versions',
+          async (_label, versionsOf, reason) => {
             for (const name of ['..', '.', '']) {
               const started = await tenant({
                 idmEntities: {
@@ -2051,7 +2066,7 @@ suite(
               expect(code).toBe(1);
               expect(stdout).toBe('');
               expect(linesOf(stderr)).toEqual([
-                `'${name}' does not name an object: an id or a name is not a path`,
+                `terms and conditions '${TERMS_ID}': No file was written for the terms and conditions: ${reason(name)}`,
               ]);
               expect(requestsOf(started)).toEqual([GET]);
               expect(fs.readdirSync(work)).toEqual([]);
@@ -2068,7 +2083,7 @@ suite(
               ['A', { en: 'x' }],
               ['a', { en: 'y' }],
             ],
-            'The path "terms-conditions/a" is the same as "terms-conditions/A"',
+            'the text in "en" of the version "a" would have the file name of another text.',
           ],
           [
             'two languages of one version whose names differ only in case',
@@ -2076,7 +2091,7 @@ suite(
               ['0.0', { en: 'fine' }],
               ['0.1', { en: 'x', EN: 'y' }],
             ],
-            'The path "terms-conditions/0.1/EN.html" is the same as "terms-conditions/0.1/en.html"',
+            'the text in "EN" of the version "0.1" would have the file name of another text.',
           ],
         ])(
           '%s refuse the whole pull before any file, on every disk: one line, nothing written, not even the version before them',
@@ -2098,11 +2113,9 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(linesOf(stderr)).toHaveLength(1);
-            expect(linesOf(stderr)[0]).toContain(line);
-            expect(linesOf(stderr)[0]).toContain(
-              'on a file system that ignores case or Unicode form'
-            );
+            expect(linesOf(stderr)).toEqual([
+              `terms and conditions '${TERMS_ID}': No file was written for the terms and conditions: ${line}`,
+            ]);
             expect(requestsOf(started)).toEqual([GET]);
             expect(fs.readdirSync(work)).toEqual([]);
           },
@@ -2189,41 +2202,31 @@ suite(
           [
             'an empty answer',
             { text: '' },
-            "Cannot read properties of undefined (reading 'flatMap')",
+            'the answer of the tenant is not an object.',
           ],
           [
             'the JSON null',
             { body: null },
-            "Cannot read properties of null (reading 'versions')",
+            'the answer of the tenant is not an object.',
           ],
           [
             'a list',
             { body: [] },
-            "Cannot read properties of undefined (reading 'flatMap')",
+            'the answer of the tenant is not an object.',
           ],
           [
             'a text',
             { body: 'text' },
-            "Cannot read properties of undefined (reading 'flatMap')",
-          ],
-          [
-            'an object without versions',
-            { body: { _id: TERMS_ID, active: true } },
-            "Cannot read properties of undefined (reading 'flatMap')",
+            'the answer of the tenant is not an object.',
           ],
           [
             'versions that are not objects',
             { body: entityOf(['text']) },
-            'Cannot convert undefined or null to object',
-          ],
-          [
-            'a version without translations',
-            { body: entityOf([{ version: '0.1' }]) },
-            'Cannot convert undefined or null to object',
+            'the version number 1 is not an object.',
           ],
         ])(
-          'an answer that is %s: exit code 1, one line with the text of the language, nothing written',
-          async (_label, answer, line) => {
+          'an answer that is %s: exit code 1, one line from the library, nothing written',
+          async (_label, answer, reason) => {
             const started = await holding({
               answerRequests: [{ method: 'GET', path: TERMS_URL, ...answer }],
             });
@@ -2235,9 +2238,43 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(linesOf(stderr)).toEqual([line]);
+            expect(linesOf(stderr)).toEqual([
+              `terms and conditions '${TERMS_ID}': No file was written for the terms and conditions: ${reason}`,
+            ]);
             expect(requestsOf(started)).toEqual([GET]);
             expect(fs.readdirSync(work)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it.each([
+          [
+            'an object without versions',
+            { body: { _id: TERMS_ID, active: true } },
+            { _id: TERMS_ID, active: true },
+          ],
+          [
+            'a version without translations',
+            { body: entityOf([{ version: '0.1' }]) },
+            { _id: TERMS_ID, active: true, versions: [{ version: '0.1' }] },
+          ],
+        ])(
+          'an answer that is %s is not refused: only the JSON is written, with exit code 0',
+          async (_label, answer, written) => {
+            const started = await holding({
+              answerRequests: [{ method: 'GET', path: TERMS_URL, ...answer }],
+            });
+
+            const { code, stdout, stderr } = await pull(
+              'terms-and-conditions',
+              started
+            );
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(stderr).toBe(experimental(PULL));
+            expect(listing()).toEqual([JSON_FILE]);
+            expect(JSON.parse(read(JSON_FILE))).toEqual(written);
           },
           TIMEOUT
         );
@@ -2255,7 +2292,12 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toContain('ENOTDIR');
+            expect(count(stderr, 'Error exporting terms and conditions')).toBe(
+              1
+            );
+            expect(stderr).toContain(
+              "The path 'terms-conditions' is a file, not a folder."
+            );
             noStack(stderr);
             expect(read('terms-conditions')).toBe('not a folder');
           },
@@ -2263,7 +2305,7 @@ suite(
         );
 
         it(
-          'terms-conditions.json is a folder where the file belongs: the texts were written first, then the exit code is 1 with one header',
+          'terms-conditions.json is a folder where the file belongs: the texts are written all the same, the exit code is 1 with one header',
           async () => {
             const started = await holding();
             writeFile(`${JSON_FILE}/inside`, 'x');
@@ -2275,8 +2317,12 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(count(stderr, `Error saving ${JSON_FILE}`)).toBe(1);
-            expect(stderr).toContain('EISDIR');
+            expect(count(stderr, 'Error exporting terms and conditions')).toBe(
+              1
+            );
+            expect(stderr).toContain(
+              `The path '${JSON_FILE}' is a folder, not a file.`
+            );
             noStack(stderr);
             expect(read(EN_1)).toBe(FILES[EN_1]);
             expect(read(EN_2)).toBe(FILES[EN_2]);
@@ -2285,7 +2331,7 @@ suite(
         );
 
         it(
-          'a text file is a folder where the file belongs: exit code 1 with one header, and the JSON is not written',
+          'a text file is a folder where the file belongs: exit code 1 with one header, and the other files and the JSON are written all the same',
           async () => {
             const started = await holding();
             writeFile(`${EN_1}/inside`, 'x');
@@ -2297,10 +2343,17 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(count(stderr, `Error saving ${EN_1}`)).toBe(1);
-            expect(stderr).toContain('EISDIR');
+            expect(count(stderr, 'Error exporting terms and conditions')).toBe(
+              1
+            );
+            expect(stderr).toContain(
+              `The path '${EN_1}' is a folder, not a file.`
+            );
             noStack(stderr);
-            expect(fs.existsSync(at(JSON_FILE))).toBe(false);
+            expect(read(JSON_FILE)).toBe(FILES[JSON_FILE]);
+            expect(read(FR_1)).toBe(FILES[FR_1]);
+            expect(read(EN_2)).toBe(FILES[EN_2]);
+            expect(read(`${EN_1}/inside`)).toBe('x');
           },
           TIMEOUT
         );
@@ -2319,7 +2372,7 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toContain('ENOTDIR');
+            expect(stderr).toContain('is not a folder.');
             noStack(stderr);
             expect(read('a-file')).toBe('x');
           },
@@ -2621,7 +2674,9 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              'No value found for placeholder "T_NO_VALUE"',
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              '  No value found for placeholder "T_NO_VALUE"',
             ]);
             expect(requestsOf(started)).toEqual([]);
           },
@@ -2796,8 +2851,17 @@ suite(
           ['an absolute path', '/etc/hostname'],
           ['an empty path', ''],
           ['a path that goes up from the middle', '0.1/../../x.html'],
+          ['a path that goes up by backslashes', '..\\..\\x.html'],
+          ['a path that hides the way up in a drive letter', '..C:/x.html'],
+          [
+            'a path that hides the way up in two drive letters',
+            '..C:/..C:/x.html',
+          ],
+          ['a path that hides the dots in a drive letter', '.C:./x.html'],
+          ['a drive letter', 'C:x'],
+          ['a colon after the first letter', 'a:b'],
         ])(
-          'a reference to %s is refused with one line, and nothing is sent',
+          'a reference to %s is refused by the library: the header, the file and the reason, and nothing is sent',
           async (_label, file) => {
             const started = await none();
             writeFiles(
@@ -2814,7 +2878,40 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              `The file reference '${file}' must stay inside the config folder.`,
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              '  the text "en" of the version "0.1" refers to a file that is not inside the folder terms-conditions.',
+            ]);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a reference whose name holds a placeholder is refused by the library, also when -E holds a value for it, and nothing is sent: a pull writes every ${ escaped, so a reference never has one',
+          async () => {
+            const started = await none();
+            writeFiles(
+              treeOf(
+                entityOf([
+                  version('0.1', { en: reference('${T_FOLDER}/en.html') }),
+                ]),
+                { '0.1/en.html': 'x' }
+              )
+            );
+
+            const { code, stdout, stderr } = await push(
+              'terms-and-conditions',
+              started,
+              ['-E', 'T_FOLDER=0.1']
+            );
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              '  the text "en" of the version "0.1" refers to a file by a name that holds a placeholder, and a reference never does: a pull writes every `${` escaped.',
             ]);
             expect(requestsOf(started)).toEqual([]);
           },
@@ -2844,36 +2941,41 @@ suite(
           TIMEOUT
         );
 
+        it(
+          'a translation that is a text and not a reference is taken as the text: it is sent as it is, and the file of its version and language is not read',
+          async () => {
+            const started = await none();
+            writeFiles(
+              treeOf(entityOf([version('0.1', { en: 'Plain text' })]), {
+                '0.1/en.html': 'from the file',
+              })
+            );
+
+            const { code, stdout } = await push(
+              'terms-and-conditions',
+              started
+            );
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(jsonOf(started)[0].versions[0].termsTranslations.en).toBe(
+              'Plain text'
+            );
+          },
+          TIMEOUT
+        );
+
         it.each([
-          ['a text', 'Plain text'],
           ['a number', 5],
           ['the JSON null', null],
         ])(
-          'a translation that is %s and not a reference is not used: the file of the version and the language is read in its place',
+          'a translation that is %s is neither a text nor a reference: refused by the library with the language and the version, and nothing is sent',
           async (_label, translation) => {
             const started = await none();
             writeFiles(
               treeOf(entityOf([version('0.1', { en: translation })]), {
                 '0.1/en.html': 'from the file',
               })
-            );
-
-            const { code } = await push('terms-and-conditions', started);
-
-            expect(code).toBe(0);
-            expect(jsonOf(started)[0].versions[0].termsTranslations.en).toBe(
-              'from the file'
-            );
-          },
-          TIMEOUT
-        );
-
-        it(
-          'a translation that is not a reference and has no file of its version and language: exit code 1, one line, nothing sent',
-          async () => {
-            const started = await none();
-            writeFiles(
-              treeOf(entityOf([version('0.1', { en: 'Plain text' })]), {})
             );
 
             const { code, stdout, stderr } = await push(
@@ -2884,7 +2986,9 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              "ENOENT: no such file or directory, open 'terms-conditions/0.1/en.html'",
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              '  the text "en" of the version "0.1" is neither a text nor a reference to a file.',
             ]);
             expect(requestsOf(started)).toEqual([]);
           },
@@ -2892,7 +2996,7 @@ suite(
         );
 
         it(
-          'a version that is not a name, with a translation that is not a reference: refused with the line of a reference, nothing sent',
+          'a version that is not a name, with a translation that is a text: nothing is read for it, so the text is sent as it is',
           async () => {
             const started = await none();
             writeFiles(
@@ -2900,16 +3004,12 @@ suite(
             );
             writeFile('x/en.html', 'outside');
 
-            const { code, stderr } = await push(
-              'terms-and-conditions',
-              started
-            );
+            const { code } = await push('terms-and-conditions', started);
 
-            expect(code).toBe(1);
-            expect(linesOf(stderr)).toEqual([
-              "The file reference '../x' must stay inside the config folder.",
-            ]);
-            expect(requestsOf(started)).toEqual([]);
+            expect(code).toBe(0);
+            expect(jsonOf(started)[0].versions[0].termsTranslations.en).toBe(
+              'plain'
+            );
           },
           TIMEOUT
         );
@@ -2938,7 +3038,9 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              "ENOENT: no such file or directory, open 'terms-conditions/0.1/fr.html'",
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              '  The file of the text "fr" of the version "0.1" does not exist.',
             ]);
             expect(requestsOf(started)).toEqual([]);
           },
@@ -2959,7 +3061,10 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              'EISDIR: illegal operation on a directory, read',
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              '  Error reading the file of the text "en" of the version "0.1"',
+              `    The path '${EN_1}' is a directory, not a file.`,
             ]);
             expect(requestsOf(started)).toEqual([]);
           },
@@ -2969,7 +3074,7 @@ suite(
 
       describe('push: a failure is exit code 1 with no stack', () => {
         it(
-          'the JSON is missing: one line that says so, and nothing is sent',
+          'the JSON is missing: the header and the line of the library, and nothing is sent',
           async () => {
             const started = await none();
 
@@ -2981,7 +3086,9 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              `No terms and conditions file found: ${JSON_FILE} does not exist.`,
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              `  The file ${JSON_FILE} does not exist.`,
             ]);
             noStack(stderr);
             expect(requestsOf(started)).toEqual([]);
@@ -3012,19 +3119,14 @@ suite(
         );
 
         it.each([
-          [
-            'has no versions',
-            { _id: TERMS_ID, active: true },
-            'termsAndConditions.versions is not iterable',
-          ],
+          ['has no versions', { _id: TERMS_ID, active: true }],
           [
             'has a version without translations',
             entityOf([{ version: '0.1' }]),
-            'Cannot convert undefined or null to object',
           ],
         ])(
-          'the JSON %s: one line with the text of the language, and nothing is sent',
-          async (_label, entity, line) => {
+          'the JSON %s: it is sent as it is, with exit code 0',
+          async (_label, entity) => {
             const started = await none();
             writeFile(JSON_FILE, JSON.stringify(entity));
 
@@ -3033,59 +3135,61 @@ suite(
               started
             );
 
-            expect(code).toBe(1);
+            expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(linesOf(stderr)).toEqual([line]);
-            expect(requestsOf(started)).toEqual([]);
+            expect(stderr).toBe(experimental(PUSH));
+            expect(requestsOf(started)).toEqual([PUT]);
+            expect(jsonOf(started)).toEqual([entity]);
           },
           TIMEOUT
         );
 
         it.each([
-          [
-            'an id that is another entity',
-            'other.thing',
-            'PUT /openidm/config/other.thing',
-          ],
-          ['an id with a slash', 'a/b', 'PUT /openidm/config/a/b'],
-          [
-            'an id that climbs out of the config path',
-            '../x',
-            'PUT /openidm/x',
-          ],
+          ['an id that is another entity', 'other.thing'],
+          ['an id with a slash', 'a/b'],
+          ['an id that climbs out of the config path', '../x'],
         ])(
-          'a file that holds %s is written to that entity: nothing checks the id (%s)',
-          async (_label, id, request) => {
+          'a file that holds %s is refused by the library, which does not show the id, and nothing is sent (%s)',
+          async (_label, id) => {
             const started = await none();
             writeFiles(treeOf({ _id: id, active: true, versions: [] }, {}));
 
-            const { code } = await push('terms-and-conditions', started);
+            const { code, stdout, stderr } = await push(
+              'terms-and-conditions',
+              started
+            );
 
-            // the last one is refused by the tenant, which the fake does not serve under that path
-            expect(code).toBe(id === '../x' ? 1 : 0);
-            expect(requestsOf(started)).toEqual([request]);
-            expect(jsonOf(started)[0]._id).toBe(id);
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              `  The file ${JSON_FILE} does not hold the id of this type, "${TERMS_ID}".`,
+            ]);
+            expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'a file that holds no id is written to the entity called undefined, with no id in the body',
+          'a file that holds no id is refused, and nothing is sent',
           async () => {
             const started = await none();
             writeFiles(treeOf({ active: true, versions: [] }, {}));
 
-            const { code, stdout } = await push(
+            const { code, stdout, stderr } = await push(
               'terms-and-conditions',
               started
             );
 
-            expect(code).toBe(0);
+            expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(requestsOf(started)).toEqual([
-              'PUT /openidm/config/undefined',
+            expect(linesOf(stderr)).toEqual([
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              `  The file ${JSON_FILE} holds no _id that is a text.`,
             ]);
-            expect(jsonOf(started)).toEqual([{ active: true, versions: [] }]);
+            expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
         );
@@ -5550,7 +5654,7 @@ suite(
 
             expect(failed.code).toBe(1);
             expect(failed.stderr).toContain(
-              "ENOENT: no such file or directory, open 'terms-conditions/0.1/en.html'"
+              'The file of the text "en" of the version "0.1" does not exist.'
             );
             expect(stepsFailed(failed.stderr)).toEqual([
               'terms-and-conditions',

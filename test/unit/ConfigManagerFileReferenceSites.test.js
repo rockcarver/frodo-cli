@@ -416,9 +416,6 @@ const PLACES = {
     objectFilePath: 4, // S17, the file of an inner journey (S18), and the file that a pull writes for a journey: claimed first, then written (ConfigManagerPullJourneysStayInside.test.js)
     objectFolderPath: 3, // the selector, the folder of an inner journey (S18), and the folder that a pull writes for a journey (ConfigManagerPullJourneysStayInside.test.js)
   },
-  'src/configManagerOps/FrConfigTermsAndConditionsOps.ts': {
-    referencedFilePath: 3, // S22: the version, the language, the reference that a pull wrote
-  },
   'src/configManagerOps/FrConfigSamlOps.ts': {
     objectFilePath: 1, // S21
   },

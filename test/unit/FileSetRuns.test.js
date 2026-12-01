@@ -1417,6 +1417,23 @@ const STEP_TYPES = [
       null,
     ],
   },
+  {
+    step: 'terms-and-conditions',
+    label: 'terms and conditions',
+    pull: 'pullTermsAndConditionsConfig',
+    push: 'pushTermsAndConditionsConfig',
+    id: 'selfservice.terms',
+    file: 'terms-conditions/terms-conditions.json',
+    folder: 'terms-conditions',
+    sites: [
+      [28, 'services', 'themes'],
+      [23, 'services', 'themes'],
+      [20, 'schedules', 'themes'],
+      [18, 'schedules', 'themes'],
+      [21, 'schedules', 'themes'],
+      [19, 'schedules', 'themes'],
+    ],
+  },
 ];
 const SITE_NAMES = [
   'pull all, Cloud',
