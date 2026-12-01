@@ -1,7 +1,6 @@
 import confirm from '@inquirer/confirm';
 import { state } from '@rockcarver/frodo-lib';
 import { printMessage } from './Console';
-import { promptInput } from './interactive/PromptGate';
 import { canPrompt } from './interactive/PromptGateState';
 
 /** What to do with a bulk delete: nothing is deleted by a dry run, `--yes` proceeds, a terminal is asked, and anything else is refused. */
@@ -91,6 +90,10 @@ export type TypedConfirmation = {
  * @returns {Promise<boolean>} true if the text that was typed is the phrase
  */
 async function askTyped(typed: TypedConfirmation): Promise<boolean> {
+  // loaded when it is needed, so that a module that imports this guard does not
+  // load the prompt components (and the library behind them) for a delete that
+  // asks yes or no
+  const { promptInput } = await import('./interactive/PromptGate');
   const answer = await promptInput({
     message: typed.message,
     hint: typed.hint,
