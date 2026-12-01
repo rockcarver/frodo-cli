@@ -59,6 +59,7 @@ const WITH_DRY_RUN = [
   'connector server delete',
   'mapping delete',
   'journey delete',
+  'app delete',
 ];
 
 // a named delete that goes ahead although other objects name the object

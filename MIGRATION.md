@@ -986,6 +986,38 @@ the command once for each realm in the shell. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**`app delete` refuses an application whose connector is active, keeps what another
+application names, takes `-d`, and no longer cleans up Identity Governance
+objects**: `frodo app delete` now runs the code of `config-manager delete apps` in
+one realm, the realm argument or the default realm of the connection. It deletes
+the application record first, then the objects the record names (the OAuth2
+client, the SAML providers, the connector and its mappings), and **an owned object
+that another application still names is kept**; the scripts and circles of trust
+that an application uses are never deleted. **An application whose connector is
+active is not deleted**: the command says so, names `frodo app disable`, deletes
+nothing of it and exits with code 1; it is one failed operation among the others,
+so `--allow-failures` keeps the exit code at 0 (the others are still deleted).
+`-i` that names an id that the realm does not have, and `-n` that names a name it
+does not have, end the command with exit code 1. The new `-d/--dry-run` shows
+which applications and which owned objects would be deleted or kept, and which
+applications would be refused, and deletes nothing; it exits as a real run would.
+`-a` now shows that plan before the question on a terminal, and without a terminal
+it is refused before the login unless you pass `-y/--yes` or `-d`; the refusal
+names `--dry-run` too. **Lost for 5.0.0: the clean-up of Identity Governance
+objects.** On an Identity Governance tenant the old deep delete also removed the
+glossary schemas, the request forms and the request types of the application;
+`app delete` no longer does, and they stay on the tenant until they are deleted by
+hand. A follow-up that restores it is tracked in
+https://github.com/rockcarver/frodo-cli/issues/1596. `--no-deep` keeps the delete
+of the application record alone, as before: it checks nothing, keeps every owned
+object, and cannot be used with `-d`. A run that names nothing (no `-i`, no `-n`,
+no `-a`, and a picker that found no application) prints `No applications found to
+delete.` and exits with code 0, where it used to go on to delete every
+application. One run acts in one realm. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **`frodo config-manager push managed-objects` also pushes custom relationship schemas (experimental)**: `frodo config-manager push managed-objects` also pushes the custom relationship schema files in the `schema` folder of a managed object (the files that `pull managed-objects --custom-relationships` writes), one write for each file, after the managed configuration. The files are written through the relationship schema API of IDM 7.5 or later; a tenant without it fails each file with its own cause. The command tries every file, prints one summary and exits 1 if any failed; `--allow-failures` keeps the exit code at 0. A file whose property name is empty, `.` or `..`, or holds `/`, `\`, `?`, `#`, `%` or a control character (a name that a request cannot carry) is not pushed: it counts as a failed file and the summary names it, and so does a file of an object whose own name is such a name. A file that holds JSON but no object (`null`, a list, a text) is a failed file too: nothing is sent for it. Everything is read before anything is written: a schema file that cannot be read or parsed, or that holds a placeholder without a value, ends the command with exit code 1 before anything is sent, the managed configuration included, and so do a configuration that cannot be written (no file is pushed then, and the command names the files that were not attempted) and an object that does not exist, in every case also with `--allow-failures`. A tree without `schema` folders is pushed as before. A `managed-objects` folder that holds no managed object is not pushed: the command says so, sends nothing and exits with code 1 (also with `--allow-failures`), because an empty list would remove the managed objects of the tenant. This is the exit code of `push managed-objects` itself: inside `push all-static` the step `managed-objects` fails by name, and `--allow-failures` keeps the exit code of that run at 0, as it does for every step. Writing a relationship property can create its reverse side on the other type, as the documentation of the library's call for this API says; that was not tried on a real tenant, so a later pull may show a property that the tree did not hold.
 
 **`config-manager push secrets --prune` asks before it deletes, and `-p` is
