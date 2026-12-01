@@ -557,6 +557,18 @@ command line is parsed (see `esv secret delete` above). `-i`, `-n` and `-a -y`
 send the same requests as before. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
 
+**`secretstore mapping delete` shows what it would delete**: it takes `-d,
+--dry-run`, with `-s` or `-a` and a secret store (`-i`, and `-t` or `-g` where
+they apply). `-i x -a -d` reads the mappings of that one secret store and prints
+which ones a delete would remove; `-i x -s y -d` names the one mapping, and a
+mapping that the store does not have exits with code 1, also with
+`--allow-failures`. Nothing is deleted. On a terminal, `-a` shows the list
+before it asks. The refusal without a terminal names `--dry-run` too. An empty
+`-i ""` or `-s ""` is refused while the command line is parsed (see `esv secret
+delete` above). `-i x -s y` and `-i x -a -y` send the same requests as before.
+See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
+
 **New command: `frodo config-manager delete tenant-config`** deletes all ESV
 secrets and all ESV variables of a Cloud tenant, and nothing else: no journeys,
 scripts, realms, applications or other configuration. The values of a deleted

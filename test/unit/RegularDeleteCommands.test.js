@@ -17,6 +17,32 @@ import { Command, Option } from 'commander';
  */
 const ROWS = [
   {
+    command: 'secretstore/secretstore-mapping-delete',
+    ops: '../../src/ops/SecretStoreOps',
+    what: 'all mappings',
+    named: {
+      options: { secretstoreId: 'ESV', secretId: 'am.a' },
+      real: ['deleteSecretStoreMapping', ['ESV', undefined, 'am.a', undefined]],
+      preview: [
+        'printSecretStoreMappingDeletePlan',
+        ['ESV', undefined, undefined, 'am.a'],
+      ],
+    },
+    all: {
+      options: { secretstoreId: 'ESV', all: true },
+      real: ['deleteSecretStoreMappings', ['ESV', undefined, undefined, false]],
+      preview: [
+        'printSecretStoreMappingDeletePlan',
+        ['ESV', undefined, undefined],
+      ],
+      plan: [
+        'printSecretStoreMappingDeletePlan',
+        ['ESV', undefined, undefined],
+      ],
+      allowFailuresAt: 3,
+    },
+  },
+  {
     command: 'script/script-delete',
     ops: '../../src/ops/ScriptOps',
     what: 'all non-default scripts',
@@ -416,5 +442,23 @@ describe('script delete -a with prefixes and filters', () => {
       ['X']
     );
     expect(ScriptOps().deleteAllScripts).not.toHaveBeenCalled();
+  });
+});
+
+describe('secretstore mapping delete with -g and -t', () => {
+  const SecretStoreOps = () => modules['../../src/ops/SecretStoreOps'];
+
+  it('-g -t X -i ESV -a -d previews the global store of that type and deletes nothing', async () => {
+    await run('secretstore/secretstore-mapping-delete', {
+      secretstoreId: 'ESV',
+      secretstoreType: 'KeyStoreSecretStore',
+      global: true,
+      all: true,
+      dryRun: true,
+    });
+    expect(
+      SecretStoreOps().printSecretStoreMappingDeletePlan
+    ).toHaveBeenCalledWith('ESV', 'KeyStoreSecretStore', true);
+    expect(SecretStoreOps().deleteSecretStoreMappings).not.toHaveBeenCalled();
   });
 });

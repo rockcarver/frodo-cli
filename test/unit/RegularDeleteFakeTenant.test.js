@@ -524,6 +524,91 @@ describe('script delete', () => {
   });
 });
 
+describe('secretstore mapping delete', () => {
+  const TYPE = 'GoogleSecretManagerSecretStoreProvider';
+  const stores = {
+    stores: [
+      { _id: 'ESV', type: TYPE },
+      { _id: 'ESV2', type: TYPE },
+    ],
+    mappings: {
+      ESV: [
+        { secretId: 'am.a', aliases: ['a1'] },
+        { secretId: 'am.b', aliases: ['b1'] },
+      ],
+      ESV2: [{ secretId: 'am.other', aliases: ['o1'] }],
+    },
+  };
+  const tenant = useTenant({ secretStores: stores }, { realm: 'alpha' });
+
+  test('-i ESV -a -d names the mappings of that store only and deletes none', () => {
+    const result = tenant.run('secretstore mapping delete -i ESV -a -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain(
+      "Dry run: Deleting secret store mapping 'am.a' from secret store 'ESV'"
+    );
+    expect(result.output).toContain("'am.b'");
+    expect(result.output).not.toContain('am.other');
+    expect(tenant.writes()).toEqual([]);
+    // the plan reads the mappings of the store that was named and no other
+    expect(tenant.urls().filter((url) => url.includes('/ESV2'))).toEqual([]);
+  });
+
+  test('-i ESV -s am.a -d names that mapping and deletes none', () => {
+    const result = tenant.run('secretstore mapping delete -i ESV -s am.a -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("'am.a'");
+    expect(result.output).not.toContain("'am.b'");
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('a mapping that the store does not have fails -d, also with --allow-failures', () => {
+    for (const extra of ['', ' --allow-failures']) {
+      const result = tenant.run(
+        `secretstore mapping delete -i ESV -s am.other -d${extra}`
+      );
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(
+        "'am.other' not found in secret store 'ESV'"
+      );
+    }
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-i ESV -a -y deletes the mappings of that store and no other', () => {
+    const result = tenant.run('secretstore mapping delete -i ESV -a -y');
+    expect(result.status).toBe(0);
+    const writes = tenant.writes().join('\n');
+    expect(writes).toContain('/ESV/mappings/am.a');
+    expect(writes).toContain('/ESV/mappings/am.b');
+    expect(writes).not.toContain('ESV2');
+    expect(tenant.writes()).toHaveLength(2);
+  });
+
+  test('-i ESV -s am.a deletes that mapping and no other', () => {
+    const result = tenant.run('secretstore mapping delete -i ESV -s am.a');
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toHaveLength(1);
+    expect(tenant.writes()[0]).toContain('/ESV/mappings/am.a');
+  });
+
+  test('-i ESV -a without -y or -d is refused before the login, and names --dry-run', () => {
+    const result = tenant.run('secretstore mapping delete -i ESV -a');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(REFUSED);
+    expect(result.output).toContain('--dry-run');
+    expect(tenant.requests()).toEqual([]);
+  });
+
+  test('a type without mappings is refused and sends nothing', () => {
+    const result = tenant.run(
+      'secretstore mapping delete -i ESV -t FileSystemSecretStore -a -d'
+    );
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([]);
+  });
+});
+
 /**
  * An empty value of a selector never selects all objects: it is refused while
  * the command line is parsed, with its own message, before any request. (The
@@ -541,6 +626,8 @@ const EMPTY_SELECTOR = [
   [['theme', 'delete', '-n', ''], 'alpha'],
   [['script', 'delete', '-i', ''], 'alpha'],
   [['script', 'delete', '-n', ''], 'alpha'],
+  [['secretstore', 'mapping', 'delete', '-i', ''], 'alpha'],
+  [['secretstore', 'mapping', 'delete', '-i', 'ESV', '-s', ''], 'alpha'],
 ];
 
 describe('an empty selector is refused before the login', () => {

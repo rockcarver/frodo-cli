@@ -145,7 +145,8 @@
  * stores of the realm (`.../secrets/stores?_action=nextdescendents`) and their
  * mappings from; creating or replacing a mapping is answered `200`, and a `DELETE`
  * of one mapping removes it (`404` for an id that the store does not hold; ids are
- * matched exactly); a `DELETE` of any other path under a store is answered `404`
+ * matched exactly); a `GET` of one store (`.../stores/<type>/<id>`) answers it, `404` for a
+ * type or an id that is not listed; a `DELETE` of any other path under a store is answered `404`
  * like every path the fake does not know.
  * FAKE_AM_TREES=<name,name,...> makes the journey list of the realm
  * (`.../authenticationtrees/trees`) answer with trees of those names; an empty
@@ -1696,6 +1697,20 @@ const server = http.createServer((req, res) => {
             _type: { _id: type, name: type, collection: true },
           })),
         });
+      }
+      // one secret store: what the library reads before it reads or deletes its mappings
+      const store = pathname.match(/\/secrets\/stores\/([^/]+)\/([^/]+)$/);
+      if (store && req.method === 'GET') {
+        const found = secretStores.stores.find(
+          ({ _id, type }) =>
+            _id === decodeURIComponent(store[2]) && type === store[1]
+        );
+        return found
+          ? send(200, {
+              _id: found._id,
+              _type: { _id: found.type, name: found.type, collection: true },
+            })
+          : send(404, { code: 404, message: 'not found' });
       }
       const mappings = pathname.match(
         /\/secrets\/stores\/[^/]+\/([^/]*)\/?mappings$/

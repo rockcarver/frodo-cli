@@ -240,7 +240,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo secretstore mapping alias delete',
   'frodo secretstore mapping alias list',
   'frodo secretstore mapping create',
-  'frodo secretstore mapping delete',
   'frodo secretstore mapping list',
   'frodo server export',
   'frodo server import',
