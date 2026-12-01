@@ -225,6 +225,10 @@ describe('the patterns', () => {
       hex.slice(0, 31),
       'z'.repeat(60),
       'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      // mixed case without a digit, a digit without an upper case letter, a digit without a lower case letter
+      'GhIjKl'.repeat(10),
+      'z1'.repeat(30),
+      'Z1'.repeat(30),
       'org.forgerock.openidm.sample.configuration.Service1',
       '/am/json/realms/root/realms/alpha/realm-config/services',
     ]) {
