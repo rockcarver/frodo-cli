@@ -498,7 +498,6 @@ describe('the old words of the planned renames (cli#1264)', () => {
     const verbs = [
       ['pull', 'cors'],
       ['push', 'cors'],
-      ['delete', 'scripts'],
       ['migrate', 'applications'],
       ['promote', 'run'],
     ];
@@ -539,7 +538,6 @@ describe('the old words of the planned renames (cli#1264)', () => {
       expect(page).not.toContain('Usage: config-manager');
       // the list of the group names the verbs under their one name
       expect(config.commands.map((c) => c.name()).sort()).toEqual([
-        'delete',
         'export',
         'import',
         'migrate',
@@ -598,8 +596,8 @@ describe('the old words of the planned renames (cli#1264)', () => {
       }
     );
 
-    // the experimental label sits on the five verb groups, so export and import keep being stable
-    it('config export and config import stay stable (no label); the five verb groups and every leaf under them are experimental or deprecated', () => {
+    // the experimental label sits on the four verb groups, so export and import keep being stable
+    it('config export and config import stay stable (no label); the four verb groups and every leaf under them are experimental or deprecated', () => {
       const config = groups.find((group) => group.name() === 'config');
       for (const verb of ['export', 'import']) {
         const command = config.commands.find((c) => c.name() === verb);
@@ -607,7 +605,7 @@ describe('the old words of the planned renames (cli#1264)', () => {
           /\[(Experimental|Deprecated)\]/
         );
       }
-      for (const verb of ['pull', 'push', 'delete', 'migrate', 'promote']) {
+      for (const verb of ['pull', 'push', 'migrate', 'promote']) {
         const group = config.commands.find((c) => c.name() === verb);
         expect(renderHelp(group)).toMatch(/\[Experimental\]/);
         for (const leaf of allCommands(group).filter(
@@ -622,18 +620,18 @@ describe('the old words of the planned renames (cli#1264)', () => {
   describe('the words of the types that get a shorter name, each kept as a transition alias in every verb that has it', () => {
     /** [new word, old word, the verbs of config-manager that have the old word today] */
     const renames = [
-      ['apps', 'applications', ['pull', 'push', 'delete', 'migrate']],
+      ['apps', 'applications', ['pull', 'push', 'migrate']],
       ['authn', 'authentication', ['pull', 'push']],
-      ['nodes', 'custom-nodes', ['pull', 'push', 'delete']],
-      ['connectors', 'connector-definitions', ['pull', 'push', 'delete']],
-      ['secretstore-mappings', 'secret-mappings', ['pull', 'push', 'delete']],
+      ['nodes', 'custom-nodes', ['pull', 'push']],
+      ['connectors', 'connector-definitions', ['pull', 'push']],
+      ['secretstore-mappings', 'secret-mappings', ['pull', 'push']],
     ];
     const rows = renames.flatMap(([newWord, oldWord, verbs]) =>
       verbs.map((verb) => [verb, oldWord, newWord])
     );
 
-    it('has a row for every verb that has the old word today (15 rows)', () => {
-      expect(rows.length).toBe(15);
+    it('has a row for every verb that has the old word today (11 rows)', () => {
+      expect(rows.length).toBe(11);
       // the rows cover all of them: no other config-manager command carries an old word
       const olds = new Set(renames.map(([, oldWord]) => oldWord));
       const covered = new Set(
@@ -751,26 +749,8 @@ describe('the old words of the planned renames (cli#1264)', () => {
   });
 
   describe('-n, --name, which stays a permanent alias', () => {
-    // the 61 commands of config-manager that take -n today (the decision of cli#1264 counts the same)
+    // the 45 commands of config-manager that take -n today (the decision of cli#1264 counted 61, 16 of them delete commands that were removed)
     const withName = {
-      delete: [
-        'applications',
-        'custom-nodes',
-        'email-templates',
-        'endpoints',
-        'locales',
-        'oauth-cimd-profiles',
-        'oauth-issuers',
-        'oauth-software-publishers',
-        'schedules',
-        'scripts',
-        'secret-mappings',
-        'secrets',
-        'telemetry',
-        'terms-and-conditions',
-        'themes',
-        'variables',
-      ],
       pull: [
         'applications',
         'connector-definitions',
@@ -837,8 +817,8 @@ describe('the old words of the planned renames (cli#1264)', () => {
           getOptionAliases(option).includes(flag)
       );
 
-    it('lists 60 commands with -n, --name and 1 with -n, --script-name', () => {
-      expect(named.length).toBe(60);
+    it('lists 44 commands with -n, --name and 1 with -n, --script-name', () => {
+      expect(named.length).toBe(44);
       expect(withScriptName.length).toBe(1);
     });
 

@@ -5,8 +5,8 @@ import { describe, expect, jest, test } from '@jest/globals';
 /**
  * The helpers that a reference-aware delete shares
  * (src/utils/ReferenceDelete.ts): the ones that know nothing about
- * journeys or any other type. They were written for `config-manager delete
- * journeys --force` and moved here so that the delete of another type can use
+ * journeys or any other type. They were written for the delete of journeys
+ * with `--force` and moved here so that the delete of another type can use
  * them; the journeys suites reach them only through the journeys flow, so each
  * helper is pinned here on its own.
  *

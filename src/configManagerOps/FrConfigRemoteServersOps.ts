@@ -1,5 +1,5 @@
 /**
- * The delete of connector servers (`config delete connector-servers`). The pull and the push of the type are not here:
+ * The delete of connector servers (`frodo connector server delete`). The pull and the push of the type are not here:
  * they are the library's file-set functions, run by `pullToFolder` and `pushFromFolder` in `src/ops/FileSetRuns.ts`.
  */
 

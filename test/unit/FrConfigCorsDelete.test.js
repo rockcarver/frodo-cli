@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
- * `config-manager delete cors`: the operation behind the command
- * (`configManagerDeleteCors` in src/configManagerOps/FrConfigCorsOps.ts), with
+ * The delete of CORS configurations: the operation behind `frodo service cors
+ * delete` (`configManagerDeleteCors` in src/configManagerOps/FrConfigCorsOps.ts), with
  * the library replaced by a stub that keeps the named CORS configurations of the
  * global CORS service and the IDM CORS filter in memory. The run tracker, the
  * cause helper, the plain-name rule and the module under test are real.
@@ -21,7 +21,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
  *
  * The same operation against a real fake tenant is in
  * ConfigManagerDeleteCorsFakeTenant.test.js, the command line in
- * ConfigManagerDeleteCorsCommand.test.js.
+ * NewDeleteCommands.test.js.
  */
 
 class FrodoError extends Error {

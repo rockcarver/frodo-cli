@@ -786,9 +786,9 @@ describe('the selectors of the configuration commands', () => {
     }));
   }, 120000);
 
-  it('lists the commands that have been renamed: the 24 pull commands of C4a, the 25 push commands of C4b and the 16 delete commands of C4c and `delete journeys`, the three pull commands that got a selector with C5 and the two pull commands that split `pull oauth2-agents`, and every row is a command', () => {
-    // a floor that grew with each step: 24 (pull), 49 (push), 65 (delete), 68 (the three pulls of C5), 69 (delete journeys), 71 (pull oauth-clients and pull agents)
-    expect(EXPECTED_SELECTORS.length).toBeGreaterThanOrEqual(71);
+  it('lists the commands that have been renamed: the 24 pull commands of C4a, the 25 push commands of C4b, the three pull commands that got a selector with C5 and the two pull commands that split `pull oauth2-agents`, and every row is a command', () => {
+    // a floor that grew with each step: 24 (pull), 49 (push), 52 (the three pulls of C5), 54 (pull oauth-clients and pull agents); the delete commands of the types left the group, so they have no rows
+    expect(EXPECTED_SELECTORS.length).toBeGreaterThanOrEqual(54);
     expect(checked.rows).toBe(EXPECTED_SELECTORS.length);
     expect(checked.rowsMatched).toBe(EXPECTED_SELECTORS.length);
     expect(
@@ -797,16 +797,17 @@ describe('the selectors of the configuration commands', () => {
     expect(
       EXPECTED_SELECTORS.filter((row) => row.command.includes(' push ')).length
     ).toBe(25);
+    // the group has no delete command: a row of one would be a stale row
     expect(
       EXPECTED_SELECTORS.filter((row) => row.command.includes(' delete '))
         .length
-    ).toBe(22);
+    ).toBe(0);
   });
 
   it('has the options of every row, and nothing else on -i and -n: one -i, a -n of its own only for a name that can change, the conflicts in both directions', () => {
     expect(problems.rows).toEqual([]);
-    // 16 commands have both options: applications, custom-nodes, internal-roles, iga-workflows, scripts, themes, on pull and on push, and applications, custom-nodes, scripts, themes on delete
-    expect(checked.pairs).toBe(16);
+    // 12 commands have both options: applications, custom-nodes, internal-roles, iga-workflows, scripts, themes, on pull and on push
+    expect(checked.pairs).toBe(12);
     // 20 commands have the alias (-n, --name on -i, or --name on -n)
     expect(checked.aliased).toBe(
       EXPECTED_SELECTORS.filter((row) => row.aliases.length > 0).length
@@ -1011,8 +1012,8 @@ describe('the selectors of the configuration commands', () => {
       expect(parse(name, ['-p', 'a', '--prefix=b']).prefix).toEqual(['a', 'b']);
     });
 
-    it('refuses an empty prefix of delete scripts, which would match every script, and takes repeated prefixes; -i and -p cannot be combined', () => {
-      const name = 'frodo config delete scripts';
+    it('refuses an empty prefix of script delete, which would match every script, and takes repeated prefixes; -i, -n and -p cannot be combined', () => {
+      const name = 'frodo script delete';
 
       for (const args of [['-p', ''], ['--prefix', ''], ['--prefix=']]) {
         const error = failure(name, args);
@@ -1037,18 +1038,28 @@ describe('the selectors of the configuration commands', () => {
       expect(failure(name, ['-p', 'b', '-i', 'a'])?.message).toMatch(
         /cannot be used with option/
       );
-      // -n with a prefix is accepted as it always was (the prefix is ignored)
-      expect(failure(name, ['-n', 'a', '-p', 'b'])).toBeUndefined();
+      // a name next to a prefix would leave the prefix silently unused too
+      expect(failure(name, ['-n', 'a', '-p', 'b'])?.message).toMatch(
+        /cannot be used with option/
+      );
     });
 
-    it('declares the conflict of -i and -p of delete scripts on both options, as the record on mutually exclusive options asks', () => {
-      const options = commands.get('frodo config delete scripts').options;
+    it('declares the conflict of -i, -n and -p of script delete on every option, as the record on mutually exclusive options asks', () => {
+      const options = commands.get('frodo script delete').options;
       const conflictsOf = (long) =>
         [...(options.find((option) => option.long === long)?.conflictsWith ?? [])].sort();
 
-      expect(conflictsOf('--script-id')).toEqual(['prefix', 'scriptName']);
-      expect(conflictsOf('--script-name')).toEqual(['scriptId']);
-      expect(conflictsOf('--prefix')).toEqual(['scriptId']);
+      expect(conflictsOf('--script-id')).toEqual([
+        'all',
+        'prefix',
+        'scriptName',
+      ]);
+      expect(conflictsOf('--script-name')).toEqual([
+        'all',
+        'prefix',
+        'scriptId',
+      ]);
+      expect(conflictsOf('--prefix')).toEqual(['scriptId', 'scriptName']);
     });
 
     it('refuses an empty -n of push csp, which would write both policies, and still takes a policy name as it did', () => {
@@ -1088,7 +1099,7 @@ describe('the selectors of the configuration commands', () => {
 
     it('rejects -i with -n on a command with a name that can change, before anything runs', () => {
       const rows = EXPECTED_SELECTORS.filter((row) => row.name !== null);
-      expect(rows.length).toBe(16);
+      expect(rows.length).toBe(12);
       for (const row of rows) {
         const fresh = new Command('x').exitOverride();
         fresh.configureOutput({ writeErr: () => {}, writeOut: () => {} });

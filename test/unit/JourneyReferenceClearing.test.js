@@ -6,7 +6,7 @@ import {
 } from '../utils/JourneyHolderStubs.js';
 
 /**
- * The table of `config-manager delete journeys --force`
+ * The table of `frodo journey delete --force`
  * (src/ops/JourneyReferenceClearing.ts): what is done for a holder
  * that still names the journey, by the `source` of the library's
  * `findJourneyReferences`. One test for every row of the table, for the plan

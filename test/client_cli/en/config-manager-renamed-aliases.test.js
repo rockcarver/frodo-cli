@@ -48,7 +48,6 @@ describe('frodo config-manager (now config)', () => {
   test.each([
     ['pull', 'cors'],
     ['push', 'cors'],
-    ['delete', 'cors'],
     ['migrate', 'apps'],
     ['promote', 'status'],
     ['export', ''],

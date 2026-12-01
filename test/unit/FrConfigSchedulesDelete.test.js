@@ -1,5 +1,5 @@
 /**
- * Unit tests for `config-manager delete schedules` (configManagerDeleteSchedules
+ * Unit tests for the delete of schedules, behind `frodo idm schedule delete` (configManagerDeleteSchedules
  * in src/configManagerOps/FrConfigSchedulesOps.ts), without a tenant. The facade
  * and the console are mocked before the module is imported (the bundled ESM of
  * frodo-lib cannot load under jest's ESM runtime); OperationRun and ErrorCause

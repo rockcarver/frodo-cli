@@ -129,8 +129,8 @@ export default function setup() {
               if (!outcome) process.exitCode = 1;
               return;
             }
-            // the services of a realm are deleted by the code of
-            // `config delete services`, given the one realm; the global
+            // the services of a realm are deleted by
+            // `configManagerDeleteServices`, given the one realm; the global
             // services keep their own delete
             const outcome = globalConfig
               ? await deleteService(options.id, true)

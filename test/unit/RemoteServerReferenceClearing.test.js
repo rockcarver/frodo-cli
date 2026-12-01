@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
- * What `config-manager delete remote-servers` does about a connector server that
+ * What `frodo connector server delete` does about a connector server that
  * a server cluster or a connector still names (src/configManagerOps/
  * RemoteServerReferenceClearing.ts):
  *

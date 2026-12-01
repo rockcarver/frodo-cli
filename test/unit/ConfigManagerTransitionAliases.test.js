@@ -19,7 +19,7 @@ import {
 } from '../utils/ConfigManagerRenames.js';
 
 /**
- * The old name of every renamed command of `frodo config pull|push|delete|migrate|promote` is a transition alias
+ * The old name of every renamed command of `frodo config pull|push|migrate|promote` is a transition alias
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0049-an-alias-is-named-in-the-description-and-the-old-name-of-a-renamed-command-stays-as-a-transition-alias.md,
  * the old name of a renamed command stays as a transition alias): it finds the
  * command of the new name, the help ends with `(formerly: old)`, and typing it
@@ -76,8 +76,8 @@ describe('the renamed commands of the config group', () => {
   it('are found where the table looks: the tree has the commands of every verb', () => {
     // so the checks below cannot silently run over nothing
     expect(configGroup).toBeDefined();
-    expect(ALL_RENAMES.length).toBeGreaterThanOrEqual(22);
-    for (const verb of ['pull', 'push', 'delete', 'migrate', 'promote']) {
+    expect(ALL_RENAMES.length).toBeGreaterThanOrEqual(20);
+    for (const verb of ['pull', 'push', 'migrate', 'promote']) {
       expect(configGroup.commands.some((c) => c.name() === verb)).toBe(true);
     }
   });

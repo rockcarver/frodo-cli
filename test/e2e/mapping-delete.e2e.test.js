@@ -15,7 +15,7 @@ application records of every realm) before it deletes, so the recordings of thes
 no longer be replayed. A recording is never edited by hand: they are recorded again on a Cloud development tenant in a
 follow-up change, with the lines above, and these two tests are switched back on there. Until then the same behaviour is
 covered against a fake tenant (test/unit/ConfigManagerDeleteConnectorMappingsFakeTenant.test.js, the `mapping delete`
-spelling). The other two tests (`-a -y` and `--all -y`) send the requests they always sent and still replay.
+command). The other two tests (`-a -y` and `--all -y`) send the requests they always sent and still replay.
 */
 import { getEnv, normalizeSnapshotText, exec } from './utils/TestUtils';
 import { connection as c } from './utils/TestConfig';

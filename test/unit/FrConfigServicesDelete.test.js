@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
- * `config-manager delete services`: the operation behind the command
+ * The delete of services: the operation behind `frodo service delete`
  * (`configManagerDeleteServices` in src/configManagerOps/FrConfigServiceOps.ts),
  * with the library replaced by a stub that keeps the services of each realm in
  * memory. The run tracker, the cause helper and the module under test are real.
@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
  *
  * The same operation against a real fake tenant is in
  * ConfigManagerDeleteServicesFakeTenant.test.js, the command line in
- * ConfigManagerDeleteServicesCommand.test.js.
+ * RegularDeleteCommands.test.js.
  */
 
 class FrodoError extends Error {

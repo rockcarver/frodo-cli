@@ -1,5 +1,5 @@
 /**
- * Unit tests for `config-manager delete secrets` (configManagerDeleteSecrets
+ * Unit tests for the delete of secrets, behind `frodo esv secret delete` (configManagerDeleteSecrets
  * and showSecretDeletePlan in src/configManagerOps/FrConfigSecretOps.ts),
  * without a tenant. The facade and the console are mocked before the module is
  * imported (the bundled ESM of frodo-lib cannot load under jest's ESM runtime);

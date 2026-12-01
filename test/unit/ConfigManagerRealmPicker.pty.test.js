@@ -59,7 +59,7 @@ const lastFrame = (plain) => plain.split('┌ Navigate').pop();
 const footer = (frame) => frame.split('└').pop();
 
 suite(
-  'the realm picker of the config pull, push, delete, migrate and promote commands, on a real terminal',
+  'the realm picker of the config pull, push, migrate and promote commands, on a real terminal',
   () => {
     let home;
     let outDir;
@@ -355,7 +355,7 @@ suite(
     });
 
     describe('commands that keep their picker, or have none', () => {
-      test('a command outside config pull, push, delete, migrate and promote keeps its picker: the default realm is highlighted and there is no All realms row', () => {
+      test('a command outside config pull, push, migrate and promote keeps its picker: the default realm is highlighted and there is no All realms row', () => {
         const run = pick({
           command: ['journey', 'list'],
           choose: [ENTER],

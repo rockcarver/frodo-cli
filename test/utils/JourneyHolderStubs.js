@@ -1,7 +1,7 @@
 /**
  * Stand-ins for the library functions that read and update the objects that can
  * name a journey (OAuth2 clients, SAML providers, AI agents, themes), for the
- * tests of `config-manager delete journeys --force`. They keep the objects in
+ * tests of `frodo journey delete --force`. They keep the objects in
  * memory and answer the way Access Management does:
  * - a read of a SAML provider has no location (`hosted` or `remote`): the
  *   location is the one of the provider's stub (`readSaml2ProviderStub`), and a

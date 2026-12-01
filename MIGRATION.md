@@ -13,18 +13,17 @@ listed here, is decided by
 
 ### From 4.x
 
-**`frodo config-manager` is now `frodo config`: one group hosts the JSON export and import and the commands that work on a tree of files, one file per object**: `pull`, `push`, `delete`, `migrate` and `promote`, with all their commands, moved from `frodo config-manager` to `frodo config`, next to `export` and `import`, as [the record of the configuration command group](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0056-the-configuration-command-group.md) decided. `config-manager` stays as a transition alias of `config` ([an alias is named in the description and the old name of a renamed command stays as a transition alias](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0049-an-alias-is-named-in-the-description-and-the-old-name-of-a-renamed-command-stays-as-a-transition-alias.md)): a command line that starts with the old word runs the same command with the same options, the same output on stdout and the same exit code, and prints one line on stderr, once per process (`'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.`). A command that was renamed as well, such as `frodo config-manager pull applications`, prints two lines, the one of the group first. The help of `frodo` and of `frodo config` ends the description of the group with `(formerly: config-manager)`.
+**`frodo config-manager` is now `frodo config`: one group hosts the JSON export and import and the commands that work on a tree of files, one file per object**: `pull`, `push`, `migrate` and `promote`, with all their commands, moved from `frodo config-manager` to `frodo config`, next to `export` and `import`, as [the record of the configuration command group](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0056-the-configuration-command-group.md) decided. `config-manager` stays as a transition alias of `config` ([an alias is named in the description and the old name of a renamed command stays as a transition alias](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0049-an-alias-is-named-in-the-description-and-the-old-name-of-a-renamed-command-stays-as-a-transition-alias.md)): a command line that starts with the old word runs the same command with the same options, the same output on stdout and the same exit code, and prints one line on stderr, once per process (`'config-manager' is now called 'config'. The old name still works and will be removed in a future major release.`). A command that was renamed as well, such as `frodo config-manager pull applications`, prints two lines, the one of the group first. The help of `frodo` and of `frodo config` ends the description of the group with `(formerly: config-manager)`.
 
 | Old name                                | New name                           | The old name                    |
 | --------------------------------------- | ---------------------------------- | ------------------------------- |
 | `frodo config-manager pull <command>`    | `frodo config pull <command>`      | still accepted, prints a notice |
 | `frodo config-manager push <command>`    | `frodo config push <command>`      | still accepted, prints a notice |
-| `frodo config-manager delete <command>`  | `frodo config delete <command>`    | still accepted, prints a notice |
 | `frodo config-manager migrate <command>` | `frodo config migrate <command>`   | still accepted, prints a notice |
 | `frodo config-manager promote <command>` | `frodo config promote <command>`   | still accepted, prints a notice |
 
 - **`frodo config export` and `frodo config import` do not change**: the options, the output, the exit codes and the stability are as before. The one line that differs is in `-hh` and `-hhh`, and on every command that has the option, `script import` and `journey import` too: the description of the shared `-F, --force-update` says "the config push equivalents of previous commands" where it said "the config-manager equivalents". The `-h` page of both commands is the same byte for byte. Because the old group word is an alias of the whole group, `frodo config-manager export` and `frodo config-manager import` now reach them too and print the notice; that is a side effect of the join, not a way to type them.
-- **The five verb groups stay experimental**: every command under `pull`, `push`, `delete`, `migrate` and `promote` keeps its `[Experimental]` label in the lists and on its page, and the line `Experimental feature in use: 'frodo config pull cors'` names the new group (the deprecated `oauth2-agents` pair stays deprecated). The label sits on the five verbs, not on `config`, so `export` and `import` stay stable.
+- **The four verb groups stay experimental**: every command under `pull`, `push`, `migrate` and `promote` keeps its `[Experimental]` label in the lists and on its page, and the line `Experimental feature in use: 'frodo config pull cors'` names the new group (the deprecated `oauth2-agents` pair stays deprecated). The label sits on the four verbs, not on `config`, so `export` and `import` stay stable.
 - **Where the group is listed**: `frodo -h` lists `config` under `Continuous integration:`, next to `dcc`, and no longer under `Commands:`; the JSON export and import appear under that heading too. The `config-manager` row is gone.
 - **What a script sees on stderr of the old word**: the notice of the group first, then the notice of a renamed command if there is one, then the line `Experimental feature in use: ...`, which names the new spelling. A script that looks for `config-manager` in stderr has to look for `config`.
 - **Saved defaults are not carried over**: defaults saved with `--prompt --save-defaults` are kept per command path, so those saved for `config-manager pull ...` do not apply to `config pull ...`; save them again (`frodo settings defaults --clear 'frodo config-manager pull all'` removes an old one).
@@ -32,28 +31,57 @@ listed here, is decided by
 - **Not renamed**: the folders and files on disk, `frodo settings config-manager-layout`, the layout file `frodo-config-manager.json`, and `fr-config-manager`, the tool whose format the commands write.
 - **What to change**: type `frodo config <verb> ...` in scripts, pipelines and documentation; nothing has to change before a major release removes the old word.
 
+**The per-type `frodo config delete` commands are removed: every type is deleted by the delete command of its own group**: `frodo config delete apps`, `journeys`, `scripts` and the other 20 commands existed in prereleases of 5.0.0 only, and no stable release has them (4.x had one command below `config-manager delete`, `test`, which is `frodo conn test`, see the table of the renamed commands below). `frodo config` has no `delete` verb now, and `frodo config-manager delete ...` is gone with it: a script that still runs one fails with `error: unknown command 'delete'` and exit code 1, and `frodo config delete -h` prints the page of `frodo config`. The delete command of a group has `-d, --dry-run`, a plan before it asks, `-y, --yes`, `--allow-failures`, and the same check of what still names the object. To replace a removed command:
+
+| Removed command                                 | Use instead                                                     | What differs                                                                                                                                  |
+| ----------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `frodo config delete apps`                      | `frodo app delete`                                              | `--no-deep` deletes the application record alone                                                                                              |
+| `frodo config delete connectors`                | `frodo connector delete`                                        | `--deep` also deletes the mappings of the connector                                                                                           |
+| `frodo config delete connector-mappings`        | `frodo mapping delete`                                          | `-i` takes the full id, `sync/<name>` or `mapping/<name>`                                                                                     |
+| `frodo config delete connector-servers`         | `frodo connector server delete`                                 | `-i, --server-id`; `--keep-links` goes with `--force`                                                                                         |
+| `frodo config delete cors`                      | `frodo service cors delete`                                     | `--deep`, which also resets the IDM CORS filter, goes with `-a` only                                                                          |
+| `frodo config delete nodes`                     | `frodo node delete`                                             | `-i, --node-id` or `-n, --node-name`, the display name                                                                                        |
+| `frodo config delete email-templates`           | `frodo email template delete`                                   | `-i, --template-id`                                                                                                                           |
+| `frodo config delete endpoints`                 | `frodo idm endpoint delete`                                     | `-i, --endpoint-id`, the name without a prefix                                                                                                |
+| `frodo config delete locales`                   | `frodo idm locale delete`                                       | `-i, --locale-id`, the locale without the `uilocale/` prefix, for example `en`                                                                |
+| `frodo config delete schedules`                 | `frodo idm schedule delete`                                     | `-i, --schedule-id`, the name without a prefix                                                                                                |
+| `frodo config delete terms-and-conditions`      | `frodo idm terms-and-conditions delete`                         | `-i, --version-id`, the version, for example `0.1`                                                                                            |
+| `frodo config delete journeys`                  | `frodo journey delete`                                          | `--force` and `--keep-links` go with `-i`; `-a` deletes the orphaned nodes of the realm after the journeys                                    |
+| `frodo config delete oauth-cimd-profiles`       | `frodo oauth cimd delete`                                       | one realm per run                                                                                                                             |
+| `frodo config delete oauth-issuers`             | `frodo oauth issuer delete`                                     | one realm per run                                                                                                                             |
+| `frodo config delete oauth-software-publishers` | `frodo oauth publisher delete`                                  | one realm per run                                                                                                                             |
+| `frodo config delete scripts`                   | `frodo script delete`                                           | `-p, --prefix` goes with `-a`; `-a` also deletes the Groovy scripts, `--language javascript` limits it to the JavaScript ones                |
+| `frodo config delete secretstore-mappings`      | `frodo secretstore mapping delete`                              | `-i` is the id of the secret store and the mapping is `-s, --secret-id`; `-a -i ESV` deletes all mappings of the store                        |
+| `frodo config delete secrets`                   | `frodo esv secret delete`                                       | `-i, --secret-id`                                                                                                                             |
+| `frodo config delete variables`                 | `frodo esv variable delete`                                     | `-i, --variable-id`                                                                                                                           |
+| `frodo config delete services`                  | `frodo service delete`                                          | `-i, --id`; `-a` keeps `DataStoreService`; one realm per run                                                                                  |
+| `frodo config delete telemetry`                 | `frodo log exporter delete`                                     | `-c otlp` or `-c splunk` limits `-a` to a category; `-i` alone finds the category of the exporter, and is refused when the id exists in both |
+| `frodo config delete themes`                    | `frodo theme delete`                                            | `-i, --theme-id` or `-n, --theme-name`                                                                                                        |
+| `frodo config delete tenant-config`             | `frodo esv secret delete -a` and `frodo esv variable delete -a` | two questions instead of one that covered both                                                                                                |
+
+- **What stays the same**: `-i` still names the object, and `-d`, `-y`, `--allow-failures`, `--force` and `--keep-links` keep their names.
+- **Delete all is `-a`**: the removed commands deleted everything when `-i` was left out. The delete commands of the groups need `-a`; a delete of all asks first on a terminal, and needs `-y` without one.
+- **One realm per run**: when no realm was given, the removed commands for apps, journeys, scripts, themes, services, CIMD profiles, trusted JWT issuers, software publishers and secret store mappings went through every realm. The delete commands of the groups act in the realm of the run, the realm argument or the default of the deployment; a script that needs every realm runs the command once for each.
+- **No `-n` alias**: the removed commands took `-n, --name` as another spelling of `-i`. The delete commands of the groups have `-n` only where it names something of its own (`app delete`, `node delete`, `script delete` and `theme delete`).
+- **The old spellings are gone with the commands**: `applications`, `connector-definitions`, `custom-nodes`, `remote-servers` and `secret-mappings`, which the removed commands answered to with a notice.
+
 **The `config-manager` commands for applications, authentication, custom nodes, connector definitions, secret mappings, connector servers and the promotion have new names, and the old names print a notice**: the new names are shorter and say what the command does. The old name of each command still works: it runs the same command with the same options, the same output on stdout and the same exit code, and it prints one line on stderr, once per process (`'applications' is now called 'apps'. The old name still works and will be removed in a future major release.`). The help of the new name ends with `(formerly: <old name>)`, and `-h` of the old name shows the page of the new name. The old names are transition aliases ([the old name of a renamed command stays as a transition alias](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0049-an-alias-is-named-in-the-description-and-the-old-name-of-a-renamed-command-stays-as-a-transition-alias.md)), and a future major release removes them ([a major release may change commands](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md)).
 
 | Old name                                               | New name                                           | The old name                    |
 | ------------------------------------------------------ | -------------------------------------------------- | ------------------------------- |
 | `frodo config-manager pull applications`               | `frodo config-manager pull apps`                   | still accepted, prints a notice |
 | `frodo config-manager push applications`               | `frodo config-manager push apps`                   | still accepted, prints a notice |
-| `frodo config-manager delete applications`             | `frodo config-manager delete apps`                 | still accepted, prints a notice |
 | `frodo config-manager migrate applications`            | `frodo config-manager migrate apps`                | still accepted, prints a notice |
 | `frodo config-manager pull authentication`             | `frodo config-manager pull authn`                  | still accepted, prints a notice |
 | `frodo config-manager push authentication`             | `frodo config-manager push authn`                  | still accepted, prints a notice |
 | `frodo config-manager pull custom-nodes`               | `frodo config-manager pull nodes`                  | still accepted, prints a notice |
 | `frodo config-manager push custom-nodes`               | `frodo config-manager push nodes`                  | still accepted, prints a notice |
-| `frodo config-manager delete custom-nodes`             | `frodo config-manager delete nodes`                | still accepted, prints a notice |
 | `frodo config-manager pull connector-definitions`      | `frodo config-manager pull connectors`             | still accepted, prints a notice |
 | `frodo config-manager push connector-definitions`      | `frodo config-manager push connectors`             | still accepted, prints a notice |
-| `frodo config-manager delete connector-definitions`    | `frodo config-manager delete connectors`           | still accepted, prints a notice |
 | `frodo config-manager pull secret-mappings`            | `frodo config-manager pull secretstore-mappings`   | still accepted, prints a notice |
 | `frodo config-manager push secret-mappings`            | `frodo config-manager push secretstore-mappings`   | still accepted, prints a notice |
-| `frodo config-manager delete secret-mappings`          | `frodo config-manager delete secretstore-mappings` | still accepted, prints a notice |
 | `frodo config-manager pull remote-servers`             | `frodo config-manager pull connector-servers`      | still accepted, prints a notice |
 | `frodo config-manager push remote-servers`             | `frodo config-manager push connector-servers`      | still accepted, prints a notice |
-| `frodo config-manager delete remote-servers`           | `frodo config-manager delete connector-servers`    | still accepted, prints a notice |
 | `frodo config-manager promote check-locked-status`     | `frodo config-manager promote lock-status`         | still accepted, prints a notice |
 | `frodo config-manager promote lock-tenants`            | `frodo config-manager promote lock`                | still accepted, prints a notice |
 | `frodo config-manager promote unlock-tenants`          | `frodo config-manager promote unlock`              | still accepted, prints a notice |
@@ -498,8 +526,8 @@ Nothing else changes: `-i` and `-a -y` send the same requests as before. See
 
 **`email template delete` shows what it would delete and checks the name**:
 it takes `-d, --dry-run`, with `-i` or `-a`, which reads the email templates,
-prints which ones a delete would remove and deletes nothing. It now runs the
-same code as `config delete email-templates`: a delete by name reads the
+prints which ones a delete would remove and deletes nothing. It now works
+from the list of the templates: a delete by name reads the
 list first and says `Email template 'x' not found.` with exit code 1 when no
 template has that name, and every delete prints `Deleting emailTemplate: x`
 (the spinner of the old command is gone); a delete of all of them tries every
@@ -535,7 +563,7 @@ delete of all themes of a realm is one write, so the option forgives a failed
 write, which is then summarised, and nothing else. On a terminal, `-a` shows the
 list before it asks. The refusal without a terminal names `--dry-run` too. An
 empty `-i ""` or `-n ""` is refused while the command line is parsed (see `esv
-secret delete` above). On a Cloud tenant, `theme delete` leaves the root realm (`/`) alone, as `config delete themes` does: it says `The root realm (/) is skipped on a Cloud tenant.` and sends no request for that realm, with exit code 0 for `-a` and exit code 1 for `-i` or `-n` (which adds `Nothing was deleted.`), and `-d` does the same; `//` is the root realm too. A classic deployment is not skipped: it deletes in its root realm. It used to send the delete for that realm. Deletes by name
+secret delete` above). On a Cloud tenant, `theme delete` leaves the root realm (`/`) alone: it says `The root realm (/) is skipped on a Cloud tenant.` and sends no request for that realm, with exit code 0 for `-a` and exit code 1 for `-i` or `-n` (which adds `Nothing was deleted.`), and `-d` does the same; `//` is the root realm too. A classic deployment is not skipped: it deletes in its root realm. It used to send the delete for that realm. Deletes by name
 and by id in any other realm send the same requests as before. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
@@ -548,12 +576,12 @@ with how many there are of each context and deletes nothing; `-i x -d` and
 `-n x -d` read the scripts of the realm and name the one script, and a script
 that is not there, a default script, or a name that two scripts have exits with
 code 1, also with `--allow-failures`. `-p, --prefix <prefix>` (repeatable)
-narrows `-a` to the non-default scripts whose name starts with a prefix, as
-`config delete scripts -p` does; it cannot be used with `-i` or `-n`
+narrows `-a` to the non-default scripts whose name starts with a prefix; it
+cannot be used with `-i` or `-n`
 and needs `-a`, and an empty prefix is refused. On a terminal, `-a` shows the
 list before it asks, and the question names the prefixes. The refusal without a
 terminal names `--dry-run` too. An empty `-i ""` or `-n ""` is refused while the
-command line is parsed (see `esv secret delete` above). On a Cloud tenant, `script delete` leaves the root realm (`/`) alone, as `config delete scripts` does: it says `The root realm (/) is skipped on a Cloud tenant.` and sends no request for that realm, with exit code 0 for `-a` and exit code 1 for `-i` or `-n` (which adds `Nothing was deleted.`), and `-d` does the same; `//` is the root realm too. A classic deployment is not skipped: it deletes in its root realm. It used to send the delete for that realm. `-i`, `-n` and `-a -y` in
+command line is parsed (see `esv secret delete` above). On a Cloud tenant, `script delete` leaves the root realm (`/`) alone: it says `The root realm (/) is skipped on a Cloud tenant.` and sends no request for that realm, with exit code 0 for `-a` and exit code 1 for `-i` or `-n` (which adds `Nothing was deleted.`), and `-d` does the same; `//` is the root realm too. A classic deployment is not skipped: it deletes in its root realm. It used to send the delete for that realm. `-i`, `-n` and `-a -y` in
 any other realm send the same requests as before. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
 
@@ -583,7 +611,7 @@ secret delete` above). See
 
 **`service delete` shows what it would delete, and `service delete -a` keeps
 `DataStoreService`**: it takes `-d, --dry-run`, with `-i` or `-a`. The services
-of a realm are now deleted by the code of `config delete services`, for
+of a realm are now deleted for
 the one realm of the connection and no other: `-a` deletes every service of the
 realm except `DataStoreService` (it was deleted before), a service that a realm
 commonly depends on is named in the plan and after the delete, a listed id or
@@ -610,138 +638,17 @@ not observed on a platform. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
-**New command: `frodo config-manager delete tenant-config`** deletes all ESV
-secrets and all ESV variables of a Cloud tenant, and nothing else: no journeys,
-scripts, realms, applications or other configuration. The values of a deleted
-secret cannot be recovered. On a terminal it shows both lists, says so, and
-asks, with the answer defaulting to no. Without a terminal it refuses before it
-connects and exits with code 1, unless you pass `-y`/`--yes`; `-d`/`--dry-run`
-only shows what would be deleted. It takes no selector (to delete one secret or
-one variable, use `config-manager delete secrets -i` or `delete variables -i`).
-It deletes the secrets, then the variables, tries every one of them, prints a
-summary of what failed and exits with code 1 if any failed; `--allow-failures`
-keeps the exit code at 0 when deletes failed, but a list that cannot be read
-still exits with code 1. With `-y`, a list that cannot be read stops only its
-own half: the other half is still deleted (on a terminal the plan reads both
-lists first, and nothing is deleted if either cannot be read). See
-[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
-and
-[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
-
-**New command: `frodo config-manager delete connector-definitions`** deletes one
-connector definition, or all of them. `-i, --connector-id <id>` (alias `-n,
---name`) names the connector definition by its id without the type prefix. It
-is looked up in the list of the connector definitions of the tenant, an exact and
-case-sensitive match, and the id that the list holds is what is deleted, so a
-value that is written as a path (`-i ../x`) is a connector definition that does
-not exist
-([a selector is an id or a name, never a path](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md)).
-One that is not there exits with code 1, also with `-d` and with
-`--allow-failures`, because the id names one connector definition. It works on
-Cloud and ForgeOps.
-
-Deleting all connector definitions (no `-i`) is guarded like the other deletes of
-a whole type: on a terminal it shows what would be deleted and what names it, and
-asks, with the answer defaulting to no; without a terminal it refuses before it
-connects and exits with code 1, unless you pass `-y`/`--yes`; `-d`/`--dry-run`
-only shows the plan. The plan, and the question, list what other objects still
-name each connector definition (at most 20 for each connector definition), from
-one lookup for all of them; a bulk delete never refuses for it, and `-y` sends
-no lookup at all. It tries every connector definition, prints a summary of what
-failed and exits with code 1 if any failed; `--allow-failures` keeps the exit
-code at 0 for a delete that failed. See
-[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
-and
-[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
-
-A named delete asks the library what still names the connector definition: the
-mappings (the `sync` configuration and the `mapping` configurations, a mapping
-that is in both counted once), the applications of every realm, the schedules and
-the authentication modules. **Anything that does stops the delete**: the command
-says which holder and which field, deletes nothing and exits with code 1, also
-with `--allow-failures`. An application that names it owns it, and the command
-says so: `config-manager delete applications` removes both. If a source cannot
-be read, the command says which, and deletes nothing. An empty answer is not
-proof that a connector definition is unused: one that a script, an endpoint, a
-reconciliation or a client of the REST API names is not seen.
-
-A connector definition that the tenant lists with an id that is not a plain name
-(a name is not blank, is not just a dot, and has no `/`, `\`, `?`, `#`, `%`, `;`,
-`..`, control character, text direction control or invisible separator in it) is
-never sent to the tenant: no request is made for it. A `;` is on the list
-because a server may read what follows a `;` as a path parameter, so that a raw
-`a;b` could address `a`. A named delete (`-i`) of such a connector definition
-says so and exits with code 1, also with `--allow-failures`, `--force` and `-d`.
-In a delete of all it is skipped with a message and counts as one failed delete:
-the other connector definitions are still deleted, and the command prints one
-summary and exits with code 1, or with code 0 if `--allow-failures` is given.
-The text direction controls are U+202A to U+202E and U+2066 to U+2069, the
-invisible separators U+200B, U+2060 and U+FEFF: they make a name look like
-another one. Any other format character (a joiner or non-joiner, a mark, a tag
-character) is part of a name, as it is of the spelling of many languages, and a
-message writes it as `\uXXXX`. The name of every other connector definition goes
-into the path of the request as the library sends it: the command writes
-nothing for the path itself, and the HTTP client writes a space and a non-ASCII
-letter as `%XX` (`my connector` goes out as `my%20connector`), while `+`, `,`,
-`&`, `=`, `$`, `:` and `@` go out as they are.
-`frodo config delete connector-definitions -d` says how a real delete of all
-would end: it names such an id and exits with code 1, and `--allow-failures`
-keeps the exit code at 0, as it does for the real run.
-
-`--force` (long form only, only with `-i`) deletes the connector definition
-anyway, and **changes nothing else**: every mapping, application, schedule or
-authentication module that names it is left exactly as it is, is listed, and
-names a connector definition that does not exist afterwards. It also deletes it
-when not every source could be read, after saying so. It asks on a terminal, and
-needs `-y` (or `-d`) without one.
-
-**New command: `frodo config-manager delete cors`** deletes one named CORS
-configuration of the global CORS service, or all of them. It works on Cloud,
-ForgeOps and classic deployments. `-i, --cors-id <id>` (alias `-n, --name`) is
-the id (the name) of the configuration, for example `cors`; it is looked up in
-the list that the service gives, an exact and case-sensitive match, and the id
-that the list holds is what is deleted, so a value that is written as a path
-(`-i ../x`) is a configuration that does not exist
-([a selector is an id or a name, never a path](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md)).
-One that is not there exits with code 1, also with `-d` and `--allow-failures`.
-Without `-i` every named CORS configuration is deleted, the one that a new
-tenant starts with included; browsers that were allowed by a deleted
-configuration are refused until one allows them again. Deleting all asks first
-(on a terminal, after a plan, with the answer defaulting to no), and without a
-terminal it refuses before it connects and exits with code 1, unless you pass
-`-y`; `-d` previews with reads only. A configuration that the tenant lists with
-an id (or a type) that is not a plain name (the same as for a connector
-definition above, `;` included) is never sent to the tenant: no request is made
-for it. A named delete (`-i`) of it exits with code 1, also with `-d` and
-`--allow-failures`; in a delete of all it counts as one failed delete. The
-command runs every delete, prints one summary and exits with code 1 if any
-failed; `--allow-failures` keeps the exit code at 0 for them
-([a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
-
-`--deep` also resets the IDM CORS filter (the IDM configuration
-`servletfilter/cors`) to its default values: its `initParams` and `urlPatterns`
-are replaced and every other key, the filter class among them, is kept; it is
-written only if something differs, and never deleted. **Unlike `frodo connector
-delete --deep` it deletes nothing more.** It cannot be combined with `-i`, and on
-a classic deployment, which has no IDM, the IDM part is skipped. The values are
-those that Cloud and ForgeOps tenants answer with, because no document states
-them, and the reset has not been observed on a tenant. **The CORS service entry
-itself, the switch that turns the CORS filter of AM on and off, is not changed by
-this command**: AM refuses to delete it, and the library cannot write its
-`enabled` switch today
-([frodo-lib#1152](https://github.com/rockcarver/frodo-lib/issues/1152)).
-
 **New command: `frodo idm locale delete`** deletes one IDM UI locale, or all of
-them, with the code of `frodo config delete locales`. Before, a locale was
+them. Before, a locale was
 deleted with `frodo idm delete -i uilocale/en`, which stays as it is: it deletes
 the one configuration it names, by its full id, with no plan and no `-a`. `-i,
 --locale-id <locale-id>` is the name of the locale without the `uilocale/`
 prefix, for example `en`, matched exactly and case-sensitively against the list
 of the tenant (`-i uilocale/en` is a locale that does not exist); a name that is
-not there exits with code 1, also with `-d` and with `--allow-failures`. Leaving
-`-i` out of `config delete locales` becomes `-a` here; `-d`, `-y` and
-`--allow-failures` keep their names and the alias `-n, --name` of the leaf is
-not carried over. Only configuration whose id starts with `uilocale/` is
+not there exits with code 1, also with `-d` and with `--allow-failures`. `-a`
+deletes all of them; `-d`, `-y` and `--allow-failures` are the options of a
+delete command, and `-n, --name` is not another spelling of `-i`. Only
+configuration whose id starts with `uilocale/` is
 selected, and **no locale is spared, the default one included**. `-a` shows what
 it would delete before it asks (on a terminal, with the answer defaulting to
 no), `-a -d` prints that plan and deletes nothing, and without a terminal `-a`
@@ -756,16 +663,16 @@ and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
 **New command: `frodo idm schedule delete`** deletes one IDM schedule, or all of
-them, with the code of `frodo config delete schedules`. Before, a schedule was
+them. Before, a schedule was
 deleted with `frodo idm delete -i schedule/<name>`, which stays as it is: it
 deletes the one configuration it names, by its full id, with no plan and no
 `-a`. `-i, --schedule-id <schedule-id>` is the name of the schedule without the
 `schedule/` prefix, matched exactly and case-sensitively against the list of the
 tenant (`-i schedule/zion-sync` is a schedule that does not exist); a name that
 is not there exits with code 1, also with `-d` and with `--allow-failures`.
-Leaving `-i` out of `config delete schedules` becomes `-a` here; `-d`, `-y` and
-`--allow-failures` keep their names and the alias `-n, --name` of the leaf is
-not carried over. Only configuration whose id starts with `schedule/` is
+`-a` deletes all of them; `-d`, `-y` and `--allow-failures` are the options of a
+delete command, and `-n, --name` is not another spelling of `-i`. Only
+configuration whose id starts with `schedule/` is
 selected: the settings of the scheduler itself (`scheduler`) are never deleted.
 **No schedule is spared, the ones the platform ships included.** `-a` shows what
 it would delete before it asks (on a terminal, with the answer defaulting to
@@ -781,7 +688,7 @@ and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
 **New command: `frodo idm endpoint delete`** deletes one custom IDM endpoint, or
-all of them, with the code of `frodo config delete endpoints`. Before, an
+all of them. Before, an
 endpoint was deleted with `frodo idm delete -i endpoint/<name>`, which stays as
 it is: it deletes the one configuration it names, by its full id, with no plan
 and no `-a`, and it does not spare any endpoint. `-i, --endpoint-id
@@ -789,9 +696,9 @@ and no `-a`, and it does not spare any endpoint. `-i, --endpoint-id
 matched exactly and case-sensitively against the endpoints that the command may
 delete (`-i endpoint/zion-health` is an endpoint that does not exist); a name
 that is not there exits with code 1, also with `-d` and with `--allow-failures`,
-and says `Warning: endpoint 'x' not found.` Leaving `-i` out of `config delete
-endpoints` becomes `-a` here; `-d`, `-y` and `--allow-failures` keep their names
-and the alias `-n, --name` of the leaf is not carried over. **Three kinds of
+and says `Warning: endpoint 'x' not found.` `-a` deletes all of them; `-d`,
+`-y` and `--allow-failures` are the options of a delete command, and `-n,
+--name` is not another spelling of `-i`. **Three kinds of
 endpoint are spared, for `-a` and for a named delete alike**: an endpoint that
 runs a script from a file, an endpoint whose context starts with `util`, and
 `endpoint/linkedView`; asking for one by name says that it is not found. `-a`
@@ -803,24 +710,22 @@ would be deleted.` The question names the tenant and no realm, because endpoints
 belong to the tenant. The command runs every delete, prints one summary and
 exits with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for
 them. It works on Cloud and ForgeOps, and `-i` gets a picker on a terminal that
-lists exactly the endpoints the command may delete. One fix reaches the old
-command too: a configuration whose id starts with `endpoint` but has no slash
-after it (`endpointX`) is not an endpoint any more, where `frodo config delete
-endpoints` could select it, print `undefined` for its name and delete it. See
+lists exactly the endpoints the command may delete. A configuration whose id
+starts with `endpoint` but has no slash after it (`endpointX`) is not an
+endpoint: the command never selects it. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
 **New command: `frodo idm terms-and-conditions delete`** deletes one version of
-the IDM terms and conditions, or all of them, with the code of `frodo config
-delete terms-and-conditions`. Before, `frodo idm delete -i selfservice.terms`
+the IDM terms and conditions, or all of them. Before, `frodo idm delete -i selfservice.terms`
 was the only way, and it removes the whole configuration; it stays as it is and
 is still the way to do that. `-i, --version-id <version-id>` is the version, for
 example `0.1`, matched exactly against the versions that the configuration
 holds; a version that is not there exits with code 1, also with `-d` and with
-`--allow-failures`. Leaving `-i` out of `config delete terms-and-conditions`
-becomes `-a` here; `-d`, `-y` and `--allow-failures` keep their names and the
-alias `-n, --name` of the leaf is not carried over. All versions live in the one
+`--allow-failures`. `-a` deletes all of them; `-d`, `-y` and `--allow-failures`
+are the options of a delete command, and `-n, --name` is not another spelling
+of `-i`. All versions live in the one
 configuration `selfservice.terms`, so a version is deleted by writing that
 configuration again without it, one write for each version: **the configuration
 itself and every field except `versions` stay, the field `active` included.
@@ -843,17 +748,16 @@ and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
 **New command: `frodo service cors delete`** deletes one named CORS
-configuration of the global CORS service, or all of them, with the code of
-`frodo config delete cors`. Before, only `frodo service delete -g -i
+configuration of the global CORS service, or all of them. Before, only `frodo service delete -g -i
 CorsService` (the whole service) or `frodo idm delete -i servletfilter/cors`
 (the whole IDM filter) reached CORS. `-i, --cors-id <cors-id>` is the id (the
 name) of the configuration, for example `cors`, matched exactly and
 case-sensitively against the list that the service gives; the id that the list
 holds is what is deleted, so a value that is written as a path (`-i ../x`) is a
 configuration that does not exist. One that is not there exits with code 1, also
-with `-d` and `--allow-failures`. Leaving `-i` out of `config delete cors`
-becomes `-a` here; `-d`, `-y`, `--deep` and `--allow-failures` keep their names
-and the alias `-n, --name` of the leaf is not carried over. **With `-a` every
+with `-d` and `--allow-failures`. `-a` deletes all of them; `-d`, `-y`,
+`--deep` and `--allow-failures` are the options of the command, and `-n,
+--name` is not another spelling of `-i`. **With `-a` every
 named CORS configuration is deleted, the one that a new tenant starts with
 included**; browsers that were allowed by a deleted configuration are refused
 until one allows them again. `-a` shows what it would delete before it asks (on
@@ -868,8 +772,8 @@ one failed operation. The command runs every operation, prints one summary and
 exits with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for
 them. `--deep` (only with `-a`: with `-i` it is refused while the command line
 is parsed, and alone it is refused because `-a` or `-i` is required) also resets
-the IDM CORS filter to its default values and deletes nothing more, as it does
-for the old command; the question says so, and a classic deployment, which has
+the IDM CORS filter to its default values and deletes nothing more; the
+question says so, and a classic deployment, which has
 no IDM, skips that part. **The CORS service entry itself, the switch that turns
 the CORS filter of AM on and off, is not changed by this command**: AM refuses
 to delete it. It works on Cloud, ForgeOps and classic deployments, and `-i` gets
@@ -879,18 +783,16 @@ and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
 **New command: `frodo oauth publisher delete`** deletes one OAuth2 software
-publisher of a realm, or all of them, with the code of `frodo config delete
-oauth-software-publishers`. Before, a publisher was deleted with `frodo agent
+publisher of a realm, or all of them. Before, a publisher was deleted with `frodo agent
 delete -i <id>` or, among every other agent, with `frodo agent delete -a`. `-i,
 --software-publisher-id <software-publisher-id>` is the id of the publisher,
 matched exactly, or ignoring case when that is one publisher; one that is not
-there exits with code 1, also with `-d` and with `--allow-failures`. Leaving
-`-i` out of `config delete oauth-software-publishers` becomes `-a` here; `-d`,
-`-y` and `--allow-failures` keep their names and the alias `-n, --name` of the
-leaf is not carried over. **One run acts in one realm**: the realm argument, or
-the default realm of the connection. The old command visited every realm when no
-realm was given; to delete in every realm, run the new command once for each
-realm in the shell. Only agents of the type software publisher are selected,
+there exits with code 1, also with `-d` and with `--allow-failures`. `-a`
+deletes all of them; `-d`, `-y` and `--allow-failures` are the options of a
+delete command, and `-n, --name` is not another spelling of `-i`. **One run
+acts in one realm**: the realm argument, or the default realm of the
+connection. To delete in every realm, run the command once for each realm in
+the shell. Only agents of the type software publisher are selected,
 never an agent of another type; a realm that does not offer the type has nothing
 to delete, and with `-i` it is an error; the root realm of an Identity Cloud
 tenant has no software publishers (`-a` says so and exits with code 0, `-i`
@@ -929,19 +831,18 @@ not stop the others, as before, and the library still names the agent in the
 error.
 
 **New command: `frodo log exporter delete`** deletes one telemetry exporter
-(OTLP or Splunk) of a Cloud tenant, or all of them, with the code of `frodo
-config delete telemetry`. Before, only that command deleted exporters. `-i,
+(OTLP or Splunk) of a Cloud tenant, or all of them. `-i,
 --exporter-id <exporter-id>` is the id of the exporter, matched exactly. **`-i`
 alone is enough when only one category has that id**; an id that exists in both
 categories is refused after the login, with a message that names `-c, --category
-otlp|splunk`, and `-c` names the exporter then. **The old command exited with
-code 1 before it connected when `-i` came without `-c`; this one connects and
-reads the exporters first.** An exporter that is not there (in the category that
+otlp|splunk`, and `-c` names the exporter then. **The command connects and reads
+the exporters first, so `-i` without `-c` is enough when only one category has
+the id.** An exporter that is not there (in the category that
 `-c` names, or in either) exits with code 1, also with `-d` and with
-`--allow-failures`, and so does a failure to read the exporters. Leaving `-i`
-out of `config delete telemetry` becomes `-a` here; `-c` with `-a` limits the
-delete to that category, and `-d`, `-y` and `--allow-failures` keep their names.
-The alias `-n, --name` of the leaf is not carried over. `-a` shows what it would
+`--allow-failures`, and so does a failure to read the exporters. `-a` deletes
+all of them; `-c` with `-a` limits the delete to that category, and `-d`, `-y`
+and `--allow-failures` are the options of a delete command. `-n, --name` is not
+another spelling of `-i`. `-a` shows what it would
 delete before it asks (on a terminal, with the answer defaulting to no), `-a -d`
 prints that plan and deletes nothing, and without a terminal `-a` is refused
 before the login and exits with code 1 unless you pass `-y`: `Pass -y/--yes to
@@ -952,123 +853,12 @@ is configured in it. An exporter without an id is never sent to the platform,
 which would take the missing id for every exporter of the category. The command
 runs every delete, prints one summary and exits with code 1 if any failed;
 `--allow-failures` keeps the exit code at 0 for them. It works on Cloud only and
-needs a service account, like `config delete telemetry`: a browser or device
+needs a service account: a browser or device
 login cannot reach the telemetry API. `-i` gets a picker on a terminal: with
 `-c` it lists the exporters of that category, without it the exporters whose id
 exists in one category only, with the category as the description, so that
 everything the picker offers can be deleted (an id that exists in both
 categories is named with `-c`). See
-[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
-and
-[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
-
-**New command: `frodo config-manager delete remote-servers`** deletes one
-connector server (an entry of the list of connector servers in the IDM
-configuration `provisioner.openicf.connectorinfoprovider`), or all of them. It
-works on Cloud and ForgeOps. `-i, --server-id <id>` (alias `-n, --name`) is the
-name of the connector server, matched exactly and case-sensitively against the
-list of the configuration; the name that the list holds is what is deleted, so a
-value that is written as a path (`-i ../x`) is a connector server that does not
-exist
-([a selector is an id or a name, never a path](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md)).
-A connector server that is not in the list exits with code 1, also with
-`--dry-run` and `--allow-failures`, because the name names one connector server.
-A configuration without a list of connector servers has none: a delete of all of
-them then says so and exits with code 0, and an entry without a name is skipped
-with a warning.
-
-A named delete asks the library what still names the connector server: a server
-cluster that lists it (the library calls that a soft dependency) and a connector
-that has it as its host (hard). **Anything that does stops the delete**: the
-command says which server cluster or connector, and in which field, deletes
-nothing and exits with code 1, also with `--allow-failures`. If a source cannot be
-read, the command says which, and deletes nothing. An empty answer is not proof
-that a connector server is unused: the connector server process itself, an OAuth2
-client that the platform keeps for it, and a connector server name inside a script
-are not seen.
-
-`--force` (long form only; it needs `-i`) deletes the connector server anyway. In
-the one write that deletes it, the name also leaves the list of connector servers
-of every server cluster that has it; the configuration is then read again, and if
-anything else changed, it is written back as it was and the connector server is
-not deleted. A connector that names the connector server is never changed: the
-command lists it, and it names a connector server that does not exist afterwards.
-A server cluster that has no connector server left is said so. `--keep-links`
-leaves the name in the server clusters, for a connector server that is created
-again under the same name at once; it needs `--force`. Because `--force` changes
-more than the one object, it asks on a terminal after it has shown what it would
-change (the same plan that `-d` prints), and without a terminal it is refused
-before the login unless you pass `-y`/`--yes` (or `-d`/`--dry-run`). A failed
-check or restore exits with code 1 also with `--allow-failures`; a write that IDM
-refuses follows `--allow-failures` like any other failed operation. See
-[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
-
-A named delete, with or without `--force`, is one checked write. The
-configuration is one document that has no revision, so before the write it is
-read again: nothing is written if the connector server is gone, or if the server
-clusters that list it are not the ones that the lookup found. The write is built
-from that fresh read, so other changes made in the meantime are kept; only a
-change in the instant between that read and the write is overwritten.
-
-Without `-i` the command deletes every connector server, one write for each. It
-asks first, as every delete of more than one object does, and without a terminal
-it is refused before the login unless you pass `-y`. A real run looks nothing up
-and does not refuse, and it changes no server cluster: a server cluster that has a
-deleted connector server in its list lists a name that does not exist afterwards.
-The plan that `-d` prints, and that a terminal sees before the question, lists
-what names the connector servers (from one lookup for all of them) and which
-server clusters would have no connector server left; it is a reading made at that
-moment, and the real run does not look again. **A delete of all connector servers
-is not a checked write**: it reads the configuration once, and every one of its
-writes replaces the whole configuration with that list minus the connector servers
-deleted so far, without reading it again or reading it back. A change that
-someone else makes to the configuration after that first read (a server cluster, a
-connector server, a setting) is overwritten, and the run still ends with exit code
-0. It deletes every connector server it can, prints one summary of what failed and
-exits with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for
-failed writes
-([a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
-
-**New command: `frodo config-manager delete connector-mappings`** deletes one
-connector mapping of the `sync` configuration by name, or all of them. It works on
-Cloud and ForgeOps. `-i, --connector-mapping-id <name>` (alias `-n, --name`) is the
-name of the mapping without the `sync/` prefix, matched exactly and
-case-sensitively against the list of the configuration; the mapping that the list
-holds is what is deleted, so a value that is written as a path (`-i ../x`) is a
-mapping that does not exist
-([a selector is an id or a name, never a path](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md)).
-A mapping that is not in the list exits with code 1, also with `--dry-run` and
-`--allow-failures`, because the name names one mapping. A name that is empty or
-only blanks is refused before anything is sent and never means all of them.
-
-A named delete is refused while a schedule (`invokeContext.mapping`), another
-mapping (`links` or `syncAfter`, in the `sync` configuration or as a `mapping/<name>`
-configuration) or an application (`mappingNames`, in any realm) still names the
-mapping. The command says which and in which field, deletes nothing and exits with
-code 1, also with `--allow-failures`; an application owns the mappings that it
-names, and `config-manager delete applications` removes both. If a source cannot
-be read, the command says which and deletes nothing. `--force` (long form only; it
-needs `-i`) deletes the mapping anyway. It clears no reference itself: every
-schedule, mapping or application that names it is listed, and names a mapping that
-does not exist afterwards. A schedule, an application or a `mapping/<name>`
-configuration is not written; the other entries of the `sync` configuration are
-written again by the library, see below. It asks on a terminal,
-and needs `-y` (or `-d`) without one. An empty answer is not proof that a mapping
-is unused: a script or an endpoint that calls it, its links in a link table and a
-reconciliation that is running or ran are not seen.
-
-Deleting all mappings (no `-i`) asks first, as every delete of more than one object
-does: on a terminal it shows what would be deleted and what names each mapping (at
-most 20 for each), from one lookup for all of them, and asks with the answer
-defaulting to no; without a terminal it is refused before the login and exits with
-code 1 unless you pass `-y`/`--yes`; `-d`/`--dry-run` only shows the plan. A delete
-of all never refuses for what names the mappings, and a real run looks nothing up.
-It deletes the mappings one by one, each as a delete of its own that reads the
-`sync` configuration again and checks that the mapping is gone, so a write that the
-tenant refuses leaves its mapping where it was. It tries every mapping, prints one
-summary of what failed and exits with code 1 if any failed; `--allow-failures`
-keeps the exit code at 0 for a delete that failed, but never for a mapping that
-does not exist, a refusal, or a `sync` configuration that cannot be read. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
@@ -1083,142 +873,11 @@ deleted mapping in every later entry. A named delete, afterwards, of a mapping
 that stands before others in the document is refused, with those entries as soft
 `syncAfter` holders, until you pass `--force`. `frodo mapping delete` writes the
 same way today. No schedule, application or `mapping/<name>` configuration is
-written. This is the behaviour of the library; the command ships as it is, and
-the fix is tracked at https://github.com/rockcarver/frodo-lib/issues/1153.
-
-Only the `sync` configuration is covered, as in `pull connector-mappings` and
-`push connector-mappings`: a mapping that is stored as `mapping/<name>` is neither
-deleted nor listed, although a mapping of either store that names the mapping
-stops a named delete. Pull, push and delete of the `mapping/<name>` store will
-likely be added later; `frodo mapping delete` covers both stores today.
-
-**New command: `frodo config-manager delete services`** deletes one realm
-service, or every realm service of the selected realms. It works on every
-deployment type, and it never touches a global service. A realm service is a
-setting of the realm (the session, the base URL, the OAuth 2.0 provider, the
-identity stores, and so on); deleting one removes it with its next descendents.
-`-i, --service-id <id>` (alias `-n, --name`) names the service, for example
-`email`, and needs a realm argument. The services of the realm are read the way
-`pull services` reads them, and the id is matched exactly and case-sensitively
-against what the realm lists. The id that the realm lists is what is deleted, so
-a value that is written as a path (`-i ../x`) is a service that does not exist
-([a selector is an id or a name, never a path](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md)),
-and an id that the realm lists for a service, or a type or an id that it lists
-for one of its next descendents, that is not a plain name (a slash, a `..`, a
-`?`, a `#`, a `%`, a `;`, a control character, a text direction control or an
-invisible separator in it: the same as for a connector definition above) is never
-deleted: no delete request is sent for it, and it counts as one failed service,
-however many of its next descendents are not plain, also in a dry run. (The
-services of a realm are read with the ids as the realm lists them; only the
-delete is refused.) `--allow-failures` forgives that in a delete of
-all services, and never in a delete that names the service with `-i`. A
-service that is not in the realm exits with code 1, also with `--dry-run` and
-`--allow-failures`, because the id names one service. A service
-that Cloud does not offer is not read, as in `pull services`, so it is not found
-on Cloud either. A named delete asks nothing and prints what went with the
-service: its next descendents. It counts the service that was named only:
-another service of the realm that cannot be read is a warning.
-
-Without `-i` the command deletes every service that `pull services` covers, in
-the selected realms: every realm of the tenant without a realm argument, the root
-realm skipped on Cloud as `pull services` and `push services` skip it.
-`DataStoreService`, which `pull services` never exports, is left alone (a delete
-that names it deletes it, and says that `push services` cannot bring it back). It asks
-first, as every delete of more than one object does, and without a terminal it is
-refused before the login unless you pass `-y` (or `-d`). The question names the
-realm when one was given, and none otherwise. It follows a plan that names the
-realms, the number of services and of next descendents of each, and the
-services that a realm commonly depends on: the identity stores
-(`id-repositories`), the OAuth 2.0 provider (`oauth-oidc`), the social identity
-providers, the email service, the PingOne connection, the self-service journeys,
-the session settings, the base URL and the valid goto URLs. **The command does not
-refuse to delete them**: AM accepts every one of these deletions, nothing in the
-library says what uses a service, and what a realm does without one has not been
-observed. A journey, client or user that needs a deleted service fails when it
-runs. A service that was deleted by mistake can be created again with
-`config-manager push services` from a `pull services` made before, as far as
-`pull services` exports it: it never exports `DataStoreService`.
-
-A plan that shows an id that is not a plain name stops before the question,
-and says that nothing was asked and nothing was deleted: `-y` deletes the other
-services and counts these as failed, and `-i` deletes one service.
-
-Every service is one operation, named `<realm>/<service>` (`root/<service>` in
-the root realm): one that cannot be read or deleted does not stop the others, the
-command prints one summary of what failed and exits with code 1 if any failed. A
-realm whose services cannot be listed is one operation too, named `realm <name>`,
-so the summary counts it as one, and so is a realm that the tenant lists with a
-name that is not a realm name (`../beta`): no request is sent for it, and the
-other realms go on. `--allow-failures` keeps the exit code at 0 for a
-service that could not be read or deleted and for a realm that could not be
-listed, but never for a service that is not there
-([a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
-
-**New command: `frodo config-manager delete journeys`** deletes one journey, or
-every journey of the selected realms and then the orphaned nodes of those realms.
-`-i, --journey-id <id>` (alias `-n, --name`) names the journey and needs a realm
-argument. The journey is looked up in the list of the realm, an exact and
-case-sensitive match, and the id that the list holds is what is deleted, so a
-value that is written as a path (`-i ../x`) is a journey that does not exist
-([a selector is an id or a name, never a path](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md)).
-A journey that is not in the realm exits with code 1, also with
-`--allow-failures`, because the id names one journey.
-
-A named delete asks the library what still names the journey: other journeys, the
-default and the self-service journeys of the realm, the OAuth2 provider, OAuth2
-clients, SAML providers, AI agents, agent groups, CIMD profiles, themes and
-policies. **Anything that does stops the delete**, whether the library calls the
-dependency hard (the holder breaks without the journey) or soft (a theme that
-links it): the command says which holder and which field, deletes nothing and
-exits with code 1, also with `--allow-failures`. If a source cannot be read, the
-command says which, and deletes nothing. An empty answer is not proof that a
-journey is unused: a journey that an application, an SDK or a link starts by its
-name, or a journey name inside a script or a URL, is not seen.
-
-`--force` (long form only; `-f` is the data file of other journey commands)
-deletes the journey anyway. It first clears the journey in the OAuth2 clients,
-SAML providers and AI agents that name it (Access Management refuses to delete a
-journey that an OAuth2 client or a SAML provider names, and an AI agent that names
-a journey that is gone can no longer be updated or deleted), by writing the
-placeholder `[Empty]` into that one field (the whole holder is written back with
-only that field changed, then read again: if anything else changed, the holder is
-written back as it was, the fields that changed are named, and the journey is not
-deleted), and it removes the journey from the list of journeys of the themes that
-link it. It deletes the journey after that and prints what it cleared, what it
-removed and every holder that it left alone (journeys, realm settings, agent
-groups, CIMD profiles and policies are never changed: they name a journey that
-does not exist afterwards). A step that fails stops the run before the journey is
-deleted, and the command then lists the holders that were changed before and stay
-changed, and the ones whose step failed after it wrote them and that may differ
-from what they were (to undo, set the journey in them again; to finish, run the
-command again). A failed clearing, restore or unlink stops the run and exits with
-code 1 also with `--allow-failures`, because the delete cannot run without it; a
-delete that fails, with or without changed holders, follows `--allow-failures` like
-any other failed operation, and the output says what stays changed. The fields
-that differ after a clearing are named by their path, never by their value.
-`--keep-links` leaves the links
-of the themes as they are, for a journey that is deleted to be recreated under the
-same name; it needs `--force`, and `--force` and `--keep-links` need `-i`. Because
-`--force` changes other objects, it asks on a terminal after it has shown what it
-would change (the same plan that `-d` prints), and without a terminal it is
-refused before the login unless you pass `-y`/`--yes` (or `-d`/`--dry-run`); a
-theme write rewrites the theme configuration of the tenant. See
-[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
-
-Without `-i` the command deletes every journey of the selected realms, the journeys
-that the realm uses for login included, and then every orphaned node of the realm,
-also a node that never belonged to a deleted journey (the Cloud root realm is
-skipped). It asks first, as every delete of more than one object does, and
-without a terminal it is refused before the login unless you pass `-y`. A dry run
-deletes nothing, orphaned nodes included: it lists the journeys and the orphaned
-nodes that exist now, and says "would". It deletes every journey and every node it
-can, prints one summary of what failed with the reason of Access Management, and
-exits with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for
-failed deletes ([a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
+written. This is the behaviour of the library; the fix is tracked at
+https://github.com/rockcarver/frodo-lib/issues/1153.
 
 **`connector delete` checks what names a connector, and takes `-d` and `--force`**:
-`frodo connector delete` now runs the code of `config-manager delete
-connector-definitions`. `-i` is looked up in the list of the connectors of the
+`frodo connector delete` looks the connector up first. `-i` is looked up in the list of the connectors of the
 tenant, an exact and case-sensitive match, and the id that the list holds is what
 is deleted; a connector that is not there says `Connector definition 'x' not
 found.` and exits with code 1 (before, the typed id went to the platform and the
@@ -1311,9 +970,8 @@ and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
 **`journey delete` checks what names a journey, clears it with `--force`, and `-a` also
-removes the orphaned nodes**: `frodo journey delete` now runs the code of
-`config-manager delete journeys` in one realm, the realm argument or the default
-realm of the connection. `-i` is looked up in the list of the realm, an exact and
+removes the orphaned nodes**: `frodo journey delete` acts in one realm, the realm
+argument or the default realm of the connection. `-i` is looked up in the list of the realm, an exact and
 case-sensitive match; one that is not there says `Journey 'x' not found in realm
 'alpha'.` and exits with code 1, also with `-d` and with `--allow-failures`.
 **A journey that another journey, a realm setting, an OAuth2 client, a SAML
@@ -1334,9 +992,8 @@ and listed. A failed clearing, restore or unlink stops the run and exits with co
 asks on a terminal after it has shown what it would change, and without a terminal
 it is refused before the login unless you pass `-y/--yes` or `-d/--dry-run`. The
 new `-d/--dry-run` shows what would be deleted or changed and deletes nothing. `-a`
-now also removes every orphaned node of the realm after the journeys, as
-`config-manager delete journeys` does (also a node that never belonged to a deleted
-journey), and on a Cloud tenant it skips the root realm and says so; before, it
+now also removes every orphaned node of the realm after the journeys (also a node
+that never belonged to a deleted journey), and on a Cloud tenant it skips the root realm and says so; before, it
 deleted the journeys only. On a terminal it shows a plan before the question, and
 without a terminal it is refused before the login unless you pass `-y` or `-d`;
 the refusal names `--dry-run` too. `--deep` is unchanged. A delete prints
@@ -1351,7 +1008,7 @@ and
 
 **`app delete` refuses an application whose connector is active, keeps what another
 application names, takes `-d`, and no longer cleans up Identity Governance
-objects**: `frodo app delete` now runs the code of `config-manager delete apps` in
+objects**: `frodo app delete` acts in
 one realm, the realm argument or the default realm of the connection. It deletes
 the application record first, then the objects the record names (the OAuth2
 client, the SAML providers, the connector and its mappings), and **an owned object
@@ -1454,10 +1111,8 @@ These options have a long form only now:
 | `-f, --filename-filter`      | `push schedules`                  | `--filename-filter`      |
 | `-f, --filenameFilter`       | `push scripts`                    | `--filenameFilter`       |
 
-`-d, --dry-run` is new on `delete oauth-cimd-profiles`, `delete oauth-issuers`,
-`delete oauth-software-publishers`, `delete schedules`, `delete secret-mappings`
-and `push secrets`, where only `--dry-run` existed, so `-d` is the dry run on
-every `config-manager` command that has one. A cluster of short letters that
+`-d, --dry-run` is new on `push secrets`, where only `--dry-run` existed, so `-d`
+is the dry run on every `config-manager` command that has one. A cluster of short letters that
 holds a removed letter has to be split: `-p provisional-report -uid 'a report'`
 becomes `-P provisional-report -uI --description 'a report'`, and `-cD dir`
 becomes `--clean -D dir`.
@@ -2169,9 +1824,8 @@ one that changes is added here, and the option is shown in its `-h`. So far
 these have the option and the new exit code: `config-manager pull all`,
 `config-manager pull all-static`, `esv secret delete -a`, `esv variable delete
 -a`, `email template delete -a`, `authz policy delete -a`, `authz type delete
--a`, `authz set delete -a`, `script delete -a`, `config-manager delete
-custom-nodes`, `email-templates`, `endpoints`, `scripts` and `themes`, `app
-delete -a`, `idm remote-proxy delete -a`, `log key delete`, `oauth client delete
+-a`, `authz set delete -a`, `script delete -a`, `idm endpoint
+delete -a`, `theme delete -a`, `app delete -a`, `idm remote-proxy delete -a`, `log key delete`, `oauth client delete
 -a`, `node delete -a`, `secretstore delete -a`, `secretstore mapping delete -a`,
 `iga workflow delete -a`, `agent delete -a`, `agent ai delete -a`, `agent
 gateway delete -a`, `agent java delete -a`, `agent web delete -a`, `saml delete
@@ -2209,14 +1863,12 @@ the deletes this means a
 failed delete used to be printed and the command still exited 0 (`esv secret
 delete -a`, `log key delete`), or the run ended at the first failure (`esv
 variable delete -a`, `script delete -a` with a filter), and now every item is
-tried and the exit code is 1 if any failed. The `config-manager` deletes used to
-end with a count line of their own (`Deleted 2 scripts, 1 failed.`, `Deleted 2
-email templates, 1 failed.`, `Themes could not be deleted in 1 of 3 realms.`);
-the summary names the failed items instead (the realms, for themes).
-`config-manager delete endpoints` on a tenant without custom endpoints used to
-exit 1 and now exits 0, because nothing to delete is not a failure;
-`config-manager delete scripts` now says `No scripts found to delete.` when
-nothing matches. `node delete -a`, `secretstore delete -a`, `secretstore mapping
+tried and the exit code is 1 if any failed. The deletes of scripts, email
+templates and themes end with a summary that names the failed items (the realms,
+for themes), not with a count line (`Deleted 2 scripts, 1 failed.`).
+`idm endpoint delete -a` on a tenant without custom endpoints exits 0, because
+nothing to delete is not a failure; `script delete -a` says `No scripts found to
+delete.` when nothing matches. `node delete -a`, `secretstore delete -a`, `secretstore mapping
 delete -a` and `iga workflow delete -a` already exited 1 but ended with "Deleted
 ..." after failures; they now say that some could not be deleted and name them.
 The agent deletes already exited 1 after a failed delete, with one combined
@@ -2854,7 +2506,7 @@ exit code 1. To replace it:
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Run the promotion of the platform                   | `frodo config promote run <connection>` (and `dry-run`, `rollback`, `status`, `report`, `lock-status`, `lock`, `unlock`); the older spellings such as `run-promotion` and `frodo config-manager promote ...` still work and print a notice |
 | Bring a tenant to a tree of files                   | `frodo config import -A -D <master> <connection>` (add `--static` for what a promotion carries), or the `frodo config push` commands                                                                                    |
-| Delete what was removed from a tree                 | `frodo config delete <type>` with `-i <id>` or `-n <name>` (`frodo config delete -h` lists the types); `frodo config-manager delete` still works and prints a notice                                                    |
+| Delete what was removed from a tree                 | the delete command of the type's group, for example `frodo journey delete -a` or `frodo script delete -a -p <prefix>` (the table of the removed `frodo config delete` commands lists every type)                        |
 
 There is no replacement yet for the automatic delete of the files that
 disappeared from the tree, and for the report of the differences (see
@@ -3433,8 +3085,7 @@ in its case, or where one id is the beginning of another:
   that name, and fail with a "not found" error for a name in another case.
 - An application record names the SAML providers that belong to it. `frodo app
   export` (unless `--no-deps` is given), `frodo app delete` (unless `--no-deep`
-  is given) and `frodo config delete applications` find those providers only
-  under exactly that entity id.
+  is given) find those providers only under exactly that entity id.
 - The clean-up of the assignments of request forms that `frodo iga workflow
   delete`, `frodo iga workflow import` and `frodo app delete` (unless `--no-deep`
   is given) run after they change a workflow or an application looks only at the

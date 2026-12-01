@@ -8,7 +8,7 @@ import {
 } from '@jest/globals';
 
 /**
- * `frodo config-manager delete applications` (decision record 0042, slice S5 of
+ * `frodo app delete` (decision record 0042, slice S5 of
  * frodo-cli#1101): the application record first, then the objects it owns, never
  * the shared pieces; an owned object that another application still names is kept;
  * an application whose connector is active is refused naming `frodo app disable`;

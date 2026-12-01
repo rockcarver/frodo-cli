@@ -9,8 +9,8 @@ import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
- * The regular delete commands that are at par with their `config delete` leaf
- * (it asks first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; it runs every operation and then fails if any failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; the code sets the exit code: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), the real CLI against a fake tenant that
+ * The regular delete commands
+ * (they ask first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; it runs every operation and then fails if any failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; the code sets the exit code: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), the real CLI against a fake tenant that
  * records every request, with no terminal: what a command line reached is what
  * the fake saw. A dry run (`-d`) and a refusal send no DELETE, a named delete
  * deletes exactly the object it names, a delete of everything deletes exactly
@@ -729,7 +729,7 @@ describe('service delete', () => {
 
 /**
  * The root realm (/) of a Cloud tenant: a delete and its dry run take the same
- * decision about it. The delete code of `config delete` skips that realm, so
+ * decision about it. The delete code of the configuration types skips that realm, so
  * the delete commands of themes, scripts and services say so, send no request
  * for it and exit 0, whether they delete or only preview.
  */
@@ -801,7 +801,7 @@ describe.each([['/'], ['//']])(
     });
 
     if (realm === '/') {
-      // service delete runs the delete code of `config delete services`, which
+      // service delete runs the delete code of the services, which
       // skips the root realm of a Cloud tenant itself; it refuses `//` as a name
       describe.each([['-a -d'], ['-a -y'], ['-i rootsvc -d'], ['-i rootsvc']])(
         'service delete %s',

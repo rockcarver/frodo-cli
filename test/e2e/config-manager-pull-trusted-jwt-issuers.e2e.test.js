@@ -1,7 +1,7 @@
 /** See test/e2e/README.md for how to write and record e2e tests. */
 
 /*
-// Cloud. Record after config-manager-push-trusted-jwt-issuers and before config-manager-delete-trusted-jwt-issuers:
+// Cloud. Record after config-manager-push-trusted-jwt-issuers and before oauth-issuer-delete:
 // the trusted JWT issuer zz-e2e-issuer exists in the alpha realm (see the comment of the push test).
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_NO_UPDATE_CHECK=1 FRODO_REALM=alpha FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=pullOne frodo config-manager pull oauth-issuers -i zz-e2e-issuer -D oauthIssuersTestDir1
 */

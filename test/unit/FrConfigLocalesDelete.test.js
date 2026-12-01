@@ -1,5 +1,5 @@
 /**
- * Unit tests for `config-manager delete locales` (configManagerDeleteLocales in
+ * Unit tests for the delete of locales, behind `frodo idm locale delete` (configManagerDeleteLocales in
  * src/configManagerOps/FrConfigLocalesOps.ts), without a tenant. The facade and
  * the console are mocked before the module is imported (the bundled ESM of
  * frodo-lib cannot load under jest's ESM runtime); OperationRun and ErrorCause

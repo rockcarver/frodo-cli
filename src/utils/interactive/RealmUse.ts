@@ -7,7 +7,7 @@
  * Most commands run in ONE realm: the realm positional (or the deployment's
  * default) names it, and the post-auth realm picker offers the realms of the
  * system with the default highlighted. The commands of `frodo config pull`,
- * `push`, `delete`, `migrate` and `promote` (the config-manager family) that use
+ * `push`, `migrate` and `promote` (the config-manager family) that use
  * their realm positional are different: no realm means EVERY realm, because
  * the operations read the sentinel default as "all". Such a command declares
  * itself with `FrodoCommand.usesRealm()`:
@@ -71,18 +71,17 @@ export function realmUseOf(command: Command): RealmUse | undefined {
 const CONFIG_TREE_VERBS: readonly string[] = [
   'pull',
   'push',
-  'delete',
   'migrate',
   'promote',
 ];
 
 /**
  * Whether the command is one of the commands of `frodo config` that work on a
- * tree of files (`pull`, `push`, `delete`, `migrate` and `promote`, formerly
+ * tree of files (`pull`, `push`, `migrate` and `promote`, formerly
  * the `config-manager` group). `config export` and `config import` are not:
  * they share the group name, so the group name alone does not tell.
  * @param command the command
- * @returns true if the command sits below `config pull|push|delete|migrate|promote`, or carries such a full name
+ * @returns true if the command sits below `config pull|push|migrate|promote`, or carries such a full name
  */
 export function isConfigManagerCommand(command: Command): boolean {
   let below: Command | undefined;
@@ -114,7 +113,7 @@ export function isConfigManagerCommand(command: Command): boolean {
 
 /**
  * Whether the realm picker must stay closed for the command: a
- * command of `config pull|push|delete|migrate|promote` that does not use its realm positional.
+ * command of `config pull|push|migrate|promote` that does not use its realm positional.
  * @param command the command
  * @returns true if the picker would offer a choice that changes nothing
  */

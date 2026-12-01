@@ -185,13 +185,15 @@ describe('the root promote is removed (#1263)', () => {
         /`frodo config import -A -D <master> <connection>`/
       );
       expect(bringRow).toContain('the `frodo config push` commands');
-      expect(removeRow).toMatch(/\|\s+`frodo config delete <type>`/);
+      // the per-type delete commands of `frodo config` are removed too: the
+      // delete command of the group of the type is what replaces them
+      expect(removeRow).toMatch(/\|\s+the delete command of the type's group/);
+      expect(removeRow).toContain('`frodo journey delete -a`');
       // the old spellings are named only as still working
       for (const line of [promoteRow, bringRow, removeRow]) {
         expect(line).not.toMatch(/\|\s+`frodo config-manager/);
       }
       expect(promoteRow).toContain('still work and print a notice');
-      expect(removeRow).toContain('still works and prints a notice');
     });
 
     test('the entry keeps the two gaps that have no replacement yet', () => {

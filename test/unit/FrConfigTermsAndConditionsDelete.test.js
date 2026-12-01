@@ -1,5 +1,5 @@
 /**
- * Unit tests for `config-manager delete terms-and-conditions`
+ * Unit tests for the delete of terms and conditions, behind `frodo idm terms-and-conditions delete`
  * (configManagerDeleteTermsAndConditions in
  * src/configManagerOps/FrConfigTermsAndConditionsOps.ts), without a tenant. The
  * facade and the console are mocked before the module is imported (the bundled
