@@ -275,7 +275,7 @@ const PUSHES = {
     /There is no secret-mappings folder for realm 'alpha'/
   ),
   nodes: fails(/No custom nodes to import: the folder .* does not exist/),
-  csp: fails(/No CSP file found: csp\/csp\.json does not exist/),
+  csp: fails(/The file csp\/csp\.json does not exist/),
   // it asks first (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0058-confirmation-and-the-experimental-label.md, confirmation first), so a run that nobody can be asked is refused before the login
   restart: fails(
     /Refusing to restart the environment without confirmation.*-y\/--yes/s,

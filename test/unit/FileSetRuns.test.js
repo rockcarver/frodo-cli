@@ -1396,6 +1396,27 @@ const STEP_TYPES = [
       null,
     ],
   },
+  {
+    step: 'csp',
+    // the content security policies of a tenant are an environment setting, so the library has them under `cloud.env`
+    namespace: 'cloud.env',
+    label: 'content security policy',
+    pull: 'pullCspConfig',
+    push: 'pushCspConfig',
+    // the outcome of a push is a policy, named by its name
+    id: 'enforced',
+    file: 'csp/csp.json',
+    folder: 'csp',
+    // on Cloud only
+    sites: [
+      [7, 'cors', 'nodes'],
+      null,
+      [7, 'cors', 'nodes'],
+      null,
+      [8, 'cors', 'nodes'],
+      null,
+    ],
+  },
 ];
 const SITE_NAMES = [
   'pull all, Cloud',
@@ -1413,6 +1434,12 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
     /** The object of the facade that has the functions of a type. */
     const namespaceOf = (one) =>
       one.namespace === 'cloud.env' ? frodo.cloud.env : frodo.idm.config;
+    /** The arguments of a call without the ones that were left out (`undefined` at the end): a step may pass an option that it has not got. */
+    const given = (args) => {
+      const kept = [...args];
+      while (kept.length > 0 && kept[kept.length - 1] === undefined) kept.pop();
+      return kept;
+    };
     let PULLS;
     let PUSHES;
 
@@ -1492,7 +1519,7 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
 
         expect(outcome).toBe(true);
         // its own function, called with nothing; no other function of the library was called
-        expect(PULLS[type.step].mock.calls).toEqual([[]]);
+        expect(PULLS[type.step].mock.calls.map(given)).toEqual([[]]);
         for (const [name, spy] of Object.entries(PULLS)) {
           if (name !== type.step) expect(spy).not.toHaveBeenCalled();
         }
@@ -1520,9 +1547,9 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
 
         expect(await step.import({})).toBe(true);
         // its own function, called with one argument: the reader of the folder
-        expect(PUSHES[type.step].mock.calls.map((args) => args.length)).toEqual(
-          [1]
-        );
+        expect(
+          PUSHES[type.step].mock.calls.map((args) => given(args).length)
+        ).toEqual([1]);
         expect(typeof PUSHES[type.step].mock.calls[0][0].readFile).toBe(
           'function'
         );

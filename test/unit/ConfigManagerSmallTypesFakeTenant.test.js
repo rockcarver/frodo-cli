@@ -423,7 +423,7 @@ suite(
         );
 
         it(
-          'a ${ in what the tenant answers is written as it is (the text of a pull of other types escapes it)',
+          'a ${ in what the tenant answers is written escaped, so that a push reads it as text',
           async () => {
             const started = await tenant({
               contentSecurityPolicy: {
@@ -441,9 +441,8 @@ suite(
 
             expect(code).toBe(0);
             expect(read(FILE)).toContain(
-              '"report-uri": "https://r.example.com/x?k=${REPORT_KEY}"'
+              '"report-uri": "https://r.example.com/x?k=\\\\${REPORT_KEY}"'
             );
-            expect(read(FILE)).not.toContain('\\${');
           },
           TIMEOUT
         );
@@ -546,45 +545,53 @@ suite(
         );
 
         it(
-          'an override file that is the JSON null changes nothing',
+          'an override file that is the JSON null is refused by the library: nothing is requested and nothing is written',
           async () => {
             const started = await holding();
             writeFile('overrides.json', 'null');
 
-            const { code } = await pull('csp', started, [
+            const { code, stdout, stderr } = await pull('csp', started, [
               '--config-file',
               'overrides.json',
             ]);
 
-            expect(code).toBe(0);
-            expect(read(FILE)).toBe(CSP_TEXT);
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'Error exporting content security policy',
+              'The overrides of the content security policies must be a JSON object.',
+            ]);
+            expect(requestsOf(started)).toEqual([]);
+            expect(listing()).toEqual(['overrides.json']);
           },
           TIMEOUT
         );
 
         it(
-          'an override file that is a list adds its positions as the keys 0 and 1',
+          'an override file that is a list is refused by the library: nothing is requested and nothing is written',
           async () => {
             const started = await holding();
             writeFile('overrides.json', '["a","b"]');
 
-            const { code } = await pull('csp', started, [
+            const { code, stdout, stderr } = await pull('csp', started, [
               '--config-file',
               'overrides.json',
             ]);
 
-            expect(code).toBe(0);
-            expect(JSON.parse(read(FILE))).toEqual({
-              0: 'a',
-              1: 'b',
-              ...CSP_FILE,
-            });
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'Error exporting content security policy',
+              'The overrides of the content security policies must be a JSON object.',
+            ]);
+            expect(requestsOf(started)).toEqual([]);
+            expect(listing()).toEqual(['overrides.json']);
           },
           TIMEOUT
         );
 
         it(
-          'an override file that is not there: both policies were read, the exit code is 1, one line says why, and nothing is written',
+          'an override file that is not there: nothing is requested, the exit code is 1, one line says why, and nothing is written',
           async () => {
             const started = await holding();
 
@@ -598,17 +605,14 @@ suite(
             expect(linesOf(stderr)).toEqual([
               "ENOENT: no such file or directory, open 'missing.json'",
             ]);
-            expect(requestsOf(started)).toEqual([
-              GET_ENFORCED,
-              GET_REPORT_ONLY,
-            ]);
+            expect(requestsOf(started)).toEqual([]);
             expect(fs.readdirSync(work)).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'an override file that is not JSON: the exit code is 1, one line says why, and nothing is written',
+          'an override file that is not JSON: nothing is requested, the exit code is 1, one line says why, and nothing is written',
           async () => {
             const started = await holding();
             writeFile('overrides.json', 'this is not json');
@@ -623,6 +627,7 @@ suite(
             expect(linesOf(stderr)).toHaveLength(1);
             expect(linesOf(stderr)[0]).toContain('is not valid JSON');
             noStack(stderr);
+            expect(requestsOf(started)).toEqual([]);
             expect(listing()).toEqual(['overrides.json']);
           },
           TIMEOUT
@@ -769,8 +774,10 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(count(stderr, 'Error saving csp/csp.json')).toBe(1);
-            expect(stderr).toContain('EEXIST');
+            expect(
+              count(stderr, 'Error exporting content security policy')
+            ).toBe(1);
+            expect(stderr).toContain("The path 'csp' is a file, not a folder.");
             noStack(stderr);
             expect(read('csp')).toBe('not a folder');
           },
@@ -787,8 +794,12 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(count(stderr, 'Error saving csp/csp.json')).toBe(1);
-            expect(stderr).toContain('EISDIR');
+            expect(
+              count(stderr, 'Error exporting content security policy')
+            ).toBe(1);
+            expect(stderr).toContain(
+              "The path 'csp/csp.json' is a folder, not a file."
+            );
             noStack(stderr);
             expect(listing()).toEqual(['csp/csp.json/inside']);
           },
@@ -808,7 +819,7 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toContain('ENOTDIR');
+            expect(stderr).toContain('is not a folder.');
             noStack(stderr);
             expect(read('a-file')).toBe('x');
           },
@@ -1249,7 +1260,7 @@ suite(
 
       describe('push: a failure is exit code 1 with no stack', () => {
         it(
-          'the file is missing: one line, and nothing is sent',
+          'the file is missing: the header and the line of the library, and nothing is sent',
           async () => {
             const started = await empty();
 
@@ -1258,7 +1269,9 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              'No CSP file found: csp/csp.json does not exist.',
+              'Error importing content security policy',
+              `Error processing ${FILE}`,
+              `  The file ${FILE} does not exist.`,
             ]);
             expect(requestsOf(started)).toEqual([]);
           },
@@ -1285,7 +1298,7 @@ suite(
         );
 
         it(
-          'the file is the JSON null: each policy fails on its own with the text of the language, the summary counts two of two, and nothing is sent',
+          'the file is the JSON null: the library refuses the file, the header and its line, no summary, and nothing is sent',
           async () => {
             const started = await empty();
             writeFile(FILE, 'null');
@@ -1294,45 +1307,62 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toContain('2 of 2 policies failed:');
-            expect(stderr).toContain(
-              "  - enforced: Cannot read properties of null (reading 'enforced')"
-            );
-            expect(stderr).toContain(
-              "  - report-only: Cannot read properties of null (reading 'report-only')"
-            );
+            expect(linesOf(stderr)).toEqual([
+              'Error importing content security policy',
+              `Error processing ${FILE}`,
+              `  The file ${FILE} does not hold a JSON object.`,
+            ]);
             noStack(stderr);
             expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
         );
 
-        it.each([
-          ['an object without either policy', '{}'],
-          ['a list', '[1,2]'],
-        ])(
-          'the file is %s: both writes are sent with no body, and the tenant that refuses them makes it two of two',
-          async (_label, text) => {
+        it(
+          'the file is an object without either policy: each policy fails on its own, two of two, and nothing is sent',
+          async () => {
             const started = await empty();
-            writeFile(FILE, text);
+            writeFile(FILE, '{}');
 
             const { code, stdout, stderr } = await push('csp', started);
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(requestsOf(started)).toEqual([
-              PUT_ENFORCED,
-              PUT_REPORT_ONLY,
-            ]);
-            expect(bodiesOf(started)).toEqual(['', '']);
+            expect(requestsOf(started)).toEqual([]);
             expect(stderr).toContain('2 of 2 policies failed:');
+            for (const policy of ['enforced', 'report-only']) {
+              expect(stderr).toContain(
+                `  - ${policy}: The file ${FILE} holds no policy named ${policy} that is a JSON object.`
+              );
+            }
             noStack(stderr);
           },
           TIMEOUT
         );
 
         it(
-          'the file lacks the report-only policy: that write is sent with no body, the enforced one is written, and the summary says one of two',
+          'the file is a list: the library refuses the file, the header and its line, no summary, and nothing is sent',
+          async () => {
+            const started = await empty();
+            writeFile(FILE, '[1,2]');
+
+            const { code, stdout, stderr } = await push('csp', started);
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(requestsOf(started)).toEqual([]);
+            expect(linesOf(stderr)).toEqual([
+              'Error importing content security policy',
+              `Error processing ${FILE}`,
+              `  The file ${FILE} does not hold a JSON object.`,
+            ]);
+            noStack(stderr);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'the file lacks the report-only policy: nothing is sent for it, the enforced one is written, and the summary says one of two',
           async () => {
             const started = await empty();
             writeFile(FILE, JSON.stringify({ enforced: SEND.enforced }));
@@ -1341,30 +1371,28 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(requestsOf(started)).toEqual([
-              PUT_ENFORCED,
-              PUT_REPORT_ONLY,
-            ]);
-            expect(bodiesOf(started)).toEqual(['{"active":true}', '']);
+            expect(requestsOf(started)).toEqual([PUT_ENFORCED]);
+            expect(bodiesOf(started)).toEqual(['{"active":true}']);
             expect(stderr).toContain('1 of 2 policies failed:');
             expect(stderr).toContain(
-              '  - report-only: Error updating report-only content security policy'
+              `  - report-only: The file ${FILE} holds no policy named report-only that is a JSON object.`
             );
           },
           TIMEOUT
         );
 
         it(
-          'a policy that is not an object (a number, a text) is sent as it is, with exit code 0',
+          'a policy that is not an object (a number, a text) fails on its own and is not sent, so that both are two of two',
           async () => {
             const started = await empty();
             writeFile(FILE, '{"enforced":5,"report-only":"x"}');
 
-            const { code, stdout } = await push('csp', started);
+            const { code, stdout, stderr } = await push('csp', started);
 
-            expect(code).toBe(0);
+            expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(bodiesOf(started)).toEqual(['5', '"x"']);
+            expect(stderr).toContain('2 of 2 policies failed:');
+            expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
         );
@@ -1383,11 +1411,11 @@ suite(
             expect(stdout).toBe('');
             expect(
               count(stderr, 'Error updating enforced content security policy')
-            ).toBe(2);
+            ).toBe(1);
             expect(stderr).toContain('Status: 500');
             expect(stderr).toContain('1 of 2 policies failed:');
             expect(stderr).toContain(
-              '  - enforced: Error updating enforced content security policy'
+              '  - enforced: fake tenant operation failed'
             );
             noStack(stderr);
             expect(requestsOf(started)).toEqual([
@@ -1467,11 +1495,15 @@ suite(
         );
 
         it(
-          '--allow-failures forgives neither a missing file nor a name that is no policy',
+          '--allow-failures forgives neither a file that cannot be used (missing, not JSON, not an object) nor a name that is no policy',
           async () => {
             const started = await empty();
 
             const missing = await push('csp', started, ['--allow-failures']);
+            writeFile(FILE, 'this is not json');
+            const notJson = await push('csp', started, ['--allow-failures']);
+            writeFile(FILE, '[1,2]');
+            const notObject = await push('csp', started, ['--allow-failures']);
             const named = await push('csp', started, [
               '--allow-failures',
               '-n',
@@ -1479,6 +1511,11 @@ suite(
             ]);
 
             expect(missing.code).toBe(1);
+            expect(notJson.code).toBe(1);
+            expect(notObject.code).toBe(1);
+            for (const { stderr } of [missing, notJson, notObject]) {
+              expect(stderr).not.toContain('--allow-failures was given');
+            }
             expect(named.code).toBe(1);
             expect(requestsOf(started)).toEqual([]);
           },
@@ -5208,7 +5245,7 @@ suite(
         );
 
         it(
-          'a csp-overrides.json that is not JSON: both policies were read, the csp step fails and is named, nothing is written for it, the roles and the terms are written',
+          'a csp-overrides.json that is not JSON: no policy is read, the csp step fails and is named, nothing is written for it, the roles and the terms are written',
           async () => {
             const started = await tenant(EVERYTHING);
             const folder = configFolder({ 'csp-overrides.json': 'not json' });
@@ -5218,9 +5255,8 @@ suite(
             expect(code).toBe(1);
             const text = `${stdout}${stderr}`;
             expect(stepsFailed(text)).toContain('csp');
-            expect(requestsOf(started)).toEqual(
-              expect.arrayContaining([GET_ENFORCED, GET_REPORT_ONLY])
-            );
+            expect(requestsOf(started)).not.toContain(GET_ENFORCED);
+            expect(requestsOf(started)).not.toContain(GET_REPORT_ONLY);
             expect(fs.existsSync(at('out/csp/csp.json'))).toBe(false);
             expect(fs.existsSync(at('out/internal-roles/auditor.json'))).toBe(
               true
