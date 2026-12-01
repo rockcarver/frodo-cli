@@ -1,0 +1,8 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo oauth cimd delete "frodo oauth cimd delete -i zz-e2e-cimd": should delete the CIMD profile zz-e2e-cimd from the alpha realm 1`] = `""`;
+
+exports[`frodo oauth cimd delete "frodo oauth cimd delete -i zz-e2e-cimd": should delete the CIMD profile zz-e2e-cimd from the alpha realm 2`] = `
+"✔ Deleted zz-e2e-cimd.
+"
+`;

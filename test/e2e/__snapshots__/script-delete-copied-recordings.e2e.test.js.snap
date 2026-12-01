@@ -1,0 +1,35 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo script delete "frodo script delete -a --dry-run -m forgeops": should dry-run delete all scripts in forgeops 1`] = `""`;
+
+exports[`frodo script delete "frodo script delete -a --dry-run -m forgeops": should dry-run delete all scripts in forgeops 2`] = `
+"Dry run: Deleting script Test Groovy Script (bd027bdf-002d-42e2-a549-d5fdb0d6605a) in realm /
+Dry run: Deleting script Debug (9b75654f-2553-4627-9938-b14a5f62ce81) in realm /
+Dry run: Deleting script FrodoDeleteByName (6c698adf-a990-4084-8ad8-c47625bf7490) in realm /
+Dry run: Deleting script Test Next Gen (3d27b6d3-0f41-410a-9975-2e9df43d885e) in realm /
+--- Scripts Deletion Summary by Type ---
+- AUTHENTICATION_TREE_DECISION_NODE: 3
+- SCRIPTED_DECISION_NODE: 1
+"
+`;
+
+exports[`frodo script delete "frodo script delete -a -p FrodoDeletePrefix -y -m forgeops": should delete the scripts that match a prefix in forgeops 1`] = `""`;
+
+exports[`frodo script delete "frodo script delete -a -p FrodoDeletePrefix -y -m forgeops": should delete the scripts that match a prefix in forgeops 2`] = `
+"✔ Deleted 2 matching non-default scripts.
+"
+`;
+
+exports[`frodo script delete "frodo script delete -d -n FrodoDeleteByName -m forgeops": should dry-run delete a specific script by name in forgeops 1`] = `""`;
+
+exports[`frodo script delete "frodo script delete -d -n FrodoDeleteByName -m forgeops": should dry-run delete a specific script by name in forgeops 2`] = `
+"Dry run: Deleting script FrodoDeleteByName (a2ed93ac-ac7b-4ee5-8a5e-0e2ffb3a35d4) in realm /alpha
+"
+`;
+
+exports[`frodo script delete "frodo script delete -n FrodoDeleteByName -m forgeops": should delete a specific script by name in forgeops 1`] = `""`;
+
+exports[`frodo script delete "frodo script delete -n FrodoDeleteByName -m forgeops": should delete a specific script by name in forgeops 2`] = `
+"✔ Deleted FrodoDeleteByName.
+"
+`;

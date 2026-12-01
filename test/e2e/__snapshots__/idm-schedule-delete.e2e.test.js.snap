@@ -1,0 +1,35 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo idm schedule delete "frodo idm schedule delete --dry-run -i taskscan_activate -m forgeops": should dry-run delete a specific schedule in forgeops 1`] = `""`;
+
+exports[`frodo idm schedule delete "frodo idm schedule delete --dry-run -i taskscan_activate -m forgeops": should dry-run delete a specific schedule in forgeops 2`] = `
+"Dry run: Deleting schedule: taskscan_activate
+"
+`;
+
+exports[`frodo idm schedule delete "frodo idm schedule delete -a --dry-run -m forgeops": should dry-run delete all schedules in forgeops 1`] = `""`;
+
+exports[`frodo idm schedule delete "frodo idm schedule delete -a --dry-run -m forgeops": should dry-run delete all schedules in forgeops 2`] = `
+"Dry run: Deleting schedule: Groovy
+Dry run: Deleting schedule: Javascript
+Dry run: Deleting schedule: taskscan_activate
+Dry run: Deleting schedule: taskscan_expire
+"
+`;
+
+exports[`frodo idm schedule delete "frodo idm schedule delete -a -y -m forgeops": should delete all schedules in forgeops 1`] = `""`;
+
+exports[`frodo idm schedule delete "frodo idm schedule delete -a -y -m forgeops": should delete all schedules in forgeops 2`] = `
+"Deleting schedule: Groovy
+Deleting schedule: Javascript
+Deleting schedule: taskscan_activate
+Deleting schedule: taskscan_expire
+"
+`;
+
+exports[`frodo idm schedule delete "frodo idm schedule delete -i taskscan_activate -m forgeops": should delete a specific schedule in forgeops 1`] = `""`;
+
+exports[`frodo idm schedule delete "frodo idm schedule delete -i taskscan_activate -m forgeops": should delete a specific schedule in forgeops 2`] = `
+"Deleting schedule: taskscan_activate
+"
+`;
