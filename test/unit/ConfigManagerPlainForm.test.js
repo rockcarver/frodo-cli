@@ -581,6 +581,54 @@ suite(
         ]);
         expect(skipWarnings(output)).toEqual([]);
       });
+
+      check('pull all, -D and no -C, the folder is not there yet', async () => {
+        const { output, code } = await runAgainst([
+          'config',
+          'pull',
+          'all',
+          '-D',
+          'fresh',
+        ]);
+
+        expect(output).not.toMatch(/required option/);
+        // nobody named a config folder, and the command is about to make the working directory: no warning about a folder
+        expect(output).not.toMatch(/^The config folder /m);
+        expect(skipWarnings(output)).toEqual([
+          'Skipping service objects: no service-objects.json in the config folder.',
+        ]);
+        expect(failedSteps(output)).toEqual(PULL_ALL_FAKE_GAP_STEPS);
+        expect(code).toBe(1);
+        expect(fs.statSync(path.join(work, 'fresh')).isDirectory()).toBe(true);
+      });
+
+      check(
+        'pull all, no -C, a service-objects.json in the working directory is read',
+        async () => {
+          fs.writeFileSync(path.join(work, 'service-objects.json'), '{}');
+
+          const { output } = await runAgainst(['config', 'pull', 'all']);
+
+          expect(output).not.toMatch(/required option/);
+          // the file is there, so the step does not skip, and does not fail
+          expect(skipWarnings(output)).toEqual([]);
+          expect(failedSteps(output)).toEqual(PULL_ALL_FAKE_GAP_STEPS);
+        }
+      );
+
+      check(
+        'pull all, no -C, a service-objects.json that cannot be read is a failed step: the file of the working directory is the one that is read',
+        async () => {
+          fs.writeFileSync(path.join(work, 'service-objects.json'), 'not json');
+
+          const { output, code } = await runAgainst(['config', 'pull', 'all']);
+
+          expect(failedSteps(output)).toEqual(
+            [...PULL_ALL_FAKE_GAP_STEPS, 'service-objects'].sort()
+          );
+          expect(code).toBe(1);
+        }
+      );
     });
 
     describe('f. push restart asks first: -s only reads, --yes and --check are not refused before the login (the plain form is the row `push restart`)', () => {
@@ -635,6 +683,31 @@ suite(
           )
         ).toBe(true);
       });
+    });
+
+    describe('g. a named item that is not there is said in plain words (exit 1, nothing written)', () => {
+      const NAMED = [
+        [
+          'push managed-objects -i',
+          ['config', 'push', 'managed-objects', '-i', 'nosuch'],
+          /Managed object 'nosuch' not found: '.*managed-objects\/nosuch\/nosuch\.json' does not exist\./,
+        ],
+        [
+          'push connector-mappings -i',
+          ['config', 'push', 'connector-mappings', '-i', 'nosuch'],
+          /Connector mapping 'nosuch' not found: '.*sync\/mappings\/nosuch\/nosuch\.json' does not exist\./,
+        ],
+      ];
+      for (const [name, args, says] of NAMED) {
+        check(name, async () => {
+          const result = await runAgainst(args);
+
+          expect({
+            name,
+            violations: violations(name, { exit: 1, says }, result),
+          }).toEqual({ name, violations: [] });
+        });
+      }
     });
 
     describe('every known deviation names a row or a test of this file', () => {

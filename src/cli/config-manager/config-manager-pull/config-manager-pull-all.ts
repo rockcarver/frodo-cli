@@ -1,6 +1,7 @@
 import path from 'path';
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import { configFolderProblem } from '../../../configManagerOps/ConfigFileStep';
 import { configManagerExportAllWithConfigFolder } from '../../../configManagerOps/FrConfigAllOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { verboseMessage } from '../../../utils/Console';
@@ -8,6 +9,19 @@ import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { getWorkingDirectory } = frodo.utils;
+
+/**
+ * The folder that the config files are read from: the one that -C names, otherwise the working directory, which is also where
+ * the files are exported to. A working directory that is not there yet (the command is about to make it) holds no config
+ * files, and is no config folder to complain about, as nobody named it.
+ * @param {string | undefined} given the value of -C, if there was one
+ * @returns {string | undefined} the config folder, none for a default that is not there
+ */
+function configFolderOf(given: string | undefined): string | undefined {
+  if (given) return given;
+  const workingDirectory = path.resolve(getWorkingDirectory());
+  return configFolderProblem(workingDirectory) ? undefined : workingDirectory;
+}
 
 export default function setup() {
   const program = new FrodoCommand('frodo config pull all');
@@ -71,9 +85,7 @@ export default function setup() {
       }
       verboseMessage('Exporting config files that fr-config-manager supports.');
       const outcome = await configManagerExportAllWithConfigFolder({
-        // the config folder is the working directory unless -C names another one
-        configFolder:
-          options.configFolder ?? path.resolve(getWorkingDirectory()),
+        configFolder: configFolderOf(options.configFolder),
         realm: realmOfRun(command, realm),
         allowFailures: options.allowFailures,
       });

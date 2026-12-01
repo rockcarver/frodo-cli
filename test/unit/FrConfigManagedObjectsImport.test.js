@@ -338,6 +338,28 @@ describe('push managed-objects -i', () => {
     expect(messages()).toContain('nosuch');
   });
 
+  test('a name that is not there is said in plain words, with the folder of the type or without it, and sends nothing', async () => {
+    for (const withFolder of [false, true]) {
+      printed.length = 0;
+      if (withFolder) write(TWO_OBJECTS);
+
+      for (const allowFailures of [false, true]) {
+        expect(
+          await configManagerImportManagedObjects('nosuch', allowFailures)
+        ).toBe(false);
+      }
+
+      expect(writes).toEqual([]);
+      const file = path.join(tree, 'managed-objects/nosuch/nosuch.json');
+      expect(printed).toEqual(
+        [1, 2].map(() => ({
+          msg: `Managed object 'nosuch' not found: '${file}' does not exist.`,
+          type: 'error',
+        }))
+      );
+    }
+  });
+
   test.each([['..'], ['.']])(
     '%j is not the name of an object: it fails with that sentence and sends nothing',
     async (selector) => {

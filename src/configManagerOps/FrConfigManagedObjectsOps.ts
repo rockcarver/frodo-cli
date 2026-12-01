@@ -450,7 +450,16 @@ export async function configManagerImportManagedObjects(
     const schemas: RelationshipSchemaFile[] = [];
     for (const name of names) {
       const folder = objectFolderPath(managedObjectsPath, name);
-      const data = getManagedObjectImportData(objectFilePath(folder, name));
+      const file = objectFilePath(folder, name);
+      // what the command line names must be there, and is said in plain words when it is not
+      if (objectName && !fs.existsSync(file)) {
+        printMessage(
+          `Managed object '${name}' not found: '${file}' does not exist.`,
+          'error'
+        );
+        return false;
+      }
+      const data = getManagedObjectImportData(file);
       objects.push(data);
       // the object and its properties are the ones that the object file holds: the name of a folder is the name that a pull gave it
       const objectNamed = typeof data.name === 'string' ? data.name : '';

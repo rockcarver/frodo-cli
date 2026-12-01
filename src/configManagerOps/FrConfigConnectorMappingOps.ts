@@ -305,6 +305,14 @@ export async function configManagerImportMappings(
         name
       );
       if (skipIfOwned(name, jsonFilePath)) return true;
+      // what the command line names must be there, and is said in plain words when it is not
+      if (!fs.existsSync(jsonFilePath)) {
+        printMessage(
+          `Connector mapping '${name}' not found: '${jsonFilePath}' does not exist.`,
+          'error'
+        );
+        return false;
+      }
       const importData = getConnectorMappingImportData(jsonFilePath) as any;
       await importSubConfigEntity('sync', importData);
       return true;
