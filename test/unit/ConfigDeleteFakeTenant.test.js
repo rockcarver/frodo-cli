@@ -442,6 +442,56 @@ describe('the scope', () => {
   });
 });
 
+describe('a run in two realms', () => {
+  const tenant = useTenant(() =>
+    tenantData({ realms: ['/', 'alpha', 'bravo'] })
+  );
+
+  test('visits each realm with its own steps, one realm after the other, and the tenant steps once, last', () => {
+    const result = tenant.run('config delete --all --dynamic -y');
+
+    expect(result.status).toBe(0);
+    const writes = tenant.writes();
+    const alpha = writes.findIndex((write) =>
+      write.includes(
+        '/realms/alpha/realm-config/agents/SoftwarePublisher/pub-a'
+      )
+    );
+    const bravo = writes.findIndex((write) =>
+      write.includes(
+        '/realms/bravo/realm-config/agents/SoftwarePublisher/pub-b'
+      )
+    );
+    const secrets = writes.findIndex((write) =>
+      write.includes('/environment/secrets/esv-a')
+    );
+    expect(alpha).toBeGreaterThanOrEqual(0);
+    expect(bravo).toBeGreaterThan(alpha);
+    expect(secrets).toBeGreaterThan(bravo);
+    // a publisher is deleted in its own realm and in no other
+    expect(writes.filter((write) => write.includes('pub-a'))).toHaveLength(1);
+    expect(writes.filter((write) => write.includes('pub-b'))).toHaveLength(1);
+    expect(
+      writes.filter(
+        (write) => write.includes('/realms/bravo/') && write.includes('pub-a')
+      )
+    ).toEqual([]);
+  });
+
+  test('a step that takes its realm from the connection is run in each realm: the services of both are deleted, each once', () => {
+    const result = tenant.run('config delete --all --static -y');
+
+    expect(result.status).toBe(0);
+    const services = tenant
+      .writes()
+      .filter((write) => write.includes('/realm-config/services/baseurl'));
+    expect(services).toEqual([
+      'DELETE /am/json/realms/root/realms/alpha/realm-config/services/baseurl',
+      'DELETE /am/json/realms/root/realms/bravo/realm-config/services/baseurl',
+    ]);
+  });
+});
+
 describe('what is refused before the login', () => {
   const tenant = useTenant(() => tenantData());
   const refused = (line, options) => {
