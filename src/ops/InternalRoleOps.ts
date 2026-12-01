@@ -9,6 +9,7 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../utils/Console';
+import { causeOf } from '../utils/ErrorCause';
 import { importItemsOfFile } from '../utils/ImportItems';
 import { OperationRun, printSkippedBuiltInRoles } from '../utils/OperationRun';
 
@@ -329,4 +330,141 @@ export async function importFirstInternalRoleFromFile(
     printError(error);
   }
   return false;
+}
+
+/** An internal role as the library lists it. */
+type InternalRole = Awaited<ReturnType<typeof readInternalRoles>>[number];
+
+/**
+ * Which internal roles `deleteRoles` selects: the one with this id, the one
+ * with this name, or all of the regular ones. The three are spelled out so that
+ * a value that was dropped on the way never reads as "all".
+ */
+export type RoleDeleteSelector =
+  { all: true } | { roleId: string } | { roleName: string };
+
+/** What to call a role in a message: its name, else its id. */
+function roleLabel(role: InternalRole): string {
+  return role.name || role._id || '';
+}
+
+/** True if the two texts are the same apart from the case of their letters. */
+function sameIgnoringCase(a: string | undefined, b: string): boolean {
+  return a !== undefined && a.toLowerCase() === b.toLowerCase();
+}
+
+/**
+ * Delete internal roles: the one with the given id or name, or all of the
+ * regular ones. One function does the plan, the dry run and the delete (the dry
+ * run is the same code with nothing sent), so what a preview shows is what a
+ * delete does.
+ *
+ * The internal system roles (the built-in roles that IDM defines when it first
+ * starts) are never deleted by this function and the function never asks the
+ * library to delete one: the roles to delete are the ones that
+ * `frodo.role.readInternalRoles` lists, which holds no system role, and each is
+ * deleted by the id it was listed with, never by the text that was typed. The
+ * system roles are read with `frodo.roleSystem.readInternalSystemRoles` for two
+ * things only: a name or id that names one is refused (also in a dry run, and
+ * `allowFailures` does not forgive it), and a delete of all of them says which
+ * system roles it keeps.
+ *
+ * The roles are read once and deleted one by one, so that a role that cannot be
+ * deleted is reported and does not hide the others. Roles that cannot be read
+ * fail the command and nothing is deleted, whatever `allowFailures` says.
+ * @param {RoleDeleteSelector} selector all regular roles, or the one with this exact id or this exact name
+ * @param {boolean} dryRun true to show which roles would be deleted and delete none. Default: false
+ * @param {boolean} allowFailures true to succeed although some roles could not be deleted (the failures are still summarised). Default: false
+ * @returns {Promise<boolean>} false, after printing why, if the id or name is empty, names an internal system role, is not found or is the name of more than one role, the roles cannot be read, or a delete failed (unless failures are allowed); true otherwise, also when there is nothing to delete and no role was named
+ */
+export async function deleteRoles(
+  selector: RoleDeleteSelector,
+  dryRun: boolean = false,
+  allowFailures: boolean = false
+): Promise<boolean> {
+  const typed =
+    'roleId' in selector
+      ? selector.roleId
+      : 'roleName' in selector
+        ? selector.roleName
+        : undefined;
+  // an empty value must never select every role
+  if (typed !== undefined && typed.trim() === '') {
+    printMessage(
+      `The internal role ${'roleId' in selector ? 'id' : 'name'} must not be empty. To delete all internal roles, name none.`,
+      'error'
+    );
+    return false;
+  }
+  let roles: InternalRole[];
+  let systemRoles: InternalRole[];
+  try {
+    roles = await frodo.role.readInternalRoles();
+    systemRoles = await frodo.roleSystem.readInternalSystemRoles();
+  } catch (error) {
+    printError(error, 'Error reading internal roles');
+    return false;
+  }
+  let selected: InternalRole[];
+  if ('all' in selector) {
+    // what the delete leaves alone is said, so that nobody wonders
+    for (const role of systemRoles) {
+      printMessage(`Keeping internal system role: ${roleLabel(role)}`);
+    }
+    selected = roles;
+  } else {
+    const typedValue = typed as string;
+    // a system role is named by its id or its name: refuse both, whichever
+    // option was used (a role of an id of its own that is named like one is
+    // reached by its id only)
+    const namesSystemRole = systemRoles.some(
+      (role) =>
+        sameIgnoringCase(role._id, typedValue) ||
+        ('roleName' in selector && sameIgnoringCase(role.name, typedValue))
+    );
+    if (namesSystemRole) {
+      printMessage(
+        `Internal role '${typedValue}' is an internal system role and is not deleted by this command.`,
+        'error'
+      );
+      return false;
+    }
+    selected = roles.filter((role) =>
+      'roleId' in selector ? role._id === typedValue : role.name === typedValue
+    );
+    if (selected.length === 0) {
+      printMessage(`Internal role '${typedValue}' not found.`, 'error');
+      return false;
+    }
+    if (selected.length > 1) {
+      printMessage(
+        `${selected.length} internal roles are named '${typedValue}' (ids: ${selected.map((role) => role._id).join(', ')}): nothing is deleted. Delete one of them by its id.`,
+        'error'
+      );
+      return false;
+    }
+  }
+  if (selected.length === 0) {
+    printMessage('No internal roles found to delete.', 'warn');
+    return true;
+  }
+  const run = new OperationRun({ unit: 'internal role', allowFailures });
+  for (const role of selected) {
+    const label = roleLabel(role);
+    if (dryRun) {
+      printMessage(`Dry run: Deleting internal role: ${label}`);
+      continue;
+    }
+    try {
+      // the id the role was listed with, never the text that was typed
+      await frodo.role.deleteInternalRole(role._id as string);
+      printMessage(`Deleting internal role: ${label}`);
+      run.recordSuccess();
+    } catch (error) {
+      // the error of the library names the id: the line names the role
+      printError(error, `Error deleting internal role ${label}`);
+      run.recordFailure(label, causeOf(error));
+    }
+  }
+  return run.finish();
 }

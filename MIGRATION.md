@@ -973,6 +973,43 @@ categories is named with `-c`). See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**New command: `frodo role delete`** deletes one internal role, or all of them
+except the internal system roles. Before, nothing in frodo deleted an internal
+role: `frodo role` had `export`, `import` and `list`, and `frodo config delete`
+has no type for them. `-i, --role-id <role-id>` and `-n, --role-name
+<role-name>` name one role and are matched exactly and case-sensitively against
+the roles of the tenant; one that is not there exits with code 1, also with `-d`
+and with `--allow-failures`, and so does a name that more than one role has
+(nothing is deleted, the ids are listed and `-i` takes one of them). `-a` deletes
+all the other roles, the ones that grant privileges and the ones that grant none.
+**The internal system roles are never deleted by this command**: they are the
+built-in roles that IDM defines when it first starts (`openidm-admin`,
+`openidm-authorized`, `openidm-cert`, `openidm-prometheus`, `openidm-reg`,
+`openidm-tasks-manager` and `platform-provisioning`), told apart by their id and
+by nothing that they grant: the seven that `role list`, `role export` and `role
+import` leave out (the entry on the built-in internal roles, near the top of this
+section, says how). `-a`
+keeps them and says so, one line `Keeping internal system role: <name>` for each
+that the tenant has, in the plan and in the run. `-i` or `-n` that names one,
+by its id or by its name and in any case, prints `Internal role '<name>' is an
+internal system role and is not deleted by this command.` and exits with code 1,
+also with `-d` and with `--allow-failures`, which never forgives it; nothing is
+sent to the tenant. A role that has an id of its own and is named like a system
+role can be deleted with `-i`. The command deletes each role by the id the
+tenant lists for it, one request for each role, and never by the text that was
+typed. `-d` shows what it would delete, and keep, and deletes nothing; `-a`
+shows that plan before it asks (on a terminal, with the answer defaulting to
+no), and without a terminal `-a` is refused before the login and exits with code
+1 unless you pass `-y`: `Pass -y/--yes to delete without asking, or --dry-run to
+only show what would be deleted.` The question names the tenant and no realm,
+because internal roles belong to the tenant. The command runs every delete,
+prints one summary and exits with code 1 if any failed; `--allow-failures`
+keeps the exit code at 0 for them. It works on Cloud and ForgeOps, and `-i` and
+`-n` get a picker on a terminal that does not offer a system role. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete remote-servers`** deletes one
 connector server (an entry of the list of connector servers in the IDM
 configuration `provisioner.openicf.connectorinfoprovider`), or all of them. It
