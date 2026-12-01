@@ -11,13 +11,14 @@ const {
 } = require('../e2e/utils/FrodoBinary.cjs');
 
 /**
- * frodo-cli#1217: four options were declared and nothing read them, so a command
+ * frodo-cli#1217: three options were declared and nothing read them, so a command
  * line that passed one was accepted and did what it would have done without it:
- * `-l, --long` of `esv secret version list` (the table already has every field),
- * `--no-deep` of `esv variable delete` and of `oauth client delete` (neither has
- * a deep delete) and `--target` of `promote` (copied from the export commands,
- * where it encrypts secret values for another environment; `promote` never did).
- * They are gone, and MIGRATION.md lists them (record 0048).
+ * `-l, --long` of `esv secret version list` (the table already has every field)
+ * and `--no-deep` of `esv variable delete` and of `oauth client delete` (neither
+ * has a deep delete). A fourth, `--target` of the root `promote`, went with that
+ * command, which 5.0.0 removes. The three are gone, and MIGRATION.md lists them
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md,
+ * a major release may change commands).
  *
  * These tests run the built CLI against a host that nothing listens on: a
  * rejected option fails while the command line is parsed, before the command
@@ -48,12 +49,6 @@ const REMOVED = [
     option: '--no-deep',
     withOption: ['-i', 'client-one', '--no-deep'],
     control: ['-i', 'client-one'],
-  },
-  {
-    command: ['promote'],
-    option: '--target',
-    withOption: ['-M', 'master', '-e', 'export', '--target', HOST],
-    control: ['-M', 'master', '-e', 'export'],
   },
 ];
 
@@ -135,9 +130,18 @@ describe('options that were declared and never read are gone (#1217)', () => {
       '`-l, --long` of `frodo esv secret version list`',
       '`--no-deep` of `frodo esv variable delete`',
       '`--no-deep` of `frodo oauth client delete`',
-      '`--target <host url>` of `frodo promote`',
     ])('the 5.x section lists %s as removed', (row) => {
       expect(upgrading5).toContain(`| ${row}`);
+    });
+
+    test('the heading of the table counts the options that the tests above remove', () => {
+      const heading = upgrading5.match(
+        /\*\*(\w+) options that did nothing are removed\*\*/
+      );
+      const counts = { One: 1, Two: 2, Three: 3, Four: 4, Five: 5 };
+
+      expect(heading).not.toBeNull();
+      expect(counts[heading[1]]).toBe(REMOVED.length);
     });
   });
 });

@@ -40,7 +40,7 @@ export const SHARED_LETTERS = {
  * A leaf of the configuration group: pull, push, delete, migrate or promote
  * under `frodo config` (and under `frodo config-manager`, the old name of the
  * group, which a recorded test still types). The export and import commands of
- * `config` and `frodo promote` are heritage commands.
+ * `config` are heritage commands.
  * @param {string} name the full command, `frodo config pull cors`
  * @returns {boolean} true for a leaf of the group
  */
