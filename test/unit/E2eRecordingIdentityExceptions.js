@@ -1039,4 +1039,32 @@ export const RENAMED = [
     pin: '0_dry-run_m',
     why: COPIED_RECORD_WHY,
   },
+  {
+    file: 'script-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo script delete -a -p FrodoDeletePrefix -y -m forgeops',
+    was: 'frodo config-manager delete scripts -p FrodoDeletePrefix -y -m forgeops',
+    pin: '0_p_y_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'script-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo script delete -a --dry-run -m forgeops',
+    was: 'frodo config-manager delete scripts --dry-run -m forgeops',
+    pin: '0_dry-run_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'theme-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo theme delete -a -y -m forgeops',
+    was: 'frodo config-manager delete themes -y -m forgeops',
+    pin: '0_y_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'theme-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo theme delete -a --dry-run -m forgeops',
+    was: 'frodo config-manager delete themes --dry-run -m forgeops',
+    pin: '0_dry-run_m',
+    why: COPIED_RECORD_WHY,
+  },
 ];
