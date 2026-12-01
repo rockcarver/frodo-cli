@@ -1,17 +1,21 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   deleteTheme,
   deleteThemeByName,
   deleteThemes,
+  previewThemeDelete,
 } from '../../ops/ThemeOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
+import { selectorOption } from '../SelectorOption';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =
   frodo.utils.constants;
@@ -27,13 +31,13 @@ export default function setup() {
   program
     .description('Delete themes.')
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --theme-id <uuid>',
         'Uuid of the theme. Cannot be used with -n or -a.'
       ).conflicts(['themeName', 'all'])
     )
     .addOption(
-      new Option(
+      selectorOption(
         '-n, --theme-name <name>',
         'Name of the theme. Cannot be used with -i or -a.'
       ).conflicts(['themeId', 'all'])
@@ -46,14 +50,37 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which themes would be deleted without deleting them.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all themes. Required with -a when there is no terminal.'
       )
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Delete a theme by name:\n` +
+        c.command(`  $ frodo theme delete -n 'Zion Theme' ${s.connId}\n`) +
+        `  Delete a theme by id:\n` +
+        c.command(
+          `  $ frodo theme delete -i 1f2ed8a6-9b1c-4d67-8c5e-b4b8c9a7f001 ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Show which theme would be deleted, without deleting it:\n` +
+        c.command(`  $ frodo theme delete -n 'Zion Theme' -d ${s.connId}\n`) +
+        `  Show which themes would be deleted, without deleting any:\n` +
+        c.command(`  $ frodo theme delete -a -d ${s.connId}\n`) +
+        `  Delete all themes of the realm without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
+        c.command(`  $ frodo theme delete -a -y ${s.connId}\n`)
     )
     .requireOneOf({
       options: ['all', 'themeId', 'themeName'],
       purpose: 'what to delete',
     })
+    .multiOp()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {
@@ -72,7 +99,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all themes',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -87,6 +114,13 @@ export default function setup() {
         }
         // delete by name
         if (options.themeName) {
+          // a preview reads the theme and deletes nothing; one that is not
+          // there fails it, as it fails the delete
+          if (options.dryRun) {
+            const outcome = await previewThemeDelete(options.themeName);
+            if (!outcome) process.exitCode = 1;
+            return;
+          }
           verboseMessage(
             `Deleting theme with name "${
               options.themeName
@@ -97,6 +131,14 @@ export default function setup() {
         }
         // delete by id
         else if (options.themeId) {
+          if (options.dryRun) {
+            const outcome = await previewThemeDelete(
+              undefined,
+              options.themeId
+            );
+            if (!outcome) process.exitCode = 1;
+            return;
+          }
           verboseMessage(
             `Deleting theme with id "${
               options.themeId
@@ -111,16 +153,22 @@ export default function setup() {
             !(await confirmBulkDelete({
               what: 'all themes',
               yes: options.yes,
-              dryRunAvailable: false,
+              dryRun: options.dryRun,
+              showPlan: () => previewThemeDelete(),
             }))
           ) {
             process.exitCode = 1;
             return;
           }
+          if (options.dryRun) {
+            const outcome = await previewThemeDelete();
+            if (!outcome) process.exitCode = 1;
+            return;
+          }
           verboseMessage(
             `Deleting all themes from realm "${state.getRealm()}"...`
           );
-          const outcome = await deleteThemes();
+          const outcome = await deleteThemes(options.allowFailures);
           if (!outcome) process.exitCode = 1;
         } else {
           // an empty list leaves nothing to pick from

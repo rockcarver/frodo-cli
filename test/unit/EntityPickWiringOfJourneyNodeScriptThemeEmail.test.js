@@ -49,6 +49,7 @@ const ops = {
     'deleteTheme',
     'deleteThemeByName',
     'deleteThemes',
+    'previewThemeDelete',
     'exportThemeById',
     'exportThemeByName',
     'exportThemesToFile',

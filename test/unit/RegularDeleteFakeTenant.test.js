@@ -272,6 +272,135 @@ describe('email template delete when a delete fails', () => {
   });
 });
 
+describe('theme delete', () => {
+  const themeRealm = (realms) => ({
+    'ui/themerealm': { _id: 'ui/themerealm', realm: realms },
+  });
+  const theme = (_id, name) => ({ _id, name, isDefault: false });
+  const two = {
+    alpha: [theme('t1', 'Zion'), theme('t2', 'Matrix')],
+    bravo: [theme('t3', 'Bravo One')],
+  };
+  /** The themes of each realm that a PUT left. */
+  const stored = (tenant) =>
+    JSON.parse(
+      tenant
+        .requests()
+        .filter((request) => request.method === 'PUT')
+        .pop().body
+    ).realm;
+
+  describe('with themes in two realms', () => {
+    const tenant = useTenant(
+      { idmEntities: themeRealm(two) },
+      { realm: 'alpha' }
+    );
+
+    test('-a -d names the themes of the realm and writes nothing', () => {
+      const result = tenant.run('theme delete -a -d');
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(
+        "Dry run: Deleting theme 'Zion' in realm 'alpha'"
+      );
+      expect(result.output).toContain(
+        "Dry run: Deleting theme 'Matrix' in realm 'alpha'"
+      );
+      expect(result.output).not.toContain('Bravo One');
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test('-n and -i with -d name that theme and write nothing', () => {
+      for (const [select, name] of [
+        ['-n Zion', 'Zion'],
+        ['-i t2', 'Matrix'],
+      ]) {
+        const result = tenant.run(`theme delete ${select} -d`);
+        expect(result.status).toBe(0);
+        expect(result.output).toContain(
+          `Dry run: Deleting theme '${name}' in realm 'alpha'`
+        );
+      }
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test('a theme that is not there fails -d, also with --allow-failures, and writes nothing', () => {
+      for (const select of ['-n Nope', '-i nope']) {
+        for (const extra of ['', ' --allow-failures']) {
+          const result = tenant.run(`theme delete ${select} -d${extra}`);
+          expect(result.status).toBe(1);
+        }
+      }
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test('-a -y in alpha leaves the themes of bravo', () => {
+      const result = tenant.run('theme delete -a -y');
+      expect(result.status).toBe(0);
+      expect(tenant.writes()).toEqual(['PUT /openidm/config/ui/themerealm']);
+      // the one write holds bravo as it was; alpha has none left
+      expect(stored(tenant).bravo).toEqual(two.bravo);
+      expect(stored(tenant).alpha ?? []).toEqual([]);
+    });
+
+    test('-a without -y or -d is refused before the login, and names --dry-run', () => {
+      const result = tenant.run('theme delete -a');
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(REFUSED);
+      expect(result.output).toContain('--dry-run');
+      expect(tenant.requests()).toEqual([]);
+    });
+  });
+
+  describe('with no themes in the realm', () => {
+    const tenant = useTenant(
+      { idmEntities: themeRealm({ bravo: two.bravo }) },
+      { realm: 'alpha' }
+    );
+
+    test('-a -y says so, writes nothing and exits 0', () => {
+      const result = tenant.run('theme delete -a -y');
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(
+        "No themes found to delete in realm 'alpha'"
+      );
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test('-a -d says so and exits 0', () => {
+      const result = tenant.run('theme delete -a -d');
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(
+        "No themes found to delete in realm 'alpha'"
+      );
+    });
+  });
+
+  describe('when the write fails', () => {
+    const tenant = useTenant(
+      {
+        idmEntities: themeRealm(two),
+        failRequests: [{ method: 'PUT', path: 'ui/themerealm' }],
+      },
+      { realm: 'alpha' }
+    );
+
+    test('-a -y exits 1 with one summary, and --allow-failures exits 0', () => {
+      const failed = tenant.run('theme delete -a -y');
+      expect(failed.status).toBe(1);
+      expect(failed.output).toContain('1 of 1 realm failed');
+      const forgiven = tenant.run('theme delete -a -y --allow-failures');
+      expect(forgiven.status).toBe(0);
+      expect(forgiven.output).toContain('--allow-failures');
+    });
+
+    test('-a -d sends no write, so it cannot fail because of one', () => {
+      const result = tenant.run('theme delete -a -d');
+      expect(result.status).toBe(0);
+      expect(tenant.writes()).toEqual([]);
+    });
+  });
+});
+
 /**
  * An empty value of a selector never selects all objects: it is refused while
  * the command line is parsed, with its own message, before any request. (The
@@ -285,6 +414,8 @@ const EMPTY_SELECTOR = [
   [['email', 'template', 'delete', '-i', ''], 'alpha'],
   [['node', 'delete', '-i', ''], 'alpha'],
   [['node', 'delete', '-n', ''], 'alpha'],
+  [['theme', 'delete', '-i', ''], 'alpha'],
+  [['theme', 'delete', '-n', ''], 'alpha'],
 ];
 
 describe('an empty selector is refused before the login', () => {

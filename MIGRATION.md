@@ -523,6 +523,24 @@ line is parsed (see `esv secret delete` above). A delete by `-i` or `-n`, and
 `-a -y`, send the same requests as before. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
 
+**`theme delete` shows what it would delete, takes `--allow-failures` and exits 0
+for a realm without themes**: it takes `-d, --dry-run`, with `-i`, `-n` or `-a`,
+which reads the themes of the realm and prints which ones a delete would remove
+and deletes nothing; a theme that does not exist exits with code 1, also with
+`--allow-failures`. `theme delete -a` on a realm that has no themes used to fail
+with `No theme configuration found for realm`; it now says `No themes found to
+delete in realm 'alpha'.` and exits with code 0. `theme delete` now accepts
+`--allow-failures` like the other commands that run more than one operation: the
+delete of all themes of a realm is one write, so the option forgives a failed
+write, which is then summarised, and nothing else. On a terminal, `-a` shows the
+list before it asks. The refusal without a terminal names `--dry-run` too. An
+empty `-i ""` or `-n ""` is refused while the command line is parsed (see `esv
+secret delete` above). Deletes by name and by id send the same requests as
+before. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete tenant-config`** deletes all ESV
 secrets and all ESV variables of a Cloud tenant, and nothing else: no journeys,
 scripts, realms, applications or other configuration. The values of a deleted

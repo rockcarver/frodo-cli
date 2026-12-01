@@ -2,9 +2,12 @@ import { randomUUID } from 'node:crypto';
 import * as fs from 'fs';
 import {
   frodo,
+  state,
+  type FrodoError,
   type ThemeExportInterface,
   type ThemeSkeleton,
 } from '@rockcarver/frodo-lib';
+import { configManagerDeleteThemes } from '../configManagerOps/FrConfigThemeOps';
 import c from '../utils/ColorTheme';
 import { extractDataToFile, getExtractedData } from '../utils/Config';
 import {
@@ -37,6 +40,8 @@ const {
   deleteThemeByName: _deleteThemeByName,
   deleteThemes: _deleteThemes,
 } = frodo.theme;
+
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 const THEME_HTML_PROPERTIES = [
   'accountFooter',
@@ -575,23 +580,80 @@ export async function deleteThemeByName(name: string): Promise<boolean> {
 }
 
 /**
- * Delete all themes
+ * Whether the library said that the realm has no theme configuration at all,
+ * which is a realm with nothing to delete and not a failed delete.
+ * @param {unknown} error the error of the delete
+ * @returns {boolean} true if the realm has no theme configuration
+ */
+function hasNoThemeConfiguration(error: unknown): boolean {
+  const message =
+    typeof (error as FrodoError)?.getCombinedMessage === 'function'
+      ? (error as FrodoError).getCombinedMessage()
+      : String((error as Error)?.message ?? error);
+  return /No theme configuration found for realm/.test(message);
+}
+
+/**
+ * Delete all themes of the realm. The delete is one write, so
+ * `allowFailures` forgives a failed write and nothing else. A realm without
+ * themes has nothing to delete: that is said, and it is a success.
+ * @param {boolean} allowFailures true to report a failed delete but still succeed. Default: false
+ * @returns {Promise<boolean>} true if successful, also when there was nothing to delete, false otherwise
+ */
+export async function deleteThemes(allowFailures = false): Promise<boolean> {
+  const run = new OperationRun({ unit: 'realm', allowFailures });
+  await run.run(state.getRealm(), async () => {
+    const indicatorId = createProgressIndicator(
+      'indeterminate',
+      undefined,
+      `Deleting all realm themes...`
+    );
+    try {
+      await _deleteThemes();
+      stopProgressIndicator(
+        indicatorId,
+        `Deleted all realm themes.`,
+        'success'
+      );
+      return true;
+    } catch (error) {
+      if (hasNoThemeConfiguration(error)) {
+        stopProgressIndicator(
+          indicatorId,
+          `No themes found to delete in realm '${state.getRealm()}'.`,
+          'success'
+        );
+        return true;
+      }
+      stopProgressIndicator(indicatorId, `Error: ${error.message}`, 'fail');
+    }
+    return false;
+  });
+  return run.finish();
+}
+
+/**
+ * Show which themes a delete would delete in the realm, deleting nothing: the
+ * theme with the given name or id (a theme that is not there is an error), or
+ * all themes of the realm (a realm without themes is not). The realm is the
+ * one of the connection, never all realms. The result never depends on
+ * `--allow-failures`: a theme that was named and is not there fails the
+ * preview as it fails the delete.
+ * @param {string} themeName theme name
+ * @param {string} themeId theme id. Takes priority over the name if both are given.
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
-export async function deleteThemes(): Promise<boolean> {
-  const indicatorId = createProgressIndicator(
-    'indeterminate',
-    undefined,
-    `Deleting all realm themes...`
-  );
-  try {
-    await _deleteThemes();
-    stopProgressIndicator(indicatorId, `Deleted all realm themes.`, 'success');
-    return true;
-  } catch (error) {
-    stopProgressIndicator(indicatorId, `Error: ${error.message}`, 'fail');
+export async function previewThemeDelete(
+  themeName?: string,
+  themeId?: string
+): Promise<boolean> {
+  const realm = state.getRealm();
+  if (!realm || realm === DEFAULT_REALM_KEY) {
+    // a realm that is not set would make the delete code look at every realm
+    printMessage('The realm of the theme delete is not set.', 'error');
+    return false;
   }
-  return false;
+  return configManagerDeleteThemes(themeName, realm, true, false, themeId);
 }
 
 /**

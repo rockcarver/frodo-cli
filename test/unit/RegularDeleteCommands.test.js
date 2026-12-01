@@ -17,6 +17,41 @@ import { Command } from 'commander';
  */
 const ROWS = [
   {
+    command: 'theme/theme-delete',
+    ops: '../../src/ops/ThemeOps',
+    what: 'all themes',
+    named: {
+      options: { themeName: 'Zion' },
+      real: ['deleteThemeByName', ['Zion']],
+      preview: ['previewThemeDelete', ['Zion']],
+    },
+    all: {
+      options: { all: true },
+      real: ['deleteThemes', [false]],
+      preview: ['previewThemeDelete', []],
+      plan: ['previewThemeDelete', []],
+      allowFailuresAt: 0,
+    },
+  },
+  {
+    command: 'theme/theme-delete',
+    variant: 'by id',
+    ops: '../../src/ops/ThemeOps',
+    what: 'all themes',
+    named: {
+      options: { themeId: 'theme-1' },
+      real: ['deleteTheme', ['theme-1']],
+      preview: ['previewThemeDelete', [undefined, 'theme-1']],
+    },
+    all: {
+      options: { all: true },
+      real: ['deleteThemes', [false]],
+      preview: ['previewThemeDelete', []],
+      plan: ['previewThemeDelete', []],
+      allowFailuresAt: 0,
+    },
+  },
+  {
     command: 'node/node-delete',
     ops: '../../src/ops/NodeOps',
     what: 'all custom nodes',
@@ -169,132 +204,135 @@ beforeEach(() => {
   }
 });
 
-describe.each(ROWS)('$command', (row) => {
-  const [realNamed, realNamedArgs] = row.named.real;
-  const [previewNamed, previewNamedArgs] = row.named.preview;
-  const [realAll] = row.all.real;
-  const [previewAll, previewAllArgs] = row.all.preview;
-  const [planFn, planArgs] = row.all.plan;
+describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
+  '$command $variant',
+  (row) => {
+    const [realNamed, realNamedArgs] = row.named.real;
+    const [previewNamed, previewNamedArgs] = row.named.preview;
+    const [realAll] = row.all.real;
+    const [previewAll, previewAllArgs] = row.all.preview;
+    const [planFn, planArgs] = row.all.plan;
 
-  it('refuses before the login and asks after it: checkBulkDelete, getTokens, confirmBulkDelete', async () => {
-    expect(await run(row.command, { ...row.all.options })).toBe(0);
-    expect(checkBulkDelete).toHaveBeenCalledWith({
-      what: row.what,
-      yes: undefined,
-      dryRun: undefined,
-    });
-    expect(confirmBulkDelete).toHaveBeenCalledWith(
-      expect.objectContaining({
+    it('refuses before the login and asks after it: checkBulkDelete, getTokens, confirmBulkDelete', async () => {
+      expect(await run(row.command, { ...row.all.options })).toBe(0);
+      expect(checkBulkDelete).toHaveBeenCalledWith({
         what: row.what,
         yes: undefined,
         dryRun: undefined,
-        showPlan: expect.any(Function),
-      })
-    );
-    expect(order(checkBulkDelete)).toBeLessThan(order(getTokens));
-    expect(order(getTokens)).toBeLessThan(order(confirmBulkDelete));
-    expect(order(confirmBulkDelete)).toBeLessThan(order(ops(row)[realAll]));
-    expect(ops(row)[realAll]).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows the plan for the question: showPlan is what shows the objects', async () => {
-    await run(row.command, { ...row.all.options });
-    const { showPlan } = confirmBulkDelete.mock.calls[0][0];
-    expect(called(row)).not.toContain(planFn);
-    const deletesBefore = ops(row)[realAll].mock.calls.length;
-    await showPlan();
-    expect(ops(row)[planFn]).toHaveBeenCalledWith(...planArgs);
-    // showing the plan deletes nothing
-    expect(ops(row)[realAll]).toHaveBeenCalledTimes(deletesBefore);
-  });
-
-  it('a refusal before the login: exit 1, no login, no delete', async () => {
-    checkBulkDelete.mockReturnValue(false);
-    expect(await run(row.command, { ...row.all.options })).toBe(1);
-    expect(getTokens).not.toHaveBeenCalled();
-    expect(called(row)).toEqual([]);
-  });
-
-  it('-a -d: the guard hears the dry run, the preview runs, nothing is deleted', async () => {
-    expect(
-      await run(row.command, { ...row.all.options, dryRun: true })
-    ).toBe(0);
-    expect(checkBulkDelete).toHaveBeenCalledWith(
-      expect.objectContaining({ dryRun: true })
-    );
-    expect(confirmBulkDelete).toHaveBeenCalledWith(
-      expect.objectContaining({ dryRun: true })
-    );
-    expect(ops(row)[previewAll]).toHaveBeenCalledWith(...previewAllArgs);
-    expect(ops(row)[realAll]).not.toHaveBeenCalled();
-  });
-
-  it('-i x -d: a preview of that object, no question, nothing is deleted', async () => {
-    expect(
-      await run(row.command, { ...row.named.options, dryRun: true })
-    ).toBe(0);
-    expect(ops(row)[previewNamed]).toHaveBeenCalledWith(...previewNamedArgs);
-    expect(ops(row)[realNamed]).not.toHaveBeenCalled();
-    expect(confirmBulkDelete).not.toHaveBeenCalled();
-    expect(checkBulkDelete).not.toHaveBeenCalled();
-  });
-
-  it('-i x (no -d): deletes that object, never asks, never previews', async () => {
-    expect(await run(row.command, { ...row.named.options })).toBe(0);
-    expect(ops(row)[realNamed]).toHaveBeenCalledWith(...realNamedArgs);
-    expect(ops(row)[previewNamed]).not.toHaveBeenCalled();
-    expect(confirmBulkDelete).not.toHaveBeenCalled();
-  });
-
-  it('a declined question: exit 1 and nothing is deleted', async () => {
-    confirmBulkDelete.mockResolvedValue(false);
-    expect(await run(row.command, { ...row.all.options })).toBe(1);
-    expect(ops(row)[realAll]).not.toHaveBeenCalled();
-    expect(ops(row)[previewAll]).not.toHaveBeenCalled();
-  });
-
-  it('a failing preview of everything exits 1', async () => {
-    ops(row)[previewAll].mockResolvedValue(false);
-    expect(
-      await run(row.command, { ...row.all.options, dryRun: true })
-    ).toBe(1);
-  });
-
-  it('a failing preview of a named object exits 1', async () => {
-    ops(row)[previewNamed].mockResolvedValue(false);
-    expect(
-      await run(row.command, { ...row.named.options, dryRun: true })
-    ).toBe(1);
-  });
-
-  it('a failed login exits 1 and deletes nothing', async () => {
-    getTokens.mockResolvedValue(false);
-    expect(await run(row.command, { ...row.all.options, yes: true })).toBe(1);
-    expect(called(row)).toEqual([]);
-  });
-
-  it('--allow-failures goes to the real delete of everything and never to a preview', async () => {
-    await run(row.command, {
-      ...row.all.options,
-      yes: true,
-      allowFailures: true,
+      });
+      expect(confirmBulkDelete).toHaveBeenCalledWith(
+        expect.objectContaining({
+          what: row.what,
+          yes: undefined,
+          dryRun: undefined,
+          showPlan: expect.any(Function),
+        })
+      );
+      expect(order(checkBulkDelete)).toBeLessThan(order(getTokens));
+      expect(order(getTokens)).toBeLessThan(order(confirmBulkDelete));
+      expect(order(confirmBulkDelete)).toBeLessThan(order(ops(row)[realAll]));
+      expect(ops(row)[realAll]).toHaveBeenCalledTimes(1);
     });
-    const args = ops(row)[realAll].mock.calls[0];
-    expect(args[row.all.allowFailuresAt]).toBe(true);
 
-    jest.clearAllMocks();
-    await run(row.command, {
-      ...row.all.options,
-      dryRun: true,
-      allowFailures: true,
+    it('shows the plan for the question: showPlan is what shows the objects', async () => {
+      await run(row.command, { ...row.all.options });
+      const { showPlan } = confirmBulkDelete.mock.calls[0][0];
+      expect(called(row)).not.toContain(planFn);
+      const deletesBefore = ops(row)[realAll].mock.calls.length;
+      await showPlan();
+      expect(ops(row)[planFn]).toHaveBeenCalledWith(...planArgs);
+      // showing the plan deletes nothing
+      expect(ops(row)[realAll]).toHaveBeenCalledTimes(deletesBefore);
     });
-    expect(ops(row)[previewAll].mock.calls[0]).not.toContain(true);
-    jest.clearAllMocks();
-    await run(row.command, {
-      ...row.named.options,
-      dryRun: true,
-      allowFailures: true,
+
+    it('a refusal before the login: exit 1, no login, no delete', async () => {
+      checkBulkDelete.mockReturnValue(false);
+      expect(await run(row.command, { ...row.all.options })).toBe(1);
+      expect(getTokens).not.toHaveBeenCalled();
+      expect(called(row)).toEqual([]);
     });
-    expect(ops(row)[previewNamed].mock.calls[0]).not.toContain(true);
-  });
-});
+
+    it('-a -d: the guard hears the dry run, the preview runs, nothing is deleted', async () => {
+      expect(await run(row.command, { ...row.all.options, dryRun: true })).toBe(
+        0
+      );
+      expect(checkBulkDelete).toHaveBeenCalledWith(
+        expect.objectContaining({ dryRun: true })
+      );
+      expect(confirmBulkDelete).toHaveBeenCalledWith(
+        expect.objectContaining({ dryRun: true })
+      );
+      expect(ops(row)[previewAll]).toHaveBeenCalledWith(...previewAllArgs);
+      expect(ops(row)[realAll]).not.toHaveBeenCalled();
+    });
+
+    it('-i x -d: a preview of that object, no question, nothing is deleted', async () => {
+      expect(
+        await run(row.command, { ...row.named.options, dryRun: true })
+      ).toBe(0);
+      expect(ops(row)[previewNamed]).toHaveBeenCalledWith(...previewNamedArgs);
+      expect(ops(row)[realNamed]).not.toHaveBeenCalled();
+      expect(confirmBulkDelete).not.toHaveBeenCalled();
+      expect(checkBulkDelete).not.toHaveBeenCalled();
+    });
+
+    it('-i x (no -d): deletes that object, never asks, never previews', async () => {
+      expect(await run(row.command, { ...row.named.options })).toBe(0);
+      expect(ops(row)[realNamed]).toHaveBeenCalledWith(...realNamedArgs);
+      expect(ops(row)[previewNamed]).not.toHaveBeenCalled();
+      expect(confirmBulkDelete).not.toHaveBeenCalled();
+    });
+
+    it('a declined question: exit 1 and nothing is deleted', async () => {
+      confirmBulkDelete.mockResolvedValue(false);
+      expect(await run(row.command, { ...row.all.options })).toBe(1);
+      expect(ops(row)[realAll]).not.toHaveBeenCalled();
+      expect(ops(row)[previewAll]).not.toHaveBeenCalled();
+    });
+
+    it('a failing preview of everything exits 1', async () => {
+      ops(row)[previewAll].mockResolvedValue(false);
+      expect(await run(row.command, { ...row.all.options, dryRun: true })).toBe(
+        1
+      );
+    });
+
+    it('a failing preview of a named object exits 1', async () => {
+      ops(row)[previewNamed].mockResolvedValue(false);
+      expect(
+        await run(row.command, { ...row.named.options, dryRun: true })
+      ).toBe(1);
+    });
+
+    it('a failed login exits 1 and deletes nothing', async () => {
+      getTokens.mockResolvedValue(false);
+      expect(await run(row.command, { ...row.all.options, yes: true })).toBe(1);
+      expect(called(row)).toEqual([]);
+    });
+
+    it('--allow-failures goes to the real delete of everything and never to a preview', async () => {
+      await run(row.command, {
+        ...row.all.options,
+        yes: true,
+        allowFailures: true,
+      });
+      const args = ops(row)[realAll].mock.calls[0];
+      expect(args[row.all.allowFailuresAt]).toBe(true);
+
+      jest.clearAllMocks();
+      await run(row.command, {
+        ...row.all.options,
+        dryRun: true,
+        allowFailures: true,
+      });
+      expect(ops(row)[previewAll].mock.calls[0]).not.toContain(true);
+      jest.clearAllMocks();
+      await run(row.command, {
+        ...row.named.options,
+        dryRun: true,
+        allowFailures: true,
+      });
+      expect(ops(row)[previewNamed].mock.calls[0]).not.toContain(true);
+    });
+  }
+);

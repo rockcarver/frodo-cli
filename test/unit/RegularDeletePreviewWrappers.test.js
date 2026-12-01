@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import * as frodoLib from '@rockcarver/frodo-lib';
 
 /**
  * The wrappers that the regular delete commands call to reach the delete code
@@ -53,6 +54,9 @@ for (const row of ROWS) {
   );
   jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
 }
+const THEME_LEAF = '../../src/configManagerOps/FrConfigThemeOps';
+leafMocks[THEME_LEAF] = { configManagerDeleteThemes: jest.fn() };
+jest.unstable_mockModule(THEME_LEAF, () => leafMocks[THEME_LEAF]);
 for (const row of PLANS) {
   leafMocks[row.leaf] = { [row.leafFn]: jest.fn() };
   jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
@@ -106,5 +110,34 @@ describe.each(PLANS)('$plan', (row) => {
     expect(leafMocks[row.leaf][row.leafFn].mock.calls).toEqual([
       [undefined, true, false],
     ]);
+  });
+});
+
+const { previewThemeDelete } = await import('../../src/ops/ThemeOps.ts');
+
+describe('previewThemeDelete', () => {
+  // the realm is the one of the connection: a realm that is not set would make
+  // the delete code look at every realm, so the preview refuses to run
+  const { state } = frodoLib;
+  const deleteThemes = () => leafMocks[THEME_LEAF].configManagerDeleteThemes;
+
+  it('is the leaf with the one realm of the connection, dryRun and no allowFailures', async () => {
+    deleteThemes().mockReset().mockResolvedValue(true);
+    state.setRealm('alpha');
+    expect(await previewThemeDelete('Zion')).toBe(true);
+    expect(await previewThemeDelete(undefined, 'id-1')).toBe(true);
+    expect(await previewThemeDelete()).toBe(true);
+    expect(deleteThemes().mock.calls).toEqual([
+      ['Zion', 'alpha', true, false, undefined],
+      [undefined, 'alpha', true, false, 'id-1'],
+      [undefined, 'alpha', true, false, undefined],
+    ]);
+  });
+
+  it('never runs for a realm that is not set', async () => {
+    deleteThemes().mockReset().mockResolvedValue(true);
+    state.setRealm(undefined);
+    expect(await previewThemeDelete()).toBe(false);
+    expect(deleteThemes()).not.toHaveBeenCalled();
   });
 });
