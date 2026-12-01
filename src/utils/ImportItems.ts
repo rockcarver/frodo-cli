@@ -1,6 +1,5 @@
 import { printError } from './Console';
-import { withoutBuiltInRoleRefusals } from './ErrorCause';
-import type { OperationRun } from './OperationRun';
+import { withoutBuiltInRoleRefusals, type OperationRun } from './OperationRun';
 
 /**
  * Decision record 0040 for the imports: the library's import functions try every

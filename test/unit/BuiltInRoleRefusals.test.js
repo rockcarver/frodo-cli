@@ -8,7 +8,7 @@ import {
 import { frodo, FrodoError } from '@rockcarver/frodo-lib';
 
 /**
- * The built-in internal roles of an old export (src/utils/ErrorCause.ts, src/utils/OperationRun.ts, src/utils/ImportItems.ts).
+ * The built-in internal roles of an old export (src/utils/OperationRun.ts, src/utils/ImportItems.ts).
  *
  * frodo-lib keeps the seven roles that IDM defines when it first starts apart from the other
  * internal roles, and refuses to import one. An export made before that holds them, and the
@@ -27,13 +27,9 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage,
 }));
 
-const { withoutBuiltInRoleRefusals } = await import(
-  '../../src/utils/ErrorCause.ts'
-);
 const { importItemsOfFile } = await import('../../src/utils/ImportItems.ts');
-const { OperationRun, printSkippedBuiltInRoles } = await import(
-  '../../src/utils/OperationRun.ts'
-);
+const { OperationRun, printSkippedBuiltInRoles, withoutBuiltInRoleRefusals } =
+  await import('../../src/utils/OperationRun.ts');
 
 const BUILT_IN = [
   'openidm-admin',
