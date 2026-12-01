@@ -855,6 +855,40 @@ can, prints one summary of what failed with the reason of Access Management, and
 exits with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for
 failed deletes ([a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)).
 
+**`connector delete` checks what names a connector, and takes `-d` and `--force`**:
+`frodo connector delete` now runs the code of `config-manager delete
+connector-definitions`. `-i` is looked up in the list of the connectors of the
+tenant, an exact and case-sensitive match, and the id that the list holds is what
+is deleted; a connector that is not there says `Connector definition 'x' not
+found.` and exits with code 1 (before, the typed id went to the platform and the
+platform's error ended the run), also with `-d` and with `--allow-failures`.
+**A connector that a mapping, an application, a schedule or an authentication
+module still names is not deleted**: the command says which holder and which
+field, deletes nothing and exits with code 1, also with `--allow-failures`; a
+source that cannot be read stops it the same way. An empty answer is not proof
+that a connector is unused: one that a script, an endpoint, a reconciliation or a
+client of the REST API names is not seen. `--force` (long form only, with `-i`,
+not with `-a`) deletes the connector anyway and nothing else: every holder is left
+as it is, listed, and names a connector that does not exist afterwards; it asks
+on a terminal after it has shown what it would do, and without a terminal it is
+refused before the login unless you pass `-y/--yes` or `-d/--dry-run`. `--deep`
+(unchanged) deletes the mappings of the connector with it, and they do not refuse;
+schedules or applications that name one of those mappings are not looked at, and
+the help and the plan say so. The new `-d, --dry-run` shows what would be deleted
+and what names it (for `-a`, at most 20 holders for each connector, from one
+lookup for all of them) and deletes nothing; `-a` now shows that plan before the
+question on a terminal. The refusal without a terminal names `--dry-run` too:
+`Pass -y/--yes to delete without asking, or --dry-run to only show what would be
+deleted.` Messages changed: a delete prints `Deleted connector definition 'x'.`
+where it printed `Deleted x.`. A run that names nothing (no `-i`, no `-a`, and a
+picker that found no connector) used to go on to delete every connector; it now
+prints `No connectors found to delete.` and exits with code 0, and only `-a`
+deletes all. An id of blanks is refused with exit code 1. `-a -y` deletes the
+same connectors as before. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **`frodo config-manager push managed-objects` also pushes custom relationship schemas (experimental)**: `frodo config-manager push managed-objects` also pushes the custom relationship schema files in the `schema` folder of a managed object (the files that `pull managed-objects --custom-relationships` writes), one write for each file, after the managed configuration. The files are written through the relationship schema API of IDM 7.5 or later; a tenant without it fails each file with its own cause. The command tries every file, prints one summary and exits 1 if any failed; `--allow-failures` keeps the exit code at 0. A file whose property name is empty, `.` or `..`, or holds `/`, `\`, `?`, `#`, `%` or a control character (a name that a request cannot carry) is not pushed: it counts as a failed file and the summary names it, and so does a file of an object whose own name is such a name. A file that holds JSON but no object (`null`, a list, a text) is a failed file too: nothing is sent for it. Everything is read before anything is written: a schema file that cannot be read or parsed, or that holds a placeholder without a value, ends the command with exit code 1 before anything is sent, the managed configuration included, and so do a configuration that cannot be written (no file is pushed then, and the command names the files that were not attempted) and an object that does not exist, in every case also with `--allow-failures`. A tree without `schema` folders is pushed as before. A `managed-objects` folder that holds no managed object is not pushed: the command says so, sends nothing and exits with code 1 (also with `--allow-failures`), because an empty list would remove the managed objects of the tenant. This is the exit code of `push managed-objects` itself: inside `push all-static` the step `managed-objects` fails by name, and `--allow-failures` keeps the exit code of that run at 0, as it does for every step. Writing a relationship property can create its reverse side on the other type, as the documentation of the library's call for this API says; that was not tried on a real tenant, so a later pull may show a property that the tree did not hold.
 
 **`config-manager push secrets --prune` asks before it deletes, and `-p` is

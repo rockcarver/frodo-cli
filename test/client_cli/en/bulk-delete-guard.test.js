@@ -51,6 +51,14 @@ const COMMANDS = [
   ['theme delete', '-a', '-i x'],
 ];
 
+// the commands that are at par with their `config delete` leaf (cli record
+// 0037): their refusal names --dry-run, and a dry run is not refused
+const WITH_DRY_RUN = ['connector delete'];
+
+// a named delete that goes ahead although other objects name the object
+// (--force) asks like a bulk delete does: [command, the forced form]
+const FORCED = [['connector delete', '-i x --force']];
+
 async function run(command, args, extra = '') {
   try {
     const { stdout, stderr } = await exec(
@@ -70,13 +78,47 @@ describe('a bulk delete without a terminal and without --yes', () => {
     expect(code).toBe(1);
     expect(stderr).toContain('Refusing to delete');
     expect(stderr).toContain('-y/--yes');
-    // these commands have no dry run to name
-    expect(stderr).not.toContain('--dry-run');
+    // a command with a dry run names it, one without has none to name
+    if (WITH_DRY_RUN.includes(command)) {
+      expect(stderr).toContain('--dry-run');
+    } else {
+      expect(stderr).not.toContain('--dry-run');
+    }
     expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
   });
 });
 
+describe('a forced delete without a terminal, without --yes and without --dry-run', () => {
+  test.each(FORCED)('"frodo %s %s" is refused before the login', async (command, forced) => {
+    const { code, stderr } = await run(command, forced);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain('Refusing to delete');
+    expect(stderr).toContain('although other objects may name it');
+    expect(stderr).toContain('-y/--yes');
+    expect(stderr).toContain('--dry-run');
+    expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+
+  test.each(FORCED)('"frodo %s %s" with --yes or --dry-run goes on to the login', async (command, forced) => {
+    for (const extra of ['-y', '-d']) {
+      const { stderr } = await run(command, forced, extra);
+
+      expect(stderr).not.toContain('Refusing to delete');
+    }
+  });
+});
+
 describe('what is not refused', () => {
+  test.each(COMMANDS.filter((entry) => WITH_DRY_RUN.includes(entry[0])))(
+    '"frodo %s" with --dry-run goes on to the login',
+    async (command, bulk) => {
+      const { stderr } = await run(command, bulk, '-d');
+
+      expect(stderr).not.toContain('Refusing to delete');
+    }
+  );
+
   test.each(COMMANDS)('"frodo %s" with --yes goes on to the login', async (command, bulk) => {
     const { stderr } = await run(command, bulk, '-y');
 

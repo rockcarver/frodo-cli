@@ -1174,7 +1174,7 @@ describe('an application that names the connector definition owns it', () => {
     expect(await configManagerDeleteConnectorDefinitions('Azure')).toBe(false);
 
     expect(output()).toContain(
-      'An application owns the connector definition that it names: config delete apps removes both.'
+      'An application owns the connector definition that it names: frodo app delete removes both.'
     );
     // the sentence comes after the list of holders and before the refusal
     expect(output().indexOf("application 'Azure'")).toBeLessThan(
@@ -1385,4 +1385,115 @@ describe('every message that shows a listed id writes it out', () => {
       expect(deleteConnector).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('with deep, the mappings of the connector definition go with it', () => {
+  const OTHER_MAPPING = {
+    ...MAPPING,
+    id: 'sync/managedAlpha_role_systemAzureGroup',
+    name: 'managedAlpha_role_systemAzureGroup',
+  };
+
+  test('a named delete hands deep to the library, and the mappings do not hold it back', async () => {
+    findConnectorReferences.mockResolvedValue([MAPPING, OTHER_MAPPING]);
+
+    expect(
+      await configManagerDeleteConnectorDefinitions('Azure', false, false, {
+        deep: true,
+      })
+    ).toBe(true);
+
+    expect(deleteConnector.mock.calls).toEqual([['Azure', true]]);
+    expect(output()).toContain("Deleted connector definition 'Azure'.");
+    // the mappings are deleted with it: they are not left dangling
+    expect(output()).not.toContain('Left alone');
+  });
+
+  test('a holder that is not a mapping still refuses, and nothing is deleted', async () => {
+    findConnectorReferences.mockResolvedValue([MAPPING, SCHEDULE]);
+
+    expect(
+      await configManagerDeleteConnectorDefinitions('Azure', false, true, {
+        deep: true,
+      })
+    ).toBe(false);
+
+    expect(deleteConnector).not.toHaveBeenCalled();
+    expect(output()).toContain(
+      "Connector definition 'Azure' is still named by:\n  - schedule 'schedule/azure-live-sync' (invokeContext.source), hard"
+    );
+    // the mapping is not named as a holder: it would be deleted with the connector definition
+    expect(output()).not.toContain('managedAlpha_user_systemAzureUser');
+  });
+
+  test('with --force the other holders are left alone and listed, and the mappings are deleted with it', async () => {
+    findConnectorReferences.mockResolvedValue([MAPPING, SCHEDULE]);
+
+    expect(
+      await configManagerDeleteConnectorDefinitions('Azure', false, false, {
+        deep: true,
+        force: true,
+      })
+    ).toBe(true);
+
+    expect(deleteConnector.mock.calls).toEqual([['Azure', true]]);
+    expect(output()).toContain(
+      "Left alone, these now name a connector definition that does not exist:\n  - schedule 'schedule/azure-live-sync' (invokeContext.source), hard"
+    );
+  });
+
+  test('the plan lists the mappings as deleted with it, says that what names them is not looked up, and sends nothing', async () => {
+    findConnectorReferences.mockResolvedValue([MAPPING]);
+
+    expect(
+      await configManagerDeleteConnectorDefinitions('Azure', true, false, {
+        deep: true,
+      })
+    ).toBe(true);
+
+    expect(deleteConnector).not.toHaveBeenCalled();
+    expect(output()).toContain(
+      "Dry run: would delete connector definition 'Azure'.\n  These mappings of the connector definition would be deleted with it:\n    - mapping 'managedAlpha_user_systemAzureUser' (target), hard\n  What names those mappings is not looked up.\n  Nothing else names the connector definition."
+    );
+  });
+
+  test('without deep the mappings hold the delete back as before', async () => {
+    findConnectorReferences.mockResolvedValue([MAPPING]);
+
+    expect(await configManagerDeleteConnectorDefinitions('Azure')).toBe(false);
+
+    expect(deleteConnector).not.toHaveBeenCalled();
+    expect(output()).toContain('managedAlpha_user_systemAzureUser');
+  });
+
+  test('a delete of all hands deep to the library for each, and the plan does not list mappings as holders', async () => {
+    findConnectorReferences.mockResolvedValue({
+      references: { Azure: [MAPPING], GoogleApps: [], salesforce: [SCHEDULE] },
+      unreadable: [],
+    });
+
+    expect(
+      await configManagerDeleteConnectorDefinitions(undefined, true, false, {
+        deep: true,
+      })
+    ).toBe(true);
+    expect(output()).toContain(
+      'The mappings of each connector definition would be deleted with it, and what names those mappings is not looked up.'
+    );
+    expect(output()).toContain('schedule');
+    expect(output()).not.toContain('managedAlpha_user_systemAzureUser');
+    expect(deleteConnector).not.toHaveBeenCalled();
+
+    printMessage.mockClear();
+    expect(
+      await configManagerDeleteConnectorDefinitions(undefined, false, false, {
+        deep: true,
+      })
+    ).toBe(true);
+    expect(deleteConnector.mock.calls).toEqual([
+      ['Azure', true],
+      ['GoogleApps', true],
+      ['salesforce', true],
+    ]);
+  });
 });
