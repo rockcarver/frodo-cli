@@ -1,0 +1,40 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo email template delete "frodo email template delete -a --dry-run -m forgeops": should dry-run delete all email templates in forgeops 1`] = `""`;
+
+exports[`frodo email template delete "frodo email template delete -a --dry-run -m forgeops": should dry-run delete all email templates in forgeops 2`] = `
+"Dry run: Deleting emailTemplate: forgottenUsername
+Dry run: Deleting emailTemplate: registration
+Dry run: Deleting emailTemplate: resetPassword
+Dry run: Deleting emailTemplate: test
+Dry run: Deleting emailTemplate: updatePassword
+Dry run: Deleting emailTemplate: welcome
+"
+`;
+
+exports[`frodo email template delete "frodo email template delete -a -y -m forgeops": should delete all email templates in forgeops 1`] = `""`;
+
+exports[`frodo email template delete "frodo email template delete -a -y -m forgeops": should delete all email templates in forgeops 2`] = `
+"Deleting emailTemplate: forgottenUsername
+Deleting emailTemplate: frodoNameTest
+Deleting emailTemplate: registration
+Deleting emailTemplate: resetPassword
+Deleting emailTemplate: test
+Deleting emailTemplate: updatePassword
+Deleting emailTemplate: welcome
+"
+`;
+
+exports[`frodo email template delete "frodo email template delete -d -i test -m forgeops": should dry-run delete a specific email template by id in forgeops 1`] = `""`;
+
+exports[`frodo email template delete "frodo email template delete -d -i test -m forgeops": should dry-run delete a specific email template by id in forgeops 2`] = `
+"Dry run: Deleting emailTemplate: test
+"
+`;
+
+exports[`frodo email template delete "frodo email template delete -i frodoNameTest -m forgeops": should delete a specific email template by id in forgeops 1`] = `""`;
+
+exports[`frodo email template delete "frodo email template delete -i frodoNameTest -m forgeops": should delete a specific email template by id in forgeops 2`] = `
+"Deleting emailTemplate: frodoNameTest
+"
+`;

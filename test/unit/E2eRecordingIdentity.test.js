@@ -33,8 +33,9 @@ import {
  * of none: a wrong pin copied from a sibling test can pass every replay,
  * because the recordings of two siblings often hold the same requests, and a
  * skipped test is never replayed at all. This check reads the pins instead of
- * replaying them. It runs the real test files of the `config-manager` tests
- * and of `service import`, `config import` and `iga workflow delete` with a
+ * replaying them. It runs the real test files of the `config-manager` tests,
+ * of `service import`, `config import` and `iga workflow delete`, and of the
+ * delete tests with copied recordings (PINNED_FILE below) with a
  * stub in place of test/e2e/utils/TestUtils.js (so no `frodo` starts and
  * nothing is replayed), collects every command with its pin, and compares
  * each with the args id that frodo-lib derives and with the recordings on disk.
@@ -54,9 +55,13 @@ const MOCKS = path.join(E2E, 'mocks');
 const COLLECTOR = path.join(ROOT, 'test/utils/RecordingIdentityCollector');
 const LIB = path.join(ROOT, 'node_modules/@rockcarver/frodo-lib');
 
-/** The e2e test files that carry a pin on every command they run. */
+/**
+ * The e2e test files that carry a pin on every command they run: the
+ * `config-manager` tests, the three heritage files, and the tests of the delete
+ * commands whose recordings were copied from the `config-manager delete` tests.
+ */
 const PINNED_FILE =
-  /^(config-manager-.+\.test\.js|service-import\.e2e\.test\.js|config-import\.e2e\.test\.js|iga-workflow-delete\.e2e\.test\.js)$/;
+  /^(config-manager-.+\.test\.js|service-import\.e2e\.test\.js|config-import\.e2e\.test\.js|iga-workflow-delete\.e2e\.test\.js|(email-template|idm-endpoint|idm-locale|idm-schedule|idm-terms-and-conditions|log-exporter|oauth-cimd|oauth-issuer|oauth-publisher)-delete\.e2e\.test\.js|(node|theme|script|esv-secret|esv-variable|secretstore-mapping)-delete-copied-recordings\.e2e\.test\.js)$/;
 
 /**
  * The fingerprint of frodo-lib's identity code (see libIdentityHash), read from
