@@ -20,6 +20,9 @@ const deploymentTypes = [CLOUD_DEPLOYMENT_TYPE_KEY];
 const NEEDS_CATEGORY =
   'The telemetry exporter id (-i) needs its category (-c), for example -c otlp: an id can exist in both categories.';
 
+/** Said before the plan that a question shows: its lines are what a dry run prints, and nothing has been deleted. */
+const PLAN_HEADING = 'Plan (nothing is deleted yet):';
+
 export default function setup() {
   const program = new FrodoCommand(
     'frodo log exporter delete',
@@ -32,7 +35,7 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --exporter-id <exporter-id>',
-        'Id of the exporter to delete, matched exactly. Needs -c. Cannot be used with -a.'
+        'Id of the exporter to delete, matched exactly. Needs -c, because an id can exist in both categories; the picker on a terminal offers without -c the exporters whose id exists in one category only. Cannot be used with -a.'
       ).conflicts(['all'])
     )
     .addOption(
@@ -106,9 +109,11 @@ export default function setup() {
           process.exitCode = 1;
           return;
         }
-        // the category of a named exporter is a requirement that depends on -i,
-        // which the declared requirements cannot say: it is refused before the
-        // login, and once more after the login for an id that a picker chose
+        // the category of a typed exporter id is a requirement that depends on
+        // -i, which the declared requirements cannot say: it is refused before
+        // the login. An id that the picker chose arrives after the login, with
+        // no category: the picker offers only ids that exist in one category,
+        // and the operation finds the category itself
         if (options.exporterId !== undefined && !options.category) {
           printMessage(NEEDS_CATEGORY, 'error');
           process.exitCode = 1;
@@ -140,15 +145,10 @@ export default function setup() {
           return;
         }
         if (options.exporterId) {
-          if (!options.category) {
-            printMessage(NEEDS_CATEGORY, 'error');
-            process.exitCode = 1;
-            return;
-          }
           // a named delete never asks; with -d the same function shows the
           // exporter and sends no delete
           verboseMessage(
-            `Deleting telemetry exporter '${options.category}/${options.exporterId}'.`
+            `Deleting telemetry exporter '${options.category ? `${options.category}/` : ''}${options.exporterId}'.`
           );
         } else if (options.all) {
           if (
@@ -159,8 +159,10 @@ export default function setup() {
               // the exporters belong to the tenant, not to a realm: the
               // question names the host only
               warning: `This permanently deletes ${what} from ${state.getHost()}.`,
-              showPlan: () =>
-                deleteLogExporters(options.category, undefined, true),
+              showPlan: async () => {
+                printMessage(PLAN_HEADING);
+                return deleteLogExporters(options.category, undefined, true);
+              },
             }))
           ) {
             process.exitCode = 1;

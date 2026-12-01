@@ -42,8 +42,11 @@ Options:
   -d, --dry-run                    Show which exporters would be deleted and
                                    delete nothing.
   -i, --exporter-id <exporter-id>  Id of the exporter to delete, matched
-                                   exactly. Needs -c. Cannot be used with -a.
-                                   (pick from log exporter)
+                                   exactly. Needs -c, because an id can exist in
+                                   both categories; the picker on a terminal
+                                   offers without -c the exporters whose id
+                                   exists in one category only. Cannot be used
+                                   with -a. (pick from log exporter)
   -y, --yes                        Do not ask for confirmation before deleting
                                    all exporters. Required with -a when there is
                                    no terminal.

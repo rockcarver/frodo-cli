@@ -23,6 +23,8 @@ const ROWS = [
   {
     command: 'idm/idm-locale-delete',
     ops: '../../src/ops/LocaleOps',
+    // the plan before the question says that it is a plan
+    heading: true,
     fn: 'deleteLocales',
     what: 'all locales',
     idOption: 'localeId',
@@ -34,6 +36,8 @@ const ROWS = [
   {
     command: 'idm/idm-schedule-delete',
     ops: '../../src/ops/ScheduleOps',
+    // the plan before the question says that it is a plan
+    heading: true,
     fn: 'deleteSchedules',
     what: 'all schedules',
     idOption: 'scheduleId',
@@ -45,6 +49,8 @@ const ROWS = [
   {
     command: 'idm/idm-endpoint-delete',
     ops: '../../src/ops/EndpointOps',
+    // the plan before the question says that it is a plan
+    heading: true,
     fn: 'deleteEndpoints',
     what: 'all custom endpoints',
     idOption: 'endpointId',
@@ -56,6 +62,8 @@ const ROWS = [
   {
     command: 'idm/idm-terms-and-conditions-delete',
     ops: '../../src/ops/TermsAndConditionsOps',
+    // the plan before the question says that it is a plan
+    heading: true,
     fn: 'deleteTermsAndConditions',
     what: 'all versions of the terms and conditions',
     idOption: 'versionId',
@@ -85,6 +93,8 @@ const ROWS = [
   {
     command: 'log/log-exporter-delete',
     ops: '../../src/ops/LogExporterOps',
+    // the plan before the question says that it is a plan
+    heading: true,
     fn: 'deleteLogExporters',
     what: 'all telemetry exporters',
     idOption: 'exporterId',
@@ -103,6 +113,8 @@ const ROWS = [
   {
     command: 'oauth/oauth-publisher-delete',
     ops: '../../src/ops/SoftwarePublisherOps',
+    // the plan before the question says that it is a plan
+    heading: true,
     fn: 'deleteSoftwarePublishers',
     // the plan of a delete says what it does to the registrations
     planFn: 'showSoftwarePublisherPlan',
@@ -258,9 +270,17 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
       await run(row.command, { all: true });
       const { showPlan } = confirmBulkDelete.mock.calls[0][0];
       planFn().mockClear();
+      printMessage.mockClear();
       await showPlan();
       expect(planFn()).toHaveBeenCalledTimes(1);
       expect(planFn()).toHaveBeenCalledWith(...row.plan);
+      if (row.heading) {
+        // the lines of a dry run, said to be the plan, before the question
+        expect(printMessage).toHaveBeenCalledWith(
+          'Plan (nothing is deleted yet):'
+        );
+        expect(order(printMessage)).toBeLessThan(order(planFn()));
+      }
     });
 
     it('the question names the host and no realm: the realm is not a place of what is deleted', async () => {
@@ -447,14 +467,19 @@ describe('log exporter delete: the category', () => {
     expect(ops().deleteLogExporters).not.toHaveBeenCalled();
   });
 
-  it('an id that a picker chose after the login needs its category too: exit 1, nothing is deleted', async () => {
-    expect(await run(FILE, {}, { exporterId: 'zion-otlp' })).toBe(1);
+  it('an id that a picker chose after the login has no category and is handed on without one: the operation finds the category of an id that exists in one', async () => {
+    expect(await run(FILE, {}, { exporterId: 'zion-otlp' })).toBe(0);
     expect(getTokens).toHaveBeenCalled();
-    expect(printMessage).toHaveBeenCalledWith(
+    expect(printMessage).not.toHaveBeenCalledWith(
       expect.stringMatching(NEEDS),
       'error'
     );
-    expect(ops().deleteLogExporters).not.toHaveBeenCalled();
+    expect(ops().deleteLogExporters).toHaveBeenCalledWith(
+      undefined,
+      'zion-otlp',
+      undefined,
+      undefined
+    );
   });
 
   it('-a -c otlp: the refusal, the question and the plan are about that category, and so is the delete', async () => {

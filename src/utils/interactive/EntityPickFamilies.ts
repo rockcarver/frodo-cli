@@ -648,9 +648,12 @@ export function registerEntityPickFamilies(): void {
   });
 
   // `log exporter`: the telemetry exporters (OTLP and Splunk) of a Cloud tenant,
-  // by id. An id can exist in both categories, so a row says its category in the
-  // description, and `-c` narrows the list to that category: the loader reads it
-  // from the command that runs the pick.
+  // by id. An id can exist in both categories, and the delete of one needs its
+  // category. `-c` narrows the list to that category (the loader reads it from
+  // the command that runs the pick). Without `-c` the list holds only the
+  // exporters whose id exists in one category, so that every row can be
+  // deleted: the command finds the category of such an id itself, and an id that
+  // exists in both is not offered, it is named with `-c`.
   type LogExporterEntry = { category: string; id: string };
 
   const logExporters = async (
@@ -674,7 +677,14 @@ export function registerEntityPickFamilies(): void {
         entries.push({ category: name, id });
       }
     }
-    return entries.sort(
+    const unique =
+      category === undefined
+        ? entries.filter(
+            (entry) =>
+              entries.filter((other) => other.id === entry.id).length === 1
+          )
+        : entries;
+    return unique.sort(
       (a, b) => a.category.localeCompare(b.category) || a.id.localeCompare(b.id)
     );
   };
@@ -685,6 +695,8 @@ export function registerEntityPickFamilies(): void {
       entityPick<LogExporterEntry>({
         name: 'exporterId',
         kind: 'log exporter',
+        message:
+          'Select log exporter (one whose id exists in both categories needs -c):',
         load: () => logExporters(),
         loadFor: (command) => logExporters(command.getOptionValue('category')),
         label: (exporter) => exporter.id,

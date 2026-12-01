@@ -293,24 +293,40 @@ describe('the list of log exporter delete', () => {
   /** The command that runs the pick, with the option the loader reads. */
   const commandWith = (category) => ({ getOptionValue: () => category });
 
-  it('is the exporters of both categories, sorted by category and id, with the category as the description, without one that has no id', async () => {
+  it('without -c is the exporters whose id exists in one category, sorted by category and id, with the category as the description: every row can be deleted', async () => {
     jest
       .spyOn(frodo.cloud.telemetry, 'readTelemetry')
       .mockResolvedValue(telemetry());
 
     const entries = await pickOf().loadFor(commandWith(undefined));
 
+    // `shared` exists in both categories: it is named with -c, never offered
     expect(
       entries.map((entry) => [
         pickOf().label(entry),
         pickOf().description(entry),
       ])
     ).toEqual([
-      ['shared', 'otlp'],
       ['zion-otlp', 'otlp'],
-      ['shared', 'splunk'],
       ['zion-splunk', 'splunk'],
     ]);
+  });
+
+  it('with -c is every exporter of that category, an id that exists in both included', async () => {
+    jest
+      .spyOn(frodo.cloud.telemetry, 'readTelemetry')
+      .mockResolvedValue(telemetry());
+
+    const entries = await pickOf().loadFor(commandWith('otlp'));
+
+    expect(entries.map((entry) => pickOf().label(entry))).toEqual([
+      'shared',
+      'zion-otlp',
+    ]);
+  });
+
+  it('says in its question that an id in both categories needs -c', () => {
+    expect(pickOf().message).toMatch(/needs -c/);
   });
 
   it('is the exporters of the category that -c names, and only those', async () => {
@@ -332,7 +348,8 @@ describe('the list of log exporter delete', () => {
       .mockResolvedValueOnce(telemetry())
       .mockResolvedValueOnce({ otlp: [], splunk: [] });
 
-    expect(await pickOf().load()).toHaveLength(4);
+    // `shared` is in both categories
+    expect(await pickOf().load()).toHaveLength(2);
     expect(await pickOf().load()).toEqual([]);
   });
 });

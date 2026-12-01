@@ -20,6 +20,9 @@ const deploymentTypes = [
   FORGEOPS_DEPLOYMENT_TYPE_KEY,
 ];
 
+/** Said before the plan that a question shows: its lines are what a dry run prints, and nothing has been deleted. */
+const PLAN_HEADING = 'Plan (nothing is deleted yet):';
+
 export default function setup() {
   const program = new FrodoCommand(
     'frodo idm schedule delete',
@@ -124,7 +127,7 @@ export default function setup() {
         }
         if (options.scheduleId) {
           // a named delete never asks; with -d the same function shows the
-          // locale and sends no delete
+          // schedule and sends no delete
           verboseMessage(`Deleting schedule '${options.scheduleId}'.`);
         } else if (options.all) {
           if (
@@ -135,7 +138,10 @@ export default function setup() {
               // schedules belong to the tenant, not to a realm: the question
               // names the host only
               warning: `This permanently deletes ${what} from ${state.getHost()}.`,
-              showPlan: () => deleteSchedules(undefined, true),
+              showPlan: async () => {
+                printMessage(PLAN_HEADING);
+                return deleteSchedules(undefined, true);
+              },
             }))
           ) {
             process.exitCode = 1;

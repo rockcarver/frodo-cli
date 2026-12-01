@@ -57,6 +57,7 @@ const answerNo = [
 const ROWS = [
   {
     args: ['idm', 'locale', 'delete', '-a'],
+    heading: true,
     fake: {
       idmEntities: {
         'uilocale/en': { _id: 'uilocale/en' },
@@ -70,6 +71,7 @@ const ROWS = [
   },
   {
     args: ['idm', 'schedule', 'delete', '-a'],
+    heading: true,
     fake: {
       idmEntities: {
         'schedule/zion-cleanup': { _id: 'schedule/zion-cleanup' },
@@ -86,6 +88,7 @@ const ROWS = [
   },
   {
     args: ['idm', 'endpoint', 'delete', '-a'],
+    heading: true,
     fake: {
       idmEntities: {
         'endpoint/zion-health': { _id: 'endpoint/zion-health' },
@@ -103,6 +106,7 @@ const ROWS = [
   },
   {
     args: ['idm', 'terms-and-conditions', 'delete', '-a'],
+    heading: true,
     fake: {
       idmEntities: {
         'selfservice.terms': {
@@ -149,6 +153,7 @@ const ROWS = [
   },
   {
     args: ['log', 'exporter', 'delete', '-a'],
+    heading: true,
     fake: {
       telemetry: {
         otlp: [{ id: 'zion-otlp' }],
@@ -165,6 +170,7 @@ const ROWS = [
   },
   {
     args: ['oauth', 'publisher', 'delete', '-a'],
+    heading: true,
     fake: {
       realms: ['alpha', 'bravo'],
       agents: {
@@ -273,7 +279,14 @@ suite('a delete of everything asks after it shows the plan', () => {
       const result = await run(row.fake, row.args, answerNo);
       const plain = result.plainOutput;
       expect(result.exitCode).toBe(1);
-      // the plan names what a delete removes and comes before the question
+      // the plan says that it is a plan, names what a delete removes, and comes
+      // before the question
+      if (row.heading) {
+        expect(plain).toContain('Plan (nothing is deleted yet):');
+        expect(plain.indexOf('Plan (nothing is deleted yet):')).toBeLessThan(
+          plain.indexOf(row.plan[0])
+        );
+      }
       for (const line of row.plan) {
         expect(plain).toContain(line);
         expect(plain.indexOf(line)).toBeLessThan(plain.indexOf(row.question));

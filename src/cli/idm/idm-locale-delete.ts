@@ -20,6 +20,9 @@ const deploymentTypes = [
   FORGEOPS_DEPLOYMENT_TYPE_KEY,
 ];
 
+/** Said before the plan that a question shows: its lines are what a dry run prints, and nothing has been deleted. */
+const PLAN_HEADING = 'Plan (nothing is deleted yet):';
+
 export default function setup() {
   const program = new FrodoCommand(
     'frodo idm locale delete',
@@ -130,7 +133,10 @@ export default function setup() {
               // locales belong to the tenant, not to a realm: the question
               // names the host only
               warning: `This permanently deletes ${what} from ${state.getHost()}.`,
-              showPlan: () => deleteLocales(undefined, true),
+              showPlan: async () => {
+                printMessage(PLAN_HEADING);
+                return deleteLocales(undefined, true);
+              },
             }))
           ) {
             process.exitCode = 1;

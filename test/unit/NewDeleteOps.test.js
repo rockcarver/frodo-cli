@@ -50,7 +50,7 @@ jest.unstable_mockModule('../../src/ops/SoftwarePublisherConfigOps', () => ({
   showSoftwarePublisherDeletePlan: leafPublisherPlan,
 }));
 
-const { state } = await import('@rockcarver/frodo-lib');
+const { frodo, state } = await import('@rockcarver/frodo-lib');
 const { deleteLocales } = await import('../../src/ops/LocaleOps.ts');
 const { deleteSoftwarePublishers, showSoftwarePublisherPlan } =
   await import('../../src/ops/SoftwarePublisherOps.ts');
@@ -262,5 +262,66 @@ describe('the software publisher operations give the delete the one realm of the
     expect(await deleteSoftwarePublishers()).toBe(false);
     leafPublishers.mockResolvedValue(true);
     expect(await deleteSoftwarePublishers()).toBe(true);
+  });
+});
+
+describe('deleteLogExporters without a category (an id that a picker chose)', () => {
+  const telemetry = (otlp, splunk) => ({
+    otlp: otlp.map((id) => ({ id })),
+    splunk: splunk.map((id) => ({ id })),
+  });
+
+  it('deletes an id that exists in one category, handing the delete no category: it finds the exporter itself', async () => {
+    jest
+      .spyOn(frodo.cloud.telemetry, 'readTelemetry')
+      .mockResolvedValue(telemetry(['zion-otlp', 'shared'], ['shared']));
+
+    expect(await deleteLogExporters(undefined, 'zion-otlp', false, true)).toBe(
+      true
+    );
+    expect(leafTelemetry).toHaveBeenCalledWith(
+      undefined,
+      'zion-otlp',
+      false,
+      true
+    );
+  });
+
+  it('refuses an id that exists in both categories, naming them and -c, and deletes nothing, also as a dry run', async () => {
+    jest
+      .spyOn(frodo.cloud.telemetry, 'readTelemetry')
+      .mockResolvedValue(telemetry(['shared'], ['shared']));
+
+    expect(await deleteLogExporters(undefined, 'shared')).toBe(false);
+    expect(await deleteLogExporters(undefined, 'shared', true)).toBe(false);
+    expect(leafTelemetry).not.toHaveBeenCalled();
+  });
+
+  it('leaves an id that exists nowhere to the delete, which says that it is not found', async () => {
+    jest
+      .spyOn(frodo.cloud.telemetry, 'readTelemetry')
+      .mockResolvedValue(telemetry(['zion-otlp'], []));
+
+    await deleteLogExporters(undefined, 'nope');
+    expect(leafTelemetry).toHaveBeenCalledWith(undefined, 'nope', false, false);
+  });
+
+  it('fails, after saying why, when the exporters cannot be read', async () => {
+    jest
+      .spyOn(frodo.cloud.telemetry, 'readTelemetry')
+      .mockRejectedValue(new Error('read failed'));
+
+    expect(await deleteLogExporters(undefined, 'zion-otlp')).toBe(false);
+    expect(leafTelemetry).not.toHaveBeenCalled();
+  });
+
+  it('does not read the exporters when a category is given, or when no id is', async () => {
+    const read = jest
+      .spyOn(frodo.cloud.telemetry, 'readTelemetry')
+      .mockResolvedValue(telemetry([], []));
+
+    await deleteLogExporters('otlp', 'zion-otlp');
+    await deleteLogExporters(undefined, undefined, true);
+    expect(read).not.toHaveBeenCalled();
   });
 });

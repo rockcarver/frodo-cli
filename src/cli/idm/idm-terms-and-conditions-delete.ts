@@ -20,6 +20,9 @@ const deploymentTypes = [
   FORGEOPS_DEPLOYMENT_TYPE_KEY,
 ];
 
+/** Said before the plan that a question shows: its lines are what a dry run prints, and nothing has been deleted. */
+const PLAN_HEADING = 'Plan (nothing is deleted yet):';
+
 export default function setup() {
   const program = new FrodoCommand(
     'frodo idm terms-and-conditions delete',
@@ -128,7 +131,7 @@ export default function setup() {
         }
         if (options.versionId) {
           // a named delete never asks; with -d the same function shows the
-          // locale and sends no delete
+          // version and sends no delete
           verboseMessage(
             `Deleting version '${options.versionId}' of the terms and conditions.`
           );
@@ -141,7 +144,10 @@ export default function setup() {
               // the terms and conditions belong to the tenant, not to a realm: the
               // question names the host only
               warning: `This permanently deletes ${what} from ${state.getHost()}.`,
-              showPlan: () => deleteTermsAndConditions(undefined, true),
+              showPlan: async () => {
+                printMessage(PLAN_HEADING);
+                return deleteTermsAndConditions(undefined, true);
+              },
             }))
           ) {
             process.exitCode = 1;
