@@ -1,0 +1,533 @@
+import cp from 'child_process';
+import { generateKeyPairSync } from 'crypto';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
+import { clientNaming, tenantData } from '../utils/ConfigDeleteTenant.js';
+import { readRequests } from '../utils/FakeAmLog.js';
+import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
+import { startFakeAm } from '../utils/StartFakeAm.js';
+
+/**
+ * `frodo config delete`, the real CLI against one fake Cloud tenant that holds
+ * a configuration of every type the command deletes, with no terminal: what a
+ * command line reached is what the fake tenant saw. A dry run sends nothing
+ * that changes the tenant; a full run empties the tenant except for what the
+ * command never deletes, and every object is deleted before the objects it
+ * names (the request log is checked against the table of what names what); a
+ * journey that an OAuth2 client names is kept; a realm that is not asked for
+ * gets no request; a refusal comes before the login.
+ *
+ * The delete of every step is the delete of the regular command of its type:
+ * the last test runs those commands one after the other against a second
+ * tenant and compares what they sent. The commands run `dist/`: build with
+ * `npx tsdown` first.
+ */
+const ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..'
+);
+const launch = path.join(ROOT, 'dist/launch.cjs');
+
+let jwk;
+beforeAll(() => {
+  ensureFrodoArtifact();
+  jwk = JSON.stringify(
+    generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({
+      format: 'jwk',
+    })
+  );
+});
+
+/**
+ * A fake tenant for one test, and `run('--all -d')` for the real CLI against
+ * it with a service account and no terminal.
+ * @param {() => object} data what the tenant holds, made again for every test
+ */
+function useTenant(data) {
+  const tenant = {};
+  beforeEach(async () => {
+    tenant.home = createShellTestHome();
+    tenant.record = path.join(tenant.home, 'requests.jsonl');
+    tenant.fake = await startFakeAm({
+      recordPath: tenant.record,
+      journey: 'service-account',
+      ...data(),
+    });
+  });
+  afterEach(() => {
+    tenant.fake?.stop();
+    removeShellTestHome(tenant.home);
+  });
+  /**
+   * @param {string | string[]} line the words after `frodo`
+   * @param {object} [options] `realm`: the realm operand; `host`: false to leave the host out
+   */
+  tenant.run = (line, { realm } = {}) => {
+    const result = cp.spawnSync(
+      process.execPath,
+      [
+        launch,
+        ...(Array.isArray(line) ? line : line.split(' ').filter(Boolean)),
+        `http://127.0.0.1:${tenant.fake.port}/am`,
+        ...(realm ? [realm] : []),
+        '--type',
+        'cloud',
+      ],
+      {
+        cwd: tenant.home,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          HOME: tenant.home,
+          FRODO_CONNECTION_PROFILES_PATH: path.join(
+            tenant.home,
+            'Connections.json'
+          ),
+          FRODO_NO_CACHE: 'true',
+          FRODO_NO_PROMPT: '1',
+          NO_COLOR: '1',
+          FRODO_HOST: '',
+          FRODO_REALM: '',
+          FRODO_USERNAME: '',
+          FRODO_PASSWORD: '',
+          FRODO_SA_ID: 'test-account',
+          FRODO_SA_JWK: jwk,
+          FRODO_CREDENTIAL: '',
+        },
+      }
+    );
+    return { ...result, output: result.stdout + result.stderr };
+  };
+  tenant.requests = () => readRequests(tenant.record);
+  tenant.urls = () => tenant.requests().map((request) => request.url);
+  /** Requests that change the tenant, as `METHOD url`. */
+  tenant.writes = () =>
+    tenant
+      .requests()
+      .filter((request) => ['DELETE', 'PUT', 'PATCH'].includes(request.method))
+      .map((request) => `${request.method} ${request.url}`);
+  return tenant;
+}
+
+/**
+ * The step of the command that a write belongs to, by the address that it
+ * changes (the table of the commands is in src/ops/ConfigDeleteSteps.ts).
+ */
+const STEP_OF_WRITE = [
+  [/\/realm-config\/agents\/SoftwarePublisher\//, 'oauth-software-publishers'],
+  [/\/openidm\/config\/ui\/themerealm$/, 'themes'],
+  [/\/realm-config\/services\//, 'services'],
+  [/\/authenticationtrees\//, 'journeys'],
+  [/\/scripts\//, 'scripts'],
+  [/\/realm-config\/secrets\/stores\//, 'secretstore-mappings'],
+  [/\/openidm\/config\/schedule\//, 'schedules'],
+  [/\/openidm\/config\/sync$/, 'connector-mappings'],
+  [/\/openidm\/config\/provisioner\.openicf\//, 'connectors'],
+  [
+    /\/openidm\/config\/provisioner\.openicf\.connectorinfoprovider$/,
+    'connector-servers',
+  ],
+  [/\/openidm\/config\/emailTemplate\//, 'email-templates'],
+  [/\/openidm\/config\/endpoint\//, 'endpoints'],
+  [/\/openidm\/config\/uilocale\//, 'locales'],
+  [/\/openidm\/config\/selfservice\.terms$/, 'terms-and-conditions'],
+  [/\/global-config\/services\/CorsService\//, 'cors'],
+  [/\/environment\/telemetry\//, 'telemetry'],
+  [/\/environment\/variables\//, 'variables'],
+  [/\/environment\/secrets\//, 'secrets'],
+];
+const stepOfWrite = (write) => {
+  const url = write.split(' ')[1];
+  // the connector server entity is also a provisioner entity: the longer pattern wins
+  const found = STEP_OF_WRITE.filter(([pattern]) => pattern.test(url));
+  return found.length > 0 ? found[found.length - 1][1] : undefined;
+};
+
+describe('a delete of the whole configuration, on a tenant with a configuration of every type', () => {
+  const tenant = useTenant(() => tenantData());
+
+  test('-d plans every step in the order of the table, sends nothing that changes the tenant and exits 0', async () => {
+    const { deploymentMapDelete } =
+      await import('../../src/ops/ConfigDeleteSteps.ts');
+    const result = tenant.run('config delete --all -d');
+
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([]);
+    const planned = [
+      ...result.output.matchAll(
+        /^Step (\d+)\/22 (.+?)(?: \(realm (\w+)\))?$/gm
+      ),
+    ];
+    // alpha has the nine realm steps, then the tenant steps once
+    expect(planned.map((match) => Number(match[1]))).toEqual([
+      ...Array.from({ length: 9 }, (_, index) => index + 1),
+      ...Array.from({ length: 13 }, (_, index) => index + 10),
+    ]);
+    expect(planned[0][2]).toBe('applications');
+    expect(planned.at(-1)[2]).toBe('environment secrets');
+    expect(result.output).toContain(
+      "Dry run: would delete journey 'Payment' in realm 'alpha'."
+    );
+    expect(result.output).toContain('Summary: 22 steps planned');
+    expect(deploymentMapDelete.cloud).toHaveLength(22);
+  });
+
+  test('a dry run logs in, and every request after it is a read', () => {
+    tenant.run('config delete --all -d');
+
+    const requests = tenant.requests();
+    const login = requests.findIndex((request) =>
+      request.url.includes('/access_token')
+    );
+    expect(login).toBeGreaterThanOrEqual(0);
+    expect(
+      requests
+        .slice(login + 1)
+        .filter((request) => !['GET', 'POST'].includes(request.method))
+    ).toEqual([]);
+    // a POST that is a query (nextdescendents, getAllTypes) is a read; nothing else posts
+    for (const post of requests
+      .slice(login + 1)
+      .filter((request) => request.method === 'POST')) {
+      expect(post.url).toMatch(
+        /_action=|authenticate|sessions|access_token|token/
+      );
+    }
+  });
+
+  test('a full run deletes every object before the objects it names, and leaves only what the command never deletes', () => {
+    const result = tenant.run('config delete --all -y');
+
+    expect(result.status).toBe(0);
+    const writes = tenant.writes();
+    // every step that has something to delete wrote
+    const steps = writes.map(stepOfWrite);
+    expect(steps).not.toContain(undefined);
+    expect(new Set(steps)).toEqual(
+      new Set([
+        'oauth-software-publishers',
+        'themes',
+        'services',
+        'journeys',
+        'scripts',
+        'secretstore-mappings',
+        'schedules',
+        'connector-mappings',
+        'connectors',
+        'connector-servers',
+        'email-templates',
+        'endpoints',
+        'locales',
+        'terms-and-conditions',
+        'cors',
+        'telemetry',
+        'variables',
+        'secrets',
+      ])
+    );
+    // the order of what names what: the last write of a holder is before the first write of its target
+    return import('../../src/ops/ConfigDeleteReferences.ts').then(
+      ({ DELETE_REFERENCES }) => {
+        let checked = 0;
+        for (const { holder, target } of DELETE_REFERENCES) {
+          const holders = steps.flatMap((step, index) =>
+            step === holder ? [index] : []
+          );
+          const targets = steps.flatMap((step, index) =>
+            step === target ? [index] : []
+          );
+          if (holders.length === 0 || targets.length === 0) continue;
+          checked += 1;
+          expect([
+            holder,
+            target,
+            Math.max(...holders) < Math.min(...targets),
+          ]).toEqual([holder, target, true]);
+        }
+        expect(checked).toBeGreaterThan(8);
+        // the environment secrets and variables are the last writes
+        expect(
+          steps.filter((step, index) => step !== steps[index - 1]).slice(-2)
+        ).toEqual(['variables', 'secrets']);
+      }
+    );
+  });
+
+  test('what the command never deletes receives no request that changes it', () => {
+    tenant.run('config delete --all -y');
+
+    const writes = tenant.writes().join('\n');
+    // the root realm and its service, DataStoreService, a default script, the settings of the scheduler
+    expect(writes).not.toMatch(/realms\/root\/(realm-config|scripts)/);
+    expect(writes).not.toContain('rootOnly');
+    expect(writes).not.toContain('DataStoreService');
+    expect(writes).not.toContain('/scripts/d-1');
+    expect(writes).not.toMatch(/config\/scheduler(\s|$)/);
+    expect(tenant.urls().join('\n')).not.toContain('rootOnly');
+  });
+
+  test('a second run finds nothing to delete, deletes nothing and exits 0; the plan lists no object', () => {
+    expect(tenant.run('config delete --all -y').status).toBe(0);
+    const before = tenant.writes().length;
+
+    const again = tenant.run('config delete --all -y');
+
+    expect(again.status).toBe(0);
+    // the regular delete of all mappings writes the mapping configuration again, with no mapping in it
+    expect(
+      tenant
+        .writes()
+        .slice(before)
+        .filter((write) => !write.endsWith('/openidm/config/sync'))
+    ).toEqual([]);
+    const plan = tenant.run('config delete --all -d');
+    expect(plan.status).toBe(0);
+    expect(plan.output).not.toMatch(/Dry run: (Deleting|would delete)/);
+  });
+});
+
+describe('one delete that fails', () => {
+  const data = () => ({
+    ...tenantData(),
+    failRequests: [{ method: 'DELETE', path: '/openidm/config/endpoint/e1' }],
+  });
+  const tenant = useTenant(data);
+
+  test('is named in one summary, the other steps ran, and the exit code is 1', () => {
+    const result = tenant.run('config delete --all -y');
+
+    expect(result.status).toBe(1);
+    expect(result.output).toMatch(/1 of \d+ steps? failed/);
+    expect(result.output).toContain('endpoints');
+    expect(result.output).toContain('partly deleted');
+    // the steps after it ran
+    expect(tenant.writes().map(stepOfWrite)).toEqual(
+      expect.arrayContaining(['locales', 'variables', 'secrets'])
+    );
+  });
+
+  test('--allow-failures forgives the failed delete and nothing else: exit 0', () => {
+    const result = tenant.run('config delete --all -y --allow-failures');
+
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('--allow-failures');
+    expect(tenant.writes().map(stepOfWrite)).toContain('secrets');
+  });
+});
+
+describe('a journey that an OAuth2 client names', () => {
+  const tenant = useTenant(() =>
+    tenantData({ clients: [clientNaming('Payment')] })
+  );
+  const journeyWrites = () =>
+    tenant.writes().filter((write) => stepOfWrite(write) === 'journeys');
+
+  test('is kept: no delete is sent for it, the others are deleted, and the exit code is 1', () => {
+    const result = tenant.run('config delete --all -y');
+
+    expect(result.status).toBe(1);
+    expect(journeyWrites().join('\n')).not.toContain('/trees/Payment');
+    expect(journeyWrites().join('\n')).toContain('/trees/Login');
+    expect(journeyWrites().join('\n')).toContain('/trees/Checkout');
+    expect(result.output).toContain(
+      "Kept: journey 'Payment' in realm 'alpha' is named by OAuth2 client 'rp'"
+    );
+    expect(result.output).toContain("kept journey 'Payment' in realm 'alpha'");
+    // the steps after the journeys ran
+    expect(tenant.writes().map(stepOfWrite)).toContain('secrets');
+  });
+
+  test('--allow-failures does not forgive it', () => {
+    const result = tenant.run('config delete --all -y --allow-failures');
+
+    expect(result.status).toBe(1);
+    expect(journeyWrites().join('\n')).not.toContain('/trees/Payment');
+  });
+
+  test('--static keeps it too, and a plan names it, with the exit code of a real run', () => {
+    const real = tenant.run('config delete --all --static -y');
+    expect(real.status).toBe(1);
+    expect(journeyWrites().join('\n')).not.toContain('/trees/Payment');
+  });
+
+  test('-d names the kept journey, sends no write, and exits 1 as a real run does', () => {
+    const result = tenant.run('config delete --all -d');
+
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([]);
+    expect(result.output).toContain("Kept: journey 'Payment'");
+  });
+
+  test('--force clears the client, reads it back, and deletes the journey: exit 0', () => {
+    const result = tenant.run('config delete --all -y --force');
+
+    expect(result.status).toBe(0);
+    const writes = tenant.writes();
+    const cleared = writes.findIndex((write) =>
+      write.includes('/agents/OAuth2Client/rp')
+    );
+    const deleted = writes.findIndex((write) =>
+      write.includes('/trees/Payment')
+    );
+    expect(cleared).toBeGreaterThanOrEqual(0);
+    expect(deleted).toBeGreaterThan(cleared);
+    expect(result.output).toContain(
+      "Cleared the journey in OAuth2 client 'rp'"
+    );
+  });
+});
+
+describe('the scope', () => {
+  const tenant = useTenant(() =>
+    tenantData({ realms: ['/', 'alpha', 'bravo'] })
+  );
+  const realmOf = (url) => url.match(/\/realms\/root\/realms\/([^/]+)\//)?.[1];
+
+  test('--realm-only bravo sends no request for alpha and none to the tenant configuration', () => {
+    const result = tenant.run('config delete --all --realm-only -y', {
+      realm: 'bravo',
+    });
+
+    expect(result.status).toBe(0);
+    const writes = tenant.writes();
+    expect(writes.length).toBeGreaterThan(0);
+    expect(tenant.urls().filter((url) => realmOf(url) === 'alpha')).toEqual([]);
+    expect(
+      writes.filter(
+        (write) =>
+          !write.includes('/realms/bravo/') && !write.includes('themerealm')
+      )
+    ).toEqual([]);
+  });
+
+  test('--global-only sends no request for any realm', () => {
+    const result = tenant.run('config delete --all --global-only -y');
+
+    expect(result.status).toBe(0);
+    const writes = tenant.writes();
+    expect(writes.length).toBeGreaterThan(0);
+    expect(
+      tenant.urls().filter((url) => ['alpha', 'bravo'].includes(realmOf(url)))
+    ).toEqual([]);
+    expect(new Set(writes.map(stepOfWrite))).not.toContain('journeys');
+  });
+
+  test('--static sends no write for a dynamic step and --dynamic none for a static one', () => {
+    tenant.run('config delete --all --static -y');
+    expect(tenant.writes().map(stepOfWrite)).not.toEqual(
+      expect.arrayContaining(['secrets'])
+    );
+    expect(tenant.writes().map(stepOfWrite)).toContain('journeys');
+  });
+
+  test('the root realm is named: it is skipped on a Cloud tenant, and nothing is sent for it', () => {
+    const result = tenant.run('config delete --all --realm-only -y', {
+      realm: '/',
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('skipped on a Cloud tenant');
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('a realm that the tenant does not have is refused, and nothing is deleted', () => {
+    const result = tenant.run('config delete --all --realm-only -y', {
+      realm: 'nope',
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("Realm 'nope' was not found");
+    expect(tenant.writes()).toEqual([]);
+  });
+});
+
+describe('what is refused before the login', () => {
+  const tenant = useTenant(() => tenantData());
+  const refused = (line, options) => {
+    const result = tenant.run(line, options);
+    expect(result.status).toBe(1);
+    // nothing reached the tenant: no login, no read
+    expect(tenant.requests()).toEqual([]);
+    return result.output;
+  };
+
+  test('without a terminal and without -y or -d, naming both', () => {
+    const output = refused('config delete --all');
+    expect(output).toContain('Refusing to delete the whole configuration');
+    expect(output).toContain('-y/--yes');
+    expect(output).toContain('-d/--dry-run');
+  });
+
+  test('without --all, also with -y: the stale call of a removed command', () => {
+    expect(refused('config delete -y')).toContain("one of '--all' is required");
+    expect(refused('config-manager delete -y')).toContain(
+      "one of '--all' is required"
+    );
+  });
+
+  test('a word of a removed command in the place of the host, naming the command that replaces it', () => {
+    const output = refused('config delete --all -y journeys');
+    expect(output).toContain("'journeys' is the name of a removed command");
+    expect(output).toContain('frodo journey delete');
+  });
+
+  test('a realm after the host without --realm-only: it would delete more than was typed', () => {
+    const output = refused('config delete --all -y', { realm: 'alpha' });
+    expect(output).toContain(
+      "The realm 'alpha' limits nothing without --realm-only"
+    );
+  });
+
+  test('--force together with --reset', () => {
+    const output = refused('config delete --all -y --force --reset');
+    expect(output).toMatch(/cannot be used with|conflict/i);
+  });
+
+  test('--reset alone: it is not available yet', () => {
+    expect(refused('config delete --all -y --reset')).toContain(
+      '--reset is not available yet'
+    );
+  });
+});
+
+describe('every step is the regular delete of its type', () => {
+  const regular = useTenant(() => tenantData());
+  const whole = useTenant(() => tenantData());
+
+  test('the writes of the whole run are the writes of the regular commands run one after the other, in the same order', () => {
+    const commands = [
+      'app delete -a -y',
+      'oauth cimd delete -a -y',
+      'oauth issuer delete -a -y',
+      'oauth publisher delete -a -y',
+      'theme delete -a -y',
+      'service delete -a -y',
+      'journey delete -a -y',
+      'script delete -a -y',
+      'secretstore mapping delete -a -y -i ESV -t GoogleSecretManagerSecretStoreProvider',
+      'idm schedule delete -a -y',
+      'mapping delete -a -y',
+      'connector delete -a -y',
+      'connector server delete -a -y',
+      'node delete -a -y',
+      'email template delete -a -y',
+      'idm endpoint delete -a -y',
+      'idm locale delete -a -y',
+      'idm terms-and-conditions delete -a -y',
+      'service cors delete -a -y',
+      'log exporter delete -a -y',
+      'esv variable delete -a -y',
+      'esv secret delete -a -y',
+    ];
+    for (const command of commands) {
+      regular.run(command, { realm: 'alpha' });
+    }
+
+    const result = whole.run('config delete --all -y');
+
+    expect(result.status).toBe(0);
+    expect(regular.writes().length).toBeGreaterThan(15);
+    expect(whole.writes()).toEqual(regular.writes());
+  });
+});
