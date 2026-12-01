@@ -11,9 +11,11 @@ import {
 } from '@jest/globals';
 
 /**
- * Decision record 0040 for the bulk deletes of agents: `agent delete -a`,
+ * A command that runs many operations runs them all, then fails if any failed
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md), for the bulk deletes of agents:
  * `aiagent delete -a`, `agent gateway delete -a`, `agent java delete -a` and
- * `agent web delete -a`. The library reports every agent to a result callback
+ * `agent web delete -a`, and `agent delete -a`, which leaves the software
+ * publishers alone. The library reports every agent to a result callback
  * (a deleted one as a result, a failed one as an error that names it) and
  * throws only when it cannot read the agents. When one delete fails, the others
  * still run, one summary names the failed one, and the command fails, unless
@@ -63,13 +65,10 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 const IDS = ['a', 'b', 'c', 'd'];
 const FILE = 'src/ops/AgentOps.ts';
 
+// `agent delete -a` is not here: it leaves the software publishers to their own
+// command, so it reads the agents and deletes each one itself (the describe at
+// the end of this file)
 const CASES = [
-  {
-    name: 'agent delete -a',
-    fn: 'deleteAgents',
-    del: 'deleteAgents',
-    what: 'agents',
-  },
   {
     name: 'aiagent delete -a',
     fn: 'deleteAIAgents',
@@ -247,5 +246,142 @@ describe.each(CASES)('$name', (c) => {
     expect(printError).not.toHaveBeenCalled();
     expect(printMessage).toHaveBeenCalledTimes(1);
     expect(printMessage).toHaveBeenCalledWith(`No ${c.what} found to delete.`);
+  });
+});
+
+describe('agent delete -a', () => {
+  /** An agent as the library lists it. */
+  const agent = (id, type = 'WebAgent') => ({ _id: id, _type: { _id: type } });
+  let failing;
+  let exitCodeBefore;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    exitCodeBefore = process.exitCode;
+    process.exitCode = undefined;
+    failing = new Set(['b']);
+    frodo.agent.readAgents
+      .mockReset()
+      .mockResolvedValue(IDS.map((id) => agent(id)));
+    frodo.agent.deleteAgent.mockReset().mockImplementation(async (id) => {
+      if (failing.has(id)) {
+        throw new FrodoError(`Error deleting alpha realm agent ${id}`, [
+          new Error(`could not delete ${id}`),
+        ]);
+      }
+    });
+  });
+
+  afterEach(() => {
+    process.exitCode = exitCodeBefore;
+  });
+
+  const run = (allowFailures) => ops.deleteAgents(allowFailures);
+  const deleted = () => frodo.agent.deleteAgent.mock.calls.map(([id]) => id);
+
+  test('reads the agents once and deletes each one by its id', async () => {
+    failing.clear();
+
+    expect(await run()).toBe(true);
+
+    expect(frodo.agent.readAgents.mock.calls).toEqual([[false]]);
+    expect(deleted()).toEqual(IDS);
+  });
+
+  test('never deletes a software publisher, says which it left, and names the command that deletes them', async () => {
+    failing.clear();
+    frodo.agent.readAgents.mockResolvedValue([
+      agent('a'),
+      agent('zion-publisher', 'SoftwarePublisher'),
+      agent('b', 'IdentityGatewayAgent'),
+    ]);
+
+    expect(await run()).toBe(true);
+
+    expect(deleted()).toEqual(['a', 'b']);
+    expect(printMessage).toHaveBeenCalledTimes(1);
+    expect(printMessage.mock.calls[0][0]).toBe(
+      'Not deleting the software publisher zion-publisher: delete them with frodo oauth publisher delete.'
+    );
+  });
+
+  test('says how many software publishers it left when there are several, and succeeds when only they are there', async () => {
+    frodo.agent.readAgents.mockResolvedValue([
+      agent('p1', 'SoftwarePublisher'),
+      agent('p2', 'SoftwarePublisher'),
+    ]);
+
+    expect(await run()).toBe(true);
+
+    expect(deleted()).toEqual([]);
+    expect(printMessage.mock.calls.map(([text]) => text)).toEqual([
+      'Not deleting the 2 software publishers p1, p2: delete them with frodo oauth publisher delete.',
+      'No agents found to delete.',
+    ]);
+  });
+
+  test('handles every agent after one failed, names it in one summary and fails', async () => {
+    expect(await run()).toBe(false);
+
+    expect(deleted()).toEqual(IDS);
+    // the failure itself is shown too, not only counted
+    expect(printError).toHaveBeenCalledTimes(1);
+    expect(printMessage).toHaveBeenCalledTimes(1);
+    expect(level()).toBe('error');
+    expect(summary()).toBe(
+      '1 of 4 agents failed:\n  - Error deleting alpha realm agent b: could not delete b'
+    );
+    // the ops function leaves the exit code to its caller (code sets the exit
+    // code and returns instead of exiting: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md)
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  test('--allow-failures keeps the command successful, still printing the failure and the summary as a warning', async () => {
+    expect(await run(true)).toBe(true);
+
+    expect(printError).toHaveBeenCalledTimes(1);
+    expect(level()).toBe('warn');
+    expect(summary()).toContain(
+      'The exit code stays 0 because --allow-failures was given.'
+    );
+  });
+
+  test('names every failed agent when several fail', async () => {
+    failing = new Set(['a', 'c']);
+
+    expect(await run()).toBe(false);
+    expect(printError).toHaveBeenCalledTimes(2);
+    expect(summary()).toBe(
+      '2 of 4 agents failed:\n  - Error deleting alpha realm agent a: could not delete a\n  - Error deleting alpha realm agent c: could not delete c'
+    );
+  });
+
+  test('prints no summary when nothing failed and nothing was left', async () => {
+    failing.clear();
+
+    expect(await run()).toBe(true);
+    expect(printMessage).not.toHaveBeenCalled();
+    expect(printError).not.toHaveBeenCalled();
+  });
+
+  test('fails whatever --allow-failures says when it cannot read the agents, and deletes nothing', async () => {
+    frodo.agent.readAgents
+      .mockReset()
+      .mockRejectedValue(new Error('read failed'));
+
+    expect(await run(true)).toBe(false);
+    expect(printError).toHaveBeenCalledTimes(1);
+    expect(printMessage).not.toHaveBeenCalled(); // the error is shown once, no summary
+    expect(deleted()).toEqual([]);
+  });
+
+  // nothing to delete is not a failure (the record of the first test above)
+  test('says so and succeeds when there are no agents to delete', async () => {
+    frodo.agent.readAgents.mockReset().mockResolvedValue([]);
+
+    expect(await run()).toBe(true);
+    expect(printError).not.toHaveBeenCalled();
+    expect(printMessage).toHaveBeenCalledTimes(1);
+    expect(printMessage).toHaveBeenCalledWith('No agents found to delete.');
   });
 });

@@ -16,6 +16,7 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
+  cors              Manage the CORS configurations of the global CORS service.
   delete            Delete AM services.
   export            Export AM services.
   import            Import AM services.

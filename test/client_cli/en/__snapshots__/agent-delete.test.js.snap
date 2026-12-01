@@ -28,12 +28,15 @@ Options:
                              clients, trusted JWT issuers and CIMD profiles are
                              not deleted: use frodo oauth client delete -a,
                              frodo oauth issuer delete -a and frodo oauth cimd
-                             delete -a.
+                             delete -a. Software publishers are skipped: delete
+                             them with frodo oauth publisher delete.
   --allow-failures           Report operations that fail, but still exit with
                              code 0. Without this option the command runs every
                              operation, prints a summary of what failed and
                              exits with code 1.
-  -i, --agent-id <agent-id>  Agent id. Cannot be used with -a. (pick from agent)
+  -i, --agent-id <agent-id>  Agent id. Cannot be used with -a. A software
+                             publisher that is named here is deleted too. (pick
+                             from agent)
   -y, --yes                  Do not ask for confirmation before deleting all
                              agents. Required with -a when there is no terminal.
   -h, --help                 Help

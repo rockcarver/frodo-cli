@@ -1,4 +1,5 @@
 import { FrodoStubCommand } from '../FrodoCommand';
+import CorsCmd from './service-cors.js';
 import DeleteCmd from './service-delete.js';
 import ExportCmd from './service-export.js';
 import ImportCmd from './service-import.js';
@@ -14,6 +15,8 @@ export default function setup() {
   program.addCommand(ExportCmd().name('export'));
 
   program.addCommand(ImportCmd().name('import'));
+
+  program.addCommand(CorsCmd().name('cors'));
 
   program.addCommand(DeleteCmd().name('delete'));
 

@@ -72,8 +72,9 @@
  * AM does and keeps in memory: the agent type list of the realm (`POST .../realm-config/agents?_action=getAllTypes`
  * answers the types the realm holds), the list of one type (`GET .../agents/<AgentType>?_queryFilter=true`, the
  * objects as they are), a read of one (`GET .../agents/<AgentType>/<id>`, every property wrapped in
- * `{ inherited, value }`, `404` for a missing id) and a `PUT` (the body is stored without `_rev`; `201` for a
- * new id, `200` otherwise). A realm or a type that the object does not name is answered by the routes after
+ * `{ inherited, value }`, `404` for a missing id), a `PUT` (the body is stored without `_rev`; `201` for a
+ * new id, `200` otherwise) and a `DELETE` of one (it removes the object and answers it, `404` for a missing id).
+ * A realm or a type that the object does not name is answered by the routes after
  * it (`404`). It is checked before FAKE_AM_OAUTH2_CLIENTS, so the OAuth2 clients can be served in full.
  * FAKE_AM_OAUTH2_CLIENTS=<id,id,...> makes the OAuth2 client list of the realm
  * (`.../realm-config/agents/OAuth2Client`) answer with those client ids, the way
@@ -302,6 +303,12 @@
  * that body. Any JSON value is taken as the body of a `PUT` (a body that is not JSON answers `400`), so a test sees what
  * a command sent in the request log. Without the option the route answers as any other that nothing serves does (a read
  * `404`; a write only with FAKE_AM_ACCEPT_WRITES). A write that must fail is one of FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_TELEMETRY_FILE=<path> names a JSON object `{ "otlp": [ { "id": ..., ...settings } ], "splunk": [ ... ] }`
+ * (the log exporters of a Cloud tenant, by category) that the fake serves as `GET /environment/telemetry` (the object as it
+ * is) and changes: `DELETE /environment/telemetry/<category>/<id>` removes the exporter and answers it (`404` for a category
+ * or an id that it does not hold), so a test sees what a delete changed in the request log and in the next read. The
+ * exporters are kept in memory for the life of the process. Without the option the routes answer as any other that nothing
+ * serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_EMPTY_COLLECTIONS=1 makes the fake answer every collection query it has no
  * route for as an empty collection, the way a realm that holds nothing answers it: a
  * `GET` with a `_queryFilter` and a `POST` with `_action=nextdescendents` get `200`
@@ -358,6 +365,7 @@ const idmSchemaProperties = readJson(
 const managedObjects = readJson(process.env.FAKE_AM_MANAGED_OBJECTS_FILE);
 const failRequests = JSON.parse(process.env.FAKE_AM_FAIL_REQUESTS ?? '[]');
 let cookieDomains = readJson(process.env.FAKE_AM_COOKIE_DOMAINS_FILE);
+const telemetry = readJson(process.env.FAKE_AM_TELEMETRY_FILE);
 const directConfiguration = readJson(
   process.env.FAKE_AM_DIRECT_CONFIGURATION_FILE
 );
@@ -812,6 +820,13 @@ function serveAgentCollections(req, body, send) {
     if (index < 0) objects.push(stored);
     else objects[index] = stored;
     send(index < 0 ? 201 : 200, { ...stored, _rev: '1', _type: typeOf(type) });
+  } else if (id && req.method === 'DELETE') {
+    send(
+      index < 0 ? 404 : 200,
+      index < 0
+        ? notFound
+        : { ...objects.splice(index, 1)[0], _type: typeOf(type) }
+    );
   } else {
     return false;
   }
@@ -2007,6 +2022,27 @@ const server = http.createServer((req, res) => {
           });
         }
         return send(200, cookieDomains);
+      }
+    }
+    const telemetryRoute =
+      telemetry &&
+      pathname.match(/^\/environment\/telemetry(?:\/([^/]+)\/([^/]+))?$/);
+    if (telemetryRoute) {
+      const [, category, id] = telemetryRoute.map(
+        (part) => part && decodeURIComponent(part)
+      );
+      if (req.method === 'GET' && !category) return send(200, telemetry);
+      if (req.method === 'DELETE' && category) {
+        const held = Array.isArray(telemetry[category])
+          ? telemetry[category]
+          : [];
+        const index = held.findIndex((exporter) => exporter?.id === id);
+        if (index >= 0) return send(200, held.splice(index, 1)[0]);
+        return send(404, {
+          code: 404,
+          reason: 'Not Found',
+          message: 'Not Found',
+        });
       }
     }
     if (idmEntities && pathname.includes('/openidm/config/')) {

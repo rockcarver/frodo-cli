@@ -77,6 +77,41 @@ const AT_PAR = {
     selectors: ['-i'],
     all: ['-a', '--all'],
   },
+  'frodo idm locale delete': {
+    file: 'idm/idm-locale-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
+  'frodo idm schedule delete': {
+    file: 'idm/idm-schedule-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
+  'frodo idm endpoint delete': {
+    file: 'idm/idm-endpoint-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
+  'frodo idm terms-and-conditions delete': {
+    file: 'idm/idm-terms-and-conditions-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
+  'frodo service cors delete': {
+    file: 'service/service-cors-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
+  'frodo log exporter delete': {
+    file: 'log/log-exporter-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
+  'frodo oauth publisher delete': {
+    file: 'oauth/oauth-publisher-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
 };
 
 const cliDirectory = new URL('../../src/cli/', import.meta.url);
@@ -94,6 +129,20 @@ const dryRunBlock = guardTestSource.slice(
     guardTestSource.indexOf('const WITH_DRY_RUN = [')
   )
 );
+
+/**
+ * The commands that name `--dry-run` in their refusal and have no row in the
+ * table: their own command tests check the same things (the guard sequence, the
+ * plan, the empty selector, the examples) with the extras that only they have
+ * (`--force`, `--keep-links`).
+ */
+const OWN_TESTS = {
+  'connector delete': 'ConnectorDeleteCommand.test.js',
+  'connector server delete': 'ConnectorServerDeleteCommand.test.js',
+  'mapping delete': 'MappingDeleteCommand.test.js',
+  'journey delete': 'JourneyDeleteCommand.test.js',
+  'app delete': 'AppDeleteCommand.test.js',
+};
 
 const originalArgv = process.argv;
 let leaves;
@@ -155,6 +204,28 @@ describe('the regular delete commands at par with their config delete leaf', () 
       expect(source).toMatch(/dryRun:\s*options\.dryRun/);
     }
   );
+
+  test('every command that names --dry-run in its refusal is a row of the table, or has a command test of its own', () => {
+    const listed = [...dryRunBlock.matchAll(/'([a-z][^']*)'/g)].map(
+      (match) => `frodo ${match[1]}`
+    );
+    const missing = listed.filter(
+      (name) =>
+        !AT_PAR[name] &&
+        !(
+          OWN_TESTS[name.replace(/^frodo /, '')] &&
+          fs.existsSync(
+            fileURLToPath(
+              new URL(
+                `../unit/${OWN_TESTS[name.replace(/^frodo /, '')]}`,
+                import.meta.url
+              )
+            )
+          )
+        )
+    );
+    expect(missing).toEqual([]);
+  });
 
   test.each(rows)(
     '%s refuses an empty value of its selector options while the command line is parsed',
