@@ -1,0 +1,31 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo idm terms-and-conditions delete "frodo idm terms-and-conditions delete -a --dry-run -m forgeops": should dry-run delete all terms and conditions versions in forgeops 1`] = `""`;
+
+exports[`frodo idm terms-and-conditions delete "frodo idm terms-and-conditions delete -a --dry-run -m forgeops": should dry-run delete all terms and conditions versions in forgeops 2`] = `
+"Dry run: Deleting terms and conditions version: 0.0
+Dry run: Deleting terms and conditions version: 0.1
+"
+`;
+
+exports[`frodo idm terms-and-conditions delete "frodo idm terms-and-conditions delete -a -y -m forgeops": should delete all terms and conditions versions in forgeops 1`] = `""`;
+
+exports[`frodo idm terms-and-conditions delete "frodo idm terms-and-conditions delete -a -y -m forgeops": should delete all terms and conditions versions in forgeops 2`] = `
+"Deleting terms and conditions version: 0.0
+Deleting terms and conditions version: 0.1
+"
+`;
+
+exports[`frodo idm terms-and-conditions delete "frodo idm terms-and-conditions delete -d -i 0.1 -m forgeops": should dry-run delete a specific terms and conditions version in forgeops 1`] = `""`;
+
+exports[`frodo idm terms-and-conditions delete "frodo idm terms-and-conditions delete -d -i 0.1 -m forgeops": should dry-run delete a specific terms and conditions version in forgeops 2`] = `
+"Dry run: Deleting terms and conditions version: 0.1
+"
+`;
+
+exports[`frodo idm terms-and-conditions delete "frodo idm terms-and-conditions delete -i 0.1 -m forgeops": should delete a specific terms and conditions version in forgeops 1`] = `""`;
+
+exports[`frodo idm terms-and-conditions delete "frodo idm terms-and-conditions delete -i 0.1 -m forgeops": should delete a specific terms and conditions version in forgeops 2`] = `
+"Deleting terms and conditions version: 0.1
+"
+`;
