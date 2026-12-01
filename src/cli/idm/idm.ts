@@ -1,6 +1,7 @@
 import { FrodoStubCommand } from '../FrodoCommand';
 import CountCmd from './idm-count.js';
 import DeleteCmd from './idm-delete.js';
+import EndpointCmd from './idm-endpoint.js';
 import ExportCmd from './idm-export.js';
 import ImportCmd from './idm-import.js';
 import ListCmd from './idm-list.js';
@@ -29,6 +30,8 @@ export default function setup() {
   program.addCommand(LocaleCmd().name('locale'));
 
   program.addCommand(ScheduleCmd().name('schedule'));
+
+  program.addCommand(EndpointCmd().name('endpoint'));
 
   program.addCommand(DeleteCmd().name(`delete`));
 

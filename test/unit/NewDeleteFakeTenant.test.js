@@ -7,6 +7,9 @@ import { readRequests } from '../utils/FakeAmLog.js';
 import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
+const { isDeletableEndpoint } =
+  await import('../../src/utils/EndpointSelection.ts');
+
 /**
  * The delete commands that have no `config delete` leaf of their own name any
  * more (a command that can delete more than the one object it names asks first:
@@ -252,6 +255,80 @@ const COMMANDS = [
       others: ['DELETE /openidm/config/schedule/zion-sync'],
     },
   },
+  {
+    name: 'idm endpoint delete',
+    words: 'idm endpoint delete',
+    fake: () => ({
+      idmEntities: {
+        'endpoint/zion-health': {
+          _id: 'endpoint/zion-health',
+          context: 'endpoint/zion-health',
+          type: 'text/javascript',
+          source: 'return {};',
+        },
+        'endpoint/zion-report': {
+          _id: 'endpoint/zion-report',
+          context: 'endpoint/zion-report',
+          type: 'text/javascript',
+          source: 'return {};',
+        },
+        // not deleted by any form of the command: an endpoint that runs a
+        // script from a file, one in the context util, the linked view, an id
+        // that has no name after the prefix, and a locale
+        'endpoint/zion-file': {
+          _id: 'endpoint/zion-file',
+          file: 'script/zion.js',
+        },
+        'endpoint/zion-util': {
+          _id: 'endpoint/zion-util',
+          context: 'util/zion',
+          source: 'return {};',
+        },
+        'endpoint/linkedView': { _id: 'endpoint/linkedView', source: '' },
+        endpointX: { _id: 'endpointX', source: 'return {};' },
+        'uilocale/en': { _id: 'uilocale/en' },
+      },
+    }),
+    empty: () => ({
+      idmEntities: {
+        'endpoint/zion-file': { _id: 'endpoint/zion-file', file: 'zion.js' },
+        'endpoint/linkedView': { _id: 'endpoint/linkedView' },
+        endpointX: { _id: 'endpointX' },
+      },
+    }),
+    named: {
+      id: 'zion-report',
+      line: 'Dry run: Deleting endpoint: zion-report',
+      writes: ['DELETE /openidm/config/endpoint/zion-report'],
+    },
+    // the ones the command spares are not found by name either
+    missing: [
+      'nope',
+      'zion-file',
+      'zion-util',
+      'linkedView',
+      'endpoint/zion-health',
+      'X',
+    ],
+    dryRunLines: [
+      'Dry run: Deleting endpoint: zion-health',
+      'Dry run: Deleting endpoint: zion-report',
+    ],
+    eligible: [
+      'DELETE /openidm/config/endpoint/zion-health',
+      'DELETE /openidm/config/endpoint/zion-report',
+    ],
+    nothing: 'No endpoints found to delete.',
+    failing: {
+      request: {
+        method: 'DELETE',
+        path: '/openidm/config/endpoint/zion-health',
+      },
+      summary: '1 of 2 endpoints failed',
+      item: 'zion-health',
+      others: ['DELETE /openidm/config/endpoint/zion-report'],
+    },
+  },
 ];
 
 describe.each(COMMANDS)('$name against a tenant', (command) => {
@@ -399,5 +476,32 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
       ).toEqual([]);
       expect(tenant.writes()).toEqual([]);
     });
+  });
+});
+
+describe('idm endpoint delete and the picker of its -i select the same endpoints', () => {
+  const endpoint = COMMANDS.find(
+    (command) => command.name === 'idm endpoint delete'
+  );
+  const tenant = useTenant(endpoint.fake);
+
+  test('-a -d names exactly the endpoints that the rule of the picker lets through', () => {
+    const entities = Object.values(endpoint.fake().idmEntities);
+    // the tenant lists every id that starts with `endpoint`
+    const expected = entities
+      .filter(
+        (entity) =>
+          entity._id.startsWith('endpoint') && isDeletableEndpoint(entity)
+      )
+      .map((entity) => `Dry run: Deleting endpoint: ${entity._id.slice(9)}`)
+      .sort();
+    expect(expected.length).toBeGreaterThan(0);
+    const result = tenant.run('idm endpoint delete -a -d');
+    expect(result.status).toBe(0);
+    const named = result.output
+      .split('\n')
+      .filter((line) => line.startsWith('Dry run: Deleting endpoint: '))
+      .sort();
+    expect(named).toEqual(expected);
   });
 });

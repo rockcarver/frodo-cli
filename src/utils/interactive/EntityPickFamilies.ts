@@ -33,6 +33,7 @@ import {
 import type { Command } from 'commander';
 import { catalogOptionsOf } from '../ApplicationTemplateSource';
 import { displayNameOf, groupTemplates } from '../ApplicationTemplateView';
+import { ENDPOINT_ID_PREFIX, isDeletableEndpoint } from '../EndpointSelection';
 import {
   sameHost,
   savedConnectionProfiles,
@@ -549,6 +550,26 @@ export function registerEntityPickFamilies(): void {
             .filter((schedule) => schedule._id.startsWith(SCHEDULE_ID_PREFIX))
             .sort((a, b) => a._id.localeCompare(b._id)),
         label: (schedule) => schedule._id.slice(SCHEDULE_ID_PREFIX.length),
+      }),
+    ],
+  });
+
+  // `idm endpoint`: the custom IDM endpoints that a delete may select, by name.
+  // An endpoint is the configuration entity `endpoint/<name>`; the list is what
+  // `idm endpoint delete` selects (`isDeletableEndpoint` is its rule, and a test
+  // holds the two together), so it leaves out the endpoints that run a script from a file, the ones whose
+  // context starts with `util` and `endpoint/linkedView`.
+  registerEntityPickFamily({
+    family: 'idm endpoint',
+    picks: [
+      entityPick<ConfigEntity>({
+        name: 'endpointId',
+        kind: 'endpoint',
+        load: async () =>
+          (await frodo.idm.config.readConfigEntitiesByType('endpoint'))
+            .filter(isDeletableEndpoint)
+            .sort((a, b) => a._id.localeCompare(b._id)),
+        label: (endpoint) => endpoint._id.slice(ENDPOINT_ID_PREFIX.length),
       }),
     ],
   });

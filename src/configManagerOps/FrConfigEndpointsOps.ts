@@ -218,7 +218,10 @@ export async function configManagerDeleteEndpoints(
         !endpoint.file &&
         (typeof endpoint.context !== 'string' ||
           !endpoint.context.startsWith('util')) &&
-        endpoint._id !== 'endpoint/linkedView'
+        endpoint._id !== 'endpoint/linkedView' &&
+        // an id such as `endpointX` is listed by the query for the type and has
+        // no name
+        endpoint._id.startsWith('endpoint/')
     );
     const targets = endpointName
       ? filteredEndpoints.filter(

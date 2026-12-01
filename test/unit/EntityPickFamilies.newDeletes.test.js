@@ -52,6 +52,12 @@ const ROWS = [
     kind: 'schedule',
     siblings: ['frodo idm delete', 'frodo idm locale delete'],
   },
+  {
+    command: 'frodo idm endpoint delete',
+    option: 'endpointId',
+    kind: 'endpoint',
+    siblings: ['frodo idm delete', 'frodo idm schedule delete'],
+  },
 ];
 
 describe.each(ROWS)('the picker of $command', (row) => {
@@ -98,6 +104,43 @@ describe('the list of idm schedule delete', () => {
     ]);
     expect(frodo.idm.config.readConfigEntitiesByType).toHaveBeenCalledWith(
       'schedule/'
+    );
+  });
+
+  it('is empty when the tenant has none', async () => {
+    jest
+      .spyOn(frodo.idm.config, 'readConfigEntitiesByType')
+      .mockResolvedValue([]);
+
+    expect(await pickOf().load()).toEqual([]);
+  });
+});
+
+describe('the list of idm endpoint delete', () => {
+  const pickOf = () =>
+    picksNamed(leafNamed('frodo idm endpoint delete'), 'endpointId')[0];
+
+  it('is the endpoints the delete selects, by name without the prefix and sorted, and nothing it spares', async () => {
+    jest
+      .spyOn(frodo.idm.config, 'readConfigEntitiesByType')
+      .mockResolvedValue([
+        { _id: 'endpoint/zion-report', context: 'endpoint/zion-report' },
+        { _id: 'endpoint/zion-health' },
+        { _id: 'endpoint/zion-file', file: 'zion.js' },
+        { _id: 'endpoint/zion-util', context: 'util/zion' },
+        { _id: 'endpoint/linkedView' },
+        { _id: 'endpointX' },
+        {},
+      ]);
+
+    const entries = await pickOf().load();
+
+    expect(entries.map((entry) => pickOf().label(entry))).toEqual([
+      'zion-health',
+      'zion-report',
+    ]);
+    expect(frodo.idm.config.readConfigEntitiesByType).toHaveBeenCalledWith(
+      'endpoint'
     );
   });
 

@@ -20,13 +20,23 @@ jest.unstable_mockModule(
   () => ({ configManagerDeleteSchedules: leafSchedules })
 );
 
+const leafEndpoints = jest.fn();
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigEndpointsOps',
+  () => ({ configManagerDeleteEndpoints: leafEndpoints })
+);
+
 const { deleteLocales } = await import('../../src/ops/LocaleOps.ts');
+const { deleteEndpoints } = await import('../../src/ops/EndpointOps.ts');
+const { isDeletableEndpoint } =
+  await import('../../src/utils/EndpointSelection.ts');
 const { deleteSchedules } = await import('../../src/ops/ScheduleOps.ts');
 
 beforeEach(() => {
   jest.resetAllMocks();
   leafLocales.mockResolvedValue(true);
   leafSchedules.mockResolvedValue(true);
+  leafEndpoints.mockResolvedValue(true);
 });
 
 describe('deleteLocales', () => {
@@ -63,5 +73,45 @@ describe('deleteSchedules', () => {
     expect(leafSchedules).toHaveBeenCalledWith('zion-sync', false, false);
     leafSchedules.mockResolvedValue(false);
     expect(await deleteSchedules()).toBe(false);
+  });
+});
+
+describe('deleteEndpoints', () => {
+  it('hands the name, the dry run and the allowance for failures to the delete of endpoints, as they are', async () => {
+    await deleteEndpoints('zion-health', true, true);
+    expect(leafEndpoints).toHaveBeenCalledWith('zion-health', true, true);
+    await deleteEndpoints(undefined, false, false);
+    expect(leafEndpoints).toHaveBeenLastCalledWith(undefined, false, false);
+  });
+
+  it('defaults to a real delete without the allowance for failures, and answers what the delete answers', async () => {
+    await deleteEndpoints('zion-health');
+    expect(leafEndpoints).toHaveBeenCalledWith('zion-health', false, false);
+    leafEndpoints.mockResolvedValue(false);
+    expect(await deleteEndpoints()).toBe(false);
+  });
+});
+
+describe('isDeletableEndpoint: what a delete of custom endpoints may select', () => {
+  it.each([
+    [{ _id: 'endpoint/zion-health' }, true],
+    [{ _id: 'endpoint/zion-health', context: 'endpoint/zion-health' }, true],
+    [{ _id: 'endpoint/zion-health', context: 123 }, true],
+    // runs a script from a file
+    [{ _id: 'endpoint/zion-file', file: 'zion.js' }, false],
+    // the context util
+    [{ _id: 'endpoint/zion-util', context: 'util/zion' }, false],
+    [{ _id: 'endpoint/zion-util', context: 'utility' }, false],
+    // the linked view
+    [{ _id: 'endpoint/linkedView' }, false],
+    // an id that starts with endpoint and has no name after the prefix
+    [{ _id: 'endpointX' }, false],
+    [{ _id: 'endpoint' }, false],
+    [{ _id: 'endpointX/zion-health' }, false],
+    // another kind of configuration, and no id at all
+    [{ _id: 'uilocale/en' }, false],
+    [{}, false],
+  ])('%j is selected: %s', (entity, selected) => {
+    expect(isDeletableEndpoint(entity)).toBe(selected);
   });
 });

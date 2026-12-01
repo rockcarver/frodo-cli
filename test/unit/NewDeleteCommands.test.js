@@ -42,6 +42,17 @@ const ROWS = [
     plan: [undefined, true],
     none: 'No schedules found to delete.',
   },
+  {
+    command: 'idm/idm-endpoint-delete',
+    ops: '../../src/ops/EndpointOps',
+    fn: 'deleteEndpoints',
+    what: 'all custom endpoints',
+    idOption: 'endpointId',
+    id: 'zion-health',
+    call: (id, dryRun, allowFailures) => [id, dryRun, allowFailures],
+    plan: [undefined, true],
+    none: 'No endpoints found to delete.',
+  },
 ];
 
 const getTokens = jest.fn();

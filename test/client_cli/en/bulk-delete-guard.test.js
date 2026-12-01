@@ -28,6 +28,7 @@ const COMMANDS = [
   ['email template delete', '-a', '-i x'],
   ['esv secret delete', '-a', '-i x'],
   ['esv variable delete', '-a', '-i x'],
+  ['idm endpoint delete', '-a', '-i x'],
   ['idm locale delete', '-a', '-i x'],
   ['idm remote-proxy delete', '-a', '-i x'],
   ['idm schedule delete', '-a', '-i x'],
@@ -56,7 +57,11 @@ const COMMANDS = [
 // the commands that are at par with their `config delete` leaf (a command that
 // can delete more than the one object it names asks first, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md):
 // their refusal names --dry-run, and a dry run is not refused
-const WITH_DRY_RUN = ['idm locale delete', 'idm schedule delete'];
+const WITH_DRY_RUN = [
+  'idm endpoint delete',
+  'idm locale delete',
+  'idm schedule delete',
+];
 
 async function run(command, args, extra = '') {
   try {

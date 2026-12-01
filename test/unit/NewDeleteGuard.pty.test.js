@@ -84,6 +84,23 @@ const ROWS = [
     warning: 'This permanently deletes all schedules from',
     tenantWide: true,
   },
+  {
+    args: ['idm', 'endpoint', 'delete', '-a'],
+    fake: {
+      idmEntities: {
+        'endpoint/zion-health': { _id: 'endpoint/zion-health' },
+        'endpoint/zion-report': { _id: 'endpoint/zion-report' },
+        'endpoint/linkedView': { _id: 'endpoint/linkedView' },
+      },
+    },
+    plan: [
+      'Dry run: Deleting endpoint: zion-health',
+      'Dry run: Deleting endpoint: zion-report',
+    ],
+    question: 'Delete all custom endpoints?',
+    warning: 'This permanently deletes all custom endpoints from',
+    tenantWide: true,
+  },
 ];
 
 suite('a delete of everything asks after it shows the plan', () => {

@@ -35,7 +35,7 @@ const EXPECTED = {
 // the groups below `idm` that have a family of their own are checked with
 // their own entry (EntityPickFamilies.newDeletes.test.js)
 const IN_THESE_FAMILIES =
-  /^frodo (admin|feature|idm|mapping|server)( |$)(?!remote-proxy|locale|schedule)/;
+  /^frodo (admin|feature|idm|mapping|server)( |$)(?!remote-proxy|locale|schedule|endpoint)/;
 
 let leaves = [];
 

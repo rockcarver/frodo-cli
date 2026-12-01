@@ -650,6 +650,37 @@ works on Cloud and ForgeOps, and `-i` gets a picker on a terminal. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**New command: `frodo idm endpoint delete`** deletes one custom IDM endpoint, or
+all of them, with the code of `frodo config delete endpoints`. Before, an
+endpoint was deleted with `frodo idm delete -i endpoint/<name>`, which stays as
+it is: it deletes the one configuration it names, by its full id, with no plan
+and no `-a`, and it does not spare any endpoint. `-i, --endpoint-id
+<endpoint-id>` is the name of the endpoint without the `endpoint/` prefix,
+matched exactly and case-sensitively against the endpoints that the command may
+delete (`-i endpoint/zion-health` is an endpoint that does not exist); a name
+that is not there exits with code 1, also with `-d` and with `--allow-failures`,
+and says `Warning: endpoint 'x' not found.` Leaving `-i` out of `config delete
+endpoints` becomes `-a` here; `-d`, `-y` and `--allow-failures` keep their names
+and the alias `-n, --name` of the leaf is not carried over. **Three kinds of
+endpoint are spared, for `-a` and for a named delete alike**: an endpoint that
+runs a script from a file, an endpoint whose context starts with `util`, and
+`endpoint/linkedView`; asking for one by name says that it is not found. `-a`
+shows what it would delete before it asks (on a terminal, with the answer
+defaulting to no), `-a -d` prints that plan and deletes nothing, and without a
+terminal `-a` is refused before the login and exits with code 1 unless you pass
+`-y`: `Pass -y/--yes to delete without asking, or --dry-run to only show what
+would be deleted.` The question names the tenant and no realm, because endpoints
+belong to the tenant. The command runs every delete, prints one summary and
+exits with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for
+them. It works on Cloud and ForgeOps, and `-i` gets a picker on a terminal that
+lists exactly the endpoints the command may delete. One fix reaches the old
+command too: a configuration whose id starts with `endpoint` but has no slash
+after it (`endpointX`) is not an endpoint any more, where `frodo config delete
+endpoints` could select it, print `undefined` for its name and delete it. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete remote-servers`** deletes one
 connector server (an entry of the list of connector servers in the IDM
 configuration `provisioner.openicf.connectorinfoprovider`), or all of them. It

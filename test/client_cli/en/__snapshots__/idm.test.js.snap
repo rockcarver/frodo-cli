@@ -18,6 +18,7 @@ Runtime Options:
 Commands:
   count             Count managed objects.
   delete            Delete AM services.
+  endpoint          Manage custom IDM endpoints.
   export            Export IDM configuration objects.
   import            Import IDM configuration objects.
   list              List IDM configuration objects.
