@@ -127,12 +127,14 @@ export function withoutBuiltInRoleRefusals(error: unknown): {
 /**
  * Says once that built-in internal roles of an import file were skipped: frodo-lib no longer imports
  * them, and an export that was made before that holds them. Nothing is printed when none were.
- * @param {string[]} refused the id of every skipped role
+ * @param {string[]} refused the id of every skipped role, as often as it was skipped
  */
 export function printSkippedBuiltInRoles(refused: string[]): void {
-  if (refused.length === 0) return;
+  // a role that two files hold, or that a file holds in two spellings, is one role in the note
+  const ids = [...new Set(refused)];
+  if (ids.length === 0) return;
   printMessage(
-    `Skipped the built-in internal roles (${refused.length}): they are not imported.\n  ${[...new Set(refused)].join(', ')}`,
+    `Skipped the built-in internal roles (${ids.length}): they are not imported.\n  ${ids.join(', ')}`,
     'warn'
   );
 }

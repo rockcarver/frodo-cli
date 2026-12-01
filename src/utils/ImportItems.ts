@@ -51,7 +51,8 @@ export async function importItemsOfFile<T>(
       : { refused: [] as string[], remaining: error };
     // the roles that were skipped were never attempted: they are neither failures nor successes
     total -= refused.length;
-    if (remaining === undefined) {
+    // nothing but refusals was in the error: a thrown value that is not one is a failure, whatever it is
+    if (refused.length > 0 && remaining === undefined) {
       for (let i = 0; i < total; i++) run.recordSuccess();
     } else {
       printError(remaining as Error);

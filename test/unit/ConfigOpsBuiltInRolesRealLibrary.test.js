@@ -23,7 +23,9 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage,
 }));
 
-const { importEverythingFromFile } = await import('../../src/ops/ConfigOps');
+const { importEntityfromFile, importEverythingFromFile } = await import(
+  '../../src/ops/ConfigOps'
+);
 
 const BUILT_IN = [
   'openidm-admin',
@@ -72,5 +74,30 @@ describe('config import of an old export through the real library', () => {
     );
     expect(text).toContain(BUILT_IN.join(', '));
     expect(text).not.toContain('failed');
+  });
+
+  test('one entity file that holds built-in roles (config import -g -f) is not skipped: it fails with the refusal of the library', async () => {
+    const file = path.join(directory, 'old.internalRole.json');
+    fs.writeFileSync(
+      file,
+      JSON.stringify({
+        internalRole: Object.fromEntries(
+          BUILT_IN.slice(0, 2).map((id) => [
+            id,
+            { _id: id, name: id, privileges: [] },
+          ])
+        ),
+      })
+    );
+
+    await expect(importEntityfromFile(file, true)).resolves.toBe(false);
+
+    expect(printError).toHaveBeenCalled();
+    const errors = printError.mock.calls
+      .map(([error]) => error.getCombinedMessage())
+      .join('\n');
+    expect(errors).toContain("Internal role 'openidm-admin' is an internal system role.");
+    const text = printMessage.mock.calls.map(([message]) => message).join('\n');
+    expect(text).not.toContain('Skipped');
   });
 });

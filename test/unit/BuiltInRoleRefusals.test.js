@@ -187,6 +187,38 @@ describe('withoutBuiltInRoleRefusals', () => {
     );
   });
 
+  it('keeps the error code of every wrapper that it rebuilds, and gives none to one that had none', () => {
+    const withCode = new FrodoError(
+      'Error Importing Internal Roles',
+      new FrodoError(
+        'Error importing internal roles',
+        [refusedItem('openidm-admin'), failedItem('role-a')],
+        'INSUFFICIENT_SCOPE'
+      ),
+      'INSUFFICIENT_SCOPE'
+    );
+    const withoutCode = section([refusedItem('openidm-cert'), failedItem('role-a')]);
+
+    const kept = withoutBuiltInRoleRefusals(withCode).remaining;
+    const none = withoutBuiltInRoleRefusals(withoutCode).remaining;
+
+    expect(kept.code).toBe('INSUFFICIENT_SCOPE');
+    expect(kept.originalErrors[0].code).toBe('INSUFFICIENT_SCOPE');
+    expect(none.code).toBeUndefined();
+    expect(none.originalErrors[0].code).toBeUndefined();
+  });
+
+  it('keeps what it does not touch: a failed item is the very same object', () => {
+    const failed = failedItem('role-a');
+
+    const { remaining } = withoutBuiltInRoleRefusals(
+      combined([refusedItem('openidm-admin'), failed])
+    );
+
+    expect(remaining.originalErrors).toEqual([failed]);
+    expect(remaining.originalErrors[0]).toBe(failed);
+  });
+
   it('drops an error that wraps nothing but refusals, at every depth', () => {
     const { refused, remaining } = withoutBuiltInRoleRefusals(
       section([refusedItem('openidm-cert'), refusedItem('openidm-reg')])
@@ -242,6 +274,21 @@ describe('printSkippedBuiltInRoles', () => {
   it('prints nothing when nothing was skipped', () => {
     printSkippedBuiltInRoles([]);
     expect(printMessage).not.toHaveBeenCalled();
+  });
+
+  it('counts a role once, however often it was skipped, so that the count and the ids agree', () => {
+    printSkippedBuiltInRoles([
+      'openidm-admin',
+      'openidm-reg',
+      'openidm-admin',
+      'openidm-admin',
+    ]);
+
+    expect(printMessage).toHaveBeenCalledTimes(1);
+    expect(printMessage).toHaveBeenCalledWith(
+      'Skipped the built-in internal roles (2): they are not imported.\n  openidm-admin, openidm-reg',
+      'warn'
+    );
   });
 
   it('prints one plain note that counts the roles and names them', () => {
@@ -332,6 +379,28 @@ describe('importItemsOfFile with skipBuiltInRoles', () => {
     expect(printError).toHaveBeenCalledTimes(1);
     expect(printed()).toContain('1 of 2 items failed:');
   });
+
+  it.each([true, false])(
+    'counts a thrown value that is not an error as a failure, as it always was (skipBuiltInRoles: %s)',
+    async (skipBuiltInRoles) => {
+      const run = new OperationRun({ unit: 'item' });
+
+      const skipped = await importItemsOfFile(
+        run,
+        oldExport(['role-a', 'role-b']),
+        settings(
+          async () => {
+            throw undefined;
+          },
+          { skipBuiltInRoles }
+        )
+      );
+
+      expect(skipped).toEqual([]);
+      expect(run.hasFailures).toBe(true);
+      expect(run.finish()).toBe(false);
+    }
+  );
 
   it('counts every role as imported when the file imports without an error', async () => {
     const run = new OperationRun({ unit: 'item' });

@@ -50,6 +50,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 }));
 
 const {
+  importFirstInternalRoleFromFile,
   importInternalRoleFromFile,
   importInternalRolesFromFile,
   importInternalRolesFromFiles,
@@ -191,6 +192,23 @@ describe('importInternalRolesFromFiles (role import --all-separate)', () => {
     );
   });
 
+  test('names a built-in role once, and counts it once, when two files hold it', async () => {
+    write('a.internalRole.json', exportOf('openidm-admin'));
+    write('b.internalRole.json', exportOf('openidm-admin'));
+    write('c.internalRole.json', exportOf('openidm-reg'));
+    importInternalRoles.mockImplementation(async (data) => {
+      throw combined([refusedItem(Object.keys(data.internalRole)[0])]);
+    });
+
+    await expect(importInternalRolesFromFiles()).resolves.toBe(true);
+
+    expect(printMessage).toHaveBeenCalledTimes(1);
+    expect(printMessage).toHaveBeenCalledWith(
+      'Skipped the built-in internal roles (2): they are not imported.\n  openidm-admin, openidm-reg',
+      'warn'
+    );
+  });
+
   test('a role of another file that really failed still fails the command', async () => {
     write('a-old.internalRole.json', exportOf('openidm-admin'));
     write('b-new.internalRole.json', exportOf('role-b'));
@@ -207,17 +225,54 @@ describe('importInternalRolesFromFiles (role import --all-separate)', () => {
 });
 
 describe('a role that is named on purpose is not skipped', () => {
-  test('importing a built-in role by its id fails with the refusal of the library', async () => {
+  const library = (id, message = 'Error importing internal role') =>
+    new FrodoError(message, refusedItem(id));
+
+  test('importing a built-in role by its id (role import -i) fails with the refusal of the library', async () => {
     write('old.json', exportOf('openidm-admin'));
-    importInternalRole.mockRejectedValue(
-      new FrodoError('Error importing internal role', new Error(refusal('openidm-admin')))
-    );
+    importInternalRole.mockRejectedValue(library('openidm-admin'));
 
     await expect(
       importInternalRoleFromFile('openidm-admin', undefined, 'old.json')
     ).resolves.toBe(false);
 
     expect(printError).toHaveBeenCalledTimes(1);
+    expect(printError.mock.calls[0][0].getCombinedMessage()).toContain(
+      refusal('openidm-admin')
+    );
+    expect(printed()).not.toContain('Skipped');
+  });
+
+  test('importing a built-in role by its name (role import -n) fails with the refusal of the library', async () => {
+    write('old.json', exportOf('openidm-admin'));
+    importInternalRoleByName.mockRejectedValue(library('openidm-admin'));
+
+    await expect(
+      importInternalRoleFromFile(undefined, 'openidm-admin', 'old.json')
+    ).resolves.toBe(false);
+
+    expect(importInternalRole).not.toHaveBeenCalled();
+    expect(printError).toHaveBeenCalledTimes(1);
+    expect(printError.mock.calls[0][0].getCombinedMessage()).toContain(
+      refusal('openidm-admin')
+    );
+    expect(printed()).not.toContain('Skipped');
+  });
+
+  test('importing the first role of a file that is a built-in role (role import -f) fails with the refusal of the library', async () => {
+    write('old.json', exportOf('openidm-admin', 'role-a'));
+    importFirstInternalRole.mockRejectedValue(
+      library('openidm-admin', 'Error importing first internal role')
+    );
+
+    await expect(importFirstInternalRoleFromFile('old.json')).resolves.toBe(
+      false
+    );
+
+    expect(printError).toHaveBeenCalledTimes(1);
+    expect(printError.mock.calls[0][0].getCombinedMessage()).toContain(
+      refusal('openidm-admin')
+    );
     expect(printed()).not.toContain('Skipped');
   });
 });
