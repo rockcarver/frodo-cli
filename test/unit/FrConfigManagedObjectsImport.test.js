@@ -257,6 +257,24 @@ describe('push managed-objects, every object', () => {
     ).toBe('error');
   });
 
+  test('a tree without a managed-objects folder says so in plain words and sends nothing, whatever --allow-failures says', async () => {
+    for (const allowFailures of [false, true]) {
+      printed.length = 0;
+
+      expect(
+        await configManagerImportManagedObjects(undefined, allowFailures)
+      ).toBe(false);
+
+      expect(writes).toEqual([]);
+      expect(printed).toEqual([
+        {
+          msg: `No managed objects to import: the folder '${path.join(tree, 'managed-objects')}' does not exist.`,
+          type: 'error',
+        },
+      ]);
+    }
+  });
+
   test('an empty folder fails whatever --allow-failures says: it is no operation that can be forgiven', async () => {
     fs.mkdirSync(path.join(tree, 'managed-objects'));
 
@@ -318,6 +336,28 @@ describe('push managed-objects -i', () => {
 
     expect(writes).toEqual([]);
     expect(messages()).toContain('nosuch');
+  });
+
+  test('a name that is not there is said in plain words, with the folder of the type or without it, and sends nothing', async () => {
+    for (const withFolder of [false, true]) {
+      printed.length = 0;
+      if (withFolder) write(TWO_OBJECTS);
+
+      for (const allowFailures of [false, true]) {
+        expect(
+          await configManagerImportManagedObjects('nosuch', allowFailures)
+        ).toBe(false);
+      }
+
+      expect(writes).toEqual([]);
+      const file = path.join(tree, 'managed-objects/nosuch/nosuch.json');
+      expect(printed).toEqual(
+        [1, 2].map(() => ({
+          msg: `Managed object 'nosuch' not found: '${file}' does not exist.`,
+          type: 'error',
+        }))
+      );
+    }
   });
 
   test.each([['..'], ['.']])(

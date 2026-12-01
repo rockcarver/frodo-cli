@@ -484,10 +484,24 @@ export const RENAMED = [
   },
   {
     file: 'config-manager-push-restart.e2e.test.js',
-    cmd: 'frodo config-manager push restart --check',
+    cmd: 'frodo config-manager push restart --check -y',
     was: 'frodo config-manager push restart -c',
     pin: '0_c',
-    why: OPTIONS_RECORD_WHY,
+    why: `${OPTIONS_RECORD_WHY}; also, ${YES_RECORD_WHY}`,
+  },
+  {
+    file: 'config-manager-push-restart.e2e.test.js',
+    cmd: 'frodo config-manager push restart -y',
+    was: 'frodo config-manager push restart',
+    pin: '0',
+    why: YES_RECORD_WHY,
+  },
+  {
+    file: 'config-manager-push-restart.e2e.test.js',
+    cmd: 'frodo config-manager push restart -w -y',
+    was: 'frodo config-manager push restart -w',
+    pin: '0_w',
+    why: YES_RECORD_WHY,
   },
   {
     file: 'config-manager-promote-check-locked-status.test.js',
