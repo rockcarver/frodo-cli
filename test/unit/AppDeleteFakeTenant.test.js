@@ -173,7 +173,6 @@ suite('frodo app delete (fake tenant)', () => {
       },
       TIMEOUT
     );
-
   });
 
   describe('an application whose connector is active', () => {
@@ -192,7 +191,9 @@ suite('frodo app delete (fake tenant)', () => {
 
         expect(refused.code).toBe(1);
         expect(refused.output).toContain('is not deleted');
-        expect(refused.output).toContain('frodo app disable -n "Matrix Portal"');
+        expect(refused.output).toContain(
+          'frodo app disable -n "Matrix Portal"'
+        );
         expect(changes()).toEqual([]);
 
         const forgiven = await appDelete(['-a', '-y', '--allow-failures'], {
@@ -273,7 +274,12 @@ suite('frodo app delete (fake tenant)', () => {
     test(
       '-d and --no-deep: the delete of the record alone has no plan, so the two cannot be used together',
       async () => {
-        const { code, output } = await appDelete(['-i', 'app-1', '-d', '--no-deep']);
+        const { code, output } = await appDelete([
+          '-i',
+          'app-1',
+          '-d',
+          '--no-deep',
+        ]);
 
         expect(code).toBe(1);
         expect(output).toContain('cannot be used with');

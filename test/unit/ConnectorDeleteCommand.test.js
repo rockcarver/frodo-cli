@@ -193,10 +193,7 @@ describe('the options', () => {
     const program = await run(['-i', 'x']);
 
     expect(program.deploymentTypes).toEqual(['cloud', 'forgeops']);
-    expect(getTokens).toHaveBeenCalledWith(false, true, [
-      'cloud',
-      'forgeops',
-    ]);
+    expect(getTokens).toHaveBeenCalledWith(false, true, ['cloud', 'forgeops']);
   });
 
   test('has usage examples, each of which runs without a prompt, and the help names --force', async () => {
@@ -238,7 +235,9 @@ describe('the options', () => {
     // the help says what --force changes: the connector, and nothing else
     expect(
       program.options.find((option) => option.long === '--force').description
-    ).toContain('It deletes the connector (and with --deep its mappings) and nothing else');
+    ).toContain(
+      'It deletes the connector (and with --deep its mappings) and nothing else'
+    );
     // --deep does not look at what names the mappings, and the help says so
     expect(help).toContain(
       'schedules or applications that name one of those mappings are not looked at'

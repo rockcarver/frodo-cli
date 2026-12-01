@@ -1,4 +1,11 @@
-import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
+import {
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
 
 const { getEntityPicks } =

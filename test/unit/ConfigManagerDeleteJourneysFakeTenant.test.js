@@ -306,7 +306,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     it(
       'the alias -n and --name are the same selector',
       async () => {
-        for (const flag of spelling.leaf ? ['-n', '--name'] : ['--journey-id']) {
+        for (const flag of spelling.leaf
+          ? ['-n', '--name']
+          : ['--journey-id']) {
           const { code } = await deleteJourneys([flag, 'Registration']);
 
           expect([flag, code]).toEqual([flag, 0]);
@@ -660,7 +662,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   // the regular command has no realm of its own to name: it acts in the realm that the login leaves, and takes --deep
   if (!spelling.leaf) {
     describe('the realm of the run, and --deep', () => {
-      const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+      const { privateKey } = generateKeyPairSync('rsa', {
+        modulusLength: 2048,
+      });
       const serviceAccountJwk = JSON.stringify(
         privateKey.export({ format: 'jwk' })
       );
@@ -745,7 +749,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           const { code, output } = await runCloud(['-a', '-y'], '/');
 
           expect(code).toBe(0);
-          expect(output).toContain('The root realm (/) is skipped on a Cloud tenant.');
+          expect(output).toContain(
+            'The root realm (/) is skipped on a Cloud tenant.'
+          );
           expect(
             changes().filter((change) => !change.includes('access_token'))
           ).toEqual([]);
@@ -756,11 +762,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       it(
         '--deep is handed to the library for a named delete and for -a: the nodes of the journey are deleted too',
         async () => {
-          const named = await deleteJourneys([
-            '-i',
-            'Registration',
-            '--deep',
-          ]);
+          const named = await deleteJourneys(['-i', 'Registration', '--deep']);
           expect(named.code).toBe(0);
           expect(changes().sort()).toEqual([
             'DELETE SetStateNode/node-2',

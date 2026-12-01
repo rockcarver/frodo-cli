@@ -909,9 +909,9 @@ describe('with both stores, the typed text is the full id of a mapping', () => {
   ])(
     '%s is listed, looked up by the name that follows the prefix, and the listed id is deleted',
     async (typed, name) => {
-      expect(
-        await configManagerDeleteMappings(typed, false, false, BOTH)
-      ).toBe(true);
+      expect(await configManagerDeleteMappings(typed, false, false, BOTH)).toBe(
+        true
+      );
 
       expect(readMappings).toHaveBeenCalledTimes(1);
       expect(readSyncMappings).not.toHaveBeenCalled();
@@ -933,13 +933,16 @@ describe('with both stores, the typed text is the full id of a mapping', () => {
 
   test.each([
     ['mapB', "Invalid mapping id mapB. Must start with 'sync/' or 'mapping/'"],
-    ['other/mapB', "Invalid mapping id other/mapB. Must start with 'sync/' or 'mapping/'"],
+    [
+      'other/mapB',
+      "Invalid mapping id other/mapB. Must start with 'sync/' or 'mapping/'",
+    ],
   ])(
     'an id that has neither prefix (%s) is refused with the library words, and nothing is looked up or deleted',
     async (typed, message) => {
-      expect(
-        await configManagerDeleteMappings(typed, false, true, BOTH)
-      ).toBe(false);
+      expect(await configManagerDeleteMappings(typed, false, true, BOTH)).toBe(
+        false
+      );
 
       expect(output()).toContain(message);
       expect(findMappingReferences).not.toHaveBeenCalled();

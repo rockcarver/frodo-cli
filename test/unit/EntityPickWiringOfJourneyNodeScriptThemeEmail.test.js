@@ -73,9 +73,12 @@ for (const [module, names] of Object.entries(ops)) {
 // `journey delete` runs the delete of the `config delete journeys` leaf, one
 // function for the named delete and for -a: its first argument says which
 fn.configManagerDeleteJourneys = jest.fn();
-jest.unstable_mockModule('../../src/configManagerOps/FrConfigJourneysOps', () => ({
-  configManagerDeleteJourneys: fn.configManagerDeleteJourneys,
-}));
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigJourneysOps',
+  () => ({
+    configManagerDeleteJourneys: fn.configManagerDeleteJourneys,
+  })
+);
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},

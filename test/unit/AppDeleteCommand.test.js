@@ -184,22 +184,37 @@ describe('the options', () => {
       if (example.includes(' -a ')) expect(example).toMatch(/ -[dy] /);
       expect(example).toMatch(/ -[ina] /);
     }
-    expect(help).toContain('An owned object that another application still names is kept');
-    expect(help).toContain('An application whose connector is active is not deleted');
+    expect(help).toContain(
+      'An owned object that another application still names is kept'
+    );
+    expect(help).toContain(
+      'An application whose connector is active is not deleted'
+    );
     // the loss of the clean-up of Identity Governance tenants is said
     expect(help).toContain(
       'The glossary schemas, request forms and request types of Identity Governance tenants are not deleted by this command.'
     );
-    expect(help).toContain('With --no-deep only the application record is deleted');
+    expect(help).toContain(
+      'With --no-deep only the application record is deleted'
+    );
     expect(help).toContain('The command acts in one realm');
   });
 });
 
 describe('a blank id or name, and a realm that the login did not leave', () => {
   test.each([
-    [['-i', ' '], 'The application id (-i) must not be empty. To delete all applications, use -a.'],
-    [['-n', '  '], 'The application name (-n) must not be empty. To delete all applications, use -a.'],
-    [['-n', '\t', '-y'], 'The application name (-n) must not be empty. To delete all applications, use -a.'],
+    [
+      ['-i', ' '],
+      'The application id (-i) must not be empty. To delete all applications, use -a.',
+    ],
+    [
+      ['-n', '  '],
+      'The application name (-n) must not be empty. To delete all applications, use -a.',
+    ],
+    [
+      ['-n', '\t', '-y'],
+      'The application name (-n) must not be empty. To delete all applications, use -a.',
+    ],
   ])(
     '%j is refused before the login, and never means all',
     async (args, message) => {
@@ -265,10 +280,9 @@ describe('a delete of all applications (-a)', () => {
       expect(getTokens).toHaveBeenCalledTimes(1);
       expect(confirm).not.toHaveBeenCalled();
       expect(configManagerDeleteApplications).toHaveBeenCalledTimes(1);
-      expect(configManagerDeleteApplications.mock.calls[0].slice(0, 2)).toEqual([
-        undefined,
-        'alpha',
-      ]);
+      expect(configManagerDeleteApplications.mock.calls[0].slice(0, 2)).toEqual(
+        [undefined, 'alpha']
+      );
       expect(configManagerDeleteApplications.mock.calls[0][2]).toBe(
         args.includes('-d') ? true : undefined
       );
@@ -351,21 +365,36 @@ describe('a run that names nothing (a pick that found nothing)', () => {
 
 describe('a named delete', () => {
   test.each([
-    [['-i', 'a1'], [undefined, 'alpha', undefined, undefined, 'a1']],
-    [['-n', 'Zion Portal'], ['Zion Portal', 'alpha', undefined, undefined, undefined]],
-    [['-n', 'Zion Portal', '-d'], ['Zion Portal', 'alpha', true, undefined, undefined]],
-    [['-i', 'a1', '--allow-failures'], [undefined, 'alpha', undefined, true, 'a1']],
-  ])('%j never asks, and hands the name or id, the realm and the options on', async (args, expected) => {
-    terminal = true;
+    [
+      ['-i', 'a1'],
+      [undefined, 'alpha', undefined, undefined, 'a1'],
+    ],
+    [
+      ['-n', 'Zion Portal'],
+      ['Zion Portal', 'alpha', undefined, undefined, undefined],
+    ],
+    [
+      ['-n', 'Zion Portal', '-d'],
+      ['Zion Portal', 'alpha', true, undefined, undefined],
+    ],
+    [
+      ['-i', 'a1', '--allow-failures'],
+      [undefined, 'alpha', undefined, true, 'a1'],
+    ],
+  ])(
+    '%j never asks, and hands the name or id, the realm and the options on',
+    async (args, expected) => {
+      terminal = true;
 
-    await run(args);
+      await run(args);
 
-    expect(confirm).not.toHaveBeenCalled();
-    expect(refused()).toBeUndefined();
-    expect(configManagerDeleteApplications).toHaveBeenCalledWith(...expected);
-    expect(deleteApplication).not.toHaveBeenCalled();
-    expect(process.exitCode).toBe(0);
-  });
+      expect(confirm).not.toHaveBeenCalled();
+      expect(refused()).toBeUndefined();
+      expect(configManagerDeleteApplications).toHaveBeenCalledWith(...expected);
+      expect(deleteApplication).not.toHaveBeenCalled();
+      expect(process.exitCode).toBe(0);
+    }
+  );
 
   test('exits 1 when the delete says it failed or was refused (an active connector)', async () => {
     configManagerDeleteApplications.mockResolvedValue(false);

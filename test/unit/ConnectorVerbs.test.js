@@ -370,7 +370,12 @@ describe('connector delete', () => {
     await parse(setupDelete, '-i', 'ZionDirectory', '--deep');
 
     expect(configManagerDeleteConnectorDefinitions.mock.calls).toEqual([
-      ['ZionDirectory', undefined, undefined, { force: undefined, deep: false }],
+      [
+        'ZionDirectory',
+        undefined,
+        undefined,
+        { force: undefined, deep: false },
+      ],
       ['ZionDirectory', undefined, undefined, { force: undefined, deep: true }],
     ]);
     expect(checkBulkDelete).not.toHaveBeenCalled();

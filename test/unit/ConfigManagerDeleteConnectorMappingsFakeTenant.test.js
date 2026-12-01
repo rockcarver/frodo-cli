@@ -68,7 +68,13 @@ const SPELLINGS = [
 ];
 
 /** The flags that name one mapping, in either spelling. */
-const SELECTOR = ['-i', '--connector-mapping-id', '-n', '--name', '--mapping-id'];
+const SELECTOR = [
+  '-i',
+  '--connector-mapping-id',
+  '-n',
+  '--name',
+  '--mapping-id',
+];
 
 const TIMEOUT = 120000;
 
@@ -215,7 +221,10 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     spelling.leaf
       ? text
       : text
-          .replace(/^Mapping '(.*)' not found\.$/, "Mapping 'sync/$1' not found.")
+          .replace(
+            /^Mapping '(.*)' not found\.$/,
+            "Mapping 'sync/$1' not found."
+          )
           .replaceAll('connector mappings', 'mappings')
           .replaceAll('connector mapping', 'mapping');
 
@@ -417,7 +426,10 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
               ['--name=', '-y'],
               ['--connector-mapping-id=', '-y'],
             ]
-          : [['-i', '', '-y'], ['--mapping-id', '', '-y']];
+          : [
+              ['-i', '', '-y'],
+              ['--mapping-id', '', '-y'],
+            ];
         for (const args of emptyNames) {
           const { code, output } = await deleteMappings(args);
 
@@ -882,7 +894,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
         const { code, output } = await deleteMappings([]);
 
         expect(code).toBe(1);
-        expect(output).toContain(said('Refusing to delete all connector mappings'));
+        expect(output).toContain(
+          said('Refusing to delete all connector mappings')
+        );
         expect(output).toContain('-y/--yes');
         expect(output).toContain('--dry-run');
         expect(requestCount()).toBe(0);
@@ -1060,7 +1074,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           });
 
           expect([extra, code]).toEqual([extra, 0]);
-          expect(output).toContain(said('No connector mappings found to delete.'));
+          expect(output).toContain(
+            said('No connector mappings found to delete.')
+          );
           // the library's own delete of all, which the regular command keeps for -y, writes the sync configuration even when there is nothing in it
           if (spelling.leaf || extra[0] === '-d') expect(changes()).toEqual([]);
         }
@@ -1168,7 +1184,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           });
 
           expect(code).toBe(0);
-          expect(output).toContain(said('No connector mappings found to delete.'));
+          expect(output).toContain(
+            said('No connector mappings found to delete.')
+          );
           expect(changes()).toEqual([]);
           expect(await held('mapping/newMap')).toBeDefined();
         },
@@ -1207,7 +1225,12 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           binaryPath,
           ['config', 'delete', 'connector-mappings', '-hhh'],
           {
-            env: { ...process.env, HOME: home, NO_COLOR: '1', NODE_OPTIONS: '' },
+            env: {
+              ...process.env,
+              HOME: home,
+              NO_COLOR: '1',
+              NODE_OPTIONS: '',
+            },
             encoding: 'utf8',
           }
         ).stdout;
@@ -1328,7 +1351,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           expect(output).toContain(
             'These named the mapping before it was deleted; this command clears no reference:'
           );
-          expect(await held('schedule/reconNew')).toEqual(BOTH['schedule/reconNew']);
+          expect(await held('schedule/reconNew')).toEqual(
+            BOTH['schedule/reconNew']
+          );
         },
         TIMEOUT
       );
@@ -1349,11 +1374,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
         TIMEOUT
       );
 
-      test.each([
-        ['mapping/mapA'],
-        ['sync/newMap'],
-        ['mapA'],
-      ])(
+      test.each([['mapping/mapA'], ['sync/newMap'], ['mapA']])(
         'an id that is not listed (%j) is not found or invalid: exit 1, nothing is written',
         async (typed) => {
           const { code, output } = await deleteMappings(['-i', typed], {
@@ -1438,10 +1459,13 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           expect(failed.output).toContain('failed');
           expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
 
-          const allowed = await deleteMappings(['-a', '-y', '--allow-failures'], {
-            raw: true,
-            tenant: { failRequests: failing },
-          });
+          const allowed = await deleteMappings(
+            ['-a', '-y', '--allow-failures'],
+            {
+              raw: true,
+              tenant: { failRequests: failing },
+            }
+          );
           expect(allowed.code).toBe(0);
           expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
         },

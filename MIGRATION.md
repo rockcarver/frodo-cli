@@ -911,7 +911,8 @@ refused before the login unless you pass `-y/--yes` (or `-d`). It works on Cloud
 and ForgeOps, and `-i` gets a picker on a terminal. An empty answer is not proof
 that a connector server is unused: the connector server process itself, an OAuth2
 client that the platform keeps for it and a connector server name inside a script
-are not seen. See
+are not seen. An id of blanks is refused before the login, with exit code 1.
+See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
@@ -980,8 +981,9 @@ without a terminal it is refused before the login unless you pass `-y` or `-d`;
 the refusal names `--dry-run` too. `--deep` is unchanged. A delete prints
 `Deleted journey 'x' in realm 'alpha'.`. A run that names nothing (no `-i`, no `-a`,
 and a picker that found no journey) prints `No journeys found to delete.` and exits
-with code 0, as before. One run acts in one realm: to delete in every realm, run
-the command once for each realm in the shell. See
+with code 0, as before. An id of blanks is refused before the login, with exit
+code 1. One run acts in one realm: to delete in every realm, run the command once
+for each realm in the shell. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
@@ -1013,7 +1015,8 @@ of the application record alone, as before: it checks nothing, keeps every owned
 object, and cannot be used with `-d`. A run that names nothing (no `-i`, no `-n`,
 no `-a`, and a picker that found no application) prints `No applications found to
 delete.` and exits with code 0, where it used to go on to delete every
-application. One run acts in one realm. See
+application. An id or a name of blanks is refused before the login, with exit
+code 1. One run acts in one realm. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).

@@ -88,8 +88,7 @@ jest.unstable_mockModule(
   })
 );
 
-const { default: setup } =
-  await import('../../src/cli/journey/journey-delete');
+const { default: setup } = await import('../../src/cli/journey/journey-delete');
 
 /** Runs the command with arguments, a host and a realm; the answer is what the question gets. */
 async function run(args, { answer = true } = {}) {
@@ -261,6 +260,10 @@ describe('a delete of all journeys (-a)', () => {
     expect(
       configManagerDeleteJourneys.mock.calls.map((call) => call[2])
     ).toEqual([true, undefined]);
+    // the plan names the one realm of the run, as the delete does: an unset realm would list every realm
+    expect(
+      configManagerDeleteJourneys.mock.calls.map((call) => call[1])
+    ).toEqual(['alpha', 'alpha']);
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(confirm.mock.calls[0][0].default).toBe(false);
     expect(messages().join('\n')).toContain(
@@ -461,6 +464,8 @@ describe('a named delete with --force', () => {
     const calls = configManagerDeleteJourneys.mock.calls;
     expect(calls.map((call) => call[2])).toEqual([true, undefined]);
     for (const call of calls) expect(call[0]).toBe('ZionLogin');
+    // the plan and the delete name the one realm of the run
+    for (const call of calls) expect(call[1]).toBe('alpha');
     // the first call is the plan before the question, and says so; the second is the delete
     expect(calls[0][4]).toEqual({
       force: true,

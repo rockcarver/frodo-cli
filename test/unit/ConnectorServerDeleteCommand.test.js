@@ -400,7 +400,12 @@ describe('a named delete', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  test.each([[['-i', '  ']], [['-i', '\t']], [['--server-id', ' ']], [['-i', '']]])(
+  test.each([
+    [['-i', '  ']],
+    [['-i', '\t']],
+    [['--server-id', ' ']],
+    [['-i', '']],
+  ])(
     'a blank name %j is refused before the login, in the words of the command',
     async (args) => {
       await run(args);
