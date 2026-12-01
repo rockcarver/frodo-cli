@@ -23,6 +23,8 @@ const allDirectory = "test/e2e/exports/all";
 const allRolesFileName = "allInternalRoles.internalRole.json";
 const allRolesExport = `${allDirectory}/${allRolesFileName}`;
 const allSeparateRolesDirectory = `test/e2e/exports/all-separate/cloud/global/internalRole`;
+// an export that was made before frodo-lib kept the seven built-in roles apart: it holds them and the test role
+const oldRolesExport = `${allDirectory}/allInternalRoles.with-system-roles.internalRole.json`;
 
 describe('frodo role import', () => {
     test(`"frodo role import -i ccb11ba1-333b-4197-95db-89bb08a2ab56 -f ${allRolesExport}": should import the role with the id "ccb11ba1-333b-4197-95db-89bb08a2ab56" from the file "${allRolesExport}"`, async () => {
@@ -77,5 +79,15 @@ describe('frodo role import', () => {
         const CMD = `frodo role import --all-separate --directory ${allSeparateRolesDirectory}`;
         const { stdout } = await exec(CMD, env);
         expect(normalizeSnapshotText(stdout)).toMatchSnapshot()
+    });
+
+    // Replays the recording of "frodo role import -af" above (the recording is named after the options, not the file):
+    // it holds the PUT of the test role, and the PUTs of the built-in roles that this command never sends any more.
+    // `exec` rejects when the exit code is not 0, so this test also proves that the built-in roles are not failures.
+    test(`"frodo role import -af ${oldRolesExport}": should skip the built-in roles of an old export, say so, and import the other roles`, async () => {
+        const CMD = `frodo role import -af ${oldRolesExport}`;
+        const { stdout, stderr } = await exec(CMD, env);
+        expect(normalizeSnapshotText(stdout)).toMatchSnapshot()
+        expect(normalizeSnapshotText(stderr)).toMatchSnapshot()
     });
 });

@@ -1,5 +1,5 @@
 import { printError } from './Console';
-import type { OperationRun } from './OperationRun';
+import { withoutBuiltInRoleRefusals, type OperationRun } from './OperationRun';
 
 /**
  * Decision record 0040 for the imports: the library's import functions try every
@@ -19,6 +19,8 @@ import type { OperationRun } from './OperationRun';
  * @param {Function} settings.importItems calls the library to import all items of the file
  * @param {string} settings.fallbackName what to call the failure of an error that names no item, normally the file
  * @param {Function} settings.itemName Optional. The name to show for one nested error, or undefined to fall back to what `OperationRun` derives from it
+ * @param {boolean} settings.skipBuiltInRoles Optional. True for a file of internal roles: the library refuses the built-in roles that an old export holds, and a refusal is not a failure (see {@link withoutBuiltInRoleRefusals}): it is not printed or counted, and the caller says that these roles were skipped
+ * @returns {Promise<string[]>} the id of every built-in role that was skipped (always empty unless `skipBuiltInRoles` is set)
  */
 export async function importItemsOfFile<T>(
   run: OperationRun,
@@ -28,13 +30,15 @@ export async function importItemsOfFile<T>(
     importItems,
     fallbackName,
     itemName,
+    skipBuiltInRoles = false,
   }: {
     count: (data: T) => number;
     importItems: (data: T) => Promise<unknown>;
     fallbackName: string;
     itemName?: (error: unknown) => string | undefined;
+    skipBuiltInRoles?: boolean;
   }
-): Promise<void> {
+): Promise<string[]> {
   let total = 1;
   try {
     // a file that does not hold what an import file holds is a failure too
@@ -42,9 +46,21 @@ export async function importItemsOfFile<T>(
     await importItems(data);
     for (let i = 0; i < total; i++) run.recordSuccess();
   } catch (error) {
-    printError(error);
-    run.recordCombinedError(error, { total, fallbackName, itemName });
+    const { refused, remaining } = skipBuiltInRoles
+      ? withoutBuiltInRoleRefusals(error)
+      : { refused: [] as string[], remaining: error };
+    // the roles that were skipped were never attempted: they are neither failures nor successes
+    total -= refused.length;
+    // nothing but refusals was in the error: a thrown value that is not one is a failure, whatever it is
+    if (refused.length > 0 && remaining === undefined) {
+      for (let i = 0; i < total; i++) run.recordSuccess();
+    } else {
+      printError(remaining as Error);
+      run.recordCombinedError(remaining, { total, fallbackName, itemName });
+    }
+    return refused;
   }
+  return [];
 }
 
 /**
