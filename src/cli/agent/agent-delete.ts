@@ -13,6 +13,11 @@ import {
 import { printMessage, verboseMessage } from '../../utils/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
+/** What a delete of all agents leaves alone, for the question and the help. */
+const WHAT = 'all agents except the software publishers';
+const PUBLISHERS_ARE_SKIPPED =
+  'Software publishers are skipped: delete them with frodo oauth publisher delete.';
+
 export default function setup() {
   const program = new FrodoCommand('frodo agent delete');
 
@@ -22,13 +27,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-i, --agent-id <agent-id>',
-        'Agent id. Cannot be used with -a.'
+        'Agent id. Cannot be used with -a. A software publisher that is named here is deleted too.'
       ).conflicts(['all'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        `Delete all agents. Cannot be used with -i. ${notAgentsOfBulkOption('delete', '-a')}`
+        `Delete all agents. Cannot be used with -i. ${notAgentsOfBulkOption('delete', '-a')} ${PUBLISHERS_ARE_SKIPPED}`
       ).conflicts(['agentId'])
     )
     .addOption(
@@ -55,7 +60,7 @@ export default function setup() {
         if (
           options.all &&
           !checkBulkDelete({
-            what: 'all agents',
+            what: WHAT,
             yes: options.yes,
             dryRunAvailable: false,
           })
@@ -81,9 +86,14 @@ export default function setup() {
           else if (options.all) {
             if (
               !(await confirmBulkDelete({
-                what: 'all agents',
+                what: WHAT,
                 yes: options.yes,
                 dryRunAvailable: false,
+                // the question says what it leaves alone, and where to go for it
+                showPlan: async () => {
+                  printMessage(PUBLISHERS_ARE_SKIPPED);
+                  return true;
+                },
               }))
             ) {
               process.exitCode = 1;

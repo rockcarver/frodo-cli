@@ -119,6 +119,20 @@ describe('agent delete after the picker', () => {
     expect(deleteAgent).not.toHaveBeenCalled();
   });
 
+  test('-a asks about all agents except the software publishers, and the plan before the question says where they go', async () => {
+    expect(await invoke({ all: true })).toBe(0);
+    const WHAT = 'all agents except the software publishers';
+    expect(checkBulkDelete).toHaveBeenCalledWith(
+      expect.objectContaining({ what: WHAT })
+    );
+    const asked = confirmBulkDelete.mock.calls[0][0];
+    expect(asked.what).toBe(WHAT);
+    expect(await asked.showPlan()).toBe(true);
+    expect(printMessage).toHaveBeenCalledWith(
+      'Software publishers are skipped: delete them with frodo oauth publisher delete.'
+    );
+  });
+
   test('deletes nothing with -a when the confirmation is declined', async () => {
     confirmBulkDelete.mockResolvedValue(false);
     expect(await invoke({ all: true })).toBe(1);

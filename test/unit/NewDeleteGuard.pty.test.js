@@ -187,6 +187,26 @@ const ROWS = [
     // the publishers belong to a realm: the question names it
     tenantWide: false,
   },
+  {
+    args: ['agent', 'delete', '-a'],
+    fake: {
+      realms: ['alpha', 'bravo'],
+      agents: {
+        alpha: {
+          WebAgent: [{ _id: 'zion-web' }],
+          SoftwarePublisher: [{ _id: 'zion-publisher' }],
+        },
+      },
+    },
+    // the note before the question says where the publishers go
+    plan: [
+      'Software publishers are skipped: delete them with frodo oauth publisher delete.',
+    ],
+    question: 'Delete all agents except the software publishers?',
+    warning:
+      'This permanently deletes all agents except the software publishers from',
+    tenantWide: false,
+  },
 ];
 
 suite('a delete of everything asks after it shows the plan', () => {

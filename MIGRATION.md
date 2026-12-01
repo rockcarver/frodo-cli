@@ -807,6 +807,25 @@ deployment type, and `-i` gets a picker on a terminal. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**`frodo agent delete -a` no longer deletes software publishers**: it deletes
+every agent of the realm except the ones of the type software publisher, which
+have their own command, `frodo oauth publisher delete`. A software publisher is
+a trust anchor, and a delete of all agents removed it among the web, Java and
+gateway agents without a word, which
+[a configuration type has one owner in every layer](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0022-a-configuration-type-has-one-owner-in-every-layer.md)
+says a generic command must not do to a type that has a command of its own. The
+command says which publishers it left and names the command that deletes them;
+the question on a terminal does the same before it asks, and its text now reads
+`all agents except the software publishers`. Use `frodo oauth publisher delete
+-a` to delete them. **`frodo agent delete -i <publisher id>` is unchanged**: a
+publisher that is named here is deleted, as before, until the library gives
+software publishers a module of its own and the generic agent commands stop
+seeing them. The command reads the agents once and deletes them one by one, each
+with the delete of one agent, so a realm with many agents sends more requests
+than before; one agent that cannot be deleted is named in the summary and does
+not stop the others, as before, and the library still names the agent in the
+error.
+
 **New command: `frodo config-manager delete remote-servers`** deletes one
 connector server (an entry of the list of connector servers in the IDM
 configuration `provisioner.openicf.connectorinfoprovider`), or all of them. It
