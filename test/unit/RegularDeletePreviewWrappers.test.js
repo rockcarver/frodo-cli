@@ -33,6 +33,16 @@ const ROWS = [
   },
 ];
 
+// the plan of a delete of everything is the leaf with dryRun and no name
+const PLANS = [
+  {
+    ops: '../../src/ops/NodeOps',
+    leaf: '../../src/configManagerOps/FrConfigCustomNodesOps',
+    leafFn: 'configManagerDeleteCustomNodes',
+    plan: 'printCustomNodesDeletePlan',
+  },
+];
+
 const leafMocks = {};
 const opsModules = {};
 for (const row of ROWS) {
@@ -43,7 +53,11 @@ for (const row of ROWS) {
   );
   jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
 }
-for (const row of ROWS) {
+for (const row of PLANS) {
+  leafMocks[row.leaf] = { [row.leafFn]: jest.fn() };
+  jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
+}
+for (const row of [...ROWS, ...PLANS]) {
   opsModules[row.ops] = await import(`${row.ops}.ts`);
 }
 
@@ -83,4 +97,14 @@ describe.each(ROWS)('$preview', (row) => {
       ]);
     });
   }
+});
+
+describe.each(PLANS)('$plan', (row) => {
+  it('is the leaf with dryRun and without a name or allowFailures', async () => {
+    leafMocks[row.leaf][row.leafFn].mockResolvedValue(true);
+    expect(await opsModules[row.ops][row.plan]()).toBe(true);
+    expect(leafMocks[row.leaf][row.leafFn].mock.calls).toEqual([
+      [undefined, true, false],
+    ]);
+  });
 });

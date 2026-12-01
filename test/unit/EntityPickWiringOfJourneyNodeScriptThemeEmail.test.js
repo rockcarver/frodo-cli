@@ -29,6 +29,8 @@ const ops = {
   NodeOps: [
     'deleteCustomNode',
     'deleteCustomNodes',
+    'previewCustomNodeDelete',
+    'printCustomNodesDeletePlan',
     'exportCustomNodesToFile',
     'exportCustomNodesToFiles',
     'exportCustomNodeToFile',

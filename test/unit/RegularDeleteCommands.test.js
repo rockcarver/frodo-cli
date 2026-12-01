@@ -17,6 +17,23 @@ import { Command } from 'commander';
  */
 const ROWS = [
   {
+    command: 'node/node-delete',
+    ops: '../../src/ops/NodeOps',
+    what: 'all custom nodes',
+    named: {
+      options: { nodeId: 'ExampleNode' },
+      real: ['deleteCustomNode', ['ExampleNode', undefined]],
+      preview: ['previewCustomNodeDelete', ['ExampleNode', undefined]],
+    },
+    all: {
+      options: { all: true },
+      real: ['deleteCustomNodes', [false]],
+      preview: ['printCustomNodesDeletePlan', []],
+      plan: ['printCustomNodesDeletePlan', []],
+      allowFailuresAt: 0,
+    },
+  },
+  {
     command: 'email/email-template-delete',
     ops: '../../src/ops/EmailTemplateOps',
     what: 'all email templates',

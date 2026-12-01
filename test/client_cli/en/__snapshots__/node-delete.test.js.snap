@@ -30,6 +30,8 @@ Options:
                                code 0. Without this option the command runs
                                every operation, prints a summary of what failed
                                and exits with code 1.
+  -d, --dry-run                Show which custom nodes would be deleted without
+                               deleting them.
   -i, --node-id <node-id>      Custom node id or service name. Cannot be used
                                with -n or -a. (pick from custom node)
   -n, --node-name <node-name>  Custom node display name. Cannot be used with -i

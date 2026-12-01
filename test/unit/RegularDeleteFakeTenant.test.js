@@ -283,6 +283,8 @@ const EMPTY_SELECTOR = [
   [['esv', 'secret', 'delete', '-i', ''], undefined],
   [['esv', 'variable', 'delete', '-i', ''], undefined],
   [['email', 'template', 'delete', '-i', ''], 'alpha'],
+  [['node', 'delete', '-i', ''], 'alpha'],
+  [['node', 'delete', '-n', ''], 'alpha'],
 ];
 
 describe('an empty selector is refused before the login', () => {
