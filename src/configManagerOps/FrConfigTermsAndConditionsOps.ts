@@ -1,9 +1,63 @@
 import { frodo } from '@rockcarver/frodo-lib';
+import { pushFromFolder } from '../ops/FileSetRuns';
 import { printError, printMessage, verboseMessage } from '../utils/Console';
 import { causeOf, isNotFoundError } from '../utils/ErrorCause';
 import { OperationRun } from '../utils/OperationRun';
 
 const { readConfigEntity, updateConfigEntity } = frodo.idm.config;
+
+/** The file of the terms in the file set of the library. */
+const TERMS_FILE = 'terms-conditions/terms-conditions.json';
+
+/**
+ * Whether a file of the terms holds what a push of the whole entity needs to keep the terms of the tenant: a list of
+ * versions, and in each version an object of translations. The push writes the entity that the file holds in place of the one
+ * of the tenant, so a file without versions, or with a version that has no translations, would take the texts of the tenant
+ * away.
+ * @param {unknown} entity what the JSON of the file holds
+ * @returns {boolean} true if the file holds a list of versions that all hold translations
+ */
+function holdsVersionsWithTranslations(entity: unknown): boolean {
+  const isObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+  if (!isObject(entity) || !Array.isArray(entity.versions)) return false;
+  return entity.versions.every(
+    (version) => isObject(version) && isObject(version.termsTranslations)
+  );
+}
+
+/**
+ * Import terms and conditions from fr-config-manager format: the file `terms-conditions/terms-conditions.json` and the texts
+ * that it refers to, through the push of the library.
+ * A file that holds no list of versions, or a version without translations, is refused here and nothing is sent: the push
+ * writes the whole entity, so the library's push of it would remove the versions of the tenant. A file that is not there, is not
+ * JSON or holds anything else that cannot be used is the library's to refuse.
+ * @returns {Promise<boolean>} true if the push did not throw and no outcome has an error
+ */
+export async function configManagerImportTermsAndConditions(): Promise<boolean> {
+  return pushFromFolder(async (reader) => {
+    const text = await reader.readFile(TERMS_FILE);
+    if (text !== undefined) {
+      let entity: unknown;
+      try {
+        entity = JSON.parse(text);
+      } catch {
+        // not JSON: the library says so
+      }
+      if (
+        typeof entity === 'object' &&
+        entity !== null &&
+        !Array.isArray(entity) &&
+        !holdsVersionsWithTranslations(entity)
+      ) {
+        throw new Error(
+          `The file ${TERMS_FILE} holds no list of versions, or a version that holds no translations: nothing is sent, so that the terms of the tenant are kept.`
+        );
+      }
+    }
+    return frodo.idm.config.pushTermsAndConditionsConfig(reader);
+  }, 'terms and conditions');
+}
 
 /**
  * The terms and conditions of the IDM configuration: the delete.

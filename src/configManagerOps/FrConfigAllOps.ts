@@ -99,6 +99,7 @@ import {
   configManagerExportServices,
   configManagerImportServices,
 } from './FrConfigServiceOps';
+import { configManagerImportTermsAndConditions } from './FrConfigTermsAndConditionsOps';
 import {
   configManagerExportThemes,
   configManagerImportThemes,
@@ -862,11 +863,7 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
           () => frodo.idm.config.pullTermsAndConditionsConfig(),
           'terms and conditions'
         ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushTermsAndConditionsConfig(reader),
-          'terms and conditions'
-        ),
+      import: () => configManagerImportTermsAndConditions(),
       reads: readsPaths('terms-conditions/terms-conditions.json'),
     }),
     step('themes', {
@@ -1069,11 +1066,7 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
           () => frodo.idm.config.pullTermsAndConditionsConfig(),
           'terms and conditions'
         ),
-      import: () =>
-        pushFromFolder(
-          (reader) => frodo.idm.config.pushTermsAndConditionsConfig(reader),
-          'terms and conditions'
-        ),
+      import: () => configManagerImportTermsAndConditions(),
       reads: readsPaths('terms-conditions/terms-conditions.json'),
     }),
     step('themes', {

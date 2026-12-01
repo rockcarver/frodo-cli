@@ -3120,12 +3120,17 @@ suite(
 
         it.each([
           ['has no versions', { _id: TERMS_ID, active: true }],
+          ['has versions that are not a list', entityOf('text')],
           [
             'has a version without translations',
             entityOf([{ version: '0.1' }]),
           ],
+          [
+            'has a version whose translations are a list',
+            entityOf([version('0.1', ['x'])]),
+          ],
         ])(
-          'the JSON %s: it is sent as it is, with exit code 0',
+          'the JSON %s: it is refused, nothing is sent, so that the push does not take the versions of the tenant away, exit code 1',
           async (_label, entity) => {
             const started = await none();
             writeFile(JSON_FILE, JSON.stringify(entity));
@@ -3135,11 +3140,14 @@ suite(
               started
             );
 
-            expect(code).toBe(0);
+            expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PUSH));
-            expect(requestsOf(started)).toEqual([PUT]);
-            expect(jsonOf(started)).toEqual([entity]);
+            expect(linesOf(stderr)).toEqual([
+              'Error importing terms and conditions',
+              `The file ${JSON_FILE} holds no list of versions, or a version that holds no translations: nothing is sent, so that the terms of the tenant are kept.`,
+            ]);
+            noStack(stderr);
+            expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
         );

@@ -15,11 +15,10 @@ import { printError, printMessage } from '../utils/Console';
  * The pull and the push of the internal roles are the library's file-set functions (`pullInternalRolesConfig`,
  * `pushInternalRolesConfig`), run through `pullToFolder` and `pushFromFolder` of `src/ops/FileSetRuns.ts`, as the other
  * types are (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
- * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the
- * names and the arguments that the two commands and the steps of `pull all` call, because the library has no way to name
- * one role (`-i`, `-n`): the CLI narrows what the library gives, as `FrConfigLocalesOps.ts` does for the locales. A pull
- * keeps the file and the findings of the named role, and a push hands the library a reader that lists the files that hold
- * the named role only. The narrowing goes when the library takes the id or the name itself.
+ * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two
+ * commands and the steps of `pull all` call, and the library has no way to name one role (`-i`, `-n`), so they narrow what
+ * the library gives, as `FrConfigLocalesOps.ts` does for the locales. A pull keeps the file and the findings of the named
+ * role, and a push hands the library a reader that lists the files that hold the named role only.
  */
 
 /** The folder of the internal roles in the file set of the library. */
