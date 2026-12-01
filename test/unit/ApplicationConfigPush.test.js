@@ -1386,9 +1386,9 @@ describe('what the command line asks for', () => {
     expect(messages()).not.toMatch(/No applications found to push/);
     expect(console_.printError).not.toHaveBeenCalled();
 
-    expect(await configManagerImportApplications(undefined, 'alpha', true)).toBe(
-      false
-    );
+    expect(
+      await configManagerImportApplications(undefined, 'alpha', true)
+    ).toBe(false);
     expect(calls).toEqual([]);
   });
 
