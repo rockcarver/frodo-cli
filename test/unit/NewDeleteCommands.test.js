@@ -31,6 +31,17 @@ const ROWS = [
     plan: [undefined, true],
     none: 'No locales found to delete.',
   },
+  {
+    command: 'idm/idm-schedule-delete',
+    ops: '../../src/ops/ScheduleOps',
+    fn: 'deleteSchedules',
+    what: 'all schedules',
+    idOption: 'scheduleId',
+    id: 'zion-sync',
+    call: (id, dryRun, allowFailures) => [id, dryRun, allowFailures],
+    plan: [undefined, true],
+    none: 'No schedules found to delete.',
+  },
 ];
 
 const getTokens = jest.fn();

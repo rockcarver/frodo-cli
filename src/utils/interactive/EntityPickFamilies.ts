@@ -532,6 +532,27 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
+  // `idm schedule`: the IDM schedules, by name. A schedule is the configuration
+  // entity `schedule/<name>`; the name is what follows the prefix, and an entity
+  // whose id does not start with `schedule/` (the settings in `scheduler`) is
+  // not a schedule.
+  const SCHEDULE_ID_PREFIX = 'schedule/';
+
+  registerEntityPickFamily({
+    family: 'idm schedule',
+    picks: [
+      entityPick<ConfigEntity>({
+        name: 'scheduleId',
+        kind: 'schedule',
+        load: async () =>
+          (await frodo.idm.config.readConfigEntitiesByType(SCHEDULE_ID_PREFIX))
+            .filter((schedule) => schedule._id.startsWith(SCHEDULE_ID_PREFIX))
+            .sort((a, b) => a._id.localeCompare(b._id)),
+        label: (schedule) => schedule._id.slice(SCHEDULE_ID_PREFIX.length),
+      }),
+    ],
+  });
+
   // `mapping delete` narrows the list by `-c` and `-t`: the loader reads them
   // from the command that runs the pick. The other commands of the family have
   // no such options, and get the whole list.

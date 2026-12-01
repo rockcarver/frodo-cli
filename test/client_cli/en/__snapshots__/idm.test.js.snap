@@ -24,6 +24,7 @@ Commands:
   locale            Manage IDM UI locales.
   remote-proxy      [Cloud-only] Manage IDM remote proxies: the connections from
                     this tenant to the IDM of another tenant.
+  schedule          Manage IDM schedules.
   schema            Manage IDM schema.
 
 Utilities:

@@ -6,6 +6,7 @@ import ImportCmd from './idm-import.js';
 import ListCmd from './idm-list.js';
 import LocaleCmd from './idm-locale.js';
 import RemoteProxy from './idm-remote-proxy.js';
+import ScheduleCmd from './idm-schedule.js';
 import Schema from './idm-schema.js';
 
 export default function setup() {
@@ -26,6 +27,8 @@ export default function setup() {
   program.addCommand(RemoteProxy().name('remote-proxy'));
 
   program.addCommand(LocaleCmd().name('locale'));
+
+  program.addCommand(ScheduleCmd().name('schedule'));
 
   program.addCommand(DeleteCmd().name(`delete`));
 

@@ -68,6 +68,22 @@ const ROWS = [
     warning: 'This permanently deletes all locales from',
     tenantWide: true,
   },
+  {
+    args: ['idm', 'schedule', 'delete', '-a'],
+    fake: {
+      idmEntities: {
+        'schedule/zion-cleanup': { _id: 'schedule/zion-cleanup' },
+        'schedule/zion-sync': { _id: 'schedule/zion-sync' },
+      },
+    },
+    plan: [
+      'Dry run: Deleting schedule: zion-cleanup',
+      'Dry run: Deleting schedule: zion-sync',
+    ],
+    question: 'Delete all schedules?',
+    warning: 'This permanently deletes all schedules from',
+    tenantWide: true,
+  },
 ];
 
 suite('a delete of everything asks after it shows the plan', () => {

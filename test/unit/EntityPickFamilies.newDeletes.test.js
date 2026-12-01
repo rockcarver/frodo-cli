@@ -46,6 +46,12 @@ const ROWS = [
     // the groups below the same parent whose options must not get this pick
     siblings: ['frodo idm delete', 'frodo idm export'],
   },
+  {
+    command: 'frodo idm schedule delete',
+    option: 'scheduleId',
+    kind: 'schedule',
+    siblings: ['frodo idm delete', 'frodo idm locale delete'],
+  },
 ];
 
 describe.each(ROWS)('the picker of $command', (row) => {
@@ -68,6 +74,39 @@ describe.each(ROWS)('the picker of $command', (row) => {
       expect(picks).not.toContain(row.option);
       expect(picks.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the list of idm schedule delete', () => {
+  const pickOf = () =>
+    picksNamed(leafNamed('frodo idm schedule delete'), 'scheduleId')[0];
+
+  it('is the schedules by name without the prefix, sorted, without the settings of the scheduler', async () => {
+    jest
+      .spyOn(frodo.idm.config, 'readConfigEntitiesByType')
+      .mockResolvedValue([
+        { _id: 'schedule/zion-sync' },
+        { _id: 'schedule/zion-cleanup' },
+        { _id: 'scheduler' },
+      ]);
+
+    const entries = await pickOf().load();
+
+    expect(entries.map((entry) => pickOf().label(entry))).toEqual([
+      'zion-cleanup',
+      'zion-sync',
+    ]);
+    expect(frodo.idm.config.readConfigEntitiesByType).toHaveBeenCalledWith(
+      'schedule/'
+    );
+  });
+
+  it('is empty when the tenant has none', async () => {
+    jest
+      .spyOn(frodo.idm.config, 'readConfigEntitiesByType')
+      .mockResolvedValue([]);
+
+    expect(await pickOf().load()).toEqual([]);
   });
 });
 

@@ -210,6 +210,48 @@ const COMMANDS = [
       others: ['DELETE /openidm/config/uilocale/fr'],
     },
   },
+  {
+    name: 'idm schedule delete',
+    words: 'idm schedule delete',
+    fake: () => ({
+      idmEntities: {
+        'schedule/zion-cleanup': { _id: 'schedule/zion-cleanup' },
+        'schedule/zion-sync': { _id: 'schedule/zion-sync' },
+        // not schedules: the settings of the scheduler, another prefix and a
+        // locale
+        scheduler: { _id: 'scheduler', threadPool: {} },
+        'schedulerX/zion-sync': { _id: 'schedulerX/zion-sync' },
+        'uilocale/en': { _id: 'uilocale/en' },
+      },
+    }),
+    empty: () => ({
+      idmEntities: { scheduler: { _id: 'scheduler' }, 'uilocale/en': {} },
+    }),
+    named: {
+      id: 'zion-sync',
+      line: 'Dry run: Deleting schedule: zion-sync',
+      writes: ['DELETE /openidm/config/schedule/zion-sync'],
+    },
+    missing: ['nope', 'schedule/zion-sync', 'scheduler'],
+    dryRunLines: [
+      'Dry run: Deleting schedule: zion-cleanup',
+      'Dry run: Deleting schedule: zion-sync',
+    ],
+    eligible: [
+      'DELETE /openidm/config/schedule/zion-cleanup',
+      'DELETE /openidm/config/schedule/zion-sync',
+    ],
+    nothing: 'No schedules found to delete.',
+    failing: {
+      request: {
+        method: 'DELETE',
+        path: '/openidm/config/schedule/zion-cleanup',
+      },
+      summary: '1 of 2 schedules failed',
+      item: 'zion-cleanup',
+      others: ['DELETE /openidm/config/schedule/zion-sync'],
+    },
+  },
 ];
 
 describe.each(COMMANDS)('$name against a tenant', (command) => {

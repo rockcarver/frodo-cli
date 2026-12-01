@@ -14,11 +14,19 @@ jest.unstable_mockModule(
   () => ({ configManagerDeleteLocales: leafLocales })
 );
 
+const leafSchedules = jest.fn();
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigSchedulesOps',
+  () => ({ configManagerDeleteSchedules: leafSchedules })
+);
+
 const { deleteLocales } = await import('../../src/ops/LocaleOps.ts');
+const { deleteSchedules } = await import('../../src/ops/ScheduleOps.ts');
 
 beforeEach(() => {
   jest.resetAllMocks();
   leafLocales.mockResolvedValue(true);
+  leafSchedules.mockResolvedValue(true);
 });
 
 describe('deleteLocales', () => {
@@ -39,5 +47,21 @@ describe('deleteLocales', () => {
     expect(await deleteLocales()).toBe(false);
     leafLocales.mockResolvedValue(true);
     expect(await deleteLocales()).toBe(true);
+  });
+});
+
+describe('deleteSchedules', () => {
+  it('hands the name, the dry run and the allowance for failures to the delete of schedules, as they are', async () => {
+    await deleteSchedules('zion-sync', true, true);
+    expect(leafSchedules).toHaveBeenCalledWith('zion-sync', true, true);
+    await deleteSchedules(undefined, false, false);
+    expect(leafSchedules).toHaveBeenLastCalledWith(undefined, false, false);
+  });
+
+  it('defaults to a real delete without the allowance for failures, and answers what the delete answers', async () => {
+    await deleteSchedules('zion-sync');
+    expect(leafSchedules).toHaveBeenCalledWith('zion-sync', false, false);
+    leafSchedules.mockResolvedValue(false);
+    expect(await deleteSchedules()).toBe(false);
   });
 });
