@@ -265,13 +265,13 @@ describe('the software publisher operations give the delete the one realm of the
   });
 });
 
-describe('deleteLogExporters without a category (an id that a picker chose)', () => {
+describe('deleteLogExporters without a category (an id that was typed or picked)', () => {
   const telemetry = (otlp, splunk) => ({
     otlp: otlp.map((id) => ({ id })),
     splunk: splunk.map((id) => ({ id })),
   });
 
-  it('deletes an id that exists in one category, handing the delete no category: it finds the exporter itself', async () => {
+  it('deletes an id that exists in one category, handing the delete that category', async () => {
     jest
       .spyOn(frodo.cloud.telemetry, 'readTelemetry')
       .mockResolvedValue(telemetry(['zion-otlp', 'shared'], ['shared']));
@@ -280,7 +280,7 @@ describe('deleteLogExporters without a category (an id that a picker chose)', ()
       true
     );
     expect(leafTelemetry).toHaveBeenCalledWith(
-      undefined,
+      'otlp',
       'zion-otlp',
       false,
       true
@@ -306,7 +306,7 @@ describe('deleteLogExporters without a category (an id that a picker chose)', ()
     expect(leafTelemetry).toHaveBeenCalledWith(undefined, 'nope', false, false);
   });
 
-  it('fails, after saying why, when the exporters cannot be read', async () => {
+  it('fails, after saying that it could not read the exporters', async () => {
     jest
       .spyOn(frodo.cloud.telemetry, 'readTelemetry')
       .mockRejectedValue(new Error('read failed'));

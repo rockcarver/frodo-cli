@@ -99,7 +99,7 @@ const ROWS = [
     what: 'all telemetry exporters',
     idOption: 'exporterId',
     id: 'zion-otlp',
-    // the id of one exporter needs its category
+    // the id of one exporter, named with its category
     namedOptions: { category: 'otlp' },
     call: (id, dryRun, allowFailures) => [
       id === undefined ? undefined : 'otlp',
@@ -447,33 +447,44 @@ describe('service cors delete --deep', () => {
 describe('log exporter delete: the category', () => {
   const FILE = 'log/log-exporter-delete';
   const ops = () => modules['../../src/ops/LogExporterOps'];
-  const NEEDS = /needs its category \(-c\)/;
 
-  it('-i without -c is refused before the login: exit 1, no login, no delete', async () => {
-    expect(await run(FILE, { exporterId: 'zion-otlp' })).toBe(1);
-    expect(printMessage).toHaveBeenCalledWith(
-      expect.stringMatching(NEEDS),
-      'error'
-    );
-    expect(getTokens).not.toHaveBeenCalled();
-    expect(ops().deleteLogExporters).not.toHaveBeenCalled();
-  });
-
-  it('-i without -c is refused with -d and with --allow-failures too', async () => {
-    for (const extra of [{ dryRun: true }, { allowFailures: true }]) {
-      expect(await run(FILE, { exporterId: 'zion-otlp', ...extra })).toBe(1);
-    }
-    expect(getTokens).not.toHaveBeenCalled();
-    expect(ops().deleteLogExporters).not.toHaveBeenCalled();
-  });
-
-  it('an id that a picker chose after the login has no category and is handed on without one: the operation finds the category of an id that exists in one', async () => {
-    expect(await run(FILE, {}, { exporterId: 'zion-otlp' })).toBe(0);
+  it('-i alone is handed on without a category, after the login: the operation finds the category of an id that exists in one and refuses one that exists in both', async () => {
+    expect(await run(FILE, { exporterId: 'zion-otlp' })).toBe(0);
     expect(getTokens).toHaveBeenCalled();
-    expect(printMessage).not.toHaveBeenCalledWith(
-      expect.stringMatching(NEEDS),
-      'error'
+    expect(ops().deleteLogExporters).toHaveBeenCalledWith(
+      undefined,
+      'zion-otlp',
+      undefined,
+      undefined
     );
+  });
+
+  it('-i alone also goes through as a dry run and with --allow-failures', async () => {
+    await run(FILE, { exporterId: 'zion-otlp', dryRun: true });
+    expect(ops().deleteLogExporters).toHaveBeenLastCalledWith(
+      undefined,
+      'zion-otlp',
+      true,
+      undefined
+    );
+    await run(FILE, { exporterId: 'zion-otlp', allowFailures: true });
+    expect(ops().deleteLogExporters).toHaveBeenLastCalledWith(
+      undefined,
+      'zion-otlp',
+      undefined,
+      true
+    );
+  });
+
+  it('an id that the operation refuses (it exists in both categories) exits 1, also as a dry run and with --allow-failures', async () => {
+    ops().deleteLogExporters.mockResolvedValue(false);
+    for (const extra of [{}, { dryRun: true }, { allowFailures: true }]) {
+      expect(await run(FILE, { exporterId: 'shared', ...extra })).toBe(1);
+    }
+  });
+
+  it('an id that a picker chose in the pass arrives the same way: with no category', async () => {
+    expect(await run(FILE, {}, { exporterId: 'zion-otlp' })).toBe(0);
     expect(ops().deleteLogExporters).toHaveBeenCalledWith(
       undefined,
       'zion-otlp',

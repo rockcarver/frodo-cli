@@ -9,19 +9,13 @@ import {
 } from '../../utils/BulkDeleteGuard';
 import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
+import { planAfterHeading } from '../../utils/PlanHeading';
 import { FrodoCommand } from '../FrodoCommand';
 import { selectorOption } from '../SelectorOption';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
 const deploymentTypes = [CLOUD_DEPLOYMENT_TYPE_KEY];
-
-/** Said when -i names an exporter and -c does not say which category it is in. */
-const NEEDS_CATEGORY =
-  'The telemetry exporter id (-i) needs its category (-c), for example -c otlp: an id can exist in both categories.';
-
-/** Said before the plan that a question shows: its lines are what a dry run prints, and nothing has been deleted. */
-const PLAN_HEADING = 'Plan (nothing is deleted yet):';
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -35,13 +29,13 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --exporter-id <exporter-id>',
-        'Id of the exporter to delete, matched exactly. Needs -c, because an id can exist in both categories; the picker on a terminal offers without -c the exporters whose id exists in one category only. Cannot be used with -a.'
+        'Id of the exporter to delete, matched exactly. An id that exists in both categories needs -c. Cannot be used with -a.'
       ).conflicts(['all'])
     )
     .addOption(
       new Option(
         '-c, --category <category>',
-        'Category of the exporters: otlp or splunk. Needed with -i, because an id can exist in both categories. With -a it limits the delete to that category; without it the exporters of every category are deleted.'
+        'Category of the exporters: otlp or splunk. With -i it names the exporter when its id exists in both categories. With -a it limits the delete to that category; without it the exporters of every category are deleted.'
       ).choices(['otlp', 'splunk'])
     )
     .addOption(
@@ -109,16 +103,6 @@ export default function setup() {
           process.exitCode = 1;
           return;
         }
-        // the category of a typed exporter id is a requirement that depends on
-        // -i, which the declared requirements cannot say: it is refused before
-        // the login. An id that the picker chose arrives after the login, with
-        // no category: the picker offers only ids that exist in one category,
-        // and the operation finds the category itself
-        if (options.exporterId !== undefined && !options.category) {
-          printMessage(NEEDS_CATEGORY, 'error');
-          process.exitCode = 1;
-          return;
-        }
         // a run that nobody can be asked about is refused before the login
         // (a command that can delete more than the one object it names asks first:
         // https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
@@ -159,10 +143,9 @@ export default function setup() {
               // the exporters belong to the tenant, not to a realm: the
               // question names the host only
               warning: `This permanently deletes ${what} from ${state.getHost()}.`,
-              showPlan: async () => {
-                printMessage(PLAN_HEADING);
-                return deleteLogExporters(options.category, undefined, true);
-              },
+              showPlan: planAfterHeading(() =>
+                deleteLogExporters(options.category, undefined, true)
+              ),
             }))
           ) {
             process.exitCode = 1;

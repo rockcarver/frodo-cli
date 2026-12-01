@@ -11,11 +11,9 @@ import {
 } from '../../utils/BulkDeleteGuard';
 import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
+import { planAfterHeading } from '../../utils/PlanHeading';
 import { FrodoCommand } from '../FrodoCommand';
 import { selectorOption } from '../SelectorOption';
-
-/** Said before the plan that a question shows: its lines are what a dry run prints, and nothing has been deleted. */
-const PLAN_HEADING = 'Plan (nothing is deleted yet):';
 
 export default function setup() {
   const program = new FrodoCommand('frodo oauth publisher delete');
@@ -129,10 +127,9 @@ export default function setup() {
               dryRun: options.dryRun,
               // the question names the host and the realm: the publishers are
               // the ones of that realm
-              showPlan: async () => {
-                printMessage(PLAN_HEADING);
-                return showSoftwarePublisherPlan(undefined);
-              },
+              showPlan: planAfterHeading(() =>
+                showSoftwarePublisherPlan(undefined)
+              ),
             }))
           ) {
             process.exitCode = 1;

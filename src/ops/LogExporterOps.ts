@@ -30,8 +30,9 @@ async function categoriesHolding(exporterId: string): Promise<string[]> {
  * same code with nothing sent), so what a preview shows is what a delete does.
  * An exporter without an id is never handed to the library, which would take
  * the missing id for every exporter of the category. An id without a category
- * is deleted only when it exists in one category: an id that exists in both is
- * refused, because deleting it would delete two exporters.
+ * is looked up: it is deleted in the one category that has it, and refused when
+ * both categories have it, because that would delete two exporters. The lookup
+ * reads the exporters and says so if that fails.
  * @param {TelemetryExporterCategory} category optional category (`otlp` or `splunk`). If omitted, the exporters of every category are selected.
  * @param {string} exporterId optional exact id of one exporter. If omitted, every exporter of the category is selected.
  * @param {boolean} dryRun true to show which exporters would be deleted and delete none. Default: false
@@ -49,7 +50,7 @@ export async function deleteLogExporters(
     try {
       holding = await categoriesHolding(exporterId);
     } catch (error) {
-      printError(error);
+      printError(error, 'Error reading the telemetry exporters');
       return false;
     }
     if (holding.length > 1) {
@@ -59,6 +60,8 @@ export async function deleteLogExporters(
       );
       return false;
     }
+    // the one category that has it; none leaves the delete to say that it is not found
+    category = holding[0] as TelemetryExporterCategory | undefined;
   }
   return configManagerDeleteTelemetry(
     category,

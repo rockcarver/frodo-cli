@@ -897,13 +897,48 @@ describe('log exporter delete: the category and what it prints', () => {
   const tenant = useTenant(() => ({ telemetry: telemetryTenant() }));
   const run = (args) => tenant.run(`log exporter delete ${args}`);
 
-  test('-i without -c is refused before the login: exit 1 and no request at all', () => {
-    for (const args of ['-i zion-otlp', '-i zion-otlp -d', '-i zion-otlp -y']) {
-      const result = run(args);
+  test('-i alone deletes the exporter of the one category that has the id, and no other', () => {
+    const result = run('-i zion-splunk');
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([
+      'DELETE /environment/telemetry/splunk/zion-splunk',
+    ]);
+  });
+
+  test('-i alone with -d shows that exporter and deletes nothing', () => {
+    const result = run('-i zion-otlp -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain(
+      'Dry run: Deleting telemetry exporter: otlp/zion-otlp'
+    );
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test.each(['', ' -d', ' --allow-failures', ' -y'])(
+    '-i of an id that exists in both categories%s is refused after the login with a message that names -c: exit 1 and no write',
+    (extra) => {
+      const result = run(`-i shared${extra}`);
       expect(result.status).toBe(1);
-      expect(result.output).toContain('needs its category (-c)');
+      expect(result.output).toContain(
+        "The telemetry exporter 'shared' exists in the categories otlp and splunk: name the one to delete with -c."
+      );
+      expect(tenant.writes()).toEqual([]);
     }
-    expect(tenant.requests()).toEqual([]);
+  );
+
+  test('-i alone of an id that no category has is not found: exit 1, no write', () => {
+    const result = run('-i nope');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("Telemetry exporter 'nope' not found.");
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-i with the category of an id that exists in both categories deletes that one only', () => {
+    const result = run('-i shared -c splunk');
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([
+      'DELETE /environment/telemetry/splunk/shared',
+    ]);
   });
 
   test('-a -c splunk -y deletes the exporters of that category and no other', () => {
@@ -936,6 +971,20 @@ describe('log exporter delete: the category and what it prints', () => {
       const result = run(args);
       expect(result.output).not.toContain(TELEMETRY_SECRET);
     }
+  });
+});
+
+describe('log exporter delete: exporters that cannot be read', () => {
+  const tenant = useTenant(() => ({
+    telemetry: telemetryTenant(),
+    failRequests: [{ method: 'GET', path: '/environment/telemetry' }],
+  }));
+
+  test('-i alone says that it could not read them, exits 1 and deletes nothing', () => {
+    const result = tenant.run('log exporter delete -i zion-otlp');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('Error reading the telemetry exporters');
+    expect(tenant.writes()).toEqual([]);
   });
 });
 

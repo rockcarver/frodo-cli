@@ -325,8 +325,8 @@ describe('the list of log exporter delete', () => {
     ]);
   });
 
-  it('says in its question that an id in both categories needs -c', () => {
-    expect(pickOf().message).toMatch(/needs -c/);
+  it('asks the plain question of every picker: what it offers does not depend on a hint that -c would make untrue', () => {
+    expect(pickOf().message).toBeUndefined();
   });
 
   it('is the exporters of the category that -c names, and only those', async () => {

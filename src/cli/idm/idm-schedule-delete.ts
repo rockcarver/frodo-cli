@@ -9,6 +9,7 @@ import {
 } from '../../utils/BulkDeleteGuard';
 import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
+import { planAfterHeading } from '../../utils/PlanHeading';
 import { FrodoCommand } from '../FrodoCommand';
 import { selectorOption } from '../SelectorOption';
 
@@ -19,9 +20,6 @@ const deploymentTypes = [
   CLOUD_DEPLOYMENT_TYPE_KEY,
   FORGEOPS_DEPLOYMENT_TYPE_KEY,
 ];
-
-/** Said before the plan that a question shows: its lines are what a dry run prints, and nothing has been deleted. */
-const PLAN_HEADING = 'Plan (nothing is deleted yet):';
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -138,10 +136,9 @@ export default function setup() {
               // schedules belong to the tenant, not to a realm: the question
               // names the host only
               warning: `This permanently deletes ${what} from ${state.getHost()}.`,
-              showPlan: async () => {
-                printMessage(PLAN_HEADING);
-                return deleteSchedules(undefined, true);
-              },
+              showPlan: planAfterHeading(() =>
+                deleteSchedules(undefined, true)
+              ),
             }))
           ) {
             process.exitCode = 1;

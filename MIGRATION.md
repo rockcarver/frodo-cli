@@ -931,30 +931,33 @@ error.
 **New command: `frodo log exporter delete`** deletes one telemetry exporter
 (OTLP or Splunk) of a Cloud tenant, or all of them, with the code of `frodo
 config delete telemetry`. Before, only that command deleted exporters. `-i,
---exporter-id <exporter-id>` is the id of the exporter, matched exactly; **it
-needs `-c, --category otlp|splunk`, because an id can exist in both
-categories**, and without `-c` the command exits with code 1 before it connects.
-An exporter that is not in that category exits with code 1, also with `-d` and
-with `--allow-failures`. Leaving `-i` out of `config delete telemetry` becomes
-`-a` here; `-c` with `-a` limits the delete to that category, and `-d`, `-y` and
-`--allow-failures` keep their names. The alias `-n, --name` of the leaf is not
-carried over. `-a` shows what it would delete before it asks (on a terminal,
-with the answer defaulting to no), `-a -d` prints that plan and deletes nothing,
-and without a terminal `-a` is refused before the login and exits with code 1
-unless you pass `-y`: `Pass -y/--yes to delete without asking, or --dry-run to
-only show what would be deleted.` The question names the tenant and no realm,
-because the exporters belong to the tenant. The command prints the category and
-the id of each exporter, never what is configured in it. An exporter without an
-id is never sent to the platform, which would take the missing id for every
-exporter of the category. The command runs every delete, prints one summary and
-exits with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for
-them. It works on Cloud only and needs a service account, like `config delete
-telemetry`: a browser or device login cannot reach the telemetry API. `-i` gets
-a picker on a terminal: with `-c` it lists the exporters of that category,
-without it the exporters whose id exists in one category only, with the category
-as the description, and it finds the category of the one that is chosen; an id
-that exists in both categories is named with `-c`, and one that is typed without
-`-c` is refused before the command connects. See
+--exporter-id <exporter-id>` is the id of the exporter, matched exactly. **`-i`
+alone is enough when only one category has that id**; an id that exists in both
+categories is refused after the login, with a message that names `-c, --category
+otlp|splunk`, and `-c` names the exporter then. **The old command exited with
+code 1 before it connected when `-i` came without `-c`; this one connects and
+reads the exporters first.** An exporter that is not there (in the category that
+`-c` names, or in either) exits with code 1, also with `-d` and with
+`--allow-failures`, and so does a failure to read the exporters. Leaving `-i`
+out of `config delete telemetry` becomes `-a` here; `-c` with `-a` limits the
+delete to that category, and `-d`, `-y` and `--allow-failures` keep their names.
+The alias `-n, --name` of the leaf is not carried over. `-a` shows what it would
+delete before it asks (on a terminal, with the answer defaulting to no), `-a -d`
+prints that plan and deletes nothing, and without a terminal `-a` is refused
+before the login and exits with code 1 unless you pass `-y`: `Pass -y/--yes to
+delete without asking, or --dry-run to only show what would be deleted.` The
+question names the tenant and no realm, because the exporters belong to the
+tenant. The command prints the category and the id of each exporter, never what
+is configured in it. An exporter without an id is never sent to the platform,
+which would take the missing id for every exporter of the category. The command
+runs every delete, prints one summary and exits with code 1 if any failed;
+`--allow-failures` keeps the exit code at 0 for them. It works on Cloud only and
+needs a service account, like `config delete telemetry`: a browser or device
+login cannot reach the telemetry API. `-i` gets a picker on a terminal: with
+`-c` it lists the exporters of that category, without it the exporters whose id
+exists in one category only, with the category as the description, so that
+everything the picker offers can be deleted (an id that exists in both
+categories is named with `-c`). See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
