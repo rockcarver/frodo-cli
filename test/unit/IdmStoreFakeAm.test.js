@@ -916,6 +916,8 @@ suite('the IDM store of the fake tenant, through the real CLI', () => {
     fakeAm = await startFakeAm({
       journey: 'service-account',
       recordPath: record,
+      // the realms are what the lookup of what names a connector reads the application records of
+      realms: ['alpha', 'bravo'],
       idmEntities: structuredClone(STORE),
     });
     return new Promise((resolve, reject) => {
@@ -970,37 +972,43 @@ suite('the IDM store of the fake tenant, through the real CLI', () => {
   test(
     'connector delete -i sends one DELETE of that connector, and nothing else is deleted',
     async () => {
+      // `matrix`: a mapping and a schedule of the store name `zion`, and a delete of a
+      // connector that something names is refused
       const { code, output } = await runAgainst([
         'connector',
         'delete',
         '-i',
-        'zion',
+        'matrix',
       ]);
 
-      expect(output).toContain('Deleted zion.');
+      expect(output).toContain("Deleted connector definition 'matrix'.");
       expect(code).toBe(0);
       const deletes = readRequests(record).filter(
         ({ method }) => method === 'DELETE'
       );
       expect(deletes.map(({ url }) => url)).toEqual([
-        '/openidm/config/provisioner.openicf/zion',
+        '/openidm/config/provisioner.openicf/matrix',
       ]);
     },
     TIMEOUT
   );
 
   test(
-    'connector delete -i of a connector that the store does not hold fails with exit code 1',
+    'connector delete -i of a connector that the store does not hold fails with exit code 1, and no DELETE is sent: the list is read first',
     async () => {
-      const { code } = await runAgainst(['connector', 'delete', '-i', 'neo']);
+      const { code, output } = await runAgainst([
+        'connector',
+        'delete',
+        '-i',
+        'neo',
+      ]);
 
       expect(code).toBe(1);
+      expect(output).toContain("Connector definition 'neo' not found.");
       const deletes = readRequests(record).filter(
         ({ method }) => method === 'DELETE'
       );
-      expect(deletes.map(({ url }) => url)).toEqual([
-        '/openidm/config/provisioner.openicf/neo',
-      ]);
+      expect(deletes).toEqual([]);
     },
     TIMEOUT
   );
