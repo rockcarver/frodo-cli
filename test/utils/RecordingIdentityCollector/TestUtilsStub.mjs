@@ -36,7 +36,6 @@ export const testSuccess = async (command, env) => {
 export const testFail = async (command, env) => {
   record('testFail', command, env);
 };
-export const testPromote = async () => {};
 export const getEnv = (connection) => ({
   env: {
     ...(connection?.type ? { FRODO_MOCK_DEPLOYMENT: connection.type } : {}),

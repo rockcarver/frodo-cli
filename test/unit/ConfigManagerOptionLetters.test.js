@@ -108,7 +108,6 @@ describe('isGroupLeaf', () => {
     'frodo config export',
     'frodo config import',
     'frodo config-manager export',
-    'frodo promote',
     'frodo journey pull',
     'frodo config-manager',
   ])('is false for "%s"', (name) => {

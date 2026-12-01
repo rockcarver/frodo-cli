@@ -82,7 +82,6 @@ export type CommandNeeds = AccessAreaId[] | 'general' | 'local';
 export const COMMAND_AREAS: Record<string, CommandNeeds> = {
   // areas that no interactive login reaches
   iga: ['governance'],
-  promote: ['promotion'],
   dcc: ['direct-configuration'],
   'admin federation': ['admin-federation'],
   'config promote': ['promotion'],
