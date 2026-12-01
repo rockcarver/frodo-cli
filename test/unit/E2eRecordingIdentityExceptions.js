@@ -135,6 +135,12 @@ export const LABELS = [
     pin: 'deleteOne',
     why: 'recorded under the label deleteOne as the command that this command replaced, and copied unchanged; the recording keeps its name',
   },
+  {
+    file: 'node-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo node delete -n ALU',
+    pin: 'nodeByName',
+    why: 'recorded as frodo config-manager delete custom-nodes -n ALU under the name 0_n and copied unchanged; the args id of this command line is 0_n, which the test of frodo node delete -n \'Generate JWT\' in node-delete.e2e.test.js already has, so the label keeps the two recordings apart',
+  },
 ];
 
 export const NO_RECORDING = [
@@ -1104,6 +1110,20 @@ export const RENAMED = [
     cmd: 'frodo log exporter delete -c splunk -i frodo-test-splunk-1',
     was: 'frodo config-manager delete telemetry -c splunk -n frodo-test-splunk-1',
     pin: '0_c_n',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'node-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo node delete -a -y',
+    was: 'frodo config-manager delete custom-nodes -y',
+    pin: '0_y',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'node-delete-copied-recordings.e2e.test.js',
+    cmd: 'frodo node delete -a -d',
+    was: 'frodo config-manager delete custom-nodes -d',
+    pin: '0_d',
     why: COPIED_RECORD_WHY,
   },
 ];
