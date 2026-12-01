@@ -2866,33 +2866,57 @@ recording of a Cloud tenant exists for `connector-servers` or
 on the deployment types they ran on. The exit codes are the same: 0, and 1
 after any failure, except in the cases named below. These things differ:
 
-- **A key in the clear is never written, and a pull of the connector servers
-  refuses it**
+- **A secret in the clear is never written, and a pull of the connector servers
+  or of the IDM authentication configuration refuses it**
   ([secrets are never exported in the clear](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md)).
-  The `key` of an entry of `remoteConnectorServers` may be absent, a reference to
-  a secret (`&{name}`, a name of letters, digits, `.`, `-` and `_`), or an
-  encrypted value in the shape that IDM writes (`{ "$crypto": { "type": ...,
-  "value": {...} } }`). Anything else (a text, an empty text, a number, `true`,
-  `null`, a list, a reference with a default such as `&{name|x}`, a reference
-  with a blank or other text around it, any other object) makes the pull write
-  no file for the connector servers and make no folder `sync` or `sync/rcs`: it
-  prints one line, `connector servers
-  'provisioner.openicf.connectorinfoprovider': The entry "<name>" of
-  remoteConnectorServers holds a key that is neither ...` (the name of the first
-  such entry, written out and cut at 64 characters, then `and N more` entries
-  counted; never the key), and exits 1. It used to write the key and exit 0.
-  In `pull all` and `pull all-static` it is one failed step: the other steps
-  run, the summary `1 of N steps failed:` names `connector-servers`, and the exit
-  code is 1; with `--allow-failures` the exit code stays 0, as for any failed
-  step, and no file is written. **A file of an earlier pull is left as it is, and
-  may hold a key: the old command wrote it.** Look at `sync/rcs` of a folder that
-  an earlier pull wrote, and replace the keys with references. The rule covers
-  only the `key` of an entry of `remoteConnectorServers`: a `key` in
-  `remoteConnectorClients` or in the groups, `rsFilter.clientSecret` of
-  `idm-authentication` (a reference such as `&{rs.client.secret|password}` is
-  text and stays as it is) and the cookie domains are written as the tenant
-  answers. A push does not look at the keys: it sends the file as it is, so that
-  a file written by hand can set one.
+  The whole entity is looked at, at any depth and not only the entries of
+  `remoteConnectorServers`: a member named `key`, `secret`, `password`,
+  `sharedKey` or `clientSecret` (in any case, with or without `_` and `-`:
+  `Client_Secret` is one) may be absent, a reference to a secret (`&{name}`, a
+  name of ASCII letters, digits, `.`, `-` and `_`), or an encrypted value in the shape
+  that IDM writes (`{ "$crypto": { "type": ..., "value": { "data": ..., ... } } }`:
+  `$crypto` is the only member, it holds exactly a `type` that is a name of ASCII
+  letters, digits, `.`, `-` and `_`, and a `value` that is an object of texts and
+  numbers with a `data` that is a text that is not empty). In the IDM
+  authentication configuration the text
+  `&{rs.client.secret|password}`, as it stands, is also accepted at these
+  members: it is the reference that a stock ForgeOps deployment has for
+  `rsFilter.clientSecret`, with the public word `password` as its default. In the
+  connector servers it is refused like any other reference with a default.
+  Anything else (a text, an empty text, a number, `true`, `null`, a list, a
+  reference with a default such as `&{name|x}`, the stock text with another
+  default, another name or another case, a reference with a blank or other text
+  around it, any other object, an object or a list that merely has one of the
+  five names, such as a `password` that holds a password policy) makes the pull
+  write no file for that type and make no folder (`sync` and `sync/rcs`, or
+  `idm-authentication-config`). The four lists of the connector servers
+  (`remoteConnectorServers`, `remoteConnectorClients` and the two lists of
+  groups) have to be lists of objects when they are there, because a secret
+  cannot be looked for in anything else. The pull prints one line and exits 1.
+  When every refused place is the `key` of an entry of `remoteConnectorServers`
+  the line is `connector servers 'provisioner.openicf.connectorinfoprovider': The
+  entry "<name>" of remoteConnectorServers holds a key that is neither ...` (the
+  name of the first such entry, written out and cut at 64 characters, then `and
+  N more` entries counted). For any other place it names the place by its path:
+  `connector servers 'provisioner.openicf.connectorinfoprovider': The member
+  "remoteConnectorClients[0].key" holds a value that is neither ...` or `IDM
+  authentication configuration 'authentication': The member
+  "rsFilter.clientSecret" holds a value that is neither ...` (the first place in
+  the order of the entity, then `N more places are refused as well`; a list that
+  is not a list is `The member "<path>" is not a list`, an entry that is not an
+  object `is not an object`). A line never holds a value. The old commands wrote
+  every one of these as the tenant answered, and exited 0. In `pull all` (the
+  connector servers) and in `pull all-static` (the connector servers, and the IDM
+  authentication configuration on ForgeOps) it is one failed step: the other
+  steps run, the summary `1 of N steps failed:` names `connector-servers` or
+  `idm-authentication`, and the exit code is 1; with `--allow-failures` the exit
+  code stays 0, as for any failed step, and no file is written. **A file of an
+  earlier pull is left as it is, and may hold a secret: the old command wrote
+  it.** Look at `sync/rcs` and `idm-authentication-config` of a folder that an
+  earlier pull wrote, and replace the secrets with references. Not looked at:
+  every other member name (`privateKey`, `token`, `keyAlias`) and what an
+  encrypted value holds beyond its shape. A push does not look at secrets: it
+  sends the file as it is, so that a file written by hand can set one.
 - **The `_id` of the file must be the id of its entity**, spelled exactly:
   `provisioner.openicf.connectorinfoprovider` and `authentication`. A push of a
   file with another `_id` (`access`, the id in upper case, one with a blank
@@ -2959,6 +2983,67 @@ after any failure, except in the cases named below. These things differ:
   file and send it). With `--debug` the line `ExportImportUtils.getFilePath:
   creating directory '<folder>'` is no longer printed, and `-D a/../b` no longer
   leaves an empty folder `a` behind.
+
+**A `delete` command that finds the object by an id or a name that you type acts
+only on an object whose id or name is exactly that text**
+([frodo-lib pull request 1221](https://github.com/rockcarver/frodo-lib/pull/1221)).
+The command looks the object up with a filter that holds the typed text, and the
+tenant reads the filter: it can answer an object whose name has another case, or,
+for a text with a quote, an operator or a pattern, more than the object that was
+named. The library now keeps of the answer only the objects whose id or name is,
+character for character, the typed text (the case of the letters counts, a blank
+counts, no character is a pattern), and deletes those. It used to delete what the
+tenant answered, and the four agent commands deleted every agent that was
+answered. These commands are affected:
+
+- `frodo agent gateway delete -i`, `frodo agent java delete -i`,
+  `frodo agent web delete -i` and `frodo aiagent delete -i` (and its deprecated
+  spelling `frodo agent ai delete -i`): the id of the agent.
+- `frodo app delete -n`: the name of the application. `frodo app delete -i` is
+  not affected: it deletes by id.
+- `frodo script delete -n`: the name of the script.
+- `frodo authz type delete -n`: the name of the resource type.
+- `frodo saml delete -i`: the entity id of the provider.
+
+When nothing has exactly that text, the command sends no delete, prints the
+error of the library that nothing was found, and exits 1. For the agent `MyWebAgent`,
+`frodo agent web delete -i mywebagent` prints `Error deleting alpha realm web
+agent mywebagent` and `alpha realm web agent 'mywebagent' not found!`; for the
+provider `urn:Matrix:SP`, `frodo saml delete -i urn:matrix:sp` prints `Error
+deleting alpha realm saml2 provider urn:matrix:sp` and, below it, `No alpha realm
+provider with entity id 'urn:matrix:sp' found`. When more than one object has
+exactly that text, nothing is deleted (`More than one agent has this id: none was
+deleted`; the same for a script and for an application name). Type the id or the
+name as it is stored. When you leave `-i` or `-n` out, the picker passes the
+stored text, and a bulk delete (`-a`) deletes the ids that the tenant lists, so
+neither is changed.
+
+The commands that read an object by the text that you type use the same exact
+match: `frodo script describe -n` and `frodo script export -n`,
+`frodo config pull scripts -n`, `frodo role export -n`,
+`frodo config pull internal-roles -n`, `frodo authz type describe -n` and
+`frodo authz type export -n`, `frodo saml describe -i` and `frodo saml export -i`.
+The reads of an application by its name (`frodo app export -n` and the like) are
+not changed: they still find an application that is typed in another case.
+
+Other commands take the text from stored configuration, not from you. You see a
+difference only where that text differs from the name or id of the stored object
+in its case, or where one id is the beginning of another:
+
+- A script can name a library script in its text (`require('<name>')`). The
+  exports that follow it, `frodo script export` and `frodo journey export`
+  (unless `--no-deps` is given), now find a library script only under exactly
+  that name, and fail with a "not found" error for a name in another case.
+- An application record names the SAML providers that belong to it. `frodo app
+  export` (unless `--no-deps` is given), `frodo app delete` (unless `--no-deep`
+  is given) and `frodo config delete applications` find those providers only
+  under exactly that entity id.
+- The clean-up of the assignments of request forms that `frodo iga workflow
+  delete`, `frodo iga workflow import` and `frodo app delete` (unless `--no-deep`
+  is given) run after they change a workflow or an application looks only at the
+  assignments of exactly that workflow or application id. It used to look at
+  those of every id that begins with the same letters too, so it can remove
+  fewer assignments than before and never more.
 
 **`config pull all` needs no `-C`, four `config push` commands say a missing file or folder in plain words, `push apps` fails without a `realms` folder, and `push restart` asks first**: the plain form of a `config pull` or `config push` command is the command and the connection, and nothing else ([the config-manager plain form is what an unattended pipeline needs](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md), rockcarver/frodo-cli#1112). The group is experimental, so nothing here has to be changed before a major release removes the label, but a script that tests an exit code or reads one of these messages sees the change:
 
