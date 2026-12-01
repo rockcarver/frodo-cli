@@ -1,6 +1,7 @@
 import confirm from '@inquirer/confirm';
 import { state } from '@rockcarver/frodo-lib';
 import { printMessage } from './Console';
+import { promptInput } from './interactive/PromptGate';
 import { canPrompt } from './interactive/PromptGateState';
 
 /** What to do with a bulk delete: nothing is deleted by a dry run, `--yes` proceeds, a terminal is asked, and anything else is refused. */
@@ -70,11 +71,47 @@ function describeTarget(): string {
   return realm ? `${host} (realm ${realm})` : `${host}`;
 }
 
+/** A question that is answered by typing a text, not by yes or no: for a delete that is hard to undo. */
+export type TypedConfirmation = {
+  /** The text that has to be typed, exactly as it is shown to the person. */
+  phrase: string;
+  /** The question in the frame: what is asked. */
+  message: string;
+  /** What to type and why, a sentence or two under the question. */
+  hint?: string;
+  /** The footer of the frame: what `--yes` does instead. */
+  preview?: string;
+};
+
+/**
+ * Asks for a text to be typed: anything else, an empty answer and Escape
+ * included, is a no. The comparison ignores the blanks around the text and
+ * nothing else.
+ * @param {TypedConfirmation} typed what is asked
+ * @returns {Promise<boolean>} true if the text that was typed is the phrase
+ */
+async function askTyped(typed: TypedConfirmation): Promise<boolean> {
+  const answer = await promptInput({
+    message: typed.message,
+    hint: typed.hint,
+    preview: typed.preview,
+  });
+  if (typeof answer === 'string' && answer.trim() === typed.phrase) return true;
+  printMessage(
+    answer
+      ? `Delete aborted: what was typed is not '${typed.phrase}'. Nothing was deleted.`
+      : 'Delete aborted.',
+    'warn'
+  );
+  return false;
+}
+
 /**
  * The one place that guards a delete of more than one object: with a terminal
  * it says what will be deleted and where, shows the plan when the command can,
  * and asks (the default answer is no); without a terminal it refuses and names
- * `--yes`. A dry run and `--yes` pass without a question.
+ * `--yes`. A dry run and `--yes` pass without a question. With `typed` the
+ * question is a text to type, not a yes or no (for a delete of everything).
  * @param {object} guard what is about to be deleted
  * @param {string} guard.what what is deleted, as a noun phrase: "all scripts", 'scripts that start with "Test"'
  * @param {boolean} guard.yes true if `--yes` was given
@@ -83,6 +120,7 @@ function describeTarget(): string {
  * @param {string} guard.dryRunOption the preview option to name in the refusal. Default: `--dry-run`
  * @param {() => Promise<boolean>} guard.showPlan optional: prints what would be deleted and resolves to false if that failed
  * @param {string} guard.warning optional: the whole warning line shown above the question, for a command whose question does not read well as "This permanently deletes <what> from <host and realm>." (a command that deletes and also resets something, or one that ignores the realm). Default: that sentence
+ * @param {TypedConfirmation} guard.typed optional: ask for this text to be typed instead of yes or no
  * @returns {Promise<boolean>} a promise that resolves to true if the delete may go ahead; the reason has been printed otherwise
  */
 export async function confirmBulkDelete({
@@ -93,6 +131,7 @@ export async function confirmBulkDelete({
   dryRunOption,
   showPlan,
   warning,
+  typed,
 }: {
   what: string;
   yes?: boolean;
@@ -101,6 +140,7 @@ export async function confirmBulkDelete({
   dryRunOption?: string;
   showPlan?: () => Promise<boolean>;
   warning?: string;
+  typed?: TypedConfirmation;
 }): Promise<boolean> {
   if (!checkBulkDelete({ what, yes, dryRun, dryRunAvailable, dryRunOption })) {
     return false;
@@ -111,6 +151,7 @@ export async function confirmBulkDelete({
     warning ?? `This permanently deletes ${what} from ${describeTarget()}.`,
     'warn'
   );
+  if (typed) return askTyped(typed);
   const answered = await confirm({
     message: `Delete ${what}? This cannot be undone. Continue?`,
     default: false,

@@ -12,7 +12,9 @@ const messages = (type) =>
 
 let terminal = true;
 let answer = true;
+let typedAnswer = '';
 const asked = [];
+const prompted = [];
 
 jest.unstable_mockModule('@inquirer/confirm', () => ({
   default: async (options) => {
@@ -32,6 +34,12 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 jest.unstable_mockModule('../../src/utils/interactive/PromptGateState', () => ({
   canPrompt: () => terminal,
 }));
+jest.unstable_mockModule('../../src/utils/interactive/PromptGate', () => ({
+  promptInput: async (config) => {
+    prompted.push(config);
+    return typedAnswer;
+  },
+}));
 
 const {
   bulkDeleteGate,
@@ -44,8 +52,10 @@ const {
 beforeEach(() => {
   printed.length = 0;
   asked.length = 0;
+  prompted.length = 0;
   terminal = true;
   answer = true;
+  typedAnswer = '';
 });
 
 describe('bulkDeleteGate', () => {
@@ -58,6 +68,90 @@ describe('bulkDeleteGate', () => {
     [{ dryRun: true, yes: true, interactive: true }, 'dry-run'],
   ])('%j is %s', (options, expected) => {
     expect(bulkDeleteGate(options)).toBe(expected);
+  });
+});
+
+describe('confirmBulkDelete with a typed phrase', () => {
+  const typed = {
+    phrase: 'openam-alpha.example.com',
+    message: 'Type the host name',
+    hint: 'Type it exactly.',
+  };
+
+  test('asks for the text and not for a yes: the text that is the phrase lets the delete go ahead', async () => {
+    typedAnswer = 'openam-alpha.example.com';
+
+    expect(await confirmBulkDelete({ what: 'everything', typed })).toBe(true);
+
+    expect(prompted).toHaveLength(1);
+    expect(prompted[0].message).toBe('Type the host name');
+    expect(prompted[0].hint).toBe('Type it exactly.');
+    expect(asked).toEqual([]);
+  });
+
+  test('the blanks around the text are ignored and nothing else is', async () => {
+    typedAnswer = '  openam-alpha.example.com \n';
+    expect(await confirmBulkDelete({ what: 'everything', typed })).toBe(true);
+
+    typedAnswer = 'OPENAM-ALPHA.example.com';
+    expect(await confirmBulkDelete({ what: 'everything', typed })).toBe(false);
+  });
+
+  test.each([
+    ['y'],
+    ['yes'],
+    ['openam-alpha'],
+    ['openam-alpha.example.com.evil'],
+    [''],
+    [undefined],
+  ])('%j is a no: nothing is deleted and the answer says so', async (text) => {
+    typedAnswer = text;
+
+    expect(await confirmBulkDelete({ what: 'everything', typed })).toBe(false);
+
+    expect(messages('warn').join('\n')).toContain('Delete aborted');
+  });
+
+  test('a wrong text is named in the answer and an empty one is a plain abort', async () => {
+    typedAnswer = 'y';
+    await confirmBulkDelete({ what: 'everything', typed });
+    expect(messages('warn').join('\n')).toContain(
+      "what was typed is not 'openam-alpha.example.com'"
+    );
+
+    printed.length = 0;
+    typedAnswer = '';
+    await confirmBulkDelete({ what: 'everything', typed });
+    expect(messages('warn')).toContain('Delete aborted.');
+  });
+
+  test('-y and a dry run need no text, and a refused run asks nothing', async () => {
+    expect(
+      await confirmBulkDelete({ what: 'everything', typed, yes: true })
+    ).toBe(true);
+    expect(
+      await confirmBulkDelete({ what: 'everything', typed, dryRun: true })
+    ).toBe(true);
+    terminal = false;
+    expect(await confirmBulkDelete({ what: 'everything', typed })).toBe(false);
+    expect(prompted).toEqual([]);
+  });
+
+  test('the plan comes before the warning and the question', async () => {
+    typedAnswer = 'openam-alpha.example.com';
+    const order = [];
+    await confirmBulkDelete({
+      what: 'everything',
+      typed,
+      warning: 'the warning',
+      showPlan: async () => {
+        order.push('plan');
+        return true;
+      },
+    });
+    expect(order).toEqual(['plan']);
+    expect(messages('warn')).toEqual(['the warning']);
+    expect(prompted).toHaveLength(1);
   });
 });
 
