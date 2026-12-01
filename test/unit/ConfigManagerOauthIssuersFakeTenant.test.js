@@ -12,7 +12,7 @@ const {
 } = require('../e2e/utils/FrodoBinary.cjs');
 
 /**
- * The commands `frodo config pull|push|delete oauth-issuers` driven
+ * The commands `frodo config pull|push oauth-issuers` driven
  * as the real CLI of this checkout against a fake AM (test/utils/FakeAm.mjs,
  * journey `password`, in a separate process), through the real library: what the
  * unit tests of the ops stub, this checks end to end. The fake holds trusted JWT
@@ -505,118 +505,6 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
       TIMEOUT
     );
   });
-  describe('delete', () => {
-    const deletes = () => requests().filter((r) => r.method === 'DELETE');
-
-    it(
-      'is refused without a terminal and without --yes, before any request',
-      async () => {
-        const run = await tenant({ oauthIssuers: ['zion-issuer'] });
-
-        const { code, output } = await run([
-          'config',
-          'delete',
-          'oauth-issuers',
-          ...target(),
-        ]);
-
-        expect(code).toBe(1);
-        expect(output).toContain('Refusing to delete all trusted JWT issuers');
-        expect(output).toContain('-y/--yes');
-        expect(requests()).toEqual([]);
-      },
-      TIMEOUT
-    );
-
-    it(
-      'previews with --dry-run and deletes with --yes',
-      async () => {
-        const run = await tenant({
-          oauthIssuers: ['zion-issuer', 'zion-other'],
-        });
-
-        const preview = await run([
-          'config',
-          'delete',
-          'oauth-issuers',
-          '--dry-run',
-          ...target(),
-        ]);
-        expect(preview.code).toBe(0);
-        expect(preview.output).toContain(
-          'Dry run: Deleting trusted JWT issuer: alpha/zion-issuer'
-        );
-        expect(deletes()).toEqual([]);
-
-        const done = await run([
-          'config',
-          'delete',
-          'oauth-issuers',
-          '-y',
-          ...target(),
-        ]);
-        expect(done.code).toBe(0);
-        expect(done.output).toContain(
-          'Deleted trusted JWT issuer: alpha/zion-issuer'
-        );
-        expect(done.output).toContain(
-          'Deleted trusted JWT issuer: alpha/zion-other'
-        );
-        expect(
-          deletes().map((r) => decodeURIComponent(r.url.split('/').pop()))
-        ).toEqual(['zion-issuer', 'zion-other']);
-
-        const again = await run([
-          'config',
-          'delete',
-          'oauth-issuers',
-          '-y',
-          ...target(),
-        ]);
-        expect(again.code).toBe(0);
-        expect(again.output).toContain(
-          'No trusted JWT issuers found to delete.'
-        );
-      },
-      TIMEOUT
-    );
-
-    it(
-      'deletes one issuer by name without asking, and fails for a name that is not there',
-      async () => {
-        const run = await tenant({
-          oauthIssuers: ['zion-issuer', 'zion-other'],
-        });
-
-        const one = await run([
-          'config',
-          'delete',
-          'oauth-issuers',
-          '-n',
-          'zion-issuer',
-          ...target(),
-        ]);
-        expect(one.code).toBe(0);
-        expect(deletes()).toHaveLength(1);
-        expect(deletes()[0].url).toContain('/TrustedJwtIssuer/zion-issuer');
-
-        const missing = await run([
-          'config',
-          'delete',
-          'oauth-issuers',
-          '-n',
-          'zion-issuer',
-          ...target(),
-        ]);
-        expect(missing.code).toBe(1);
-        expect(missing.output).toContain(
-          "Trusted JWT issuer 'zion-issuer' not found in realm 'alpha'."
-        );
-      },
-      TIMEOUT
-    );
-  });
-
   describe('a key set with private key material (record 0055, core record 0013)', () => {
     // the real library fills a placeholder into the text of the file: what the unit tests with the library
     // stubbed cannot show is that a key set (JSON text) in a variable still gives a file that can be read

@@ -14,7 +14,7 @@ import {
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
- * The realm picker of the commands of `config pull`, `push`, `delete`, `migrate` and `promote`, on a real terminal.
+ * The realm picker of the commands of `config pull`, `push`, `migrate` and `promote`, on a real terminal.
  *
  * One of these commands that uses its realm reads "no realm" as every
  * realm, so its picker has an `All realms` row first, that row is the default,
