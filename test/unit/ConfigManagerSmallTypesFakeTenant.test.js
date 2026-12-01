@@ -2867,9 +2867,10 @@ suite(
             writeFiles(
               treeOf(entityOf([version('0.1', { en: reference(file) })]), {})
             );
-            // the files that a reference that goes up would reach: what they hold must never be sent
-            writeFile('x.html', 'DECOY-OUTSIDE-9f3a');
-            writeFile('csp/csp.json', '{"DECOY-OUTSIDE-9f3a":{}}');
+            // what a reference that goes up would reach: a folder, which a read would fail on with a line of its own (a read before
+            // the refusal would show in the lines below), and a file
+            writeFile('x.html/inside', 'decoy');
+            writeFile('csp/csp.json', '{"decoy":{}}');
 
             const { code, stdout, stderr } = await push(
               'terms-and-conditions',
@@ -2884,9 +2885,6 @@ suite(
               '  the text "en" of the version "0.1" refers to a file that is not inside the folder terms-conditions.',
             ]);
             expect(requestsOf(started)).toEqual([]);
-            expect(JSON.stringify(entriesOf(started))).not.toContain(
-              'DECOY-OUTSIDE-9f3a'
-            );
           },
           TIMEOUT
         );
@@ -3184,6 +3182,107 @@ suite(
             ]);
             noStack(stderr);
             expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it.each([
+          ['an empty list', '[]'],
+          ['the JSON null', 'null'],
+          ['a text', '"x"'],
+          ['a number', '5'],
+        ])(
+          'a file that is %s and not an object is refused by the library: the header, the file and the reason, and nothing is sent',
+          async (_label, text) => {
+            const started = await none();
+            writeFile(JSON_FILE, text);
+
+            const { code, stdout, stderr } = await push(
+              'terms-and-conditions',
+              started
+            );
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'Error importing terms and conditions',
+              `Error processing ${JSON_FILE}`,
+              `  The file ${JSON_FILE} holds no _id that is a text.`,
+            ]);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        // the library fills the placeholders and then reads the text as JSON, so the push is judged on what it sends: a
+        // placeholder without quotes stands in the place of a value
+        const UNQUOTED_ACTIVE =
+          '{"_id":"selfservice.terms","active":${T_ACTIVE}}';
+        it.each([
+          ['has no versions', UNQUOTED_ACTIVE],
+          [
+            'has a version without translations',
+            '{"_id":"selfservice.terms","versions":[{"version":"0.1"}],"active":${T_ACTIVE}}',
+          ],
+          [
+            'has versions that are not a list',
+            '{"_id":"selfservice.terms","versions":"text","active":${T_ACTIVE}}',
+          ],
+        ])(
+          'a file with a placeholder without quotes that %s is refused all the same, and nothing is sent, so that the placeholder cannot hide it',
+          async (_label, text) => {
+            const started = await none();
+            writeFile(JSON_FILE, text);
+
+            const { code, stdout, stderr } = await push(
+              'terms-and-conditions',
+              started,
+              ['-E', 'T_ACTIVE=true']
+            );
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'Error importing terms and conditions',
+              `The file ${JSON_FILE} holds no list of versions, or a version that holds no translations: nothing is sent, so that the terms of the tenant are kept.`,
+            ]);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it.each([
+          [
+            'the list of versions is the placeholder (an empty list is a list)',
+            '{"_id":"selfservice.terms","versions":${T_VALUE}}',
+            '[]',
+            { _id: TERMS_ID, versions: [] },
+          ],
+          [
+            'the translations of a version are the placeholder',
+            '{"_id":"selfservice.terms","versions":[{"version":"0.1","termsTranslations":${T_VALUE}}]}',
+            '{"en":"x"}',
+            {
+              _id: TERMS_ID,
+              versions: [{ version: '0.1', termsTranslations: { en: 'x' } }],
+            },
+          ],
+        ])(
+          'a placeholder without quotes where %s is left to the push: it is sent with the value',
+          async (_label, text, value, sent) => {
+            const started = await none();
+            writeFile(JSON_FILE, text);
+
+            const { code, stdout } = await push(
+              'terms-and-conditions',
+              started,
+              ['-E', `T_VALUE=${value}`]
+            );
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(requestsOf(started)).toEqual([PUT]);
+            expect(jsonOf(started)).toEqual([sent]);
           },
           TIMEOUT
         );
@@ -4583,6 +4682,26 @@ suite(
         );
 
         it(
+          'a file under a shortened name is read for what it holds: the id and the name are those of the file, never the name of the file',
+          async () => {
+            const long = 'x'.repeat(300);
+            const started = await none();
+            writeFile(
+              `internal-roles/${'x'.repeat(241)}~2c19f091.json`,
+              fileOf(roleOf('a1', long))
+            );
+
+            const { code, stdout } = await push('internal-roles', started);
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(requestsOf(started)).toEqual([putOf('a1')]);
+            expect(jsonOf(started)[0].name).toBe(long);
+          },
+          TIMEOUT
+        );
+
+        it(
           'a file that holds one of the seven roles that IDM defines is a failed item with the refusal of the library, nothing is sent for it, the other file is, and nothing is said about skipping',
           async () => {
             const started = await none();
@@ -5471,6 +5590,23 @@ suite(
         },
       ];
 
+      // the pull writes into a folder three levels deep, with a decoy file at each level above it: whatever a name does, nothing
+      // outside the folder of the type is created, changed or removed
+      const TREE = 'a/b/tree';
+      const DECOYS = ['a/b/DECOY.json', 'a/DECOY.json', 'DECOY.json'];
+      const DECOY_TEXT = '{"decoy":true}';
+      const withDecoys = () => {
+        for (const decoy of DECOYS) writeFile(decoy, DECOY_TEXT);
+      };
+      const insideTree = () =>
+        fs.existsSync(at(TREE)) ? normalized(listing(at(TREE))) : [];
+      const outsideTree = () =>
+        normalized(listing().filter((file) => !file.startsWith(`${TREE}/`)));
+      const nothingOutside = () => {
+        expect(outsideTree()).toEqual(normalized(DECOYS));
+        for (const decoy of DECOYS) expect(read(decoy)).toBe(DECOY_TEXT);
+      };
+
       describe.each(FAMILIES)(
         'pull $family: the names of a tenant',
         (family) => {
@@ -5484,11 +5620,17 @@ suite(
             async (_label, name) => {
               const values = valuesOf(name.value);
               const started = await family.arrange(values);
+              withDecoys();
 
-              const { code, stdout, stderr } = await pull(family.type, started);
+              const { code, stdout, stderr } = await pull(
+                family.type,
+                started,
+                ['-D', at(TREE)]
+              );
 
               expect(stdout).toBe('');
-              const written = normalized(listing());
+              nothingOutside();
+              const written = insideTree();
               // nothing is written outside the folder of the type, and no part of a path is longer than 255 bytes
               for (const file of written) {
                 expect(
@@ -5559,11 +5701,16 @@ suite(
             'the name %j is written as it always was',
             async (value) => {
               const started = await family.arrange([value]);
+              withDecoys();
 
-              const { code } = await pull(family.type, started);
+              const { code } = await pull(family.type, started, [
+                '-D',
+                at(TREE),
+              ]);
 
               expect(code).toBe(0);
-              const written = normalized(listing());
+              nothingOutside();
+              const written = insideTree();
               for (const file of normalized(
                 family.files(value, value.replace(/^([A-Za-z]):/, '$1%3A'))
               )) {
