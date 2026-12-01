@@ -23,8 +23,10 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales are not a family of this table: they run through the file-set functions of the library, and the same names
- * (and the ids that a pull has to refuse) are rows of ConfigManagerLocalesFakeTenant.test.js, which runs the real command.
+ * The locales, the internal roles and the terms and conditions (a version, a language) are not families of this table: they run
+ * through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales) and of ConfigManagerSmallTypesFakeTenant.test.js, the describe `names:
+ * the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
  * - `encoded`: one name that holds a character of a path; it is written as one file or folder with the

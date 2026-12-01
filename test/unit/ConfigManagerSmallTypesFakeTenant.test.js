@@ -2867,8 +2867,9 @@ suite(
             writeFiles(
               treeOf(entityOf([version('0.1', { en: reference(file) })]), {})
             );
-            writeFile('x.html', 'outside the folder');
-            writeFile('csp/csp.json', '{"enforced":{}}');
+            // the files that a reference that goes up would reach: what they hold must never be sent
+            writeFile('x.html', 'DECOY-OUTSIDE-9f3a');
+            writeFile('csp/csp.json', '{"DECOY-OUTSIDE-9f3a":{}}');
 
             const { code, stdout, stderr } = await push(
               'terms-and-conditions',
@@ -2883,6 +2884,9 @@ suite(
               '  the text "en" of the version "0.1" refers to a file that is not inside the folder terms-conditions.',
             ]);
             expect(requestsOf(started)).toEqual([]);
+            expect(JSON.stringify(entriesOf(started))).not.toContain(
+              'DECOY-OUTSIDE-9f3a'
+            );
           },
           TIMEOUT
         );
@@ -2914,6 +2918,38 @@ suite(
               '  the text "en" of the version "0.1" refers to a file by a name that holds a placeholder, and a reference never does: a pull writes every `${` escaped.',
             ]);
             expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a reference to a file under a shortened name is read as it stands: the folder is not made again from the version and the language',
+          async () => {
+            // a version of 300 characters: a pull writes its folder as the start of the name, `~` and a checksum of the whole name
+            const long = 'v'.repeat(300);
+            const folder = `${'v'.repeat(241)}~11361191`;
+            const started = await none();
+            writeFiles(
+              treeOf(
+                entityOf([
+                  version(long, { en: reference(`${folder}/en.html`) }),
+                ]),
+                { [`${folder}/en.html`]: '<p>kept</p>' }
+              )
+            );
+
+            const { code, stdout } = await push(
+              'terms-and-conditions',
+              started
+            );
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(requestsOf(started)).toEqual([PUT]);
+            expect(jsonOf(started)[0].versions[0]).toEqual({
+              version: long,
+              termsTranslations: { en: '<p>kept</p>' },
+            });
           },
           TIMEOUT
         );
@@ -5141,6 +5177,342 @@ suite(
           TIMEOUT
         );
       });
+    });
+
+    describe('names: the spellings that the pull of a role, a version and a language met before the move (ported from the old table of hostile names)', () => {
+      const NAMES = [
+        { label: 'dot dot', value: '..', how: 'noname' },
+        { label: 'dot', value: '.', how: 'noname' },
+        { label: 'empty', value: '', how: 'noname' },
+        { label: 'goes up', value: '../x', how: 'encoded', as: '..%2Fx' },
+        {
+          label: 'goes up twice',
+          value: '../../x',
+          how: 'encoded',
+          as: '..%2F..%2Fx',
+        },
+        { label: 'has a slash', value: 'a/b', how: 'encoded', as: 'a%2Fb' },
+        {
+          label: 'has a backslash',
+          value: 'a\\b',
+          how: 'encoded',
+          as: 'a%5Cb',
+        },
+        {
+          label: 'goes up by backslashes',
+          value: '..\\..\\x',
+          how: 'encoded',
+          as: '..%5C..%5Cx',
+        },
+        {
+          label: 'is absolute',
+          value: '/etc/x',
+          how: 'encoded',
+          as: '%2Fetc%2Fx',
+        },
+        {
+          label: 'has a drive letter',
+          value: 'C:\\x',
+          how: 'encoded',
+          as: 'C%3A%5Cx',
+        },
+        {
+          label: 'hides the way up in C:',
+          value: '..C:/x',
+          how: 'encoded',
+          as: '..C%3A%2Fx',
+        },
+        { label: 'holds NUL', value: 'a\u0000b', how: 'encoded', as: 'a%00b' },
+        {
+          label: 'holds a newline',
+          value: 'a\nb',
+          how: 'encoded',
+          as: 'a%0Ab',
+        },
+        { label: 'holds a tab', value: 'a\tb', how: 'encoded', as: 'a%09b' },
+        {
+          label: '300 characters',
+          value: 'n'.repeat(300),
+          how: 'shortened',
+          key: 'n300',
+        },
+        {
+          label: '255 bytes',
+          value: 'n'.repeat(255),
+          how: 'shortened',
+          key: 'n255',
+        },
+        { label: 'is a device name of Windows', value: 'CON', how: 'raw' },
+        {
+          label: 'is a device name with a suffix',
+          value: 'nul.txt',
+          how: 'raw',
+        },
+        { label: 'ends with a dot', value: 'a.', how: 'raw' },
+        { label: 'ends with a space', value: 'a ', how: 'raw' },
+        { label: 'is %2e%2e', value: '%2e%2e', how: 'raw' },
+        { label: 'starts with two dots', value: '..foo', how: 'raw' },
+        {
+          // the function that makes a file name cuts at 255 bytes before it drops the asterisks: such a name used to be cut silently
+          label: 'holds asterisks that make it too long for a file name',
+          value: `/${'*'.repeat(200)}${'n'.repeat(100)}`,
+          how: 'shortened',
+          key: 'stars',
+        },
+        { label: 'differs in case', value: ['A', 'a'], how: 'pair' },
+        {
+          // a lone surrogate is written as U+FFFD with the checksum of the id: two of them are two names, not one
+          label: 'is two lone surrogates, which are two names now',
+          value: ['\ud800', '\ud801'],
+          how: 'distinct',
+        },
+        {
+          label: 'is two lone low surrogates',
+          value: ['\udc00', '\udc01'],
+          how: 'distinct',
+        },
+        {
+          label: 'is a lone high and a lone low surrogate',
+          value: ['\ud800', '\udc00'],
+          how: 'distinct',
+        },
+        {
+          // the families whose id is split at the first `/` have no row for `a/b`: this pair holds a backslash
+          label: 'is the same name once encoded (a backslash)',
+          value: ['a\\b', 'a%5Cb'],
+          how: 'pair',
+          pairAs: ['a%5Cb', 'a%5Cb'],
+        },
+        {
+          label: 'is the same name once encoded',
+          value: ['a/b', 'a%2Fb'],
+          how: 'pair',
+          pairAs: ['a%2Fb', 'a%2Fb'],
+        },
+        {
+          label: 'differs in Unicode form',
+          value: ['\u00e9', 'e\u0301'],
+          how: 'pair',
+        },
+      ];
+
+      /**
+       * Names that Windows reads as other names (a device name, a trailing dot or space): the rows for them expect what a file
+       * system of macOS or Linux does, so they are not run on Windows.
+       */
+      const WINDOWS_READS_OTHERWISE = ['CON', 'nul.txt', 'a.', 'a '];
+      const onWindows = process.platform === 'win32';
+
+      const ORDINARY = [
+        'Login',
+        'My Theme',
+        'alpha_user',
+        'a b',
+        'ünï',
+        'a:b',
+        'Login:SSO',
+        '..foo',
+        '.hidden',
+        'a.b',
+        '-x',
+      ];
+
+      /** What a name that does not fit is written as: the start of the name, `~` and the first 8 characters of the checksum of the whole name (made by the independent implementation of FileNameVectors.js, not by the code under test). */
+      const SHORTENED = {
+        n300: 'n'.repeat(241) + '~cd5124b3',
+        n255: 'n'.repeat(241) + '~411f8937',
+        // the encoded name is cut at 255 bytes before the asterisks are taken out: the id does not fit
+        stars: '%2F' + 'n'.repeat(52) + '~8c43b367',
+      };
+
+      const SURROGATE_NAMES = {
+        '\ud800': '\ufffd~205022e3',
+        '\ud801': '\ufffd~4a986896',
+        '\udc00': '\ufffd~d63ddb2b',
+        '\udc01': '\ufffd~2e350f8e',
+      };
+
+      const valuesOf = (value) => (Array.isArray(value) ? value : [value]);
+      const normalized = (files) =>
+        files.map((file) => file.normalize('NFC')).sort();
+      const TEXT = '<p>terms</p>';
+      const PRIVILEGES_OF_A_ROLE = [
+        { path: 'a', actions: ['*'], permissions: [], accessFlags: [] },
+      ];
+      const roleNamed = (id, name) => ({
+        _id: id,
+        name,
+        description: 'd',
+        condition: null,
+        privileges: PRIVILEGES_OF_A_ROLE,
+        temporalConstraints: [],
+      });
+      const termsOf = (versions) => ({
+        _id: TERMS_ID,
+        active: true,
+        versions,
+      });
+
+      /**
+       * The three families that ran this table. `arrange` makes the tenant, `files` says which files a written name has
+       * (`as` is the file name of the name, `stem` the same with a leading drive letter written as `%3A`, the form of a
+       * folder), `refusal` is what the first line says about a name that leaves no name or a file name that another has.
+       */
+      const FAMILIES = [
+        {
+          family: 'internal roles',
+          type: 'internal-roles',
+          arrange: (values) =>
+            tenant({
+              internalRoles: [
+                ...values.map((name, index) => roleNamed(`id-${index}`, name)),
+                roleNamed('id-z', 'ok-role'),
+              ],
+            }),
+          files: (as) => [`internal-roles/${as}.json`],
+          others: ['internal-roles/ok-role.json'],
+        },
+        {
+          family: 'terms and conditions (a version)',
+          type: 'terms-and-conditions',
+          arrange: (values) =>
+            tenant({
+              idmEntities: {
+                [TERMS_ID]: termsOf(
+                  values.map((name) => ({
+                    version: name,
+                    termsTranslations: { en: TEXT },
+                  }))
+                ),
+              },
+            }),
+          files: (as, stem = as) => [`terms-conditions/${stem}/en.html`],
+          whole: true,
+        },
+        {
+          family: 'terms and conditions (a language)',
+          type: 'terms-and-conditions',
+          arrange: (values) =>
+            tenant({
+              idmEntities: {
+                [TERMS_ID]: termsOf([
+                  {
+                    version: '1.0',
+                    termsTranslations: Object.fromEntries(
+                      values.map((language) => [language, TEXT])
+                    ),
+                  },
+                ]),
+              },
+            }),
+          files: (as) => [`terms-conditions/1.0/${as}.html`],
+          whole: true,
+        },
+      ];
+
+      describe.each(FAMILIES)(
+        'pull $family: the names of a tenant',
+        (family) => {
+          const rows = NAMES.filter(
+            (name) =>
+              !(onWindows && WINDOWS_READS_OTHERWISE.includes(name.value))
+          );
+
+          it.each(rows.map((name) => [name.label, name]))(
+            'a name that %s',
+            async (_label, name) => {
+              const values = valuesOf(name.value);
+              const started = await family.arrange(values);
+
+              const { code, stdout, stderr } = await pull(family.type, started);
+
+              expect(stdout).toBe('');
+              const written = normalized(listing());
+              // nothing is written outside the folder of the type, and no part of a path is longer than 255 bytes
+              for (const file of written) {
+                expect(
+                  file.startsWith(
+                    `${family.type === 'internal-roles' ? 'internal-roles' : 'terms-conditions'}/`
+                  )
+                ).toBe(true);
+                for (const part of file.split('/')) {
+                  expect(Buffer.byteLength(part)).toBeLessThanOrEqual(255);
+                }
+              }
+              const wanted = (as) =>
+                normalized(
+                  family.files(as, as.replace(/^([A-Za-z]):/, '$1%3A'))
+                );
+              if (name.how === 'raw' || name.how === 'encoded') {
+                expect(code).toBe(0);
+                for (const file of wanted(
+                  name.how === 'raw' ? name.value : name.as
+                )) {
+                  expect(written).toContain(file);
+                }
+              } else if (name.how === 'shortened') {
+                expect(code).toBe(0);
+                for (const file of wanted(SHORTENED[name.key])) {
+                  expect(written).toContain(file);
+                }
+              } else if (name.how === 'distinct') {
+                // two names that are not text are two names: each is written as U+FFFD and its own checksum
+                expect(code).toBe(0);
+                expect(stderr).not.toMatch(
+                  /same file name|file name of another/
+                );
+                for (const value of values) {
+                  for (const file of wanted(SURROGATE_NAMES[value])) {
+                    expect(written).toContain(file);
+                  }
+                }
+              } else if (name.how === 'noname') {
+                expect(code).toBe(1);
+                expect(stderr).toMatch(
+                  /is not a name that a file can have|has no name that is a text|its name is missing/
+                );
+                if (family.whole) expect(written).toEqual([]);
+                else expect(written).toEqual(normalized(family.others));
+              } else {
+                // two names that one file name stands for
+                expect(code).toBe(1);
+                expect(stderr).toMatch(
+                  /would have the file name of another text|another object has the same file name/
+                );
+                if (family.whole) {
+                  expect(written).toEqual([]);
+                } else {
+                  // the role whose id sorts first keeps the name
+                  expect(written).toContain(
+                    normalized(
+                      family.files(name.pairAs?.[0] ?? valuesOf(name.value)[0])
+                    )[0]
+                  );
+                }
+              }
+            },
+            TIMEOUT
+          );
+
+          it.each(ORDINARY.map((value) => [value]))(
+            'the name %j is written as it always was',
+            async (value) => {
+              const started = await family.arrange([value]);
+
+              const { code } = await pull(family.type, started);
+
+              expect(code).toBe(0);
+              const written = normalized(listing());
+              for (const file of normalized(
+                family.files(value, value.replace(/^([A-Za-z]):/, '$1%3A'))
+              )) {
+                expect(written).toContain(file);
+              }
+            },
+            TIMEOUT
+          );
+        }
+      );
     });
 
     describe('the steps of the three in config pull all, config pull all-static and config push all-static', () => {
