@@ -1,0 +1,43 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+/**
+ * The operations of the delete commands that have no `config delete` leaf of
+ * their own name any more, with the library and the leaf functions mocked. The
+ * operation is the one function of the plan, of the dry run and of the delete,
+ * so what it hands to the leaf function is what a preview and a delete do:
+ * every argument arrives, and what the leaf answers is what the command exits
+ * with.
+ */
+const leafLocales = jest.fn();
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigLocalesOps',
+  () => ({ configManagerDeleteLocales: leafLocales })
+);
+
+const { deleteLocales } = await import('../../src/ops/LocaleOps.ts');
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  leafLocales.mockResolvedValue(true);
+});
+
+describe('deleteLocales', () => {
+  it('hands the name, the dry run and the allowance for failures to the delete of locales, as they are', async () => {
+    await deleteLocales('en', true, true);
+    expect(leafLocales).toHaveBeenCalledWith('en', true, true);
+    await deleteLocales(undefined, false, false);
+    expect(leafLocales).toHaveBeenLastCalledWith(undefined, false, false);
+  });
+
+  it('defaults to a real delete without the allowance for failures', async () => {
+    await deleteLocales('en');
+    expect(leafLocales).toHaveBeenCalledWith('en', false, false);
+  });
+
+  it('answers what the delete answers', async () => {
+    leafLocales.mockResolvedValue(false);
+    expect(await deleteLocales()).toBe(false);
+    leafLocales.mockResolvedValue(true);
+    expect(await deleteLocales()).toBe(true);
+  });
+});

@@ -512,6 +512,26 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
+  // `idm locale`: the IDM UI locales, by name. A locale is the configuration
+  // entity `uilocale/<name>`; the name is what follows the prefix, and an entity
+  // whose id does not start with `uilocale/` is not a locale.
+  const LOCALE_ID_PREFIX = 'uilocale/';
+
+  registerEntityPickFamily({
+    family: 'idm locale',
+    picks: [
+      entityPick<ConfigEntity>({
+        name: 'localeId',
+        kind: 'locale',
+        load: async () =>
+          (await frodo.idm.config.readConfigEntitiesByType('uilocale'))
+            .filter((locale) => locale._id.startsWith(LOCALE_ID_PREFIX))
+            .sort((a, b) => a._id.localeCompare(b._id)),
+        label: (locale) => locale._id.slice(LOCALE_ID_PREFIX.length),
+      }),
+    ],
+  });
+
   // `mapping delete` narrows the list by `-c` and `-t`: the loader reads them
   // from the command that runs the pick. The other commands of the family have
   // no such options, and get the whole list.

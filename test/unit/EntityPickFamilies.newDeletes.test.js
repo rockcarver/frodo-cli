@@ -1,0 +1,103 @@
+import {
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
+import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
+
+const { getEntityPicks } =
+  await import('../../src/utils/interactive/EntityPickers.ts');
+const { frodo } = await import('@rockcarver/frodo-lib');
+
+/**
+ * The entity pickers of the delete commands that have no `config delete` leaf
+ * of their own name any more (an entity named by -i or -n gets its picker from
+ * the framework: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0038-an-entity-named-by-i-or-n-gets-its-picker-from-the-framework.md). Every group has an entry
+ * of its own in the registry and several sit below a group whose entry names
+ * other options (`idm`, `service`), so the tree has to be checked as built: a
+ * command gets exactly one picker for its `-i`, and a command of the sibling
+ * family never gets it. The lists are what the library reads, narrowed to what
+ * the delete of the command would select.
+ */
+
+const picksNamed = (leaf, name) =>
+  getEntityPicks(leaf).filter((pick) => pick.name === name);
+
+let leaves = [];
+const leafNamed = (name) => leaves.find((leaf) => fullName(leaf) === name);
+
+beforeAll(async () => {
+  leaves = await loadLeafCommands();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+/** One row per command: the group, the option that names an object, and what the picker is for. */
+const ROWS = [
+  {
+    command: 'frodo idm locale delete',
+    option: 'localeId',
+    kind: 'locale',
+    // the groups below the same parent whose options must not get this pick
+    siblings: ['frodo idm delete', 'frodo idm export'],
+  },
+];
+
+describe.each(ROWS)('the picker of $command', (row) => {
+  it('is the only command that has a pick for the option', () => {
+    const withPick = leaves
+      .filter((leaf) => picksNamed(leaf, row.option).length > 0)
+      .map(fullName);
+    expect(withPick).toEqual([row.command]);
+    expect(
+      getEntityPicks(leafNamed(row.command)).map((pick) => pick.name)
+    ).toEqual([row.option]);
+    expect(picksNamed(leafNamed(row.command), row.option)[0].kind).toBe(
+      row.kind
+    );
+  });
+
+  it('gives a command of the sibling family nothing of it, and keeps the picks of the parent group', () => {
+    for (const sibling of row.siblings) {
+      const picks = getEntityPicks(leafNamed(sibling)).map((pick) => pick.name);
+      expect(picks).not.toContain(row.option);
+      expect(picks.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('the list of idm locale delete', () => {
+  const pickOf = () =>
+    picksNamed(leafNamed('frodo idm locale delete'), 'localeId')[0];
+
+  it('is the locales by name without the prefix, sorted, without what is not a locale', async () => {
+    jest
+      .spyOn(frodo.idm.config, 'readConfigEntitiesByType')
+      .mockResolvedValue([
+        { _id: 'uilocale/fr' },
+        { _id: 'uilocale/en' },
+        { _id: 'uilocale' },
+        { _id: 'uilocaleX/de' },
+      ]);
+
+    const entries = await pickOf().load();
+
+    expect(entries.map((entry) => pickOf().label(entry))).toEqual(['en', 'fr']);
+    expect(frodo.idm.config.readConfigEntitiesByType).toHaveBeenCalledWith(
+      'uilocale'
+    );
+  });
+
+  it('is empty when the tenant has none', async () => {
+    jest
+      .spyOn(frodo.idm.config, 'readConfigEntitiesByType')
+      .mockResolvedValue([]);
+
+    expect(await pickOf().load()).toEqual([]);
+  });
+});

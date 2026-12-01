@@ -601,6 +601,30 @@ this command**: AM refuses to delete it, and the library cannot write its
 `enabled` switch today
 ([frodo-lib#1152](https://github.com/rockcarver/frodo-lib/issues/1152)).
 
+**New command: `frodo idm locale delete`** deletes one IDM UI locale, or all of
+them, with the code of `frodo config delete locales`. Before, a locale was
+deleted with `frodo idm delete -i uilocale/en`, which stays as it is: it deletes
+the one configuration it names, by its full id, with no plan and no `-a`. `-i,
+--locale-id <locale-id>` is the name of the locale without the `uilocale/`
+prefix, for example `en`, matched exactly and case-sensitively against the list
+of the tenant (`-i uilocale/en` is a locale that does not exist); a name that is
+not there exits with code 1, also with `-d` and with `--allow-failures`. Leaving
+`-i` out of `config delete locales` becomes `-a` here; `-d`, `-y` and
+`--allow-failures` keep their names and the alias `-n, --name` of the leaf is
+not carried over. Only configuration whose id starts with `uilocale/` is
+selected, and **no locale is spared, the default one included**. `-a` shows what
+it would delete before it asks (on a terminal, with the answer defaulting to
+no), `-a -d` prints that plan and deletes nothing, and without a terminal `-a`
+is refused before the login and exits with code 1 unless you pass `-y`: `Pass
+-y/--yes to delete without asking, or --dry-run to only show what would be
+deleted.` The question names the tenant and no realm, because locales belong to
+the tenant. The command runs every delete, prints one summary and exits with
+code 1 if any failed; `--allow-failures` keeps the exit code at 0 for them. It
+works on Cloud and ForgeOps, and `-i` gets a picker on a terminal. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete remote-servers`** deletes one
 connector server (an entry of the list of connector servers in the IDM
 configuration `provisioner.openicf.connectorinfoprovider`), or all of them. It

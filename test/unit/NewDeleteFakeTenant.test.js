@@ -1,0 +1,361 @@
+import cp from 'child_process';
+import { generateKeyPairSync } from 'crypto';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
+import { readRequests } from '../utils/FakeAmLog.js';
+import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
+import { startFakeAm } from '../utils/StartFakeAm.js';
+
+/**
+ * The delete commands that have no `config delete` leaf of their own name any
+ * more (a command that can delete more than the one object it names asks first:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; a command that runs many operations runs them all, then fails if any
+ * failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; code sets the exit code and returns instead of exiting:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), the real CLI against a fake tenant
+ * that records every request, with no terminal: what a command line reached is
+ * what the fake saw. A dry run (`-d`) and a refusal send no write, a named
+ * delete changes exactly the object it names, a delete of everything changes
+ * exactly what the command is allowed to change, and a failed write does not
+ * stop the others. What the commands do with a mocked operation is in
+ * NewDeleteCommands.test.js.
+ */
+const ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..'
+);
+const launch = path.join(ROOT, 'dist/launch.cjs');
+const REFUSED = 'Refusing to delete';
+
+let jwk;
+beforeAll(() => {
+  ensureFrodoArtifact();
+  jwk = JSON.stringify(
+    generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({
+      format: 'jwk',
+    })
+  );
+});
+
+/**
+ * A fake tenant for a group of tests; `run('idm locale delete -a -d')` runs the
+ * built CLI against it with a service account and no terminal (a list of words
+ * instead of a line says an empty word too). `classic` logs in the way of a
+ * classic deployment, with a user name and a password.
+ * @param {object | (() => object)} options what the fake tenant holds (`startFakeAm`); a function is called for every test, for what a delete changes
+ * @param {{ realm?: string }} [config] the realm operand of the command line; none for a command that has no realm
+ */
+function useTenant(options, { realm } = {}) {
+  const tenant = {};
+  // a tenant of its own for every test: a delete changes what it holds
+  beforeEach(async () => {
+    tenant.home = createShellTestHome();
+    tenant.record = path.join(tenant.home, 'requests.jsonl');
+    tenant.fake = await startFakeAm({
+      recordPath: tenant.record,
+      journey: 'service-account',
+      ...(typeof options === 'function' ? options() : options),
+    });
+  });
+  afterEach(() => {
+    tenant.fake?.stop();
+    removeShellTestHome(tenant.home);
+  });
+  tenant.run = (line, { stdin = '' } = {}) => {
+    const result = cp.spawnSync(
+      process.execPath,
+      [
+        launch,
+        ...(Array.isArray(line) ? line : line.split(' ').filter(Boolean)),
+        `http://127.0.0.1:${tenant.fake.port}/am`,
+        ...(realm ? [realm] : []),
+        '--type',
+        'cloud',
+      ],
+      {
+        cwd: tenant.home,
+        input: stdin,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          HOME: tenant.home,
+          FRODO_CONNECTION_PROFILES_PATH: path.join(
+            tenant.home,
+            'Connections.json'
+          ),
+          FRODO_NO_CACHE: 'true',
+          FRODO_NO_PROMPT: '1',
+          NO_COLOR: '1',
+          FRODO_HOST: '',
+          FRODO_REALM: '',
+          FRODO_USERNAME: '',
+          FRODO_PASSWORD: '',
+          FRODO_SA_ID: 'test-account',
+          FRODO_SA_JWK: jwk,
+          FRODO_CREDENTIAL: '',
+        },
+      }
+    );
+    return { ...result, output: result.stdout + result.stderr };
+  };
+  /** The same command line against a deployment of the type `classic`, which logs in with a user name and a password. */
+  tenant.runClassic = (line) => {
+    const result = cp.spawnSync(
+      process.execPath,
+      [
+        launch,
+        ...(Array.isArray(line) ? line : line.split(' ').filter(Boolean)),
+        '-m',
+        'classic',
+        `http://127.0.0.1:${tenant.fake.port}/am`,
+      ],
+      {
+        cwd: tenant.home,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          HOME: tenant.home,
+          FRODO_CONNECTION_PROFILES_PATH: path.join(
+            tenant.home,
+            'Connections.json'
+          ),
+          FRODO_NO_CACHE: 'true',
+          FRODO_NO_PROMPT: '1',
+          NO_COLOR: '1',
+          FRODO_HOST: '',
+          FRODO_REALM: '',
+          FRODO_USERNAME: 'admin',
+          FRODO_PASSWORD: 'secret',
+          FRODO_SA_ID: '',
+          FRODO_SA_JWK: '',
+          FRODO_CREDENTIAL: '',
+        },
+      }
+    );
+    return { ...result, output: result.stdout + result.stderr };
+  };
+  tenant.requests = () => readRequests(tenant.record);
+  tenant.urls = (method) =>
+    tenant
+      .requests()
+      .filter((request) => !method || request.method === method)
+      .map((request) => request.url);
+  /** Requests that change the tenant. */
+  tenant.writes = () =>
+    tenant
+      .requests()
+      .filter((request) => ['DELETE', 'PUT', 'PATCH'].includes(request.method))
+      .map((request) => `${request.method} ${request.url}`);
+  /** The bodies of the requests that change the tenant, by `METHOD url`. */
+  tenant.written = () =>
+    tenant
+      .requests()
+      .filter((request) => ['DELETE', 'PUT', 'PATCH'].includes(request.method))
+      .map((request) => ({
+        request: `${request.method} ${request.url}`,
+        body: request.body ? JSON.parse(request.body) : undefined,
+      }));
+  /** True once the command has logged in. */
+  tenant.loggedIn = () =>
+    tenant.requests().some((request) => request.url.includes('/access_token'));
+  return tenant;
+}
+
+const sorted = (list) => [...list].sort();
+
+/**
+ * What every one of these commands does the same way against a tenant. One row
+ * per command; `eligible` are the writes of a delete of everything, `decoys`
+ * what the tenant holds that no delete of the command may touch (they are in
+ * `fake()` and must never be in a write).
+ */
+const COMMANDS = [
+  {
+    name: 'idm locale delete',
+    words: 'idm locale delete',
+    // a fresh tenant for every test
+    fake: () => ({
+      idmEntities: {
+        'uilocale/en': { _id: 'uilocale/en', locale: 'en' },
+        'uilocale/fr': { _id: 'uilocale/fr', locale: 'fr' },
+        // not locales: no name after the prefix, and another prefix
+        uilocale: { _id: 'uilocale', default: 'en' },
+        'uilocaleX/en': { _id: 'uilocaleX/en' },
+        'schedule/zion': { _id: 'schedule/zion' },
+      },
+    }),
+    empty: () => ({
+      idmEntities: { uilocale: { _id: 'uilocale' }, 'schedule/x': {} },
+    }),
+    named: {
+      id: 'fr',
+      line: 'Dry run: Deleting uilocale: fr',
+      writes: ['DELETE /openidm/config/uilocale/fr'],
+    },
+    missing: ['nope', 'uilocale/en'],
+    dryRunLines: [
+      'Dry run: Deleting uilocale: en',
+      'Dry run: Deleting uilocale: fr',
+    ],
+    eligible: [
+      'DELETE /openidm/config/uilocale/en',
+      'DELETE /openidm/config/uilocale/fr',
+    ],
+    nothing: 'No locales found to delete.',
+    // the write that fails and what the summary then says
+    failing: {
+      request: { method: 'DELETE', path: '/openidm/config/uilocale/en' },
+      summary: '1 of 2 locales failed',
+      item: 'en',
+      others: ['DELETE /openidm/config/uilocale/fr'],
+    },
+  },
+];
+
+describe.each(COMMANDS)('$name against a tenant', (command) => {
+  describe('with its objects', () => {
+    const tenant = useTenant(command.fake);
+    const run = (args, options) =>
+      tenant.run(`${command.words} ${args}`, options);
+
+    test('-a -d lists what a delete of everything removes, sends no write and exits 0', () => {
+      const result = run('-a -d');
+      expect(result.status).toBe(0);
+      for (const line of command.dryRunLines) {
+        expect(result.output).toContain(line);
+      }
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test('-a -y changes exactly what the command may change, and nothing it spares', () => {
+      const result = run('-a -y');
+      expect(result.status).toBe(0);
+      expect(sorted(tenant.writes())).toEqual(sorted(command.eligible));
+    });
+
+    test('-i <name> deletes that one object and never asks', () => {
+      const result = run(`-i ${command.named.id}`);
+      expect(result.status).toBe(0);
+      expect(tenant.writes()).toEqual(command.named.writes);
+    });
+
+    test('-i <name> -d shows that object and sends no write', () => {
+      const result = run(`-i ${command.named.id} -d`);
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(command.named.line);
+      for (const line of command.dryRunLines.filter(
+        (line) => line !== command.named.line
+      )) {
+        expect(result.output).not.toContain(line);
+      }
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test.each(command.missing)(
+      '-i %s is not found: exit 1, also with -d and with --allow-failures, no write',
+      (id) => {
+        for (const extra of [
+          '',
+          ' -d',
+          ' --allow-failures',
+          ' -d --allow-failures',
+        ]) {
+          const result = run(`-i ${id}${extra}`);
+          expect(result.status).toBe(1);
+          expect(tenant.writes()).toEqual([]);
+        }
+      }
+    );
+
+    test('-a without -y or -d is refused before the login, names --dry-run and sends nothing', () => {
+      const result = run('-a');
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(REFUSED);
+      expect(result.output).toContain('-y/--yes');
+      expect(result.output).toContain('--dry-run');
+      expect(tenant.requests()).toEqual([]);
+    });
+
+    test("-i '' is refused while the command line is parsed, with a message that says why", () => {
+      const result = tenant.run([...command.words.split(' '), '-i', '']);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(
+        'An empty value never selects all objects'
+      );
+      expect(tenant.requests()).toEqual([]);
+    });
+
+    test('-i of blanks is refused before the login', () => {
+      const result = tenant.run([...command.words.split(' '), '-i', '  ']);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('must not be empty');
+      expect(tenant.requests()).toEqual([]);
+    });
+
+    test('neither -i nor -a is not a delete of everything: a missing option is refused', () => {
+      const result = run('');
+      expect(result.status).toBe(1);
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test('-a and -i together are refused while the command line is parsed', () => {
+      const result = run(`-a -i ${command.named.id}`);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('cannot be used with');
+      expect(tenant.requests()).toEqual([]);
+    });
+  });
+
+  describe('a write that fails', () => {
+    const failing = useTenant(() => ({
+      ...command.fake(),
+      failRequests: [command.failing.request],
+    }));
+
+    test('does not stop the others: the summary names it and the exit code is 1', () => {
+      const result = failing.run(`${command.words} -a -y`);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(command.failing.summary);
+      expect(result.output).toContain(command.failing.item);
+      for (const write of command.failing.others) {
+        expect(failing.writes()).toContain(write);
+      }
+    });
+
+    test('--allow-failures keeps the exit code at 0 and still names the failure', () => {
+      const result = failing.run(`${command.words} -a -y --allow-failures`);
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(command.failing.summary);
+      for (const write of command.failing.others) {
+        expect(failing.writes()).toContain(write);
+      }
+    });
+  });
+
+  describe('a tenant that holds none', () => {
+    const none = useTenant(command.empty);
+
+    test('-a -y says so and exits 0 without a write', () => {
+      const result = none.run(`${command.words} -a -y`);
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(command.nothing);
+      expect(none.writes()).toEqual([]);
+    });
+  });
+
+  describe('a classic deployment', () => {
+    const tenant = useTenant(command.fake);
+
+    test('has no IDM: refused before any request for configuration', () => {
+      const result = tenant.runClassic(`${command.words} -a -y`);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(
+        "Command does not support deployment type 'classic'"
+      );
+      expect(
+        tenant.urls().filter((url) => url.includes('/openidm/config'))
+      ).toEqual([]);
+      expect(tenant.writes()).toEqual([]);
+    });
+  });
+});
