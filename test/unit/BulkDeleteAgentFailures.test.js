@@ -11,9 +11,11 @@ import {
 } from '@jest/globals';
 
 /**
- * Decision record 0040 for the bulk deletes of agents: `aiagent delete -a`,
- * `agent gateway delete -a`, `agent java delete -a` and `agent web delete -a`,
- * and `agent delete -a`, which leaves the software publishers alone. The library reports every agent to a result callback
+ * A command that runs many operations runs them all, then fails if any failed
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md), for the bulk deletes of agents:
+ * `aiagent delete -a`, `agent gateway delete -a`, `agent java delete -a` and
+ * `agent web delete -a`, and `agent delete -a`, which leaves the software
+ * publishers alone. The library reports every agent to a result callback
  * (a deleted one as a result, a failed one as an error that names it) and
  * throws only when it cannot read the agents. When one delete fails, the others
  * still run, one summary names the failed one, and the command fails, unless
@@ -329,7 +331,8 @@ describe('agent delete -a', () => {
     expect(summary()).toBe(
       '1 of 4 agents failed:\n  - Error deleting alpha realm agent b: could not delete b'
     );
-    // the ops function leaves the exit code to its caller (record 0033)
+    // the ops function leaves the exit code to its caller (code sets the exit
+    // code and returns instead of exiting: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md)
     expect(process.exitCode).toBeUndefined();
   });
 
@@ -372,7 +375,8 @@ describe('agent delete -a', () => {
     expect(deleted()).toEqual([]);
   });
 
-  test('says so and succeeds when there are no agents to delete (record 0041)', async () => {
+  // nothing to delete is not a failure (the record of the first test above)
+  test('says so and succeeds when there are no agents to delete', async () => {
     frodo.agent.readAgents.mockReset().mockResolvedValue([]);
 
     expect(await run()).toBe(true);
