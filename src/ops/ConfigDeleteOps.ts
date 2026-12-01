@@ -1,0 +1,365 @@
+import { printError, printMessage } from '../utils/Console';
+import { renderFramedBox } from '../utils/interactive/NavigationMenu';
+import { terminalFrameWidth } from '../utils/interactive/TerminalWidth';
+import { OperationRun } from '../utils/OperationRun';
+import type { Baseline } from './configDeleteBaseline';
+import type { DeleteScope } from './ConfigDeleteScope';
+import { describeSelf, type SelfIdentity } from './ConfigDeleteSelf';
+import type { StepResult, StepRun } from './ConfigDeleteStepRuns';
+import {
+  baselineKeys,
+  baselineOf,
+  DELETE_STEPS,
+  PLANNED_STEPS,
+  stepsFor,
+  type DeleteStep,
+  type Deployment,
+} from './ConfigDeleteSteps';
+
+/**
+ * The runner of `frodo config delete`: it visits every realm of the scope, then
+ * the configuration of the tenant, and runs each step that the deployment type
+ * offers, in the order of the table. Every step runs even after one failed, and
+ * one summary lists what failed (cli record 0040, run them all and then fail).
+ * The plan is the same run with `dryRun`: it reads, says what would be deleted
+ * and deletes nothing.
+ */
+
+/** After this many days the baseline of platform defaults is said to be old. */
+export const BASELINE_OLD_AFTER_DAYS = 180;
+
+/** What the run is asked to do. */
+export type DeleteRequest = {
+  deployment: Deployment;
+  /** The host name of the tenant, as it is shown in the plan and typed to confirm. */
+  host: string;
+  scope: DeleteScope;
+  /** The realms to visit: concrete names, never the root realm of a Cloud tenant, never "every realm". */
+  realms: string[];
+  /** Why a realm was left out, one line each. */
+  skippedRealms: string[];
+  /** The identities the run logs in as: never deleted. */
+  self: SelfIdentity[];
+  dryRun: boolean;
+  allowFailures: boolean;
+  force: boolean;
+};
+
+/** What the runner needs from the outside, so that a test needs no tenant and no library. */
+export type DeleteDeps = {
+  /** How each step deletes. */
+  runs: Record<string, StepRun>;
+  /** Makes a realm the active one for the calls of a realm step. */
+  setRealm: (realm: string) => void;
+  /** The active realm, to put back at the end. */
+  getRealm: () => string | undefined;
+  /** The baselines that exist. Default: the ones that were harvested. */
+  baselines?: Partial<Record<Deployment, Baseline>>;
+  /** The keys of the objects of a step that exist now, to count what the baseline does not know. Without it the plan says that such objects are deleted. */
+  listKeys?: (step: DeleteStep, realm?: string) => Promise<string[]>;
+  /** The time, for the age of the baseline. */
+  now?: () => Date;
+};
+
+/** What a run answers. */
+export type DeleteOutcome = {
+  /** True if every step went well and nothing was kept: the exit code is 0. */
+  ok: boolean;
+  /** The steps that ran (or were planned), without counting the realms. */
+  steps: number;
+};
+
+/** The steps of a deployment type that a scope leaves out, for the summary. */
+function skippedSteps(deployment: Deployment, planned: DeleteStep[]): number {
+  return (
+    DELETE_STEPS.filter((step) => step.deployments.includes(deployment))
+      .length - planned.length
+  );
+}
+
+/**
+ * The age of a baseline in whole days.
+ * @param {string} harvestedOn the day of the harvest, `YYYY-MM-DD`
+ * @param {Date} now now
+ * @returns {number} the days since the harvest, 0 for a date that cannot be read
+ */
+export function baselineAgeDays(harvestedOn: string, now: Date): number {
+  const day = Date.parse(`${harvestedOn}T00:00:00Z`);
+  if (Number.isNaN(day)) return 0;
+  return Math.max(0, Math.floor((now.getTime() - day) / 86_400_000));
+}
+
+/** The warning that says the protected list is incomplete: there is no baseline for this deployment type. */
+export const NO_BASELINE_LINES = (deployment: string): string[] => [
+  `There is no baseline of platform defaults for a ${deployment} deployment.`,
+  'The list of objects that this command spares is INCOMPLETE:',
+  'objects that the platform ships may be deleted together with yours.',
+];
+
+/**
+ * The lines about the baseline for the head of the plan: its date and age and
+ * the warning when it is old, or the framed warning when there is none.
+ * @param {string} deployment the deployment type
+ * @param {Baseline | undefined} baseline the baseline of the deployment type
+ * @param {Date} now now
+ * @returns {{ lines: string[]; warn: boolean; framed: boolean }} the lines, and whether they are a warning, and whether they are drawn as a frame
+ */
+export function baselineHeadLines(
+  deployment: string,
+  baseline: Baseline | undefined,
+  now: Date
+): { lines: string[]; warn: boolean; framed: boolean } {
+  if (!baseline) {
+    return { lines: NO_BASELINE_LINES(deployment), warn: true, framed: true };
+  }
+  const days = baselineAgeDays(baseline.manifest.harvestedOn, now);
+  const lines = [
+    `Baseline of platform defaults: ${baseline.manifest.harvestedOn} (${days} days old).`,
+  ];
+  const old = days > BASELINE_OLD_AFTER_DAYS;
+  if (old) {
+    lines.push(
+      `The baseline is more than ${BASELINE_OLD_AFTER_DAYS} days old: platform defaults added since are NOT protected. Run with -d first and read the plan.`
+    );
+  }
+  return { lines, warn: old, framed: false };
+}
+
+/**
+ * The first lines of a plan or a run: what is deleted, where, and in which scope.
+ * @param {DeleteRequest} request the request
+ * @param {DeleteStep[]} steps the steps of the scope
+ * @returns {string} the heading line
+ */
+export function headingLine(
+  request: DeleteRequest,
+  steps: DeleteStep[]
+): string {
+  const realms = steps.some((step) => step.phase === 'realm')
+    ? request.realms.length > 0
+      ? `realms ${request.realms.join(', ')}`
+      : 'no realm'
+    : 'no realm';
+  const kinds =
+    request.scope.includeStatic && request.scope.includeDynamic
+      ? 'static and dynamic'
+      : request.scope.includeStatic
+        ? 'static only'
+        : 'dynamic only';
+  return `Whole-configuration delete: ${request.host} (${request.deployment}), ${realms}${request.scope.includeGlobal ? ' and the tenant configuration' : ''}, ${kinds}, safe mode`;
+}
+
+/**
+ * The "Never touched" line: what a run leaves alone however it is called.
+ * @param {DeleteRequest} request the request
+ * @param {DeleteStep[]} steps the steps of the scope
+ * @returns {string} the line
+ */
+export function neverTouchedLine(
+  request: DeleteRequest,
+  steps: DeleteStep[]
+): string {
+  const parts = [
+    'the root realm',
+    'system objects',
+    'settings objects (access, audit, authentication, email provider, UI, ...)',
+    'managed object types',
+    ...(request.self.length > 0
+      ? [`the identity this run uses (${describeSelf(request.self)})`]
+      : []),
+    ...steps.flatMap((step) => step.never),
+  ];
+  return `Never touched: ${[...new Set(parts)].join(', ')}.`;
+}
+
+/**
+ * The line about the types that this version has no step for.
+ * @returns {string} the line
+ */
+export function notYetLine(): string {
+  return `Left alone, no step yet (delete them with their own commands): ${Object.values(PLANNED_STEPS).join('; ')}.`;
+}
+
+/** The lines of a framed warning. */
+function framedWarning(lines: string[]): string {
+  return renderFramedBox({
+    title: 'Warning',
+    lines: lines.map((line) => ({ text: line, plain: line })),
+    width: terminalFrameWidth(),
+  });
+}
+
+/** What a step answered, as the pair the runner works with. */
+function resultOf(result: StepResult): { ok: boolean; kept: string[] } {
+  return typeof result === 'boolean' ? { ok: result, kept: [] } : result;
+}
+
+/**
+ * The text of the question of a real run, with the warning of what cannot be
+ * undone. Pure.
+ * @param {DeleteRequest} request the request
+ * @param {DeleteStep[]} steps the steps of the scope
+ * @param {Baseline | undefined} baseline the baseline of the deployment type
+ * @returns {{ what: string; warning: string }} the noun phrase of the guard and the warning above the question
+ */
+export function confirmationOf(
+  request: DeleteRequest,
+  steps: DeleteStep[],
+  baseline: Baseline | undefined
+): { what: string; warning: string } {
+  const lines = [
+    `This permanently deletes the configuration in the plan above from ${request.host} (${request.deployment}).`,
+    'It cannot be undone: export what you want to keep first (frodo config export).',
+  ];
+  if (steps.some((step) => step.name === 'secrets')) {
+    lines.push(
+      'The values of ESV secrets and variables cannot be recovered, and an export never holds the values of secrets.'
+    );
+  }
+  if (!baseline) {
+    lines.push(
+      `There is no baseline of platform defaults for a ${request.deployment} deployment: the list of objects this command spares is INCOMPLETE.`
+    );
+  }
+  return {
+    what: `the whole configuration of ${request.host}`,
+    warning: lines.join('\n'),
+  };
+}
+
+/**
+ * Runs the steps, or plans them.
+ * @param {DeleteRequest} request what to delete and where
+ * @param {DeleteDeps} deps the step functions and the state
+ * @returns {Promise<DeleteOutcome>} whether the run went well
+ */
+export async function runConfigDelete(
+  request: DeleteRequest,
+  deps: DeleteDeps
+): Promise<DeleteOutcome> {
+  const now = (deps.now ?? (() => new Date()))();
+  const steps = stepsFor(request.deployment, request.scope);
+  const baseline = baselineOf(request.deployment, deps.baselines);
+  const head = baselineHeadLines(request.deployment, baseline, now);
+
+  printMessage(headingLine(request, steps));
+  if (head.framed) {
+    printMessage(framedWarning(head.lines), 'warn');
+  } else {
+    printMessage(head.lines.join('\n'), head.warn ? 'warn' : 'info');
+  }
+  for (const skipped of request.skippedRealms)
+    printMessage(`Skipped: ${skipped}.`);
+
+  // a step that cannot spare the platform defaults of the baseline does not run
+  // once the baseline names some of its objects: a delete of all of them would
+  // delete the defaults too
+  const refused = new Map<string, number>();
+  for (const step of steps) {
+    if (step.sparesBaseline) continue;
+    const keys = baselineKeys(
+      request.deployment,
+      step.name,
+      step.phase,
+      deps.baselines
+    );
+    if (keys && keys.size > 0) refused.set(step.name, keys.size);
+  }
+
+  const run = new OperationRun({ unit: 'step', allowFailures: false });
+  const realmBefore = deps.getRealm();
+  const total = steps.length;
+  const runStep = async (
+    step: DeleteStep,
+    index: number,
+    ran: Set<string>,
+    realm?: string
+  ) => {
+    const where = realm !== undefined ? ` (realm ${realm})` : '';
+    const name = `${step.label}${where}`;
+    printMessage(`Step ${index + 1}/${total} ${name}`);
+    const protectedCount = refused.get(step.name);
+    if (protectedCount !== undefined) {
+      printMessage(
+        `Not run: the baseline of platform defaults names ${protectedCount} ${step.label} that this step cannot spare yet.`,
+        'error'
+      );
+      run.recordFailure(name, 'not run: it cannot spare the platform defaults');
+      return;
+    }
+    if (baseline && deps.listKeys) {
+      try {
+        const keys = baselineKeys(
+          request.deployment,
+          step.name,
+          step.phase,
+          deps.baselines
+        );
+        const listed = await deps.listKeys(step, realm);
+        const unknown = listed.filter((key) => !keys?.has(key)).length;
+        if (unknown > 0) {
+          printMessage(
+            `${unknown} ${step.label} are not in the baseline of ${baseline.manifest.harvestedOn}: they are deleted as yours.`
+          );
+        }
+      } catch (error) {
+        printError(error, `Error listing the ${step.label}`);
+      }
+    }
+    try {
+      if (realm !== undefined) deps.setRealm(realm);
+      const result = resultOf(
+        await deps.runs[step.name]({
+          realm,
+          dryRun: request.dryRun,
+          allowFailures: request.allowFailures,
+          force: request.force,
+          before: new Set(ran),
+        })
+      );
+      if (!result.ok) run.recordFailure(name, 'see the messages above');
+      else if (result.kept.length > 0) {
+        run.recordFailure(name, `kept ${result.kept.join('; ')}`);
+      } else run.recordSuccess();
+      // only a step that went well counts as having deleted what it names
+      if (result.ok && result.kept.length === 0) ran.add(step.name);
+    } catch (error) {
+      printError(error);
+      run.recordFailure(name, error);
+    }
+  };
+
+  try {
+    const realmSteps = steps.filter((step) => step.phase === 'realm');
+    for (const realm of request.realms) {
+      // what was deleted before a step is what this realm's steps deleted
+      const ran = new Set<string>();
+      for (const step of realmSteps) {
+        await runStep(step, steps.indexOf(step), ran, realm);
+      }
+    }
+    const ranGlobal = new Set<string>();
+    for (const step of steps.filter(
+      (candidate) => candidate.phase === 'global'
+    )) {
+      await runStep(step, steps.indexOf(step), ranGlobal);
+    }
+  } finally {
+    if (realmBefore !== undefined) deps.setRealm(realmBefore);
+  }
+
+  printMessage(neverTouchedLine(request, steps));
+  printMessage(notYetLine());
+  const skipped = skippedSteps(request.deployment, steps);
+  printMessage(
+    `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here or outside the scope).`
+  );
+  const ok = run.finish();
+  if (!ok && !request.dryRun) {
+    printMessage(
+      'The configuration is partly deleted. Run the same command again: it continues where this run stopped. `frodo config import` of an export taken before restores what an export holds, but not the values of ESV secrets and not the secrets of OAuth2 clients and agents, which an export never holds in the clear.',
+      'warn'
+    );
+  }
+  return { ok, steps: total };
+}

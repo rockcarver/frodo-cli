@@ -1,0 +1,284 @@
+import { frodo, state } from '@rockcarver/frodo-lib';
+import { Option } from 'commander';
+import * as s from '../../help/SampleData';
+import { getTokens } from '../../ops/AuthenticateOps';
+import { confirmationOf, runConfigDelete } from '../../ops/ConfigDeleteOps';
+import type { DeleteRequest } from '../../ops/ConfigDeleteOps';
+import { realmsToVisit, scopeOf } from '../../ops/ConfigDeleteScope';
+import { resolveSelf } from '../../ops/ConfigDeleteSelf';
+import { STEP_RUNS } from '../../ops/ConfigDeleteStepRuns';
+import { baselineOf, stepsFor } from '../../ops/ConfigDeleteSteps';
+import type { Deployment } from '../../ops/ConfigDeleteSteps';
+import {
+  checkBulkDelete,
+  confirmBulkDelete,
+} from '../../utils/BulkDeleteGuard';
+import c from '../../utils/ColorTheme';
+import { printError, printMessage, verboseMessage } from '../../utils/Console';
+import { formerConfigDeleteReplacement } from '../../utils/FormerConfigDeleteLeaves';
+import { realmList } from '../../utils/FrConfig';
+import { planAfterHeading } from '../../utils/PlanHeading';
+import { FrodoCommand } from '../FrodoCommand';
+
+const {
+  CLOUD_DEPLOYMENT_TYPE_KEY,
+  FORGEOPS_DEPLOYMENT_TYPE_KEY,
+  CLASSIC_DEPLOYMENT_TYPE_KEY,
+  DEFAULT_REALM_KEY,
+} = frodo.utils.constants;
+
+const deploymentTypes = [
+  CLOUD_DEPLOYMENT_TYPE_KEY,
+  FORGEOPS_DEPLOYMENT_TYPE_KEY,
+  CLASSIC_DEPLOYMENT_TYPE_KEY,
+];
+
+/** The host name of the tenant: what the plan shows and what is typed to confirm. */
+function hostNameOf(host: string): string {
+  try {
+    return new URL(host).hostname || host;
+  } catch {
+    return host;
+  }
+}
+
+export default function setup() {
+  const program = new FrodoCommand('frodo config delete', [], deploymentTypes);
+
+  program
+    .description(
+      'Delete the whole configuration of a tenant: every realm except the root realm, and the configuration of the tenant itself (--all is required).'
+    )
+    .withStability('experimental')
+    .addOption(
+      new Option(
+        '--all',
+        'Delete everything the scope covers. Required: this command deletes configuration in bulk, and an option that names no configuration is how a script written for one of the removed per-type commands is stopped before it logs in.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--static',
+        'Delete only static configuration: what an environment promotion carries (journeys, scripts, themes, services, IDM files and the like). With --dynamic it deletes both, which is also what happens without either.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--dynamic',
+        'Delete only dynamic configuration: what an environment promotion does not carry (applications, CIMD profiles, trusted issuers, software publishers, log exporters, environment secrets and variables). With --static it deletes both, which is also what happens without either.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--realm-only',
+        'Delete only in one realm, and leave the configuration of the tenant alone: the realm that is named after the host. If --global-only is also given, the tenant configuration is deleted as well. Without it the realm named after the host is refused: it would delete more than was asked for. The root realm is only visited when it is named, and never on Identity Cloud.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--global-only',
+        'Delete only the configuration of the tenant, in no realm. If --realm-only is also given, the realm is visited as well.'
+      )
+    )
+    .addOption(
+      new Option(
+        '-d, --dry-run',
+        'Show what would be deleted, in the order it would be deleted, and delete nothing. The exit code is what a real run would give.'
+      )
+    )
+    .addOption(
+      new Option(
+        '-y, --yes',
+        'Do not ask for confirmation. Without a terminal the command is refused unless -y or -d is given. With a terminal the host name of the tenant is asked to be typed.'
+      )
+    )
+    .addOption(
+      new Option(
+        '--force',
+        'Delete a journey that an OAuth2 client, a SAML provider or an AI agent outside the run still names, after clearing it in them, as frodo journey delete --force does. Without it such a journey is kept and the command exits with code 1. Cannot be used with --reset.'
+      ).conflicts(['reset'])
+    )
+    .addOption(
+      new Option(
+        '--reset',
+        'Restore the necessary configuration to a verified default instead of deleting it. Not available yet: no default has been verified. Cannot be used with --force.'
+      ).conflicts(['force'])
+    )
+    .requireOneOf({ options: ['all'], purpose: 'what to delete' })
+    .multiOp()
+    .realmPickerOnlyWith('realmOnly')
+    .addHelpText(
+      'after',
+      `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment secrets and variables last. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). Run the same command again to continue after a partial run.\n` +
+        `The command never deletes the root realm, a system object, a settings object, a managed object type or the identity it runs as. A kept object is not proof that it is unused. The objects that the platform ships cannot be told from yours yet: there is no baseline of platform defaults, so the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.\n` +
+        `A script written for one of the removed per-type commands, which put the word of a type where the host goes, is refused before the login: use the delete command of the type (frodo journey delete).\n\n` +
+        `Usage Examples:\n` +
+        `  Show what would be deleted from every realm and from the tenant, and delete nothing:\n` +
+        c.command(`  $ frodo config delete --all -d ${s.connId}\n`) +
+        `  Show what would be deleted of the static configuration only:\n` +
+        c.command(`  $ frodo config delete --all --static -d ${s.connId}\n`) +
+        `  Show what would be deleted in the bravo realm only:\n` +
+        c.command(
+          `  $ frodo config delete --all --realm-only -d ${s.connId} bravo\n`
+        ) +
+        `  Delete everything without asking, which is required without a terminal (a terminal is asked to type the host name first):\n` +
+        c.command(`  $ frodo config delete --all -y ${s.connId}\n`)
+    )
+    .action(
+      // implement command logic inside action handler
+      async (host, realm, user, password, options, command) => {
+        command.handleDefaultArgsAndOpts(
+          host,
+          realm,
+          user,
+          password,
+          options,
+          command
+        );
+        // a word of a removed per-type command is read as the host: refuse it
+        // before anything else, naming the command that replaces it
+        const replacement = formerConfigDeleteReplacement(host);
+        if (replacement) {
+          printMessage(
+            `'${host}' is the name of a removed command, not a host: 'frodo config delete' now deletes the whole configuration. Delete one type with ${replacement.join(' or ')}.`,
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
+        // the realm of the command line, if one was typed: the parser hands the
+        // sentinel for "none" in its place
+        const named =
+          realm && realm !== DEFAULT_REALM_KEY ? (realm as string) : undefined;
+        // `--realm-only` is the only thing that makes a realm limit the run: given
+        // without it the realm would be ignored and more deleted than was typed
+        if (named !== undefined && !options.realmOnly) {
+          printMessage(
+            `The realm '${named}' limits nothing without --realm-only: the whole configuration of every realm would be deleted. Add --realm-only to delete in that realm only.`,
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
+        if (options.reset) {
+          printMessage(
+            '--reset is not available yet: no default has been verified, so nothing can be restored. Nothing was deleted.',
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
+        // nothing is asked of a person who cannot be asked, and the refusal comes
+        // before the login, which a refused run does not need
+        // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+        const guard = {
+          what: 'the whole configuration of the tenant',
+          yes: options.yes,
+          dryRun: options.dryRun,
+          dryRunOption: '-d/--dry-run',
+        };
+        if (!checkBulkDelete(guard)) {
+          process.exitCode = 1;
+          return;
+        }
+        if (!(await getTokens(false, true, deploymentTypes))) {
+          process.exitCode = 1;
+          return;
+        }
+        const deployment = state.getDeploymentType() as Deployment;
+        if (!deploymentTypes.includes(deployment)) {
+          printMessage(
+            `The deployment type '${deployment}' is not supported by this command. Nothing was deleted.`,
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
+        // who the run is: never deleted, and resolved before the first write
+        const self = resolveSelf();
+        if (self.length === 0) {
+          printMessage(
+            'The identity this run logs in as could not be determined, so it cannot be spared. Nothing was deleted.',
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
+        const scope = scopeOf(options);
+        let available: string[];
+        try {
+          available = await realmList();
+        } catch (error) {
+          printError(error, 'Error reading the realms');
+          process.exitCode = 1;
+          return;
+        }
+        const selection = realmsToVisit({
+          available,
+          cloud: deployment === CLOUD_DEPLOYMENT_TYPE_KEY,
+          singleRealm: scope.singleRealm,
+          named,
+          active: state.getRealm(),
+        });
+        if (selection.refusal) {
+          printMessage(`${selection.refusal} Nothing was deleted.`, 'error');
+          process.exitCode = 1;
+          return;
+        }
+        const hostName = hostNameOf(state.getHost());
+        const request: DeleteRequest = {
+          deployment,
+          host: hostName,
+          scope,
+          realms: scope.includeRealms ? selection.realms : [],
+          skippedRealms: selection.skipped,
+          self,
+          dryRun: options.dryRun === true,
+          allowFailures: options.allowFailures === true,
+          force: options.force === true,
+        };
+        const deps = {
+          runs: STEP_RUNS,
+          setRealm: (name: string) => state.setRealm(name),
+          getRealm: () => state.getRealm(),
+        };
+        const steps = stepsFor(deployment, scope);
+        const { what, warning } = confirmationOf(
+          request,
+          steps,
+          baselineOf(deployment)
+        );
+        if (
+          !(await confirmBulkDelete({
+            ...guard,
+            what,
+            warning,
+            typed: {
+              phrase: hostName,
+              message: `Type the host name to delete everything: ${hostName}`,
+              hint: `This deletes the configuration in the plan above. Type the host name exactly as it is shown, or press Escape to cancel. -y answers the question without typing.`,
+              preview: `frodo config delete --all --yes ${hostName}`,
+            },
+            showPlan: planAfterHeading(async () => {
+              await runConfigDelete({ ...request, dryRun: true }, deps);
+              // the plan shows what a run would do, also what it would refuse
+              return true;
+            }),
+          }))
+        ) {
+          process.exitCode = 1;
+          return;
+        }
+        verboseMessage(
+          request.dryRun
+            ? 'Showing what a delete of the whole configuration would remove.'
+            : 'Deleting the whole configuration.'
+        );
+        const outcome = await runConfigDelete(request, deps);
+        if (!outcome.ok) process.exitCode = 1;
+      }
+      // end command logic inside action handler
+    );
+
+  return program;
+}

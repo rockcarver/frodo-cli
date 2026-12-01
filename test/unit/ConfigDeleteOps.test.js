@@ -1,0 +1,420 @@
+import { jest } from '@jest/globals';
+
+/**
+ * The runner of `frodo config delete` (src/ops/ConfigDeleteOps.ts) with the
+ * step functions replaced: which steps run in which realms and in which order,
+ * what a failed step and a kept object do to the answer, what the plan says
+ * about the baseline of platform defaults. The steps themselves, and what they
+ * send to a tenant, are in ConfigDeleteFakeTenant.test.js.
+ */
+const printed = [];
+jest.unstable_mockModule('../../src/utils/Console', () => ({
+  printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
+  printError: (error) => printed.push({ msg: String(error), type: 'error' }),
+}));
+jest.unstable_mockModule('../../src/utils/interactive/NavigationMenu', () => ({
+  renderFramedBox: ({ title, lines }) =>
+    `[${title}]\n${lines.map((line) => line.plain).join('\n')}`,
+}));
+jest.unstable_mockModule('../../src/utils/interactive/TerminalWidth', () => ({
+  terminalFrameWidth: () => 80,
+}));
+jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  frodo: {},
+  state: {},
+}));
+
+const {
+  runConfigDelete,
+  baselineAgeDays,
+  baselineHeadLines,
+  headingLine,
+  neverTouchedLine,
+  confirmationOf,
+  BASELINE_OLD_AFTER_DAYS,
+} = await import('../../src/ops/ConfigDeleteOps.ts');
+const { scopeOf } = await import('../../src/ops/ConfigDeleteScope.ts');
+const { baselineKeys, stepsFor, DELETE_STEPS } =
+  await import('../../src/ops/ConfigDeleteSteps.ts');
+
+const text = () => printed.map((entry) => entry.msg).join('\n');
+
+function request(overrides = {}) {
+  return {
+    deployment: 'cloud',
+    host: 'openam-matrix.example.com',
+    scope: scopeOf({}),
+    realms: ['alpha', 'bravo'],
+    skippedRealms: [],
+    self: [{ kind: 'service account', id: 'sa-1' }],
+    dryRun: false,
+    allowFailures: false,
+    force: false,
+    ...overrides,
+  };
+}
+
+/** Step functions that record where they ran: a call is `<step>@<realm or ->`. */
+function recorder(answers = {}) {
+  const calls = [];
+  const contexts = [];
+  let realm = '/';
+  const runs = {};
+  for (const step of DELETE_STEPS) {
+    runs[step.name] = async (context) => {
+      calls.push(`${step.name}@${realm}`);
+      contexts.push({ name: step.name, realm, ...context });
+      const answer = answers[step.name] ?? answers[`${step.name}@${realm}`];
+      return typeof answer === 'function' ? answer(context) : (answer ?? true);
+    };
+  }
+  return {
+    calls,
+    contexts,
+    deps: {
+      runs,
+      setRealm: (name) => {
+        realm = name;
+      },
+      getRealm: () => realm,
+      now: () => new Date('2026-12-01T00:00:00Z'),
+    },
+  };
+}
+
+beforeEach(() => {
+  printed.length = 0;
+});
+
+describe('the order of a run', () => {
+  test('every realm gets the realm steps in order, then the tenant steps run once', async () => {
+    const { calls, deps } = recorder();
+
+    const outcome = await runConfigDelete(request(), deps);
+
+    expect(outcome.ok).toBe(true);
+    const realmSteps = stepsFor('cloud', scopeOf({}))
+      .filter((step) => step.phase === 'realm')
+      .map((step) => step.name);
+    const globalSteps = stepsFor('cloud', scopeOf({}))
+      .filter((step) => step.phase === 'global')
+      .map((step) => step.name);
+    expect(calls).toEqual([
+      ...realmSteps.map((name) => `${name}@alpha`),
+      ...realmSteps.map((name) => `${name}@bravo`),
+      ...globalSteps.map((name) => `${name}@bravo`),
+    ]);
+  });
+
+  test('the active realm is put back at the end, whatever happened', async () => {
+    const { deps } = recorder({
+      journeys: async () => {
+        throw new Error('boom');
+      },
+    });
+    let realm = '/';
+    const sets = [];
+    deps.setRealm = (name) => {
+      realm = name;
+      sets.push(name);
+    };
+    deps.getRealm = () => realm;
+
+    await runConfigDelete(request(), deps);
+
+    expect(sets.at(-1)).toBe('/');
+    expect(realm).toBe('/');
+  });
+
+  test('the plan numbers the steps by their place in the order, and names the realm', async () => {
+    const { deps } = recorder();
+
+    await runConfigDelete(request({ dryRun: true }), deps);
+
+    const total = stepsFor('cloud', scopeOf({})).length;
+    expect(text()).toContain(`Step 1/${total} applications (realm alpha)`);
+    expect(text()).toContain(`Step ${total}/${total} environment secrets`);
+    expect(text()).toContain(`Summary: ${total} steps planned`);
+  });
+
+  test('a step is told whether it is a plan, whether failures are forgiven, and what ran before it in the realm', async () => {
+    const { contexts, deps } = recorder();
+
+    await runConfigDelete(
+      request({ dryRun: true, allowFailures: true, force: true }),
+      deps
+    );
+
+    const journeys = contexts.find(
+      (c) => c.name === 'journeys' && c.realm === 'bravo'
+    );
+    expect([journeys.dryRun, journeys.allowFailures, journeys.force]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect([...journeys.before]).toEqual(
+      expect.arrayContaining(['apps', 'themes', 'services'])
+    );
+    // what ran in another realm is not what ran before in this one
+    const first = contexts.find(
+      (c) => c.name === 'oauth-cimd-profiles' && c.realm === 'bravo'
+    );
+    expect([...first.before]).toEqual(['apps']);
+  });
+
+  test('a step that failed has not deleted what it names: it is not among the steps before', async () => {
+    const { contexts, deps } = recorder({ 'oauth-cimd-profiles@alpha': false });
+
+    await runConfigDelete(request({ realms: ['alpha'] }), deps);
+
+    const journeys = contexts.find((c) => c.name === 'journeys');
+    expect(journeys.before.has('oauth-cimd-profiles')).toBe(false);
+    expect(journeys.before.has('apps')).toBe(true);
+  });
+});
+
+describe('a failed step and a kept object', () => {
+  test('every step runs after one failed, one summary names it, and the answer is no', async () => {
+    const { calls, deps } = recorder({ 'themes@alpha': false });
+
+    const outcome = await runConfigDelete(request(), deps);
+
+    expect(outcome.ok).toBe(false);
+    expect(calls).toContain('secrets@bravo');
+    expect(text()).toContain('1 of ');
+    expect(text()).toContain('themes (realm alpha)');
+    expect(text()).toContain('partly deleted');
+  });
+
+  test('a step that throws is a failed step and the others still run', async () => {
+    const { calls, deps } = recorder({
+      journeys: async () => {
+        throw new Error('listing failed');
+      },
+    });
+
+    const outcome = await runConfigDelete(request({ realms: ['alpha'] }), deps);
+
+    expect(outcome.ok).toBe(false);
+    expect(calls).toContain('scripts@alpha');
+    expect(text()).toContain('listing failed');
+  });
+
+  test('a kept object makes the answer no, and --allow-failures does not change that', async () => {
+    const kept = { ok: true, kept: ["journey 'Login' in realm 'alpha'"] };
+    for (const allowFailures of [false, true]) {
+      printed.length = 0;
+      const { deps } = recorder({ 'journeys@alpha': kept });
+
+      const outcome = await runConfigDelete(
+        request({ realms: ['alpha'], allowFailures }),
+        deps
+      );
+
+      expect(outcome.ok).toBe(false);
+      expect(text()).toContain("kept journey 'Login' in realm 'alpha'");
+    }
+  });
+
+  test('a kept object is not counted as what the realm deleted before: the steps after it know', async () => {
+    const { contexts, deps } = recorder({
+      'oauth-cimd-profiles@alpha': { ok: true, kept: ['a profile'] },
+    });
+
+    await runConfigDelete(request({ realms: ['alpha'] }), deps);
+
+    expect(
+      contexts
+        .find((c) => c.name === 'journeys')
+        .before.has('oauth-cimd-profiles')
+    ).toBe(false);
+  });
+
+  test('a dry run has the answer of a real run', async () => {
+    const { deps } = recorder({ 'themes@alpha': false });
+
+    const outcome = await runConfigDelete(
+      request({ dryRun: true, realms: ['alpha'] }),
+      deps
+    );
+
+    expect(outcome.ok).toBe(false);
+    expect(text()).not.toContain('partly deleted');
+  });
+});
+
+describe('the baseline of platform defaults', () => {
+  const baseline = {
+    cloud: {
+      manifest: { harvestedOn: '2026-10-01' },
+      lists: {
+        scripts: { realm: ['Default Script'] },
+        themes: { realm: ['Starter Theme'] },
+      },
+    },
+  };
+
+  test('without a baseline the plan says in a frame that the list of what is spared is incomplete', async () => {
+    const { deps } = recorder();
+
+    await runConfigDelete(request({ dryRun: true }), deps);
+
+    const warning = printed.find((entry) => entry.msg.includes('INCOMPLETE'));
+    expect(warning.type).toBe('warn');
+    expect(warning.msg).toContain('[Warning]');
+    expect(warning.msg).toContain(
+      'no baseline of platform defaults for a cloud deployment'
+    );
+  });
+
+  test('with a baseline the plan names its date and age, and does not warn while it is young', async () => {
+    const { deps } = recorder();
+    deps.baselines = baseline;
+    deps.runs.themes = async () => true;
+
+    await runConfigDelete(request({ dryRun: true }), {
+      ...deps,
+      baselines: {
+        cloud: {
+          ...baseline.cloud,
+          lists: { scripts: baseline.cloud.lists.scripts },
+        },
+      },
+    });
+
+    expect(text()).toContain(
+      'Baseline of platform defaults: 2026-10-01 (61 days old).'
+    );
+    expect(text()).not.toContain('INCOMPLETE');
+    expect(
+      printed.find((entry) => entry.msg.includes('Baseline of'))?.type
+    ).toBe('info');
+  });
+
+  test('a baseline older than 180 days is warned about', () => {
+    const lines = baselineHeadLines(
+      'cloud',
+      { manifest: { harvestedOn: '2026-01-01' }, lists: {} },
+      new Date('2026-12-01T00:00:00Z')
+    );
+    expect(lines.warn).toBe(true);
+    expect(lines.lines.join(' ')).toContain('more than 180 days old');
+    expect(lines.lines.join(' ')).toContain('NOT protected');
+    const young = baselineHeadLines(
+      'cloud',
+      { manifest: { harvestedOn: '2026-06-10' }, lists: {} },
+      new Date('2026-12-01T00:00:00Z')
+    );
+    expect(young.warn).toBe(false);
+  });
+
+  test.each([
+    ['2026-11-30', '2026-12-01', 1],
+    ['2026-12-01', '2026-12-01', 0],
+    ['2026-12-02', '2026-12-01', 0],
+    ['not a date', '2026-12-01', 0],
+    ['2026-06-04', '2026-12-01', 180],
+    ['2026-06-03', '2026-12-01', 181],
+  ])('the age of %s on %s is %i days', (day, today, days) => {
+    expect(baselineAgeDays(day, new Date(`${today}T00:00:00Z`))).toBe(days);
+    expect(BASELINE_OLD_AFTER_DAYS).toBe(180);
+  });
+
+  test('a step that cannot spare the platform defaults is not run once the baseline names objects of its type', async () => {
+    const { calls, deps } = recorder();
+    deps.baselines = baseline;
+
+    const outcome = await runConfigDelete(request({ realms: ['alpha'] }), deps);
+
+    // `scripts` spares them itself (the platform flags its scripts); `themes` cannot
+    expect(calls).toContain('scripts@alpha');
+    expect(calls).not.toContain('themes@alpha');
+    expect(outcome.ok).toBe(false);
+    expect(text()).toContain('this step cannot spare yet');
+    expect(text()).toContain('1 themes');
+  });
+
+  test('objects that the baseline does not know are counted in the plan, and said to be deleted as yours', async () => {
+    const { deps } = recorder();
+    deps.baselines = {
+      cloud: {
+        manifest: { harvestedOn: '2026-10-01' },
+        lists: { scripts: { realm: ['Default Script'] } },
+      },
+    };
+    deps.listKeys = async (step) =>
+      step.name === 'scripts' ? ['Default Script', 'mine', 'mine too'] : [];
+
+    await runConfigDelete(request({ dryRun: true, realms: ['alpha'] }), deps);
+
+    expect(text()).toContain(
+      '2 scripts are not in the baseline of 2026-10-01: they are deleted as yours.'
+    );
+  });
+
+  test('baselineKeys: a known step, an unknown step, a deployment without a baseline', () => {
+    const data = baseline;
+    expect([...baselineKeys('cloud', 'scripts', 'realm', data)]).toEqual([
+      'Default Script',
+    ]);
+    expect([...baselineKeys('cloud', 'scripts', 'global', data)]).toEqual([]);
+    expect([...baselineKeys('cloud', 'nodes', 'global', data)]).toEqual([]);
+    expect(baselineKeys('forgeops', 'scripts', 'realm', data)).toBeUndefined();
+    expect(baselineKeys('cloud', 'scripts', 'realm')).toBeUndefined();
+  });
+});
+
+describe('the lines of the plan and of the question', () => {
+  test('the heading names the host, the deployment, the realms and the scope', () => {
+    const steps = stepsFor('cloud', scopeOf({}));
+    expect(headingLine(request(), steps)).toBe(
+      'Whole-configuration delete: openam-matrix.example.com (cloud), realms alpha, bravo and the tenant configuration, static and dynamic, safe mode'
+    );
+    const only = request({
+      scope: scopeOf({ static: true, globalOnly: true }),
+      realms: [],
+    });
+    expect(headingLine(only, stepsFor('cloud', only.scope))).toContain(
+      'no realm and the tenant configuration, static only'
+    );
+  });
+
+  test('the line of what is never touched names the root realm, the identity of the run and what the steps spare', () => {
+    const steps = stepsFor('cloud', scopeOf({}));
+    const line = neverTouchedLine(request(), steps);
+    expect(line).toContain('the root realm');
+    expect(line).toContain('the identity this run uses (service account sa-1)');
+    expect(line).toContain('DataStoreService');
+    expect(line).toContain('default scripts');
+    expect(line).toContain('settings objects');
+  });
+
+  test('the question warns that secret values cannot be recovered when the secrets are in the scope, and that the list is incomplete without a baseline', () => {
+    const all = confirmationOf(
+      request(),
+      stepsFor('cloud', scopeOf({})),
+      undefined
+    );
+    expect(all.warning).toContain(
+      'values of ESV secrets and variables cannot be recovered'
+    );
+    expect(all.warning).toContain('INCOMPLETE');
+    expect(all.what).toContain('openam-matrix.example.com');
+    const statics = scopeOf({ static: true });
+    const withoutSecrets = confirmationOf(
+      request({ scope: statics }),
+      stepsFor('cloud', statics),
+      { manifest: { harvestedOn: '2026-10-01' }, lists: {} }
+    );
+    expect(withoutSecrets.warning).not.toContain('cannot be recovered');
+    expect(withoutSecrets.warning).not.toContain('INCOMPLETE');
+  });
+
+  test('the plan says what this version has no step for', async () => {
+    const { deps } = recorder();
+    await runConfigDelete(request({ dryRun: true }), deps);
+    expect(text()).toContain('Left alone, no step yet');
+    expect(text()).toContain('frodo saml delete');
+  });
+});

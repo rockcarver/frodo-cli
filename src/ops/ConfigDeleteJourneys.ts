@@ -1,0 +1,181 @@
+import {
+  frodo,
+  type FrodoError,
+  type NodeSkeleton,
+  type TreeSkeleton,
+} from '@rockcarver/frodo-lib';
+import { configManagerDeleteJourneys } from '../configManagerOps/FrConfigJourneysOps';
+import { printError, printMessage } from '../utils/Console';
+import { causeOf } from '../utils/ErrorCause';
+import { OperationRun } from '../utils/OperationRun';
+import { keptJourneys, type KeptJourney } from './ConfigDeleteReferences';
+
+/**
+ * The journeys step of `frodo config delete`: the regular delete of all
+ * journeys of a realm (`frodo journey delete -a`), except for the journeys that
+ * an object outside the run still names. Access Management refuses to delete a
+ * journey that an OAuth2 client or a SAML provider names, and an AI agent that
+ * names a deleted journey can no longer be changed, so such a journey is kept,
+ * and a kept journey is a refusal: the run exits 1 and `--allow-failures` never
+ * forgives it. With `--force` the regular forced delete of one journey clears
+ * the holders (with the read-back and the restore of that command) and deletes
+ * the journey.
+ *
+ * When nothing is kept the regular delete of all journeys runs as it is, so what
+ * it sends is what that command sends.
+ */
+
+/** The outcome of the step: whether it went well, and the journeys that were kept. */
+export type JourneysOutcome = { ok: boolean; kept: string[] };
+
+/** The line that says a journey is kept, and what to do. */
+function keptLine(kept: KeptJourney, realm: string): string {
+  return kept.unreadable
+    ? `Kept: journey '${kept.id}' in realm '${realm}': what names it could not be read, so it is not deleted:\n${kept.because.map((line) => `  - ${line}`).join('\n')}`
+    : `Kept: journey '${kept.id}' in realm '${realm}' is named by ${kept.because.join('; ')}. Delete what names it first, or use --force.`;
+}
+
+/**
+ * Deletes every journey of the realm that nothing outside the run names, then
+ * every orphaned node of the realm, as the regular delete of all journeys does.
+ * @param {TreeSkeleton[]} journeys the journeys to delete
+ * @param {string} realm the realm
+ * @param {boolean} dryRun true to show what would be deleted and delete nothing
+ * @param {boolean} allowFailures true to succeed although a delete failed
+ * @returns {Promise<boolean>} true if nothing failed, or the failures are allowed
+ */
+async function deleteSparing(
+  journeys: TreeSkeleton[],
+  realm: string,
+  dryRun: boolean,
+  allowFailures: boolean
+): Promise<boolean> {
+  const run = new OperationRun({ unit: 'deletion', allowFailures });
+  for (const journey of journeys) {
+    const id = journey._id as string;
+    if (dryRun) {
+      printMessage(
+        `Dry run: would delete journey '${id}' in realm '${realm}'.`
+      );
+      continue;
+    }
+    try {
+      // the library answers a failed delete with a status that carries the error
+      const status = await frodo.authn.journey.deleteJourney(id, {
+        deep: false,
+        verbose: false,
+        progress: false,
+      });
+      if (status.status !== 'success') {
+        throw (
+          (status as { error?: FrodoError }).error ??
+          new Error(`Journey '${id}' in realm '${realm}' could not be deleted.`)
+        );
+      }
+      run.recordSuccess();
+      printMessage(`Deleted journey '${id}' in realm '${realm}'.`);
+    } catch (error) {
+      printError(error as Error);
+      run.recordFailure(`journey '${id}' in realm '${realm}'`, causeOf(error));
+    }
+  }
+  try {
+    const orphans = await frodo.authn.node.findOrphanedNodes();
+    const describeNode = (node: NodeSkeleton) =>
+      `orphaned node '${node._id}' (${node._type._id}) in realm '${realm}'`;
+    if (orphans.length === 0) {
+      printMessage(`No orphaned nodes found in realm '${realm}'.`);
+    } else if (dryRun) {
+      for (const node of orphans) {
+        printMessage(`Dry run: would delete ${describeNode(node)}.`);
+      }
+    } else {
+      const failed = new Set(
+        (
+          await frodo.authn.node.removeOrphanedNodes(
+            orphans,
+            run.resultCallback()
+          )
+        ).map((node) => node._id)
+      );
+      for (const node of orphans) {
+        if (!failed.has(node._id))
+          printMessage(`Deleted ${describeNode(node)}.`);
+      }
+    }
+  } catch (error) {
+    printError(error, `Error deleting the orphaned nodes of realm '${realm}'`);
+    run.recordFailure(`the orphaned nodes of realm '${realm}'`, causeOf(error));
+  }
+  return run.finish();
+}
+
+/**
+ * Deletes the journeys of one realm, keeping the ones that an object outside
+ * the run names. The realm is the active realm of the state.
+ * @param {object} run what to do
+ * @param {string} run.realm the realm
+ * @param {boolean} run.dryRun true to show what would be deleted and delete nothing
+ * @param {boolean} run.allowFailures true to succeed although a delete failed
+ * @param {boolean} run.force true to clear the holders of a kept journey and delete it
+ * @param {ReadonlySet<string>} run.before the steps this run has run before the journeys
+ * @returns {Promise<JourneysOutcome>} the outcome
+ */
+export async function deleteJourneysOfRealm({
+  realm,
+  dryRun,
+  allowFailures,
+  force,
+  before,
+}: {
+  realm: string;
+  dryRun: boolean;
+  allowFailures: boolean;
+  force: boolean;
+  before: ReadonlySet<string>;
+}): Promise<JourneysOutcome> {
+  let journeys: TreeSkeleton[];
+  try {
+    journeys = await frodo.authn.journey.readJourneys();
+  } catch (error) {
+    printError(error, `Error reading the journeys of realm '${realm}'`);
+    return { ok: false, kept: [] };
+  }
+  const kept = await keptJourneys(
+    journeys.map((journey) => journey._id as string),
+    before
+  );
+  if (kept.length === 0) {
+    const ok = await configManagerDeleteJourneys(
+      undefined,
+      realm,
+      dryRun,
+      allowFailures
+    );
+    return { ok, kept: [] };
+  }
+  const keptIds = new Set(kept.map((journey) => journey.id));
+  let ok = await deleteSparing(
+    journeys.filter((journey) => !keptIds.has(journey._id as string)),
+    realm,
+    dryRun,
+    allowFailures
+  );
+  const stillKept: string[] = [];
+  for (const journey of kept) {
+    if (!force) {
+      printMessage(keptLine(journey, realm), 'error');
+      stillKept.push(`journey '${journey.id}' in realm '${realm}'`);
+      continue;
+    }
+    const forced = await configManagerDeleteJourneys(
+      journey.id,
+      realm,
+      dryRun,
+      allowFailures,
+      { force: true }
+    );
+    ok = ok && forced;
+  }
+  return { ok, kept: stillKept };
+}
