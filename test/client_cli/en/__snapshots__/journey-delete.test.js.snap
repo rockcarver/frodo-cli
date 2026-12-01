@@ -25,7 +25,7 @@ Arguments:
 Options:
   -a, --all                   Delete all the journeys/trees in a realm, and then
                               every orphaned node of the realm. Cannot be used
-                              with -i.
+                              with -i, --force or --keep-links.
   --allow-failures            Report operations that fail, but still exit with
                               code 0. Without this option the command runs every
                               operation, prints a summary of what failed and

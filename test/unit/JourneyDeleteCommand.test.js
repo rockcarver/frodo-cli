@@ -36,11 +36,16 @@ const configManagerDeleteJourneys = jest.fn();
 const printMessage = jest.fn();
 const confirm = jest.fn();
 let terminal;
+/** The realm that the login leaves in the state. */
+let loginRealm;
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {
     getHost: () => 'https://openam-matrix.example.com/am',
-    getRealm: () => 'alpha',
+    getRealm: () => loginRealm,
+  },
+  frodo: {
+    utils: { constants: { DEFAULT_REALM_KEY: '__default__realm__' } },
   },
 }));
 jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
@@ -102,6 +107,7 @@ const refused = () => messages().find((text) => text.startsWith('Refusing'));
 beforeEach(() => {
   jest.clearAllMocks();
   terminal = false;
+  loginRealm = 'alpha';
   process.exitCode = 0;
   getTokens.mockResolvedValue(true);
   configManagerDeleteJourneys.mockResolvedValue(true);
@@ -175,6 +181,19 @@ describe('the options', () => {
     }
     expect(getTokens).not.toHaveBeenCalled();
     expect(configManagerDeleteJourneys).not.toHaveBeenCalled();
+  });
+
+  test('-a, --force and --keep-links declare the conflict on both options, so the help of each says it', async () => {
+    const program = await run(['-i', 'x']);
+    const option = (long) =>
+      program.options.find((candidate) => candidate.long === long);
+
+    expect(option('--all').conflictsWith).toEqual(
+      expect.arrayContaining(['journeyId', 'force', 'keepLinks'])
+    );
+    expect(option('--force').conflictsWith).toContain('all');
+    expect(option('--keep-links').conflictsWith).toContain('all');
+    expect(option('--all').description).toContain('--force or --keep-links');
   });
 
   test('has usage examples, each of which runs without a prompt, and the help names --force', async () => {
@@ -285,6 +304,34 @@ describe('a delete of all journeys (-a)', () => {
     expect(configManagerDeleteJourneys).toHaveBeenCalledTimes(1);
     expect(process.exitCode).toBe(1);
   });
+});
+
+describe('a realm that the login did not leave', () => {
+  test.each([[undefined], [''], ['__default__realm__']])(
+    'the realm %j reads as every realm in the delete, so the command stops after the login: exit 1, nothing asked, nothing deleted, for -i and for -a',
+    async (realm) => {
+      terminal = true;
+      loginRealm = realm;
+
+      for (const args of [
+        ['-i', 'ZionLogin'],
+        ['-a', '-y'],
+        ['-a', '-d'],
+        ['-i', 'ZionLogin', '--force', '-y'],
+      ]) {
+        process.exitCode = 0;
+        await run(args);
+
+        expect([args, process.exitCode]).toEqual([args, 1]);
+      }
+      expect(getTokens).toHaveBeenCalledTimes(4);
+      expect(confirm).not.toHaveBeenCalled();
+      expect(configManagerDeleteJourneys).not.toHaveBeenCalled();
+      expect(messages()).toContain(
+        'The realm of this run is not set, so nothing is deleted: the command does not run in every realm. Name the realm as an argument.'
+      );
+    }
+  );
 });
 
 describe('a run that names nothing (a pick that found nothing)', () => {

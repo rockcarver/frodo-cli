@@ -177,6 +177,18 @@ describe('the options', () => {
     expect(configManagerDeleteConnectorDefinitions).not.toHaveBeenCalled();
   });
 
+  test('-a and --force declare the conflict on both options, so the help of each says it', async () => {
+    const program = await run(['-i', 'x']);
+    const option = (long) =>
+      program.options.find((candidate) => candidate.long === long);
+
+    expect(option('--all').conflictsWith).toEqual(
+      expect.arrayContaining(['connectorId', 'force'])
+    );
+    expect(option('--force').conflictsWith).toContain('all');
+    expect(option('--all').description).toContain('-i or --force');
+  });
+
   test('works on Cloud and ForgeOps, and on nothing else', async () => {
     const program = await run(['-i', 'x']);
 

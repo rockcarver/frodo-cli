@@ -18,8 +18,11 @@ import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
-const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =
-  frodo.utils.constants;
+const {
+  CLOUD_DEPLOYMENT_TYPE_KEY,
+  FORGEOPS_DEPLOYMENT_TYPE_KEY,
+  DEFAULT_REALM_KEY,
+} = frodo.utils.constants;
 
 const deploymentTypes = [
   CLOUD_DEPLOYMENT_TYPE_KEY,
@@ -107,6 +110,20 @@ export default function setup() {
           options,
           command
         );
+        // an id or a name of blanks must never mean "all" or "nothing found"
+        for (const [value, what] of [
+          [options.appId, 'application id (-i)'],
+          [options.appName, 'application name (-n)'],
+        ]) {
+          if (typeof value === 'string' && value.trim() === '') {
+            printMessage(
+              `The ${what} must not be empty. To delete all applications, use -a.`,
+              'error'
+            );
+            process.exitCode = 1;
+            return;
+          }
+        }
         // --no-deep is the record-only delete that this command always had: it
         // has no plan, so -d cannot be used with it (declared on both options)
         const recordOnly = options.deep === false;
@@ -134,6 +151,16 @@ export default function setup() {
         }
         // the realm of the run: the realm argument, or the default of the connection
         const realmOfRun = state.getRealm();
+        // the login always leaves a concrete realm; an unset one would read as
+        // "every realm" in the delete, so the command stops here, before any request
+        if (!realmOfRun || realmOfRun === DEFAULT_REALM_KEY) {
+          printMessage(
+            'The realm of this run is not set, so nothing is deleted: the command does not run in every realm. Name the realm as an argument.',
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
         if (options.appId || options.appName) {
           verboseMessage('Deleting application...');
           const outcome = recordOnly

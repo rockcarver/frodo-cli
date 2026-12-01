@@ -13,7 +13,10 @@ import { Command } from 'commander';
  * operation runs. It adds the shared `--allow-failures` option (`.multiOp()`),
  * runs for Cloud and ForgeOps, refuses a delete of all applications that
  * nobody can be asked about before it logs in (naming `-y/--yes` and
- * `--dry-run`: records 0037, 0040 and 0033), asks before `-a` deletes
+ * `--dry-run`: asks first, see
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md;
+ * many operations, see https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md;
+ * the exit code, see https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), asks before `-a` deletes
  * anything, shows the plan first, never asks for one named application and
  * hands the name or id, the realm of the login, the dry run and
  * `--allow-failures` to the delete of the `config delete apps` leaf. Only `-a`
@@ -32,16 +35,19 @@ const printMessage = jest.fn();
 const confirm = jest.fn();
 let terminal;
 let constructed;
+/** The realm that the login leaves in the state. */
+let loginRealm;
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},
   state: {
     getHost: () => 'https://openam-matrix.example.com/am',
-    getRealm: () => 'alpha',
+    getRealm: () => loginRealm,
   },
   frodo: {
     utils: {
       constants: {
+        DEFAULT_REALM_KEY: '__default__realm__',
         CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud',
         FORGEOPS_DEPLOYMENT_TYPE_KEY: 'forgeops',
       },
@@ -110,6 +116,7 @@ const refused = () => messages().find((text) => text.startsWith('Refusing'));
 beforeEach(() => {
   jest.clearAllMocks();
   terminal = false;
+  loginRealm = 'alpha';
   process.exitCode = 0;
   getTokens.mockResolvedValue(true);
   configManagerDeleteApplications.mockResolvedValue(true);
@@ -186,6 +193,56 @@ describe('the options', () => {
     expect(help).toContain('With --no-deep only the application record is deleted');
     expect(help).toContain('The command acts in one realm');
   });
+});
+
+describe('a blank id or name, and a realm that the login did not leave', () => {
+  test.each([
+    [['-i', ' '], 'The application id (-i) must not be empty. To delete all applications, use -a.'],
+    [['-n', '  '], 'The application name (-n) must not be empty. To delete all applications, use -a.'],
+    [['-n', '\t', '-y'], 'The application name (-n) must not be empty. To delete all applications, use -a.'],
+  ])(
+    '%j is refused before the login, and never means all',
+    async (args, message) => {
+      await run(args);
+
+      expect(messages()).toContain(message);
+      expect(getTokens).not.toHaveBeenCalled();
+      expect(configManagerDeleteApplications).not.toHaveBeenCalled();
+      expect(deleteApplication).not.toHaveBeenCalled();
+      expect(deleteApplications).not.toHaveBeenCalled();
+      expect(process.exitCode).toBe(1);
+    }
+  );
+
+  test.each([[undefined], [''], ['__default__realm__']])(
+    'the realm %j reads as every realm in the delete, so the command stops after the login: exit 1, nothing asked, nothing deleted, with and without --no-deep',
+    async (realm) => {
+      terminal = true;
+      loginRealm = realm;
+
+      for (const args of [
+        ['-i', 'a1'],
+        ['-n', 'Zion Portal', '-d'],
+        ['-a', '-y'],
+        ['-a', '-d'],
+        ['-i', 'a1', '--no-deep'],
+        ['-a', '-y', '--no-deep'],
+      ]) {
+        process.exitCode = 0;
+        await run(args);
+
+        expect([args, process.exitCode]).toEqual([args, 1]);
+      }
+      expect(getTokens).toHaveBeenCalledTimes(6);
+      expect(confirm).not.toHaveBeenCalled();
+      expect(configManagerDeleteApplications).not.toHaveBeenCalled();
+      expect(deleteApplication).not.toHaveBeenCalled();
+      expect(deleteApplications).not.toHaveBeenCalled();
+      expect(messages()).toContain(
+        'The realm of this run is not set, so nothing is deleted: the command does not run in every realm. Name the realm as an argument.'
+      );
+    }
+  );
 });
 
 describe('a delete of all applications (-a)', () => {

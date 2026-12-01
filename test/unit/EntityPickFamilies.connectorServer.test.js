@@ -6,7 +6,7 @@ const { getEntityPicks } =
 const { frodo } = await import('@rockcarver/frodo-lib');
 
 /**
- * The entity picker of `frodo connector server delete` (decision record 0038).
+ * The entity picker of `frodo connector server delete` (a picker from the framework: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0038-an-entity-named-by-i-or-n-gets-its-picker-from-the-framework.md).
  * The group `connector server` has an entry of its own in the registry and sits
  * below `connector`, whose entry names another option (`connectorId`), so the
  * tree has to be checked as built: a command must get exactly one picker for

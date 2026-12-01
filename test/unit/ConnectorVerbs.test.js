@@ -12,7 +12,7 @@ import { Command, Option } from 'commander';
  * - the commands that can run many operations are multi-operation commands
  *   (record 0040) and say what the user has to choose (requireOneOf);
  * - a delete of all connectors is refused without a terminal before it logs in
- *   (record 0037), and a delete of one named connector is not guarded, unless
+ *   (asks first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md), and a delete of one named connector is not guarded, unless
  *   it has `--force`. The delete itself is the function of the
  *   `config delete connectors` leaf, which a spy stands for here; the rest of
  *   the command is in ConnectorDeleteCommand.test.js.

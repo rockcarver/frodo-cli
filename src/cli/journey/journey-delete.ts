@@ -1,4 +1,4 @@
-import { state } from '@rockcarver/frodo-lib';
+import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { configManagerDeleteJourneys } from '../../configManagerOps/FrConfigJourneysOps';
 import * as s from '../../help/SampleData';
@@ -12,6 +12,8 @@ import {
 import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
+
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 export default function setup() {
   const program = new FrodoCommand('frodo journey delete');
@@ -28,8 +30,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all the journeys/trees in a realm, and then every orphaned node of the realm. Cannot be used with -i.'
-      ).conflicts(['journeyId'])
+        'Delete all the journeys/trees in a realm, and then every orphaned node of the realm. Cannot be used with -i, --force or --keep-links.'
+      ).conflicts(['journeyId', 'force', 'keepLinks'])
     )
     .addOption(
       new Option(
@@ -158,6 +160,16 @@ export default function setup() {
         }
         // the realm of the run: the realm argument, or the default of the connection
         const realmOfRun = state.getRealm();
+        // the login always leaves a concrete realm; an unset one would read as
+        // "every realm" in the delete, so the command stops here, before any request
+        if (!realmOfRun || realmOfRun === DEFAULT_REALM_KEY) {
+          printMessage(
+            'The realm of this run is not set, so nothing is deleted: the command does not run in every realm. Name the realm as an argument.',
+            'error'
+          );
+          process.exitCode = 1;
+          return;
+        }
         // Default to shallow delete. --deep explicitly opts into legacy deep behavior.
         const deleteOptions = {
           force: options.force,

@@ -177,6 +177,19 @@ describe('the options', () => {
     expect(configManagerDeleteRemoteServers).not.toHaveBeenCalled();
   });
 
+  test('-a, --force and --keep-links declare the conflict on both options, so the help of each says it', async () => {
+    const program = await run(['-i', 'x']);
+    const option = (long) =>
+      program.options.find((candidate) => candidate.long === long);
+
+    expect(option('--all').conflictsWith).toEqual(
+      expect.arrayContaining(['serverId', 'force', 'keepLinks'])
+    );
+    expect(option('--force').conflictsWith).toContain('all');
+    expect(option('--keep-links').conflictsWith).toContain('all');
+    expect(option('--all').description).toContain('--force or --keep-links');
+  });
+
   test('the command is for Cloud and ForgeOps, and says so to the login', async () => {
     await run(['-i', 'rcs']);
 

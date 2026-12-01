@@ -39,8 +39,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all connector servers. Cannot be used with -i.'
-      ).conflicts(['serverId'])
+        'Delete all connector servers. Cannot be used with -i, --force or --keep-links.'
+      ).conflicts(['serverId', 'force', 'keepLinks'])
     )
     .addOption(
       new Option(
@@ -142,7 +142,7 @@ export default function setup() {
           return;
         }
         // an unspecified -i gets a picker from the framework after the login
-        // (decision record 0038), so the login comes first
+        // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0038-an-entity-named-by-i-or-n-gets-its-picker-from-the-framework.md, a picker from the framework), so the login comes first
         if (!(await getTokens(false, true, deploymentTypes))) {
           // getTokens() failed, or the user declined the pick
           process.exitCode = 1;

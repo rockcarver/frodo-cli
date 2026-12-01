@@ -16,8 +16,9 @@ import { Command } from 'commander';
  * - the mapping that was picked is the one that is deleted;
  * - a pick that found nothing to offer, or was declined, never turns into a
  *   delete of everything;
- * - a run that nobody can be asked about is refused before the login (record
- *   0037), and `-a` still asks before it deletes all;
+ * - a run that nobody can be asked about is refused before the login (asks
+ *   first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md),
+ *   and `-a` still asks before it deletes all;
  * - a named delete is the function of the `config delete connector-mappings`
  *   leaf with both stores (a spy stands for it here), and only `-a` takes the
  *   branch that deletes all, which keeps the delete that the recordings replay.
@@ -295,6 +296,22 @@ describe('mapping delete', () => {
       expect(getTokens).not.toHaveBeenCalled();
     }
   );
+
+  it('--force is declared on -a, -c and -t as well as the other way round, so the help of each says it', async () => {
+    const program = (
+      await import('../../src/cli/mapping/mapping-delete.ts')
+    ).default();
+    const option = (long) =>
+      program.options.find((candidate) => candidate.long === long);
+
+    for (const long of ['--all', '--connector-id', '--managed-object-type']) {
+      expect(option(long).conflictsWith).toContain('force');
+      expect(option(long).description).toContain('-i or --force');
+    }
+    expect(option('--force').conflictsWith).toEqual(
+      expect.arrayContaining(['all', 'connectorId', 'managedObjectType'])
+    );
+  });
 
   it('an id of blanks is refused before the login and never means all', async () => {
     expect(await run({ mappingId: '  ' })).toBe(1);

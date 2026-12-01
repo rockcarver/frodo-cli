@@ -52,8 +52,9 @@ const COMMANDS = [
   ['theme delete', '-a', '-i x'],
 ];
 
-// the commands that are at par with their `config delete` leaf (cli record
-// 0037): their refusal names --dry-run, and a dry run is not refused
+// the commands that are at par with their `config delete` leaf
+// (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md, a delete that can remove more than one object asks first):
+// their refusal names --dry-run, and a dry run is not refused
 const WITH_DRY_RUN = [
   'connector delete',
   'connector server delete',

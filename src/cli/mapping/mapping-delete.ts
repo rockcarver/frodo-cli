@@ -39,20 +39,20 @@ export default function setup() {
     .addOption(
       new Option(
         '-c, --connector-id <connector-id>',
-        'Connector id. If specified, limits mappings to that particular connector; Cannot be used with -i.'
-      ).conflicts(['mappingId'])
+        'Connector id. If specified, limits mappings to that particular connector; Cannot be used with -i or --force.'
+      ).conflicts(['mappingId', 'force'])
     )
     .addOption(
       new Option(
         '-t, --managed-object-type <managed-object-type>',
-        'Managed object type. If specified, limits mappings to that particular managed object type. Cannot be used with -i.'
-      ).conflicts(['mappingId'])
+        'Managed object type. If specified, limits mappings to that particular managed object type. Cannot be used with -i or --force.'
+      ).conflicts(['mappingId', 'force'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all mappings. Cannot be used with -i.'
-      ).conflicts(['mappingId'])
+        'Delete all mappings. Cannot be used with -i or --force.'
+      ).conflicts(['mappingId', 'force'])
     )
     .addOption(
       new Option(

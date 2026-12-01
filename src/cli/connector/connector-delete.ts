@@ -39,8 +39,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all connectors. Cannot be used with -i.'
-      ).conflicts(['connectorId'])
+        'Delete all connectors. Cannot be used with -i or --force.'
+      ).conflicts(['connectorId', 'force'])
     )
     .addOption(
       new Option(
