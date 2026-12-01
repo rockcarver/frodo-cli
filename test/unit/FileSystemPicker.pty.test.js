@@ -17,10 +17,12 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  *
  *   exports/  imports/{alpha.json,beta.txt}  config/  my files/  notes.txt  .hidden/
  *
- * The picker opens for a mandatory option that is missing (`config pull all`
- * without -C), for the member of a one-of group the user chose (`journey
- * import`: -f), and for the value step of the invocation editor (--prompt). It
- * never opens for a complete command line.
+ * The picker opens for a mandatory option that is missing (`config pull
+ * service-objects` without --config-file), for the member of a one-of group the
+ * user chose (`journey import`: -f), and for the value step of the invocation
+ * editor (--prompt), where a folder to read is picked for `config pull all -C`
+ * (no command has a mandatory folder to read any more). It never opens for a
+ * complete command line.
  */
 const hasPty =
   process.platform !== 'win32' &&
@@ -146,16 +148,31 @@ suite('the file system picker, on a real terminal', () => {
     });
   }
 
-  /** `config pull all` without -C: the config folder is a mandatory folder to read. */
+  /**
+   * `config pull all --prompt`: the config folder (-C) is an optional folder to read, which is marked in the invocation
+   * editor, and the value step of the option is the picker.
+   */
   const pullAll = (actions, options) =>
-    run(['config', 'pull', 'all', host()], actions, options);
+    run(['config', 'pull', 'all', host(), '--prompt'], actions, options);
 
   const toPicker = [
+    {
+      type: 'wait_plain',
+      regex: "Optional options for 'all'",
+      timeoutMs: 30000,
+    },
+    settle(500),
+    { type: 'send', text: '--config-folder' },
+    settle(),
+    { type: 'key', name: 'space' },
+    settle(),
+    { type: 'clear_output' },
+    { type: 'key', name: 'enter' },
     { type: 'wait_plain', regex: 'Choose the folder for', timeoutMs: 30000 },
     settle(),
   ];
 
-  describe('a mandatory folder that is missing', () => {
+  describe('a folder to read, chosen in the invocation editor', () => {
     test('opens in the working directory: the folder shown, folders first, hidden entries left out, the command live in the footer', () => {
       const result = pullAll([
         ...toPicker,
@@ -190,8 +207,8 @@ suite('the file system picker, on a real terminal', () => {
       expect(cursorOf(up)).toBe('..');
       expect(footer(up)).toContain('config pull all');
       expect(footer(up)).not.toContain('--config-folder');
-      // the keys: Enter says next, Escape ends the pick
-      expect(page).toContain('[ENTER] next');
+      // the keys: Enter commits the folder to the option, Escape ends the pick
+      expect(page).toContain('[ENTER] commit');
       expect(page).toContain('[ESC] cancel the pick');
     });
 
@@ -271,16 +288,30 @@ suite('the file system picker, on a real terminal', () => {
         "--config-folder 'my files'"
       );
     });
+  });
 
-    test('Escape declines the pick: the command is not run', () => {
-      const result = pullAll([
-        ...toPicker,
-        { type: 'key', name: 'escape' },
-        { type: 'wait_exit', timeoutMs: 30000 },
-      ]);
+  describe('a mandatory file that is missing', () => {
+    test('opens the picker, and Escape declines the pick: the command is not run', () => {
+      const result = run(
+        ['config', 'pull', 'service-objects', host()],
+        [
+          {
+            type: 'wait_plain',
+            regex: 'Choose the file for',
+            timeoutMs: 30000,
+          },
+          settle(),
+          { type: 'capture', label: 'page' },
+          { type: 'key', name: 'escape' },
+          { type: 'wait_exit', timeoutMs: 30000 },
+        ]
+      );
+      expect(lastFrame(result.captures.page.plain)).toContain(
+        'Choose the file for --config-file <file>:'
+      );
       expect(result.exitCode).toBe(1);
       expect(result.plainOutput).toContain(
-        "required option '-C, --config-folder <config-folder-path>' not specified"
+        "required option '--config-file <file>' not specified"
       );
       // nothing but the anonymous probe of the host reached the tenant: no login
       expect(loginRequests()).toEqual([]);

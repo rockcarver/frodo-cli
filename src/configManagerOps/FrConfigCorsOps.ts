@@ -1,3 +1,4 @@
+import fs from 'fs';
 import { frodo, state, type FullService } from '@rockcarver/frodo-lib';
 import { pulledFilePath } from '../utils/ConfigTreePath';
 import { printError, printMessage } from '../utils/Console';
@@ -67,9 +68,12 @@ export async function configManagerExportCors(): Promise<boolean> {
  */
 export async function configManagerImportCors(): Promise<boolean> {
   try {
-    const importData = readJsonFile(
-      getFilePath('cors/cors-config.json')
-    ) as CorsObject;
+    const corsFile = getFilePath('cors/cors-config.json');
+    if (!fs.existsSync(corsFile)) {
+      printMessage(`No CORS file found: ${corsFile} does not exist.`, 'error');
+      return false;
+    }
+    const importData = readJsonFile(corsFile) as CorsObject;
 
     if (state.getDeploymentType() !== CLASSIC_DEPLOYMENT_TYPE_KEY) {
       const corsImport = {
