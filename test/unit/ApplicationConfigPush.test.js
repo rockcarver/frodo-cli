@@ -1377,11 +1377,27 @@ describe('what the command line asks for', () => {
     );
   });
 
-  test('nothing to push is not a failure: no realms folder, no applications folder in a named realm', async () => {
+  test('a tree without a realms folder fails in plain words, whatever the realm and --allow-failures say: the kind is named, so it must be there', async () => {
+    expect(await configManagerImportApplications()).toBe(false);
+    expect(messages()).toMatch(
+      /There is no 'realms' folder in '.*', so there are no applications to push\./
+    );
+    expect(console_.printMessage.mock.calls.at(-1)[1]).toBe('error');
+    expect(messages()).not.toMatch(/No applications found to push/);
+    expect(console_.printError).not.toHaveBeenCalled();
+
+    expect(
+      await configManagerImportApplications(undefined, 'alpha', true)
+    ).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  test('a realm without applications is not a failure: no applications folder in any realm, or in a named realm', async () => {
+    put('realms/alpha/realm-config/x.json', {});
+
     expect(await configManagerImportApplications()).toBe(true);
     expect(messages()).toMatch(/No applications found to push/);
 
-    put('realms/alpha/realm-config/x.json', {});
     expect(await configManagerImportApplications(undefined, 'alpha')).toBe(
       true
     );

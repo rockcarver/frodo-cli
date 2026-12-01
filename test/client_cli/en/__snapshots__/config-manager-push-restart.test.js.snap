@@ -26,6 +26,10 @@ Options:
   --check           Only restart if ESVs need loading.
   -s, --status      Check restart status only.
   -w, --wait        Wait for restart to complete.
+  -y, --yes         Do not ask for confirmation before the environment restarts.
+                    Required when there is no terminal, except with -s, which
+                    only reads the status. With --check it is only needed if the
+                    check finds ESVs to load.
   -h, --help        Help
   -hh, --help-more  Help with all options.
   -hhh, --help-all  Help with all options, environment variables, and usage
