@@ -52,10 +52,19 @@ const COMMANDS = [
   ['theme delete', '-a', '-i x'],
 ];
 
-// the commands that are at par with their `config delete` leaf
-// (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md, a delete that can remove more than one object asks first):
+// the commands that are at par with their `config delete` leaf (a delete that can
+// remove more than one object asks first and says --dry-run in its refusal:
+// https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md):
 // their refusal names --dry-run, and a dry run is not refused
 const WITH_DRY_RUN = [
+  'service delete',
+  'secretstore mapping delete',
+  'script delete',
+  'theme delete',
+  'node delete',
+  'email template delete',
+  'esv secret delete',
+  'esv variable delete',
   'connector delete',
   'connector server delete',
   'mapping delete',

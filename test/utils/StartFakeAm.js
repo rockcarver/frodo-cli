@@ -28,6 +28,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {string[]} [options.oauthCimdProfiles] ids of the CIMD profiles every realm holds; the realms then offer the agent type CIMDProfile, an empty array is none (default: the type is not offered, its type list answers 404)
  * @param {string[]} [options.oauthIssuers] ids of the OAuth2 trusted JWT issuers every realm holds; an empty array is none (default: the routes answer 404)
  * @param {string[]} [options.scripts] script names the script list of the realm answers with (default: it answers 404)
+ * @param {(string | { name: string, language?: string, context?: string, default?: boolean, _id?: string })[]} [options.scriptStore] scripts (a name, or an object with `language`, `context`, `default` and `_id`) that the fake serves as a store a delete changes: the list, the lookup by name (which matches either case) and `DELETE .../scripts/<id>` (default: only `scripts` answers)
  * @param {string[]} [options.secrets] ids the list of environment secrets answers with (a cloud tenant; default: it answers 404)
  * @param {string[]} [options.serviceAccounts] ids of the service accounts a cloud tenant answers a read of `/openidm/managed/svcacct/<id>` for, which saving a connection profile with a service account asks for (default: every such read answers 404)
  * @param {string[]} [options.services] ids the list of AM services (realm and global) answers with (default: it answers 404)
@@ -75,6 +76,7 @@ export async function startFakeAm({
   oauthCimdProfiles,
   oauthIssuers,
   scripts,
+  scriptStore,
   secrets,
   serviceAccounts,
   services,
@@ -152,6 +154,9 @@ export async function startFakeAm({
         ? { FAKE_AM_OAUTH_ISSUERS: oauthIssuers.join(',') }
         : {}),
       ...(scripts ? { FAKE_AM_SCRIPTS: scripts.join(',') } : {}),
+      ...(scriptStore
+        ? { FAKE_AM_SCRIPTS_FILE: written('script-store.json', scriptStore) }
+        : {}),
       ...(secrets ? { FAKE_AM_SECRETS: secrets.join(',') } : {}),
       ...(services ? { FAKE_AM_SERVICES: services.join(',') } : {}),
       ...(realmServices

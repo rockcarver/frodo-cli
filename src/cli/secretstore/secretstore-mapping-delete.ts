@@ -1,17 +1,21 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   deleteSecretStoreMapping,
   deleteSecretStoreMappings,
+  printSecretStoreMappingDeletePlan,
 } from '../../ops/SecretStoreOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
 import { FrodoCommand } from '../FrodoCommand';
+import { selectorOption } from '../SelectorOption';
 
 const {
   DEPLOYMENT_TYPES,
@@ -37,7 +41,7 @@ export default function setup() {
   program
     .description('Delete secret store mappings.')
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --secretstore-id <secretstore-id>',
         'Secret store id of the secret store where the mappings belong.'
       )
@@ -49,7 +53,7 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option(
+      selectorOption(
         '-s, --secret-id <secret-id>',
         'Secret label of the mapping being deleted. Cannot be used with -a.'
       ).conflicts(['all'])
@@ -68,9 +72,39 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which mappings would be deleted without deleting them.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all mappings. Required with -a when there is no terminal.'
       )
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Delete a mapping of a secret store:\n` +
+        c.command(
+          `  $ frodo secretstore mapping delete -i ESV -s am.example.secret ${s.connId}\n`
+        ) +
+        `  Show which mapping would be deleted, without deleting it:\n` +
+        c.command(
+          `  $ frodo secretstore mapping delete -i ESV -s am.example.secret -d ${s.connId}\n`
+        ) +
+        `  Show which mappings of a secret store would be deleted, without deleting any:\n` +
+        c.command(
+          `  $ frodo secretstore mapping delete -i ESV -a -d ${s.connId}\n`
+        ) +
+        `  Delete all mappings of a secret store without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
+        c.command(
+          `  $ frodo secretstore mapping delete -i ESV -a -y ${s.connId}\n`
+        ) +
+        `  Delete all mappings of a global secret store of a classic deployment without asking:\n` +
+        c.command(
+          `  $ frodo secretstore mapping delete -g -i default-passwords-store -a -y ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        )
     )
     .requireOneOf({
       options: [
@@ -101,7 +135,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all mappings',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -142,6 +176,18 @@ export default function setup() {
           options.secretId &&
           (await login())
         ) {
+          // a preview reads the mappings of the store and deletes nothing; a
+          // mapping that the store does not have fails it, as it fails the delete
+          if (options.dryRun) {
+            const outcome = await printSecretStoreMappingDeletePlan(
+              options.secretstoreId,
+              options.secretstoreType,
+              options.global,
+              options.secretId
+            );
+            if (!outcome) process.exitCode = 1;
+            return;
+          }
           verboseMessage(
             `Deleting secret store mapping ${options.secretId} from secret store ${options.secretstoreId}...`
           );
@@ -157,10 +203,25 @@ export default function setup() {
             !(await confirmBulkDelete({
               what: 'all mappings',
               yes: options.yes,
-              dryRunAvailable: false,
+              dryRun: options.dryRun,
+              showPlan: () =>
+                printSecretStoreMappingDeletePlan(
+                  options.secretstoreId,
+                  options.secretstoreType,
+                  options.global
+                ),
             }))
           ) {
             process.exitCode = 1;
+            return;
+          }
+          if (options.dryRun) {
+            const outcome = await printSecretStoreMappingDeletePlan(
+              options.secretstoreId,
+              options.secretstoreType,
+              options.global
+            );
+            if (!outcome) process.exitCode = 1;
             return;
           }
           verboseMessage(

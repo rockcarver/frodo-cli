@@ -4,6 +4,7 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import {
   deleteOAuth2TrustedJwtIssuerById,
   deleteOAuth2TrustedJwtIssuers,
+  previewTrustedIssuerDelete,
   printTrustedIssuerPlan,
 } from '../../ops/OAuth2TrustedJwtIssuerOps';
 import {
@@ -13,6 +14,7 @@ import {
 import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
+import { selectorOption } from '../SelectorOption';
 
 const WHAT = 'all trusted JWT issuers';
 
@@ -22,7 +24,7 @@ export default function setup() {
   program
     .description('Delete OAuth2 trusted JWT issuers.')
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --issuer-id <issuer-id>',
         'Trusted issuer id: the name of the object in the realm, not the issuer URL (iss) that its assertions carry. Cannot be used with -a.'
       ).conflicts(['all'])
@@ -35,9 +37,9 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '--dry-run',
-        'Show which trusted issuers would be deleted and delete nothing. Only with -a. Cannot be used with -i.'
-      ).conflicts(['issuerId'])
+        '-d, --dry-run',
+        'Show which trusted issuers would be deleted and delete nothing.'
+      )
     )
     .addOption(
       new Option(
@@ -58,10 +60,14 @@ export default function setup() {
         c.command(
           `  $ frodo oauth issuer delete -i ${s.trustedIssuerId} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
+        `  Show which trusted issuer would be deleted, and delete nothing:\n` +
+        c.command(
+          `  $ frodo oauth issuer delete -i ${s.trustedIssuerId} -d ${s.connId}\n`
+        ) +
         `  Show which trusted issuers would be deleted by -a, and delete nothing:\n` +
-        c.command(`  $ frodo oauth issuer delete -a --dry-run ${s.connId}\n`) +
+        c.command(`  $ frodo oauth issuer delete -a -d ${s.connId}\n`) +
         `  Delete all trusted issuers without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
-        c.command(`  $ frodo oauth issuer delete -a --yes ${s.connId}\n`)
+        c.command(`  $ frodo oauth issuer delete -a -y ${s.connId}\n`)
     )
     .action(
       // implement command logic inside action handler
@@ -92,6 +98,15 @@ export default function setup() {
         // (decision record 0038), so the login comes first
         if (await getTokens()) {
           if (options.issuerId) {
+            // a preview reads the issuer and deletes nothing; an issuer that is
+            // not there fails it, as it fails the delete
+            if (options.dryRun) {
+              const outcome = await previewTrustedIssuerDelete(
+                options.issuerId
+              );
+              if (!outcome) process.exitCode = 1;
+              return;
+            }
             verboseMessage(`Deleting trusted issuer ${options.issuerId}...`);
             const outcome = await deleteOAuth2TrustedJwtIssuerById(
               options.issuerId

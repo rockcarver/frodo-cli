@@ -7,6 +7,10 @@ import {
   type SecretSkeleton,
   type VersionOfSecretSkeleton,
 } from '@rockcarver/frodo-lib';
+import {
+  configManagerDeleteSecrets,
+  showSecretDeletePlan,
+} from '../../configManagerOps/FrConfigSecretOps';
 import c from '../../utils/ColorTheme';
 import { getFullExportConfig, getIdLocations } from '../../utils/Config';
 import {
@@ -333,6 +337,28 @@ export async function deleteSecrets(allowFailures = false): Promise<boolean> {
     printError(error);
   }
   return false;
+}
+
+/**
+ * Show the secrets that deleting all of them would delete, before the question
+ * is asked: every secret by id, how many there are, and that the value of a
+ * deleted secret cannot be recovered. Nothing is deleted.
+ * @returns {Promise<boolean>} false if the secrets cannot be read, true otherwise
+ */
+export async function printSecretDeletePlan(): Promise<boolean> {
+  return showSecretDeletePlan();
+}
+
+/**
+ * Show which secrets a delete would delete, deleting nothing: the secret with
+ * the given id (an id that no secret has is an error), or all secrets. The
+ * result never depends on `--allow-failures`: a secret that is not there fails
+ * the preview as it fails the delete.
+ * @param {string} secretId secret id. If omitted, all secrets are shown.
+ * @returns {Promise<boolean>} false if the secrets cannot be read or the named secret does not exist, true otherwise
+ */
+export async function previewSecretDelete(secretId?: string): Promise<boolean> {
+  return configManagerDeleteSecrets(secretId, true, false);
 }
 
 /**

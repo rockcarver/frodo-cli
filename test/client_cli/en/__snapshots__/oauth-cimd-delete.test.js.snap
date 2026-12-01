@@ -30,12 +30,10 @@ Options:
                                  with code 0. Without this option the command
                                  runs every operation, prints a summary of what
                                  failed and exits with code 1.
-  --dry-run                      Show which CIMD profiles would be deleted and
-                                 delete nothing. Only with -a. Cannot be used
-                                 with -i.
+  -d, --dry-run                  Show which CIMD profiles would be deleted and
+                                 delete nothing.
   -i, --profile-id <profile-id>  Profile id: the id of the CIMD profile. Cannot
-                                 be used with -a or --dry-run. (pick from CIMD
-                                 profile)
+                                 be used with -a. (pick from CIMD profile)
   -y, --yes                      Do not ask for confirmation before deleting all
                                  CIMD profiles. Required with -a when there is
                                  no terminal.

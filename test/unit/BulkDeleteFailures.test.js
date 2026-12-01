@@ -73,17 +73,6 @@ const CASES = [
     summaryName: (id) => id,
   },
   {
-    name: 'email template delete -a',
-    file: 'src/ops/EmailTemplateOps.ts',
-    fn: 'deleteAllEmailTemplates',
-    facade: () => frodo.email.template,
-    read: 'readEmailTemplates',
-    del: 'deleteEmailTemplate',
-    items: ['a', 'b', 'c'].map((id) => ({ _id: `emailTemplate/${id}` })),
-    idOf: (item) => item._id.split('/')[1],
-    summaryName: (id) => id,
-  },
-  {
     name: 'authz policy delete -a',
     file: 'src/ops/PolicyOps.ts',
     fn: 'deletePolicies',

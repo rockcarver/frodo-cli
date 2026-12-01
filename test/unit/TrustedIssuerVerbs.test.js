@@ -28,6 +28,7 @@ const ops = {
   importOAuth2TrustedJwtIssuersFromFiles: jest.fn(),
   deleteOAuth2TrustedJwtIssuerById: jest.fn(),
   deleteOAuth2TrustedJwtIssuers: jest.fn(),
+  previewTrustedIssuerDelete: jest.fn(),
   printTrustedIssuerPlan: jest.fn(),
 };
 
@@ -535,20 +536,35 @@ describe('oauth issuer delete', () => {
     ]);
   });
 
-  test('--dry-run has no short form: -d means --default in the commands that have it, and this group cannot change the spelling before a major release', async () => {
+  test('--dry-run has the short form -d, as the config delete commands have it: -a -d is a dry run', async () => {
     const option = setupDelete().options.find(
       (candidate) => candidate.long === '--dry-run'
     );
-    expect(option.short).toBeUndefined();
-    expect(option.flags).toBe('--dry-run');
+    expect(option.short).toBe('-d');
+    expect(option.flags).toBe('-d, --dry-run');
 
-    await expect(parse(setupDelete, '-a', '-d')).rejects.toMatchObject({
-      code: 'commander.unknownOption',
-    });
-    expect(getTokens).not.toHaveBeenCalled();
+    await parse(setupDelete, '-a', '-d');
+    expect(checkBulkDelete.mock.calls[0][0]).toMatchObject({ dryRun: true });
+    expect(ops.deleteOAuth2TrustedJwtIssuers.mock.calls).toEqual([
+      [undefined, true],
+    ]);
   });
 
-  test.each([[['-i', 'x', '-a']], [['-i', 'x', '--dry-run']]])(
+  test('-i x -d previews that issuer through the ops function, asks nothing and deletes nothing', async () => {
+    await parse(setupDelete, '-i', 'x', '-d');
+    expect(ops.previewTrustedIssuerDelete.mock.calls).toEqual([['x']]);
+    expect(ops.deleteOAuth2TrustedJwtIssuerById).not.toHaveBeenCalled();
+    expect(ops.deleteOAuth2TrustedJwtIssuers).not.toHaveBeenCalled();
+    expect(confirmBulkDelete).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+
+    ops.previewTrustedIssuerDelete.mockResolvedValue(false);
+    await parse(setupDelete, '-i', 'x', '-d', '--allow-failures');
+    expect(ops.previewTrustedIssuerDelete.mock.calls.at(-1)).toEqual(['x']);
+    expect(process.exitCode).toBe(1);
+  });
+
+  test.each([[['-i', 'x', '-a']]])(
     '%j is rejected while parsing',
     async (argv) => {
       await expect(parse(setupDelete, ...argv)).rejects.toMatchObject({
@@ -590,16 +606,20 @@ describe('oauth issuer delete', () => {
     expect(process.exitCode).toBeUndefined();
   });
 
-  test('every example of a guarded form carries --yes or --dry-run', () => {
+  test('every example of a guarded form carries -y or -d', () => {
     const examples = helpOf(setupDelete)
       .split('\n')
       .filter((line) => line.trim().startsWith('$ frodo oauth issuer delete'));
 
     expect(examples.length).toBeGreaterThanOrEqual(3);
     for (const example of examples.filter((line) => / -a( |$)/.test(line))) {
-      expect(example).toMatch(/--yes|--dry-run/);
+      expect(example).toMatch(/ (-y|--yes|-d|--dry-run)( |$)/);
     }
-    expect(examples.some((line) => line.includes('--dry-run'))).toBe(true);
-    expect(examples.some((line) => line.includes('--yes'))).toBe(true);
+    expect(examples.some((line) => / -d( |$)/.test(line))).toBe(true);
+    expect(examples.some((line) => / -y( |$)/.test(line))).toBe(true);
+    // one example previews one issuer
+    expect(
+      examples.some((line) => / -i /.test(line) && / -d( |$)/.test(line))
+    ).toBe(true);
   });
 });

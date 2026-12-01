@@ -7,6 +7,7 @@ import {
   type VariablesExportInterface,
   type VariableSkeleton,
 } from '@rockcarver/frodo-lib';
+import { configManagerDeleteVariables } from '../../configManagerOps/FrConfigVariableOps';
 import c from '../../utils/ColorTheme';
 import { getFullExportConfig, getIdLocations } from '../../utils/Config';
 import {
@@ -311,6 +312,20 @@ export async function deleteVariables(allowFailures = false): Promise<boolean> {
     printError(error);
   }
   return false;
+}
+
+/**
+ * Show which variables a delete would delete, deleting nothing: the variable
+ * with the given id (an id that no variable has is an error), or all
+ * variables. The result never depends on `--allow-failures`: a variable that
+ * is not there fails the preview as it fails the delete.
+ * @param {string} variableId variable id. If omitted, all variables are shown.
+ * @returns {Promise<boolean>} false if the variables cannot be read or the named variable does not exist, true otherwise
+ */
+export async function previewVariableDelete(
+  variableId?: string
+): Promise<boolean> {
+  return configManagerDeleteVariables(variableId, true, false);
 }
 
 /**

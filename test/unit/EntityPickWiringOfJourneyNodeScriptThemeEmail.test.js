@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 
 /**
  * Decision record 0038: a command in a family with a registered picker declares
@@ -31,12 +31,16 @@ const ops = {
   NodeOps: [
     'deleteCustomNode',
     'deleteCustomNodes',
+    'previewCustomNodeDelete',
+    'printCustomNodesDeletePlan',
     'exportCustomNodesToFile',
     'exportCustomNodesToFiles',
     'exportCustomNodeToFile',
   ],
   ScriptOps: [
     'deleteAllScripts',
+    'previewScriptDelete',
+    'printScriptDeletePlan',
     'deleteScriptId',
     'deleteScriptName',
     'describeScript',
@@ -49,14 +53,15 @@ const ops = {
     'deleteTheme',
     'deleteThemeByName',
     'deleteThemes',
+    'previewThemeDelete',
     'exportThemeById',
     'exportThemeByName',
     'exportThemesToFile',
     'exportThemesToFiles',
   ],
   EmailTemplateOps: [
-    'deleteAllEmailTemplates',
-    'deleteEmailTemplateById',
+    'deleteEmailTemplates',
+    'previewEmailTemplateDelete',
     'exportEmailTemplatesToFile',
     'exportEmailTemplatesToFiles',
     'exportEmailTemplateToFile',
@@ -93,6 +98,14 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: { getRealm: () => 'alpha', getVerbose: () => false },
 }));
 jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
+  ListOption: class extends Option {
+    constructor(flags, description) {
+      super(flags, description);
+      this.argParser((value, previous = []) => [...previous, value]).default(
+        []
+      );
+    }
+  },
   FrodoCommand: class extends Command {
     constructor(...args) {
       super(args[0]);
@@ -244,8 +257,7 @@ const TABLE = [
   {
     file: 'email/email-template-delete',
     option: 'templateId',
-    single: 'deleteEmailTemplateById',
-    bulk: 'deleteAllEmailTemplates',
+    single: 'deleteEmailTemplates',
     empty: { code: 0, message: 'No email templates found to delete.' },
   },
   {

@@ -5,17 +5,15 @@ import {
   FrodoError,
   type EmailTemplateSkeleton,
 } from '@rockcarver/frodo-lib';
+import { configManagerDeleteEmailTemplates } from '../configManagerOps/FrConfigEmailTemplatesOps';
 import c from '../utils/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
   debugMessage,
-  failSpinner,
   printError,
   printMessage,
-  showSpinner,
   stopProgressIndicator,
-  succeedSpinner,
   updateProgressIndicator,
 } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
@@ -36,7 +34,6 @@ const {
   exportEmailTemplates,
   updateEmailTemplate,
   importEmailTemplates,
-  deleteEmailTemplate,
 } = frodo.email.template;
 
 const EMAIL_TEMPLATE_FILE_TYPE = 'template.email';
@@ -599,93 +596,31 @@ export async function importFirstEmailTemplateFromFile(
 }
 
 /**
- * Delete email template by id
- * @param {string} templateId email template id/name
- * @returns {Promise<boolean>} true if successful, false otherwise
- */
-export async function deleteEmailTemplateById(
-  templateId: string
-): Promise<boolean> {
-  debugMessage(`cli.EmailTemplateOps.deleteEmailTemplateById: begin`);
-  showSpinner(`Deleting ${templateId}...`);
-  try {
-    debugMessage(`Deleting email template ${templateId}`);
-    await deleteEmailTemplate(templateId);
-    succeedSpinner(`Deleted ${templateId}.`);
-    debugMessage(`cli.EmailTemplateOps.deleteEmailTemplateById: end`);
-    return true;
-  } catch (error) {
-    failSpinner(`Error deleting email template ${templateId}`);
-    printError(error);
-  }
-  return false;
-}
-
-/**
- * Delete all email templates
+ * Delete email templates: the one with the given id/name, or all of them. The
+ * templates are read once and deleted one by one, so that one that cannot be
+ * deleted is reported and does not hide the others. A template that does not
+ * exist is an error, and an empty id never means all.
+ * @param {string} templateId email template id/name. If omitted, all email templates are deleted.
  * @param {boolean} allowFailures true to report templates that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
-export async function deleteAllEmailTemplates(
+export async function deleteEmailTemplates(
+  templateId?: string,
   allowFailures = false
 ): Promise<boolean> {
-  debugMessage(`cli.EmailTemplateOps.deleteAllEmailTemplates: begin`);
-  const run = new OperationRun({ unit: 'email template', allowFailures });
-  let readFailed = false;
-  const errors = [];
-  let templates: EmailTemplateSkeleton[] = [];
-  let indicatorId: string;
-  try {
-    showSpinner(`Retrieving all email templates...`);
-    try {
-      templates = await readEmailTemplates(true);
-      succeedSpinner(`Found ${templates.length} email templates.`);
-    } catch (error) {
-      failSpinner(`Error retrieving all email templates`);
-      throw new FrodoError(`Error retrieving all email templates`, error);
-    }
-    if (templates.length)
-      indicatorId = createProgressIndicator(
-        'determinate',
-        templates.length,
-        `Deleting ${templates.length} email templates...`
-      );
-    for (const template of templates) {
-      const templateId = template._id.split('/')[1];
-      try {
-        debugMessage(`Deleting email template ${templateId}`);
-        await deleteEmailTemplate(templateId);
-        updateProgressIndicator(indicatorId, `Deleted ${templateId}`);
-        run.recordSuccess();
-      } catch (error) {
-        errors.push(
-          new FrodoError(`Error deleting email template ${templateId}`, error)
-        );
-        run.recordFailure(templateId, error);
-      }
-    }
-  } catch (error) {
-    errors.push(new FrodoError(`Error deleting all email templates`, error));
-    readFailed = true;
-  } finally {
-    if (errors.length > 0) {
-      if (templates.length)
-        stopProgressIndicator(
-          indicatorId,
-          `Error deleting all email templates`,
-          'fail'
-        );
-      for (const error of errors) {
-        printError(error);
-      }
-    } else {
-      if (templates.length)
-        stopProgressIndicator(
-          indicatorId,
-          `Deleted ${templates.length} email templates.`
-        );
-    }
-  }
-  debugMessage(`cli.EmailTemplateOps.deleteAllEmailTemplates: end`);
-  return run.finish() && !readFailed;
+  return configManagerDeleteEmailTemplates(templateId, false, allowFailures);
+}
+
+/**
+ * Show which email templates a delete would delete, deleting nothing: the one
+ * with the given id/name (an id that no email template has is an error), or all
+ * of them. The result never depends on `--allow-failures`, so that a template
+ * that is not there fails the preview as it fails the delete.
+ * @param {string} templateId email template id/name. If omitted, all email templates are shown.
+ * @returns {Promise<boolean>} true if successful, false if the email templates cannot be read or the named one does not exist
+ */
+export async function previewEmailTemplateDelete(
+  templateId?: string
+): Promise<boolean> {
+  return configManagerDeleteEmailTemplates(templateId, true, false);
 }

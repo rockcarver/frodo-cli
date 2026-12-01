@@ -913,31 +913,70 @@ suite('oauth cimd through the CLI', () => {
     );
 
     it(
-      '--dry-run has no short option: -d is an unknown option, and no request is sent',
+      '-d is the short form of --dry-run: -a -d lists the profiles and sends no DELETE',
       async () => {
-        const { code, stderr } = await run(
+        const { code, stdout } = await run(
           onFake(server, ['oauth', 'cimd', 'delete', '-a', '-d'])
         );
 
-        expect(stderr).toContain("unknown option '-d'");
-        expect(code).not.toBe(0);
-        expect(readRequests(recordPath)).toEqual([]);
+        expect(code).toBe(0);
+        expect(stdout).toContain(
+          'zion-mcp-clients  https://agents.zion.example.com/*'
+        );
+        expect(deletes()).toEqual([]);
+        expect(await listed()).toHaveLength(2);
       },
       TIMEOUT
     );
 
     it(
-      '-i with -a or --dry-run is rejected while parsing, before a request is sent',
+      '-i x -d names that profile and sends no DELETE; a profile that is not there exits 1, also with --allow-failures',
+      async () => {
+        const named = await run(
+          onFake(server, [
+            'oauth',
+            'cimd',
+            'delete',
+            '-i',
+            'zion-mcp-clients',
+            '-d',
+          ])
+        );
+        expect(named.code).toBe(0);
+        const said = named.stdout + named.stderr;
+        expect(said).toContain('Dry run: Deleting CIMD profile');
+        expect(said).toContain('zion-mcp-clients');
+        expect(said).not.toContain('alpha-clients');
+        expect(deletes()).toEqual([]);
+
+        for (const extra of [[], ['--allow-failures']]) {
+          const missing = await run(
+            onFake(server, [
+              'oauth',
+              'cimd',
+              'delete',
+              '-i',
+              'missing',
+              '-d',
+              ...extra,
+            ])
+          );
+          expect(missing.code).toBe(1);
+        }
+        expect(deletes()).toEqual([]);
+        expect(await listed()).toHaveLength(2);
+      },
+      TIMEOUT
+    );
+
+    it(
+      '-i with -a is rejected while parsing, before a request is sent',
       async () => {
         const both = await run(
           onFake(server, ['oauth', 'cimd', 'delete', '-i', 'x', '-a'])
         );
-        const preview = await run(
-          onFake(server, ['oauth', 'cimd', 'delete', '-i', 'x', '--dry-run'])
-        );
 
         expect(both.code).not.toBe(0);
-        expect(preview.code).not.toBe(0);
         expect(readRequests(recordPath)).toEqual([]);
       },
       TIMEOUT

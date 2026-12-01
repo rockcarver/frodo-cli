@@ -5,7 +5,7 @@ import {
   differences,
   jsonCopy,
   reasonOf,
-} from './ReferenceDelete';
+} from '../utils/ReferenceDelete';
 
 /**
  * What `config delete connector-servers` does for each object that still
@@ -296,7 +296,7 @@ export type ServerRemoval = {
  * @param {string[]} what.clusters the server clusters whose list loses the name
  * @param {string[]} [what.seen] every server cluster that lists the name, as the lookup saw them, to check that none was added or removed since. Leave it out when the lookup could not be made
  * @returns {Promise<ServerRemoval>} what was changed besides the connector server
- * @throws {import('./ReferenceDelete').ClearingError} when the configuration is not as the lookup saw it
+ * @throws {import('../utils/ReferenceDelete').ClearingError} when the configuration is not as the lookup saw it
  * (nothing is written), or does not read back as it should. `holderChanged` on
  * the error says that the configuration was written and may differ from what it
  * was, so the caller can say what stays changed. A failed call of the library is

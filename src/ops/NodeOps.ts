@@ -11,6 +11,7 @@ import {
   type NodeRefSkeletonInterface,
   type NodeSkeleton,
 } from '@rockcarver/frodo-lib';
+import { configManagerDeleteCustomNodes } from '../configManagerOps/FrConfigCustomNodesOps';
 import c from '../utils/ColorTheme';
 import { extractDataToFile, getExtractedData } from '../utils/Config';
 import {
@@ -788,6 +789,39 @@ export async function deleteCustomNodes(
     if (run.hasFailures) run.finish();
   }
   return false;
+}
+
+/**
+ * Show which custom node a delete would delete, deleting nothing. The node is
+ * read the way the delete reads it, so that the id gets the same rule (an id
+ * that does not end in `-1` gets it) and a display name is matched the same
+ * way: the preview names the node that the delete removes.
+ * @param {string} nodeId custom node id or service name. Takes priority over the display name if both are given.
+ * @param {string} nodeName custom node display name
+ * @returns {Promise<boolean>} true if the node exists, false otherwise
+ */
+export async function previewCustomNodeDelete(
+  nodeId: string,
+  nodeName: string
+): Promise<boolean> {
+  try {
+    const node = await readCustomNode(nodeId, nodeName);
+    printMessage(`Dry run: Deleting node with displayName ${node.displayName}`);
+    return true;
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Show the custom nodes that deleting all of them would delete, before the
+ * question is asked, or as the dry run of the delete of all of them. Nothing is
+ * deleted.
+ * @returns {Promise<boolean>} false if the custom nodes cannot be read, true otherwise
+ */
+export async function printCustomNodesDeletePlan(): Promise<boolean> {
+  return configManagerDeleteCustomNodes(undefined, true, false);
 }
 
 /**

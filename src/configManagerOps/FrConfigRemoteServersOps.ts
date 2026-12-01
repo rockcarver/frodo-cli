@@ -8,14 +8,6 @@ import {
   type ConnectorServerReference,
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { OperationRun } from '../utils/OperationRun';
-import {
-  reasonOf,
-  unreadableSources,
-  type ClearingError,
-} from './ReferenceDelete';
 import {
   bulkPlanLines,
   clustersLeftEmpty,
@@ -29,7 +21,15 @@ import {
   referenceLine,
   removeServerFromEntity,
   type ServerRemoval,
-} from './RemoteServerReferenceClearing';
+} from '../ops/RemoteServerReferenceClearing';
+import { printError, printMessage } from '../utils/Console';
+import { causeOf } from '../utils/ErrorCause';
+import { OperationRun } from '../utils/OperationRun';
+import {
+  reasonOf,
+  unreadableSources,
+  type ClearingError,
+} from '../utils/ReferenceDelete';
 
 const { readConfigEntity, updateConfigEntity } = frodo.idm.config;
 

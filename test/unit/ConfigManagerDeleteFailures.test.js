@@ -310,7 +310,7 @@ const CASES = [
     unit: 'connector server',
     arrange({ failing, attempted, spy }) {
       // the helpers of the module are spies: they answer what the real ones answer for this configuration
-      const helpers = spy('src/configManagerOps/RemoteServerReferenceClearing');
+      const helpers = spy('src/ops/RemoteServerReferenceClearing');
       helpers.connectorServersOf
         .mockReset()
         .mockReturnValue({ names: IDS, nameless: 0 });
@@ -333,7 +333,7 @@ const CASES = [
         });
     },
     empty: ({ spy }) => {
-      spy('src/configManagerOps/RemoteServerReferenceClearing')
+      spy('src/ops/RemoteServerReferenceClearing')
         .connectorServersOf.mockReset()
         .mockReturnValue({ names: [], nameless: 0 });
       frodo.idm.config.readConfigEntity

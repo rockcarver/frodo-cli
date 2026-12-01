@@ -480,6 +480,136 @@ named object never asks. This affects `frodo agent delete -a` and
 `theme delete -a`. It is a safety guard added in a major release: see
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
 
+**`esv secret delete` and `esv variable delete` show what they would delete**:
+both take `-d, --dry-run`, with `-i` or `-a`, which reads the tenant, prints
+which secrets or variables a delete would remove and deletes nothing. A named
+one that does not exist exits with code 1 (also with `--allow-failures`), as the
+delete of it does; a list that cannot be read exits with code 1. On a terminal,
+`-a` now shows the list before it asks, and for secrets says that the values of
+a deleted secret cannot be recovered. The refusal without a terminal names
+`--dry-run` too: `Refusing to delete all secrets without confirmation: there is
+no interactive terminal to ask. Pass -y/--yes to delete without asking, or
+--dry-run to only show what would be deleted.` An empty value of `-i` (`-i ""`,
+for example from an unset variable) is refused while the command line is parsed,
+with `An empty value never selects all objects: leave the option out to select
+all.`, where it used to end in the message that one of `-i` or `-a` is required.
+Nothing else changes: `-i` and `-a -y` send the same requests as before. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
+
+**`email template delete` shows what it would delete and checks the name**:
+it takes `-d, --dry-run`, with `-i` or `-a`, which reads the email templates,
+prints which ones a delete would remove and deletes nothing. It now runs the
+same code as `config delete email-templates`: a delete by name reads the
+list first and says `Email template 'x' not found.` with exit code 1 when no
+template has that name, and every delete prints `Deleting emailTemplate: x`
+(the spinner of the old command is gone); a delete of all of them tries every
+template, prints one summary of the ones that failed and exits with code 1 if
+any failed, as before. On a terminal, `-a` shows the list before it asks. The
+refusal without a terminal names `--dry-run` too. An empty `-i ""` is refused
+while the command line is parsed (see `esv secret delete` above). See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
+**`node delete` shows what it would delete**: it takes `-d, --dry-run`, with
+`-i`, `-n` or `-a`. `-a -d` reads the custom nodes and prints which ones a
+delete would remove, and `-i x -d` or `-n x -d` reads the one custom node the
+same way the delete reads it (an id without the ending `-1` gets it, a display
+name is matched exactly) and prints it, so that the preview names the node the
+delete removes; a custom node that does not exist exits with code 1. On a
+terminal, `-a` shows the list before it asks. The refusal without a terminal
+names `--dry-run` too. An empty `-i ""` or `-n ""` is refused while the command
+line is parsed (see `esv secret delete` above). A delete by `-i` or `-n`, and
+`-a -y`, send the same requests as before. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
+
+**`theme delete` shows what it would delete, takes `--allow-failures` and exits 0
+for a realm without themes**: it takes `-d, --dry-run`, with `-i`, `-n` or `-a`,
+which reads the themes of the realm and prints which ones a delete would remove
+and deletes nothing; a theme that does not exist exits with code 1, also with
+`--allow-failures`. `theme delete -a` on a realm that has no themes used to fail
+with `No theme configuration found for realm`; it now says `No themes found to
+delete in realm 'alpha'.` and exits with code 0. `theme delete` now accepts
+`--allow-failures` like the other commands that run more than one operation: the
+delete of all themes of a realm is one write, so the option forgives a failed
+write, which is then summarised, and nothing else. On a terminal, `-a` shows the
+list before it asks. The refusal without a terminal names `--dry-run` too. An
+empty `-i ""` or `-n ""` is refused while the command line is parsed (see `esv
+secret delete` above). On a Cloud tenant, `theme delete` leaves the root realm (`/`) alone, as `config delete themes` does: it says `The root realm (/) is skipped on a Cloud tenant.` and sends no request for that realm, with exit code 0 for `-a` and exit code 1 for `-i` or `-n` (which adds `Nothing was deleted.`), and `-d` does the same; `//` is the root realm too. A classic deployment is not skipped: it deletes in its root realm. It used to send the delete for that realm. Deletes by name
+and by id in any other realm send the same requests as before. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
+**`script delete` shows what it would delete and takes `-p, --prefix`**: it takes
+`-d, --dry-run`, with `-i`, `-n` or `-a`. `-a -d` lists the non-default scripts
+(any language, narrowed by `--language`, `--context` and `--evaluator-version`)
+with how many there are of each context and deletes nothing; `-i x -d` and
+`-n x -d` read the scripts of the realm and name the one script, and a script
+that is not there, a default script, or a name that two scripts have exits with
+code 1, also with `--allow-failures`. `-p, --prefix <prefix>` (repeatable)
+narrows `-a` to the non-default scripts whose name starts with a prefix, as
+`config delete scripts -p` does; it cannot be used with `-i` or `-n`
+and needs `-a`, and an empty prefix is refused. On a terminal, `-a` shows the
+list before it asks, and the question names the prefixes. The refusal without a
+terminal names `--dry-run` too. An empty `-i ""` or `-n ""` is refused while the
+command line is parsed (see `esv secret delete` above). On a Cloud tenant, `script delete` leaves the root realm (`/`) alone, as `config delete scripts` does: it says `The root realm (/) is skipped on a Cloud tenant.` and sends no request for that realm, with exit code 0 for `-a` and exit code 1 for `-i` or `-n` (which adds `Nothing was deleted.`), and `-d` does the same; `//` is the root realm too. A classic deployment is not skipped: it deletes in its root realm. It used to send the delete for that realm. `-i`, `-n` and `-a -y` in
+any other realm send the same requests as before. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
+
+**`secretstore mapping delete` shows what it would delete**: it takes `-d,
+--dry-run`, with `-s` or `-a` and a secret store (`-i`, and `-t` or `-g` where
+they apply). `-i x -a -d` reads the mappings of that one secret store and prints
+which ones a delete would remove; `-i x -s y -d` names the one mapping, and a
+mapping that the store does not have exits with code 1, also with
+`--allow-failures`. Nothing is deleted. On a terminal, `-a` shows the list
+before it asks. The refusal without a terminal names `--dry-run` too. An empty
+`-i ""` or `-s ""` is refused while the command line is parsed (see `esv secret
+delete` above). `-i x -s y` and `-i x -a -y` send the same requests as before.
+See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
+
+**`oauth cimd delete` and `oauth issuer delete`: `-d` is the short form of
+`--dry-run`, and it works with `-i`**: `--dry-run` was spelled in full only and
+needed `-a`. It is now `-d, --dry-run`, and `-i x -d` reads the one CIMD profile
+or trusted JWT issuer and prints what deleting it would do (the clients or the
+grants that only it allows), deleting nothing; one that does not exist exits
+with code 1, also with `--allow-failures`. `-i` with `--dry-run` was rejected
+while the command line was parsed and is accepted now; `-i` with `-a` still is
+rejected. `-a --dry-run` and the question on a terminal print what they printed
+before. An empty `-i ""` is refused while the command line is parsed (see `esv
+secret delete` above). See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
+
+**`service delete` shows what it would delete, and `service delete -a` keeps
+`DataStoreService`**: it takes `-d, --dry-run`, with `-i` or `-a`. The services
+of a realm are now deleted by the code of `config delete services`, for
+the one realm of the connection and no other: `-a` deletes every service of the
+realm except `DataStoreService` (it was deleted before), a service that a realm
+commonly depends on is named in the plan and after the delete, a listed id or
+next descendent that is not a plain name is refused and counted as one failed
+delete, and `-d` prints the plan and deletes nothing. `-i x` in a realm reads
+the services of the realm first and says `Service 'x' not found in realm
+'alpha'.` with exit code 1 when the realm does not list it, also with
+`--allow-failures`; `-i x -d` does the same and deletes nothing. `-g` keeps the
+delete it had for the global services (it still deletes every global service
+that `-a -g` lists, `DataStoreService` included), and `-g -a -d` and `-g -i x
+-d` list the global services without deleting. On a terminal, `-a` shows the
+list before it asks, and the question of `-g` says that the services are
+global. The refusal without a terminal names `--dry-run` too. An empty `-i ""`
+is refused while the command line is parsed (see `esv secret delete` above). On a
+Cloud tenant, `service delete` with the root realm (`/`) now says `The root realm
+(/) is skipped on a Cloud tenant.` and sends no request for it, with exit code 0
+for `-a` and exit code 1 for `-i`, and `-d` does the same (a classic deployment is not skipped, and `//` is refused as a realm name): `service delete -a -y /`
+used to delete the services of the root realm. The delete code of services, which
+`service delete` runs for a realm now, has been run against fake tenants only and
+never against a live tenant: what it refuses (an id or a next descendent that is
+not a plain name) and what it says about services that a realm depends on were
+not observed on a platform. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete tenant-config`** deletes all ESV
 secrets and all ESV variables of a Cloud tenant, and nothing else: no journeys,
 scripts, realms, applications or other configuration. The values of a deleted

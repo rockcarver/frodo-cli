@@ -898,19 +898,57 @@ suite('frodo oauth issuer, through the CLI against a fake tenant', () => {
     );
 
     it(
-      '-i together with -a or --dry-run is rejected before anything is sent',
+      '-i together with -a is rejected before anything is sent',
       async () => {
         await startTenant();
 
-        for (const args of [
-          ['delete', '-i', 'zion-trusted-issuer', '-a'],
-          ['delete', '-i', 'zion-trusted-issuer', '--dry-run'],
-        ]) {
-          const { status, output } = run(args);
-          expect(output).toContain('cannot be used with option');
-          expect(status).toBe(1);
-        }
+        const { status, output } = run([
+          'delete',
+          '-i',
+          'zion-trusted-issuer',
+          '-a',
+        ]);
+        expect(output).toContain('cannot be used with option');
+        expect(status).toBe(1);
         expect(requests()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    it(
+      '-d is the short form of --dry-run: -a -d lists the issuers and sends no DELETE',
+      async () => {
+        await startTenant();
+
+        const { status, output } = run(['delete', '-a', '-d']);
+
+        expect(output).toContain(
+          'The following trusted JWT issuers would be deleted:'
+        );
+        expect(status).toBe(0);
+        expect(deletes()).toEqual([]);
+        expect(idsOnTenant()).toHaveLength(2);
+      },
+      TIMEOUT
+    );
+
+    it(
+      '-i x -d names that issuer and sends no DELETE; an issuer that is not there exits 1, also with --allow-failures',
+      async () => {
+        await startTenant();
+
+        const named = run(['delete', '-i', 'zion-trusted-issuer', '-d']);
+        expect(named.status).toBe(0);
+        expect(named.output).toContain('zion-trusted-issuer');
+        expect(named.output).not.toContain('matrix-trusted-issuer');
+        expect(deletes()).toEqual([]);
+
+        for (const extra of [[], ['--allow-failures']]) {
+          const missing = run(['delete', '-i', 'nobody', '-d', ...extra]);
+          expect(missing.status).toBe(1);
+        }
+        expect(deletes()).toEqual([]);
+        expect(idsOnTenant()).toHaveLength(2);
       },
       TIMEOUT
     );
