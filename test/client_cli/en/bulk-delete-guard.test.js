@@ -51,6 +51,7 @@ const COMMANDS = [
     '--all -i x -s y',
     '-i x -s y -a z',
   ],
+  ['service cors delete', '-a', '-i x'],
   ['service delete', '-a', '-i x'],
   ['theme delete', '-a', '-i x'],
 ];
@@ -63,6 +64,7 @@ const WITH_DRY_RUN = [
   'idm locale delete',
   'idm schedule delete',
   'idm terms-and-conditions delete',
+  'service cors delete',
 ];
 
 async function run(command, args, extra = '') {

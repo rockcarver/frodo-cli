@@ -64,6 +64,13 @@ const ROWS = [
     kind: 'terms and conditions version',
     siblings: ['frodo idm delete', 'frodo idm endpoint delete'],
   },
+  {
+    command: 'frodo service cors delete',
+    option: 'corsId',
+    kind: 'CORS configuration',
+    // the family of the group above has picks of its own for -i
+    siblings: ['frodo service delete', 'frodo service export'],
+  },
 ];
 
 describe.each(ROWS)('the picker of $command', (row) => {
@@ -210,6 +217,51 @@ describe('the list of idm terms-and-conditions delete', () => {
       );
 
     await expect(pickOf().load()).rejects.toThrow('Forbidden');
+  });
+});
+
+describe('the list of service cors delete', () => {
+  const pickOf = () =>
+    picksNamed(leafNamed('frodo service cors delete'), 'corsId')[0];
+  const listed = (id, type = 'configuration') => ({
+    _id: id,
+    _type: { _id: type },
+  });
+
+  it('is the named configurations that the service lists, sorted, without one that the delete would refuse', async () => {
+    jest.spyOn(frodo.service, 'exportService').mockResolvedValue({
+      service: {
+        CorsService: {
+          nextDescendents: [
+            listed('test'),
+            listed('cors'),
+            listed('a#b'),
+            listed('../realms/root'),
+            listed('odd', 'a/b'),
+            { _type: { _id: 'configuration' } },
+          ],
+        },
+      },
+    });
+
+    const entries = await pickOf().load();
+
+    expect(entries.map((entry) => pickOf().label(entry))).toEqual([
+      'cors',
+      'test',
+    ]);
+    expect(frodo.service.exportService).toHaveBeenCalledWith(
+      'CorsService',
+      true
+    );
+  });
+
+  it('is empty when the service lists none', async () => {
+    jest.spyOn(frodo.service, 'exportService').mockResolvedValue({
+      service: { CorsService: {} },
+    });
+
+    expect(await pickOf().load()).toEqual([]);
   });
 });
 

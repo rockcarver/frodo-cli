@@ -712,6 +712,42 @@ ForgeOps, and `-i` gets a picker on a terminal. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**New command: `frodo service cors delete`** deletes one named CORS
+configuration of the global CORS service, or all of them, with the code of
+`frodo config delete cors`. Before, only `frodo service delete -g -i
+CorsService` (the whole service) or `frodo idm delete -i servletfilter/cors`
+(the whole IDM filter) reached CORS. `-i, --cors-id <cors-id>` is the id (the
+name) of the configuration, for example `cors`, matched exactly and
+case-sensitively against the list that the service gives; the id that the list
+holds is what is deleted, so a value that is written as a path (`-i ../x`) is a
+configuration that does not exist. One that is not there exits with code 1, also
+with `-d` and `--allow-failures`. Leaving `-i` out of `config delete cors`
+becomes `-a` here; `-d`, `-y`, `--deep` and `--allow-failures` keep their names
+and the alias `-n, --name` of the leaf is not carried over. **With `-a` every
+named CORS configuration is deleted, the one that a new tenant starts with
+included**; browsers that were allowed by a deleted configuration are refused
+until one allows them again. `-a` shows what it would delete before it asks (on
+a terminal, with the answer defaulting to no), `-a -d` prints that plan and
+deletes nothing, and without a terminal `-a` is refused before the login and
+exits with code 1 unless you pass `-y`: `Pass -y/--yes to delete without asking,
+or --dry-run to only show what would be deleted.` The question names the tenant
+and no realm, because CORS belongs to the tenant. A configuration that the
+tenant lists with an id or a type that is not a plain name is never sent to the
+tenant: a named delete of it exits with code 1, in a delete of all it counts as
+one failed operation. The command runs every operation, prints one summary and
+exits with code 1 if any failed; `--allow-failures` keeps the exit code at 0 for
+them. `--deep` (only with `-a`: with `-i` it is refused while the command line
+is parsed, and alone it is refused because `-a` or `-i` is required) also resets
+the IDM CORS filter to its default values and deletes nothing more, as it does
+for the old command; the question says so, and a classic deployment, which has
+no IDM, skips that part. **The CORS service entry itself, the switch that turns
+the CORS filter of AM on and off, is not changed by this command**: AM refuses
+to delete it. It works on Cloud, ForgeOps and classic deployments, and `-i` gets
+a picker on a terminal. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete remote-servers`** deletes one
 connector server (an entry of the list of connector servers in the IDM
 configuration `provisioner.openicf.connectorinfoprovider`), or all of them. It

@@ -64,6 +64,24 @@ const ROWS = [
     plan: [undefined, true],
     none: 'No terms and conditions versions found to delete.',
   },
+  {
+    command: 'service/service-cors-delete',
+    ops: '../../src/ops/CorsOps',
+    fn: 'deleteCors',
+    what: 'all CORS configurations',
+    idOption: 'corsId',
+    id: 'cors',
+    // the fourth argument says whether the filter of IDM is reset too
+    call: (id, dryRun, allowFailures) => [
+      id,
+      dryRun,
+      allowFailures,
+      { deep: undefined },
+    ],
+    // the plan says plan in its lines, and the same function shows it
+    plan: [undefined, true, false, { deep: undefined, plan: true }],
+    none: 'No CORS configurations found to delete.',
+  },
 ];
 
 const getTokens = jest.fn();
@@ -287,3 +305,65 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
     });
   }
 );
+
+describe('service cors delete --deep', () => {
+  const ops = () => modules['../../src/ops/CorsOps'];
+  const DEEP_WHAT =
+    'all CORS configurations and reset the IDM CORS filter to its default values';
+
+  it('-a --deep: the refusal and the question say that the filter is reset, and the delete, the dry run and the plan reset it', async () => {
+    state.setDeploymentType('forgeops');
+    expect(
+      await run('service/service-cors-delete', { all: true, deep: true })
+    ).toBe(0);
+    expect(checkBulkDelete).toHaveBeenCalledWith({
+      what: DEEP_WHAT,
+      yes: undefined,
+      dryRun: undefined,
+    });
+    const asked = confirmBulkDelete.mock.calls[0][0];
+    expect(asked.what).toBe(DEEP_WHAT);
+    expect(asked.warning).toBe(
+      'This permanently deletes all CORS configurations from https://openam-matrix.example.com/am and resets the IDM CORS filter to its default values.'
+    );
+    expect(asked.warning).not.toMatch(/realm/);
+    expect(ops().deleteCors).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      { deep: true }
+    );
+    ops().deleteCors.mockClear();
+    await asked.showPlan();
+    expect(ops().deleteCors).toHaveBeenCalledWith(undefined, true, false, {
+      deep: true,
+      plan: true,
+    });
+  });
+
+  it('on a classic deployment, which has no IDM filter, the question leaves the reset out', async () => {
+    state.setDeploymentType('classic');
+    await run('service/service-cors-delete', { all: true, deep: true });
+    const asked = confirmBulkDelete.mock.calls[0][0];
+    expect(asked.what).toBe('all CORS configurations');
+    expect(asked.warning).toBe(
+      'This permanently deletes all CORS configurations from https://openam-matrix.example.com/am.'
+    );
+    // the refusal before the login cannot know the deployment and says it
+    expect(checkBulkDelete.mock.calls[0][0].what).toBe(DEEP_WHAT);
+  });
+
+  it('-a --deep -d: the dry run resets nothing, it only shows the reset', async () => {
+    expect(
+      await run('service/service-cors-delete', {
+        all: true,
+        deep: true,
+        dryRun: true,
+      })
+    ).toBe(0);
+    expect(ops().deleteCors).toHaveBeenCalledTimes(1);
+    expect(ops().deleteCors).toHaveBeenCalledWith(undefined, true, undefined, {
+      deep: true,
+    });
+  });
+});

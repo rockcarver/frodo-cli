@@ -35,6 +35,7 @@ import { catalogOptionsOf } from '../ApplicationTemplateSource';
 import { displayNameOf, groupTemplates } from '../ApplicationTemplateView';
 import { ENDPOINT_ID_PREFIX, isDeletableEndpoint } from '../EndpointSelection';
 import { isNotFoundError } from '../ErrorCause';
+import { isPlainName } from '../PlainName';
 import {
   sameHost,
   savedConnectionProfiles,
@@ -610,6 +611,38 @@ export function registerEntityPickFamilies(): void {
           return [...versions].map((version) => ({ version }));
         },
         label: (entry) => entry.version,
+      }),
+    ],
+  });
+
+  // `service cors`: the named CORS configurations of the global CORS service, by
+  // id (their name, for example `cors`). The tenant lists them as the next
+  // descendents of the service; one whose id or type is not a plain name is
+  // never deleted, so it is not offered.
+  type CorsConfiguration = { _id?: string; _type?: { _id?: string } };
+
+  registerEntityPickFamily({
+    family: 'service cors',
+    picks: [
+      entityPick<CorsConfiguration>({
+        name: 'corsId',
+        kind: 'CORS configuration',
+        load: async () => {
+          const exported = await frodo.service.exportService(
+            'CorsService',
+            true
+          );
+          const listed = (exported.service?.['CorsService']?.nextDescendents ??
+            []) as CorsConfiguration[];
+          return listed
+            .filter(
+              (configuration) =>
+                isPlainName(configuration._id ?? '') &&
+                isPlainName(configuration._type?._id ?? '')
+            )
+            .sort((a, b) => (a._id ?? '').localeCompare(b._id ?? ''));
+        },
+        label: (configuration) => configuration._id ?? '',
       }),
     ],
   });

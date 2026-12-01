@@ -166,6 +166,33 @@ function useTenant(options, { realm } = {}) {
 
 const sorted = (list) => [...list].sort();
 
+/** A named CORS configuration as the global CORS service lists it. */
+const corsConfiguration = (id) => ({
+  _id: id,
+  _type: { _id: 'configuration', name: 'Cors Configuration', collection: true },
+});
+/** The global CORS service, a singleton that AM does not delete, with its named configurations. */
+const corsTenant = (ids = ['cors', 'test']) => ({
+  realms: ['alpha', 'bravo'],
+  realmServices: {
+    realms: {},
+    global: [
+      {
+        _id: 'CorsService',
+        singleton: true,
+        nextDescendents: ids.map(corsConfiguration),
+      },
+    ],
+  },
+  idmEntities: {
+    'servletfilter/cors': {
+      _id: 'servletfilter/cors',
+      initParams: { allowedOrigins: '*' },
+      urlPatterns: ['/*'],
+    },
+  },
+});
+
 /** The terms and conditions of a tenant: two versions, the second one active, and a setting of the page that shows them. */
 const termsTenant = () => ({
   'selfservice.terms': {
@@ -386,6 +413,40 @@ const COMMANDS = [
       others: ['PUT /openidm/config/selfservice.terms'],
     },
   },
+  {
+    name: 'service cors delete',
+    words: 'service cors delete',
+    fake: () => corsTenant(),
+    empty: () => corsTenant([]),
+    named: {
+      id: 'test',
+      line: 'Dry run: Deleting CORS configuration: test',
+      writes: [
+        'DELETE /am/json/global-config/services/CorsService/configuration/test',
+      ],
+    },
+    // a path, another case: the id that the tenant lists is what is deleted
+    missing: ['nope', 'TEST', '../realms/root'],
+    dryRunLines: [
+      'Dry run: Deleting CORS configuration: cors',
+      'Dry run: Deleting CORS configuration: test',
+    ],
+    eligible: [
+      'DELETE /am/json/global-config/services/CorsService/configuration/cors',
+      'DELETE /am/json/global-config/services/CorsService/configuration/test',
+    ],
+    nothing: 'No CORS configurations found to delete.',
+    failing: {
+      request: { method: 'DELETE', path: '/CorsService/configuration/cors' },
+      summary: '1 of 2 CORS operations failed',
+      item: 'CORS configuration cors',
+      others: [
+        'DELETE /am/json/global-config/services/CorsService/configuration/test',
+      ],
+    },
+    // works on a classic deployment too: the rows of its own suite cover that
+    classic: false,
+  },
 ];
 
 describe.each(COMMANDS)('$name against a tenant', (command) => {
@@ -519,21 +580,24 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
     });
   });
 
-  describe('a classic deployment', () => {
-    const tenant = useTenant(command.fake);
+  // a command that works on a classic deployment has rows of its own for it
+  if (command.classic !== false) {
+    describe('a classic deployment', () => {
+      const tenant = useTenant(command.fake);
 
-    test('has no IDM: refused before any request for configuration', () => {
-      const result = tenant.runClassic(`${command.words} -a -y`);
-      expect(result.status).toBe(1);
-      expect(result.output).toContain(
-        "Command does not support deployment type 'classic'"
-      );
-      expect(
-        tenant.urls().filter((url) => url.includes('/openidm/config'))
-      ).toEqual([]);
-      expect(tenant.writes()).toEqual([]);
+      test('has no IDM: refused before any request for configuration', () => {
+        const result = tenant.runClassic(`${command.words} -a -y`);
+        expect(result.status).toBe(1);
+        expect(result.output).toContain(
+          "Command does not support deployment type 'classic'"
+        );
+        expect(
+          tenant.urls().filter((url) => url.includes('/openidm/config'))
+        ).toEqual([]);
+        expect(tenant.writes()).toEqual([]);
+      });
     });
-  });
+  }
 });
 
 describe('idm endpoint delete and the picker of its -i select the same endpoints', () => {
@@ -644,5 +708,60 @@ describe('idm terms-and-conditions delete of a configuration without versions', 
       "Terms and conditions version '0.1' not found."
     );
     expect(tenant.writes()).toEqual([]);
+  });
+});
+
+describe('service cors delete: what only the regular command says', () => {
+  const tenant = useTenant(() => corsTenant());
+  const run = (args) => tenant.run(`service cors delete ${args}`);
+
+  test.each([['--deep'], ['--deep -y'], ['-y']])(
+    '%s without -a or -i is refused while the command line is parsed: nothing is requested',
+    (args) => {
+      const result = run(args);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('one of');
+      expect(tenant.requests()).toEqual([]);
+    }
+  );
+
+  test('-i with --deep is refused while the command line is parsed: nothing is requested', () => {
+    const result = run('-i cors --deep -y');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      "error: option '--deep' cannot be used with option '-i, --cors-id <cors-id>'"
+    );
+    expect(tenant.requests()).toEqual([]);
+  });
+
+  test('-a --deep without -y or -d is refused before the login, and the refusal says that the filter is reset', () => {
+    const result = run('-a --deep');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      'Refusing to delete all CORS configurations and reset the IDM CORS filter to its default values without confirmation'
+    );
+    expect(result.output).toContain('--dry-run');
+    expect(tenant.requests()).toEqual([]);
+  });
+
+  test('-a --deep -d sends no write and says what it would reset', () => {
+    const result = run('-a --deep -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain(
+      'Dry run: Deleting CORS configuration: cors'
+    );
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('no request deletes or writes the service entry or deletes the IDM filter', () => {
+    const result = run('-a --deep -y');
+    expect(result.status).toBe(0);
+    const writes = tenant.writes();
+    expect(
+      writes.filter((write) => !write.includes('/CorsService/configuration/'))
+    ).toEqual(['PUT /openidm/config/servletfilter/cors']);
+    expect(writes.filter((write) => write.startsWith('DELETE'))).toHaveLength(
+      2
+    );
   });
 });

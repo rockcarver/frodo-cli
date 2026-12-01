@@ -32,7 +32,13 @@ jest.unstable_mockModule(
   () => ({ configManagerDeleteTermsAndConditions: leafTerms })
 );
 
+const leafCors = jest.fn();
+jest.unstable_mockModule('../../src/configManagerOps/FrConfigCorsOps', () => ({
+  configManagerDeleteCors: leafCors,
+}));
+
 const { deleteLocales } = await import('../../src/ops/LocaleOps.ts');
+const { deleteCors } = await import('../../src/ops/CorsOps.ts');
 const { deleteTermsAndConditions } =
   await import('../../src/ops/TermsAndConditionsOps.ts');
 const { deleteEndpoints } = await import('../../src/ops/EndpointOps.ts');
@@ -46,6 +52,7 @@ beforeEach(() => {
   leafSchedules.mockResolvedValue(true);
   leafEndpoints.mockResolvedValue(true);
   leafTerms.mockResolvedValue(true);
+  leafCors.mockResolvedValue(true);
 });
 
 describe('deleteLocales', () => {
@@ -138,5 +145,26 @@ describe('deleteTermsAndConditions', () => {
     expect(leafTerms).toHaveBeenCalledWith('0.1', false, false);
     leafTerms.mockResolvedValue(false);
     expect(await deleteTermsAndConditions()).toBe(false);
+  });
+});
+
+describe('deleteCors', () => {
+  it('hands the id, the dry run, the allowance for failures and the options to the delete of CORS configurations, as they are', async () => {
+    await deleteCors('cors', true, true, { deep: true, plan: true });
+    expect(leafCors).toHaveBeenCalledWith('cors', true, true, {
+      deep: true,
+      plan: true,
+    });
+    await deleteCors(undefined, false, false, { deep: false });
+    expect(leafCors).toHaveBeenLastCalledWith(undefined, false, false, {
+      deep: false,
+    });
+  });
+
+  it('defaults to a real delete without the allowance for failures and without --deep, and answers what the delete answers', async () => {
+    await deleteCors('cors');
+    expect(leafCors).toHaveBeenCalledWith('cors', false, false, {});
+    leafCors.mockResolvedValue(false);
+    expect(await deleteCors()).toBe(false);
   });
 });

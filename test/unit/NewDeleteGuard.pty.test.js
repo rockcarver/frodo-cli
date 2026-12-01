@@ -121,6 +121,32 @@ const ROWS = [
       'This permanently deletes all versions of the terms and conditions from',
     tenantWide: true,
   },
+  {
+    args: ['service', 'cors', 'delete', '-a'],
+    fake: {
+      realms: ['alpha', 'bravo'],
+      realmServices: {
+        realms: {},
+        global: [
+          {
+            _id: 'CorsService',
+            singleton: true,
+            nextDescendents: ['cors', 'test'].map((id) => ({
+              _id: id,
+              _type: { _id: 'configuration' },
+            })),
+          },
+        ],
+      },
+    },
+    plan: [
+      'Plan: Deleting CORS configuration: cors',
+      'Plan: Deleting CORS configuration: test',
+    ],
+    question: 'Delete all CORS configurations?',
+    warning: 'This permanently deletes all CORS configurations from',
+    tenantWide: true,
+  },
 ];
 
 suite('a delete of everything asks after it shows the plan', () => {

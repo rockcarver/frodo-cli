@@ -19,7 +19,7 @@ const {
 } = require('../e2e/utils/FrodoBinary.cjs');
 
 /**
- * `config-manager delete cors`, the REAL CLI of this checkout against a fake
+ * `config-manager delete cors` and `service cors delete`, the REAL CLI of this checkout against a fake
  * tenant (test/utils/FakeAm.mjs, in a separate process, with the named CORS
  * configurations of the global CORS service and the IDM CORS filter as stores
  * that a delete or a write changes) and the real library. What the unit tests
@@ -41,6 +41,10 @@ const {
  *   as the fake tenant does) or deletes the IDM filter;
  * - on a terminal the question follows a plan and a no deletes nothing.
  *
+ * Both spellings run the same rows. The regular command says `-a` where the
+ * leaf leaves `-i` out, has no `-n, --name` alias and takes `--deep` with `-a`
+ * only; what only one of them has is marked leaf-only or regular-only.
+ *
  * No tenant, no secrets, no recordings; a temporary HOME and working directory
  * keep it away from real profiles and files. Skipped on Windows: the CLI binary
  * shim is a shell script. What the operation does with each answer of the
@@ -54,6 +58,41 @@ const hasPty =
 const ptySuite = hasPty ? describe : describe.skip;
 
 const TIMEOUT = 120000;
+
+/**
+ * The two spellings of the command. `leaf` is `config-manager delete cors`
+ * (`-n, --name` as aliases of `-i`, no `-i` means all), the other the regular
+ * command. `idFlags` is how a conflict names the option of the id.
+ */
+const SPELLINGS = [
+  {
+    name: 'config-manager delete cors',
+    words: ['config-manager', 'delete', 'cors'],
+    leaf: true,
+    idFlags: '-i, --cors-id <id>',
+  },
+  {
+    name: 'service cors delete',
+    words: ['service', 'cors', 'delete'],
+    leaf: false,
+    idFlags: '-i, --cors-id <cors-id>',
+  },
+];
+const SELECTORS = ['-i', '--cors-id', '-n', '--name', '-a', '--all'];
+/**
+ * The arguments of a command line for a spelling: the regular command says `-a`
+ * where the leaf leaves `-i` out, so a line that names no selector gets one.
+ */
+const spellFor = (spelling, args) =>
+  spelling.leaf ||
+  args.some(
+    (arg) =>
+      SELECTORS.includes(arg) ||
+      arg.startsWith('--name=') ||
+      arg.startsWith('--cors-id=')
+  )
+    ? args
+    : ['-a', ...args];
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
@@ -108,7 +147,7 @@ const DEFAULT_FILTER = (extra = {}) => ({
   ...extra,
 });
 
-suite('config-manager delete cors (fake tenant)', () => {
+suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   let home;
   let work;
   let record;
@@ -152,16 +191,14 @@ suite('config-manager delete cors (fake tenant)', () => {
     });
   }
 
-  /** Runs `frodo config-manager delete cors <args>` once against the running tenant, without a terminal. */
-  function runCli(args, { mode = 'forgeops' } = {}) {
+  /** Runs `frodo <the spelling> <args>` once against the running tenant, without a terminal. */
+  function runCli(args, { mode = 'forgeops', raw = false } = {}) {
     return new Promise((resolve, reject) => {
       const child = cp.spawn(
         binaryPath,
         [
-          'config-manager',
-          'delete',
-          'cors',
-          ...args,
+          ...spelling.words,
+          ...(raw ? args : spellFor(spelling, args)),
           `http://127.0.0.1:${fakeAm.port}/am`,
           '-m',
           mode,
@@ -441,7 +478,11 @@ suite('config-manager delete cors (fake tenant)', () => {
   });
 
   describe('a named delete', () => {
-    test.each([['-i'], ['--cors-id'], ['-n'], ['--name']])(
+    test.each(
+      spelling.leaf
+        ? [['-i'], ['--cors-id'], ['-n'], ['--name']]
+        : [['-i'], ['--cors-id']]
+    )(
       '%s deletes the one configuration that the service lists, with one DELETE, and asks nothing',
       async (flag) => {
         await startTenant();
@@ -546,12 +587,11 @@ suite('config-manager delete cors (fake tenant)', () => {
       TIMEOUT
     );
 
-    test.each([
-      [['-i', '']],
-      [['-n', '']],
-      [['--name=']],
-      [['-i', '  ', '-y']],
-    ])(
+    test.each(
+      spelling.leaf
+        ? [[['-i', '']], [['-n', '']], [['--name=']], [['-i', '  ', '-y']]]
+        : [[['-i', '']], [['--cors-id=']], [['-i', '  ', '-y']]]
+    )(
       '%j never means all: refused, nothing is requested',
       async (args) => {
         await startTenant();
@@ -566,11 +606,18 @@ suite('config-manager delete cors (fake tenant)', () => {
   });
 
   describe('--deep', () => {
-    test.each([
-      ['-i', 'test'],
-      ['-n', 'test'],
-      ['--name', 'test'],
-    ])(
+    test.each(
+      spelling.leaf
+        ? [
+            ['-i', 'test'],
+            ['-n', 'test'],
+            ['--name', 'test'],
+          ]
+        : [
+            ['-i', 'test'],
+            ['--cors-id', 'test'],
+          ]
+    )(
       '%s with --deep is refused while the command line is parsed: nothing is requested',
       async (...args) => {
         await startTenant({ filter: CHANGED_FILTER() });
@@ -579,7 +626,7 @@ suite('config-manager delete cors (fake tenant)', () => {
 
         expect(code).toBe(1);
         expect(output).toContain(
-          "error: option '--deep' cannot be used with option '-i, --cors-id <id>'"
+          `error: option '--deep' cannot be used with option '${spelling.idFlags}'`
         );
         expect(requests()).toEqual([]);
       },
@@ -882,7 +929,7 @@ suite('config-manager delete cors (fake tenant)', () => {
   });
 });
 
-ptySuite('config-manager delete cors, on a real terminal', () => {
+ptySuite.each(SPELLINGS)('$name, on a real terminal', (spelling) => {
   let home;
   let fakeAm;
   let recordPath;
@@ -915,10 +962,8 @@ ptySuite('config-manager delete cors, on a real terminal', () => {
       allowPrompting: true,
       env: { FRODO_SA_ID: 'test-account', FRODO_SA_JWK: serviceAccountJwk },
       args: [
-        'config-manager',
-        'delete',
-        'cors',
-        ...extra,
+        ...spelling.words,
+        ...spellFor(spelling, extra),
         `http://127.0.0.1:${fakeAm.port}/am`,
         '--type',
         'cloud',
