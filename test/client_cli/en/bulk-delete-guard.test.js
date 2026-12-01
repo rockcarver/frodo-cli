@@ -58,6 +58,7 @@ const WITH_DRY_RUN = [
   'connector delete',
   'connector server delete',
   'mapping delete',
+  'journey delete',
 ];
 
 // a named delete that goes ahead although other objects name the object
@@ -66,6 +67,7 @@ const FORCED = [
   ['connector delete', '-i x --force'],
   ['connector server delete', '-i x --force'],
   ['mapping delete', '-i sync/x --force'],
+  ['journey delete', '-i x --force'],
 ];
 
 async function run(command, args, extra = '') {
@@ -103,8 +105,9 @@ describe('a forced delete without a terminal, without --yes and without --dry-ru
 
     expect(code).toBe(1);
     expect(stderr).toContain('Refusing to delete');
+    // the refusal says what the forced delete does besides deleting the object
     expect(stderr).toMatch(
-      /although other objects may name it|and change the server clusters that list it/
+      /although other objects may name it|and change the server clusters that list it|and change the objects that name it/
     );
     expect(stderr).toContain('-y/--yes');
     expect(stderr).toContain('--dry-run');

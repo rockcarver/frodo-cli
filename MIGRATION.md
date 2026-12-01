@@ -948,6 +948,44 @@ An id of blanks is refused with exit code 1. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**`journey delete` checks what names a journey, clears it with `--force`, and `-a` also
+removes the orphaned nodes**: `frodo journey delete` now runs the code of
+`config-manager delete journeys` in one realm, the realm argument or the default
+realm of the connection. `-i` is looked up in the list of the realm, an exact and
+case-sensitive match; one that is not there says `Journey 'x' not found in realm
+'alpha'.` and exits with code 1, also with `-d` and with `--allow-failures`.
+**A journey that another journey, a realm setting, an OAuth2 client, a SAML
+provider, an AI agent, an agent group, a CIMD profile, a theme or a policy still
+names is not deleted**, whether the library calls the dependency hard or soft: the
+command says which holder and which field, deletes nothing and exits with code 1,
+also with `--allow-failures`; a source that cannot be read stops it the same way.
+An empty answer is not proof that a journey is unused: one that an application, an
+SDK or a link starts by its name, or a name inside a script or a URL, is not seen.
+`--force` (long form only, with `-i`, not with `-a`) deletes it anyway: it first
+clears the journey in the OAuth2 clients, SAML providers and AI agents that name it
+(the placeholder `[Empty]` is written into that one field, the whole holder is read
+back, and a holder in which anything else changed is written back as it was, and
+the journey is not deleted) and removes it from the themes that link it;
+`--keep-links` leaves the links of the themes. Every other holder is left as it is
+and listed. A failed clearing, restore or unlink stops the run and exits with code
+1 also with `--allow-failures`, and the output says what stays changed. `--force`
+asks on a terminal after it has shown what it would change, and without a terminal
+it is refused before the login unless you pass `-y/--yes` or `-d/--dry-run`. The
+new `-d/--dry-run` shows what would be deleted or changed and deletes nothing. `-a`
+now also removes every orphaned node of the realm after the journeys, as
+`config-manager delete journeys` does (also a node that never belonged to a deleted
+journey), and on a Cloud tenant it skips the root realm and says so; before, it
+deleted the journeys only. On a terminal it shows a plan before the question, and
+without a terminal it is refused before the login unless you pass `-y` or `-d`;
+the refusal names `--dry-run` too. `--deep` is unchanged. A delete prints
+`Deleted journey 'x' in realm 'alpha'.`. A run that names nothing (no `-i`, no `-a`,
+and a picker that found no journey) prints `No journeys found to delete.` and exits
+with code 0, as before. One run acts in one realm: to delete in every realm, run
+the command once for each realm in the shell. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **`frodo config-manager push managed-objects` also pushes custom relationship schemas (experimental)**: `frodo config-manager push managed-objects` also pushes the custom relationship schema files in the `schema` folder of a managed object (the files that `pull managed-objects --custom-relationships` writes), one write for each file, after the managed configuration. The files are written through the relationship schema API of IDM 7.5 or later; a tenant without it fails each file with its own cause. The command tries every file, prints one summary and exits 1 if any failed; `--allow-failures` keeps the exit code at 0. A file whose property name is empty, `.` or `..`, or holds `/`, `\`, `?`, `#`, `%` or a control character (a name that a request cannot carry) is not pushed: it counts as a failed file and the summary names it, and so does a file of an object whose own name is such a name. A file that holds JSON but no object (`null`, a list, a text) is a failed file too: nothing is sent for it. Everything is read before anything is written: a schema file that cannot be read or parsed, or that holds a placeholder without a value, ends the command with exit code 1 before anything is sent, the managed configuration included, and so do a configuration that cannot be written (no file is pushed then, and the command names the files that were not attempted) and an object that does not exist, in every case also with `--allow-failures`. A tree without `schema` folders is pushed as before. A `managed-objects` folder that holds no managed object is not pushed: the command says so, sends nothing and exits with code 1 (also with `--allow-failures`), because an empty list would remove the managed objects of the tenant. This is the exit code of `push managed-objects` itself: inside `push all-static` the step `managed-objects` fails by name, and `--allow-failures` keeps the exit code of that run at 0, as it does for every step. Writing a relationship property can create its reverse side on the other type, as the documentation of the library's call for this API says; that was not tried on a real tenant, so a later pull may show a property that the tree did not hold.
 
 **`config-manager push secrets --prune` asks before it deletes, and `-p` is
