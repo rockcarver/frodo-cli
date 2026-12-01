@@ -208,6 +208,9 @@ const YES_RECORD_WHY =
 
 const SELECTORS_AND_DEPENDENCIES_RECORD_WHY = `${SELECTORS_RECORD_WHY}; also, ${DEPENDENCIES_RECORD_WHY}`;
 
+const COPIED_RECORD_WHY =
+  'the command was recorded as the command that it replaced (was) and the recording was copied unchanged to the folder of this command; it keeps the name it was recorded under';
+
 export const RENAMED = [
   {
     file: 'service-import.e2e.test.js',
@@ -895,5 +898,117 @@ export const RENAMED = [
     was: 'frodo config-manager pull service-objects -f test/e2e/fr-config-manager-pull-config/service-objects.json -D objectTestDir',
     pin: '0_f_D',
     why: OPTIONS_RECORD_WHY,
+  },
+  {
+    file: 'idm-endpoint-delete.e2e.test.js',
+    cmd: 'frodo idm endpoint delete -i Javascript -m forgeops',
+    was: 'frodo config-manager delete endpoints -n Javascript -m forgeops',
+    pin: '0_n_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-endpoint-delete.e2e.test.js',
+    cmd: 'frodo idm endpoint delete -a -y -m forgeops',
+    was: 'frodo config-manager delete endpoints -y -m forgeops',
+    pin: '0_y_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-endpoint-delete.e2e.test.js',
+    cmd: 'frodo idm endpoint delete --dry-run -i Javascript -m forgeops',
+    was: 'frodo config-manager delete endpoints --dry-run -n Javascript -m forgeops',
+    pin: '0_dry-run_n_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-endpoint-delete.e2e.test.js',
+    cmd: 'frodo idm endpoint delete -a -d -m forgeops',
+    was: 'frodo config-manager delete endpoints -d -m forgeops',
+    pin: '0_d_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-locale-delete.e2e.test.js',
+    cmd: 'frodo idm locale delete -a -y -m forgeops',
+    was: 'frodo config-manager delete locales -y -m forgeops',
+    pin: '0_y_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-locale-delete.e2e.test.js',
+    cmd: 'frodo idm locale delete -i fr -m forgeops',
+    was: 'frodo config-manager delete locales -n fr -m forgeops',
+    pin: '0_n_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-locale-delete.e2e.test.js',
+    cmd: 'frodo idm locale delete -a --dry-run -m forgeops',
+    was: 'frodo config-manager delete locales --dry-run -m forgeops',
+    pin: '0_dry-run_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-locale-delete.e2e.test.js',
+    cmd: 'frodo idm locale delete -d -i fr -m forgeops',
+    was: 'frodo config-manager delete locales -d -n fr -m forgeops',
+    pin: '0_d_n_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-schedule-delete.e2e.test.js',
+    cmd: 'frodo idm schedule delete -a -y -m forgeops',
+    was: 'frodo config-manager delete schedules -y -m forgeops',
+    pin: '0_y_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-schedule-delete.e2e.test.js',
+    cmd: 'frodo idm schedule delete -i taskscan_activate -m forgeops',
+    was: 'frodo config-manager delete schedules -n taskscan_activate -m forgeops',
+    pin: '0_n_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-schedule-delete.e2e.test.js',
+    cmd: 'frodo idm schedule delete -a --dry-run -m forgeops',
+    was: 'frodo config-manager delete schedules --dry-run -m forgeops',
+    pin: '0_dry-run_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-schedule-delete.e2e.test.js',
+    cmd: 'frodo idm schedule delete --dry-run -i taskscan_activate -m forgeops',
+    was: 'frodo config-manager delete schedules --dry-run -n taskscan_activate -m forgeops',
+    pin: '0_dry-run_n_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-terms-and-conditions-delete.e2e.test.js',
+    cmd: 'frodo idm terms-and-conditions delete -a -y -m forgeops',
+    was: 'frodo config-manager delete terms-and-conditions -y -m forgeops',
+    pin: '0_y_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-terms-and-conditions-delete.e2e.test.js',
+    cmd: 'frodo idm terms-and-conditions delete -i 0.1 -m forgeops',
+    was: 'frodo config-manager delete terms-and-conditions -n 0.1 -m forgeops',
+    pin: '0_n_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-terms-and-conditions-delete.e2e.test.js',
+    cmd: 'frodo idm terms-and-conditions delete -a --dry-run -m forgeops',
+    was: 'frodo config-manager delete terms-and-conditions --dry-run -m forgeops',
+    pin: '0_dry-run_m',
+    why: COPIED_RECORD_WHY,
+  },
+  {
+    file: 'idm-terms-and-conditions-delete.e2e.test.js',
+    cmd: 'frodo idm terms-and-conditions delete -d -i 0.1 -m forgeops',
+    was: 'frodo config-manager delete terms-and-conditions -d -n 0.1 -m forgeops',
+    pin: '0_d_n_m',
+    why: COPIED_RECORD_WHY,
   },
 ];
