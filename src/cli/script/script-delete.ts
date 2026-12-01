@@ -13,6 +13,7 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import { skipsCloudRootRealm } from '../../utils/CloudRootRealm';
 import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
 import { FrodoCommand, ListOption } from '../FrodoCommand';
@@ -151,6 +152,12 @@ export default function setup() {
           process.exitCode = 1;
           return;
         }
+        // the root realm of a Cloud tenant is left alone, by the delete and by
+        // its dry run alike
+        if (
+          skipsCloudRootRealm(Boolean(options.scriptName || options.scriptId))
+        )
+          return;
         if (options.scriptId) {
           // a preview reads the scripts and deletes nothing; a script that is
           // not there, or a default script, fails it as it fails the delete

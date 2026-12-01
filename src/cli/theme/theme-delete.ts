@@ -12,6 +12,7 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import { skipsCloudRootRealm } from '../../utils/CloudRootRealm';
 import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
@@ -112,6 +113,10 @@ export default function setup() {
           process.exitCode = 1;
           return;
         }
+        // the root realm of a Cloud tenant is left alone, by the delete and by
+        // its dry run alike
+        if (skipsCloudRootRealm(Boolean(options.themeName || options.themeId)))
+          return;
         // delete by name
         if (options.themeName) {
           // a preview reads the theme and deletes nothing; one that is not

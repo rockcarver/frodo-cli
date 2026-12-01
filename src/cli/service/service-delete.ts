@@ -75,8 +75,8 @@ export default function setup() {
         c.command(`  $ frodo service delete -a -d ${s.connId}\n`) +
         `  Delete all services of the realm except the data store without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
         c.command(`  $ frodo service delete -a -y ${s.connId}\n`) +
-        `  Delete all global services without asking:\n` +
-        c.command(`  $ frodo service delete -g -a -y ${s.connId}\n`)
+        `  Show which global services would be deleted, without deleting any:\n` +
+        c.command(`  $ frodo service delete -g -a -d ${s.connId}\n`)
     )
     // without it `-y` alone reached the delete of every service
     .requireOneOf({ options: ['id', 'all'], purpose: 'what to delete' })

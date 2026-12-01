@@ -10,7 +10,7 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
  * The regular delete commands that are at par with their `config delete` leaf
- * (cli records 0037, 0040 and 0033), the real CLI against a fake tenant that
+ * (it asks first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; it runs every operation and then fails if any failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; the code sets the exit code: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), the real CLI against a fake tenant that
  * records every request, with no terminal: what a command line reached is what
  * the fake saw. A dry run (`-d`) and a refusal send no DELETE, a named delete
  * deletes exactly the object it names, a delete of everything deletes exactly
@@ -736,6 +736,72 @@ describe('service delete', () => {
     expect(result.output).toContain(REFUSED);
     expect(result.output).toContain('--dry-run');
     expect(tenant.requests()).toEqual([]);
+  });
+});
+
+/**
+ * The root realm (/) of a Cloud tenant: a delete and its dry run take the same
+ * decision about it. The delete code of `config delete` skips that realm, so
+ * the delete commands of themes, scripts and services say so, send no request
+ * for it and exit 0, whether they delete or only preview.
+ */
+describe('the root realm of a Cloud tenant is skipped by the delete and by its dry run', () => {
+  const ROOT_SKIPPED = 'The root realm (/) is skipped on a Cloud tenant.';
+  const tenant = useTenant(
+    {
+      idmEntities: {
+        'ui/themerealm': {
+          _id: 'ui/themerealm',
+          realm: { '/': [{ _id: 't1', name: 'RootTheme' }] },
+        },
+      },
+      scriptStore: [{ name: 'RootScript', _id: 'r1' }],
+      realmServices: { realms: { '/': [{ _id: 'rootsvc' }] } },
+    },
+    { realm: '/' }
+  );
+
+  const CASES = [
+    [
+      'theme',
+      'ui/themerealm',
+      [
+        '-a -d',
+        '-a -y',
+        '-n RootTheme -d',
+        '-n RootTheme',
+        '-i t1 -d',
+        '-i t1',
+      ],
+    ],
+    [
+      'script',
+      '/scripts',
+      [
+        '-a -d',
+        '-a -y',
+        '-n RootScript -d',
+        '-n RootScript',
+        '-i r1 -d',
+        '-i r1',
+      ],
+    ],
+    ['service', '/services', ['-a -d', '-a -y', '-i rootsvc -d', '-i rootsvc']],
+  ];
+
+  describe.each(CASES)('%s delete', (command, configPath, lines) => {
+    test.each(lines)(`${'%s'}`, (line) => {
+      const result = tenant.run(`${command} delete ${line}`);
+      // nothing to delete for a delete of all is a success; an object that was
+      // named and not deleted is a failure
+      expect(result.status).toBe(/ -[ins] /.test(` ${line} `) ? 1 : 0);
+      expect(result.output).toContain(ROOT_SKIPPED);
+      // no request for the configuration of the realm, and nothing that changes the tenant
+      expect(tenant.urls().filter((url) => url.includes(configPath))).toEqual(
+        []
+      );
+      expect(tenant.writes()).toEqual([]);
+    });
   });
 });
 

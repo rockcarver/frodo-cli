@@ -535,8 +535,8 @@ delete of all themes of a realm is one write, so the option forgives a failed
 write, which is then summarised, and nothing else. On a terminal, `-a` shows the
 list before it asks. The refusal without a terminal names `--dry-run` too. An
 empty `-i ""` or `-n ""` is refused while the command line is parsed (see `esv
-secret delete` above). Deletes by name and by id send the same requests as
-before. See
+secret delete` above). On a Cloud tenant, `theme delete` leaves the root realm (`/`) alone, as `config delete themes` does: it says `The root realm (/) is skipped on a Cloud tenant.` and sends no request for that realm, with exit code 0 for `-a` and exit code 1 for `-i` or `-n`, and `-d` does the same. It used to send the delete for that realm. Deletes by name
+and by id in any other realm send the same requests as before. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
@@ -553,8 +553,8 @@ narrows `-a` to the non-default scripts whose name starts with a prefix, as
 and needs `-a`, and an empty prefix is refused. On a terminal, `-a` shows the
 list before it asks, and the question names the prefixes. The refusal without a
 terminal names `--dry-run` too. An empty `-i ""` or `-n ""` is refused while the
-command line is parsed (see `esv secret delete` above). `-i`, `-n` and `-a -y`
-send the same requests as before. See
+command line is parsed (see `esv secret delete` above). On a Cloud tenant, `script delete` leaves the root realm (`/`) alone, as `config delete scripts` does: it says `The root realm (/) is skipped on a Cloud tenant.` and sends no request for that realm, with exit code 0 for `-a` and exit code 1 for `-i` or `-n`, and `-d` does the same. It used to send the delete for that realm. `-i`, `-n` and `-a -y` in
+any other realm send the same requests as before. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
 
 **`secretstore mapping delete` shows what it would delete**: it takes `-d,
@@ -597,7 +597,15 @@ that `-a -g` lists, `DataStoreService` included), and `-g -a -d` and `-g -i x
 -d` list the global services without deleting. On a terminal, `-a` shows the
 list before it asks, and the question of `-g` says that the services are
 global. The refusal without a terminal names `--dry-run` too. An empty `-i ""`
-is refused while the command line is parsed (see `esv secret delete` above). See
+is refused while the command line is parsed (see `esv secret delete` above). On a
+Cloud tenant, `service delete` with the root realm (`/`) now says `The root realm
+(/) is skipped on a Cloud tenant.` and sends no request for it, with exit code 0
+for `-a` and exit code 1 for `-i`, and `-d` does the same: `service delete -a -y /`
+used to delete the services of the root realm. The delete code of services, which
+`service delete` runs for a realm now, has been run against fake tenants only and
+never against a live tenant: what it refuses (an id or a next descendent that is
+not a plain name) and what it says about services that a realm depends on were
+not observed on a platform. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
