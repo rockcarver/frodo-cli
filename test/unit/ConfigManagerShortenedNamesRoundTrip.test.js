@@ -84,7 +84,6 @@ const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
 const schedules = await ops('FrConfigSchedulesOps');
 const customNodes = await ops('FrConfigCustomNodesOps');
-const internalRoles = await ops('FrConfigInternalRolesOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
 const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const services = await ops('FrConfigServiceOps');
@@ -811,21 +810,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         }
         renameFolders('iga/workflows');
       },
-    },
-    {
-      family: 'internal roles',
-      arrange: (id = LONG) =>
-        facade.role.readInternalRoles.mockResolvedValue([
-          { _id: 'id-1', name: id, privileges: [{}] },
-        ]),
-      pull: () => internalRoles.configManagerExportInternalRoles(),
-      push: (name) => internalRoles.configManagerImportInternalRoles(name),
-      sent: () =>
-        facade.role.importInternalRoles.mock.calls
-          .flatMap(([data]) => Object.entries(data.internalRole))
-          .map(([id, role]) => JSON.stringify([id, role]))
-          .sort(),
-      rename: () => renameFiles('internal-roles'),
     },
     {
       family: 'managed objects',

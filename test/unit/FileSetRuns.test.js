@@ -1434,6 +1434,22 @@ const STEP_TYPES = [
       [19, 'schedules', 'themes'],
     ],
   },
+  {
+    step: 'internal-roles',
+    // the internal roles are a role of the tenant's users, so the library has them under `role`
+    namespace: 'role',
+    label: 'internal roles',
+    pull: 'pullInternalRolesConfig',
+    push: 'pushInternalRolesConfig',
+    id: 'a-role-id',
+    file: 'internal-roles/helpdesk.json',
+    folder: 'internal-roles',
+    // the roles are dynamic: only the two lists of `pull all` have the step, and no list pushes it
+    sites: [
+      [12, 'endpoints', 'journeys'],
+      [10, 'endpoints', 'journeys'],
+    ],
+  },
 ];
 const SITE_NAMES = [
   'pull all, Cloud',
@@ -1450,7 +1466,8 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
     const textOf = (one) => `{\n  "_id": "${one.id}"\n}\n`;
     /** The object of the facade that has the functions of a type. */
     const namespaceOf = (one) =>
-      one.namespace === 'cloud.env' ? frodo.cloud.env : frodo.idm.config;
+      ({ 'cloud.env': frodo.cloud.env, role: frodo.role })[one.namespace] ??
+      frodo.idm.config;
     /** The arguments of a call without the ones that were left out (`undefined` at the end): a step may pass an option that it has not got. */
     const given = (args) => {
       const kept = [...args];
@@ -1555,35 +1572,39 @@ describe.each(STEP_TYPES.map((type) => [type.step, type]))(
       }
     );
 
-    test.each(
-      presentRows().filter(([, , operation]) => operation === 'import')
-    )(
-      '%s: the step pushes through the library with the reader, and a failed outcome fails the step under the header of the type',
-      async (_site, steps) => {
-        const step = steps.find((one) => one.name === type.step);
-
-        expect(await step.import({})).toBe(true);
-        // its own function, called with one argument: the reader of the folder
-        expect(
-          PUSHES[type.step].mock.calls.map((args) => given(args).length)
-        ).toEqual([1]);
-        expect(typeof PUSHES[type.step].mock.calls[0][0].readFile).toBe(
-          'function'
-        );
-        for (const [name, spy] of Object.entries(PUSHES)) {
-          if (name !== type.step) expect(spy).not.toHaveBeenCalled();
-        }
-        for (const spy of Object.values(PULLS)) {
-          expect(spy).not.toHaveBeenCalled();
-        }
-
-        PUSHES[type.step].mockImplementation(async () => [
-          { id: type.id, error: new FrodoError('Error processing it') },
-        ]);
-        expect(await step.import({})).toBe(false);
-        expect(lines().join('\n')).toContain(`Error importing ${type.label}`);
-      }
+    // a type that no list pushes (the dynamic ones) has no such row: `test.each` needs at least one
+    const pushRows = presentRows().filter(
+      ([, , operation]) => operation === 'import'
     );
+    if (pushRows.length > 0) {
+      test.each(pushRows)(
+        '%s: the step pushes through the library with the reader, and a failed outcome fails the step under the header of the type',
+        async (_site, steps) => {
+          const step = steps.find((one) => one.name === type.step);
+
+          expect(await step.import({})).toBe(true);
+          // its own function, called with one argument: the reader of the folder
+          expect(
+            PUSHES[type.step].mock.calls.map((args) => given(args).length)
+          ).toEqual([1]);
+          expect(typeof PUSHES[type.step].mock.calls[0][0].readFile).toBe(
+            'function'
+          );
+          for (const [name, spy] of Object.entries(PUSHES)) {
+            if (name !== type.step) expect(spy).not.toHaveBeenCalled();
+          }
+          for (const spy of Object.values(PULLS)) {
+            expect(spy).not.toHaveBeenCalled();
+          }
+
+          PUSHES[type.step].mockImplementation(async () => [
+            { id: type.id, error: new FrodoError('Error processing it') },
+          ]);
+          expect(await step.import({})).toBe(false);
+          expect(lines().join('\n')).toContain(`Error importing ${type.label}`);
+        }
+      );
+    }
     // the lists that do not have the step: it is in none of them, so that a list does not run it by accident
     if (absentRows().length > 0) {
       test.each(absentRows())(

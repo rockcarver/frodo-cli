@@ -3,8 +3,8 @@
  * functions (the options and their parsing are in ConfigManagerSelectors.test.js,
  * the hand-over of the value in ConfigManagerPushSelectorWiring.test.js).
  * `-i, --<type>-id` names the one object to push by its identifier; for the
- * types that have a name that can change (scripts, custom nodes, internal roles,
- * IGA workflows, themes) `-n, --<type>-name` names it by its name:
+ * types that have a name that can change (scripts, custom nodes, IGA workflows,
+ * themes) `-n, --<type>-name` names it by its name:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md
  * (options of the configuration commands). What these tests guard, per ops
  * function:
@@ -61,7 +61,6 @@ const lib = {
   },
   script: { updateScript: jest.fn(async (id, data) => data) },
   authn: { node: { importCustomNodes: jest.fn(async () => undefined) } },
-  role: { importInternalRoles: jest.fn(async () => undefined) },
   cloud: {
     iga: { workflow: { updateWorkflow: jest.fn(async () => undefined) } },
   },
@@ -100,8 +99,6 @@ const { configManagerImportScripts } =
   await import('../../src/configManagerOps/FrConfigScriptOps.ts');
 const { configManagerImportCustomNodes } =
   await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
-const { configManagerImportInternalRoles } =
-  await import('../../src/configManagerOps/FrConfigInternalRolesOps.ts');
 const { configManagerImportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
 const { configManagerImportThemes } =
@@ -142,13 +139,6 @@ function writeNode(id, displayName) {
   put(`custom-nodes/nodes/${displayName}/${displayName}.js`, `// ${id}`);
 }
 
-const writeRole = (id, name) =>
-  put(`internal-roles/${name}.json`, {
-    _id: id,
-    name,
-    privileges: [{ path: 'a' }],
-  });
-
 function writeWorkflow(id, name, mutable = true) {
   put(`iga/workflows/${name}/${name}.json`, { id, name, mutable });
 }
@@ -162,10 +152,6 @@ const updatedScripts = () =>
 const importedNodes = () =>
   lib.authn.node.importCustomNodes.mock.calls
     .flatMap((call) => Object.keys(call[2].nodeTypes))
-    .sort();
-const importedRoles = () =>
-  lib.role.importInternalRoles.mock.calls
-    .flatMap(([data]) => Object.keys(data.internalRole))
     .sort();
 const updatedWorkflows = () =>
   lib.cloud.iga.workflow.updateWorkflow.mock.calls.map(([id]) => id).sort();
@@ -368,65 +354,6 @@ describe('push custom-nodes -i', () => {
     lib.authn.node.importCustomNodes.mockClear();
     await configManagerImportCustomNodes();
     expect(importedNodes()).toEqual(['dec-1', 'mail-1', 'mail-12', 'user-1']);
-  });
-});
-
-describe('push internal-roles -i', () => {
-  beforeEach(() => {
-    writeRole('role-1', 'Helpdesk');
-    writeRole('role-2', 'Auditor');
-    // its id starts with the id of Auditor
-    writeRole('role-20', 'Auditor2');
-    // named like the id of another role: an id is not a name
-    writeRole('role-9', 'role-2');
-  });
-
-  test('pushes the role whose file has that id, and no other', async () => {
-    expect(
-      await configManagerImportInternalRoles(undefined, false, 'role-1')
-    ).toBe(true);
-
-    expect(importedRoles()).toEqual(['role-1']);
-  });
-
-  test('does not read the id as a name: the role named like the id is not pushed by it', async () => {
-    expect(
-      await configManagerImportInternalRoles(undefined, false, 'role-2')
-    ).toBe(true);
-
-    expect(importedRoles()).toEqual(['role-2']);
-  });
-
-  test('fails for an id that no file has, and names it', async () => {
-    expect(
-      await configManagerImportInternalRoles(undefined, false, 'role-99')
-    ).toBe(false);
-
-    expect(importedRoles()).toEqual([]);
-    expect(everything()).toContain("Internal role with id 'role-99' not found");
-  });
-
-  test('fails whatever --allow-failures says: the one role that was asked for', async () => {
-    expect(
-      await configManagerImportInternalRoles(undefined, true, 'role-99')
-    ).toBe(false);
-  });
-
-  test('an empty id selects nothing and is not found: it never means all roles', async () => {
-    expect(await configManagerImportInternalRoles(undefined, false, '')).toBe(
-      false
-    );
-
-    expect(importedRoles()).toEqual([]);
-  });
-
-  test('a name still selects by name, and no selector pushes every role', async () => {
-    await configManagerImportInternalRoles('role-2');
-    expect(importedRoles()).toEqual(['role-9']);
-
-    lib.role.importInternalRoles.mockClear();
-    await configManagerImportInternalRoles();
-    expect(importedRoles()).toEqual(['role-1', 'role-2', 'role-20', 'role-9']);
   });
 });
 

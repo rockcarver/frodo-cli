@@ -3255,9 +3255,6 @@ suite(
       const FIELDS =
         'condition,description,name,privileges,temporalConstraints';
       const LIST_QUERY = `_queryFilter=true&_pageSize=1000&_fields=${FIELDS}`;
-      const nameQuery = (name) =>
-        `_queryFilter=name eq '${name}'&_pageSize=1000&_fields=${FIELDS}`;
-
       const sorted = (value) =>
         Array.isArray(value)
           ? value.map(sorted)
@@ -3537,7 +3534,7 @@ suite(
         );
 
         it(
-          'a ${ in what the tenant answers is written as it is (the text of a pull of other types escapes it)',
+          'a ${ in what the tenant answers is written escaped, so that a push reads it as text',
           async () => {
             const started = await tenant({
               internalRoles: [
@@ -3551,15 +3548,14 @@ suite(
 
             expect(code).toBe(0);
             expect(read('internal-roles/plain.json')).toContain(
-              '"description": "see ${ref} and ${other}"'
+              '"description": "see \\\\${ref} and \\\\${other}"'
             );
-            expect(read('internal-roles/plain.json')).not.toContain('\\${');
           },
           TIMEOUT
         );
 
         it(
-          'a role whose privileges are not a list is written when they are not empty, and passed over when they are null',
+          'a role whose privileges are not a list is passed over, as one whose privileges are null is',
           async () => {
             const started = await tenant({
               internalRoles: [
@@ -3572,16 +3568,13 @@ suite(
             const { code } = await pull('internal-roles', started);
 
             expect(code).toBe(0);
-            expect(listing()).toEqual([
-              'internal-roles/object.json',
-              'internal-roles/text.json',
-            ]);
+            expect(listing()).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'no role has privileges: one line, exit code 0, no folder',
+          'no role has privileges: one line, exit code 0, and the folder internal-roles is made, empty',
           async () => {
             const started = await tenant({
               internalRoles: [ADMIN, AUTHORIZED],
@@ -3597,13 +3590,14 @@ suite(
             expect(linesOf(stderr)).toEqual([
               'No internal roles with privileges found to export.',
             ]);
-            expect(fs.readdirSync(work)).toEqual([]);
+            expect(listing()).toEqual([]);
+            expect(fs.readdirSync(work)).toEqual(['internal-roles']);
           },
           TIMEOUT
         );
 
         it(
-          'the tenant has no role at all: the same line, exit code 0',
+          'the tenant has no role at all: the same line, exit code 0, the same empty folder',
           async () => {
             const started = await none();
 
@@ -3613,13 +3607,13 @@ suite(
             expect(linesOf(stderr)).toEqual([
               'No internal roles with privileges found to export.',
             ]);
-            expect(fs.readdirSync(work)).toEqual([]);
+            expect(fs.readdirSync(work)).toEqual(['internal-roles']);
           },
           TIMEOUT
         );
 
         it(
-          'a role with no name is a file called undefined.json',
+          'a role with no name fails on its own, and no file is written for it',
           async () => {
             const started = await tenant({
               internalRoles: [
@@ -3627,37 +3621,41 @@ suite(
               ],
             });
 
-            const { code } = await pull('internal-roles', started);
+            const { code, stderr } = await pull('internal-roles', started);
 
-            expect(code).toBe(0);
-            expect(JSON.parse(read('internal-roles/undefined.json'))._id).toBe(
-              'a1'
-            );
+            expect(code).toBe(1);
+            expect(linesOf(stderr)).toEqual([
+              "internal roles 'a1': its name is missing, is not a text or is not a name that a file can have: the file of a role is named after its name",
+              '1 of 1 internal role failed:',
+              '  - a1: its name is missing, is not a text or is not a name that a file can have: the file of a role is named after its name',
+            ]);
+            expect(listing()).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'the id of the role is written as it is, however it looks: only the name makes the file name',
+          'an id that is not one name of a request (../x, a/b) fails that role on its own, and the other roles are written',
           async () => {
             const started = await tenant({
-              internalRoles: [roleOf('../x', 'evil'), roleOf('a/b', 'slash')],
+              internalRoles: [
+                roleOf('../x', 'evil'),
+                roleOf('a/b', 'slash'),
+                roleOf('ok', 'fine'),
+              ],
             });
 
             const { code, stderr } = await pull('internal-roles', started);
 
-            expect(code).toBe(0);
-            expect(stderr).toBe(experimental(PULL));
-            expect(JSON.parse(read('internal-roles/evil.json'))._id).toBe(
-              '../x'
+            expect(code).toBe(1);
+            expect(stderr).toContain('2 of 3 internal roles failed:');
+            expect(stderr).toContain(
+              "internal roles '../x': its id is not an id of this type"
             );
-            expect(JSON.parse(read('internal-roles/slash.json'))._id).toBe(
-              'a/b'
+            expect(stderr).toContain(
+              "internal roles 'a/b': its id is not an id of this type"
             );
-            expect(listing()).toEqual([
-              'internal-roles/evil.json',
-              'internal-roles/slash.json',
-            ]);
+            expect(listing()).toEqual(['internal-roles/fine.json']);
           },
           TIMEOUT
         );
@@ -3701,11 +3699,12 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            const line = `'${name}' does not name an object: an id or a name is not a path`;
+            const line =
+              'its name is missing, is not a text or is not a name that a file can have: the file of a role is named after its name';
             expect(linesOf(stderr)).toEqual([
-              line,
+              `internal roles 'a1': ${line}`,
               '1 of 2 internal roles failed:',
-              `  - ${name}: ${line}`,
+              `  - a1: ${line}`,
             ]);
             expect(listing()).toEqual(['internal-roles/ok.json']);
           },
@@ -3755,7 +3754,7 @@ suite(
         );
 
         it(
-          'two roles with one name: the file holds the second, and nothing says that the first was lost',
+          'two roles with one name: the file holds the one whose id sorts first, and the other fails with a line that names the id that keeps the name',
           async () => {
             const started = await tenant({
               internalRoles: [
@@ -3769,19 +3768,23 @@ suite(
               started
             );
 
-            expect(code).toBe(0);
+            expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toBe(experimental(PULL));
+            expect(linesOf(stderr)).toEqual([
+              "internal roles 'a2': another object has the same file name (the name is kept by 'a1')",
+              '1 of 2 internal roles failed:',
+              '  - a2: another object has the same file name',
+            ]);
             expect(
               JSON.parse(read('internal-roles/same.json')).description
-            ).toBe('second');
+            ).toBe('first');
             expect(listing()).toEqual(['internal-roles/same.json']);
           },
           TIMEOUT
         );
 
         it(
-          'two roles whose names differ only in case: the second fails with the text of the path rule, on every disk',
+          'two roles whose names differ only in case: the second fails as one that has the same file name, on every disk',
           async () => {
             const started = await tenant({
               internalRoles: [roleOf('a1', 'Auditor'), roleOf('a2', 'auditor')],
@@ -3796,7 +3799,7 @@ suite(
             expect(stdout).toBe('');
             expect(stderr).toContain('1 of 2 internal roles failed:');
             expect(stderr).toContain(
-              'The path "internal-roles/auditor.json" is the same as "internal-roles/Auditor.json" on a file system that ignores case or Unicode form'
+              "internal roles 'a2': another object has the same file name (the name is kept by 'a1')"
             );
             expect(listing()).toEqual(['internal-roles/Auditor.json']);
           },
@@ -3812,7 +3815,7 @@ suite(
           ['--name auditor', ['--name', 'auditor']],
           ['--name=auditor', ['--name=auditor']],
         ])(
-          '%s: one read that asks for the name, and only the file of that role',
+          '%s: one read of the whole list, and only the file of that role',
           async (_spelling, extra) => {
             const started = await holding();
 
@@ -3826,7 +3829,7 @@ suite(
             expect(stdout).toBe('');
             expect(stderr).toBe(experimental(PULL));
             expect(requestsOf(started)).toEqual([GET]);
-            expect(queriesOf(started)).toEqual([nameQuery('auditor')]);
+            expect(queriesOf(started)).toEqual([LIST_QUERY]);
             expect(read(AUDITOR_FILE)).toBe(FILES[AUDITOR_FILE]);
             expect(listing()).toEqual([AUDITOR_FILE]);
           },
@@ -3860,7 +3863,7 @@ suite(
         );
 
         it(
-          'a name with a space asks for it with the space, and the file is called as the name',
+          'a name with a space is found in the list, and the file is called as the name',
           async () => {
             const started = await holding();
 
@@ -3870,18 +3873,18 @@ suite(
             ]);
 
             expect(code).toBe(0);
-            expect(queriesOf(started)).toEqual([nameQuery('zeta role')]);
+            expect(queriesOf(started)).toEqual([LIST_QUERY]);
             expect(listing()).toEqual([ZETA_FILE]);
           },
           TIMEOUT
         );
 
         it.each([
-          ['-n', ['-n', 'openidm-admin'], [nameQuery('openidm-admin')]],
-          ['-i', ['-i', 'openidm-admin'], [LIST_QUERY]],
+          ['-n', ['-n', 'openidm-admin']],
+          ['-i', ['-i', 'openidm-admin']],
         ])(
-          '%s of a role that has no privileges: one line says so, nothing is written, exit code 0',
-          async (_option, extra, queries) => {
+          '%s of a role that has no privileges: one line says so, nothing is written, exit code 0, and the list is read once more to tell it from a role that is not there',
+          async (_option, extra) => {
             const started = await holding();
 
             const { code, stdout, stderr } = await pull(
@@ -3895,14 +3898,53 @@ suite(
             expect(linesOf(stderr)).toEqual([
               'Internal role openidm-admin has no privileges and is not exported.',
             ]);
-            expect(queriesOf(started)).toEqual(queries);
+            expect(queriesOf(started)).toEqual([LIST_QUERY, LIST_QUERY]);
             expect(fs.readdirSync(work)).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'a name that no role has: exit code 1, the header, the cause, nothing is written',
+          'an id is not a name, and an id is not the start of another id: -i names the role that has the id, -n the role that has the name',
+          async () => {
+            const started = await tenant({
+              internalRoles: [
+                roleOf('role-2', 'Auditor'),
+                roleOf('role-20', 'Auditor2'),
+                // named like the id of another role
+                roleOf('role-9', 'role-2'),
+              ],
+            });
+
+            const byId = await pull('internal-roles', started, [
+              '-D',
+              at('by-id'),
+              '-i',
+              'role-2',
+            ]);
+            const byName = await pull('internal-roles', started, [
+              '-D',
+              at('by-name'),
+              '-n',
+              'role-2',
+            ]);
+
+            expect([byId.code, byName.code]).toEqual([0, 0]);
+            expect(listing(at('by-id'))).toEqual([
+              'internal-roles/Auditor.json',
+            ]);
+            expect(listing(at('by-name'))).toEqual([
+              'internal-roles/role-2.json',
+            ]);
+            expect(
+              JSON.parse(read('internal-roles/role-2.json', at('by-name')))._id
+            ).toBe('role-9');
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a name that no role has: exit code 1, one line, the list was read twice, nothing is written',
           async () => {
             const started = await holding();
 
@@ -3915,18 +3957,16 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              'Error exporting internal roles to files',
-              'Error reading internal role nonexist',
-              "  InternalRole 'nonexist' not found",
+              "Internal role 'nonexist' not found.",
             ]);
-            expect(queriesOf(started)).toEqual([nameQuery('nonexist')]);
+            expect(queriesOf(started)).toEqual([LIST_QUERY, LIST_QUERY]);
             expect(fs.readdirSync(work)).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'an id that no role has: exit code 1, one line, the list was read, nothing is written',
+          'an id that no role has: exit code 1, one line, the list was read twice, nothing is written',
           async () => {
             const started = await holding();
 
@@ -3941,14 +3981,42 @@ suite(
             expect(linesOf(stderr)).toEqual([
               "Internal role with id 'nonexist' not found.",
             ]);
-            expect(queriesOf(started)).toEqual([LIST_QUERY]);
+            expect(queriesOf(started)).toEqual([LIST_QUERY, LIST_QUERY]);
             expect(fs.readdirSync(work)).toEqual([]);
           },
           TIMEOUT
         );
 
+        it.each([
+          ['-n', ['-n', 'evil'], [LIST_QUERY, LIST_QUERY]],
+          ['-i', ['-i', '../x'], [LIST_QUERY]],
+        ])(
+          '%s of a role whose id is not one name of a request: the library refuses it, the line says so, exit code 1, nothing is written',
+          async (_option, extra, queries) => {
+            const started = await tenant({
+              internalRoles: [roleOf('../x', 'evil'), roleOf('ok', 'fine')],
+            });
+
+            const { code, stdout, stderr } = await pull(
+              'internal-roles',
+              started,
+              extra
+            );
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(stderr).toContain(
+              "internal roles '../x': its id is not an id of this type"
+            );
+            expect(stderr).toContain('1 of 1 internal role failed:');
+            expect(queriesOf(started)).toEqual(queries);
+            expect(listing()).toEqual([]);
+          },
+          TIMEOUT
+        );
+
         it(
-          'the name that two roles have is an error of the library, and nothing is written',
+          'the name that two roles have: the file of the role whose id sorts first is written, and the other fails with the line of the library',
           async () => {
             const started = await tenant({
               internalRoles: [roleOf('a1', 'dup'), roleOf('a2', 'dup')],
@@ -3962,9 +4030,13 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toContain("2 internal roles 'dup' found");
+            expect(linesOf(stderr)).toEqual([
+              "internal roles 'a2': another object has the same file name (the name is kept by 'a1')",
+              '1 of 2 internal roles failed:',
+              '  - a2: another object has the same file name',
+            ]);
             noStack(stderr);
-            expect(fs.readdirSync(work)).toEqual([]);
+            expect(listing()).toEqual(['internal-roles/dup.json']);
           },
           TIMEOUT
         );
@@ -4035,9 +4107,7 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(
-              count(stderr, 'Error exporting internal roles to files')
-            ).toBe(1);
+            expect(count(stderr, 'Error exporting internal roles')).toBe(1);
             expect(stderr).toContain('Error reading internal roles');
             expect(stderr).toContain('Status: 500');
             noStack(stderr);
@@ -4096,24 +4166,12 @@ suite(
         );
 
         it.each([
-          [
-            'an empty answer',
-            { text: '' },
-            "Cannot read properties of undefined (reading 'privileges')",
-          ],
-          [
-            'a list',
-            { body: [] },
-            "Cannot read properties of undefined (reading 'privileges')",
-          ],
-          [
-            'a list with a null in it',
-            { body: { result: [null] } },
-            "Cannot read properties of null (reading 'privileges')",
-          ],
+          ['an empty answer', { text: '' }],
+          ['a list', { body: [] }],
+          ['a list with a null in it', { body: { result: [null] } }],
         ])(
-          'an answer that is %s: exit code 1, the header and the text of the language, nothing written',
-          async (_label, answer, line) => {
+          'an answer that is %s: one entry that is not a role fails, with the line of the library, exit code 1, nothing written',
+          async (_label, answer) => {
             const started = await holding({
               answerRequests: [{ method: 'GET', path: ROLE_URL, ...answer }],
             });
@@ -4126,10 +4184,11 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              'Error exporting internal roles to files',
-              line,
+              'internal roles: the entry is not an object that holds an id that is a text',
+              '1 of 1 internal role failed:',
+              '  - (no id): the entry is not an object that holds an id that is a text',
             ]);
-            expect(fs.readdirSync(work)).toEqual([]);
+            expect(listing()).toEqual([]);
           },
           TIMEOUT
         );
@@ -4158,7 +4217,7 @@ suite(
         );
 
         it(
-          'internal-roles is a file where the folder belongs: every role fails, one summary says so, --allow-failures keeps the exit code at 0',
+          'internal-roles is a file where the folder belongs: every role fails, one summary names the files, --allow-failures keeps the exit code at 0',
           async () => {
             const started = await holding();
             writeFile('internal-roles', 'not a folder');
@@ -4171,7 +4230,9 @@ suite(
             expect(failed.code).toBe(1);
             expect(failed.stdout).toBe('');
             expect(failed.stderr).toContain('2 of 2 internal roles failed:');
-            expect(failed.stderr).toContain('EEXIST');
+            expect(failed.stderr).toContain(
+              "The path 'internal-roles' is a file, not a folder."
+            );
             noStack(failed.stderr);
             expect(allowed.code).toBe(0);
             expect(allowed.stderr).toContain('2 of 2 internal roles failed:');
@@ -4198,9 +4259,8 @@ suite(
             expect(stdout).toBe('');
             expect(stderr).toContain('1 of 2 internal roles failed:');
             expect(stderr).toContain(
-              '  - auditor: Error saving internal-roles/auditor.json'
+              "  - internal-roles/auditor.json: The path 'internal-roles/auditor.json' is a folder, not a file."
             );
-            expect(stderr).toContain('EISDIR');
             noStack(stderr);
             expect(read(ZETA_FILE)).toBe(FILES[ZETA_FILE]);
           },
@@ -4208,7 +4268,7 @@ suite(
         );
 
         it(
-          'the working directory is a file: every role fails, exit code 1, nothing is replaced',
+          'the working directory is a file: the pull fails as a whole, exit code 1, no summary, nothing is replaced',
           async () => {
             const started = await holding();
             writeFile('a-file', 'x');
@@ -4221,8 +4281,9 @@ suite(
 
             expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(stderr).toContain('2 of 2 internal roles failed:');
-            expect(stderr).toContain('ENOTDIR');
+            expect(count(stderr, 'Error exporting internal roles')).toBe(1);
+            expect(stderr).toContain('is not a folder.');
+            expect(stderr).not.toContain('internal roles failed');
             noStack(stderr);
             expect(read('a-file')).toBe('x');
           },
@@ -4230,7 +4291,7 @@ suite(
         );
 
         itWhenNotRoot(
-          'a folder that cannot be made: every role fails, one summary says so',
+          'a folder that cannot be made: the pull fails as a whole, exit code 1, no summary',
           async () => {
             const started = await holding();
             const locked = at('locked');
@@ -4246,7 +4307,8 @@ suite(
 
               expect(code).toBe(1);
               expect(stdout).toBe('');
-              expect(stderr).toContain('2 of 2 internal roles failed:');
+              expect(count(stderr, 'Error exporting internal roles')).toBe(1);
+              expect(stderr).not.toContain('internal roles failed');
               noStack(stderr);
               expect(fs.readdirSync(locked)).toEqual([]);
             } finally {
@@ -4507,6 +4569,47 @@ suite(
         );
 
         it(
+          'an id is not a name, and an id is not the start of another id: -i names the role that has the id, -n the role that has the name, and no option pushes every role in the order of the ids',
+          async () => {
+            const started = await none();
+            writeFiles({
+              'internal-roles/Helpdesk.json': fileOf(
+                roleOf('role-1', 'Helpdesk')
+              ),
+              'internal-roles/Auditor.json': fileOf(
+                roleOf('role-2', 'Auditor')
+              ),
+              'internal-roles/Auditor2.json': fileOf(
+                roleOf('role-20', 'Auditor2')
+              ),
+              // named like the id of another role
+              'internal-roles/role-2.json': fileOf(roleOf('role-9', 'role-2')),
+            });
+
+            const byId = await push('internal-roles', started, [
+              '-i',
+              'role-2',
+            ]);
+            const byName = await push('internal-roles', started, [
+              '-n',
+              'role-2',
+            ]);
+            const all = await push('internal-roles', started);
+
+            expect([byId.code, byName.code, all.code]).toEqual([0, 0, 0]);
+            expect(requestsOf(started)).toEqual([
+              putOf('role-2'),
+              putOf('role-9'),
+              putOf('role-1'),
+              putOf('role-2'),
+              putOf('role-20'),
+              putOf('role-9'),
+            ]);
+          },
+          TIMEOUT
+        );
+
+        it(
           'the name is the name in the file, and the name of the file counts for nothing; two files with one name are both written',
           async () => {
             const started = await none();
@@ -4588,7 +4691,7 @@ suite(
             expect(code).toBe(1);
             expect(stdout).toBe('');
             expect(linesOf(stderr)).toEqual([
-              'Error importing internal roles from files',
+              'Error importing internal roles',
               `'${name}' does not name an object: an id or a name is not a path`,
             ]);
             expect(requestsOf(started)).toEqual([]);
@@ -4719,7 +4822,9 @@ suite(
               count(stderr, 'Error parsing JSON from internal-roles/bad.json')
             ).toBe(1);
             expect(stderr).toContain('1 of 2 internal roles failed:');
-            expect(stderr).toContain('  - bad.json: ');
+            expect(stderr).toContain(
+              '  - internal-roles/bad.json: The text is not valid JSON.'
+            );
             noStack(stderr);
             expect(requestsOf(started)).toEqual([putOf(AUDITOR_ID)]);
           },
@@ -4751,7 +4856,7 @@ suite(
         );
 
         it(
-          'every entry of the folder is read, not only the .json files: a text file and a folder fail, each with its name in the summary',
+          'only the .json files of the folder are read: a text file and a folder are left alone, and the roles are sent',
           async () => {
             const started = await none();
             writeFiles({
@@ -4765,19 +4870,16 @@ suite(
               started
             );
 
-            expect(code).toBe(1);
+            expect(code).toBe(0);
             expect(stdout).toBe('');
-            expect(stderr).toContain('2 of 3 internal roles failed:');
-            expect(stderr).toContain('  - notes.txt: ');
-            expect(stderr).toContain('  - sub: ');
-            expect(stderr).toContain('EISDIR');
+            expect(stderr).toBe(experimental(PUSH));
             expect(requestsOf(started)).toEqual([putOf(AUDITOR_ID)]);
           },
           TIMEOUT
         );
 
         it(
-          'a file that has no id is written to the role called undefined, with no id in the body',
+          'a file that has no id is refused, and nothing is sent for it',
           async () => {
             const started = await none();
             writeFile(
@@ -4785,18 +4887,24 @@ suite(
               '{"name":"noid","privileges":[]}'
             );
 
-            const { code, stdout } = await push('internal-roles', started);
+            const { code, stdout, stderr } = await push(
+              'internal-roles',
+              started
+            );
 
-            expect(code).toBe(0);
+            expect(code).toBe(1);
             expect(stdout).toBe('');
-            expect(requestsOf(started)).toEqual([putOf('undefined')]);
-            expect(jsonOf(started)).toEqual([{ name: 'noid', privileges: [] }]);
+            expect(stderr).toContain(
+              'The file internal-roles/a.json holds no _id.'
+            );
+            expect(stderr).toContain('1 of 1 internal role failed:');
+            expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'an id that climbs out of the role, and one with a slash, reach the URL as they are: the first leaves /openidm/internal/role altogether',
+          'an id that climbs out of the role, and one with a slash, are refused: nothing is sent, and the refusal does not show the id',
           async () => {
             const started = await none();
             writeFile('internal-roles/a.json', fileOf(roleOf('../x', 'evil')));
@@ -4804,25 +4912,22 @@ suite(
 
             const { code, stderr } = await push('internal-roles', started);
 
-            // the fake does not serve either path, so the tenant answers 404 to both
             expect(code).toBe(1);
             expect(stderr).toContain('2 of 2 internal roles failed:');
-            expect(requestsSorted(started)).toEqual(
-              [
-                'PUT /openidm/internal/role/a/b',
-                'PUT /openidm/internal/x',
-              ].sort()
-            );
-            expect(jsonSorted(started).map(({ _id }) => _id)).toEqual([
-              '../x',
-              'a/b',
-            ]);
+            for (const file of ['a', 'b']) {
+              expect(stderr).toContain(
+                `The file internal-roles/${file}.json does not hold an id of this type`
+              );
+            }
+            expect(stderr).not.toContain('../x');
+            expect(stderr).not.toContain('a/b');
+            expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT
         );
 
         it(
-          'two files that hold one id: one write, with the second file that the folder lists',
+          'two files that hold one id: the first is written, the second is refused, and the summary names it',
           async () => {
             const started = await none();
             writeFile(
@@ -4834,11 +4939,14 @@ suite(
               fileOf(roleOf('same', 'two', { description: 'second' }))
             );
 
-            const { code } = await push('internal-roles', started);
+            const { code, stderr } = await push('internal-roles', started);
 
-            expect(code).toBe(0);
+            expect(code).toBe(1);
+            expect(stderr).toContain(
+              '  - internal-roles/b.json: The file internal-roles/b.json holds the same _id as the file internal-roles/a.json.'
+            );
             expect(requestsOf(started)).toEqual([putOf('same')]);
-            expect(jsonOf(started)[0].name).toBe('two');
+            expect(jsonOf(started)[0].name).toBe('one');
           },
           TIMEOUT
         );
@@ -4862,7 +4970,7 @@ suite(
             expect(stderr).toContain('Error importing internal roles\n');
             expect(stderr).toContain('Status: 500');
             expect(stderr).toContain('1 of 2 internal roles failed:');
-            expect(stderr).toContain('  - Error updating internal role id-1: ');
+            expect(stderr).toContain('  - id-1: fake tenant operation failed');
             noStack(stderr);
             expect(requestsSorted(started)).toEqual(
               [putOf('id-1'), putOf('id-2')].sort()
@@ -4913,9 +5021,7 @@ suite(
             expect(code).toBe(1);
             expect(stderr).toContain('Status: 409');
             expect(stderr).toContain('1 of 1 internal role failed:');
-            expect(stderr).toContain(
-              '  - Error updating internal role id-1: conflict'
-            );
+            expect(stderr).toContain('  - id-1: conflict');
           },
           TIMEOUT
         );
@@ -4953,7 +5059,7 @@ suite(
               'No value found for placeholder "T_MISSING"'
             );
             expect(stderr).toContain('1 of 3 internal roles failed:');
-            expect(stderr).toContain('  - c.json: ');
+            expect(stderr).toContain('  - internal-roles/c.json: ');
             const bodies = jsonSorted(started);
             expect(bodies.map(({ _id }) => _id)).toEqual(['id-1', 'id-2']);
             expect(bodies[0].description).toBe('flag-value');

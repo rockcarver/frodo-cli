@@ -13,11 +13,12 @@ import {
 
 /**
  * Decision records 0040 and 0041 for the config-manager pulls and pushes of
- * part 2c: `pull` and `push` of connector-definitions, internal-roles,
+ * part 2c: `pull` and `push` of connector-definitions,
  * email-templates and variables, `pull managed-objects`,
  * `pull connector-mappings` (the remote proxies are covered by
- * RemoteProxyOps.test.js). `push csp` is the library's push of the content
- * security policies now: its rows are in ConfigManagerSmallTypesFakeTenant.test.js.
+ * RemoteProxyOps.test.js). `push csp`, `pull internal-roles` and `push internal-roles`
+ * are the library's file-set functions now: their rows are in
+ * ConfigManagerSmallTypesFakeTenant.test.js.
  *
  * A pull writes one file per item. When one item cannot be written the others
  * are still written, one summary names the failed one, and the command fails,
@@ -120,31 +121,6 @@ const PULLS = [
       frodo.idm.connector.readConnector
         .mockReset()
         .mockRejectedValue(new Error('no such connector')),
-  },
-  {
-    name: 'config-manager pull internal-roles',
-    file: 'src/configManagerOps/FrConfigInternalRolesOps.ts',
-    unit: 'internal role',
-    arrange: () =>
-      frodo.role.readInternalRoles
-        .mockReset()
-        .mockResolvedValue(
-          IDS.map((id) => ({ _id: id, name: id, privileges: [{}] }))
-        ),
-    empty: () => frodo.role.readInternalRoles.mockReset().mockResolvedValue([]),
-    emptyMessage: /No internal roles with privileges found to export\./,
-    failToRead: () =>
-      frodo.role.readInternalRoles
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    run: (m, allowFailures) =>
-      m.configManagerExportInternalRoles(undefined, allowFailures),
-    named: (m, allowFailures) =>
-      m.configManagerExportInternalRoles('zzz', allowFailures),
-    namedMissing: () =>
-      frodo.role.readInternalRoleByName
-        .mockReset()
-        .mockRejectedValue(new Error('no such role')),
   },
   {
     name: 'config-manager pull email-templates',
@@ -262,24 +238,6 @@ const PUSHES = [
     missingMessage: /sync\/connectors does not exist/,
     emptyMessage: /No connector definition files found in /,
     namedMessage: /Connector definition file zzz\.json not found in /,
-  },
-  {
-    name: 'config-manager push internal-roles',
-    file: 'src/configManagerOps/FrConfigInternalRolesOps.ts',
-    unit: 'internal role',
-    folder: 'internal-roles',
-    files: (id) => ({
-      [`internal-roles/${id}.json`]: { _id: id, name: id, privileges: [{}] },
-    }),
-    badFile: 'internal-roles/b.json',
-    summaryNameOfBadFile: 'b.json',
-    libImport: () => frodo.role.importInternalRoles,
-    key: 'internalRole',
-    run: (m, name, allowFailures) =>
-      m.configManagerImportInternalRoles(name, allowFailures),
-    missingMessage: /internal-roles does not exist/,
-    emptyMessage: /No internal role files found in /,
-    namedMessage: /Internal role zzz not found in /,
   },
   {
     name: 'config-manager push email-templates',
@@ -509,61 +467,6 @@ describe.each(PULLS)('$name', (c) => {
       expect(attempted).toEqual([]);
     });
   }
-});
-
-describe('config-manager pull internal-roles without privileges', () => {
-  const file = 'src/configManagerOps/FrConfigInternalRolesOps.ts';
-  const saved = [];
-
-  beforeEach(() => {
-    saved.length = 0;
-    frodo.utils.saveJsonToFile
-      .mockReset()
-      .mockImplementation((data, target) => saved.push(target));
-    frodo.role.readInternalRoles.mockReset().mockResolvedValue([
-      { _id: 'a', name: 'a', privileges: [{}] },
-      { _id: 'b', name: 'b', privileges: [] },
-      { _id: 'c', name: 'c' },
-    ]);
-  });
-
-  test('a role without privileges is not exported and is no failure', async () => {
-    expect(await modules[file].configManagerExportInternalRoles()).toBe(true);
-
-    expect(saved.map((target) => path.relative(directory, target))).toEqual([
-      'internal-roles/a.json',
-    ]);
-    expect(summaries()).toHaveLength(0);
-    expect(shown()).not.toMatch(/found to export/);
-  });
-
-  test('when no role has privileges, the command says so and succeeds', async () => {
-    frodo.role.readInternalRoles
-      .mockReset()
-      .mockResolvedValue([{ _id: 'b', name: 'b', privileges: [] }]);
-
-    expect(await modules[file].configManagerExportInternalRoles()).toBe(true);
-
-    expect(saved).toEqual([]);
-    expect(shown()).toMatch(
-      /No internal roles with privileges found to export/
-    );
-  });
-
-  test('a named role without privileges is said so and is no failure', async () => {
-    frodo.role.readInternalRoleByName
-      .mockReset()
-      .mockResolvedValue({ _id: 'b', name: 'b', privileges: [] });
-
-    expect(await modules[file].configManagerExportInternalRoles('b')).toBe(
-      true
-    );
-
-    expect(saved).toEqual([]);
-    expect(shown()).toMatch(
-      /Internal role b has no privileges and is not exported\./
-    );
-  });
 });
 
 describe.each(PUSHES)('$name', (c) => {

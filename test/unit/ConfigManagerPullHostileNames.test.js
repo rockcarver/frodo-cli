@@ -109,7 +109,6 @@ const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
 const customNodes = await ops('FrConfigCustomNodesOps');
 const schedules = await ops('FrConfigSchedulesOps');
-const internalRoles = await ops('FrConfigInternalRolesOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
@@ -928,16 +927,6 @@ const FAMILIES = [
     ],
     stem: true,
     skipValue: (value) => typeof value === 'string' && value.includes('/'),
-  },
-  {
-    family: 'internal roles',
-    under: 'internal-roles',
-    arrange: (values) =>
-      facade.role.readInternalRoles.mockResolvedValue(
-        values.map((name) => ({ _id: `id-${name}`, name, privileges: [{}] }))
-      ),
-    run: () => internalRoles.configManagerExportInternalRoles(),
-    files: (n) => [`internal-roles/${n}.json`],
   },
   {
     family: 'iga workflows',
