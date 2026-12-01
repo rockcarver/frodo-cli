@@ -1,0 +1,8 @@
+{
+  "policyset": {
+    "oauth2Scopes": {
+      "name": "oauth2Scopes",
+      "applicationType": "iPlanetAMWebAgentService"
+    }
+  }
+}

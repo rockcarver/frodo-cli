@@ -1,0 +1,18 @@
+{
+  "idm": {
+    "authentication": {
+      "_id": "authentication",
+      "rsFilter": {
+        "cache": {
+          "maxTimeout": "300 seconds"
+        },
+        "clientId": "sample-resource-server",
+        "clientSecret": "&{sample.client.secret}",
+        "scopes": [
+          "fr:idm:*"
+        ],
+        "tokenIntrospectUrl": "http://am/am/oauth2/introspect"
+      }
+    }
+  }
+}
