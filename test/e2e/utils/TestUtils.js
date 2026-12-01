@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
 import cp from 'child_process';
-import tmp from 'tmp'
 
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
@@ -18,7 +17,6 @@ const execRaw = promisify(cp.exec);
 const EXEC_MAX_BUFFER = 50 * 1024 * 1024;
 export const exec = (command, options = {}) =>
   execRaw(command, { maxBuffer: EXEC_MAX_BUFFER, ...options });
-const fspromise = fs.promises
 
 /**
  * Mask random ForgeRock transaction IDs that make snapshots non-deterministic.
@@ -391,85 +389,6 @@ function getFilePaths(directoryPath, recursive = false) {
         : paths.push(filePath);
     });
   return paths;
-}
-
-export async function testPromote(
-  sourceDir,
-  modifiedFilesDir,
-  referenceSubDirs,
-  env,
-  name,
-  expectedExitCode = 0
-) {
-  env.env.FRODO_TEST_NAME = name
-  const tempDir = await copyAndModifyDirectory(sourceDir, modifiedFilesDir, referenceSubDirs)
-  const CMD = `frodo promote -M ${sourceDir} -e ${tempDir}`;
-  let stdout, stderr;
-  let exitCode = 0;
-  try {
-    ({ stdout, stderr } = await exec(CMD, env));
-  } catch (error) {
-    ({ stdout, stderr } = error);
-    exitCode = error.code;
-  }
-  expect(exitCode).toBe(expectedExitCode);
-  assertNoPollyReplayError(stdout, CMD);
-  assertNoPollyReplayError(stderr, CMD);
-  expect(normalizeSnapshotText(stdout)).toMatchSnapshot();
-  expect(normalizeSnapshotText(stderr)).toMatchSnapshot();
-}
-
-async function copyAndModifyDirectory(sourceDir, modifiedFilesDir, referenceSubDirs) {
-  // Step 1: Create a temporary directory
-  const tmpDir = tmp.dirSync().name;
-
-  // Step 2: Copy the source directory to the temporary location
-  await fspromise.cp(sourceDir, tmpDir, { recursive: true });
-
-  // Step 3: Overwrite with modified files
-  await fspromise.cp(modifiedFilesDir, tmpDir, { recursive: true });
-
-  // Step 4: Delete files not present in modified files dir
-  for (const referenceSubDir of referenceSubDirs) {
-    await deleteFilesNotPresent(referenceSubDir, tmpDir, modifiedFilesDir)
-  }
-  // Step 5: Return the path to the temporary directory
-  return tmpDir;
-}
-
-async function deleteFilesNotPresent(referenceSubDir, tmpDir, modifiedFilesDir) {
-  // Step 4.1: Get a list of files in the reference directory of modifiedFilesDir
-  const referenceDir = path.join(modifiedFilesDir, referenceSubDir);
-  const referenceFiles = new Set(await getAllFiles(referenceDir, referenceDir));
-
-  // Step 4.2: Delete files in tmpDir that aren’t in the referenceFiles list
-  const targetDir = path.join(tmpDir, referenceSubDir);
-  const targetFiles = await getAllFiles(targetDir, targetDir);
-
-  for (const file of targetFiles) {
-    if (!referenceFiles.has(file)) {
-      const filePath = path.join(targetDir, file);
-      await fspromise.rm(filePath);
-    }
-  }
-}
-
-// Helper function to get all file paths within a directory, relative to the base
-async function getAllFiles(dir, base) {
-  let files = [];
-  const items = await fspromise.readdir(dir, { withFileTypes: true });
-
-  for (const item of items) {
-    const itemPath = path.join(dir, item.name);
-    const relativePath = path.relative(base, itemPath);
-
-    if (item.isDirectory()) {
-      files = files.concat(await getAllFiles(itemPath, base));
-    } else {
-      files.push(relativePath);
-    }
-  }
-  return files;
 }
 
 /**
