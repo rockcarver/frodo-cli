@@ -401,6 +401,129 @@ describe('theme delete', () => {
   });
 });
 
+describe('script delete', () => {
+  const scripts = [
+    { name: 'Zion Login', _id: 'z-1' },
+    { name: 'Zion Groovy Helper', language: 'GROOVY', _id: 'z-2' },
+    {
+      name: 'Matrix Check',
+      context: 'AUTHENTICATION_TREE_DECISION_NODE',
+      _id: 'm-1',
+    },
+    { name: 'Built In', default: true, _id: 'd-1' },
+  ];
+  const deletes = (tenant) => tenant.writes();
+
+  describe('against a realm with scripts', () => {
+    const tenant = useTenant({ scriptStore: scripts }, { realm: 'alpha' });
+
+    test('-a -d lists every non-default script in any language, with the counts, and deletes none', () => {
+      const result = tenant.run('script delete -a -d');
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(
+        'Dry run: Deleting script Zion Login (z-1)'
+      );
+      expect(result.output).toContain('Zion Groovy Helper (z-2)');
+      expect(result.output).toContain('Matrix Check (m-1)');
+      expect(result.output).not.toContain('Built In');
+      expect(result.output).toContain('Scripts Deletion Summary by Type');
+      expect(deletes(tenant)).toEqual([]);
+    });
+
+    test('-a -d -p Zion lists only the scripts with that prefix (the Groovy one too)', () => {
+      const result = tenant.run('script delete -a -d -p Zion');
+      expect(result.status).toBe(0);
+      expect(result.output).toContain('Zion Login');
+      expect(result.output).toContain('Zion Groovy Helper');
+      expect(result.output).not.toContain('Matrix Check');
+      expect(deletes(tenant)).toEqual([]);
+    });
+
+    test('-a -p Zion -y deletes exactly those scripts', () => {
+      const result = tenant.run('script delete -a -p Zion -y');
+      expect(result.status).toBe(0);
+      expect(deletes(tenant).sort()).toEqual([
+        expect.stringContaining('DELETE'),
+        expect.stringContaining('DELETE'),
+      ]);
+      expect(deletes(tenant).join('\n')).toContain('/scripts/z-1');
+      expect(deletes(tenant).join('\n')).toContain('/scripts/z-2');
+      expect(deletes(tenant).join('\n')).not.toContain('m-1');
+      expect(deletes(tenant).join('\n')).not.toContain('d-1');
+    });
+
+    test('-a --language groovy -d lists the Groovy scripts only', () => {
+      const result = tenant.run('script delete -a -d --language groovy');
+      expect(result.output).toContain('Zion Groovy Helper');
+      expect(result.output).not.toContain('Zion Login');
+    });
+
+    test('-n and -i with -d name that script, deletes none; a miss and a default script exit 1', () => {
+      const byName = tenant.run([
+        'script',
+        'delete',
+        '-n',
+        'Matrix Check',
+        '-d',
+      ]);
+      expect(byName.status).toBe(0);
+      expect(byName.output).toContain(
+        'Dry run: Deleting script Matrix Check (m-1)'
+      );
+      const byId = tenant.run('script delete -i z-1 -d');
+      expect(byId.status).toBe(0);
+      expect(byId.output).toContain('Zion Login');
+      for (const line of [
+        '-n Nope -d',
+        '-n Nope -d --allow-failures',
+        '-i nope -d',
+        '-i d-1 -d',
+      ]) {
+        expect(tenant.run(`script delete ${line}`).status).toBe(1);
+      }
+      expect(deletes(tenant)).toEqual([]);
+    });
+
+    test('-p without -a, and -p with -i or -n, are rejected before the login', () => {
+      for (const line of ['-p Zion', '-p Zion -i z-1', '-p Zion -n x -y']) {
+        const result = tenant.run(`script delete ${line}`);
+        expect(result.status).toBe(1);
+        expect(tenant.requests()).toEqual([]);
+      }
+    });
+
+    test('-p with an empty value is refused', () => {
+      const result = tenant.run(['script', 'delete', '-a', '-p', '', '-y']);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(
+        'An empty value never selects all objects'
+      );
+      expect(tenant.requests()).toEqual([]);
+    });
+
+    test('-a without -y or -d is refused before the login, and names --dry-run', () => {
+      const result = tenant.run('script delete -a');
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(REFUSED);
+      expect(result.output).toContain('--dry-run');
+      expect(tenant.requests()).toEqual([]);
+    });
+  });
+
+  describe('a realm other than the selected one', () => {
+    const tenant = useTenant({ scriptStore: scripts }, { realm: 'alpha' });
+
+    test('gets no request, in the dry run and in the delete', () => {
+      tenant.run('script delete -a -d');
+      tenant.run('script delete -a -p Zion -y');
+      tenant.run(['script', 'delete', '-n', 'Matrix Check', '-d']);
+      const urls = tenant.urls();
+      expect(urls.some((url) => url.includes('/scripts'))).toBe(true);
+      expect(urls.filter((url) => /bravo/.test(url))).toEqual([]);
+    });
+  });
+});
+
 /**
  * An empty value of a selector never selects all objects: it is refused while
  * the command line is parsed, with its own message, before any request. (The
@@ -416,6 +539,8 @@ const EMPTY_SELECTOR = [
   [['node', 'delete', '-n', ''], 'alpha'],
   [['theme', 'delete', '-i', ''], 'alpha'],
   [['theme', 'delete', '-n', ''], 'alpha'],
+  [['script', 'delete', '-i', ''], 'alpha'],
+  [['script', 'delete', '-n', ''], 'alpha'],
 ];
 
 describe('an empty selector is refused before the login', () => {

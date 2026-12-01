@@ -54,6 +54,9 @@ for (const row of ROWS) {
   );
   jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
 }
+const SCRIPT_LEAF = '../../src/configManagerOps/FrConfigScriptOps';
+leafMocks[SCRIPT_LEAF] = { configManagerDeleteScripts: jest.fn() };
+jest.unstable_mockModule(SCRIPT_LEAF, () => leafMocks[SCRIPT_LEAF]);
 const THEME_LEAF = '../../src/configManagerOps/FrConfigThemeOps';
 leafMocks[THEME_LEAF] = { configManagerDeleteThemes: jest.fn() };
 jest.unstable_mockModule(THEME_LEAF, () => leafMocks[THEME_LEAF]);
@@ -139,5 +142,34 @@ describe('previewThemeDelete', () => {
     state.setRealm(undefined);
     expect(await previewThemeDelete()).toBe(false);
     expect(deleteThemes()).not.toHaveBeenCalled();
+  });
+});
+
+const { previewScriptDelete } = await import('../../src/ops/ScriptOps.ts');
+
+describe('previewScriptDelete', () => {
+  // the realm is the one of the connection and a script is named: otherwise the
+  // delete code would look at every realm or at every script
+  const { state } = frodoLib;
+  const deleteScripts = () => leafMocks[SCRIPT_LEAF].configManagerDeleteScripts;
+
+  it('is the leaf with no prefix, the one realm, dryRun, no allowFailures and the name or the id', async () => {
+    deleteScripts().mockReset().mockResolvedValue(true);
+    state.setRealm('alpha');
+    expect(await previewScriptDelete('Example')).toBe(true);
+    expect(await previewScriptDelete(undefined, 'id-1')).toBe(true);
+    expect(deleteScripts().mock.calls).toEqual([
+      [[], 'alpha', 'Example', true, false, undefined],
+      [[], 'alpha', undefined, true, false, 'id-1'],
+    ]);
+  });
+
+  it('never runs for a realm that is not set, or without a name or an id', async () => {
+    deleteScripts().mockReset().mockResolvedValue(true);
+    state.setRealm(undefined);
+    expect(await previewScriptDelete('Example')).toBe(false);
+    state.setRealm('alpha');
+    expect(await previewScriptDelete()).toBe(false);
+    expect(deleteScripts()).not.toHaveBeenCalled();
   });
 });

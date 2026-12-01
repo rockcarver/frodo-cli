@@ -105,6 +105,13 @@
  * FAKE_AM_SCRIPTS=<name,name,...> makes the script list of the realm
  * (`.../scripts`) answer with scripts of those names, the way the script
  * picker of the script commands reads it.
+ * FAKE_AM_SCRIPTS_FILE=<path> names a JSON array of scripts, each a name or an object `{ name,
+ * language, context, default, _id }` (the defaults are `JAVASCRIPT`, a social IdP profile
+ * transformation, not a default script, and a generated id), which the fake serves as a store
+ * that a delete changes: the list of the realm (`.../scripts`), the lookup by name
+ * (`?_queryFilter=name eq "<name>"`, answered with every script whose name is that one in either
+ * case, as a server that does not compare exactly) and `DELETE .../scripts/<id>` (`404` when the
+ * id is not there, `200` with the script otherwise). Without it only FAKE_AM_SCRIPTS answers.
  * FAKE_AM_SECRETS=<id,id,...> makes the list of environment secrets
  * (`/environment/secrets`, a cloud tenant) answer with secrets of those ids; an
  * empty value is a tenant without secrets. Without it the list answers 404. The
@@ -415,6 +422,21 @@ const wrapJwtIssuer = (object) =>
     )
   );
 const scripts = (process.env.FAKE_AM_SCRIPTS ?? '').split(',').filter(Boolean);
+// the stateful store of the scripts (FAKE_AM_SCRIPTS_FILE): a delete changes it
+const scriptStore = readJson(process.env.FAKE_AM_SCRIPTS_FILE)?.map(
+  (entry, index) => {
+    const script = typeof entry === 'string' ? { name: entry } : entry;
+    return {
+      _id: script._id ?? `0000000${index + 1}-aaaa-bbbb-cccc-dddddddddddd`,
+      name: script.name,
+      description: '',
+      default: script.default ?? false,
+      language: script.language ?? 'JAVASCRIPT',
+      context: script.context ?? 'SOCIAL_IDP_PROFILE_TRANSFORMATION',
+      script: Buffer.from('// nothing').toString('base64'),
+    };
+  }
+);
 const idList = (value) =>
   value === undefined ? undefined : value.split(',').filter(Boolean);
 const secrets = idList(process.env.FAKE_AM_SECRETS);
@@ -1858,6 +1880,33 @@ const server = http.createServer((req, res) => {
         totalPagedResults: trees.length,
         remainingPagedResults: -1,
       });
+    }
+    if (scriptStore && /\/scripts(\/[^/]+)?$/.test(pathname)) {
+      const one = pathname.match(/\/scripts\/([^/]+)$/)?.[1];
+      if (one && req.method === 'DELETE') {
+        const at = scriptStore.findIndex((script) => script._id === one);
+        if (at < 0) return send(404, { code: 404, reason: 'Not Found' });
+        return send(200, scriptStore.splice(at, 1)[0]);
+      }
+      if (!one && req.method === 'GET') {
+        const filter =
+          new URL(req.url, 'http://fake').searchParams.get('_queryFilter') ??
+          'true';
+        const byName = filter.match(/^name eq "(.*)"$/);
+        const listed = byName
+          ? scriptStore.filter(
+              (script) => script.name.toLowerCase() === byName[1].toLowerCase()
+            )
+          : scriptStore;
+        return send(200, {
+          result: listed,
+          resultCount: listed.length,
+          pagedResultsCookie: null,
+          totalPagedResultsPolicy: 'EXACT',
+          totalPagedResults: listed.length,
+          remainingPagedResults: -1,
+        });
+      }
     }
     if (scripts.length > 0 && pathname.endsWith('/scripts')) {
       return send(200, {

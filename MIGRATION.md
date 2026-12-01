@@ -541,6 +541,22 @@ before. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**`script delete` shows what it would delete and takes `-p, --prefix`**: it takes
+`-d, --dry-run`, with `-i`, `-n` or `-a`. `-a -d` lists the non-default scripts
+(any language, narrowed by `--language`, `--context` and `--evaluator-version`)
+with how many there are of each context and deletes nothing; `-i x -d` and
+`-n x -d` read the scripts of the realm and name the one script, and a script
+that is not there, a default script, or a name that two scripts have exits with
+code 1, also with `--allow-failures`. `-p, --prefix <prefix>` (repeatable)
+narrows `-a` to the non-default scripts whose name starts with a prefix, as
+`config-manager delete scripts -p` does; it cannot be used with `-i` or `-n`
+and needs `-a`, and an empty prefix is refused. On a terminal, `-a` shows the
+list before it asks, and the question names the prefixes. The refusal without a
+terminal names `--dry-run` too. An empty `-i ""` or `-n ""` is refused while the
+command line is parsed (see `esv secret delete` above). `-i`, `-n` and `-a -y`
+send the same requests as before. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
+
 **New command: `frodo config-manager delete tenant-config`** deletes all ESV
 secrets and all ESV variables of a Cloud tenant, and nothing else: no journeys,
 scripts, realms, applications or other configuration. The values of a deleted

@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 
 /**
  * The wiring of the regular delete commands that are at par with their
@@ -16,6 +16,41 @@ import { Command } from 'commander';
  * with). `all` is the delete of everything (`plan` is what the question shows).
  */
 const ROWS = [
+  {
+    command: 'script/script-delete',
+    ops: '../../src/ops/ScriptOps',
+    what: 'all non-default scripts',
+    named: {
+      options: { scriptName: 'Example' },
+      real: ['deleteScriptName', ['Example']],
+      preview: ['previewScriptDelete', ['Example']],
+    },
+    all: {
+      options: { all: true },
+      real: ['deleteAllScripts', [{}, false, []]],
+      preview: ['printScriptDeletePlan', [{}, []]],
+      plan: ['printScriptDeletePlan', [{}, []]],
+      allowFailuresAt: 1,
+    },
+  },
+  {
+    command: 'script/script-delete',
+    variant: 'by id',
+    ops: '../../src/ops/ScriptOps',
+    what: 'all non-default scripts',
+    named: {
+      options: { scriptId: 'id-1' },
+      real: ['deleteScriptId', ['id-1']],
+      preview: ['previewScriptDelete', [undefined, 'id-1']],
+    },
+    all: {
+      options: { all: true },
+      real: ['deleteAllScripts', [{}, false, []]],
+      preview: ['printScriptDeletePlan', [{}, []]],
+      plan: ['printScriptDeletePlan', [{}, []]],
+      allowFailuresAt: 1,
+    },
+  },
   {
     command: 'theme/theme-delete',
     ops: '../../src/ops/ThemeOps',
@@ -137,6 +172,14 @@ for (const path of [...new Set(ROWS.map((row) => row.ops))]) {
 }
 
 jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
+  ListOption: class extends Option {
+    constructor(flags, description) {
+      super(flags, description);
+      this.argParser((value, previous = []) => [...previous, value]).default(
+        []
+      );
+    }
+  },
   FrodoCommand: class extends Command {
     constructor(name, hidden = []) {
       super(name);
@@ -336,3 +379,42 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
     });
   }
 );
+
+describe('script delete -a with prefixes and filters', () => {
+  const ScriptOps = () => modules['../../src/ops/ScriptOps'];
+
+  it('-a -p X -p Y -y deletes the scripts of those prefixes only, and the question names them', async () => {
+    expect(
+      await run('script/script-delete', {
+        all: true,
+        yes: true,
+        prefix: ['X', 'Y'],
+        language: 'groovy',
+      })
+    ).toBe(0);
+    expect(checkBulkDelete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        what: 'non-default scripts that start with "X" or "Y"',
+      })
+    );
+    expect(ScriptOps().deleteAllScripts).toHaveBeenCalledWith(
+      expect.objectContaining({ language: 'groovy' }),
+      undefined,
+      ['X', 'Y']
+    );
+  });
+
+  it('-a -p X -d shows the plan with the filters and the prefixes and deletes nothing', async () => {
+    await run('script/script-delete', {
+      all: true,
+      dryRun: true,
+      prefix: ['X'],
+      context: 'journey',
+    });
+    expect(ScriptOps().printScriptDeletePlan).toHaveBeenCalledWith(
+      expect.objectContaining({ context: 'journey' }),
+      ['X']
+    );
+    expect(ScriptOps().deleteAllScripts).not.toHaveBeenCalled();
+  });
+});

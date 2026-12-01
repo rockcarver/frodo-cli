@@ -226,7 +226,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo saml import',
   'frodo saml list',
   'frodo saml metadata export',
-  'frodo script delete',
   'frodo script describe',
   'frodo script export',
   'frodo script import',

@@ -128,4 +128,25 @@ suite('a regular delete of everything asks after it shows the plan', () => {
     },
     TIMEOUT
   );
+
+  test(
+    'script delete -a: the scripts are listed, then the question; n deletes nothing and exits 1',
+    async () => {
+      const result = await run(
+        { scriptStore: ['Zion Login', 'Matrix Check'] },
+        ['script', 'delete', '-a'],
+        answerNo
+      );
+      const plain = result.plainOutput;
+      expect(result.exitCode).toBe(1);
+      expect(plain).toContain('Dry run: Deleting script Zion Login');
+      expect(plain).toContain('Dry run: Deleting script Matrix Check');
+      expect(plain.indexOf('Dry run: Deleting script Zion Login')).toBeLessThan(
+        plain.indexOf('Delete all non-default scripts?')
+      );
+      expect(plain).toContain('Delete aborted.');
+      expect(writes()).toEqual([]);
+    },
+    TIMEOUT
+  );
 });

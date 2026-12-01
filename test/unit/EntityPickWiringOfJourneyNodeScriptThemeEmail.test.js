@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 
 /**
  * Decision record 0038: a command in a family with a registered picker declares
@@ -37,6 +37,8 @@ const ops = {
   ],
   ScriptOps: [
     'deleteAllScripts',
+    'previewScriptDelete',
+    'printScriptDeletePlan',
     'deleteScriptId',
     'deleteScriptName',
     'describeScript',
@@ -84,6 +86,14 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: { getRealm: () => 'alpha', getVerbose: () => false },
 }));
 jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
+  ListOption: class extends Option {
+    constructor(flags, description) {
+      super(flags, description);
+      this.argParser((value, previous = []) => [...previous, value]).default(
+        []
+      );
+    }
+  },
   FrodoCommand: class extends Command {
     constructor(...args) {
       super(args[0]);
