@@ -244,7 +244,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo server export',
   'frodo server import',
   'frodo server list',
-  'frodo service delete',
   'frodo service export',
   'frodo service import',
   'frodo service list',

@@ -1,12 +1,21 @@
+import { state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { deleteService, deleteServices } from '../../ops/ServiceOps.js';
+import {
+  deleteRealmServices,
+  deleteService,
+  deleteServices,
+  previewServiceDelete,
+} from '../../ops/ServiceOps.js';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
+import c from '../../utils/ColorTheme';
 import { printMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
+import { selectorOption } from '../SelectorOption';
 
 export default function setup() {
   const program = new FrodoCommand('frodo service delete');
@@ -20,6 +29,7 @@ export default function setup() {
     debug?: boolean;
     curlirize?: boolean;
     all?: boolean;
+    dryRun?: boolean;
     global?: boolean;
     allowFailures?: boolean;
   }
@@ -28,7 +38,7 @@ export default function setup() {
     .description('Delete AM services.')
     .multiOp()
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --id <id>',
         'Id of Service to be deleted. Cannot be used with -a.'
       ).conflicts(['all'])
@@ -41,11 +51,33 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which services would be deleted without deleting them.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all services. Required with -a when there is no terminal.'
       )
     )
     .addOption(new Option('-g, --global', 'Delete global services.'))
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Delete a service of the realm, and log in with AM base URL, realm, username, and password:\n` +
+        c.command(
+          `  $ frodo service delete -i baseurl ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Show which service would be deleted, without deleting it:\n` +
+        c.command(`  $ frodo service delete -i baseurl -d ${s.connId}\n`) +
+        `  Show which services of the realm would be deleted, without deleting any:\n` +
+        c.command(`  $ frodo service delete -a -d ${s.connId}\n`) +
+        `  Delete all services of the realm except the data store without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
+        c.command(`  $ frodo service delete -a -y ${s.connId}\n`) +
+        `  Delete all global services without asking:\n` +
+        c.command(`  $ frodo service delete -g -a -y ${s.connId}\n`)
+    )
     // without it `-y` alone reached the delete of every service
     .requireOneOf({ options: ['id', 'all'], purpose: 'what to delete' })
     .action(
@@ -72,7 +104,7 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all services',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
           })
         ) {
           process.exitCode = 1;
@@ -87,7 +119,22 @@ export default function setup() {
         if (await getTokens()) {
           // delete by id
           if (options.id) {
-            const outcome = await deleteService(options.id, globalConfig);
+            // a preview reads the services and deletes nothing; a service that
+            // is not there fails it, as it fails the delete
+            if (options.dryRun) {
+              const outcome = await previewServiceDelete(
+                options.id,
+                globalConfig
+              );
+              if (!outcome) process.exitCode = 1;
+              return;
+            }
+            // the services of a realm are deleted by the code of
+            // `config-manager delete services`, given the one realm; the global
+            // services keep their own delete
+            const outcome = globalConfig
+              ? await deleteService(options.id, true)
+              : await deleteRealmServices(options.id, options.allowFailures);
             if (!outcome) process.exitCode = 1;
           }
           // --all -a
@@ -96,16 +143,29 @@ export default function setup() {
               !(await confirmBulkDelete({
                 what: 'all services',
                 yes: options.yes,
-                dryRunAvailable: false,
+                dryRun: options.dryRun,
+                // the question of the realm names the realm and the host; the
+                // one of the global services says that they are global
+                warning: globalConfig
+                  ? `This permanently deletes all global services from ${state.getHost()}.`
+                  : undefined,
+                showPlan: () => previewServiceDelete(undefined, globalConfig),
               }))
             ) {
               process.exitCode = 1;
               return;
             }
-            const outcome = await deleteServices(
-              globalConfig,
-              options.allowFailures
-            );
+            if (options.dryRun) {
+              const outcome = await previewServiceDelete(
+                undefined,
+                globalConfig
+              );
+              if (!outcome) process.exitCode = 1;
+              return;
+            }
+            const outcome = globalConfig
+              ? await deleteServices(true, options.allowFailures)
+              : await deleteRealmServices(undefined, options.allowFailures);
             if (!outcome) process.exitCode = 1;
           }
           // neither -i nor -a: the picker had no service to offer. Never fall

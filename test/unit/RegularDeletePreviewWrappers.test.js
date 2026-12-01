@@ -73,6 +73,9 @@ for (const row of ENGINE_PLANS) {
   leafMocks[row.leaf] = { [row.leafFn]: jest.fn() };
   jest.unstable_mockModule(row.leaf, () => leafMocks[row.leaf]);
 }
+const SERVICE_LEAF = '../../src/configManagerOps/FrConfigServiceOps';
+leafMocks[SERVICE_LEAF] = { configManagerDeleteServices: jest.fn() };
+jest.unstable_mockModule(SERVICE_LEAF, () => leafMocks[SERVICE_LEAF]);
 const SCRIPT_LEAF = '../../src/configManagerOps/FrConfigScriptOps';
 leafMocks[SCRIPT_LEAF] = { configManagerDeleteScripts: jest.fn() };
 jest.unstable_mockModule(SCRIPT_LEAF, () => leafMocks[SCRIPT_LEAF]);
@@ -219,5 +222,47 @@ describe.each(ENGINE_PLANS)('$preview', (row) => {
     state.setRealm('alpha');
     expect(await preview('')).toBe(false);
     expect(engine()).not.toHaveBeenCalled();
+  });
+});
+
+const { deleteRealmServices, previewServiceDelete } =
+  await import('../../src/ops/ServiceOps.ts');
+
+describe('the service wrappers', () => {
+  // the leaf is given the one realm of the connection: without a realm it
+  // deletes in every realm of the tenant
+  const { state } = frodoLib;
+  const deleteServices = () =>
+    leafMocks[SERVICE_LEAF].configManagerDeleteServices;
+
+  it('delete the services of the one realm of the connection, with allowFailures and no dry run', async () => {
+    deleteServices().mockReset().mockResolvedValue(true);
+    state.setRealm('alpha');
+    expect(await deleteRealmServices('email', true)).toBe(true);
+    expect(await deleteRealmServices()).toBe(true);
+    expect(deleteServices().mock.calls).toEqual([
+      ['email', 'alpha', false, true],
+      [undefined, 'alpha', false, false],
+    ]);
+  });
+
+  it('preview with dryRun, no allowFailures, and the plan flag for the delete of all of them', async () => {
+    deleteServices().mockReset().mockResolvedValue(true);
+    state.setRealm('alpha');
+    await previewServiceDelete('email');
+    await previewServiceDelete();
+    expect(deleteServices().mock.calls).toEqual([
+      ['email', 'alpha', true, false, { plan: false }],
+      [undefined, 'alpha', true, false, { plan: true }],
+    ]);
+  });
+
+  it('never run for a realm that is not set', async () => {
+    deleteServices().mockReset().mockResolvedValue(true);
+    state.setRealm(undefined);
+    expect(await deleteRealmServices()).toBe(false);
+    expect(await deleteRealmServices('email')).toBe(false);
+    expect(await previewServiceDelete()).toBe(false);
+    expect(deleteServices()).not.toHaveBeenCalled();
   });
 });

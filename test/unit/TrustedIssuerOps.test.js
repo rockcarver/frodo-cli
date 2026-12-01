@@ -190,6 +190,11 @@ const lib = {
   },
 };
 
+// the ops module also reaches the plan of `config-manager delete`, which this test does not run
+jest.unstable_mockModule('../../src/ops/OAuth2TrustedJwtIssuerConfigOps', () => ({
+  showTrustedJwtIssuerDeletePlan: jest.fn(),
+}));
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {
     getDeploymentType: () => deploymentType,
@@ -197,6 +202,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
   frodo: {
     utils: {
+      constants: { DEFAULT_REALM_KEY: '__default__realm__' },
       // a stand-in for the library's slug: the helper under test adds its rules on top of it
       getTypedFilename: (name, type) =>
         `${name.replace(/[^\w\s$*_+~.()'"!\-@]+/g, '').replace(/\s+/g, '-')}.${type}.json`,

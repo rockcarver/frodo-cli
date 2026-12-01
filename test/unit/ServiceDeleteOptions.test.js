@@ -39,12 +39,20 @@ const MATRIX = [
   ['-y', { rejected: ONE_OF }],
   ['-g', { rejected: ONE_OF }],
   ['-g -y', { rejected: ONE_OF }],
+  ['-d', { rejected: ONE_OF }],
   ['-a', { refused: REFUSED }],
   ['-a -g', { refused: REFUSED }],
   ['-a -y', { lists: REALM_LIST, notLists: [GLOBAL_LIST] }],
   ['-a -g -y', { lists: GLOBAL_LIST, notLists: [REALM_LIST] }],
-  ['-i baseurl', { lists: '/services/baseurl', notLists: [REALM_LIST] }],
-  ['-i baseurl -y', { lists: '/services/baseurl', notLists: [REALM_LIST] }],
+  // a service of a realm is looked up in the list of the realm first (the delete
+  // code of `config-manager delete services`), never in the global services
+  ['-i baseurl', { lists: REALM_LIST, notLists: [GLOBAL_LIST] }],
+  ['-i baseurl -y', { lists: REALM_LIST, notLists: [GLOBAL_LIST] }],
+  // a dry run reads the same lists and deletes nothing (RegularDeleteFakeTenant
+  // checks the requests that change the tenant)
+  ['-a -d', { lists: REALM_LIST, notLists: [GLOBAL_LIST] }],
+  ['-a -g -d', { lists: GLOBAL_LIST, notLists: [REALM_LIST] }],
+  ['-i baseurl -d', { lists: REALM_LIST, notLists: [GLOBAL_LIST] }],
   ['-i baseurl -a', { rejected: CONFLICT }],
   ['-i baseurl -a -y', { rejected: CONFLICT }],
 ];

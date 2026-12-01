@@ -6,6 +6,7 @@ import {
   type ServiceExportInterface,
   type ServiceImportOptions,
 } from '@rockcarver/frodo-lib';
+import { configManagerDeleteServices } from '../configManagerOps/FrConfigServiceOps';
 import {
   createProgressIndicator,
   createTable,
@@ -16,6 +17,7 @@ import {
 } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
 
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 const {
   getRealmName,
   getTypedFilename,
@@ -409,6 +411,102 @@ export async function deleteService(
 ): Promise<boolean> {
   try {
     await deleteFullService(serviceId, globalConfig);
+    return true;
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * The one realm of the connection, which a delete of the services of a realm
+ * must be given: the delete code of a realm that is not named looks at every
+ * realm of the tenant.
+ * @returns {string | undefined} the realm, or undefined after printing why there is none
+ */
+function realmOfConnection(): string | undefined {
+  const realm = state.getRealm();
+  if (!realm || realm === DEFAULT_REALM_KEY) {
+    printMessage('The realm of the service delete is not set.', 'error');
+    return undefined;
+  }
+  return realm;
+}
+
+/**
+ * Delete the services of the realm of the connection: the one with the given
+ * id, or all of them but the ones that are never deleted (the data store).
+ * Every service is one operation: one that cannot be deleted does not stop the
+ * others, and the run ends with one summary. A service that is not there is an
+ * error, and an empty id never means all.
+ * @param {string} serviceId id of the service. If omitted, all services of the realm are deleted.
+ * @param {boolean} allowFailures true to report services that could not be deleted but still succeed. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function deleteRealmServices(
+  serviceId?: string,
+  allowFailures = false
+): Promise<boolean> {
+  const realm = realmOfConnection();
+  if (!realm) return false;
+  return configManagerDeleteServices(serviceId, realm, false, allowFailures);
+}
+
+/**
+ * Show which services a delete would delete, deleting nothing: the service
+ * with the given id (one that is not there is an error), or all services of
+ * the realm of the connection, or the global services with `globalConfig`.
+ * The result never depends on `--allow-failures`.
+ * @param {string} serviceId id of the service. If omitted, the plan of the delete of all of them is shown.
+ * @param {boolean} globalConfig true for the global services, false for the services of the realm. Default: false
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewServiceDelete(
+  serviceId?: string,
+  globalConfig = false
+): Promise<boolean> {
+  if (globalConfig) return printGlobalServicesDeletePlan(serviceId);
+  const realm = realmOfConnection();
+  if (!realm) return false;
+  return configManagerDeleteServices(serviceId, realm, true, false, {
+    plan: serviceId === undefined,
+  });
+}
+
+/**
+ * Show which global services a delete would delete, deleting nothing: the
+ * global services the delete walks, or the one with the given id.
+ * @param {string} serviceId id of the global service. If omitted, all of them are shown.
+ * @returns {Promise<boolean>} true if successful, false after printing why
+ */
+async function printGlobalServicesDeletePlan(
+  serviceId?: string
+): Promise<boolean> {
+  try {
+    const services = await getListOfServices(true);
+    const selected =
+      serviceId === undefined
+        ? services
+        : services.filter((service) => service._id === serviceId);
+    if (selected.length === 0) {
+      if (serviceId !== undefined) {
+        printMessage(
+          `Service '${serviceId}' not found among the global services.`,
+          'error'
+        );
+        return false;
+      }
+      printMessage('No global services found to delete.');
+      return true;
+    }
+    for (const service of selected) {
+      printMessage(`Dry run: Deleting global service '${service._id}'`);
+    }
+    if (serviceId === undefined) {
+      printMessage(
+        `${selected.length} global ${selected.length === 1 ? 'service' : 'services'} would be deleted.`
+      );
+    }
     return true;
   } catch (error) {
     printError(error);

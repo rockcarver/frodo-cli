@@ -54,6 +54,7 @@ const COMMANDS = [
 // the commands that are at par with their `config delete` leaf (cli record
 // 0037): their refusal names --dry-run, and a dry run is not refused
 const WITH_DRY_RUN = [
+  'service delete',
   'secretstore mapping delete',
   'script delete',
   'theme delete',

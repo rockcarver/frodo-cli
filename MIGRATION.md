@@ -581,6 +581,27 @@ before. An empty `-i ""` is refused while the command line is parsed (see `esv
 secret delete` above). See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
 
+**`service delete` shows what it would delete, and `service delete -a` keeps
+`DataStoreService`**: it takes `-d, --dry-run`, with `-i` or `-a`. The services
+of a realm are now deleted by the code of `config-manager delete services`, for
+the one realm of the connection and no other: `-a` deletes every service of the
+realm except `DataStoreService` (it was deleted before), a service that a realm
+commonly depends on is named in the plan and after the delete, a listed id or
+next descendent that is not a plain name is refused and counted as one failed
+delete, and `-d` prints the plan and deletes nothing. `-i x` in a realm reads
+the services of the realm first and says `Service 'x' not found in realm
+'alpha'.` with exit code 1 when the realm does not list it, also with
+`--allow-failures`; `-i x -d` does the same and deletes nothing. `-g` keeps the
+delete it had for the global services (it still deletes every global service
+that `-a -g` lists, `DataStoreService` included), and `-g -a -d` and `-g -i x
+-d` list the global services without deleting. On a terminal, `-a` shows the
+list before it asks, and the question of `-g` says that the services are
+global. The refusal without a terminal names `--dry-run` too. An empty `-i ""`
+is refused while the command line is parsed (see `esv secret delete` above). See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete tenant-config`** deletes all ESV
 secrets and all ESV variables of a Cloud tenant, and nothing else: no journeys,
 scripts, realms, applications or other configuration. The values of a deleted

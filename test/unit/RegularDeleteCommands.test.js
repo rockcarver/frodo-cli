@@ -17,6 +17,41 @@ import { Command, Option } from 'commander';
  */
 const ROWS = [
   {
+    command: 'service/service-delete',
+    ops: '../../src/ops/ServiceOps',
+    what: 'all services',
+    named: {
+      options: { id: 'baseurl' },
+      real: ['deleteRealmServices', ['baseurl', undefined]],
+      preview: ['previewServiceDelete', ['baseurl', false]],
+    },
+    all: {
+      options: { all: true },
+      real: ['deleteRealmServices', [undefined, false]],
+      preview: ['previewServiceDelete', [undefined, false]],
+      plan: ['previewServiceDelete', [undefined, false]],
+      allowFailuresAt: 1,
+    },
+  },
+  {
+    command: 'service/service-delete',
+    variant: 'global',
+    ops: '../../src/ops/ServiceOps',
+    what: 'all services',
+    named: {
+      options: { id: 'audit', global: true },
+      real: ['deleteService', ['audit', true]],
+      preview: ['previewServiceDelete', ['audit', true]],
+    },
+    all: {
+      options: { all: true, global: true },
+      real: ['deleteServices', [true, false]],
+      preview: ['previewServiceDelete', [undefined, true]],
+      plan: ['previewServiceDelete', [undefined, true]],
+      allowFailuresAt: 1,
+    },
+  },
+  {
     command: 'secretstore/secretstore-mapping-delete',
     ops: '../../src/ops/SecretStoreOps',
     what: 'all mappings',
@@ -394,14 +429,15 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
         dryRun: true,
         allowFailures: true,
       });
-      expect(ops(row)[previewAll].mock.calls[0]).not.toContain(true);
+      // the preview gets what it is for and nothing else, so the flag cannot reach it
+    expect(ops(row)[previewAll].mock.calls[0]).toEqual(previewAllArgs);
       jest.clearAllMocks();
       await run(row.command, {
         ...row.named.options,
         dryRun: true,
         allowFailures: true,
       });
-      expect(ops(row)[previewNamed].mock.calls[0]).not.toContain(true);
+      expect(ops(row)[previewNamed].mock.calls[0]).toEqual(previewNamedArgs);
     });
   }
 );
@@ -460,5 +496,19 @@ describe('secretstore mapping delete with -g and -t', () => {
       SecretStoreOps().printSecretStoreMappingDeletePlan
     ).toHaveBeenCalledWith('ESV', 'KeyStoreSecretStore', true);
     expect(SecretStoreOps().deleteSecretStoreMappings).not.toHaveBeenCalled();
+  });
+});
+
+describe('service delete: the question names its scope', () => {
+  it('-a -g asks with a warning that says the services are global', async () => {
+    await run('service/service-delete', { all: true, global: true });
+    expect(confirmBulkDelete.mock.calls[0][0].warning).toMatch(
+      /^This permanently deletes all global services from /
+    );
+  });
+
+  it('-a asks without a warning of its own: the question names the host and the realm', async () => {
+    await run('service/service-delete', { all: true });
+    expect(confirmBulkDelete.mock.calls[0][0].warning).toBeUndefined();
   });
 });

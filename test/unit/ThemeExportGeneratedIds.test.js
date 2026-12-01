@@ -21,11 +21,19 @@ const saveToFile = jest.fn();
 const randomUUID = jest.fn((...args) => realCrypto.randomUUID(...args));
 jest.unstable_mockModule('node:crypto', () => ({ ...realCrypto, randomUUID }));
 
+// ThemeOps.ts also reaches the delete code of `config-manager delete themes`,
+// which this test does not run: the mock stands in for it
+jest.unstable_mockModule('../../src/configManagerOps/FrConfigThemeOps', () => ({
+  configManagerDeleteThemes: jest.fn(),
+}));
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},
+  state: { getRealm: () => 'alpha' },
   frodo: {
     theme: { readThemeByName, readThemes },
     utils: {
+      constants: { DEFAULT_REALM_KEY: '__default__realm__' },
       getRealmString: () => 'alpha',
       getTypedFilename: (name, type) => `${name}.${type}.json`,
       saveJsonToFile: jest.fn(),

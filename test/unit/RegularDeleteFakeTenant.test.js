@@ -609,6 +609,101 @@ describe('secretstore mapping delete', () => {
   });
 });
 
+describe('service delete', () => {
+  const realmServices = {
+    realms: {
+      alpha: [
+        { _id: 'baseurl' },
+        { _id: 'DataStoreService' },
+        { _id: 'email' },
+      ],
+      bravo: [{ _id: 'baseurl' }, { _id: 'bravoOnly' }],
+    },
+    global: [{ _id: 'CorsService' }, { _id: 'audit' }],
+  };
+  // the realm list is served, so that a delete that is not given the one realm reaches bravo too
+  const tenant = useTenant(
+    { realmServices, realms: ['alpha', 'bravo'] },
+    { realm: 'alpha' }
+  );
+  const deletedIds = () =>
+    tenant.writes().map((write) => write.split('/services/')[1].split('/')[0]);
+  const bravoRequests = () => tenant.urls().filter((url) => /bravo/.test(url));
+
+  test('-a -d names the services of the realm, says what stays, deletes none and sends nothing for another realm', () => {
+    const result = tenant.run('service delete -a -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('baseurl');
+    expect(result.output).toContain('email');
+    expect(result.output).not.toContain('bravoOnly');
+    expect(result.output).toContain('DataStoreService is never deleted');
+    expect(tenant.writes()).toEqual([]);
+    expect(bravoRequests()).toEqual([]);
+  });
+
+  test('-a -y deletes the services of the realm except DataStoreService, and none of another realm', () => {
+    const result = tenant.run('service delete -a -y');
+    expect(result.status).toBe(0);
+    expect(deletedIds().sort()).toEqual(['baseurl', 'email']);
+    expect(bravoRequests()).toEqual([]);
+  });
+
+  test('-i baseurl -d names that service and deletes none; one that is not there exits 1, also with --allow-failures', () => {
+    const named = tenant.run('service delete -i baseurl -d');
+    expect(named.status).toBe(0);
+    expect(named.output).toContain(
+      "Dry run: Deleting service 'baseurl' in realm 'alpha'"
+    );
+    for (const extra of ['', ' --allow-failures']) {
+      const missing = tenant.run(`service delete -i nope -d${extra}`);
+      expect(missing.status).toBe(1);
+      expect(missing.output).toContain(
+        "Service 'nope' not found in realm 'alpha'"
+      );
+    }
+    expect(tenant.writes()).toEqual([]);
+    expect(bravoRequests()).toEqual([]);
+  });
+
+  test('-i email deletes that service and no other, in that realm only', () => {
+    const result = tenant.run('service delete -i email');
+    expect(result.status).toBe(0);
+    expect(deletedIds()).toEqual(['email']);
+    expect(bravoRequests()).toEqual([]);
+  });
+
+  test('-g -a -d lists the global services and deletes none', () => {
+    const result = tenant.run('service delete -g -a -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain(
+      "Dry run: Deleting global service 'CorsService'"
+    );
+    expect(result.output).toContain("'audit'");
+    expect(tenant.writes()).toEqual([]);
+    expect(tenant.urls().some((url) => url.includes('/global-config/'))).toBe(
+      true
+    );
+    expect(
+      tenant.urls().some((url) => url.includes('/realms/root/realms/'))
+    ).toBe(false);
+  });
+
+  test('-g -i audit -d names that global service; a missing one exits 1', () => {
+    expect(tenant.run('service delete -g -i audit -d').status).toBe(0);
+    const missing = tenant.run('service delete -g -i nope -d');
+    expect(missing.status).toBe(1);
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-a without -y or -d is refused before the login, and names --dry-run', () => {
+    const result = tenant.run('service delete -a');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(REFUSED);
+    expect(result.output).toContain('--dry-run');
+    expect(tenant.requests()).toEqual([]);
+  });
+});
+
 /**
  * An empty value of a selector never selects all objects: it is refused while
  * the command line is parsed, with its own message, before any request. (The
@@ -626,6 +721,7 @@ const EMPTY_SELECTOR = [
   [['theme', 'delete', '-n', ''], 'alpha'],
   [['script', 'delete', '-i', ''], 'alpha'],
   [['script', 'delete', '-n', ''], 'alpha'],
+  [['service', 'delete', '-i', ''], 'alpha'],
   [['oauth', 'cimd', 'delete', '-i', ''], 'alpha'],
   [['oauth', 'issuer', 'delete', '-i', ''], 'alpha'],
   [['secretstore', 'mapping', 'delete', '-i', ''], 'alpha'],

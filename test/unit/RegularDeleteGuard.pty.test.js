@@ -149,4 +149,30 @@ suite('a regular delete of everything asks after it shows the plan', () => {
     },
     TIMEOUT
   );
+
+  test(
+    'service delete -a: the services are listed, then the question names the realm; n deletes nothing and exits 1',
+    async () => {
+      const result = await run(
+        {
+          realmServices: {
+            realms: { alpha: [{ _id: 'baseurl' }, { _id: 'email' }] },
+          },
+        },
+        ['service', 'delete', '-a'],
+        answerNo
+      );
+      const plain = result.plainOutput;
+      expect(result.exitCode).toBe(1);
+      expect(plain).toContain('baseurl');
+      expect(plain).toContain('email');
+      expect(plain.indexOf('baseurl')).toBeLessThan(
+        plain.indexOf('Delete all services?')
+      );
+      expect(plain).toContain('(realm alpha)');
+      expect(plain).toContain('Delete aborted.');
+      expect(writes()).toEqual([]);
+    },
+    TIMEOUT
+  );
 });

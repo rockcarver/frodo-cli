@@ -24,6 +24,11 @@ import {
  * one object (their value is never empty), `all` how the command spells "all".
  */
 const AT_PAR = {
+  'frodo service delete': {
+    file: 'service/service-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
   'frodo oauth cimd delete': {
     file: 'oauth/oauth-cimd-delete.ts',
     selectors: ['-i'],
