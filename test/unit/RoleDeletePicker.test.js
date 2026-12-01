@@ -84,3 +84,82 @@ describe('the pickers of role delete', () => {
     expect(await pickOf('roleName')[0].load()).toEqual([]);
   });
 });
+
+describe('the -n picker of role delete offers only the names that -n accepts', () => {
+  const roleNamed = (id, name) => ({ _id: id, ...(name === undefined ? {} : { name }) });
+  const ROLES = [
+    OPERATORS,
+    roleNamed('t-1', 'zion-twin'),
+    roleNamed('t-2', 'zion-twin'),
+    roleNamed('c-1', 'OpenIDM-Admin'),
+    roleNamed('c-2', 'provisioning'),
+    roleNamed('c-3', 'Platform-Provisioning'),
+    roleNamed('c-4'),
+    roleNamed('c-5', ''),
+    AUDITORS,
+  ];
+  const SYSTEM = [
+    { _id: 'openidm-admin', name: 'openidm-admin' },
+    { _id: 'platform-provisioning', name: 'Provisioning' },
+  ];
+  const exportLeaf = () =>
+    leaves.find((candidate) => fullName(candidate) === 'frodo role export');
+
+  it('leaves out a name that two roles have, one that a system role has as its name or its id (in any case of the letters), and a role without a name', async () => {
+    jest.spyOn(frodo.role, 'readInternalRoles').mockResolvedValue(ROLES);
+    const systemRoles = jest
+      .spyOn(frodo.roleSystem, 'readInternalSystemRoles')
+      .mockResolvedValue(SYSTEM);
+
+    const pick = pickOf('roleName')[0];
+    const entries = await pick.loadFor(leaf());
+
+    expect(entries.map((entry) => pick.label(entry))).toEqual([
+      'zion-auditors',
+      'zion-operators',
+    ]);
+    expect(systemRoles).toHaveBeenCalledTimes(1);
+  });
+
+  it('the pick of -i offers all of them, because -i takes any role that is not a system role, and asks for no system role', async () => {
+    jest.spyOn(frodo.role, 'readInternalRoles').mockResolvedValue(ROLES);
+    const systemRoles = jest
+      .spyOn(frodo.roleSystem, 'readInternalSystemRoles')
+      .mockResolvedValue(SYSTEM);
+
+    const pick = pickOf('roleId')[0];
+    const entries = await pick.load();
+
+    expect(entries).toHaveLength(ROLES.length);
+    expect(entries.map((entry) => pick.value(entry))).toContain('c-1');
+    expect(systemRoles).not.toHaveBeenCalled();
+  });
+
+  it('the pick of -n of role export is not narrowed: it lists what the library lists and asks for no system role', async () => {
+    jest.spyOn(frodo.role, 'readInternalRoles').mockResolvedValue(ROLES);
+    const systemRoles = jest
+      .spyOn(frodo.roleSystem, 'readInternalSystemRoles')
+      .mockResolvedValue(SYSTEM);
+
+    const pick = getEntityPicks(exportLeaf()).find(
+      (candidate) => candidate.name === 'roleName'
+    );
+    const entries = await pick.loadFor(exportLeaf());
+
+    expect(entries).toHaveLength(ROLES.length);
+    expect(systemRoles).not.toHaveBeenCalled();
+  });
+
+  it('a tenant without roles has nothing to offer, and an unreadable list of system roles declines the pick', async () => {
+    jest.spyOn(frodo.role, 'readInternalRoles').mockResolvedValue([]);
+    jest.spyOn(frodo.roleSystem, 'readInternalSystemRoles').mockResolvedValue([]);
+    const pick = pickOf('roleName')[0];
+    expect(await pick.loadFor(leaf())).toEqual([]);
+
+    jest.spyOn(frodo.role, 'readInternalRoles').mockResolvedValue(ROLES);
+    jest
+      .spyOn(frodo.roleSystem, 'readInternalSystemRoles')
+      .mockRejectedValue(new Error('no'));
+    await expect(pick.loadFor(leaf())).rejects.toThrow('no');
+  });
+});

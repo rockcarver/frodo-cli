@@ -43,7 +43,7 @@ import {
 } from '../SavedProfiles';
 import { getActiveActionCommand } from './ActiveActionCommandState';
 import { entityPick } from './EntityPickers';
-import { registerEntityPickFamily } from './EntityPickRegistry';
+import { commandPathOf, registerEntityPickFamily } from './EntityPickRegistry';
 import { positionalValue } from './PositionalArgs';
 import {
   createSubjectSource,
@@ -1009,6 +1009,35 @@ export function registerEntityPickFamilies(): void {
       (a.name || a._id || '').localeCompare(b.name || b._id || '')
     );
 
+  /**
+   * The roles that `role delete -n` can delete: a role that has a name, that no
+   * other role has, and that no internal system role has as its name or id.
+   * `-n` refuses any other, so the picker does not offer it (`-i` takes it).
+   * @returns {Promise<InternalRole[]>} the roles, sorted by name
+   */
+  const rolesDeletableByName = async () => {
+    const all = await roles();
+    const lower = (text: string) =>
+      text.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+    const taken = new Set(
+      (await frodo.roleSystem.readInternalSystemRoles())
+        .flatMap((role) => [role._id, role.name])
+        .filter((text): text is string => typeof text === 'string')
+        .map(lower)
+    );
+    const times = new Map<string, number>();
+    for (const role of all) {
+      times.set(role.name ?? '', (times.get(role.name ?? '') ?? 0) + 1);
+    }
+    return all.filter(
+      (role) =>
+        role.name !== undefined &&
+        role.name !== '' &&
+        times.get(role.name) === 1 &&
+        !taken.has(lower(role.name))
+    );
+  };
+
   registerEntityPickFamily({
     family: 'role',
     picks: [
@@ -1028,6 +1057,10 @@ export function registerEntityPickFamilies(): void {
         name: 'roleName',
         kind: 'role',
         load: roles,
+        loadFor: async (command) =>
+          commandPathOf(command) === 'role delete'
+            ? rolesDeletableByName()
+            : roles(),
         label: (role) => role.name || role._id || '',
         description: (role) => role.description,
       }),

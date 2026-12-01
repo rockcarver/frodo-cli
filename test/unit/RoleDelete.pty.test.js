@@ -257,6 +257,72 @@ suite('role delete on a terminal', () => {
     TIMEOUT
   );
 
+  /**
+   * Replaces the tenant by one that holds roles that -n cannot take: a name that
+   * two roles have, and a role with an id of its own that is named like a system role.
+   */
+  const NAMED_LIKE_ADMIN = {
+    _id: 'cccccccc-0000-4000-8000-000000000003',
+    name: 'openidm-admin',
+    privileges: [],
+  };
+  const TWINS = [
+    { _id: 'dddddddd-0000-4000-8000-000000000004', name: 'zion-twin' },
+    { _id: 'dddddddd-0000-4000-8000-000000000005', name: 'zion-twin' },
+  ];
+  const withAwkwardRoles = async () => {
+    fakeAm.stop();
+    fakeAm = await startFakeAm({
+      recordPath,
+      journey: 'service-account',
+      internalRoles: [
+        ...SYSTEM_IDS.map((_id) => ({ _id, name: _id, privileges: [] })),
+        { ...OPERATORS },
+        { ...AUDITORS },
+        { ...NAMED_LIKE_ADMIN },
+        ...TWINS.map((role) => ({ ...role })),
+      ],
+    });
+  };
+
+  test(
+    'the pick of -n does not offer a name that -n would refuse, so what it offers can be deleted',
+    async () => {
+      await withAwkwardRoles();
+      // the rows are sorted by name: zion-auditors, zion-operators
+      const result = run([], pick(2, 1));
+      const picker = lastFrame(result.captures.picker.plain);
+      expect(picker).toContain('zion-auditors');
+      expect(picker).toContain('zion-operators');
+      expect(picker).not.toContain('zion-twin');
+      expect(picker).not.toContain('openidm-admin');
+      expect(footer(lastFrame(result.captures.ready.plain))).toContain(
+        '--role-name zion-operators'
+      );
+      expect(result.exitCode).toBe(0);
+      expect(writes()).toEqual([url(OPERATORS)]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    'the pick of -i offers those roles all the same, and a role named like a system role is deleted by its id',
+    async () => {
+      await withAwkwardRoles();
+      // the rows are sorted by name: openidm-admin, zion-auditors, zion-operators, zion-twin, zion-twin
+      const result = run([], pick(1, 0));
+      const picker = lastFrame(result.captures.picker.plain);
+      expect(picker).toContain('openidm-admin');
+      expect(picker).toContain('zion-twin');
+      expect(footer(lastFrame(result.captures.ready.plain))).toContain(
+        `--role-id ${NAMED_LIKE_ADMIN._id}`
+      );
+      expect(result.exitCode).toBe(0);
+      expect(writes()).toEqual([url(NAMED_LIKE_ADMIN)]);
+    },
+    TIMEOUT
+  );
+
   test(
     'with -d the pick shows the role and deletes nothing',
     () => {
