@@ -784,9 +784,9 @@ function sharedNameText(same: ApplicationRecord[], name: string): string {
  *    could not be pushed is not written, and is named in the summary.
  *
  * A push needs no marker: the folders are the input, and nothing is created or
- * changed in the tree. A named application without a folder, and a name that
- * needs a realm, fail the command whatever `--allow-failures` says; nothing to
- * push is not a failure.
+ * changed in the tree. A tree without a `realms` folder, a named application
+ * without a folder, and a name that needs a realm, fail the command whatever
+ * `--allow-failures` says; a realm without applications is not a failure.
  * @param {string} name optional name: push only that application (needs a single realm)
  * @param {string} realm optional realm: push only that realm. Default: every realm folder that has applications
  * @param {boolean} allowFailures true to report applications that could not be pushed but still succeed. Default: false
@@ -801,11 +801,19 @@ export async function configManagerImportApplications(
 ): Promise<boolean> {
   try {
     const realmsDir = `${getWorkingDirectory()}/realms`;
+    // the kind is named by the command: a tree that has no realms folder cannot hold what it names
+    if (!fs.existsSync(realmsDir)) {
+      printMessage(
+        `There is no 'realms' folder in '${getWorkingDirectory()}', so there are no applications to push.`,
+        'error'
+      );
+      return false;
+    }
     const named = !!realm && realm !== DEFAULT_REALM_KEY;
     let realmDirs: string[];
     if (named) {
       realmDirs = [realmFolderOf(realm)];
-    } else if (fs.existsSync(realmsDir)) {
+    } else {
       realmDirs = fs
         .readdirSync(realmsDir, { withFileTypes: true })
         .filter(
@@ -815,8 +823,6 @@ export async function configManagerImportApplications(
         )
         .map((entry) => entry.name)
         .sort();
-    } else {
-      realmDirs = [];
     }
     // what the command line names: an id, or a name (an empty name means all applications)
     const asked = !!name || id !== undefined;

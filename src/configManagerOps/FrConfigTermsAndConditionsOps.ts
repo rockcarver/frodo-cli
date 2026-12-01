@@ -83,9 +83,15 @@ function isReference(translation: unknown): translation is { file: string } {
  */
 export async function configManagerImportTermsAndConditions(): Promise<boolean> {
   try {
-    const termsAndConditions = readJsonFile(
-      getFilePath('terms-conditions/terms-conditions.json')
-    ) as any;
+    const termsFile = getFilePath('terms-conditions/terms-conditions.json');
+    if (!fs.existsSync(termsFile)) {
+      printMessage(
+        `No terms and conditions file found: ${termsFile} does not exist.`,
+        'error'
+      );
+      return false;
+    }
+    const termsAndConditions = readJsonFile(termsFile) as any;
     for (const version of termsAndConditions.versions) {
       for (const [language, translation] of Object.entries(
         version.termsTranslations

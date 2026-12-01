@@ -607,12 +607,13 @@ underneath), one `escapableSelect` page per folder, with the text prompt for a
 name.
 
 **Where it opens.** Only where the pass would ask for the option's value as
-text: a mandatory path option that is missing (`frodo config pull all`
-without `-C`), the path option the user chose in a one-of group (`frodo journey
-import`: `-f`), and the value step of the invocation editor (`--prompt`,
-guided mode). The editor opens it once the options page is
-committed, for each path option marked there (marking one again, after it was
-unmarked, asks for it again), starting from the option's value; the value box
+text: a mandatory path option that is missing (`frodo config pull
+service-objects` without `--config-file`), the path option the user chose in a
+one-of group (`frodo journey import`: `-f`), and the value step of the
+invocation editor (`--prompt`, guided mode). The editor opens it once the
+options page is committed, for each path option marked there (marking one
+again, after it was unmarked, asks for it again), starting from the option's
+value; the value box
 of the editor, which takes text, is not used for a path option. A complete
 command line, an optional `-f` or `-D` that was left out, `--no-prompt`,
 `FRODO_NO_PROMPT` and a run without a terminal open nothing (record 0047).
