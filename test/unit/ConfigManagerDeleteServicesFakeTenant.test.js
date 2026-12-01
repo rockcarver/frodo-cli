@@ -19,17 +19,17 @@ const {
 } = require('../e2e/utils/FrodoBinary.cjs');
 
 /**
- * `config-manager delete services`, the REAL CLI of this checkout against a fake
+ * `frodo service delete`, the REAL CLI of this checkout against a fake
  * tenant (test/utils/FakeAm.mjs, in a separate process, with the services of
  * three realms as a store that a delete changes) and the real library. What the
  * unit tests stub, this shows in the log of the requests the tenant received,
  * and in what the tenant holds afterwards (a dry run after the delete lists what
  * is left):
  *
- * - a delete of all services sends exactly the deletes of what `pull services`
- *   covers in every realm, a next descendent before its service, and leaves
- *   DataStoreService alone; one realm limits it; the root realm is skipped on
- *   Cloud and processed on ForgeOps and Classic;
+ * - a delete of all services of a realm sends exactly the deletes of what
+ *   `pull services` covers in that realm, a next descendent before its service,
+ *   and leaves DataStoreService alone, and no request names another realm; the
+ *   root realm is skipped on Cloud and processed on ForgeOps and Classic;
  * - a named delete is looked up in what the realm lists, and the typed text
  *   (another case, a path, a fragment) never reaches a request; one that is not
  *   there deletes nothing and exits 1;
@@ -45,7 +45,7 @@ const {
  * keep it away from real profiles and files. Skipped on Windows: the CLI binary
  * shim is a shell script. What the operation does with each answer of the
  * library is in FrConfigServicesDelete.test.js, the command line in
- * ConfigManagerDeleteServicesCommand.test.js.
+ * RegularDeleteCommands.test.js and ServiceDeleteOptions.test.js.
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 const hasPty =
@@ -82,7 +82,7 @@ const STORE = () => ({
   },
 });
 
-/** The deletes that a delete of everything sends for the store above, in the order of the realms. */
+/** The deletes that a delete of all services sends for each realm of the store above. */
 const ALL_DELETES = [
   'DELETE /json/realms/root/realm-config/services/session',
   'DELETE /json/realms/root/realm-config/services/baseurl',
@@ -95,8 +95,11 @@ const ALL_DELETES = [
   'DELETE /json/realms/root/realms/bravo/realm-config/services/session',
   'DELETE /json/realms/root/realms/bravo/realm-config/services/validation',
 ];
+const ROOT_DELETES = ALL_DELETES.slice(0, 2);
+const ALPHA_DELETES = ALL_DELETES.slice(2, 8);
+const BRAVO_DELETES = ALL_DELETES.slice(8);
 
-suite('config-manager delete services (fake tenant)', () => {
+suite('service delete (fake tenant)', () => {
   let home;
   let work;
   let record;
@@ -139,15 +142,14 @@ suite('config-manager delete services (fake tenant)', () => {
     });
   }
 
-  /** Runs `frodo config delete services <args>` once against the running tenant, without a terminal. */
-  function runCli(args, { mode = 'forgeops', realm } = {}) {
+  /** Runs `frodo service delete <args>` once against the running tenant, without a terminal. */
+  function runCli(args, { mode = 'forgeops', realm = 'alpha' } = {}) {
     return new Promise((resolve, reject) => {
       const child = cp.spawn(
         binaryPath,
         [
-          'config',
+          'service',
           'delete',
-          'services',
           ...args,
           `http://127.0.0.1:${fakeAm.port}/am`,
           ...(realm ? [realm] : []),
@@ -206,25 +208,22 @@ suite('config-manager delete services (fake tenant)', () => {
 
   describe('a delete of all services', () => {
     test(
-      'sends exactly the deletes of what pull services covers in every realm, a next descendent before its service, and nothing for DataStoreService',
+      'sends exactly the deletes of what pull services covers in the realm, a next descendent before its service, and nothing for DataStoreService',
       async () => {
         await startTenant();
 
-        const { code, output } = await runCli(['-y']);
+        const { code, output } = await runCli(['-a', '-y']);
 
         expect(code).toBe(0);
-        expect(deletes()).toEqual(ALL_DELETES);
+        expect(deletes()).toEqual(ALPHA_DELETES);
         expect(output).toContain(
           "Deleted service 'email' in realm 'alpha' (with next descendents: smtpTransports/SMTP)."
         );
-        expect(output).toContain("Deleted service 'session' in realm '/'.");
-        expect(output).toContain(
-          "Deleted service 'validation' in realm 'bravo'."
-        );
+        expect(output).toContain("Deleted service 'custom' in realm 'alpha'.");
         expect(output).not.toContain('failed');
         // the store afterwards: a dry run finds nothing to delete, and still sees DataStoreService
         fs.rmSync(record, { force: true });
-        const after = await runCli(['-d']);
+        const after = await runCli(['-a', '-d']);
         expect(after.code).toBe(0);
         expect(after.output).toContain(
           "No services found to delete in realm 'alpha'."
@@ -238,11 +237,11 @@ suite('config-manager delete services (fake tenant)', () => {
     );
 
     test(
-      'a next descendent is deleted before its service, and a service is deleted after the read of every realm',
+      'a next descendent is deleted before its service, and the realm is read before the first delete',
       async () => {
         await startTenant();
 
-        await runCli(['-y']);
+        await runCli(['-a', '-y']);
 
         const log = serviceRequests();
         const smtp = log.findIndex((request) =>
@@ -254,7 +253,6 @@ suite('config-manager delete services (fake tenant)', () => {
         );
         expect(smtp).toBeGreaterThan(-1);
         expect(smtp).toBeLessThan(email);
-        // every realm was read before the first delete
         const firstDelete = log.findIndex((request) =>
           request.startsWith('DELETE')
         );
@@ -267,17 +265,14 @@ suite('config-manager delete services (fake tenant)', () => {
     );
 
     test(
-      'a realm limits it to that realm: the other realms are not even read',
+      'the realm limits it to that realm: the other realms are not even read',
       async () => {
         await startTenant();
 
-        const { code } = await runCli(['-y'], { realm: 'bravo' });
+        const { code } = await runCli(['-a', '-y'], { realm: 'bravo' });
 
         expect(code).toBe(0);
-        expect(deletes()).toEqual([
-          'DELETE /json/realms/root/realms/bravo/realm-config/services/session',
-          'DELETE /json/realms/root/realms/bravo/realm-config/services/validation',
-        ]);
+        expect(deletes()).toEqual(BRAVO_DELETES);
         expect(
           serviceRequests().filter(
             (request) => !request.includes('/realms/bravo/')
@@ -288,17 +283,17 @@ suite('config-manager delete services (fake tenant)', () => {
     );
 
     test(
-      'a dry run sends nothing but reads, and lists the realms, the services, the next descendents and what a realm depends on',
+      'a dry run sends nothing but reads, and lists the realm, the services, the next descendents and what a realm depends on',
       async () => {
         await startTenant();
 
-        const { code, output } = await runCli(['-d']);
+        const { code, output } = await runCli(['-a', '-d']);
 
         expect(code).toBe(0);
         expect(changes()).toEqual([]);
         expect(deletes()).toEqual([]);
         expect(output).toContain(
-          'Dry run: nothing is deleted. 8 services in 3 realms (/, alpha, bravo) would be deleted, each with its next descendents.'
+          'Plan: 4 services in 1 realm (alpha) would be deleted, each with its next descendents.'
         );
         expect(output).toContain(
           '- id-repositories (1 next descendent): the identity stores of the realm go with it'
@@ -313,11 +308,11 @@ suite('config-manager delete services (fake tenant)', () => {
       async () => {
         await startTenant();
 
-        const { code, output } = await runCli([]);
+        const { code, output } = await runCli(['-a']);
 
         expect(code).toBe(1);
         expect(output).toContain(
-          'Refusing to delete all services in the selected realms without confirmation'
+          'Refusing to delete all services without confirmation'
         );
         expect(output).toContain('-y/--yes');
         expect(requests()).toEqual([]);
@@ -333,10 +328,10 @@ suite('config-manager delete services (fake tenant)', () => {
       async (_name, mode, options) => {
         await startTenant(options);
 
-        const { code } = await runCli(['-y'], { mode });
+        const { code } = await runCli(['-a', '-y'], { mode, realm: '/' });
 
         expect(code).toBe(0);
-        expect(deletes()).toEqual(ALL_DELETES);
+        expect(deletes()).toEqual(ROOT_DELETES);
       },
       TIMEOUT
     );
@@ -346,10 +341,16 @@ suite('config-manager delete services (fake tenant)', () => {
       async () => {
         await startTenant({ cloud: true, realms: ['/', 'alpha', 'bravo'] });
 
-        const { code } = await runCli(['-y'], { mode: 'cloud' });
+        const { code, output } = await runCli(['-a', '-y'], {
+          mode: 'cloud',
+          realm: '/',
+        });
 
         expect(code).toBe(0);
-        expect(deletes()).toEqual(ALL_DELETES.slice(2));
+        expect(output).toContain(
+          'The root realm (/) is skipped on a Cloud tenant.'
+        );
+        expect(deletes()).toEqual([]);
         expect(
           serviceRequests().filter((request) =>
             request.includes('/realms/root/realm-config/')
@@ -367,7 +368,7 @@ suite('config-manager delete services (fake tenant)', () => {
           store: { ...STORE(), unavailable: ['session'] },
         });
 
-        const { code, output } = await runCli(['-y'], { mode: 'cloud' });
+        const { code, output } = await runCli(['-a', '-y'], { mode: 'cloud' });
 
         expect(code).toBe(0);
         expect(deletes()).toEqual([
@@ -376,7 +377,6 @@ suite('config-manager delete services (fake tenant)', () => {
           'DELETE /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForForgeRockIAM/OpenDJ',
           'DELETE /json/realms/root/realms/alpha/realm-config/services/id-repositories',
           'DELETE /json/realms/root/realms/alpha/realm-config/services/custom',
-          'DELETE /json/realms/root/realms/bravo/realm-config/services/validation',
         ]);
         expect(output).not.toContain('failed');
       },
@@ -388,42 +388,34 @@ suite('config-manager delete services (fake tenant)', () => {
       async () => {
         await startTenant({
           failRequests: [
-            { method: 'DELETE', path: '/realm-config/services/session' },
+            { method: 'DELETE', path: '/alpha/realm-config/services/session' },
             { method: 'DELETE', path: '/alpha/realm-config/services/custom' },
           ],
         });
 
-        const failed = await runCli(['-y']);
+        const failed = await runCli(['-a', '-y']);
 
         expect(failed.code).toBe(1);
         // the others were deleted, and the failed ones were tried
-        expect(deletes()).toEqual(ALL_DELETES);
-        expect(failed.output).toContain('4 of 8 services failed:');
-        expect(failed.output).toContain(
-          '- root/session: fake tenant operation failed'
-        );
+        expect(deletes()).toEqual(ALPHA_DELETES);
+        expect(failed.output).toContain('2 of 4 services failed:');
         expect(failed.output).toContain(
           '- alpha/session: fake tenant operation failed'
         );
         expect(failed.output).toContain(
           '- alpha/custom: fake tenant operation failed'
         );
-        expect(failed.output).toContain(
-          '- bravo/session: fake tenant operation failed'
-        );
-        expect(failed.output).toContain(
-          "Deleted service 'validation' in realm 'bravo'."
-        );
+        expect(failed.output).toContain("Deleted service 'email' in realm 'alpha'");
 
-        // the failed ones are still there: a second run finds exactly them
+        // a second run with one that fails
         await startTenant({
           failRequests: [
-            { method: 'DELETE', path: '/realm-config/services/session' },
+            { method: 'DELETE', path: '/alpha/realm-config/services/session' },
           ],
         });
-        const allowed = await runCli(['-y', '--allow-failures']);
+        const allowed = await runCli(['-a', '-y', '--allow-failures']);
         expect(allowed.code).toBe(0);
-        expect(allowed.output).toContain('3 of 8 services failed:');
+        expect(allowed.output).toContain('1 of 4 services failed:');
         expect(allowed.output).toContain(
           'The exit code stays 0 because --allow-failures was given.'
         );
@@ -432,21 +424,23 @@ suite('config-manager delete services (fake tenant)', () => {
     );
 
     test(
-      'a realm whose services cannot be listed is one failed operation, and the other realms are deleted; --allow-failures keeps the exit at 0 for it, like for any failed operation',
+      'a realm whose services cannot be listed is one failed operation; --allow-failures keeps the exit at 0 for it, like for any failed operation',
       async () => {
         // the tenant lists the realm bravo, and the store does not hold it: the list answers 404
         const store = STORE();
         delete store.realms.bravo;
         await startTenant({ store });
 
-        const failed = await runCli(['-y']);
+        const failed = await runCli(['-a', '-y'], { realm: 'bravo' });
         expect(failed.code).toBe(1);
-        expect(deletes()).toEqual(ALL_DELETES.slice(0, 8));
-        expect(failed.output).toContain('1 of 7 services failed:');
+        expect(deletes()).toEqual([]);
+        expect(failed.output).toContain('1 of 1 service failed:');
         expect(failed.output).toContain('- realm bravo:');
 
         await startTenant({ store });
-        const allowed = await runCli(['-y', '--allow-failures']);
+        const allowed = await runCli(['-a', '-y', '--allow-failures'], {
+          realm: 'bravo',
+        });
         expect(allowed.code).toBe(0);
         expect(allowed.output).toContain('- realm bravo:');
         expect(allowed.output).toContain(
@@ -466,7 +460,7 @@ suite('config-manager delete services (fake tenant)', () => {
           ],
         });
 
-        const { code, output } = await runCli(['-y'], { realm: 'alpha' });
+        const { code, output } = await runCli(['-a', '-y']);
 
         expect(code).toBe(1);
         expect(
@@ -499,7 +493,7 @@ suite('config-manager delete services (fake tenant)', () => {
           realms: ['alpha'],
         });
 
-        const { code, output } = await runCli(['-y'], { realm: 'alpha' });
+        const { code, output } = await runCli(['-a', '-y']);
 
         expect(code).toBe(1);
         // only a plain name was deleted, and no delete carries any of the others
@@ -550,7 +544,7 @@ suite('config-manager delete services (fake tenant)', () => {
       async (descendent) => {
         await startTenant({ store: storeWith(descendent), realms: ['alpha'] });
 
-        const { code, output } = await runCli(['-y'], { realm: 'alpha' });
+        const { code, output } = await runCli(['-a', '-y']);
 
         expect(code).toBe(1);
         // exactly the deletes of the two other services: a delete built from the descendent would
@@ -574,9 +568,7 @@ suite('config-manager delete services (fake tenant)', () => {
         await startTenant({ store: storeWith(descendent), realms: ['alpha'] });
 
         for (const extra of [[], ['-d'], ['--allow-failures']]) {
-          const { code, output } = await runCli(['-i', 'email', ...extra], {
-            realm: 'alpha',
-          });
+          const { code, output } = await runCli(['-i', 'email', ...extra]);
           expect([extra.join(' '), code]).toEqual([extra.join(' '), 1]);
           expect(output).toContain(
             `Next descendent '${descendent[0]}/${descendent[1]}' of service 'email'`
@@ -595,7 +587,7 @@ suite('config-manager delete services (fake tenant)', () => {
           realms: ['alpha'],
         });
 
-        const { code, output } = await runCli(['-d'], { realm: 'alpha' });
+        const { code, output } = await runCli(['-a', '-d']);
 
         expect(code).toBe(1);
         expect(changes()).toEqual([]);
@@ -625,7 +617,7 @@ suite('config-manager delete services (fake tenant)', () => {
           realms: ['alpha'],
         });
 
-        const { code, output } = await runCli(['-d'], { realm: 'alpha' });
+        const { code, output } = await runCli(['-a', '-d']);
 
         expect(code).toBe(1);
         expect(changes()).toEqual([]);
@@ -655,7 +647,7 @@ suite('config-manager delete services (fake tenant)', () => {
           realms: ['alpha'],
         });
 
-        const { code, output } = await runCli(['-y'], { realm: 'alpha' });
+        const { code, output } = await runCli(['-a', '-y']);
 
         expect(code).toBe(1);
         expect(deletes()).toEqual([
@@ -672,9 +664,9 @@ suite('config-manager delete services (fake tenant)', () => {
     );
   });
 
-  describe('a realm that the tenant lists with a name that is not a realm name', () => {
+  describe('a realm argument that is not a realm name', () => {
     test(
-      'is one failed operation, no request carries it, and the services of the other realm are deleted',
+      'is refused: no request for a service carries it, and nothing is deleted',
       async () => {
         await startTenant({
           store: {
@@ -686,16 +678,14 @@ suite('config-manager delete services (fake tenant)', () => {
           realms: ['alpha', '../beta'],
         });
 
-        const { code, output } = await runCli(['-y']);
+        const { code } = await runCli(['-a', '-y'], { realm: '../beta' });
 
         expect(code).toBe(1);
-        expect(output).toContain('- realm ../beta:');
-        expect(output).toContain('1 of 2 services failed:');
-        expect(deletes()).toEqual([
-          'DELETE /json/realms/root/realms/alpha/realm-config/services/custom',
-        ]);
+        expect(deletes()).toEqual([]);
         // nothing at all went to a path of that realm: not a read, not a delete
-        expect(requests().some(({ url }) => url.includes('beta'))).toBe(false);
+        expect(serviceRequests().some((request) => request.includes('beta'))).toBe(
+          false
+        );
       },
       TIMEOUT
     );
@@ -707,9 +697,7 @@ suite('config-manager delete services (fake tenant)', () => {
       async () => {
         await startTenant();
 
-        const { code, output } = await runCli(['-i', 'email'], {
-          realm: 'alpha',
-        });
+        const { code, output } = await runCli(['-i', 'email']);
 
         expect(code).toBe(0);
         expect(deletes()).toEqual([
@@ -726,12 +714,12 @@ suite('config-manager delete services (fake tenant)', () => {
       TIMEOUT
     );
 
-    test.each([['-i'], ['-n'], ['--name'], ['--service-id']])(
+    test.each([['-i'], ['--id']])(
       '%s names the service, and the terminal is never asked',
       async (flag) => {
         await startTenant();
 
-        const { code } = await runCli([flag, 'custom'], { realm: 'alpha' });
+        const { code } = await runCli([flag, 'custom']);
 
         expect(code).toBe(0);
         expect(deletes()).toEqual([
@@ -756,9 +744,7 @@ suite('config-manager delete services (fake tenant)', () => {
       async (typed) => {
         await startTenant();
 
-        const { code, output } = await runCli(['-i', typed], {
-          realm: 'alpha',
-        });
+        const { code, output } = await runCli(['-i', typed]);
 
         expect(code).toBe(1);
         expect(output).toContain(
@@ -790,9 +776,7 @@ suite('config-manager delete services (fake tenant)', () => {
       async (_name, extra) => {
         await startTenant();
 
-        const { code, output } = await runCli(['-i', 'nope', ...extra], {
-          realm: 'alpha',
-        });
+        const { code, output } = await runCli(['-i', 'nope', ...extra]);
 
         expect(code).toBe(1);
         expect(output).toContain("Service 'nope' not found in realm 'alpha'.");
@@ -806,7 +790,7 @@ suite('config-manager delete services (fake tenant)', () => {
       async () => {
         await startTenant();
 
-        const { code } = await runCli(['-i', 'validation'], { realm: 'alpha' });
+        const { code } = await runCli(['-i', 'validation']);
 
         expect(code).toBe(1);
         expect(deletes()).toEqual([]);
@@ -819,9 +803,7 @@ suite('config-manager delete services (fake tenant)', () => {
       async () => {
         await startTenant();
 
-        const { code, output } = await runCli(['-i', 'email', '-d'], {
-          realm: 'alpha',
-        });
+        const { code, output } = await runCli(['-i', 'email', '-d']);
 
         expect(code).toBe(0);
         expect(changes()).toEqual([]);
@@ -848,9 +830,7 @@ suite('config-manager delete services (fake tenant)', () => {
           ],
         });
 
-        const { code, output } = await runCli(['-i', 'nope', ...extra], {
-          realm: 'alpha',
-        });
+        const { code, output } = await runCli(['-i', 'nope', ...extra]);
 
         expect(code).toBe(1);
         expect(output).toContain("Service 'nope' not found in realm 'alpha'.");
@@ -868,9 +848,7 @@ suite('config-manager delete services (fake tenant)', () => {
           ],
         });
 
-        const { code, output } = await runCli(['-i', 'email'], {
-          realm: 'alpha',
-        });
+        const { code, output } = await runCli(['-i', 'email']);
 
         expect(code).toBe(0);
         expect(deletes()).toEqual([
@@ -894,13 +872,11 @@ suite('config-manager delete services (fake tenant)', () => {
           ],
         });
 
-        const failed = await runCli(['-i', 'custom'], { realm: 'alpha' });
+        const failed = await runCli(['-i', 'custom']);
         expect(failed.code).toBe(1);
         expect(failed.output).toContain('1 of 1 service failed:');
         expect(failed.output).toContain('- alpha/custom');
-        const allowed = await runCli(['-i', 'custom', '--allow-failures'], {
-          realm: 'alpha',
-        });
+        const allowed = await runCli(['-i', 'custom', '--allow-failures']);
         expect(allowed.code).toBe(0);
         expect(deletes()).toEqual([]);
       },
@@ -917,7 +893,6 @@ suite('config-manager delete services (fake tenant)', () => {
 
         const { code, output } = await runCli(['-i', 'session'], {
           mode: 'cloud',
-          realm: 'alpha',
         });
 
         expect(code).toBe(1);
@@ -938,34 +913,37 @@ suite('config-manager delete services (fake tenant)', () => {
           ],
         });
 
-        const failed = await runCli(['-i', 'custom'], { realm: 'alpha' });
+        const failed = await runCli(['-i', 'custom']);
         expect(failed.code).toBe(1);
         expect(failed.output).toContain('1 of 1 service failed:');
         expect(failed.output).toContain(
           '- alpha/custom: fake tenant operation failed'
         );
 
-        const allowed = await runCli(['-i', 'custom', '--allow-failures'], {
-          realm: 'alpha',
-        });
+        const allowed = await runCli(['-i', 'custom', '--allow-failures']);
         expect(allowed.code).toBe(0);
       },
       TIMEOUT
     );
 
     test(
-      'without a realm it is an error before the login, and prints the error only',
+      'without a realm argument it acts in the root realm of ForgeOps and never in another one',
       async () => {
         await startTenant();
 
-        const { code, output } = await runCli(['-i', 'email', '-y']);
+        const { code } = await runCli(['-i', 'session', '-y'], {
+          realm: null,
+        });
 
-        expect(code).toBe(1);
-        expect(output).toContain(
-          'The -i, --service-id option requires a realm argument to be specified.'
-        );
-        expect(output).not.toContain('Usage:');
-        expect(requests()).toEqual([]);
+        expect(code).toBe(0);
+        expect(deletes()).toEqual([
+          'DELETE /json/realms/root/realm-config/services/session',
+        ]);
+        expect(
+          serviceRequests().filter((request) =>
+            /\/realms\/(alpha|bravo)\//.test(request)
+          )
+        ).toEqual([]);
       },
       TIMEOUT
     );
@@ -974,17 +952,16 @@ suite('config-manager delete services (fake tenant)', () => {
       [`' '`, ' '],
       [`'  '`, '  '],
     ])(
-      'a blank id (%s) is refused before the login and is never "all"',
+      'a blank id (%s) is refused and is never "all": no request is sent for a service',
       async (_shown, blank) => {
         await startTenant();
 
-        const { code, output } = await runCli(['-i', blank, '-y'], {
-          realm: 'alpha',
-        });
+        const { code, output } = await runCli(['-i', blank, '-y']);
 
         expect(code).toBe(1);
-        expect(output).toContain('The service id (-i) must not be empty');
-        expect(requests()).toEqual([]);
+        expect(output).toContain('must not be empty');
+        expect(serviceRequests()).toEqual([]);
+        expect(changes()).toEqual([]);
       },
       TIMEOUT
     );
@@ -994,15 +971,8 @@ suite('config-manager delete services (fake tenant)', () => {
       async () => {
         await startTenant();
 
-        for (const args of [
-          ['-i', ''],
-          ['-n', ''],
-          ['--name', ''],
-          ['--name='],
-        ]) {
-          const { code, output } = await runCli([...args, '-y'], {
-            realm: 'alpha',
-          });
+        for (const args of [['-i', ''], ['--id', ''], ['--id=']]) {
+          const { code, output } = await runCli([...args, '-y']);
           expect([args.join(' '), code]).toEqual([args.join(' '), 1]);
           expect(output).toContain('An empty value never selects all objects');
         }
@@ -1013,7 +983,7 @@ suite('config-manager delete services (fake tenant)', () => {
   });
 });
 
-ptySuite('config-manager delete services, on a real terminal', () => {
+ptySuite('service delete, on a real terminal', () => {
   let home;
   let fakeAm;
   let recordPath;
@@ -1047,17 +1017,17 @@ ptySuite('config-manager delete services, on a real terminal', () => {
   });
 
   /** Runs the command on a terminal with the given answers and says what happened. */
-  function onTerminal(actions, { realm } = {}) {
+  function onTerminal(actions, { realm = 'alpha' } = {}) {
     return runShellScenario({
       homeDir: home,
       allowPrompting: true,
       env: { FRODO_SA_ID: 'test-account', FRODO_SA_JWK: serviceAccountJwk },
       args: [
-        'config',
+        'service',
         'delete',
-        'services',
+        '-a',
         `http://127.0.0.1:${fakeAm.port}/am`,
-        ...(realm ? [realm] : []),
+        realm,
         '--type',
         'cloud',
       ],
@@ -1075,7 +1045,7 @@ ptySuite('config-manager delete services, on a real terminal', () => {
     readRequests(recordPath).filter(({ method }) => method === 'DELETE');
 
   test(
-    'the question follows a plan that names the realms, the count and the services, and a no deletes nothing',
+    'the question follows a plan that names the realm, the count and the services, and a no deletes nothing',
     () => {
       const result = onTerminal([
         QUESTION,
@@ -1085,18 +1055,15 @@ ptySuite('config-manager delete services, on a real terminal', () => {
 
       const plain = result.plainOutput;
       expect(plain).toContain(
-        'Plan: 3 services in 2 realms (alpha, bravo) would be deleted, each with its next descendents.'
+        'Plan: 2 services in 1 realm (alpha) would be deleted, each with its next descendents.'
       );
       expect(plain).toContain("Realm 'alpha' (2 services):");
       expect(plain).toContain(
         '- email (1 next descendent): the sender address and the mail transports of the realm go with it'
       );
-      expect(plain).toContain("Realm 'bravo' (1 service):");
-      // the plan comes before the question, which asks about all services of the selected realms
-      expect(plain.indexOf('Plan: 3 services')).toBeLessThan(
-        plain.indexOf(
-          'This permanently deletes all services in the selected realms'
-        )
+      // the plan comes before the question, which asks about all services and names the realm
+      expect(plain.indexOf('Plan: 2 services')).toBeLessThan(
+        plain.indexOf('This permanently deletes all services')
       );
       expect(plain).toContain('Delete aborted.');
       expect(deletesSent()).toEqual([]);
@@ -1106,7 +1073,7 @@ ptySuite('config-manager delete services, on a real terminal', () => {
   );
 
   test(
-    'the question of a run over every realm names the realms of the plan and no realm of its own',
+    'the question of a run names the realm of the run',
     () => {
       const result = onTerminal([
         QUESTION,
@@ -1116,37 +1083,9 @@ ptySuite('config-manager delete services, on a real terminal', () => {
 
       const question = result.plainOutput
         .split('\n')
-        .find((line) =>
-          line.includes(
-            'This permanently deletes all services in the selected realms'
-          )
-        );
-      expect(question).toMatch(/from http:\/\/127\.0\.0\.1:\d+\/am\.\s*$/);
-      expect(question).not.toContain('(realm');
-      expect(deletesSent()).toEqual([]);
-    },
-    TIMEOUT
-  );
-
-  test(
-    'the question of a run over one realm names that realm',
-    () => {
-      const result = onTerminal(
-        [QUESTION, { type: 'send_line', text: 'n' }, ENDED],
-        { realm: 'alpha' }
-      );
-
-      const question = result.plainOutput
-        .split('\n')
-        .find((line) =>
-          line.includes(
-            'This permanently deletes all services in the selected realms'
-          )
-        );
+        .find((line) => line.includes('This permanently deletes all services'));
       expect(question).toMatch(/\(realm alpha\)\.\s*$/);
-      expect(result.plainOutput).toContain(
-        'Plan: 2 services in 1 realm (alpha) would be deleted'
-      );
+      expect(deletesSent()).toEqual([]);
     },
     TIMEOUT
   );
@@ -1200,7 +1139,7 @@ ptySuite('config-manager delete services, on a real terminal', () => {
   );
 
   test(
-    'a yes deletes every service of the realms it named',
+    'a yes deletes every service of the realm it named',
     () => {
       const result = onTerminal([
         QUESTION,
@@ -1212,10 +1151,9 @@ ptySuite('config-manager delete services, on a real terminal', () => {
         '/json/realms/root/realms/alpha/realm-config/services/email/smtpTransports/SMTP',
         '/json/realms/root/realms/alpha/realm-config/services/email',
         '/json/realms/root/realms/alpha/realm-config/services/session',
-        '/json/realms/root/realms/bravo/realm-config/services/validation',
       ]);
       expect(result.plainOutput).toContain(
-        "Deleted service 'validation' in realm 'bravo'."
+        "Deleted service 'session' in realm 'alpha'."
       );
       expect(result.exitCode).toBe(0);
     },

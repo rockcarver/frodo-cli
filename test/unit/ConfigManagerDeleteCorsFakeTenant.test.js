@@ -19,7 +19,7 @@ const {
 } = require('../e2e/utils/FrodoBinary.cjs');
 
 /**
- * `config-manager delete cors` and `service cors delete`, the REAL CLI of this checkout against a fake
+ * `service cors delete`, the REAL CLI of this checkout against a fake
  * tenant (test/utils/FakeAm.mjs, in a separate process, with the named CORS
  * configurations of the global CORS service and the IDM CORS filter as stores
  * that a delete or a write changes) and the real library. What the unit tests
@@ -41,15 +41,10 @@ const {
  *   as the fake tenant does) or deletes the IDM filter;
  * - on a terminal the question follows a plan and a no deletes nothing.
  *
- * Both spellings run the same rows. The regular command says `-a` where the
- * leaf leaves `-i` out, has no `-n, --name` alias and takes `--deep` with `-a`
- * only; what only one of them has is marked leaf-only or regular-only.
- *
  * No tenant, no secrets, no recordings; a temporary HOME and working directory
  * keep it away from real profiles and files. Skipped on Windows: the CLI binary
  * shim is a shell script. What the operation does with each answer of the
- * library is in FrConfigCorsDelete.test.js, the command line in
- * ConfigManagerDeleteCorsCommand.test.js.
+ * library is in FrConfigCorsDelete.test.js.
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 const hasPty =
@@ -60,37 +55,23 @@ const ptySuite = hasPty ? describe : describe.skip;
 const TIMEOUT = 120000;
 
 /**
- * The two spellings of the command. `leaf` is `config-manager delete cors`
- * (`-n, --name` as aliases of `-i`, no `-i` means all), the other the regular
- * command. `idFlags` is how a conflict names the option of the id.
+ * The command, `--deep` goes with `-a` only. `idFlags` is how a conflict names
+ * the option of the id.
  */
 const SPELLINGS = [
   {
-    name: 'config-manager delete cors',
-    words: ['config-manager', 'delete', 'cors'],
-    leaf: true,
-    idFlags: '-i, --cors-id <id>',
-  },
-  {
     name: 'service cors delete',
     words: ['service', 'cors', 'delete'],
-    leaf: false,
     idFlags: '-i, --cors-id <cors-id>',
   },
 ];
-const SELECTORS = ['-i', '--cors-id', '-n', '--name', '-a', '--all'];
+const SELECTORS = ['-i', '--cors-id', '-a', '--all'];
 /**
- * The arguments of a command line for a spelling: the regular command says `-a`
- * where the leaf leaves `-i` out, so a line that names no selector gets one.
+ * The arguments of a command line: the command says `-a` for a line that names
+ * no selector, so a line without one gets it.
  */
 const spellFor = (spelling, args) =>
-  spelling.leaf ||
-  args.some(
-    (arg) =>
-      SELECTORS.includes(arg) ||
-      arg.startsWith('--name=') ||
-      arg.startsWith('--cors-id=')
-  )
+  args.some((arg) => SELECTORS.includes(arg) || arg.startsWith('--cors-id='))
     ? args
     : ['-a', ...args];
 
@@ -478,11 +459,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   });
 
   describe('a named delete', () => {
-    test.each(
-      spelling.leaf
-        ? [['-i'], ['--cors-id'], ['-n'], ['--name']]
-        : [['-i'], ['--cors-id']]
-    )(
+    test.each([['-i'], ['--cors-id']])(
       '%s deletes the one configuration that the service lists, with one DELETE, and asks nothing',
       async (flag) => {
         await startTenant();
@@ -587,11 +564,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       TIMEOUT
     );
 
-    test.each(
-      spelling.leaf
-        ? [[['-i', '']], [['-n', '']], [['--name=']], [['-i', '  ', '-y']]]
-        : [[['-i', '']], [['--cors-id=']], [['-i', '  ', '-y']]]
-    )(
+    test.each([[['-i', '']], [['--cors-id=']], [['-i', '  ', '-y']]])(
       '%j never means all: refused, nothing is requested',
       async (args) => {
         await startTenant();
@@ -606,18 +579,10 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   });
 
   describe('--deep', () => {
-    test.each(
-      spelling.leaf
-        ? [
-            ['-i', 'test'],
-            ['-n', 'test'],
-            ['--name', 'test'],
-          ]
-        : [
-            ['-i', 'test'],
-            ['--cors-id', 'test'],
-          ]
-    )(
+    test.each([
+      ['-i', 'test'],
+      ['--cors-id', 'test'],
+    ])(
       '%s with --deep is refused while the command line is parsed: nothing is requested',
       async (...args) => {
         await startTenant({ filter: CHANGED_FILTER() });

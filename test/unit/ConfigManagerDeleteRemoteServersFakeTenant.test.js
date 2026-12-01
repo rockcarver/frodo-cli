@@ -14,7 +14,7 @@ const {
 } = require('../e2e/utils/FrodoBinary.cjs');
 
 /**
- * `config-manager delete remote-servers`, the REAL CLI of this checkout against
+ * `frodo connector server delete`, the REAL CLI of this checkout against
  * a fake tenant (test/utils/FakeAm.mjs, in a separate process, with its store of
  * IDM configuration) and the real library. What the unit tests stub, this shows
  * in the log of the requests the tenant received:
@@ -24,7 +24,7 @@ const {
  * - with `--force -y` the run sends exactly one write, the configuration
  *   without the connector server and without its name in the server clusters,
  *   and no other write: a connector is never changed; `--keep-links` leaves the
- *   server clusters; `-n` and `--name` select as `-i` does;
+ *   server clusters;
  * - a connector server that is not in the list exits with 1, with
  *   `--allow-failures` and in a dry run too;
  * - the plan of a delete of all connector servers (`-d`) reads the
@@ -41,28 +41,16 @@ const {
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
-/**
- * The two spellings of the same delete: the `config-manager delete` leaf and the
- * regular command. Every case runs for both, with the same assertions; the
- * regular spelling says `-a` where the leaf leaves `-i` out. What only the leaf
- * has (`-n` and `--name`, `--force` without `-i` refused by its own text) runs
- * for the leaf only, and the regular command has its own refusals for `-a`.
- */
+/** The command: a line that names no connector server gets `-a`. */
 const SPELLINGS = [
   {
-    name: 'config-manager delete remote-servers',
-    leaf: true,
-    words: ['config-manager', 'delete', 'remote-servers'],
-  },
-  {
     name: 'connector server delete',
-    leaf: false,
     words: ['connector', 'server', 'delete'],
   },
 ];
 
-/** The flags that name one connector server, in either spelling. */
-const SELECTOR = ['-i', '--server-id', '-n', '--name'];
+/** The flags that name one connector server. */
+const SELECTOR = ['-i', '--server-id'];
 
 const TIMEOUT = 120000;
 
@@ -121,11 +109,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     fs.rmSync(home, { recursive: true, force: true });
   });
 
-  /** The arguments of the spelling under test: the regular command says `-a` where the leaf leaves `-i` out. */
+  /** The arguments of the command: it says `-a` for a line that names no connector server. */
   const spell = (args) =>
-    spelling.leaf ||
-    args.includes('-a') ||
-    args.some((arg) => SELECTOR.includes(arg))
+    args.includes('-a') || args.some((arg) => SELECTOR.includes(arg))
       ? args
       : ['-a', ...args];
 
@@ -273,11 +259,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   });
 
   describe('a named delete of a connector server that nothing names', () => {
-    it.each(
-      SELECTOR.filter(
-        (flag) => spelling.leaf || !['-n', '--name'].includes(flag)
-      ).map((flag) => [flag])
-    )(
+    it.each(SELECTOR.map((flag) => [flag]))(
       '%s deletes it with one write, the configuration without that entry and nothing else changed',
       async (flag) => {
         const { code, output } = await deleteRemoteServers([flag, 'free']);
@@ -525,19 +507,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   describe('what is refused before the login sends no request at all', () => {
     it.each([
       [['-i', 'rcs', '--force'], "Refusing to delete connector server 'rcs'"],
-      // the leaf has -i or nothing; the regular command cannot use --force or --keep-links with -a
-      ...(spelling.leaf
-        ? [
-            [['--force', '-y'], 'applies to a named connector server only'],
-            [
-              ['--keep-links', '--force', '-y'],
-              'applies to a named connector server only',
-            ],
-          ]
-        : [
-            [['-a', '--force', '-y'], 'cannot be used with'],
-            [['-a', '--keep-links', '--force', '-y'], 'cannot be used with'],
-          ]),
+      // the command cannot use --force or --keep-links with -a
+      [['-a', '--force', '-y'], 'cannot be used with'],
+      [['-a', '--keep-links', '--force', '-y'], 'cannot be used with'],
       [['-i', 'rcs', '--keep-links'], '--keep-links applies together with --force only'],
       [['-i', '  '], 'must not be empty'],
     ])('%j', async (args, message) => {

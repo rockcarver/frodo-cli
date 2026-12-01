@@ -14,7 +14,7 @@ const {
 } = require('../e2e/utils/FrodoBinary.cjs');
 
 /**
- * `config-manager delete journeys`, the REAL CLI of this checkout against a fake
+ * `frodo journey delete`, the REAL CLI of this checkout against a fake
  * AM (test/utils/FakeAm.mjs, in a separate process) and the real library. What
  * the unit tests stub, this shows in the log of the requests the tenant
  * received:
@@ -42,25 +42,11 @@ const {
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
-/**
- * The two spellings of the same delete: the `config-manager delete` leaf and the
- * regular command. Every case runs for both, with the same assertions; the
- * regular spelling says `-a` where the leaf leaves `-i` out. What only the leaf
- * has (`-n` and `--name`, `--force` or `--keep-links` without `-i` refused by
- * their own text, an empty id refused while the command line is parsed) runs for
- * the leaf only, and the regular command has its own refusals for those.
- */
-const SPELLINGS = [
-  {
-    name: 'config-manager delete journeys',
-    leaf: true,
-    words: ['config-manager', 'delete', 'journeys'],
-  },
-  { name: 'journey delete', leaf: false, words: ['journey', 'delete'] },
-];
+/** The command: a line that names no journey gets `-a`. */
+const SPELLINGS = [{ name: 'journey delete', words: ['journey', 'delete'] }];
 
-/** The flags that name one journey, in either spelling. */
-const SELECTOR = ['-i', '--journey-id', '-n', '--name'];
+/** The flags that name one journey. */
+const SELECTOR = ['-i', '--journey-id'];
 
 const TIMEOUT = 120000;
 
@@ -106,11 +92,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     });
   }
 
-  /** The arguments of the spelling under test: the regular command says `-a` where the leaf leaves `-i` out. */
+  /** The arguments of the command: it says `-a` for a line that names no journey. */
   const spell = (args) =>
-    spelling.leaf ||
-    args.includes('-a') ||
-    args.some((arg) => SELECTOR.includes(arg))
+    args.includes('-a') || args.some((arg) => SELECTOR.includes(arg))
       ? args
       : ['-a', ...args];
 
@@ -304,11 +288,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
 
     it(
-      'the alias -n and --name are the same selector',
+      'the long form --journey-id is the same selector as -i',
       async () => {
-        for (const flag of spelling.leaf
-          ? ['-n', '--name']
-          : ['--journey-id']) {
+        for (const flag of ['--journey-id']) {
           const { code } = await deleteJourneys([flag, 'Registration']);
 
           expect([flag, code]).toEqual([flag, 0]);
@@ -455,32 +437,18 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
   });
 
   describe('what is refused before the login: no request at all', () => {
-    it.each(
-      spelling.leaf
-        ? [
-            [['-i', 'ZionLogin', '--force'], '-y/--yes'],
-            [['--force', '-y'], 'applies to a named journey only'],
-            [['--keep-links', '-y'], 'applies to a named journey only'],
-            [
-              ['-i', 'ZionLogin', '--keep-links'],
-              '--keep-links applies together with --force only',
-            ],
-            [['-i', ''], 'An empty value never selects all objects'],
-            [['--name', ''], 'An empty value never selects all objects'],
-          ]
-        : [
-            [['-i', 'ZionLogin', '--force'], '-y/--yes'],
-            // the regular command cannot use --force or --keep-links with -a, and an empty id is a missing one
-            [['-a', '--force', '-y'], 'cannot be used with'],
-            [['-a', '--keep-links', '-y'], 'cannot be used with'],
-            [
-              ['-i', 'ZionLogin', '--keep-links'],
-              '--keep-links applies together with --force only',
-            ],
-            [['-i', '', '-y'], 'is required to choose what to delete'],
-            [['-i', '  ', '-y'], 'must not be empty'],
-          ]
-    )(
+    it.each([
+      [['-i', 'ZionLogin', '--force'], '-y/--yes'],
+      // the command cannot use --force or --keep-links with -a, and an empty id is a missing one
+      [['-a', '--force', '-y'], 'cannot be used with'],
+      [['-a', '--keep-links', '-y'], 'cannot be used with'],
+      [
+        ['-i', 'ZionLogin', '--keep-links'],
+        '--keep-links applies together with --force only',
+      ],
+      [['-i', '', '-y'], 'is required to choose what to delete'],
+      [['-i', '  ', '-y'], 'must not be empty'],
+    ])(
       '%j',
       async (args, message) => {
         const { code, output } = await deleteJourneys(args);
@@ -659,130 +627,128 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
   });
 
-  // the regular command has no realm of its own to name: it acts in the realm that the login leaves, and takes --deep
-  if (!spelling.leaf) {
-    describe('the realm of the run, and --deep', () => {
-      const { privateKey } = generateKeyPairSync('rsa', {
-        modulusLength: 2048,
-      });
-      const serviceAccountJwk = JSON.stringify(
-        privateKey.export({ format: 'jwk' })
-      );
-
-      /** Runs `frodo journey delete` against a Cloud tenant with a service account; `realm` is the optional realm argument. */
-      function runCloud(args, realm) {
-        return new Promise((resolve, reject) => {
-          const child = cp.spawn(
-            binaryPath,
-            [
-              'journey',
-              'delete',
-              ...args,
-              `http://127.0.0.1:${fakeAm.port}/am`,
-              ...(realm ? [realm] : []),
-              '-m',
-              'cloud',
-            ],
-            {
-              cwd: home,
-              env: {
-                ...process.env,
-                HOME: home,
-                USERPROFILE: home,
-                FRODO_REALM: '',
-                FRODO_TEST: '',
-                FRODO_NO_CACHE: 'true',
-                FRODO_NO_PROMPT: '1',
-                FRODO_NO_UPDATE_CHECK: '1',
-                FRODO_SA_ID: 'test-account',
-                FRODO_SA_JWK: serviceAccountJwk,
-                NODE_OPTIONS: '',
-                NO_COLOR: '1',
-              },
-              stdio: ['ignore', 'pipe', 'pipe'],
-            }
-          );
-          let output = '';
-          child.stdout.on('data', (chunk) => (output += chunk));
-          child.stderr.on('data', (chunk) => (output += chunk));
-          child.once('error', reject);
-          child.once('close', (code) => resolve({ code, output }));
-        });
-      }
-
-      const cloud = async () =>
-        startTenant({
-          journey: 'service-account',
-          realms: ['alpha', 'bravo'],
-          // a Cloud tenant keeps the themes of its realms in IDM: one of the sources of what names a journey
-          idmEntities: {
-            'ui/themerealm': {
-              _id: 'ui/themerealm',
-              realm: { alpha: [], bravo: [] },
-            },
-          },
-        });
-
-      it(
-        'a named delete without a realm argument acts in the default realm of a Cloud tenant, alpha',
-        async () => {
-          await cloud();
-
-          const { code, output } = await runCloud(['-i', 'Registration']);
-
-          expect(output).toContain(
-            "Deleted journey 'Registration' in realm 'alpha'."
-          );
-          expect(code).toBe(0);
-          expect(
-            changes().filter((change) => !change.includes('access_token'))
-          ).toEqual(['DELETE trees/Registration']);
-        },
-        TIMEOUT
-      );
-
-      it(
-        '-a on the root realm of a Cloud tenant says that it is skipped, and deletes nothing',
-        async () => {
-          await cloud();
-
-          const { code, output } = await runCloud(['-a', '-y'], '/');
-
-          expect(code).toBe(0);
-          expect(output).toContain(
-            'The root realm (/) is skipped on a Cloud tenant.'
-          );
-          expect(
-            changes().filter((change) => !change.includes('access_token'))
-          ).toEqual([]);
-        },
-        TIMEOUT
-      );
-
-      it(
-        '--deep is handed to the library for a named delete and for -a: the nodes of the journey are deleted too',
-        async () => {
-          const named = await deleteJourneys(['-i', 'Registration', '--deep']);
-          expect(named.code).toBe(0);
-          expect(changes().sort()).toEqual([
-            'DELETE SetStateNode/node-2',
-            'DELETE trees/Registration',
-          ]);
-
-          // without --deep only the journey is deleted: the same request sequence as before
-          const shallow = await deleteJourneys(['-i', 'Registration']);
-          expect(shallow.code).toBe(0);
-          expect(changes()).toEqual(['DELETE trees/Registration']);
-
-          const all = await deleteJourneys(['-a', '-y', '--deep']);
-          expect(all.code).toBe(0);
-          expect(
-            changes().filter((change) => !change.startsWith('DELETE trees/'))
-              .length
-          ).toBeGreaterThan(0);
-        },
-        TIMEOUT * 3
-      );
+  // the command has no realm of its own to name: it acts in the realm that the login leaves, and takes --deep
+  describe('the realm of the run, and --deep', () => {
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
     });
-  }
+    const serviceAccountJwk = JSON.stringify(
+      privateKey.export({ format: 'jwk' })
+    );
+
+    /** Runs `frodo journey delete` against a Cloud tenant with a service account; `realm` is the optional realm argument. */
+    function runCloud(args, realm) {
+      return new Promise((resolve, reject) => {
+        const child = cp.spawn(
+          binaryPath,
+          [
+            'journey',
+            'delete',
+            ...args,
+            `http://127.0.0.1:${fakeAm.port}/am`,
+            ...(realm ? [realm] : []),
+            '-m',
+            'cloud',
+          ],
+          {
+            cwd: home,
+            env: {
+              ...process.env,
+              HOME: home,
+              USERPROFILE: home,
+              FRODO_REALM: '',
+              FRODO_TEST: '',
+              FRODO_NO_CACHE: 'true',
+              FRODO_NO_PROMPT: '1',
+              FRODO_NO_UPDATE_CHECK: '1',
+              FRODO_SA_ID: 'test-account',
+              FRODO_SA_JWK: serviceAccountJwk,
+              NODE_OPTIONS: '',
+              NO_COLOR: '1',
+            },
+            stdio: ['ignore', 'pipe', 'pipe'],
+          }
+        );
+        let output = '';
+        child.stdout.on('data', (chunk) => (output += chunk));
+        child.stderr.on('data', (chunk) => (output += chunk));
+        child.once('error', reject);
+        child.once('close', (code) => resolve({ code, output }));
+      });
+    }
+
+    const cloud = async () =>
+      startTenant({
+        journey: 'service-account',
+        realms: ['alpha', 'bravo'],
+        // a Cloud tenant keeps the themes of its realms in IDM: one of the sources of what names a journey
+        idmEntities: {
+          'ui/themerealm': {
+            _id: 'ui/themerealm',
+            realm: { alpha: [], bravo: [] },
+          },
+        },
+      });
+
+    it(
+      'a named delete without a realm argument acts in the default realm of a Cloud tenant, alpha',
+      async () => {
+        await cloud();
+
+        const { code, output } = await runCloud(['-i', 'Registration']);
+
+        expect(output).toContain(
+          "Deleted journey 'Registration' in realm 'alpha'."
+        );
+        expect(code).toBe(0);
+        expect(
+          changes().filter((change) => !change.includes('access_token'))
+        ).toEqual(['DELETE trees/Registration']);
+      },
+      TIMEOUT
+    );
+
+    it(
+      '-a on the root realm of a Cloud tenant says that it is skipped, and deletes nothing',
+      async () => {
+        await cloud();
+
+        const { code, output } = await runCloud(['-a', '-y'], '/');
+
+        expect(code).toBe(0);
+        expect(output).toContain(
+          'The root realm (/) is skipped on a Cloud tenant.'
+        );
+        expect(
+          changes().filter((change) => !change.includes('access_token'))
+        ).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    it(
+      '--deep is handed to the library for a named delete and for -a: the nodes of the journey are deleted too',
+      async () => {
+        const named = await deleteJourneys(['-i', 'Registration', '--deep']);
+        expect(named.code).toBe(0);
+        expect(changes().sort()).toEqual([
+          'DELETE SetStateNode/node-2',
+          'DELETE trees/Registration',
+        ]);
+
+        // without --deep only the journey is deleted: the same request sequence as before
+        const shallow = await deleteJourneys(['-i', 'Registration']);
+        expect(shallow.code).toBe(0);
+        expect(changes()).toEqual(['DELETE trees/Registration']);
+
+        const all = await deleteJourneys(['-a', '-y', '--deep']);
+        expect(all.code).toBe(0);
+        expect(
+          changes().filter((change) => !change.startsWith('DELETE trees/'))
+            .length
+        ).toBeGreaterThan(0);
+      },
+      TIMEOUT * 3
+    );
+  });
 });
