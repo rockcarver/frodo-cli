@@ -681,6 +681,37 @@ endpoints` could select it, print `undefined` for its name and delete it. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**New command: `frodo idm terms-and-conditions delete`** deletes one version of
+the IDM terms and conditions, or all of them, with the code of `frodo config
+delete terms-and-conditions`. Before, `frodo idm delete -i selfservice.terms`
+was the only way, and it removes the whole configuration; it stays as it is and
+is still the way to do that. `-i, --version-id <version-id>` is the version, for
+example `0.1`, matched exactly against the versions that the configuration
+holds; a version that is not there exits with code 1, also with `-d` and with
+`--allow-failures`. Leaving `-i` out of `config delete terms-and-conditions`
+becomes `-a` here; `-d`, `-y` and `--allow-failures` keep their names and the
+alias `-n, --name` of the leaf is not carried over. All versions live in the one
+configuration `selfservice.terms`, so a version is deleted by writing that
+configuration again without it, one write for each version: **the configuration
+itself and every field except `versions` stay, the field `active` included.
+After the active version is deleted, `active` names a version that does not
+exist any more**, and the command does not change it. A change that someone else
+makes to the configuration while the command runs can be lost, because each
+write replaces the whole configuration. A tenant that has no terms and
+conditions, or none left, has nothing to delete: `-a` says so and exits with
+code 0, a named version is not found. `-a` shows what it would delete before it
+asks (on a terminal, with the answer defaulting to no), `-a -d` prints that plan
+and deletes nothing, and without a terminal `-a` is refused before the login and
+exits with code 1 unless you pass `-y`: `Pass -y/--yes to delete without asking,
+or --dry-run to only show what would be deleted.` The question names the tenant
+and no realm, because the terms and conditions belong to the tenant. The command
+runs every delete, prints one summary and exits with code 1 if any failed;
+`--allow-failures` keeps the exit code at 0 for them. It works on Cloud and
+ForgeOps, and `-i` gets a picker on a terminal. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete remote-servers`** deletes one
 connector server (an entry of the list of connector servers in the IDM
 configuration `provisioner.openicf.connectorinfoprovider`), or all of them. It

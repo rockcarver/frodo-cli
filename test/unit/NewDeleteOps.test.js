@@ -26,7 +26,15 @@ jest.unstable_mockModule(
   () => ({ configManagerDeleteEndpoints: leafEndpoints })
 );
 
+const leafTerms = jest.fn();
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigTermsAndConditionsOps',
+  () => ({ configManagerDeleteTermsAndConditions: leafTerms })
+);
+
 const { deleteLocales } = await import('../../src/ops/LocaleOps.ts');
+const { deleteTermsAndConditions } =
+  await import('../../src/ops/TermsAndConditionsOps.ts');
 const { deleteEndpoints } = await import('../../src/ops/EndpointOps.ts');
 const { isDeletableEndpoint } =
   await import('../../src/utils/EndpointSelection.ts');
@@ -37,6 +45,7 @@ beforeEach(() => {
   leafLocales.mockResolvedValue(true);
   leafSchedules.mockResolvedValue(true);
   leafEndpoints.mockResolvedValue(true);
+  leafTerms.mockResolvedValue(true);
 });
 
 describe('deleteLocales', () => {
@@ -113,5 +122,21 @@ describe('isDeletableEndpoint: what a delete of custom endpoints may select', ()
     [{}, false],
   ])('%j is selected: %s', (entity, selected) => {
     expect(isDeletableEndpoint(entity)).toBe(selected);
+  });
+});
+
+describe('deleteTermsAndConditions', () => {
+  it('hands the version, the dry run and the allowance for failures to the delete of versions, as they are', async () => {
+    await deleteTermsAndConditions('0.1', true, true);
+    expect(leafTerms).toHaveBeenCalledWith('0.1', true, true);
+    await deleteTermsAndConditions(undefined, false, false);
+    expect(leafTerms).toHaveBeenLastCalledWith(undefined, false, false);
+  });
+
+  it('defaults to a real delete without the allowance for failures, and answers what the delete answers', async () => {
+    await deleteTermsAndConditions('0.1');
+    expect(leafTerms).toHaveBeenCalledWith('0.1', false, false);
+    leafTerms.mockResolvedValue(false);
+    expect(await deleteTermsAndConditions()).toBe(false);
   });
 });

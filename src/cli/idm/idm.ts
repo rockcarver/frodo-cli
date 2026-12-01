@@ -9,6 +9,7 @@ import LocaleCmd from './idm-locale.js';
 import RemoteProxy from './idm-remote-proxy.js';
 import ScheduleCmd from './idm-schedule.js';
 import Schema from './idm-schema.js';
+import TermsAndConditionsCmd from './idm-terms-and-conditions.js';
 
 export default function setup() {
   const program = new FrodoStubCommand('idm').description(
@@ -32,6 +33,8 @@ export default function setup() {
   program.addCommand(ScheduleCmd().name('schedule'));
 
   program.addCommand(EndpointCmd().name('endpoint'));
+
+  program.addCommand(TermsAndConditionsCmd().name('terms-and-conditions'));
 
   program.addCommand(DeleteCmd().name(`delete`));
 

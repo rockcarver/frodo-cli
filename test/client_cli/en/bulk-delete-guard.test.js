@@ -32,6 +32,7 @@ const COMMANDS = [
   ['idm locale delete', '-a', '-i x'],
   ['idm remote-proxy delete', '-a', '-i x'],
   ['idm schedule delete', '-a', '-i x'],
+  ['idm terms-and-conditions delete', '-a', '-i x'],
   ['iga workflow delete', '-a --draft-only', '-i x --draft-only'],
   ['journey delete', '-a', '-i x'],
   ['log key delete', '-a', '-i x'],
@@ -61,6 +62,7 @@ const WITH_DRY_RUN = [
   'idm endpoint delete',
   'idm locale delete',
   'idm schedule delete',
+  'idm terms-and-conditions delete',
 ];
 
 async function run(command, args, extra = '') {

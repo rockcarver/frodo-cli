@@ -58,6 +58,12 @@ const ROWS = [
     kind: 'endpoint',
     siblings: ['frodo idm delete', 'frodo idm schedule delete'],
   },
+  {
+    command: 'frodo idm terms-and-conditions delete',
+    option: 'versionId',
+    kind: 'terms and conditions version',
+    siblings: ['frodo idm delete', 'frodo idm endpoint delete'],
+  },
 ];
 
 describe.each(ROWS)('the picker of $command', (row) => {
@@ -150,6 +156,60 @@ describe('the list of idm endpoint delete', () => {
       .mockResolvedValue([]);
 
     expect(await pickOf().load()).toEqual([]);
+  });
+});
+
+describe('the list of idm terms-and-conditions delete', () => {
+  const pickOf = () =>
+    picksNamed(
+      leafNamed('frodo idm terms-and-conditions delete'),
+      'versionId'
+    )[0];
+
+  it('is the versions in the order the configuration holds them, each once, without an entry that has none', async () => {
+    jest.spyOn(frodo.idm.config, 'readConfigEntity').mockResolvedValue({
+      _id: 'selfservice.terms',
+      versions: [
+        { version: '0.2' },
+        { version: '0.1' },
+        { version: '0.2' },
+        { version: '' },
+        {},
+        null,
+      ],
+    });
+
+    const entries = await pickOf().load();
+
+    expect(entries.map((entry) => pickOf().label(entry))).toEqual([
+      '0.2',
+      '0.1',
+    ]);
+    expect(frodo.idm.config.readConfigEntity).toHaveBeenCalledWith(
+      'selfservice.terms'
+    );
+  });
+
+  it('is empty when the tenant has no terms and conditions (the read answers 404) or no list', async () => {
+    jest
+      .spyOn(frodo.idm.config, 'readConfigEntity')
+      .mockRejectedValueOnce(
+        Object.assign(new Error('Not Found'), { httpStatus: 404 })
+      )
+      .mockResolvedValueOnce({ _id: 'selfservice.terms' });
+
+    expect(await pickOf().load()).toEqual([]);
+    expect(await pickOf().load()).toEqual([]);
+  });
+
+  it('lets any other failure of the read through', async () => {
+    jest
+      .spyOn(frodo.idm.config, 'readConfigEntity')
+      .mockRejectedValue(
+        Object.assign(new Error('Forbidden'), { httpStatus: 403 })
+      );
+
+    await expect(pickOf().load()).rejects.toThrow('Forbidden');
   });
 });
 

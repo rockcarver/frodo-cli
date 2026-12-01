@@ -53,6 +53,17 @@ const ROWS = [
     plan: [undefined, true],
     none: 'No endpoints found to delete.',
   },
+  {
+    command: 'idm/idm-terms-and-conditions-delete',
+    ops: '../../src/ops/TermsAndConditionsOps',
+    fn: 'deleteTermsAndConditions',
+    what: 'all versions of the terms and conditions',
+    idOption: 'versionId',
+    id: '0.1',
+    call: (id, dryRun, allowFailures) => [id, dryRun, allowFailures],
+    plan: [undefined, true],
+    none: 'No terms and conditions versions found to delete.',
+  },
 ];
 
 const getTokens = jest.fn();

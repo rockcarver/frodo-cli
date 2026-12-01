@@ -34,6 +34,7 @@ import type { Command } from 'commander';
 import { catalogOptionsOf } from '../ApplicationTemplateSource';
 import { displayNameOf, groupTemplates } from '../ApplicationTemplateView';
 import { ENDPOINT_ID_PREFIX, isDeletableEndpoint } from '../EndpointSelection';
+import { isNotFoundError } from '../ErrorCause';
 import {
   sameHost,
   savedConnectionProfiles,
@@ -570,6 +571,45 @@ export function registerEntityPickFamilies(): void {
             .filter(isDeletableEndpoint)
             .sort((a, b) => a._id.localeCompare(b._id)),
         label: (endpoint) => endpoint._id.slice(ENDPOINT_ID_PREFIX.length),
+      }),
+    ],
+  });
+
+  // `idm terms-and-conditions`: the versions of the terms and conditions, by
+  // version. They are the `versions` of the one configuration entity
+  // `selfservice.terms`, in the order it holds them; a tenant that never
+  // configured terms and conditions has no such entity (the read answers 404),
+  // which is no version to pick, not a failure.
+  type TermsVersion = { version: string };
+
+  registerEntityPickFamily({
+    family: 'idm terms-and-conditions',
+    picks: [
+      entityPick<TermsVersion>({
+        name: 'versionId',
+        kind: 'terms and conditions version',
+        load: async () => {
+          let terms: { versions?: unknown };
+          try {
+            terms = (await frodo.idm.config.readConfigEntity(
+              'selfservice.terms'
+            )) as { versions?: unknown };
+          } catch (error) {
+            if (isNotFoundError(error)) return [];
+            throw error;
+          }
+          const versions = new Set<string>();
+          for (const entry of Array.isArray(terms?.versions)
+            ? (terms.versions as unknown[])
+            : []) {
+            const version = (entry as { version?: unknown } | null)?.version;
+            if (typeof version === 'string' && version !== '') {
+              versions.add(version);
+            }
+          }
+          return [...versions].map((version) => ({ version }));
+        },
+        label: (entry) => entry.version,
       }),
     ],
   });

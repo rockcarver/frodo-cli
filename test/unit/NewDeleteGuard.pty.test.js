@@ -101,6 +101,26 @@ const ROWS = [
     warning: 'This permanently deletes all custom endpoints from',
     tenantWide: true,
   },
+  {
+    args: ['idm', 'terms-and-conditions', 'delete', '-a'],
+    fake: {
+      idmEntities: {
+        'selfservice.terms': {
+          _id: 'selfservice.terms',
+          active: '0.2',
+          versions: [{ version: '0.1' }, { version: '0.2' }],
+        },
+      },
+    },
+    plan: [
+      'Dry run: Deleting terms and conditions version: 0.1',
+      'Dry run: Deleting terms and conditions version: 0.2',
+    ],
+    question: 'Delete all versions of the terms and conditions?',
+    warning:
+      'This permanently deletes all versions of the terms and conditions from',
+    tenantWide: true,
+  },
 ];
 
 suite('a delete of everything asks after it shows the plan', () => {

@@ -6,30 +6,31 @@ exports[`CLI help interface for 'idm' should be expected english 1`] = `
 Manage IDM configuration.
 
 Options:
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.
+  -h, --help            Help
+  -hh, --help-more      Help with all options.
+  -hhh, --help-all      Help with all options, environment variables, and usage
+                        examples.
 
 Runtime Options:
-  --no-prompt       Never prompt interactively (same as setting
-                    FRODO_NO_PROMPT).
+  --no-prompt           Never prompt interactively (same as setting
+                        FRODO_NO_PROMPT).
 
 Commands:
-  count             Count managed objects.
-  delete            Delete AM services.
-  endpoint          Manage custom IDM endpoints.
-  export            Export IDM configuration objects.
-  import            Import IDM configuration objects.
-  list              List IDM configuration objects.
-  locale            Manage IDM UI locales.
-  remote-proxy      [Cloud-only] Manage IDM remote proxies: the connections from
-                    this tenant to the IDM of another tenant.
-  schedule          Manage IDM schedules.
-  schema            Manage IDM schema.
+  count                 Count managed objects.
+  delete                Delete AM services.
+  endpoint              Manage custom IDM endpoints.
+  export                Export IDM configuration objects.
+  import                Import IDM configuration objects.
+  list                  List IDM configuration objects.
+  locale                Manage IDM UI locales.
+  remote-proxy          [Cloud-only] Manage IDM remote proxies: the connections
+                        from this tenant to the IDM of another tenant.
+  schedule              Manage IDM schedules.
+  schema                Manage IDM schema.
+  terms-and-conditions  Manage the versions of the IDM terms and conditions.
 
 Utilities:
-  help              display help for command
+  help                  display help for command
 
 
 Run without a sub-command to enter interactive mode."

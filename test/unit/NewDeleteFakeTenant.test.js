@@ -166,6 +166,28 @@ function useTenant(options, { realm } = {}) {
 
 const sorted = (list) => [...list].sort();
 
+/** The terms and conditions of a tenant: two versions, the second one active, and a setting of the page that shows them. */
+const termsTenant = () => ({
+  'selfservice.terms': {
+    _id: 'selfservice.terms',
+    active: '0.2',
+    uiConfig: { buttonText: 'Accept' },
+    versions: [
+      {
+        version: '0.1',
+        createDate: '2026-01-01T00:00:00.000Z',
+        termsTranslations: { en: 'first' },
+      },
+      {
+        version: '0.2',
+        createDate: '2026-02-01T00:00:00.000Z',
+        termsTranslations: { en: 'second' },
+      },
+    ],
+  },
+  'uilocale/en': { _id: 'uilocale/en' },
+});
+
 /**
  * What every one of these commands does the same way against a tenant. One row
  * per command; `eligible` are the writes of a delete of everything, `decoys`
@@ -327,6 +349,41 @@ const COMMANDS = [
       summary: '1 of 2 endpoints failed',
       item: 'zion-health',
       others: ['DELETE /openidm/config/endpoint/zion-report'],
+    },
+  },
+  {
+    name: 'idm terms-and-conditions delete',
+    words: 'idm terms-and-conditions delete',
+    fake: () => ({ idmEntities: termsTenant() }),
+    // no terms and conditions configured: the read answers 404
+    empty: () => ({ idmEntities: { 'uilocale/en': { _id: 'uilocale/en' } } }),
+    named: {
+      id: '0.1',
+      line: 'Dry run: Deleting terms and conditions version: 0.1',
+      // one write of the whole entity for the version
+      writes: ['PUT /openidm/config/selfservice.terms'],
+    },
+    missing: ['9.9', 'nope'],
+    dryRunLines: [
+      'Dry run: Deleting terms and conditions version: 0.1',
+      'Dry run: Deleting terms and conditions version: 0.2',
+    ],
+    // one write of the whole entity for each version
+    eligible: [
+      'PUT /openidm/config/selfservice.terms',
+      'PUT /openidm/config/selfservice.terms',
+    ],
+    nothing: 'No terms and conditions versions found to delete.',
+    failing: {
+      // the write for the first version fails, the one for the second goes through
+      request: {
+        method: 'PUT',
+        path: '/openidm/config/selfservice.terms',
+        nth: 1,
+      },
+      summary: '1 of 2 versions failed',
+      item: '0.1',
+      others: ['PUT /openidm/config/selfservice.terms'],
     },
   },
 ];
@@ -503,5 +560,89 @@ describe('idm endpoint delete and the picker of its -i select the same endpoints
       .filter((line) => line.startsWith('Dry run: Deleting endpoint: '))
       .sort();
     expect(named).toEqual(expected);
+  });
+});
+
+describe('idm terms-and-conditions delete writes the entity again, one version fewer each time', () => {
+  const terms = termsTenant()['selfservice.terms'];
+  const [first, second] = terms.versions;
+  const tenant = useTenant(() => ({ idmEntities: termsTenant() }));
+  const run = (args) => tenant.run(`idm terms-and-conditions delete ${args}`);
+
+  test('-a -y: one write for each version, and every write keeps the entity, its active version and its other fields', () => {
+    const result = run('-a -y');
+    expect(result.status).toBe(0);
+    expect(tenant.written()).toEqual([
+      {
+        request: 'PUT /openidm/config/selfservice.terms',
+        body: { ...terms, versions: [second] },
+      },
+      {
+        request: 'PUT /openidm/config/selfservice.terms',
+        body: { ...terms, versions: [] },
+      },
+    ]);
+  });
+
+  test('-i of the active version leaves the entity and the name of the active version as they are', () => {
+    const result = run('-i 0.2');
+    expect(result.status).toBe(0);
+    expect(tenant.written()).toEqual([
+      {
+        request: 'PUT /openidm/config/selfservice.terms',
+        body: { ...terms, active: '0.2', versions: [first] },
+      },
+    ]);
+  });
+});
+
+describe('idm terms-and-conditions delete with a write that fails', () => {
+  const terms = termsTenant()['selfservice.terms'];
+  const [first, second] = terms.versions;
+  const tenant = useTenant(() => ({
+    idmEntities: termsTenant(),
+    failRequests: [
+      { method: 'PUT', path: '/openidm/config/selfservice.terms', nth: 1 },
+    ],
+  }));
+
+  test('the version that could not be deleted is still in the entity that the next write sends', () => {
+    const result = tenant.run('idm terms-and-conditions delete -a -y');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('1 of 2 versions failed');
+    expect(tenant.written().map(({ body }) => body.versions)).toEqual([
+      [second],
+      [first],
+    ]);
+  });
+});
+
+describe('idm terms-and-conditions delete of a configuration without versions', () => {
+  const tenant = useTenant(() => ({
+    idmEntities: {
+      'selfservice.terms': {
+        _id: 'selfservice.terms',
+        active: '0.1',
+        versions: [],
+      },
+    },
+  }));
+
+  test('-a -y says that there is nothing, exits 0 and writes nothing', () => {
+    const result = tenant.run('idm terms-and-conditions delete -a -y');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain(
+      'No terms and conditions versions found to delete.'
+    );
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-i of a version is not found: exit 1', () => {
+    const result = tenant.run('idm terms-and-conditions delete -i 0.1');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      "Terms and conditions version '0.1' not found."
+    );
+    expect(tenant.writes()).toEqual([]);
   });
 });
