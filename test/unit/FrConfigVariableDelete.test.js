@@ -1,27 +1,24 @@
 /**
- * Unit tests for `config delete variables`, without a tenant: the ops
- * function configManagerDeleteVariables (src/configManagerOps/FrConfigVariableOps.ts)
- * and the command that wraps it
- * (src/cli/config-manager/config-manager-delete/config-manager-delete-variables.ts).
+ * Unit tests for the delete of variables, without a tenant: the ops function
+ * configManagerDeleteVariables (src/configManagerOps/FrConfigVariableOps.ts),
+ * which `frodo esv variable delete` runs for the plan of a dry run. The wiring of
+ * the command is tested in RegularDeleteCommands.test.js.
  *
- * The facade, the console, the login and the guard are mocked before the modules
- * are imported (the bundled ESM of frodo-lib cannot load under jest's ESM
- * runtime); OperationRun, ErrorCause and the ops function stay real, so the
- * command tests go all the way to the (mocked) delete request. The errors of
- * the mocked library have the text of the real ones (a FrodoError whose combined
- * message holds the nested message).
+ * The facade and the console are mocked before the module is imported (the
+ * bundled ESM of frodo-lib cannot load under jest's ESM runtime); OperationRun,
+ * ErrorCause and the ops function stay real. The errors of the mocked library
+ * have the text of the real ones (a FrodoError whose combined message holds the
+ * nested message).
  *
- * What these tests guard (decision records 0037, 0040 and 0041): deleting all
- * variables is asked about, and refused where nobody can be asked, before the
- * login; every variable is deleted, one by one, and one that cannot be deleted
- * is named once and does not hide the others; the command ends with one summary
- * and exits 1, unless --allow-failures was given; a listing that fails ends the
- * run; a variable that is named but does not exist, and a name that is empty,
- * are errors and never mean "all"; a tenant without variables is not an error;
- * a dry run deletes nothing.
+ * What these tests guard (decision records 0040 and 0041): every variable is
+ * deleted, one by one, and one that cannot be deleted is named once and does
+ * not hide the others; the run ends with one summary and is false, unless
+ * --allow-failures was given; a listing that fails ends the run; a variable
+ * that is named but does not exist, and a name that is empty, are errors and
+ * never mean "all"; a tenant without variables is not an error; a dry run
+ * deletes nothing.
  */
 import { jest } from '@jest/globals';
-import { Command } from 'commander';
 
 const printed = [];
 const messages = (type) =>
@@ -106,73 +103,18 @@ jest.unstable_mockModule('../../src/utils/ImportItems', () => ({
   recordImportOfFile: () => {},
 }));
 
-// the command: the shell around the ops function
-let events = [];
-let constructed;
-const getTokens = jest.fn();
-const checkBulkDelete = jest.fn();
-const confirmBulkDelete = jest.fn();
-
-jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
-  FrodoCommand: class extends Command {
-    constructor(...args) {
-      super(args[0]);
-      constructed = args;
-      this.argument('[host]')
-        .argument('[realm]')
-        .argument('[username]')
-        .argument('[password]');
-    }
-
-    handleDefaultArgsAndOpts() {}
-    multiOp() {
-      this.multiOpCalled = true;
-      return this.option('--allow-failures');
-    }
-  },
-}));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
-  default: { command: (text) => text },
-}));
-jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
-  getTokens,
-}));
-jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
-  checkBulkDelete,
-  confirmBulkDelete,
-}));
-
 const { configManagerDeleteVariables } =
   await import('../../src/configManagerOps/FrConfigVariableOps.ts');
-const { default: setup } =
-  await import('../../src/cli/config-manager/config-manager-delete/config-manager-delete-variables.ts');
 
 const IDS = ['esv-alpha-one', 'esv-bravo-two', 'esv-zion-three'];
 
 beforeEach(() => {
   printed.length = 0;
   calls.length = 0;
-  events = [];
   failingIds = new Set();
   readFails = false;
   variables = IDS.map(variable);
   jest.clearAllMocks();
-  process.exitCode = undefined;
-  checkBulkDelete.mockImplementation(() => {
-    events.push('check');
-    return true;
-  });
-  getTokens.mockImplementation(async () => {
-    events.push('login');
-    return true;
-  });
-  confirmBulkDelete.mockImplementation(async () => {
-    events.push('confirm');
-    return true;
-  });
-});
-afterEach(() => {
-  process.exitCode = undefined;
 });
 
 describe('configManagerDeleteVariables: all variables', () => {
@@ -378,221 +320,5 @@ describe('configManagerDeleteVariables: one variable by its id', () => {
     expect(await configManagerDeleteVariables('', true)).toBe(false);
 
     expect(messages(undefined)).toEqual([]);
-  });
-});
-
-describe('frodo config delete variables (the command)', () => {
-  const run = async (...args) => {
-    const program = setup();
-    await program.parseAsync(args, { from: 'user' });
-    return program;
-  };
-
-  test('is a multi-operation command, for Cloud only', async () => {
-    const program = await run('-d');
-
-    expect(program.multiOpCalled).toBe(true);
-    expect(constructed[0]).toBe('frodo config delete variables');
-    expect(constructed[2]).toEqual(['cloud']);
-  });
-
-  test('deleting all is checked before the login, asked after it, and deleted last', async () => {
-    await run();
-
-    expect(events).toEqual(['check', 'login', 'confirm']);
-    expect(checkBulkDelete).toHaveBeenCalledWith({
-      what: 'all variables',
-      yes: undefined,
-      dryRun: undefined,
-    });
-    expect(deleted()).toEqual(IDS);
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('the delete follows the question: nothing is deleted before it is answered', async () => {
-    confirmBulkDelete.mockImplementation(async () => {
-      events.push(`confirm after ${deleted().length} deletes`);
-      return true;
-    });
-
-    await run();
-
-    expect(events).toEqual(['check', 'login', 'confirm after 0 deletes']);
-    expect(deleted()).toEqual(IDS);
-  });
-
-  test('deleting all where nobody can be asked is refused before the login and deletes nothing', async () => {
-    checkBulkDelete.mockImplementation(() => {
-      events.push('check');
-      return false;
-    });
-
-    await run();
-
-    expect(events).toEqual(['check']);
-    expect(getTokens).not.toHaveBeenCalled();
-    expect(calls).toEqual([]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('a question that is answered no deletes nothing and exits 1', async () => {
-    confirmBulkDelete.mockImplementation(async () => {
-      events.push('confirm');
-      return false;
-    });
-
-    await run();
-
-    expect(events).toEqual(['check', 'login', 'confirm']);
-    expect(calls).toEqual([]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('the question is told what is deleted and the options, and its plan is the dry run', async () => {
-    await run('-y');
-
-    expect(confirmBulkDelete).toHaveBeenCalledTimes(1);
-    const guard = confirmBulkDelete.mock.calls[0][0];
-    expect(guard.what).toBe('all variables');
-    expect(guard.yes).toBe(true);
-    expect(guard.dryRun).toBeUndefined();
-
-    calls.length = 0;
-    printed.length = 0;
-    await expect(guard.showPlan()).resolves.toBe(true);
-    expect(calls).toEqual(['read']);
-    expect(messages(undefined)).toEqual([
-      'Dry run: Deleting variable: esv-alpha-one',
-      'Dry run: Deleting variable: esv-bravo-two',
-      'Dry run: Deleting variable: esv-zion-three',
-    ]);
-  });
-
-  test('a plan that cannot be read is a plan that failed', async () => {
-    await run('-y');
-    const guard = confirmBulkDelete.mock.calls[0][0];
-    readFails = true;
-
-    await expect(guard.showPlan()).resolves.toBe(false);
-  });
-
-  test('--yes is handed to the check before the login, so that it is not refused', async () => {
-    await run('-y');
-
-    expect(checkBulkDelete).toHaveBeenCalledWith({
-      what: 'all variables',
-      yes: true,
-      dryRun: undefined,
-    });
-  });
-
-  test('--yes goes on to the delete of every variable', async () => {
-    await run('-y');
-
-    expect(deleted()).toEqual(IDS);
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('a dry run lists the variables, deletes nothing, and tells the guard it is one', async () => {
-    await run('-d');
-
-    expect(calls).toEqual(['read']);
-    expect(messages(undefined)).toEqual([
-      'Dry run: Deleting variable: esv-alpha-one',
-      'Dry run: Deleting variable: esv-bravo-two',
-      'Dry run: Deleting variable: esv-zion-three',
-    ]);
-    expect(checkBulkDelete.mock.calls[0][0].dryRun).toBe(true);
-    expect(confirmBulkDelete.mock.calls[0][0].dryRun).toBe(true);
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('a variable named by its id is deleted without a check and without a question', async () => {
-    await run('-i', 'esv-bravo-two');
-
-    expect(checkBulkDelete).not.toHaveBeenCalled();
-    expect(confirmBulkDelete).not.toHaveBeenCalled();
-    expect(events).toEqual(['login']);
-    expect(deleted()).toEqual(['esv-bravo-two']);
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('a variable that does not exist exits 1 and deletes nothing', async () => {
-    await run('-i', 'esv-matrix-missing');
-
-    expect(deleted()).toEqual([]);
-    expect(messages('error')).toEqual([
-      "Variable 'esv-matrix-missing' not found.",
-    ]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('a blank id is not "delete all": it is not asked about, deletes nothing and exits 1 (an empty one is refused by the parser)', async () => {
-    await run('-i', '  ');
-
-    expect(checkBulkDelete).not.toHaveBeenCalled();
-    expect(confirmBulkDelete).not.toHaveBeenCalled();
-    expect(deleted()).toEqual([]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('a failed login exits 1 and sends no request, whether all or one variable is named', async () => {
-    getTokens.mockResolvedValue(false);
-
-    await run('-y');
-    expect(calls).toEqual([]);
-    expect(process.exitCode).toBe(1);
-
-    process.exitCode = undefined;
-    await run('-i', 'esv-bravo-two');
-    expect(calls).toEqual([]);
-    expect(process.exitCode).toBe(1);
-    expect(confirmBulkDelete).not.toHaveBeenCalled();
-  });
-
-  test('logs in for Cloud only', async () => {
-    await run('-i', 'esv-bravo-two');
-
-    expect(getTokens).toHaveBeenCalledWith(false, true, ['cloud']);
-  });
-
-  test('a variable that cannot be deleted does not stop the others, and the command exits 1', async () => {
-    failingIds = new Set(['esv-bravo-two']);
-
-    await run('-y');
-
-    expect(deleted()).toEqual(IDS);
-    expect(messages('error').at(-1)).toMatch(/^1 of 3 variables failed:/);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('--allow-failures keeps the exit code at 0 after a failed delete', async () => {
-    failingIds = new Set(['esv-bravo-two']);
-
-    await run('-y', '--allow-failures');
-
-    expect(deleted()).toEqual(IDS);
-    expect(messages('warn').at(-1)).toContain(
-      'The exit code stays 0 because --allow-failures was given.'
-    );
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('a listing that fails exits 1 and deletes nothing, also with --allow-failures', async () => {
-    readFails = true;
-
-    await run('-y', '--allow-failures');
-
-    expect(deleted()).toEqual([]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('a tenant without variables exits 0 with a message', async () => {
-    variables = [];
-
-    await run('-y');
-
-    expect(messages('warn')).toEqual(['No variables found to delete.']);
-    expect(process.exitCode).toBeUndefined();
   });
 });
