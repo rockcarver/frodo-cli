@@ -77,6 +77,12 @@ const ROWS = [
     kind: 'log exporter',
     siblings: ['frodo log key delete'],
   },
+  {
+    command: 'frodo oauth publisher delete',
+    option: 'softwarePublisherId',
+    kind: 'software publisher',
+    siblings: ['frodo oauth issuer delete', 'frodo oauth cimd delete'],
+  },
 ];
 
 describe.each(ROWS)('the picker of $command', (row) => {
@@ -327,6 +333,43 @@ describe('the list of log exporter delete', () => {
       .mockResolvedValueOnce({ otlp: [], splunk: [] });
 
     expect(await pickOf().load()).toHaveLength(4);
+    expect(await pickOf().load()).toEqual([]);
+  });
+});
+
+describe('the list of oauth publisher delete', () => {
+  const pickOf = () =>
+    picksNamed(
+      leafNamed('frodo oauth publisher delete'),
+      'softwarePublisherId'
+    )[0];
+  const agent = (id, type) => ({ _id: id, _type: { _id: type } });
+
+  it('is the software publishers of the realm, sorted, and no agent of another type', async () => {
+    jest
+      .spyOn(frodo.agent, 'readAgents')
+      .mockResolvedValue([
+        agent('zion-web', 'WebAgent'),
+        agent('zion-publisher', 'SoftwarePublisher'),
+        agent('zion-partner', 'SoftwarePublisher'),
+        { _type: { _id: 'SoftwarePublisher' } },
+        { _id: 'no-type' },
+      ]);
+
+    const entries = await pickOf().load();
+
+    expect(entries.map((entry) => pickOf().label(entry))).toEqual([
+      'zion-partner',
+      'zion-publisher',
+    ]);
+    expect(frodo.agent.readAgents).toHaveBeenCalledWith(false);
+  });
+
+  it('is empty when the realm has none', async () => {
+    jest
+      .spyOn(frodo.agent, 'readAgents')
+      .mockResolvedValue([agent('zion-web', 'WebAgent')]);
+
     expect(await pickOf().load()).toEqual([]);
   });
 });

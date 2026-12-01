@@ -179,6 +179,21 @@ const telemetryTenant = () => ({
   ],
 });
 
+/**
+ * The agents of a tenant with two realms: software publishers in both, and an
+ * agent of another type next to the publishers of alpha.
+ */
+const publishersTenant = () => ({
+  realms: ['alpha', 'bravo'],
+  agents: {
+    alpha: {
+      SoftwarePublisher: [{ _id: 'zion-publisher' }, { _id: 'zion-partner' }],
+      WebAgent: [{ _id: 'zion-web' }],
+    },
+    bravo: { SoftwarePublisher: [{ _id: 'bravo-publisher' }] },
+  },
+});
+
 /** A named CORS configuration as the global CORS service lists it. */
 const corsConfiguration = (id) => ({
   _id: id,
@@ -502,11 +517,57 @@ const COMMANDS = [
     },
     configUrl: '/environment/telemetry',
   },
+  {
+    name: 'oauth publisher delete',
+    words: 'oauth publisher delete',
+    realm: 'alpha',
+    fake: () => publishersTenant(),
+    // a realm that offers the type and holds none
+    empty: () => ({
+      realms: ['alpha', 'bravo'],
+      agents: {
+        alpha: { SoftwarePublisher: [], WebAgent: [{ _id: 'zion-web' }] },
+      },
+    }),
+    // a case-insensitive match that is one publisher is that publisher
+    named: {
+      id: 'zion-partner',
+      line: 'Dry run: Deleting software publisher: alpha/zion-partner',
+      writes: [
+        'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-partner',
+      ],
+    },
+    // an agent of another type, a publisher of another realm and the
+    // name of a realm are not publishers of this realm
+    missing: ['nope', 'zion-web', 'bravo-publisher'],
+    dryRunLines: [
+      'Dry run: Deleting software publisher: alpha/zion-partner',
+      'Dry run: Deleting software publisher: alpha/zion-publisher',
+    ],
+    eligible: [
+      'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-partner',
+      'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-publisher',
+    ],
+    nothing: 'No software publishers found to delete.',
+    failing: {
+      request: {
+        method: 'DELETE',
+        path: '/agents/SoftwarePublisher/zion-partner',
+      },
+      summary: '1 of 2 software publishers failed',
+      item: 'alpha/zion-partner',
+      others: [
+        'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-publisher',
+      ],
+    },
+    // works on every deployment type: the rows of its own describe cover that
+    classic: false,
+  },
 ];
 
 describe.each(COMMANDS)('$name against a tenant', (command) => {
   describe('with its objects', () => {
-    const tenant = useTenant(command.fake);
+    const tenant = useTenant(command.fake, { realm: command.realm });
     const run = (args, options) =>
       tenant.run(`${command.words} ${args}`, options);
 
@@ -603,10 +664,13 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
   });
 
   describe('a write that fails', () => {
-    const failing = useTenant(() => ({
-      ...command.fake(),
-      failRequests: [command.failing.request],
-    }));
+    const failing = useTenant(
+      () => ({
+        ...command.fake(),
+        failRequests: [command.failing.request],
+      }),
+      { realm: command.realm }
+    );
 
     test('does not stop the others: the summary names it and the exit code is 1', () => {
       const result = failing.run(`${command.words} -a -y`);
@@ -629,7 +693,7 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
   });
 
   describe('a tenant that holds none', () => {
-    const none = useTenant(command.empty);
+    const none = useTenant(command.empty, { realm: command.realm });
 
     test('-a -y says so and exits 0 without a write', () => {
       const result = none.run(`${command.words} -a -y`);
@@ -642,7 +706,7 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
   // a command that works on a classic deployment has rows of its own for it
   if (command.classic !== false) {
     describe('a classic deployment', () => {
-      const tenant = useTenant(command.fake);
+      const tenant = useTenant(command.fake, { realm: command.realm });
 
       test('has no IDM: refused before any request for configuration', () => {
         const result = tenant.runClassic(`${command.words} -a -y`);
@@ -892,5 +956,70 @@ describe('log exporter delete: an exporter that has no id', () => {
     expect(tenant.writes()).toEqual([
       'DELETE /environment/telemetry/otlp/zion-otlp',
     ]);
+  });
+});
+
+describe('oauth publisher delete: one realm, one type', () => {
+  const alpha = useTenant(() => publishersTenant(), { realm: 'alpha' });
+  const bravo = useTenant(() => publishersTenant(), { realm: 'bravo' });
+  const root = useTenant(() => publishersTenant(), { realm: '/' });
+  const noType = useTenant(
+    () => ({
+      realms: ['alpha', 'bravo'],
+      agents: { alpha: { WebAgent: [{ _id: 'zion-web' }] } },
+    }),
+    { realm: 'alpha' }
+  );
+  const AGENTS = '/am/json/realms/root/realms';
+
+  test('-a -y in bravo deletes the publishers of bravo only, and none of alpha', () => {
+    const result = bravo.run('oauth publisher delete -a -y');
+    expect(result.status).toBe(0);
+    expect(bravo.writes()).toEqual([
+      `DELETE ${AGENTS}/bravo/realm-config/agents/SoftwarePublisher/bravo-publisher`,
+    ]);
+    expect(bravo.urls().some((url) => url.includes('/realms/alpha/'))).toBe(
+      false
+    );
+  });
+
+  test('-a -y in alpha never touches an agent of another type or a realm that was not named', () => {
+    const result = alpha.run('oauth publisher delete -a -y');
+    expect(result.status).toBe(0);
+    expect(alpha.writes().join('\n')).not.toContain('WebAgent');
+    expect(alpha.writes().join('\n')).not.toContain('/bravo/');
+    expect(alpha.urls().some((url) => url.includes('/realms/bravo/'))).toBe(
+      false
+    );
+  });
+
+  test('-i of a publisher in another case is that publisher when it is the only one', () => {
+    const result = alpha.run('oauth publisher delete -i ZION-PARTNER');
+    expect(result.status).toBe(0);
+    expect(alpha.writes()).toEqual([
+      `DELETE ${AGENTS}/alpha/realm-config/agents/SoftwarePublisher/zion-partner`,
+    ]);
+  });
+
+  test('the root realm of a Cloud tenant has no publishers: -a says so and exits 0, -i exits 1, and nothing is sent for it', () => {
+    const all = root.run('oauth publisher delete -a -y');
+    expect(all.status).toBe(0);
+    expect(all.output).toContain(
+      'The root realm of an Identity Cloud tenant has no software publishers.'
+    );
+    const named = root.run('oauth publisher delete -i zion-publisher');
+    expect(named.status).toBe(1);
+    expect(root.writes()).toEqual([]);
+    expect(
+      root.urls().some((url) => url.includes('/realm-config/agents'))
+    ).toBe(false);
+  });
+
+  test('a realm that does not offer the type has nothing to delete: -a exits 0, -i exits 1', () => {
+    const all = noType.run('oauth publisher delete -a -y');
+    expect(all.status).toBe(0);
+    const named = noType.run('oauth publisher delete -i zion-web');
+    expect(named.status).toBe(1);
+    expect(noType.writes()).toEqual([]);
   });
 });

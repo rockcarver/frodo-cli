@@ -163,6 +163,30 @@ const ROWS = [
     warning: 'This permanently deletes all telemetry exporters from',
     tenantWide: true,
   },
+  {
+    args: ['oauth', 'publisher', 'delete', '-a'],
+    fake: {
+      realms: ['alpha', 'bravo'],
+      agents: {
+        alpha: {
+          SoftwarePublisher: [
+            { _id: 'zion-partner' },
+            { _id: 'zion-publisher' },
+          ],
+          WebAgent: [{ _id: 'zion-web' }],
+        },
+      },
+    },
+    plan: [
+      'Dry run: Deleting software publisher: alpha/zion-partner',
+      'Dry run: Deleting software publisher: alpha/zion-publisher',
+    ],
+    question: 'Delete all software publishers of the realm?',
+    warning:
+      'This permanently deletes all software publishers of the realm from',
+    // the publishers belong to a realm: the question names it
+    tenantWide: false,
+  },
 ];
 
 suite('a delete of everything asks after it shows the plan', () => {
@@ -239,6 +263,11 @@ suite('a delete of everything asks after it shows the plan', () => {
         // the objects belong to the tenant: the question names the host and no realm
         expect(plain).toContain(`http://127.0.0.1:${fakeAm.port}/am.`);
         expect(plain).not.toMatch(/\(realm /);
+      } else {
+        // the objects belong to a realm: the question names it
+        expect(plain).toContain(
+          `http://127.0.0.1:${fakeAm.port}/am (realm alpha)`
+        );
       }
       expect(plain).toContain('Delete aborted.');
       expect(writes()).toEqual([]);

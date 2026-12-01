@@ -693,6 +693,31 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
+  // `oauth publisher`: the OAuth2 software publishers of the realm of the
+  // connection, by id. They are the agents of the type `SoftwarePublisher`,
+  // which the library lists with the other agents; the other types are not
+  // publishers and are never offered.
+  type SoftwarePublisherEntry = { _id?: string; _type?: { _id?: string } };
+
+  registerEntityPickFamily({
+    family: 'oauth publisher',
+    picks: [
+      entityPick<SoftwarePublisherEntry>({
+        name: 'softwarePublisherId',
+        kind: 'software publisher',
+        load: async () =>
+          ((await frodo.agent.readAgents(false)) as SoftwarePublisherEntry[])
+            .filter(
+              (agent) =>
+                agent._type?._id === 'SoftwarePublisher' &&
+                typeof agent._id === 'string'
+            )
+            .sort((a, b) => (a._id ?? '').localeCompare(b._id ?? '')),
+        label: (publisher) => publisher._id ?? '',
+      }),
+    ],
+  });
+
   // `mapping delete` narrows the list by `-c` and `-t`: the loader reads them
   // from the command that runs the pick. The other commands of the family have
   // no such options, and get the whole list.

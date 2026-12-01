@@ -776,6 +776,37 @@ or of both with the category as the description. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**New command: `frodo oauth publisher delete`** deletes one OAuth2 software
+publisher of a realm, or all of them, with the code of `frodo config delete
+oauth-software-publishers`. Before, a publisher was deleted with `frodo agent
+delete -i <id>` or, among every other agent, with `frodo agent delete -a`. `-i,
+--software-publisher-id <software-publisher-id>` is the id of the publisher,
+matched exactly, or ignoring case when that is one publisher; one that is not
+there exits with code 1, also with `-d` and with `--allow-failures`. Leaving
+`-i` out of `config delete oauth-software-publishers` becomes `-a` here; `-d`,
+`-y` and `--allow-failures` keep their names and the alias `-n, --name` of the
+leaf is not carried over. **One run acts in one realm**: the realm argument, or
+the default realm of the connection. The old command visited every realm when no
+realm was given; to delete in every realm, run the new command once for each
+realm in the shell. Only agents of the type software publisher are selected,
+never an agent of another type; a realm that does not offer the type has nothing
+to delete, and with `-i` it is an error; the root realm of an Identity Cloud
+tenant has no software publishers (`-a` says so and exits with code 0, `-i`
+exits with code 1). **A software publisher is a trust anchor**: once it is
+deleted, a client registration that presents a software statement signed by it
+is rejected until a publisher for it exists again, and the plan says so. `-a`
+shows what it would delete and that effect before it asks (on a terminal, with
+the answer defaulting to no), `-a -d` prints the publishers and deletes nothing,
+and without a terminal `-a` is refused before the login and exits with code 1
+unless you pass `-y`: `Pass -y/--yes to delete without asking, or --dry-run to
+only show what would be deleted.` The question names the host and the realm. The
+command runs every delete, prints one summary and exits with code 1 if any
+failed; `--allow-failures` keeps the exit code at 0 for them. It works on every
+deployment type, and `-i` gets a picker on a terminal. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **New command: `frodo config-manager delete remote-servers`** deletes one
 connector server (an entry of the list of connector servers in the IDM
 configuration `provisioner.openicf.connectorinfoprovider`), or all of them. It

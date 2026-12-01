@@ -100,6 +100,20 @@ const ROWS = [
     plan: [undefined, undefined, true],
     none: 'No telemetry exporters found to delete.',
   },
+  {
+    command: 'oauth/oauth-publisher-delete',
+    ops: '../../src/ops/SoftwarePublisherOps',
+    fn: 'deleteSoftwarePublishers',
+    // the plan of a delete says what it does to the registrations
+    planFn: 'showSoftwarePublisherPlan',
+    what: 'all software publishers of the realm',
+    idOption: 'softwarePublisherId',
+    id: 'zion-publisher',
+    realmScoped: true,
+    call: (id, dryRun, allowFailures) => [id, dryRun, allowFailures],
+    plan: [undefined],
+    none: 'No software publishers found to delete.',
+  },
 ];
 
 const getTokens = jest.fn();
@@ -205,6 +219,8 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
   '$command $variant',
   (row) => {
     const fn = () => modules[row.ops][row.fn];
+    // the plan is the same function in a dry run, unless the row names another
+    const planFn = () => modules[row.ops][row.planFn ?? row.fn];
     // the options that name one object: its id, and what the id needs besides
     const named = (options = {}) => ({
       ...row.namedOptions,
@@ -241,15 +257,20 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
     it('shows the plan for the question with the same function in a dry run, and deletes nothing by it', async () => {
       await run(row.command, { all: true });
       const { showPlan } = confirmBulkDelete.mock.calls[0][0];
-      fn().mockClear();
+      planFn().mockClear();
       await showPlan();
-      expect(fn()).toHaveBeenCalledTimes(1);
-      expect(fn()).toHaveBeenCalledWith(...row.plan);
+      expect(planFn()).toHaveBeenCalledTimes(1);
+      expect(planFn()).toHaveBeenCalledWith(...row.plan);
     });
 
     it('the question names the host and no realm: the realm is not a place of what is deleted', async () => {
       await run(row.command, { all: true });
       const { warning } = confirmBulkDelete.mock.calls[0][0];
+      if (row.realmScoped) {
+        // what is deleted is in the realm: the question says host and realm itself
+        expect(warning).toBeUndefined();
+        return;
+      }
       expect(warning).toBe(
         `This permanently deletes ${row.what} from https://openam-matrix.example.com/am.`
       );

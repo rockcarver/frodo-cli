@@ -72,8 +72,9 @@
  * AM does and keeps in memory: the agent type list of the realm (`POST .../realm-config/agents?_action=getAllTypes`
  * answers the types the realm holds), the list of one type (`GET .../agents/<AgentType>?_queryFilter=true`, the
  * objects as they are), a read of one (`GET .../agents/<AgentType>/<id>`, every property wrapped in
- * `{ inherited, value }`, `404` for a missing id) and a `PUT` (the body is stored without `_rev`; `201` for a
- * new id, `200` otherwise). A realm or a type that the object does not name is answered by the routes after
+ * `{ inherited, value }`, `404` for a missing id), a `PUT` (the body is stored without `_rev`; `201` for a
+ * new id, `200` otherwise) and a `DELETE` of one (it removes the object and answers it, `404` for a missing id).
+ * A realm or a type that the object does not name is answered by the routes after
  * it (`404`). It is checked before FAKE_AM_OAUTH2_CLIENTS, so the OAuth2 clients can be served in full.
  * FAKE_AM_OAUTH2_CLIENTS=<id,id,...> makes the OAuth2 client list of the realm
  * (`.../realm-config/agents/OAuth2Client`) answer with those client ids, the way
@@ -796,6 +797,13 @@ function serveAgentCollections(req, body, send) {
     if (index < 0) objects.push(stored);
     else objects[index] = stored;
     send(index < 0 ? 201 : 200, { ...stored, _rev: '1', _type: typeOf(type) });
+  } else if (id && req.method === 'DELETE') {
+    send(
+      index < 0 ? 404 : 200,
+      index < 0
+        ? notFound
+        : { ...objects.splice(index, 1)[0], _type: typeOf(type) }
+    );
   } else {
     return false;
   }

@@ -43,7 +43,17 @@ jest.unstable_mockModule(
   () => ({ configManagerDeleteTelemetry: leafTelemetry })
 );
 
+const leafPublishers = jest.fn();
+const leafPublisherPlan = jest.fn();
+jest.unstable_mockModule('../../src/ops/SoftwarePublisherConfigOps', () => ({
+  configManagerDeleteSoftwarePublishers: leafPublishers,
+  showSoftwarePublisherDeletePlan: leafPublisherPlan,
+}));
+
+const { state } = await import('@rockcarver/frodo-lib');
 const { deleteLocales } = await import('../../src/ops/LocaleOps.ts');
+const { deleteSoftwarePublishers, showSoftwarePublisherPlan } =
+  await import('../../src/ops/SoftwarePublisherOps.ts');
 const { deleteLogExporters } = await import('../../src/ops/LogExporterOps.ts');
 const { deleteCors } = await import('../../src/ops/CorsOps.ts');
 const { deleteTermsAndConditions } =
@@ -61,6 +71,9 @@ beforeEach(() => {
   leafTerms.mockResolvedValue(true);
   leafCors.mockResolvedValue(true);
   leafTelemetry.mockResolvedValue(true);
+  leafPublishers.mockResolvedValue(true);
+  leafPublisherPlan.mockResolvedValue(true);
+  state.setRealm('alpha');
 });
 
 describe('deleteLocales', () => {
@@ -200,5 +213,54 @@ describe('deleteLogExporters', () => {
     );
     leafTelemetry.mockResolvedValue(false);
     expect(await deleteLogExporters()).toBe(false);
+  });
+});
+
+describe('the software publisher operations give the delete the one realm of the connection', () => {
+  it('hands the realm of the connection, and the id, the dry run and the allowance for failures as they are, to the delete', async () => {
+    state.setRealm('bravo');
+    await deleteSoftwarePublishers('zion-publisher', true, true);
+    expect(leafPublishers).toHaveBeenCalledWith(
+      'zion-publisher',
+      'bravo',
+      true,
+      true
+    );
+    await deleteSoftwarePublishers();
+    expect(leafPublishers).toHaveBeenLastCalledWith(
+      undefined,
+      'bravo',
+      false,
+      false
+    );
+  });
+
+  it('hands the realm of the connection to the plan too', async () => {
+    state.setRealm('bravo');
+    await showSoftwarePublisherPlan('zion-publisher');
+    expect(leafPublisherPlan).toHaveBeenCalledWith('zion-publisher', 'bravo');
+  });
+
+  it.each([[undefined], [''], ['__default__realm__']])(
+    'refuses a realm that is %j: the delete that is given none visits every realm of the tenant, so it is never reached',
+    async (realm) => {
+      state.setRealm(realm);
+      expect(await deleteSoftwarePublishers(undefined, false, false)).toBe(
+        false
+      );
+      expect(await deleteSoftwarePublishers('zion-publisher', true)).toBe(
+        false
+      );
+      expect(await showSoftwarePublisherPlan()).toBe(false);
+      expect(leafPublishers).not.toHaveBeenCalled();
+      expect(leafPublisherPlan).not.toHaveBeenCalled();
+    }
+  );
+
+  it('answers what the delete answers', async () => {
+    leafPublishers.mockResolvedValue(false);
+    expect(await deleteSoftwarePublishers()).toBe(false);
+    leafPublishers.mockResolvedValue(true);
+    expect(await deleteSoftwarePublishers()).toBe(true);
   });
 });

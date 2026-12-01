@@ -39,6 +39,7 @@ const COMMANDS = [
   ['log key delete', '-a', '-i x'],
   ['mapping delete', '-a', '-i x'],
   ['node delete', '-a', '-i x'],
+  ['oauth publisher delete', '-a', '-i x'],
   ['saml delete', '-a', '-i x'],
   ['script delete', '-a', '-i x'],
   ['secretstore delete', '--all', '-i x'],
@@ -67,6 +68,7 @@ const WITH_DRY_RUN = [
   'idm terms-and-conditions delete',
   'service cors delete',
   'log exporter delete',
+  'oauth publisher delete',
 ];
 
 async function run(command, args, extra = '') {
