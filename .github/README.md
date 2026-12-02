@@ -411,10 +411,10 @@ Frodo supports exporting and importing of ESV secret values. To leave stuartship
 
 `frodo config export` and `frodo config import` work on the global config and on realms. On Advanced Identity Cloud:
 
-- A default export, for example `frodo config export -AND . <my-env>`, contains the global config and the alpha and bravo realms.
-- The root realm is not part of it. Identity Cloud denies access to most root realm config. With `-R`, `--read-only` the export also holds read-only config, which for the root realm is authorization config such as policies, policy sets and resource types.
+- A default export, for example `frodo config export -AND . <my-env>`, contains the global config, the alpha and bravo realms, and the policies, policy sets and resource types of the root realm.
+- Identity Cloud denies access to most other root realm config. With `-R`, `--read-only` the export adds the read-only authorization definitions of the root realm (application, condition and subject types, decision combiners, subject attributes).
 - `-r`, `--realm-only` limits the export to the active realm, which is alpha unless you name another realm after the host, as in `frodo config export -rAND . <my-env> bravo`. `-g`, `--global-only` limits it to the global config. Use both for the global config plus the active realm: `frodo config export -rgAND . <my-env>`.
-- `frodo config import` imports every realm it finds: each directory under `realm/` in the `-D` directory with `-A`, or each realm in the file with `-a`. An export made with `-R` contains a `root` realm, and importing it makes Frodo attempt the root realm of the target. To leave it out, import an export made without `-R` or remove the `realm/root` directory.
+- `frodo config import` imports every realm it finds: each directory under `realm/` in the `-D` directory with `-A`, or each realm in the file with `-a`. A default export from Identity Cloud contains a `root` realm, and importing it makes Frodo attempt the root realm of the target. To leave it out, remove the `realm/root` directory (with `-a`: the root realm from the file) before you import.
 
 ## Installing
 
