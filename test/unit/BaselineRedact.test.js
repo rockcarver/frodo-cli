@@ -1104,23 +1104,30 @@ describe('what the tool reads and writes', () => {
     }
   });
 
-  it('does not print a name that holds a secret, in the findings or in the report', () => {
-    const keyed = 'x?password=QaPlantedPw77&a=1';
-    const takes = bothTakes((change) => {
-      change('settings/global/kba.json', (o) => ({
-        ...o,
-        [keyed]: 'hunter2planted',
-      }));
-    });
-    const result = run(takes);
-    expect(result.code).toBe(3);
-    expect(result.out).toContain(
-      'FINDING SECRET-KEY settings/kba.json default.<masked>'
-    );
-    const text = `${result.out}${result.err}${fs.readFileSync(path.join(result.dir, 'redact-report.json'), 'utf8')}`;
-    expect(text).not.toContain('QaPlantedPw77');
-    expect(text).not.toContain('hunter2planted');
-  });
+  it.each([
+    'x?password=QaPlantedPw77&a=1',
+    'token:QaPlantedTok99',
+    'token=QaPlantedTok99',
+    'a;b=QaPlantedPw77',
+  ])(
+    'does not print the name %s that holds a secret, in the findings or in the report',
+    (keyed) => {
+      const takes = bothTakes((change) => {
+        change('settings/global/kba.json', (o) => ({
+          ...o,
+          [keyed]: PLANTED.JWT,
+        }));
+      });
+      const result = run(takes);
+      expect(result.code).toBe(3);
+      expect(result.out).toContain(
+        'FINDING JWT settings/kba.json default.<masked>'
+      );
+      const text = `${result.out}${result.err}${fs.readFileSync(path.join(result.dir, 'redact-report.json'), 'utf8')}`;
+      expect(text).not.toContain('QaPlanted');
+      expect(text).not.toContain('hunter2planted');
+    }
+  );
 
   it.each([
     [

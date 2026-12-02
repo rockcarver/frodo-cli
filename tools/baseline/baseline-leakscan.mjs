@@ -392,8 +392,11 @@ function hasTenantHost(text) {
     }
     let authority = text.slice(start, end);
     authority = authority.slice(authority.lastIndexOf('@') + 1);
-    if (authority.startsWith('[') || /[{}&$]/.test(authority)) continue; // IPv6 and references
+    if (authority.startsWith('[')) continue; // an IPv6 literal (named in the README)
     const host = authority.replace(/:\d*$/, '').toLowerCase();
+    // a host that is only references (&{fqdn}, ${HOST}, &{a}.&{b}) names no tenant; a
+    // literal part around a reference (&{prefix}.tenant.org) is the part that names one
+    if (!/[a-z0-9]/.test(host.replace(/[&$]\{[^{}]*\}/g, ''))) continue;
     if (host !== '' && !PLATFORM_HOSTS.has(host) && !IPV4_PLATFORM.has(host)) {
       return true;
     }
@@ -498,13 +501,18 @@ export function scanString(raw, ctx = EMPTY_CONTEXT) {
   return RULE_ORDER.filter((rule) => found.has(rule));
 }
 
+/** The longest name that a path prints: a longer one is a value that stands where a key should. */
+const MAX_PRINTED_NAME = 64;
+
 /** A path segment that trips no rule is printed as it is; one that does is hidden. */
 export function maskSegment(segment, ctx) {
   const text = String(segment);
-  // a name that is itself a secret shape (a key that holds `password=...`) is never printed
+  // a name that is itself a secret shape is never printed: one that trips a rule, one that
+  // holds `name=value` or `name:value`, one that is too long to be the name of a field
   if (
     scanString(text, ctx || EMPTY_CONTEXT).length > 0 ||
-    hasSecretAssignment(text)
+    /[:=]/.test(text) ||
+    text.length > MAX_PRINTED_NAME
   ) {
     return '<masked>';
   }

@@ -1421,6 +1421,81 @@ describe('what a row folder may hold, and what the output shows of a name', () =
   });
 });
 
+describe('the last edges of the URL rule and of the names that are printed', () => {
+  it('reads the scheme of a URL in any case', () => {
+    for (const value of [
+      'HTTPS://ZZTENANT.EXAMPLE.ORG/x',
+      'Https://zztenant.example.org/x',
+      'LDAPS://dir.zztenant.example.org:636',
+      'WSS://push.zztenant.example.org',
+    ]) {
+      expect(scanString(value)).toEqual(['HOST']);
+    }
+  });
+
+  it('takes a literal part of a host around a reference for a tenant host, and a host of references only for none', () => {
+    for (const value of [
+      'https://&{prefix}.zztenant.example.org/am',
+      'https://${HOST}.zztenant.example.org',
+      'https://zztenant-&{env}.example.org:8443/x',
+      'https://am.&{domain}/x',
+      'https://&{a}.zztenant/x',
+    ]) {
+      expect(scanString(value)).toEqual(['HOST']);
+    }
+    for (const value of [
+      'https://&{fqdn}:8443/am',
+      'https://${HOST}/x',
+      'https://&{a}.&{b}/x',
+      'https://user@&{fqdn}/x',
+    ]) {
+      expect(scanString(value)).toEqual([]);
+    }
+  });
+
+  it('leaves the user part of an URL, an IPv6 literal and a bare domain with an at sign out of the host rule', () => {
+    // the user is not the host, so a user on localhost is on localhost
+    expect(scanString('https://svc@localhost:8080/am')).toEqual([]);
+    // an IPv6 literal is named in the README as found only by the denylist
+    expect(scanString('http://[::1]:8080/am')).toEqual([]);
+    // a name needs a local part to be an address
+    expect(scanString('@zztenant.example.org')).toEqual([]);
+  });
+
+  it('never prints a key that holds a colon or an equals sign, or that is longer than a name can be', () => {
+    const work = tmp();
+    const deny = denyFile(work);
+    for (const key of [
+      'token:QaPlantedTok99',
+      'token=QaPlantedTok99',
+      'x?password=QaPlantedPw77&a=1',
+      `${'k'.repeat(65)}QaPlantedLong`,
+      'urn:QaPlantedUrn',
+    ]) {
+      const root = path.join(work, 'tree', String(key.length));
+      put(root, 'settings/sample.json', {
+        type: 'sample',
+        scope: 'global',
+        keep: [],
+        default: { c: { [key]: 'a plain value' }, [key]: PLANTED.JWT },
+      });
+      const result = run(['--in', root, '--deny', deny]);
+      expect(result.code).toBe(3);
+      expect(result.out).toContain('default.<masked>');
+      expect(result.out).not.toMatch(/QaPlanted/);
+      expect(result.out).not.toContain('kkkk');
+    }
+    // a plain name of a field is printed, a slash and an underscore are fine
+    const plain = scanOne('settings/sample.json', {
+      type: 'sample',
+      scope: 'global',
+      keep: [],
+      default: { 'servletfilter/cors': { client_secret: 'hunter2planted' } },
+    });
+    expect(plain.out).toContain('default.servletfilter/cors.client_secret');
+  });
+});
+
 describe('paths', () => {
   it('formats and parses a path with dots and backslashes in a segment', () => {
     const segments = ['a.b', 'c\\d', '0', 'e'];
