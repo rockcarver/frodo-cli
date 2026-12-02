@@ -59,6 +59,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {{ apply?: object, states?: object[] }} [options.directConfiguration] makes the fake serve the direct configuration session of a Cloud tenant (init, apply, abort and state, and the service account scopes a login reads): `apply` is what the apply call answers (default `{ editable: false }`), `states` what the state reads answer one after the other, the last one again after that (default `[{ editable: false }]`); the request log shows every call (default: the session API answers 404)
  * @param {{ lock?: { result: string, promotionId?: string }, lockId?: string, lockRequest?: 'refuse' | 'refuse-but-lock' | 'conflict', foreignLockId?: string, lockPolls?: number, unlockPolls?: number, onLockRead?: Record<string, { result: string, promotionId?: string }>, unlockRequest?: 'refuse', status?: object | object[], promote?: object[], rollback?: object[] }} [options.promotion] makes the fake serve the environment promotion API of a Cloud tenant as a small state machine (the lock, the promotion status, the promote and rollback requests, and the service account scopes a login reads): the lock before the first request, the id a lock request gets, requests that are refused or that conflict with a lock of somebody else, state polls that answer `locking` or `unlocking` first (they wait for real), a hook that changes the lock just before the n-th state read, the status before any request (one answer, or a list with one per read), and one scripted run (`{ request: 'refuse' }` or `{ statuses: [...] }`) per promote and per rollback request; the request log shows every call and its body (default: the API answers 404). See the header of FakeAm.mjs for the details
  * @param {{ otlp?: object[], splunk?: object[] }} [options.telemetry] the log exporters of a Cloud tenant by category (each `{ id, ...settings }`), which the fake serves as `GET /environment/telemetry` and changes: `DELETE /environment/telemetry/<category>/<id>` removes one and answers it, `404` for one it does not hold (default: the routes answer as any other that nothing serves does)
+ * @param {{ _id: string, name?: string, description?: string, privileges?: object[] }[]} [options.internalRoles] the internal roles of IDM, which the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape (`_pageSize`, `_pagedResultsCookie`, `_fields`; every role with a `_rev`) and deletes: `DELETE /openidm/internal/role/<id>` removes one and answers it, `404` for one it does not hold; the built-in roles are served and deleted like the others, so the request log shows exactly what a command sent (default: the routes answer as any other that nothing serves does)
  * @param {boolean} [options.cimdRootDenied] makes the root realm answer the type list and the profiles with the Cloud `403` "This operation is not available in PingOne Advanced Identity Cloud."
  * @returns {Promise<{ port: number, stop: () => void }>}
  */
@@ -100,6 +101,7 @@ export async function startFakeAm({
   idmEntities,
   cookieDomains,
   telemetry,
+  internalRoles,
   idmSchemaProperties,
   managedObjects,
   emptyCollections,
@@ -234,6 +236,14 @@ export async function startFakeAm({
         : {}),
       ...(telemetry
         ? { FAKE_AM_TELEMETRY_FILE: written('telemetry.json', telemetry) }
+        : {}),
+      ...(internalRoles
+        ? {
+            FAKE_AM_INTERNAL_ROLES_FILE: written(
+              'internal-roles.json',
+              internalRoles
+            ),
+          }
         : {}),
       ...(idmSchemaProperties
         ? {
