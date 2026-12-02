@@ -100,12 +100,12 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
   },
   {
     name: 'saml',
-    label: 'SAML providers',
+    label: 'SAML providers and circles of trust',
     phase: 'realm',
     category: 'dynamic',
     deployments: ALL,
     composes: 'saml delete -a',
-    never: ['circles of trust'],
+    never: [],
     sparesBaseline: false,
   },
   {

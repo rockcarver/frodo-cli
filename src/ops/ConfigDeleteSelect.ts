@@ -34,8 +34,12 @@ export type SelectOutcome = {
   ok: boolean;
   /** How many objects were deleted, or would be deleted in a plan. */
   selected: number;
-  /** How many objects are still there because their delete failed (forgiven or not). A plan leaves none, and a list that could not be read counts none: `ok` says so. */
+  /** How many objects are still there because their delete failed (forgiven or not). A plan leaves none, and a list that could not be read counts none: `unread` says so. */
   left: number;
+  /** The ids of those objects, for a step that deletes what names them next. */
+  leftIds: string[];
+  /** True if the list could not be read: nothing was tried, and what is there is not known. */
+  unread: boolean;
 };
 
 /**
@@ -81,7 +85,7 @@ export async function selectPlanDelete<Item = unknown>({
     candidates = await list();
   } catch (error) {
     printError(error, `Error reading the ${nouns}${where}`);
-    return { ok: false, selected: 0, left: 0 };
+    return { ok: false, selected: 0, left: 0, leftIds: [], unread: true };
   }
   // what the tenant calls an object is shown with its control characters written out
   const shown = (candidate: DeleteCandidate<Item>) =>
@@ -94,10 +98,10 @@ export async function selectPlanDelete<Item = unknown>({
   const selected = candidates.filter(({ keep }) => !keep);
   if (selected.length === 0) {
     printMessage(`No ${nouns} found to delete${where}.`);
-    return { ok: true, selected: 0, left: 0 };
+    return { ok: true, selected: 0, left: 0, leftIds: [], unread: false };
   }
   const run = new OperationRun({ unit: noun, allowFailures });
-  let deleted = 0;
+  const leftIds: string[] = [];
   for (const candidate of selected) {
     const name = shown(candidate);
     if (dryRun) {
@@ -108,14 +112,14 @@ export async function selectPlanDelete<Item = unknown>({
     const done = await run.run(`${noun} '${name}'${where}`, async () => {
       await remove(candidate);
     });
-    if (done) {
-      deleted++;
-      printMessage(`Deleted ${noun} '${name}'${where}.`);
-    }
+    if (done) printMessage(`Deleted ${noun} '${name}'${where}.`);
+    else leftIds.push(candidate.id);
   }
   return {
     ok: run.finish(),
     selected: selected.length,
-    left: dryRun ? 0 : selected.length - deleted,
+    left: leftIds.length,
+    leftIds,
+    unread: false,
   };
 }

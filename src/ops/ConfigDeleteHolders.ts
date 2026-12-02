@@ -1,4 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
+import { printMessage } from '../utils/Console';
+import { printable } from '../utils/PlainName';
 import {
   selectPlanDelete,
   type DeleteCandidate,
@@ -16,8 +18,11 @@ import { isSelf, type SelfIdentity } from './ConfigDeleteSelf';
  * The identity that the run logs in with is never deleted. A software publisher
  * is an agent of the generic agent module, but it has a step of its own, so the
  * step of the agents leaves it to that step, as the delete of all agents does.
- * The circles of trust have no delete command of their own group and are never
- * deleted.
+ * The circles of trust of a realm are deleted by the step of the SAML
+ * providers, after the providers that they list: no regular command deletes
+ * them, so the step lists them, names what it keeps and deletes one at a time.
+ * A circle that still lists a provider that was not deleted is kept, and that
+ * is a refusal that no option forgives.
  */
 
 /** Why an object that the run logs in with is kept. */
@@ -89,6 +94,32 @@ export function aiAgentCandidates(
     id: agent._id as string,
     keep: isSelf(self, agent._id as string) ? IDENTITY_OF_THE_RUN : undefined,
   }));
+}
+
+/**
+ * The circles of trust of the realm as candidates: every one is deleted, except
+ * a circle that still lists a provider that is still there, because that
+ * provider was not deleted. A circle lists its providers as `<entity id>|saml2`.
+ * @param {{ _id?: string; trustedProviders?: string[] }[]} circles the circles of trust the realm holds
+ * @param {ReadonlySet<string>} remaining the entity ids of the providers that are still there
+ * @returns {DeleteCandidate[]} the candidates
+ */
+export function circleOfTrustCandidates(
+  circles: { _id?: string; trustedProviders?: string[] }[],
+  remaining: ReadonlySet<string>
+): DeleteCandidate[] {
+  return circles.map((circle) => {
+    const listed = (circle.trustedProviders ?? [])
+      .map((provider) => provider.replace(/\|saml2$/, ''))
+      .find((entityId) => remaining.has(entityId));
+    return {
+      id: circle._id as string,
+      keep:
+        listed === undefined
+          ? undefined
+          : `it still lists the SAML provider '${printable(listed)}', which was not deleted`,
+    };
+  });
 }
 
 /**
@@ -181,17 +212,22 @@ export async function deleteAgentsOfRealm({
 }
 
 /**
- * Deletes, or plans to delete, the SAML entity providers of one realm. The
- * circles of trust are left alone. The realm is the active realm of the state.
+ * Deletes, or plans to delete, the SAML entity providers of one realm, and then
+ * its circles of trust. A circle of trust lists the providers that it trusts, so
+ * the providers go first; a circle that still lists a provider that was not
+ * deleted is kept, and when the providers could not be read at all, no circle is
+ * touched, because nobody knows which provider is still there. A kept circle is
+ * a refusal: the answer is `kept`, the exit code is 1 and `allowFailures` does
+ * not forgive it. The realm is the active realm of the state.
  * @param {Run} run what to do
- * @returns {Promise<StepOutcome>} whether it went well
+ * @returns {Promise<StepOutcome>} whether it went well, and the circles that were kept
  */
 export async function deleteSamlProvidersOfRealm({
   realm,
   dryRun,
   allowFailures,
 }: Run): Promise<StepOutcome> {
-  const outcome = await selectPlanDelete({
+  const providers = await selectPlanDelete({
     noun: 'SAML provider',
     nouns: 'SAML providers',
     realm,
@@ -204,5 +240,35 @@ export async function deleteSamlProvidersOfRealm({
     dryRun,
     allowFailures,
   });
-  return { ok: outcome.ok, kept: [] };
+  if (providers.unread) {
+    printMessage(
+      `Not deleting the circles of trust of realm '${realm}': the SAML providers that they list could not be read, so it is not known which are still there.`,
+      'error'
+    );
+    return { ok: false, kept: [`circles of trust of realm '${realm}'`] };
+  }
+  const remaining = new Set(providers.leftIds);
+  const keptCircles: string[] = [];
+  const circles = await selectPlanDelete({
+    noun: 'circle of trust',
+    nouns: 'circles of trust',
+    realm,
+    list: async () => {
+      const candidates = circleOfTrustCandidates(
+        await frodo.saml2.circlesOfTrust.readCirclesOfTrust(),
+        remaining
+      );
+      for (const candidate of candidates.filter(({ keep }) => keep)) {
+        keptCircles.push(
+          `circle of trust '${candidate.id}' in realm '${realm}'`
+        );
+      }
+      return candidates;
+    },
+    remove: (candidate) =>
+      frodo.saml2.circlesOfTrust.deleteCircleOfTrust(candidate.id),
+    dryRun,
+    allowFailures,
+  });
+  return { ok: providers.ok && circles.ok, kept: keptCircles };
 }

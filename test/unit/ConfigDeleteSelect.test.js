@@ -54,7 +54,13 @@ describe('a delete', () => {
     const outcome = await selectPlanDelete(options);
 
     expect(removed).toEqual(['one', 'two']);
-    expect(outcome).toEqual({ ok: true, selected: 2, left: 0 });
+    expect(outcome).toEqual({
+      ok: true,
+      selected: 2,
+      left: 0,
+      leftIds: [],
+      unread: false,
+    });
     expect(text()).toContain("Deleted OAuth2 client 'one' in realm 'alpha'.");
     expect(text()).toContain("Deleted OAuth2 client 'two' in realm 'alpha'.");
   });
@@ -81,7 +87,13 @@ describe('a delete', () => {
     const outcome = await selectPlanDelete(options);
 
     expect(removed).toEqual(['one', 'two']);
-    expect(outcome).toEqual({ ok: false, selected: 2, left: 1 });
+    expect(outcome).toEqual({
+      ok: false,
+      selected: 2,
+      left: 1,
+      leftIds: ['one'],
+      unread: false,
+    });
     expect(text()).toContain("OAuth2 client 'one' in realm 'alpha'");
     expect(text()).toMatch(/1 of 2 OAuth2 clients failed/);
     expect(text()).not.toContain("Deleted OAuth2 client 'one'");
@@ -98,7 +110,13 @@ describe('a delete', () => {
 
     const outcome = await selectPlanDelete(options);
 
-    expect(outcome).toEqual({ ok: true, selected: 2, left: 1 });
+    expect(outcome).toEqual({
+      ok: true,
+      selected: 2,
+      left: 1,
+      leftIds: ['one'],
+      unread: false,
+    });
     expect(text()).toContain('--allow-failures');
   });
 
@@ -128,7 +146,13 @@ describe('a delete', () => {
 
     const outcome = await selectPlanDelete(options);
 
-    expect(outcome).toEqual({ ok: true, selected: 0, left: 0 });
+    expect(outcome).toEqual({
+      ok: true,
+      selected: 0,
+      left: 0,
+      leftIds: [],
+      unread: false,
+    });
     expect(removed).toEqual([]);
     expect(text()).toContain(
       "No OAuth2 clients found to delete in realm 'alpha'."
@@ -198,6 +222,9 @@ describe('what cannot be read', () => {
     const outcome = await selectPlanDelete(options);
 
     expect(outcome.ok).toBe(false);
+    // nothing is known about what is there: the step that goes on says so
+    expect(outcome.unread).toBe(true);
+    expect(outcome.leftIds).toEqual([]);
     expect(removed).toEqual([]);
     expect(text()).toContain(
       "Error reading the OAuth2 clients in realm 'alpha'"
@@ -213,7 +240,13 @@ describe('a plan', () => {
     const outcome = await selectPlanDelete(options);
 
     expect(removed).toEqual([]);
-    expect(outcome).toEqual({ ok: true, selected: 2, left: 0 });
+    expect(outcome).toEqual({
+      ok: true,
+      selected: 2,
+      left: 0,
+      leftIds: [],
+      unread: false,
+    });
     expect(text()).toContain(
       "Dry run: would delete OAuth2 client 'one' in realm 'alpha'."
     );

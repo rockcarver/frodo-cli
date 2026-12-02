@@ -2,9 +2,10 @@ import { jest } from '@jest/globals';
 
 /**
  * The steps of `frodo config delete` for the OAuth2 clients, the agents and AI
- * agents, and the SAML providers of a realm (src/ops/ConfigDeleteHolders.ts):
+ * agents, and the SAML providers and circles of trust of a realm (src/ops/ConfigDeleteHolders.ts):
  * what each lists, what it keeps (the identity of the run, the software
- * publishers, the circles of trust) and what it deletes. The library is
+ * publishers, a circle of trust that still lists a provider that was not
+ * deleted) and what it deletes. The library is
  * replaced by one that records what it was asked.
  */
 const printed = [];
@@ -22,6 +23,7 @@ const tenant = {
   agents: [],
   aiAgents: [],
   providers: [],
+  circles: [],
   calls: [],
   fail: new Set(),
 };
@@ -57,6 +59,11 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
         readSaml2ProviderStubs: async () => read('providers', tenant.providers),
         deleteSaml2Provider: async (id) => attempt(`delete provider ${id}`, id),
       },
+      circlesOfTrust: {
+        readCirclesOfTrust: async () => read('circles', tenant.circles),
+        deleteCircleOfTrust: async (id) =>
+          attempt(`delete circle ${id}`, `circle ${id}`),
+      },
     },
   },
 }));
@@ -65,6 +72,7 @@ const {
   deleteOAuth2ClientsOfRealm,
   deleteAgentsOfRealm,
   deleteSamlProvidersOfRealm,
+  circleOfTrustCandidates,
   oauth2ClientCandidates,
   agentCandidates,
   aiAgentCandidates,
@@ -96,6 +104,10 @@ beforeEach(() => {
     ],
     aiAgents: [{ _id: 'ai-1' }],
     providers: [{ entityId: 'urn:sp:b' }, { entityId: 'urn:sp:a' }],
+    circles: [
+      { _id: 'cot-1', trustedProviders: ['urn:sp:a|saml2', 'urn:sp:b|saml2'] },
+      { _id: 'cot-2', trustedProviders: [] },
+    ],
     calls: [],
     fail: new Set(),
   });
@@ -251,16 +263,13 @@ describe('the agents and the AI agents', () => {
 });
 
 describe('the SAML providers', () => {
-  test('deletes every provider by its entity id, in the order of the entity ids, and none of the circles of trust', async () => {
+  test('deletes every provider by its entity id, in the order of the entity ids', async () => {
     const outcome = await run(deleteSamlProvidersOfRealm);
 
     expect(outcome).toEqual({ ok: true, kept: [] });
-    expect(deletes()).toEqual([
+    expect(deletes().filter((call) => call.includes('provider'))).toEqual([
       'delete provider urn:sp:a',
       'delete provider urn:sp:b',
-    ]);
-    expect(tenant.calls.filter((call) => call.startsWith('read'))).toEqual([
-      'read providers',
     ]);
   });
 
@@ -277,6 +286,142 @@ describe('the SAML providers', () => {
     expect(deletes()).toEqual([]);
     expect(text()).toContain(
       "Dry run: would delete SAML provider 'urn:sp:a' in realm 'alpha'."
+    );
+  });
+});
+
+describe('the circles of trust', () => {
+  test('are deleted after the providers that they list, each by its id', async () => {
+    const outcome = await run(deleteSamlProvidersOfRealm);
+
+    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(tenant.calls).toEqual([
+      'read providers',
+      'delete provider urn:sp:a',
+      'delete provider urn:sp:b',
+      'read circles',
+      'delete circle cot-1',
+      'delete circle cot-2',
+    ]);
+    expect(text()).toContain(
+      "Deleted circle of trust 'cot-1' in realm 'alpha'."
+    );
+  });
+
+  test('are read after the providers were deleted, so that what they still list is what is still there', async () => {
+    await run(deleteSamlProvidersOfRealm);
+
+    const lastProvider = tenant.calls.lastIndexOf('delete provider urn:sp:b');
+    expect(tenant.calls.indexOf('read circles')).toBeGreaterThan(lastProvider);
+  });
+
+  test('a circle that lists a provider that was not deleted is kept, named with that provider, and the step is a refusal that no option forgives', async () => {
+    tenant.fail.add('urn:sp:b');
+
+    const outcome = await run(deleteSamlProvidersOfRealm, {
+      allowFailures: true,
+    });
+
+    // the failed provider is forgiven, the kept circle is not
+    expect(outcome.ok).toBe(true);
+    expect(outcome.kept).toEqual(["circle of trust 'cot-1' in realm 'alpha'"]);
+    expect(deletes()).toEqual([
+      'delete provider urn:sp:a',
+      'delete provider urn:sp:b',
+      'delete circle cot-2',
+    ]);
+    expect(text()).toContain(
+      "Keeping circle of trust 'cot-1' in realm 'alpha': it still lists the SAML provider 'urn:sp:b', which was not deleted."
+    );
+  });
+
+  test('a circle that lists only providers that were deleted, or none, or one that is not in the realm, is deleted', async () => {
+    tenant.circles = [
+      { _id: 'dangling', trustedProviders: ['urn:sp:gone|saml2'] },
+      { _id: 'empty' },
+      { _id: 'both', trustedProviders: ['urn:sp:a|saml2', 'urn:sp:b|saml2'] },
+    ];
+
+    const outcome = await run(deleteSamlProvidersOfRealm);
+
+    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(
+      deletes().filter((call) => call.startsWith('delete circle'))
+    ).toEqual([
+      'delete circle dangling',
+      'delete circle empty',
+      'delete circle both',
+    ]);
+  });
+
+  test('a circle that fails to delete does not stop the others; the step fails, and allow failures forgives it', async () => {
+    tenant.fail.add('circle cot-1');
+
+    const failed = await run(deleteSamlProvidersOfRealm);
+
+    expect(failed.ok).toBe(false);
+    expect(deletes()).toContain('delete circle cot-2');
+    expect(text()).toContain("circle of trust 'cot-1' in realm 'alpha'");
+    tenant.calls = [];
+    expect(
+      (await run(deleteSamlProvidersOfRealm, { allowFailures: true })).ok
+    ).toBe(true);
+  });
+
+  test('circles that cannot be read fail the step, whatever allow failures says, and the providers are deleted', async () => {
+    tenant.fail.add('read circles');
+
+    const outcome = await run(deleteSamlProvidersOfRealm, {
+      allowFailures: true,
+    });
+
+    expect(outcome.ok).toBe(false);
+    expect(deletes()).toEqual([
+      'delete provider urn:sp:a',
+      'delete provider urn:sp:b',
+    ]);
+    expect(text()).toContain(
+      "Error reading the circles of trust in realm 'alpha'"
+    );
+  });
+
+  test('providers that cannot be read: nobody knows which are still there, so no circle is read or deleted, and every circle is kept', async () => {
+    tenant.fail.add('read providers');
+
+    const outcome = await run(deleteSamlProvidersOfRealm, {
+      allowFailures: true,
+    });
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.kept).toEqual(["circles of trust of realm 'alpha'"]);
+    expect(tenant.calls).toEqual(['read providers']);
+    expect(text()).toContain(
+      "Not deleting the circles of trust of realm 'alpha'"
+    );
+  });
+
+  test('a plan names the circles as it names the rest, deletes none, and keeps none for a provider that it would delete', async () => {
+    const outcome = await run(deleteSamlProvidersOfRealm, { dryRun: true });
+
+    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(deletes()).toEqual([]);
+    expect(text()).toContain(
+      "Dry run: would delete circle of trust 'cot-1' in realm 'alpha'."
+    );
+    expect(text()).toContain(
+      "Dry run: would delete circle of trust 'cot-2' in realm 'alpha'."
+    );
+    expect(text()).not.toContain('Keeping circle of trust');
+  });
+
+  test('a realm without circles says so, and is no failure', async () => {
+    tenant.circles = [];
+
+    const outcome = await run(deleteSamlProvidersOfRealm);
+
+    expect(outcome.ok).toBe(true);
+    expect(text()).toContain(
+      "No circles of trust found to delete in realm 'alpha'."
     );
   });
 });
@@ -304,6 +449,35 @@ describe('the candidates', () => {
     ).toEqual([
       { id: 'sa-1', keep: 'the software publishers step deletes it' },
       { id: 'b', keep: undefined },
+    ]);
+  });
+
+  test('a circle is kept for the first provider that it lists and that is still there, and a provider is read without its suffix', () => {
+    const remaining = new Set(['urn:sp:b']);
+    expect(
+      circleOfTrustCandidates(
+        [
+          {
+            _id: 'one',
+            trustedProviders: ['urn:sp:a|saml2', 'urn:sp:b|saml2'],
+          },
+          { _id: 'two', trustedProviders: ['urn:sp:a|saml2'] },
+          { _id: 'three' },
+          { _id: 'four', trustedProviders: ['urn:sp:b'] },
+        ],
+        remaining
+      )
+    ).toEqual([
+      {
+        id: 'one',
+        keep: "it still lists the SAML provider 'urn:sp:b', which was not deleted",
+      },
+      { id: 'two', keep: undefined },
+      { id: 'three', keep: undefined },
+      {
+        id: 'four',
+        keep: "it still lists the SAML provider 'urn:sp:b', which was not deleted",
+      },
     ]);
   });
 
