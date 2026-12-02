@@ -334,6 +334,20 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
         .slice(before)
         .filter((write) => !write.endsWith('/openidm/config/sync'))
     ).toEqual([]);
+    // each of the steps that select what to delete finds nothing, says so, and is no failure
+    for (const line of [
+      "No policies found to delete in realm 'alpha'.",
+      "No policy sets found to delete in realm 'alpha'.",
+      "No resource types found to delete in realm 'alpha'.",
+      "No OAuth2 clients found to delete in realm 'alpha'.",
+      "No agents found to delete in realm 'alpha'.",
+      "No AI agents found to delete in realm 'alpha'.",
+      "No SAML providers found to delete in realm 'alpha'.",
+      'No remote proxies found to delete.',
+      'No internal roles found to delete.',
+    ]) {
+      expect(again.output).toContain(line);
+    }
     const plan = tenant.run('config delete --all -d');
     expect(plan.status).toBe(0);
     expect(plan.output).not.toMatch(/Dry run: (Deleting|would delete)/);
