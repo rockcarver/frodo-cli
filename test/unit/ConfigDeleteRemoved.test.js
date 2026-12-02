@@ -281,7 +281,15 @@ describe('the live text', () => {
     'exports',
     'decisions',
   ]);
-  const PATTERN = /config(?:-manager)?[ \t]+delete\b|config-manager-delete/;
+  // `frodo config delete` alone is the name of the delete of the whole configuration (the
+  // docs of the baseline name it): a removed command is that name followed by the word of a type
+  const WORDS = REMOVED_DELETE_COMMANDS.flatMap((row) => [
+    row.removed,
+    ...row.aliases,
+  ]).join('|');
+  const PATTERN = new RegExp(
+    `config(?:-manager)?[ \\t]+delete[ \\t]+(?:${WORDS})\\b|config-manager-delete`
+  );
 
   function* walk(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
