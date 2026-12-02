@@ -1001,25 +1001,35 @@ that was typed.
 
 A role that has an id of its own and is named like a system role is not a system
 role: `-a` deletes it (it is listed, so it is not among the `Keeping` lines) and
-`-i` takes its id, while `-n` refuses its name and the `-n` picker does not offer
-it (the picker leaves out every role that `-n` would refuse: a name that another
-role has, a name that a system role has as its name or id, and a role without a
-name; `-i` has them all). The frodo library also reads some other spellings of a
-system id as that role: other letter widths, other dashes, the Kelvin sign and
-invisible or control characters. Such a role is not listed, so `-a` does not
-delete it, `-i` and `-n` say that it is not found (and, for text that is not
-plain ASCII, what it may be), and no delete is sent for it. An id that the library lists but does not take for one
-name (it holds `/`, `%`, `?` or a blank at an end, or a `;`) is in the plan, and
-its real delete is refused by the library as one failed item: the summary names
-it, the others are still deleted and the exit code is 1, or 0 with
-`--allow-failures`. When the library refuses it as a system role (an id such as
-`openidm-admin;x`) `--allow-failures` does not forgive it.
+`-i` takes its id, while `-n` refuses its name and the `-n` picker does not
+offer it. The `-n` picker leaves out every role that `-n` would refuse: a role
+whose name another role has, whose name is the name or id of a system role, or
+that has no name (`-i` offers them all). If no name can select a role, the
+picker has nothing to offer, and the run says `No internal role can be picked`
+and names `-i`.
+
+The frodo library also reads some other spellings of a system id as that role:
+other letter widths, other dashes, the Kelvin sign and invisible or control
+characters. Such a role is not listed, so `-a` does not delete it, `-i` and `-n`
+say that it is not found (and, for text that holds a character other than
+printable ASCII, what it may be), and no delete is sent for it. An id that the
+library lists but does not take for one name (for example one with a `/`, a `?`,
+a `#` or a `%` in it, or a blank at an end) is in the plan, and its real delete
+is refused by the library as one failed item: the summary names it, the others
+are still deleted and the exit code is 1, or 0 with `--allow-failures`. A `;`
+after a system id (`openidm-admin;x`) is read by the library as that system role
+and refused as one: the command reports it as `counts as an internal system role
+because of its id`, and `--allow-failures` does not forgive it. A `;` after any
+other name is not refused by the library today: such a role is listed and
+planned, and its delete is sent with the id as it is listed (see
+[frodo-lib#1234](https://github.com/rockcarver/frodo-lib/issues/1234), which
+asks the library to refuse it).
 
 `-d` shows what it would delete, and keep, and deletes nothing; `-a` shows that
 plan before it asks (on a terminal, with the answer defaulting to no), and
 without a terminal `-a` is refused before the login and exits with code 1 unless
-you pass `-y`: `Pass -y/--yes to delete without asking, or --dry-run to only show
-what would be deleted.` The question names the tenant and no realm, because
+you pass `-y`: `Pass -y/--yes to delete without asking, or --dry-run to only
+show what would be deleted.` The question names the tenant and no realm, because
 internal roles belong to the tenant. The command runs every delete, prints one
 summary and exits with code 1 if any failed; `--allow-failures` keeps the exit
 code at 0 for them. It works on Cloud and ForgeOps, and `-i` and `-n` get a
