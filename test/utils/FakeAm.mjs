@@ -321,13 +321,19 @@
  * that is not held yet, so `{}` is a tenant that holds none and takes both writes) and answers with that body. Any JSON value is taken
  * as the body of a `PUT` (a body that is not JSON answers `400`), so a test sees what a command sent in the request log. A write that
  * must fail is one of FAKE_AM_FAIL_REQUESTS. Without the option the routes answer as any other that nothing serves does.
- * FAKE_AM_INTERNAL_ROLES_FILE=<path> names a JSON array of internal roles (`_id`, `name`, `privileges`, `condition`, `description`,
- * `temporalConstraints`, ...) that the fake serves as IDM does: `GET /openidm/internal/role?_queryFilter=true` answers all of them
- * and `?_queryFilter=name eq '<name>'` the ones with that name (a quote in the name is escaped with a backslash), with `_pageSize`
- * and `_pagedResultsCookie` (the next offset, `null` on the last page) and `_fields` (the roles reduced to `_id`, `_rev` and those
- * fields; a role without a `_rev` is answered with one made of its content); `PUT /openidm/internal/role/<id>` replaces the role
- * (`_id` taken from the URL) or creates it, and is answered with `200` and the role. Any other filter answers `400`, and a body that
- * is not JSON `400`. The request log holds every body. Without the option the routes answer as any other that nothing serves does.
+ * FAKE_AM_INTERNAL_ROLES_FILE=<path> names a JSON array of IDM internal roles (`_id`, `name`, `description`,
+ * `privileges`, ...) that the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape
+ * (`_pageSize=<n>`, a positive number, with `_pagedResultsCookie`, the offset of the next page as a string, `null` in
+ * the answer of the last page; the totals are `NONE`, `-1` and `-1`, as recorded; `_fields=<name,name>` reduces each
+ * role to its `_id`, its `_rev` and the top-level fields named) and changes: `DELETE /openidm/internal/role/<id>`
+ * removes the role and answers it with `200` and `404` for an id it does not hold; `PUT /openidm/internal/role/<id>` replaces
+ * the role (`_id` taken from the URL) or creates it and answers `200` with the role (a body that is not JSON answers `400`). Every role is served and deleted
+ * alike, the built-in ones (`openidm-admin` and the other internal system roles) too: the fake keeps no rule of its own
+ * about which role may go, so a request log that shows a DELETE of one of them shows what the CLI sent. Every role is
+ * answered with a `_rev`, its own or a hash of its content. Any other filter, a page size or a cookie that is not a
+ * number answers `400`, and so does a list without `_queryFilter`. The roles are kept in memory for the life of the
+ * process. Without the option the routes answer as any other that nothing serves does. A delete that must fail is one of
+ * FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_RECORD_HEADERS=<names> (comma separated, case does not matter) adds the members `headers` to each line of the request log:
  * the values of those request headers that the request carried (`{ "content-type": "application/json" }`), so that a test can say
  * what a write sent besides its URL and body. Without it the lines hold `method`, `url` and `body` only.
@@ -392,11 +398,11 @@ const answerRequests = JSON.parse(
   process.env.FAKE_AM_ANSWER_REQUESTS ?? '[]'
 );
 const contentSecurityPolicy = readJson(process.env.FAKE_AM_CSP_FILE);
-const internalRoles = readJson(process.env.FAKE_AM_INTERNAL_ROLES_FILE);
 const recordHeaders = (process.env.FAKE_AM_RECORD_HEADERS ?? '')
   .toLowerCase()
   .split(',')
   .filter(Boolean);
+const internalRoles = readJson(process.env.FAKE_AM_INTERNAL_ROLES_FILE);
 const directConfiguration = readJson(
   process.env.FAKE_AM_DIRECT_CONFIGURATION_FILE
 );
@@ -1207,86 +1213,91 @@ function serveManagedObjects(req, send) {
   });
   return true;
 }
-
 /**
- * Answers the internal roles (`GET /openidm/internal/role?_queryFilter=...` and `PUT /openidm/internal/role/<id>`)
- * from `internalRoles`, or returns false when the request is not one or there is no such store. `send(status,
- * payload)` writes the answer.
+ * Serves the internal roles of IDM (`GET /openidm/internal/role?_queryFilter=true`, `DELETE
+ * /openidm/internal/role/<id>`, and the replacing `PUT` of one) from `internalRoles`, or returns false when the request is not one or
+ * there is no such store. `send(status, payload)` writes the answer.
  */
 function serveInternalRoles(req, body, send) {
   const { pathname, searchParams } = new URL(req.url, 'http://fake');
-  if (!internalRoles) return false;
-  const refuse = (message) =>
-    send(400, { code: 400, reason: 'Bad Request', message });
-  const revOf = (role) =>
-    role._rev ?? createHash('sha1').update(JSON.stringify(role)).digest('hex');
-  if (req.method === 'GET' && pathname === '/openidm/internal/role') {
-    const filter = searchParams.get('_queryFilter');
-    const named =
-      filter === null ? undefined : filter.match(/^name eq '((?:[^'\\]|\\.)*)'$/);
-    if (filter !== 'true' && !named) {
-      refuse(
-        `the fake tenant lists internal roles by the filter true or name eq '<name>' only, not: ${filter}`
-      );
-      return true;
+  const match = pathname.match(/^\/openidm\/internal\/role(?:\/([^/]+))?$/);
+  if (!internalRoles || !match) return false;
+  const id = match[1] && decodeURIComponent(match[1]);
+  if (req.method === 'DELETE' && id !== undefined) {
+    const index = internalRoles.findIndex((role) => role._id === id);
+    if (index >= 0) {
+      send(200, internalRoles.splice(index, 1)[0]);
+    } else {
+      send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
     }
-    const name = named?.[1].replace(/\\(.)/g, '$1');
-    const pageSize = searchParams.get('_pageSize');
-    if (pageSize !== null && !/^[1-9]\d*$/.test(pageSize)) {
-      refuse('the fake tenant takes a _pageSize that is a positive number only');
-      return true;
-    }
-    const cookie = searchParams.get('_pagedResultsCookie');
-    if (cookie !== null && !/^\d+$/.test(cookie)) {
-      refuse(
-        'the fake tenant takes the _pagedResultsCookie it answered with only'
-      );
-      return true;
-    }
-    const roles = internalRoles.filter(
-      (role) => name === undefined || role.name === name
-    );
-    const offset = cookie === null ? 0 : Number(cookie);
-    const end = pageSize === null ? roles.length : offset + Number(pageSize);
-    const result = roles
-      .slice(offset, end)
-      .map((role) =>
-        selectFields(
-          { _id: role._id, _rev: revOf(role), ...role },
-          searchParams.get('_fields'),
-          ['_rev']
-        )
-      );
-    send(200, {
-      result,
-      resultCount: result.length,
-      pagedResultsCookie: end < roles.length ? String(end) : null,
-      totalPagedResultsPolicy: 'NONE',
-      totalPagedResults: -1,
-      remainingPagedResults: -1,
-    });
     return true;
   }
-  const id = pathname.match(/^\/openidm\/internal\/role\/([^/]+)$/)?.[1];
   if (req.method === 'PUT' && id !== undefined) {
     let posted;
     try {
       posted = JSON.parse(body);
     } catch {
-      refuse('the fake tenant takes an internal role as JSON');
+      send(400, {
+        code: 400,
+        reason: 'Bad Request',
+        message: 'the fake tenant takes an internal role as JSON',
+      });
       return true;
     }
-    const roleId = decodeURIComponent(id);
-    const held = { ...posted, _id: roleId };
-    const at = internalRoles.findIndex((role) => role._id === roleId);
+    const held = { ...posted, _id: id };
+    const at = internalRoles.findIndex((role) => role._id === id);
     if (at === -1) internalRoles.push(held);
     else internalRoles[at] = held;
-    send(200, { ...held, _rev: revOf(held) });
+    send(200, {
+      ...held,
+      _rev: createHash('sha1').update(JSON.stringify(held)).digest('hex'),
+    });
     return true;
   }
-  return false;
+  if (req.method !== 'GET' || id !== undefined || !searchParams.has('_queryFilter')) {
+    return false;
+  }
+  const refuse = (message) =>
+    send(400, { code: 400, reason: 'Bad Request', message });
+  if (searchParams.get('_queryFilter') !== 'true') {
+    refuse('the fake tenant lists internal roles by the filter true only');
+    return true;
+  }
+  const pageSize = searchParams.get('_pageSize');
+  if (pageSize !== null && !/^[1-9]\d*$/.test(pageSize)) {
+    refuse('the fake tenant takes a _pageSize that is a positive number only');
+    return true;
+  }
+  const cookie = searchParams.get('_pagedResultsCookie');
+  if (cookie !== null && !/^\d+$/.test(cookie)) {
+    refuse(
+      'the fake tenant takes the _pagedResultsCookie it answered with only'
+    );
+    return true;
+  }
+  const offset = cookie === null ? 0 : Number(cookie);
+  const end = pageSize === null ? internalRoles.length : offset + Number(pageSize);
+  const result = internalRoles.slice(offset, end).map((role) =>
+    selectFields(
+      {
+        _id: role._id,
+        _rev: createHash('sha1').update(JSON.stringify(role)).digest('hex'),
+        ...role,
+      },
+      searchParams.get('_fields'),
+      ['_rev']
+    )
+  );
+  send(200, {
+    result,
+    resultCount: result.length,
+    pagedResultsCookie: end < internalRoles.length ? String(end) : null,
+    totalPagedResultsPolicy: 'NONE',
+    totalPagedResults: -1,
+    remainingPagedResults: -1,
+  });
+  return true;
 }
-
 let step = 0;
 
 const nameCallback = (prompt) => ({
