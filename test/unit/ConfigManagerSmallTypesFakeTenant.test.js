@@ -3253,6 +3253,123 @@ suite(
 
         it.each([
           [
+            'versions that are null',
+            '{"_id":"selfservice.terms","versions":null}',
+          ],
+          [
+            'a version that is null',
+            '{"_id":"selfservice.terms","versions":[null]}',
+          ],
+          [
+            'translations that are null',
+            '{"_id":"selfservice.terms","versions":[{"version":"0.1","termsTranslations":null}]}',
+          ],
+          [
+            'versions that are an object',
+            '{"_id":"selfservice.terms","versions":{}}',
+          ],
+          // a literal null is no placeholder: with an unquoted placeholder elsewhere in the file it is refused all the same
+          [
+            'versions that are null, next to a placeholder without quotes',
+            '{"_id":"selfservice.terms","versions":null,"active":${T_ACTIVE}}',
+          ],
+          [
+            'a version that is null, next to a placeholder without quotes',
+            '{"_id":"selfservice.terms","versions":[null],"active":${T_ACTIVE}}',
+          ],
+          [
+            'translations that are null, next to a placeholder without quotes',
+            '{"_id":"selfservice.terms","versions":[{"version":"0.1","termsTranslations":null}],"active":${T_ACTIVE}}',
+          ],
+        ])(
+          'a file with %s is refused, and nothing is sent: only the place of a placeholder is left to the push, never a null that the file holds',
+          async (_label, text) => {
+            const started = await none();
+            writeFile(JSON_FILE, text);
+
+            const { code, stdout, stderr } = await push(
+              'terms-and-conditions',
+              started,
+              ['-E', 'T_ACTIVE=true']
+            );
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'Error importing terms and conditions',
+              `The file ${JSON_FILE} holds no list of versions, or a version that holds no translations: nothing is sent, so that the terms of the tenant are kept.`,
+            ]);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        // What the check does NOT cover, pinned as it is so that a change is seen (the library fills the placeholders after the
+        // check and sends what it is given: https://github.com/rockcarver/frodo-lib/issues/1228). The first four are the value of
+        // a placeholder that is not a list of versions or an object of translations; the last two are a file that is not JSON
+        // either way, because a placeholder stands for a key or for a whole pair: the check is skipped.
+        it.each([
+          [
+            'the versions are filled with a number',
+            '{"_id":"selfservice.terms","versions":${T_VALUE}}',
+            ['T_VALUE=5'],
+            { _id: TERMS_ID, versions: 5 },
+          ],
+          [
+            'the versions are filled with null',
+            '{"_id":"selfservice.terms","versions":${T_VALUE}}',
+            ['T_VALUE=null'],
+            { _id: TERMS_ID, versions: null },
+          ],
+          [
+            'the translations are filled with null',
+            '{"_id":"selfservice.terms","versions":[{"version":"0.1","termsTranslations":${T_VALUE}}]}',
+            ['T_VALUE=null'],
+            {
+              _id: TERMS_ID,
+              versions: [{ version: '0.1', termsTranslations: null }],
+            },
+          ],
+          [
+            'a version is filled with an object that holds no translations',
+            '{"_id":"selfservice.terms","versions":[${T_VALUE}]}',
+            ['T_VALUE={"version":"0.1"}'],
+            { _id: TERMS_ID, versions: [{ version: '0.1' }] },
+          ],
+          [
+            'a placeholder stands for a key',
+            '{"_id":"selfservice.terms",${T_VALUE}:true}',
+            ['T_VALUE="active"'],
+            { _id: TERMS_ID, active: true },
+          ],
+          [
+            'a placeholder stands for a whole pair',
+            '{"_id":"selfservice.terms",${T_VALUE}}',
+            ['T_VALUE="active":true'],
+            { _id: TERMS_ID, active: true },
+          ],
+        ])(
+          'known and pinned: a file where %s is sent as the library fills it, because the check cannot see it',
+          async (_label, text, values, sent) => {
+            const started = await none();
+            writeFile(JSON_FILE, text);
+
+            const { code, stdout } = await push(
+              'terms-and-conditions',
+              started,
+              values.flatMap((value) => ['-E', value])
+            );
+
+            expect(code).toBe(0);
+            expect(stdout).toBe('');
+            expect(requestsOf(started)).toEqual([PUT]);
+            expect(jsonOf(started)).toEqual([sent]);
+          },
+          TIMEOUT
+        );
+
+        it.each([
+          [
             'the list of versions is the placeholder (an empty list is a list)',
             '{"_id":"selfservice.terms","versions":${T_VALUE}}',
             '[]',
@@ -3497,6 +3614,7 @@ suite(
         ...rest,
       });
       const fileOf = (role) => JSON.stringify(role);
+      const fileOfAny = () => fileOf(roleOf('a1', 'a'));
 
       describe('pull', () => {
         it(
@@ -5001,6 +5119,55 @@ suite(
             expect(linesOf(stderr)).toEqual([
               'No internal role files found in ./internal-roles.',
             ]);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it.each([
+          [
+            'a file whose name ends in .JSON',
+            'internal-roles/a.JSON',
+            fileOfAny,
+          ],
+          ['a folder called x.json', 'internal-roles/x.json/inside', fileOfAny],
+        ])(
+          'a folder that holds only %s holds no role file: one line, nothing is sent, exit code 1',
+          async (_label, entry, text) => {
+            const started = await none();
+            writeFile(entry, text());
+
+            const { code, stdout, stderr } = await push(
+              'internal-roles',
+              started
+            );
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(linesOf(stderr)).toEqual([
+              'No internal role files found in ./internal-roles.',
+            ]);
+            expect(requestsOf(started)).toEqual([]);
+          },
+          TIMEOUT
+        );
+
+        it(
+          'a folder internal-roles that cannot be listed (it is a file): the error of the library is the whole answer, and no line says that the folder holds no role file',
+          async () => {
+            const started = await none();
+            writeFile('internal-roles', 'not a folder');
+
+            const { code, stdout, stderr } = await push(
+              'internal-roles',
+              started
+            );
+
+            expect(code).toBe(1);
+            expect(stdout).toBe('');
+            expect(count(stderr, 'Error importing internal roles')).toBe(1);
+            expect(stderr).not.toContain('No internal role files found');
+            noStack(stderr);
             expect(requestsOf(started)).toEqual([]);
           },
           TIMEOUT

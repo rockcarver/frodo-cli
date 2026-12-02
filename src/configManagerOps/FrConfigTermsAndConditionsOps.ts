@@ -15,18 +15,19 @@ const TERMS_FILE = 'terms-conditions/terms-conditions.json';
  * of the tenant, so a file without versions, or with a version that has no translations, would take the texts of the tenant
  * away.
  * @param {unknown} entity what the JSON of the file holds
- * @param {boolean} nullIsAPlaceholder true when every placeholder of the file was put as `null` to read it: a `null` where the
- * versions, a version or its translations stand may then be a value that the push fills in, so it is left to the library
+ * @param {number | undefined} placeholder the number that stands for each placeholder of the file when it was read (see
+ * `entityOfFile`): where the versions, a version or its translations are that number, the push fills in a value that this check
+ * cannot see, and the place is left to the library. A literal `null`, or anything else that is not a list or an object, is refused.
  * @returns {boolean} true if the file holds a list of versions that all hold translations
  */
 function holdsVersionsWithTranslations(
   entity: unknown,
-  nullIsAPlaceholder: boolean
+  placeholder: number | undefined
 ): boolean {
   const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
   const maybe = (value: unknown): boolean =>
-    nullIsAPlaceholder && value === null;
+    placeholder !== undefined && value === placeholder;
   if (!isObject(entity)) return false;
   if (maybe(entity.versions)) return true;
   if (!Array.isArray(entity.versions)) return false;
@@ -40,24 +41,29 @@ function holdsVersionsWithTranslations(
 }
 
 /**
- * What the JSON of the file holds, as the push will send it: the library fills the placeholders (`${NAME}`) before it reads the
- * text as JSON, so a file whose text is JSON only after that (a value that is a placeholder and has no quotes: `"active": ${ACTIVE}`)
- * is read here with each placeholder put as `null`, which stands where a value stands and, in a text, only adds letters.
+ * What the JSON of the file holds, as it stands: the text is read as it is. When it is not JSON as it stands, it is read again
+ * with each placeholder (`${NAME}`) put as a number that is not in the text, so that a value that is a placeholder and has no
+ * quotes (`"active": ${ACTIVE}`) can be read; in a text, the number only adds digits. The library fills the placeholders after
+ * this, so what a placeholder is filled with is not seen here.
  * @param {string} text the text of the file
- * @returns {{ entity: unknown, nullIsAPlaceholder: boolean } | undefined} what the file holds, or undefined when it cannot be read as JSON either way
+ * @returns {{ entity: unknown, placeholder: number | undefined } | undefined} what the file holds, and the number that stands for a placeholder when the text was read that way; undefined when the text is not JSON either way (a placeholder that stands for a key, or for a whole pair, is such a file)
  */
 function entityOfFile(
   text: string
-): { entity: unknown; nullIsAPlaceholder: boolean } | undefined {
+): { entity: unknown; placeholder: number | undefined } | undefined {
   try {
-    return { entity: JSON.parse(text), nullIsAPlaceholder: false };
+    return { entity: JSON.parse(text), placeholder: undefined };
   } catch {
     // a placeholder without quotes? read it as a value
   }
+  let token: string;
+  do {
+    token = `1.${Math.floor(Math.random() * 1e15)}e-300`;
+  } while (text.includes(token));
   try {
     return {
-      entity: JSON.parse(text.replace(/(?<!\\)\$\{[^}]*\}/g, 'null')),
-      nullIsAPlaceholder: true,
+      entity: JSON.parse(text.replace(/(?<!\\)\$\{[^}]*\}/g, token)),
+      placeholder: Number(token),
     };
   } catch {
     return undefined;
@@ -67,9 +73,13 @@ function entityOfFile(
 /**
  * Import terms and conditions from fr-config-manager format: the file `terms-conditions/terms-conditions.json` and the texts
  * that it refers to, through the push of the library.
- * A file that holds no list of versions, or a version without translations, is refused here and nothing is sent: the push
- * writes the whole entity, so the library's push of it would remove the versions of the tenant. A file that is not there, is not
- * JSON or holds anything else that cannot be used is the library's to refuse.
+ * A file that parses as it is written (or with its unquoted placeholders read as values) and holds no list of versions, or a
+ * version without translations, is refused here and nothing is sent: the push writes the whole entity, so the library's push of
+ * it would remove the versions of the tenant. The library fills the placeholders after this check, so the check does not see what
+ * they are filled with, and it does not read a file that is not JSON either way (a placeholder that stands for a key or for a
+ * whole pair): such a file, and a placeholder that is filled with something that is not a list of versions, go to the library, which
+ * sends what it is given (https://github.com/rockcarver/frodo-lib/issues/1228). A file that is not there or is not JSON is the
+ * library's to refuse.
  * @returns {Promise<boolean>} true if the push did not throw and no outcome has an error
  */
 export async function configManagerImportTermsAndConditions(): Promise<boolean> {
@@ -81,7 +91,7 @@ export async function configManagerImportTermsAndConditions(): Promise<boolean> 
       typeof read.entity === 'object' &&
       read.entity !== null &&
       !Array.isArray(read.entity) &&
-      !holdsVersionsWithTranslations(read.entity, read.nullIsAPlaceholder)
+      !holdsVersionsWithTranslations(read.entity, read.placeholder)
     ) {
       throw new Error(
         `The file ${TERMS_FILE} holds no list of versions, or a version that holds no translations: nothing is sent, so that the terms of the tenant are kept.`
