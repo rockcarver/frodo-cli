@@ -23,8 +23,10 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales are not a family of this table: they run through the file-set functions of the library, and the same names
- * (and the ids that a pull has to refuse) are rows of ConfigManagerLocalesFakeTenant.test.js, which runs the real command.
+ * The locales, the internal roles and the terms and conditions (a version, a language) are not families of this table: they run
+ * through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales) and of ConfigManagerSmallTypesFakeTenant.test.js, the describe `names:
+ * the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
  * - `encoded`: one name that holds a character of a path; it is written as one file or folder with the
@@ -109,7 +111,6 @@ const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
 const customNodes = await ops('FrConfigCustomNodesOps');
 const schedules = await ops('FrConfigSchedulesOps');
-const internalRoles = await ops('FrConfigInternalRolesOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
@@ -118,7 +119,6 @@ const secretMappings = await ops('FrConfigSecretMappingsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
 const telemetry = await ops('FrConfigTelemetryOps');
-const terms = await ops('FrConfigTermsAndConditionsOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const journeys = await ops('FrConfigJourneysOps');
 const remoteProxies = await import('../../src/ops/RemoteProxyOps.ts');
@@ -931,16 +931,6 @@ const FAMILIES = [
     skipValue: (value) => typeof value === 'string' && value.includes('/'),
   },
   {
-    family: 'internal roles',
-    under: 'internal-roles',
-    arrange: (values) =>
-      facade.role.readInternalRoles.mockResolvedValue(
-        values.map((name) => ({ _id: `id-${name}`, name, privileges: [{}] }))
-      ),
-    run: () => internalRoles.configManagerExportInternalRoles(),
-    files: (n) => [`internal-roles/${n}.json`],
-  },
-  {
     family: 'iga workflows',
     under: 'iga/workflows',
     arrange: (values) =>
@@ -1017,41 +1007,6 @@ const FAMILIES = [
       }),
     run: () => telemetry.configManagerExportTelemetry(),
     files: (n) => [`telemetry/${n}/one.json`],
-  },
-  {
-    family: 'terms and conditions (a version)',
-    under: 'terms-conditions',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntity.mockResolvedValue({
-        _id: 'selfservice.terms',
-        versions: values.map((version) => ({
-          version,
-          termsTranslations: { en: '<p>terms</p>' },
-        })),
-      }),
-    run: () => terms.configManagerExportTermsAndConditions(),
-    files: (n, stem = n) => [`terms-conditions/${stem}/en.html`],
-    stem: true,
-    objectsAreKeys: true,
-  },
-  {
-    family: 'terms and conditions (a language)',
-    under: 'terms-conditions',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntity.mockResolvedValue({
-        _id: 'selfservice.terms',
-        versions: [
-          {
-            version: '1.0',
-            termsTranslations: Object.fromEntries(
-              values.map((language) => [language, '<p>terms</p>'])
-            ),
-          },
-        ],
-      }),
-    run: () => terms.configManagerExportTermsAndConditions(),
-    files: (n) => [`terms-conditions/1.0/${n}.html`],
-    objectsAreKeys: true,
   },
   {
     family: 'service objects',
@@ -1678,24 +1633,4 @@ describe('a theme that is refused is named in the reason of its realm', () => {
     expect(said).toContain('1 of 1 realm failed');
     expect(said).toMatch(/- alpha: 1 of 3 themes not pulled, the first 'a': /);
   });
-});
-
-describe('terms and conditions: a collision is found before the first file is written', () => {
-  test.each([
-    ['a version', 'terms and conditions (a version)'],
-    ['a language', 'terms and conditions (a language)'],
-  ])(
-    'two names of %s that become one file name write nothing',
-    async (_what, title) => {
-      const family = FAMILIES.find((candidate) => candidate.family === title);
-      family.arrange(['a/b', 'a%2Fb']);
-
-      expect(await family.run()).toBe(false);
-
-      expect(printed.join('\n')).toContain(
-        'two names that become one file name'
-      );
-      expect(filesInside()).toEqual([]);
-    }
-  );
 });

@@ -2,8 +2,8 @@
  * The selectors of the `config-manager pull` commands, at the level of the ops
  * functions (the options and their parsing are in ConfigManagerSelectors.test.js).
  * `-i, --<type>-id` names the one object to pull by its identifier; for the
- * types that have a name that can change (scripts, custom nodes, internal
- * roles, IGA workflows, themes, applications) `-n, --<type>-name` names it by
+ * types that have a name that can change (scripts, custom nodes, IGA
+ * workflows, themes, applications) `-n, --<type>-name` names it by
  * its name:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md
  * (options of the configuration commands). What these tests guard, per ops
@@ -79,12 +79,6 @@ const lib = {
       ),
     },
   },
-  role: {
-    readInternalRoles: jest.fn(async () => world.roles),
-    readInternalRoleByName: jest.fn(async (name) =>
-      world.roles.find((r) => r.name === name)
-    ),
-  },
   cloud: {
     iga: {
       // the export takes the steps out of what it reads: every read is a copy
@@ -149,8 +143,6 @@ const { configManagerExportScripts } =
   await import('../../src/configManagerOps/FrConfigScriptOps.ts');
 const { configManagerExportCustomNodes } =
   await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
-const { configManagerExportInternalRoles } =
-  await import('../../src/configManagerOps/FrConfigInternalRolesOps.ts');
 const { configManagerExportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
 const { configManagerExportThemes } =
@@ -206,12 +198,6 @@ beforeEach(() => {
         displayName: 'SendMail2',
         script: 'c',
       },
-    ],
-    roles: [
-      { _id: 'role-1', name: 'Helpdesk', privileges: [{ path: 'a' }] },
-      { _id: 'role-2', name: 'Auditor', privileges: [{ path: 'b' }] },
-      { _id: 'role-20', name: 'Auditor2', privileges: [{ path: 'b' }] },
-      { _id: 'role-3', name: 'Empty', privileges: [] },
     ],
     workflows: [
       { id: 'wf-1', name: 'Grant', mutable: true, steps: [] },
@@ -419,48 +405,6 @@ describe('pull custom-nodes -i', () => {
     written.length = 0;
     await configManagerExportCustomNodes(undefined, false);
     expect(written.filter((w) => w.file.endsWith('.json'))).toHaveLength(3);
-  });
-});
-
-describe('pull internal-roles -i', () => {
-  test('pulls the role with that id, from the list of all roles', async () => {
-    expect(
-      await configManagerExportInternalRoles(undefined, false, 'role-2')
-    ).toBe(true);
-
-    expect(writtenFiles()).toEqual(['internal-roles/Auditor.json']);
-    expect(lib.role.readInternalRoleByName).not.toHaveBeenCalled();
-  });
-
-  test('says that a role without privileges is not exported, naming the id', async () => {
-    expect(
-      await configManagerExportInternalRoles(undefined, false, 'role-3')
-    ).toBe(true);
-
-    expect(written).toEqual([]);
-    expect(everything()).toContain('Internal role role-3 has no privileges');
-  });
-
-  test('fails for an id that no role has, and names it', async () => {
-    expect(
-      await configManagerExportInternalRoles(undefined, false, 'role-9')
-    ).toBe(false);
-
-    expect(everything()).toContain("Internal role with id 'role-9' not found");
-  });
-
-  test('an empty id selects nothing and is not found: it never means all internal roles', async () => {
-    expect(await configManagerExportInternalRoles(undefined, false, '')).toBe(
-      false
-    );
-
-    expect(written).toEqual([]);
-  });
-
-  test('a name still reads the role by name', async () => {
-    await configManagerExportInternalRoles('Helpdesk', false);
-
-    expect(lib.role.readInternalRoleByName).toHaveBeenCalledWith('Helpdesk');
   });
 });
 
@@ -761,20 +705,6 @@ describe('an id is not a name: the name of one object equals the id of another',
       'custom-nodes/nodes/SendMail/SendMail.js',
       'custom-nodes/nodes/SendMail/SendMail.json',
     ]);
-  });
-
-  test('pull internal-roles -i pulls the role that has the id, not the one that is named so', async () => {
-    world.roles.push({
-      _id: 'role-9',
-      name: 'role-2',
-      privileges: [{ path: 'c' }],
-    });
-
-    expect(
-      await configManagerExportInternalRoles(undefined, false, 'role-2')
-    ).toBe(true);
-
-    expect(writtenFiles()).toEqual(['internal-roles/Auditor.json']);
   });
 
   test('pull themes -i pulls the theme that has the id, not the one that is named so', async () => {

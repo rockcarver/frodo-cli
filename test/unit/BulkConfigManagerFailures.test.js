@@ -13,10 +13,12 @@ import {
 
 /**
  * Decision records 0040 and 0041 for the config-manager pulls and pushes of
- * part 2c: `pull` and `push` of connector-definitions, internal-roles,
+ * part 2c: `pull` and `push` of connector-definitions,
  * email-templates and variables, `pull managed-objects`,
- * `pull connector-mappings` and `push csp` (the remote proxies are covered by
- * RemoteProxyOps.test.js).
+ * `pull connector-mappings` (the remote proxies are covered by
+ * RemoteProxyOps.test.js). `push csp`, `pull internal-roles` and `push internal-roles`
+ * are the library's file-set functions now: their rows are in
+ * ConfigManagerSmallTypesFakeTenant.test.js.
  *
  * A pull writes one file per item. When one item cannot be written the others
  * are still written, one summary names the failed one, and the command fails,
@@ -119,31 +121,6 @@ const PULLS = [
       frodo.idm.connector.readConnector
         .mockReset()
         .mockRejectedValue(new Error('no such connector')),
-  },
-  {
-    name: 'config-manager pull internal-roles',
-    file: 'src/configManagerOps/FrConfigInternalRolesOps.ts',
-    unit: 'internal role',
-    arrange: () =>
-      frodo.role.readInternalRoles
-        .mockReset()
-        .mockResolvedValue(
-          IDS.map((id) => ({ _id: id, name: id, privileges: [{}] }))
-        ),
-    empty: () => frodo.role.readInternalRoles.mockReset().mockResolvedValue([]),
-    emptyMessage: /No internal roles with privileges found to export\./,
-    failToRead: () =>
-      frodo.role.readInternalRoles
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    run: (m, allowFailures) =>
-      m.configManagerExportInternalRoles(undefined, allowFailures),
-    named: (m, allowFailures) =>
-      m.configManagerExportInternalRoles('zzz', allowFailures),
-    namedMissing: () =>
-      frodo.role.readInternalRoleByName
-        .mockReset()
-        .mockRejectedValue(new Error('no such role')),
   },
   {
     name: 'config-manager pull email-templates',
@@ -263,24 +240,6 @@ const PUSHES = [
     namedMessage: /Connector definition file zzz\.json not found in /,
   },
   {
-    name: 'config-manager push internal-roles',
-    file: 'src/configManagerOps/FrConfigInternalRolesOps.ts',
-    unit: 'internal role',
-    folder: 'internal-roles',
-    files: (id) => ({
-      [`internal-roles/${id}.json`]: { _id: id, name: id, privileges: [{}] },
-    }),
-    badFile: 'internal-roles/b.json',
-    summaryNameOfBadFile: 'b.json',
-    libImport: () => frodo.role.importInternalRoles,
-    key: 'internalRole',
-    run: (m, name, allowFailures) =>
-      m.configManagerImportInternalRoles(name, allowFailures),
-    missingMessage: /internal-roles does not exist/,
-    emptyMessage: /No internal role files found in /,
-    namedMessage: /Internal role zzz not found in /,
-  },
-  {
     name: 'config-manager push email-templates',
     file: 'src/configManagerOps/FrConfigEmailTemplatesOps.ts',
     unit: 'email template',
@@ -320,8 +279,7 @@ const PUSHES = [
   },
 ];
 
-const CSP_FILE = 'src/configManagerOps/FrConfigCspOps.ts';
-const FILES = new Set([...PULLS, ...PUSHES].map((c) => c.file)).add(CSP_FILE);
+const FILES = new Set([...PULLS, ...PUSHES].map((c) => c.file));
 
 // every relative import of the modules under test becomes spies, except the
 // run tracker, the import helpers, the cause helper, the helper that makes a
@@ -511,61 +469,6 @@ describe.each(PULLS)('$name', (c) => {
   }
 });
 
-describe('config-manager pull internal-roles without privileges', () => {
-  const file = 'src/configManagerOps/FrConfigInternalRolesOps.ts';
-  const saved = [];
-
-  beforeEach(() => {
-    saved.length = 0;
-    frodo.utils.saveJsonToFile
-      .mockReset()
-      .mockImplementation((data, target) => saved.push(target));
-    frodo.role.readInternalRoles.mockReset().mockResolvedValue([
-      { _id: 'a', name: 'a', privileges: [{}] },
-      { _id: 'b', name: 'b', privileges: [] },
-      { _id: 'c', name: 'c' },
-    ]);
-  });
-
-  test('a role without privileges is not exported and is no failure', async () => {
-    expect(await modules[file].configManagerExportInternalRoles()).toBe(true);
-
-    expect(saved.map((target) => path.relative(directory, target))).toEqual([
-      'internal-roles/a.json',
-    ]);
-    expect(summaries()).toHaveLength(0);
-    expect(shown()).not.toMatch(/found to export/);
-  });
-
-  test('when no role has privileges, the command says so and succeeds', async () => {
-    frodo.role.readInternalRoles
-      .mockReset()
-      .mockResolvedValue([{ _id: 'b', name: 'b', privileges: [] }]);
-
-    expect(await modules[file].configManagerExportInternalRoles()).toBe(true);
-
-    expect(saved).toEqual([]);
-    expect(shown()).toMatch(
-      /No internal roles with privileges found to export/
-    );
-  });
-
-  test('a named role without privileges is said so and is no failure', async () => {
-    frodo.role.readInternalRoleByName
-      .mockReset()
-      .mockResolvedValue({ _id: 'b', name: 'b', privileges: [] });
-
-    expect(await modules[file].configManagerExportInternalRoles('b')).toBe(
-      true
-    );
-
-    expect(saved).toEqual([]);
-    expect(shown()).toMatch(
-      /Internal role b has no privileges and is not exported\./
-    );
-  });
-});
-
 describe.each(PUSHES)('$name', (c) => {
   let imported;
   let failing;
@@ -715,114 +618,5 @@ describe.each(PUSHES)('$name', (c) => {
 
     expect(imported).toEqual([]);
     expect(printError).toHaveBeenCalled();
-  });
-});
-
-describe('config-manager push csp', () => {
-  const file = CSP_FILE;
-  let updated;
-  let failing;
-
-  const writeCsp = (content) => {
-    fs.mkdirSync(path.join(directory, 'csp'), { recursive: true });
-    fs.writeFileSync(
-      path.join(directory, 'csp/csp.json'),
-      typeof content === 'string' ? content : JSON.stringify(content)
-    );
-  };
-
-  beforeEach(() => {
-    updated = [];
-    failing = new Set();
-    writeCsp({ enforced: { active: true }, 'report-only': { active: false } });
-    const update = (policy) => async () => {
-      updated.push(policy);
-      if (failing.has(policy)) throw new Error(`could not update ${policy}`);
-    };
-    frodo.cloud.env.updateEnforcedContentSecurityPolicy
-      .mockReset()
-      .mockImplementation(update('enforced'));
-    frodo.cloud.env.updateReportOnlyContentSecurityPolicy
-      .mockReset()
-      .mockImplementation(update('report-only'));
-  });
-
-  const run = (name, allowFailures) =>
-    modules[file].configManagerImportCsp(name, allowFailures);
-
-  test('updates both policies and prints no summary when they succeed', async () => {
-    expect(await run()).toBe(true);
-
-    expect(updated).toEqual(['enforced', 'report-only']);
-    expect(summaries()).toHaveLength(0);
-  });
-
-  test('updates the report-only policy after the enforced one failed, names it in one summary and fails', async () => {
-    failing = new Set(['enforced']);
-
-    expect(await run()).toBe(false);
-
-    expect(updated).toEqual(['enforced', 'report-only']);
-    expect(printError).toHaveBeenCalled();
-    expect(summaries()).toHaveLength(1);
-    expect(level()).toBe('error');
-    expect(summary()).toBe(
-      '1 of 2 policies failed:\n  - enforced: could not update enforced'
-    );
-  });
-
-  test('--allow-failures keeps the command successful', async () => {
-    failing = new Set(['report-only']);
-
-    expect(await run(undefined, true)).toBe(true);
-
-    expect(updated).toEqual(['enforced', 'report-only']);
-    expect(level()).toBe('warn');
-    expect(summary()).toContain(
-      '  - report-only: could not update report-only'
-    );
-  });
-
-  test('a name updates only that policy', async () => {
-    expect(await run('report-only')).toBe(true);
-
-    expect(updated).toEqual(['report-only']);
-    expect(summaries()).toHaveLength(0);
-  });
-
-  test('a failing named policy is the one failure of the summary', async () => {
-    failing = new Set(['enforced']);
-
-    expect(await run('enforced')).toBe(false);
-    expect(summary()).toBe(
-      '1 of 1 policy failed:\n  - enforced: could not update enforced'
-    );
-  });
-
-  test('a name that is neither policy fails before anything is sent, whatever --allow-failures says', async () => {
-    expect(await run('zzz', true)).toBe(false);
-
-    expect(updated).toEqual([]);
-    expect(printError).toHaveBeenCalled();
-    expect(summaries()).toHaveLength(0);
-  });
-
-  test('a missing file is said plainly and fails whatever --allow-failures says', async () => {
-    fs.rmSync(path.join(directory, 'csp'), { recursive: true });
-
-    expect(await run(undefined, true)).toBe(false);
-
-    expect(updated).toEqual([]);
-    expect(shown()).toMatch(/No CSP file found: .*csp\.json does not exist\./);
-  });
-
-  test('a file that cannot be read fails whatever --allow-failures says', async () => {
-    writeCsp('{ this is not json');
-
-    expect(await run(undefined, true)).toBe(false);
-
-    expect(updated).toEqual([]);
-    expect(printError).toHaveBeenCalled();
-    expect(summaries()).toHaveLength(0);
   });
 });

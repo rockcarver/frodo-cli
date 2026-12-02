@@ -1,64 +1,55 @@
-import fs from 'fs';
 import { readFile } from 'fs/promises';
-import { frodo, type ContentSecurityPolicy } from '@rockcarver/frodo-lib';
-import { pulledFilePath } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { lodashMerge } from '../utils/FrConfig';
-import { OperationRun } from '../utils/OperationRun';
-
-const { env } = frodo.cloud;
-const {
-  updateEnforcedContentSecurityPolicy,
-  updateReportOnlyContentSecurityPolicy,
-} = frodo.cloud.env;
-const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
-
-type CSPExport = {
-  enforced: ContentSecurityPolicy;
-  'report-only': ContentSecurityPolicy;
-};
+import { frodo } from '@rockcarver/frodo-lib';
+import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
+import { printError } from '../utils/Console';
 
 /**
- * Export the content security policy in fr-config manager format
- * @param {string} file optional file to be exported
- * @returns {Promise<boolean>} true if successful, false otherwise
+ * The content security policies of a Cloud tenant: pull and push.
+ *
+ * Both are the library's file-set functions (`pullCspConfig`, `pushCspConfig`), run through `pullToFolder` and
+ * `pushFromFolder` of `src/ops/FileSetRuns.ts`, as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions stay as thin functions of this file, with the
+ * names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static`
+ * call, because two inputs are the command line's and not the library's: the file of overrides of a pull is read here
+ * (the library takes the object that it holds), and the name of one policy of a push is checked here, before the login's
+ * work is begun, with the words that the command has always used.
+ */
+
+/** What the two policies are called. */
+const POLICIES = ['enforced', 'report-only'] as const;
+type PolicyName = (typeof POLICIES)[number];
+
+/**
+ * Export the content security policy in fr-config manager format: the file `csp/csp.json` with the enforced and the
+ * report-only policy.
+ * @param {string} file optional JSON file of overrides, merged over the two policies by the library after it has escaped what the tenant answered
+ * @returns {Promise<boolean>} true if successful, false otherwise: a policy that cannot be read, an override file that is not there, is not JSON or is not a JSON object, or a file that cannot be written. Nothing is requested when the override file cannot be used.
  */
 export async function configManagerExportCsp(
   file: string = null
 ): Promise<boolean> {
-  try {
-    const cspEnforced: ContentSecurityPolicy =
-      await env.readEnforcedContentSecurityPolicy();
-    const cspReport: ContentSecurityPolicy =
-      await env.readReportOnlyContentSecurityPolicy();
-    const csp = { enforced: cspEnforced, 'report-only': cspReport };
-
-    if (file) {
-      const configFileData = JSON.parse(
-        await readFile(file, { encoding: 'utf8' })
-      );
-      lodashMerge(csp, configFileData);
+  let overrides: Record<string, unknown> | undefined;
+  if (file) {
+    try {
+      overrides = JSON.parse(await readFile(file, { encoding: 'utf8' }));
+    } catch (error) {
+      // nothing is asked of the tenant for a file that cannot be used
+      printError(error);
+      return false;
     }
-
-    saveJsonToFile(
-      csp,
-      getFilePath(pulledFilePath('csp/csp.json'), true),
-      false,
-      true
-    );
-    return true;
-  } catch (error) {
-    printError(error);
-    return false;
   }
+  return pullToFolder(
+    () => frodo.cloud.env.pullCspConfig(overrides),
+    'content security policy'
+  );
 }
 
 /**
- * Import the content security policy in fr-config manager format
- * The enforced and the report-only policy are two operations of an {@link OperationRun}: a policy
- * that cannot be updated is printed and named in one summary, and the other policy is still
- * updated. A missing or unreadable file and a name that is neither policy end the command whatever
- * `--allow-failures` says.
+ * Import the content security policy in fr-config manager format.
+ * The enforced and the report-only policy are two operations of one run: a policy that cannot be written is printed and
+ * named in one summary, and the other policy is still written. A file that cannot be used and a name that is neither
+ * policy end the command whatever `--allow-failures` says.
  * @param {string} name optional csp name to import
  * @param {boolean} allowFailures true to report a policy that could not be updated but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
@@ -67,30 +58,30 @@ export async function configManagerImportCsp(
   name?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    if (name && name !== 'enforced' && name !== 'report-only') {
-      throw new Error(
+  if (name && !POLICIES.includes(name as PolicyName)) {
+    printError(
+      new Error(
         `Invalid CSP name '${name}'. Valid values are 'enforced' or 'report-only'.`
-      );
-    }
-    const cspFile = getFilePath('csp/csp.json');
-    if (!fs.existsSync(cspFile)) {
-      printMessage(`No CSP file found: ${cspFile} does not exist.`, 'error');
-      return false;
-    }
-    const importData = readJsonFile(cspFile) as CSPExport;
-    const run = new OperationRun({ unit: 'policy', allowFailures });
-    if (!name || name === 'enforced')
-      await run.run('enforced', async () => {
-        await updateEnforcedContentSecurityPolicy(importData.enforced);
-      });
-    if (!name || name === 'report-only')
-      await run.run('report-only', async () => {
-        await updateReportOnlyContentSecurityPolicy(importData['report-only']);
-      });
-    return run.finish();
-  } catch (error) {
-    printError(error);
+      )
+    );
     return false;
   }
+  return pushFromFolder(
+    async (reader) => {
+      const outcomes = await frodo.cloud.env.pushCspConfig(
+        reader,
+        name as PolicyName
+      );
+      // an outcome that is not a policy is the file that could not be used (it is not there, it is not JSON, it does
+      // not hold a JSON object): there is no policy to count then, and the command fails whatever `--allow-failures`
+      // says, as a name that is neither policy does
+      const unusable = outcomes.find(
+        ({ id, error }) => error && !POLICIES.includes(id as PolicyName)
+      );
+      if (unusable) throw unusable.error;
+      return outcomes;
+    },
+    'content security policy',
+    { unit: 'policy', allowFailures }
+  );
 }
