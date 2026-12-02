@@ -112,6 +112,11 @@ const AT_PAR = {
     selectors: ['-i'],
     all: ['-a', '--all'],
   },
+  'frodo role delete': {
+    file: 'role/role-delete.ts',
+    selectors: ['-i', '-n'],
+    all: ['-a', '--all'],
+  },
 };
 
 const cliDirectory = new URL('../../src/cli/', import.meta.url);

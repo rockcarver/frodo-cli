@@ -309,6 +309,18 @@
  * or an id that it does not hold), so a test sees what a delete changed in the request log and in the next read. The
  * exporters are kept in memory for the life of the process. Without the option the routes answer as any other that nothing
  * serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_INTERNAL_ROLES_FILE=<path> names a JSON array of IDM internal roles (`_id`, `name`, `description`,
+ * `privileges`, ...) that the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape
+ * (`_pageSize=<n>`, a positive number, with `_pagedResultsCookie`, the offset of the next page as a string, `null` in
+ * the answer of the last page; the totals are `NONE`, `-1` and `-1`, as recorded; `_fields=<name,name>` reduces each
+ * role to its `_id`, its `_rev` and the top-level fields named) and changes: `DELETE /openidm/internal/role/<id>`
+ * removes the role and answers it with `200` and `404` for an id it does not hold. Every role is served and deleted
+ * alike, the built-in ones (`openidm-admin` and the other internal system roles) too: the fake keeps no rule of its own
+ * about which role may go, so a request log that shows a DELETE of one of them shows what the CLI sent. Every role is
+ * answered with a `_rev`, its own or a hash of its content. Any other filter, a page size or a cookie that is not a
+ * number answers `400`, and so does a list without `_queryFilter`. The roles are kept in memory for the life of the
+ * process. Without the option the routes answer as any other that nothing serves does. A delete that must fail is one of
+ * FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_EMPTY_COLLECTIONS=1 makes the fake answer every collection query it has no
  * route for as an empty collection, the way a realm that holds nothing answers it: a
  * `GET` with a `_queryFilter` and a `POST` with `_action=nextdescendents` get `200`
@@ -366,6 +378,7 @@ const managedObjects = readJson(process.env.FAKE_AM_MANAGED_OBJECTS_FILE);
 const failRequests = JSON.parse(process.env.FAKE_AM_FAIL_REQUESTS ?? '[]');
 let cookieDomains = readJson(process.env.FAKE_AM_COOKIE_DOMAINS_FILE);
 const telemetry = readJson(process.env.FAKE_AM_TELEMETRY_FILE);
+const internalRoles = readJson(process.env.FAKE_AM_INTERNAL_ROLES_FILE);
 const directConfiguration = readJson(
   process.env.FAKE_AM_DIRECT_CONFIGURATION_FILE
 );
@@ -1170,6 +1183,69 @@ function serveManagedObjects(req, send) {
     result,
     resultCount: result.length,
     pagedResultsCookie: end < objects.length ? String(end) : null,
+    totalPagedResultsPolicy: 'NONE',
+    totalPagedResults: -1,
+    remainingPagedResults: -1,
+  });
+  return true;
+}
+/**
+ * Serves the internal roles of IDM (`GET /openidm/internal/role?_queryFilter=true`, `DELETE
+ * /openidm/internal/role/<id>`) from `internalRoles`, or returns false when the request is not one or
+ * there is no such store. `send(status, payload)` writes the answer.
+ */
+function serveInternalRoles(req, send) {
+  const { pathname, searchParams } = new URL(req.url, 'http://fake');
+  const match = pathname.match(/^\/openidm\/internal\/role(?:\/([^/]+))?$/);
+  if (!internalRoles || !match) return false;
+  const id = match[1] && decodeURIComponent(match[1]);
+  if (req.method === 'DELETE' && id !== undefined) {
+    const index = internalRoles.findIndex((role) => role._id === id);
+    if (index >= 0) {
+      send(200, internalRoles.splice(index, 1)[0]);
+    } else {
+      send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
+    }
+    return true;
+  }
+  if (req.method !== 'GET' || id !== undefined || !searchParams.has('_queryFilter')) {
+    return false;
+  }
+  const refuse = (message) =>
+    send(400, { code: 400, reason: 'Bad Request', message });
+  if (searchParams.get('_queryFilter') !== 'true') {
+    refuse('the fake tenant lists internal roles by the filter true only');
+    return true;
+  }
+  const pageSize = searchParams.get('_pageSize');
+  if (pageSize !== null && !/^[1-9]\d*$/.test(pageSize)) {
+    refuse('the fake tenant takes a _pageSize that is a positive number only');
+    return true;
+  }
+  const cookie = searchParams.get('_pagedResultsCookie');
+  if (cookie !== null && !/^\d+$/.test(cookie)) {
+    refuse(
+      'the fake tenant takes the _pagedResultsCookie it answered with only'
+    );
+    return true;
+  }
+  const offset = cookie === null ? 0 : Number(cookie);
+  const end = pageSize === null ? internalRoles.length : offset + Number(pageSize);
+  const result = internalRoles.slice(offset, end).map((role) =>
+    selectFields(
+      {
+        _id: role._id,
+        _rev: createHash('sha1').update(JSON.stringify(role)).digest('hex'),
+        ...role,
+      },
+      searchParams.get('_fields'),
+      ['_rev']
+    )
+  );
+  send(200, {
+    result,
+    resultCount: result.length,
+    pagedResultsCookie: end < internalRoles.length ? String(end) : null,
     totalPagedResultsPolicy: 'NONE',
     totalPagedResults: -1,
     remainingPagedResults: -1,
@@ -2066,6 +2142,7 @@ const server = http.createServer((req, res) => {
         message: 'Not Found',
       });
     }
+    if (serveInternalRoles(req, send)) return;
     if (serveManagedObjects(req, send)) return;
     if (users && pathname.includes('/json/') && pathname.endsWith('/users')) {
       const query = new URL(req.url, 'http://fake').searchParams;
