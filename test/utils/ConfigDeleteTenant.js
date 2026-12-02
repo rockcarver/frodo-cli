@@ -21,6 +21,7 @@ const corsConfiguration = (id) => ({
  * @param {string[]} options.realms the realms the tenant offers
  * @param {object[]} options.webAgents the agents (not OAuth2 clients, not publishers) of realm alpha
  * @param {object[]} options.aiAgents the AI agents of the tenant (the fake serves them in every realm)
+ * @param {object} options.circlesOfTrust the circles of trust of each realm; the one of alpha lists the SAML provider of the tenant
  */
 export function tenantData({
   clients = [{ _id: 'rp-a' }],
@@ -32,6 +33,17 @@ export function tenantData({
       _type: { _id: 'AIAgent', name: 'AIAgent', collection: true },
     },
   ],
+  circlesOfTrust = {
+    alpha: [
+      {
+        _id: 'cot-a',
+        status: 'active',
+        trustedProviders: ['urn:example:sp-a|saml2'],
+      },
+    ],
+    // the root realm holds one that no run deletes
+    '/': [{ _id: 'cot-root', status: 'active', trustedProviders: [] }],
+  },
 } = {}) {
   return {
     realms,
@@ -97,6 +109,7 @@ export function tenantData({
     samlProviders: [
       { location: 'hosted', entityId: 'urn:example:sp-a', config: {} },
     ],
+    circlesOfTrust,
     // the internal system role is served like any other: it is the command that must keep it
     internalRoles: [
       { _id: 'role-a', name: 'Role A' },
@@ -169,6 +182,7 @@ const STEP_OF_WRITE = [
   ],
   [/\/(policies|applications|resourcetypes)\//, 'authz-policies'],
   [/\/realm-config\/saml2\//, 'saml'],
+  [/\/realm-config\/federation\/circlesoftrust\//, 'saml'],
   [/\/openidm\/config\/external\.idm\//, 'remote-proxies'],
   [/\/openidm\/internal\/role\//, 'internal-roles'],
   [/\/openidm\/config\/ui\/themerealm$/, 'themes'],
@@ -235,7 +249,7 @@ export const stepNameOfLine = (line) => {
 };
 
 const NEW_NOUNS =
-  'policy|policy set|resource type|OAuth2 client|agent|AI agent|SAML provider|remote proxy|workflow';
+  'policy|policy set|resource type|OAuth2 client|agent|AI agent|SAML provider|circle of trust|remote proxy|workflow';
 const OBJECT_LINE = new RegExp(
   `^(?:Dry run: would delete|Deleted) ((?:${NEW_NOUNS}) '.*)$|^(?:Dry run: )?(Deleting internal role: .*)$|^(Keeping .*)$`
 );

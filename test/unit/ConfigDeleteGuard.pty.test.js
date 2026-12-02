@@ -274,6 +274,7 @@ suite(
             "policy 'pol-a' in realm 'alpha'.",
             "OAuth2 client 'rp-a' in realm 'alpha'.",
             "SAML provider 'urn:example:sp-a' in realm 'alpha'.",
+            "circle of trust 'cot-a' in realm 'alpha'.",
           ])
         );
         // and what was written is what was named
@@ -284,6 +285,9 @@ suite(
         expect(deleted.some((url) => url.endsWith('/OAuth2Client/rp-a'))).toBe(
           true
         );
+        expect(
+          deleted.some((url) => url.endsWith('/circlesoftrust/cot-a'))
+        ).toBe(true);
       },
       TIMEOUT
     );

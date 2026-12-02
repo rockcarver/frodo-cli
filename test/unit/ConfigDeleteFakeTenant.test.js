@@ -156,7 +156,7 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
         'policies, policy sets and resource types',
         'OAuth2 clients',
         'agents and AI agents',
-        'SAML providers',
+        'SAML providers and circles of trust',
         'IGA workflows',
         'remote proxies',
         'internal roles',
@@ -170,11 +170,15 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
       "Dry run: would delete agent 'web-a' in realm 'alpha'.",
       "Dry run: would delete AI agent 'ai-a' in realm 'alpha'.",
       "Dry run: would delete SAML provider 'urn:example:sp-a' in realm 'alpha'.",
+      "Dry run: would delete circle of trust 'cot-a' in realm 'alpha'.",
       "Dry run: would delete remote proxy 'proxy-a'.",
       'Keeping internal system role: Administrator',
     ]) {
       expect(result.output).toContain(line);
     }
+    // circles of trust are deleted by the step of the providers, so the output does not say that they are never touched
+    expect(result.output).toMatch(/Never touched: /);
+    expect(result.output).not.toMatch(/Never touched: [^\n]*circles? of trust/);
     // the tenant has no IGA: one plain line, no request
     expect(result.output).toContain(
       'Skipped: this tenant has no IGA, so it has no workflows.'
@@ -294,6 +298,18 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
       expect(writes).toContain(write);
     }
     expect(writes.filter((write) => write.includes('/saml2/'))).toHaveLength(1);
+    // the circle of trust goes after the provider that it lists, and the circle of the root realm stays
+    const provider = writes.findIndex((write) => write.includes('/saml2/'));
+    const circle = writes.findIndex((write) =>
+      write.endsWith(
+        '/realms/alpha/realm-config/federation/circlesoftrust/cot-a'
+      )
+    );
+    expect(circle).toBeGreaterThan(provider);
+    expect(provider).toBeGreaterThanOrEqual(0);
+    expect(
+      writes.filter((write) => write.includes('circlesoftrust'))
+    ).toHaveLength(1);
     expect(writes).not.toContain('DELETE /openidm/internal/role/openidm-admin');
     expect(result.output).toContain(
       'Keeping internal system role: Administrator'
@@ -321,6 +337,8 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
     // the authorization configuration of the root realm, the internal system role
     expect(writes).not.toContain('root-set');
     expect(writes).not.toContain('rt-root');
+    expect(writes).not.toContain('cot-root');
+    expect(tenant.urls().join('\n')).not.toContain('cot-root');
     expect(writes).not.toContain('openidm-admin');
     expect(tenant.urls().join('\n')).not.toContain('root-set');
   });
@@ -348,6 +366,7 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
       "No agents found to delete in realm 'alpha'.",
       "No AI agents found to delete in realm 'alpha'.",
       "No SAML providers found to delete in realm 'alpha'.",
+      "No circles of trust found to delete in realm 'alpha'.",
       'No remote proxies found to delete.',
       'No internal roles found to delete.',
     ]) {
@@ -665,7 +684,7 @@ describe('the plan is the run, for every scope', () => {
       'policies, policy sets and resource types',
       'OAuth2 clients',
       'agents and AI agents',
-      'SAML providers',
+      'SAML providers and circles of trust',
       'IGA workflows',
       'internal roles',
     ];
@@ -782,10 +801,20 @@ describe('a step that cannot read what it deletes', () => {
       'Error reading the AI agents',
     ],
     [
-      'SAML providers',
+      'SAML providers and circles of trust',
       'saml',
       { method: 'GET', path: '/alpha/realm-config/saml2' },
       'Error reading the SAML providers',
+      // no provider was read, so nobody knows which is still there: no circle is touched either
+      { circlesUntouched: true },
+    ],
+    [
+      'SAML providers and circles of trust',
+      'saml',
+      { method: 'GET', path: '/alpha/realm-config/federation/circlesoftrust' },
+      'Error reading the circles of trust',
+      // the providers were read and are deleted; the circles could not be read
+      { providersDeleted: true },
     ],
     [
       'remote proxies',
@@ -807,7 +836,7 @@ describe('a step that cannot read what it deletes', () => {
     ...tenantData(),
     failRequests: [failure],
   });
-  describe.each(cases)('%s', (label, name, failure, message) => {
+  describe.each(cases)('%s', (label, name, failure, message, expected = {}) => {
     const tenant = useTenant(data(failure));
 
     test('the step fails, names the read, deletes none of its objects, and the steps after it run: exit 1', () => {
@@ -819,7 +848,25 @@ describe('a step that cannot read what it deletes', () => {
       expect(result.output).toMatch(/\d of 29 steps failed/);
       expect(result.output).toContain(`  - ${label}`);
       const steps = tenant.writes().map(stepOfWrite);
-      if (name !== 'agents') expect(steps).not.toContain(name);
+      const writes = tenant.writes();
+      if (expected.providersDeleted) {
+        expect(
+          writes.filter((write) => write.includes('/saml2/'))
+        ).toHaveLength(1);
+      } else if (name !== 'agents') {
+        expect(steps).not.toContain(name);
+      }
+      // a circle of trust is deleted only when the providers and the circles could both be read
+      if (name === 'saml') {
+        expect(
+          writes.filter((write) => write.includes('/circlesoftrust/'))
+        ).toEqual([]);
+      }
+      if (expected.circlesUntouched) {
+        expect(result.output).toContain(
+          "Not deleting the circles of trust of realm 'alpha'"
+        );
+      }
       // the last steps of the run ran
       expect(steps).toEqual(expect.arrayContaining(['variables', 'secrets']));
     });
@@ -833,11 +880,16 @@ describe('a step that cannot read what it deletes', () => {
   });
 });
 
-describe('a delete of an OAuth2 client, an agent, a SAML provider or a remote proxy that fails', () => {
+describe('a delete of an OAuth2 client, an agent, a circle of trust or a remote proxy that fails', () => {
   const failures = [
     ['OAuth2 client', 'oauth-clients', '/OAuth2Client/rp-a'],
     ['agent', 'agents', '/WebAgent/web-a'],
-    ['SAML provider', 'saml', '/realm-config/saml2/hosted/'],
+    [
+      'circle of trust',
+      'saml',
+      '/realm-config/federation/circlesoftrust/cot-a',
+      {},
+    ],
     ['remote proxy', 'remote-proxies', '/openidm/config/external.idm/proxy-a'],
   ];
   describe.each(failures)('%s', (noun, name, path) => {
@@ -869,6 +921,73 @@ describe('a delete of an OAuth2 client, an agent, a SAML provider or a remote pr
       expect(tenant.run('config delete --all -d').status).toBe(0);
       expect(tenant.writes()).toEqual([]);
     });
+  });
+});
+
+describe('a SAML provider that cannot be deleted', () => {
+  // the circle of the tenant lists that provider, so it is kept, and that is a refusal
+  const tenant = useTenant(() => ({
+    ...tenantData(),
+    failRequests: [{ method: 'DELETE', path: '/realm-config/saml2/hosted/' }],
+  }));
+  const circleWrites = () =>
+    tenant.writes().filter((write) => write.includes('/circlesoftrust/'));
+
+  test('keeps the circle of trust that lists it, names both, and fails the run with exit 1 whatever --allow-failures says', () => {
+    const result = tenant.run('config delete --all -y --allow-failures');
+
+    expect(result.status).toBe(1);
+    expect(circleWrites()).toEqual([]);
+    expect(result.output).toContain('1 of 1 SAML provider failed');
+    expect(result.output).toContain(
+      "Keeping circle of trust 'cot-a' in realm 'alpha': it still lists the SAML provider 'urn:example:sp-a', which was not deleted."
+    );
+    expect(result.output).toContain(
+      "kept circle of trust 'cot-a' in realm 'alpha'"
+    );
+    // the steps after it ran
+    expect(tenant.writes().map(stepOfWrite)).toEqual(
+      expect.arrayContaining(['variables', 'secrets'])
+    );
+  });
+
+  test('without --allow-failures it is the same: the provider failed, the circle is kept, exit 1', () => {
+    const result = tenant.run('config delete --all -y');
+
+    expect(result.status).toBe(1);
+    expect(circleWrites()).toEqual([]);
+  });
+
+  test('a plan does not know that the delete will fail: it names the circle as one to delete, sends no write, and exits 0', () => {
+    const result = tenant.run('config delete --all -d');
+
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([]);
+    expect(result.output).toContain(
+      "Dry run: would delete circle of trust 'cot-a' in realm 'alpha'."
+    );
+  });
+});
+
+describe('a circle of trust that lists no provider of the realm', () => {
+  // the circle names a provider that the realm does not hold: nothing that was left behind is named by it
+  const tenant = useTenant(() =>
+    tenantData({
+      circlesOfTrust: {
+        alpha: [{ _id: 'dangling', trustedProviders: ['urn:other|saml2'] }],
+      },
+    })
+  );
+
+  test('is deleted with the others', () => {
+    const result = tenant.run('config delete --all -y');
+
+    expect(result.status).toBe(0);
+    expect(
+      tenant.writes().filter((write) => write.includes('/circlesoftrust/'))
+    ).toEqual([
+      'DELETE /am/json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/dangling',
+    ]);
   });
 });
 
@@ -1094,6 +1213,15 @@ describe('every step is the regular delete of its type', () => {
 
     expect(result.status).toBe(0);
     expect(regular.writes().length).toBeGreaterThan(25);
-    expect(whole.writes()).toEqual(regular.writes());
+    // no regular command deletes a circle of trust: the whole run does, right after the provider that it lists, and the rest is the same
+    const circles = whole
+      .writes()
+      .filter((write) => write.includes('/circlesoftrust/'));
+    expect(circles).toEqual([
+      'DELETE /am/json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/cot-a',
+    ]);
+    expect(
+      whole.writes().filter((write) => !write.includes('/circlesoftrust/'))
+    ).toEqual(regular.writes());
   });
 });

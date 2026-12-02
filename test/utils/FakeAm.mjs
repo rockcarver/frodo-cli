@@ -86,6 +86,12 @@
  * policy set that still holds policies and a resource type that a policy names are deleted like any other, so that the request log shows
  * the order in which a command sent its deletes. A realm that the object does not name is answered by the routes after it. A failing read or
  * delete is made with FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_CIRCLES_OF_TRUST_FILE=<path> names a JSON object `{ "<realm>": [ { "_id": ..., "status"?: ..., "trustedProviders"?: [ "<entity id>|saml2" ] } ] }`
+ * (`/` is the root realm) of the SAML circles of trust of each realm, which the fake serves the way AM does and keeps in memory:
+ * `GET .../realm-config/federation/circlesoftrust?_queryFilter=true` lists them and `DELETE .../circlesoftrust/<_id>` removes one and
+ * answers it (`404` for one it does not hold). The fake keeps no rule about what a circle lists: it does not remove a deleted SAML
+ * provider (FAKE_AM_SAML_FILE) from its circles, so a test sees what a command sent. A realm that the object does not name is answered
+ * by the routes after it. A failing read or delete is made with FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_OAUTH2_CLIENTS=<id,id,...> makes the OAuth2 client list of the realm
  * (`.../realm-config/agents/OAuth2Client`) answer with those client ids, the way
  * the OAuth2 client picker of the admin commands reads it.
@@ -392,6 +398,8 @@ const trustedIssuers = readJson(process.env.FAKE_AM_TRUSTED_ISSUERS_FILE)?.map(
 );
 // the policies, policy sets and resource types of each realm (FAKE_AM_AUTHZ_FILE), which a DELETE removes
 const authz = readJson(process.env.FAKE_AM_AUTHZ_FILE);
+// the SAML circles of trust of each realm (FAKE_AM_CIRCLES_OF_TRUST_FILE), which a DELETE removes
+const circlesOfTrust = readJson(process.env.FAKE_AM_CIRCLES_OF_TRUST_FILE);
 const aiAgents = readJson(process.env.FAKE_AM_AI_AGENTS_FILE)?.map((agent) => ({
   ...agent,
 }));
@@ -889,6 +897,41 @@ function serveAuthz(req, send) {
     send(index < 0 ? 404 : 200, index < 0 ? notFound : objects[index]);
   } else if (id && req.method === 'DELETE') {
     send(index < 0 ? 404 : 200, index < 0 ? notFound : objects.splice(index, 1)[0]);
+  } else {
+    return false;
+  }
+  return true;
+}
+/**
+ * Answers a request for the circles of trust of a realm (`.../realm-config/federation/circlesoftrust` and
+ * `.../circlesoftrust/<_id>`) from `circlesOfTrust`, or returns false when the request is not one of those or the
+ * realm is not in it. `send(status, payload)` writes the answer.
+ */
+function serveCirclesOfTrust(req, send) {
+  if (!circlesOfTrust) return false;
+  const { pathname, searchParams } = new URL(req.url, 'http://fake');
+  const route = pathname.match(
+    /\/json\/realms\/root(?:\/realms\/([^/]+))?\/realm-config\/federation\/circlesoftrust(?:\/([^/]+))?$/
+  );
+  if (!route) return false;
+  const circles = circlesOfTrust[route[1] ? decodeURIComponent(route[1]) : '/'];
+  if (!circles) return false;
+  const id = route[2] && decodeURIComponent(route[2]);
+  const index = id ? circles.findIndex((circle) => circle._id === id) : -1;
+  const notFound = { code: 404, reason: 'Not Found', message: 'Not Found' };
+  if (!id && req.method === 'GET' && searchParams.get('_queryFilter')) {
+    send(200, {
+      result: circles,
+      resultCount: circles.length,
+      pagedResultsCookie: null,
+      totalPagedResultsPolicy: 'EXACT',
+      totalPagedResults: circles.length,
+      remainingPagedResults: -1,
+    });
+  } else if (id && req.method === 'GET') {
+    send(index < 0 ? 404 : 200, index < 0 ? notFound : circles[index]);
+  } else if (id && req.method === 'DELETE') {
+    send(index < 0 ? 404 : 200, index < 0 ? notFound : circles.splice(index, 1)[0]);
   } else {
     return false;
   }
@@ -1468,6 +1511,7 @@ const server = http.createServer((req, res) => {
     }
     if (serveAiAgents(req, body, send)) return;
     if (serveAuthz(req, send)) return;
+    if (serveCirclesOfTrust(req, send)) return;
     if (serveAgentCollections(req, body, send)) return;
     if (serveRealmServices(req, send)) return;
     if (servePromotion(req, body, send)) return;

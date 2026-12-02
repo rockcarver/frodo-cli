@@ -20,6 +20,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {Record<string, Record<string, object[]>>} [options.agents] the agents and OAuth2 clients of each realm, as `{ <realm>: { <AgentType>: [ { _id, ...properties } ] } }` (`/` is the root realm), which the fake serves as AM does (the agent type list, the list of a type, a read of one object with every property wrapped in `{ inherited, value }`) and keeps, a `PUT` stores one and a `DELETE` removes one (`404` for a missing id) (default: those routes answer 404, or as `oauth2Clients` does)
  * @param {object[]} [options.aiAgents] AI agents (`_id`, `_type`, settings sections) the realm-config/agents/AIAgent collection serves, stores and deletes; an empty array is a realm without AI agents (default: it answers 404). AM calls only, so log in with `-m classic`
  * @param {Record<string, { policies?: object[], policySets?: object[], resourceTypes?: object[] }>} [options.authz] the authorization configuration of each realm (`/` is the root realm): the policies (`_id`, `applicationName`, `resourceTypeUuid`), the policy sets (`name`, `resourceTypeUuids`) and the resource types (`uuid`, `name`), which the fake serves as AM does and keeps in memory; a `DELETE` removes one and answers it (`404` for one it does not hold), and the fake keeps no rule about which object a delete may take (default: the routes answer as any other that nothing serves does)
+ * @param {Record<string, { _id: string, status?: string, trustedProviders?: string[] }[]>} [options.circlesOfTrust] the SAML circles of trust of each realm (`/` is the root realm; `trustedProviders` as `<entity id>|saml2`), which the fake serves as AM does and keeps in memory; a `DELETE` removes one and answers it (`404` for one it does not hold), and the fake keeps no rule about what a circle lists (default: the routes answer as any other that nothing serves does)
  * @param {number} [options.sessionTtlSeconds] lifetime of the session of a plain login, from the moment it is looked up (default: it expires in 2099)
  * @param {'refuse' | 'hang'} [options.logout] makes the logout call fail with `400` (`refuse`) or never answer (`hang`); default: it succeeds
  * @param {'refuse'} [options.login] makes every login fail with `401 Login failure` once the credentials are posted; default: it succeeds
@@ -75,6 +76,7 @@ export async function startFakeAm({
   trustedIssuers,
   aiAgents,
   authz,
+  circlesOfTrust,
   agents,
   users,
   managedTypes,
@@ -148,6 +150,14 @@ export async function startFakeAm({
         ? { FAKE_AM_AI_AGENTS_FILE: written('ai-agents.json', aiAgents) }
         : {}),
       ...(authz ? { FAKE_AM_AUTHZ_FILE: written('authz.json', authz) } : {}),
+      ...(circlesOfTrust
+        ? {
+            FAKE_AM_CIRCLES_OF_TRUST_FILE: written(
+              'circles-of-trust.json',
+              circlesOfTrust
+            ),
+          }
+        : {}),
       ...(agents
         ? { FAKE_AM_AGENTS_FILE: written('agents.json', agents) }
         : {}),
