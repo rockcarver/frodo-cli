@@ -52,7 +52,63 @@ export const CLASSES = [
 ];
 
 const REALM_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,40}$/;
-const TYPE_NAME = /^[A-Za-z][A-Za-z0-9._-]{0,40}$/;
+/**
+ * The type folders that a read of a tenant writes (the names of the folders
+ * below `global/` and `realm/<realm>/` of `config export -A`). counts.md prints
+ * a type by name only when it is one of these: a folder that a hand-made tree
+ * names after something else is printed as type-<n>.
+ */
+export const KNOWN_TYPES = new Set([
+  'agent',
+  'agentGroup',
+  'application',
+  'applicationTypes',
+  'authentication',
+  'authenticationChains',
+  'authenticationModules',
+  'authenticationTreesConfiguration',
+  'certificationTemplate',
+  'conditionTypes',
+  'cot',
+  'decisionCombiners',
+  'emailTemplate',
+  'event',
+  'glossarySchema',
+  'idm',
+  'idp',
+  'internalRole',
+  'journey',
+  'mapping',
+  'nodeTypes',
+  'oauth2.app',
+  'policy',
+  'policyset',
+  'realm',
+  'requestForm',
+  'requestType',
+  'resourcetype',
+  'saml',
+  'script',
+  'scripttype',
+  'secret',
+  'secrets',
+  'secretstore',
+  'server',
+  'serverInformation',
+  'serverVersion',
+  'service',
+  'site',
+  'subjectAttributes',
+  'subjectTypes',
+  'sync',
+  'telemetry',
+  'theme',
+  'trustedJwtIssuer',
+  'variable',
+  'webhookService',
+  'workflow',
+  'wsEntity',
+]);
 const isObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -213,7 +269,7 @@ export function countsMarkdown(classification, sizes) {
   const rows = new Map();
   const typeNames = Object.keys(classification.keyKinds).sort();
   const label = (type) =>
-    TYPE_NAME.test(type) ? type : `type-${typeNames.indexOf(type) + 1}`;
+    KNOWN_TYPES.has(type) ? type : `type-${typeNames.indexOf(type) + 1}`;
   for (const entry of classification.entries) {
     const scope = entry.scope === 'global' ? 'global' : 'realm';
     const id = `${entry.type}\u0000${scope}`;
@@ -271,6 +327,14 @@ function loadSetup(file) {
 function readLists(dir) {
   const lists = readTreeJson(dir, 'lists.json');
   if (!isObject(lists) || !isObject(lists.types)) {
+    throw new ToolError('LISTS-SHAPE', ['lists.json']);
+  }
+  // a type that is named like a property of every object is no type of a tenant
+  if (
+    ['__proto__', 'constructor', 'prototype'].some((name) =>
+      Object.hasOwn(lists.types, name)
+    )
+  ) {
     throw new ToolError('LISTS-SHAPE', ['lists.json']);
   }
   return lists.types;

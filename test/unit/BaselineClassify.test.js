@@ -60,7 +60,7 @@ function toy() {
           bravo: [e('id-fresh-3', 'Starter')],
         },
       },
-      role: { global: [e('r-1'), e('r-2')], realm: {} },
+      internalRole: { global: [e('r-1'), e('r-2')], realm: {} },
     },
     take2: {
       script: {
@@ -81,7 +81,7 @@ function toy() {
           bravo: [e('id-fresh-3', 'Starter')],
         },
       },
-      role: { global: [e('r-1'), e('r-2')], realm: {} },
+      internalRole: { global: [e('r-1'), e('r-2')], realm: {} },
     },
     dev: {
       script: {
@@ -98,7 +98,7 @@ function toy() {
           bravo: [e('id-dev-7', 'Starter')],
         },
       },
-      role: { global: [e('r-1'), e('r-9')], realm: {} },
+      internalRole: { global: [e('r-1'), e('r-9')], realm: {} },
     },
   };
 }
@@ -117,7 +117,7 @@ describe('the five classes on a three-tree toy', () => {
       'FRESH-STABLE',
       'FRESH-AND-DEV',
     ]);
-    expect(find(result, 'role', 'global', 'r-1').classes).toEqual([
+    expect(find(result, 'internalRole', 'global', 'r-1').classes).toEqual([
       'FRESH-STABLE',
       'FRESH-AND-DEV',
     ]);
@@ -128,7 +128,7 @@ describe('the five classes on a three-tree toy', () => {
       'FRESH-STABLE',
       'FRESH-ONLY',
     ]);
-    expect(find(result, 'role', 'global', 'r-2').classes).toEqual([
+    expect(find(result, 'internalRole', 'global', 'r-2').classes).toEqual([
       'FRESH-STABLE',
       'FRESH-ONLY',
     ]);
@@ -138,7 +138,9 @@ describe('the five classes on a three-tree toy', () => {
     expect(find(result, 'script', 'realm:alpha', 's-theirs').classes).toEqual([
       'DEV-ONLY',
     ]);
-    expect(find(result, 'role', 'global', 'r-9').classes).toEqual(['DEV-ONLY']);
+    expect(find(result, 'internalRole', 'global', 'r-9').classes).toEqual([
+      'DEV-ONLY',
+    ]);
   });
 
   it('puts an object that one take of the fresh tenant has and the other has not in FRESH-UNSTABLE', () => {
@@ -154,7 +156,7 @@ describe('the five classes on a three-tree toy', () => {
     ]);
     expect(result.baseline.script.realm).not.toContain('s-made');
     expect(result.baseline.script.realm).toEqual(['s-both', 's-fresh']);
-    expect(result.baseline.role.global).toEqual(['r-1', 'r-2']);
+    expect(result.baseline.internalRole.global).toEqual(['r-1', 'r-2']);
   });
 
   it('matches the setup by id or by name, and by type when it names one', () => {
@@ -171,7 +173,7 @@ describe('the five classes on a three-tree toy', () => {
     );
     const otherType = classify({
       ...toy(),
-      setup: [{ type: 'role', key: 's-made' }],
+      setup: [{ type: 'internalRole', key: 's-made' }],
       realms: ['alpha', 'bravo'],
     });
     expect(find(otherType, 'script', 'realm:alpha', 's-made').classes).toEqual([
@@ -189,6 +191,67 @@ describe('the five classes on a three-tree toy', () => {
       'DEV-ONLY',
       'FRESH-UNSTABLE',
     ]);
+  });
+});
+
+describe('an object that the setup made stays out of every list of the baseline', () => {
+  const trees = () => ({
+    take1: {
+      internalRole: { global: [e('sa'), e('x1')], realm: {} },
+      script: {
+        global: [],
+        realm: {
+          alpha: [e('sa-realm'), e('s1')],
+          bravo: [e('sa-realm'), e('s1')],
+        },
+      },
+    },
+    take2: {
+      internalRole: { global: [e('sa'), e('x1')], realm: {} },
+      script: {
+        global: [],
+        realm: {
+          alpha: [e('sa-realm'), e('s1')],
+          bravo: [e('sa-realm'), e('s1')],
+        },
+      },
+    },
+    dev: {
+      internalRole: { global: [e('x1')], realm: {} },
+      script: { global: [], realm: { alpha: [e('s1')], bravo: [e('s1')] } },
+    },
+  });
+
+  it('in the global scope', () => {
+    const result = classify({
+      ...trees(),
+      setup: [{ key: 'sa' }],
+      realms: ['alpha', 'bravo'],
+    });
+    expect(find(result, 'internalRole', 'global', 'sa').classes).toEqual([
+      'FRESH-STABLE',
+      'SETUP-CREATED',
+    ]);
+    expect(result.baseline.internalRole.global).toEqual(['x1']);
+    // without the setup list it is a baseline key like any other
+    const without = classify({ ...trees(), realms: ['alpha', 'bravo'] });
+    expect(without.baseline.internalRole.global).toEqual(['sa', 'x1']);
+  });
+
+  it('when it exists in every realm, and in the list of the keys of only some of them', () => {
+    const result = classify({
+      ...trees(),
+      setup: [{ type: 'script', key: 'sa-realm' }],
+      realms: ['alpha', 'bravo'],
+    });
+    expect(result.baseline.script.realm).toEqual(['s1']);
+    expect(result.baseline.script.realmPartial).toEqual([]);
+    expect(find(result, 'script', 'realm:bravo', 'sa-realm').classes).toEqual([
+      'FRESH-STABLE',
+      'SETUP-CREATED',
+    ]);
+    const without = classify({ ...trees(), realms: ['alpha', 'bravo'] });
+    expect(without.baseline.script.realm).toEqual(['s1', 'sa-realm']);
   });
 });
 
@@ -332,7 +395,7 @@ describe('the files it writes', () => {
     }
     expect(counts).toContain('| script | realm | id |');
     expect(counts).toContain('| theme | realm | name |');
-    expect(counts).toContain('| role | global | id |');
+    expect(counts).toContain('| internalRole | global | id |');
     // numbers only: script, realm scope, both realms summed
     const row = counts
       .split('\n')
@@ -360,6 +423,24 @@ describe('the files it writes', () => {
     }
   });
 
+  it('prints a type that is not one of the folders of a read as type-<n>, also when its name is plain', () => {
+    const trees = toy();
+    trees.take1.zzplantedtenanttype = { global: [e('x')], realm: {} };
+    const result = runTool(trees);
+    expect(result.code).toBe(0);
+    const counts = fs.readFileSync(path.join(result.dir, 'counts.md'), 'utf8');
+    expect(counts).not.toContain('zzplantedtenanttype');
+    expect(counts).toMatch(/\| type-\d+ \| global \|/);
+    // a type that the read writes is printed by its name
+    expect(counts).toContain('| script | realm |');
+    // classification.json, which is private, keeps the name
+    const classification = fs.readFileSync(
+      path.join(result.dir, 'classification.json'),
+      'utf8'
+    );
+    expect(classification).toContain('zzplantedtenanttype');
+  });
+
   it('prints a type name that is not a plain name as type-<n>', () => {
     const trees = toy();
     const odd = 'Planted Name Zed/with space';
@@ -373,6 +454,42 @@ describe('the files it writes', () => {
 });
 
 describe('what the tool reads and writes', () => {
+  it('refuses a lists.json that names a type like a property of every object', () => {
+    const trees = toy();
+    const work = tmp();
+    const dirs = {};
+    for (const name of ['take1', 'take2', 'dev']) {
+      dirs[name] = path.join(work, name);
+      fs.mkdirSync(dirs[name]);
+      const body = JSON.stringify({ schema: 1, types: trees[name] });
+      fs.writeFileSync(
+        path.join(dirs[name], 'lists.json'),
+        name === 'take1'
+          ? body.replace(
+              '{"script"',
+              '{"__proto__":{"global":[{"id":"x"}],"realm":{}},"script"'
+            )
+          : body
+      );
+    }
+    const err = [];
+    const code = main(
+      [
+        '--take1',
+        dirs.take1,
+        '--take2',
+        dirs.take2,
+        '--dev',
+        dirs.dev,
+        '--out',
+        path.join(work, 'out'),
+      ],
+      { out: () => {}, err: (l) => err.push(l) }
+    );
+    expect(code).toBe(2);
+    expect(err).toEqual(['baseline-classify: LISTS-SHAPE lists.json']);
+  });
+
   it('exits 5 for a take that lists no object, and names the option', () => {
     const trees = toy();
     const emptyTake = (name) => ({ ...trees, [name]: {} });

@@ -139,14 +139,36 @@ const KEY_NOT_SECRET = new Set([
 ]);
 
 /**
+ * Names that are a secret when they are the whole key (as a part of a longer
+ * name they are common words: `pin` is in `pinned`). Lower case, without `_`,
+ * `-` and `.`.
+ */
+const SECRET_KEY_EXACT = new Set([
+  'authorization',
+  'connectionstring',
+  'dsn',
+  'psk',
+  'sas',
+  'pass',
+  'pin',
+  'salt',
+  'otp',
+  'bearer',
+  'sessionid',
+  'sid',
+]);
+
+/**
  * True for a key that looks like a secret: api_key, api.key, API-KEY and apiKey
- * all count, and so does a name that ends in `key` (accessKey, masterKey, and
- * a key that is just `key`) unless it is one of the known non-secret ones.
+ * all count, so does a name that ends in `key` (accessKey, masterKey, and a key
+ * that is just `key`) unless it is one of the known non-secret ones, and so does
+ * a name from the short list of whole names (authorization, connectionString).
  */
 export const isSecretKey = (key) => {
   const folded = key.replace(/[-_.\s]/g, '').toLowerCase();
   return (
     SECRET_KEY.test(folded) ||
+    SECRET_KEY_EXACT.has(folded) ||
     (folded.endsWith('key') && !KEY_NOT_SECRET.has(folded))
   );
 };
@@ -196,19 +218,192 @@ const HOST_RES = [
   /\.id\.forgerock\.io/i,
   /\bpingone\.[a-z]{2,}/i,
 ];
-const EMAIL_RE =
-  /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
 const UUID_RE =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const IPV4_RE = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)/g;
-// a user and a password in front of the host of a URL (a reference in the
-// password place is no password)
-const URL_PASSWORD_RE =
-  /[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s/:@]+:(?![&$]\{)[^\s/@]+@/;
+// a name and a port: directory.internal:389 (the last label starts with a letter)
+const HOST_PORT_RE =
+  /(?<![A-Za-z0-9._-])[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})*\.[A-Za-z][A-Za-z0-9-]{0,62}:\d{2,5}(?![\dA-Za-z.-])/g;
 const HEX_BLOB_RE = /^[0-9a-fA-F]{32,}$/;
 const HEX_BYTES_BLOB_RE = /^[0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){15,}$/;
 const BASE64_BLOB_RE = /^[A-Za-z0-9+/_-]{40,}={0,2}$/;
 const BLOB_MIN_ENTROPY = 4.4;
+const DIGEST_RE = /^sha256:[0-9a-f]{64}$/;
+
+/** The schemes of a URL whose host is a tenant's unless it is a platform constant. */
+/** Addresses that name no tenant. */
+const IPV4_PLATFORM = new Set(['0.0.0.0', '127.0.0.1']);
+
+const URL_HOST_SCHEMES = new Set([
+  'http',
+  'https',
+  'ldap',
+  'ldaps',
+  'ws',
+  'wss',
+]);
+
+/**
+ * Hosts that the platform itself uses in the values of the public fixtures
+ * (the internal names of its own services): the host of an absolute URL or of
+ * a host and port is no tenant when it is one of these, exactly.
+ */
+export const PLATFORM_HOSTS = new Set(['localhost']);
+
+/** Zero-width characters and the soft hyphen: a text that hides a name in them is read without them. */
+const INVISIBLE = /[\u00AD\u200B-\u200F\u2060\uFEFF]/g;
+
+/**
+ * The form in which a text is matched: compatibility-normalised (full-width
+ * letters become plain ones, an accent has one spelling) and without the
+ * characters that cannot be seen.
+ */
+export const normalise = (text) =>
+  text.normalize('NFKC').replace(INVISIBLE, '');
+
+const isLetter = (code) =>
+  (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+const isAlnum = (code) => isLetter(code) || (code >= 48 && code <= 57);
+const isSpace = (code) =>
+  code === 32 ||
+  (code >= 9 && code <= 13) ||
+  code === 0xa0 ||
+  code === 0x2028 ||
+  code === 0x2029;
+
+/**
+ * True when the text holds an e-mail address: a name of 1 to 64 usual
+ * characters, an at sign and a domain of at least two labels that ends in a
+ * label of two or more letters. A linear scan: each at sign is looked at once,
+ * with at most 64 characters before it and 255 after it.
+ */
+function hasEmail(text) {
+  let at = text.indexOf('@');
+  while (at !== -1) {
+    const before = text.charCodeAt(at - 1);
+    const local =
+      at > 0 &&
+      (isAlnum(before) ||
+        before === 46 ||
+        before === 95 ||
+        before === 37 ||
+        before === 43 ||
+        before === 45);
+    if (local) {
+      let end = at + 1;
+      while (end < text.length && end - at <= 255) {
+        const code = text.charCodeAt(end);
+        if (!(isAlnum(code) || code === 46 || code === 45)) break;
+        end++;
+      }
+      const labels = text.slice(at + 1, end).split('.');
+      const plain = (label) => label.length > 0;
+      if (labels.length >= 2 && plain(labels[0])) {
+        for (let i = 1; i < labels.length; i++) {
+          if (!plain(labels[i])) break;
+          if (
+            labels[i].length >= 2 &&
+            isLetter(labels[i].charCodeAt(0)) &&
+            isLetter(labels[i].charCodeAt(1))
+          ) {
+            return true;
+          }
+        }
+      }
+    }
+    at = text.indexOf('@', at + 1);
+  }
+  return false;
+}
+
+/**
+ * Every place of a text where `://` stands behind a scheme: the scheme
+ * (lower case, at most 32 characters of the usual ones) and the index of the
+ * character after `://`.
+ */
+function urlStarts(text) {
+  const found = [];
+  let at = text.indexOf('://');
+  while (at !== -1) {
+    let from = at;
+    while (from > 0 && at - from < 32) {
+      const code = text.charCodeAt(from - 1);
+      if (!(isAlnum(code) || code === 43 || code === 46 || code === 45)) break;
+      from--;
+    }
+    const scheme = text.slice(from, at);
+    if (/[A-Za-z]/.test(scheme)) {
+      found.push({
+        scheme: scheme.toLowerCase().replace(/^[^a-z]+/, ''),
+        start: at + 3,
+      });
+    }
+    at = text.indexOf('://', at + 3);
+  }
+  return found;
+}
+
+/** True when a URL has a user and a password in front of its host (a reference in the password place is none). */
+function hasUrlPassword(text) {
+  for (const { start } of urlStarts(text)) {
+    let k = start;
+    while (k < text.length) {
+      const code = text.charCodeAt(k);
+      if (isSpace(code) || code === 47 || code === 58 || code === 64) break;
+      k++;
+    }
+    if (k === start || text[k] !== ':') continue;
+    const password = k + 1;
+    if (/^[&$]\{/.test(text.slice(password, password + 2))) continue;
+    let m = password;
+    while (m < text.length) {
+      const code = text.charCodeAt(m);
+      if (isSpace(code) || code === 47 || code === 64) break;
+      m++;
+    }
+    if (m > password && text[m] === '@') return true;
+  }
+  return false;
+}
+
+/**
+ * True when the text holds an absolute http, https, ldap, ldaps, ws or wss URL
+ * whose host is not a platform constant (a host that starts with a reference
+ * such as &{fqdn} is none), or a name with a port such as directory.internal:389.
+ */
+function hasTenantHost(text) {
+  for (const { scheme, start } of urlStarts(text)) {
+    if (!URL_HOST_SCHEMES.has(scheme)) continue;
+    let end = start;
+    while (end < text.length) {
+      const code = text.charCodeAt(end);
+      if (
+        isSpace(code) ||
+        code === 47 ||
+        code === 63 ||
+        code === 35 ||
+        code === 34 ||
+        code === 39 ||
+        code === 60 ||
+        code === 62
+      )
+        break;
+      end++;
+    }
+    let authority = text.slice(start, end);
+    authority = authority.slice(authority.lastIndexOf('@') + 1);
+    if (authority.startsWith('[') || /[{}&$]/.test(authority)) continue; // IPv6 and references
+    const host = authority.replace(/:\d*$/, '').toLowerCase();
+    if (host !== '' && !PLATFORM_HOSTS.has(host) && !IPV4_PLATFORM.has(host)) {
+      return true;
+    }
+  }
+  for (const match of text.matchAll(HOST_PORT_RE)) {
+    const host = match[0].replace(/:\d+$/, '').toLowerCase();
+    if (!PLATFORM_HOSTS.has(host)) return true;
+  }
+  return false;
+}
 
 /** Shannon entropy of a string, in bits per character. */
 export function entropy(text) {
@@ -244,8 +439,17 @@ export function isBlob(text) {
     entropy(token) >= BLOB_MIN_ENTROPY
   );
 }
-/** Addresses that name no tenant. */
-const IPV4_PLATFORM = new Set(['0.0.0.0', '127.0.0.1']);
+
+/** True when the whole text is a blob, or one of its parts that are set apart by a space, a quote, a bracket or one of `| = : , ; & $` is. */
+export function containsBlob(text) {
+  // the digest of a file, as the report of redact writes it: `sha256:` and 64 hex digits
+  if (DIGEST_RE.test(text)) return false;
+  if (isBlob(text)) return true;
+  if (text.length < 40) return false;
+  return text
+    .split(/[\s|=:,;"'{}()[\]<>&$]+/)
+    .some((part) => part.length >= 32 && isBlob(part));
+}
 
 export const EMPTY_CONTEXT = Object.freeze({
   deny: [],
@@ -259,17 +463,18 @@ export const EMPTY_CONTEXT = Object.freeze({
  * @param {{deny: string[], platformIds: Set<string>}} ctx the denylist (lower case) and the platform UUIDs (lower case)
  * @returns {string[]} rule ids: JWT, PEM, CERT, DENY, URL-PASSWORD, HOST, EMAIL, UUID, IPV4, BLOB
  */
-export function scanString(text, ctx = EMPTY_CONTEXT) {
-  if (typeof text !== 'string' || text.length === 0) return [];
+export function scanString(raw, ctx = EMPTY_CONTEXT) {
+  if (typeof raw !== 'string' || raw.length === 0) return [];
+  const text = normalise(raw);
   const found = new Set();
   if (JWT_RE.test(text)) found.add('JWT');
   for (const match of text.matchAll(PEM_RE)) {
     found.add(/CERTIFICATE/.test(match[1]) ? 'CERT' : 'PEM');
   }
-  if (HOST_RES.some((re) => re.test(text))) {
+  if (HOST_RES.some((re) => re.test(text)) || hasTenantHost(text)) {
     found.add('HOST');
   }
-  if (EMAIL_RE.test(text)) found.add('EMAIL');
+  if (hasEmail(text)) found.add('EMAIL');
   for (const match of text.matchAll(UUID_RE)) {
     if (!ctx.platformIds.has(match[0].toLowerCase())) {
       found.add('UUID');
@@ -283,9 +488,9 @@ export function scanString(text, ctx = EMPTY_CONTEXT) {
       break;
     }
   }
-  if (URL_PASSWORD_RE.test(text)) found.add('URL-PASSWORD');
+  if (hasUrlPassword(text)) found.add('URL-PASSWORD');
   // a long key or secret without a header
-  if (isBlob(text)) found.add('BLOB');
+  if (containsBlob(text)) found.add('BLOB');
   if (ctx.deny.length > 0) {
     const lower = text.toLowerCase();
     if (ctx.deny.some((entry) => lower.includes(entry))) found.add('DENY');
@@ -296,7 +501,15 @@ export function scanString(text, ctx = EMPTY_CONTEXT) {
 /** A path segment that trips no rule is printed as it is; one that does is hidden. */
 export function maskSegment(segment, ctx) {
   const text = String(segment);
-  return scanString(text, ctx || EMPTY_CONTEXT).length > 0 ? '<masked>' : text;
+  // a name that is itself a secret shape (a key that holds `password=...`) is never printed
+  if (
+    scanString(text, ctx || EMPTY_CONTEXT).length > 0 ||
+    hasSecretAssignment(text)
+  ) {
+    return '<masked>';
+  }
+  // and a name cannot move the cursor or start a line
+  return text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, '?');
 }
 
 // ------------------------------------------------- platform-field allow-list
@@ -345,7 +558,7 @@ export const PLATFORM_FIELD_ALLOW = [
   {
     type: 'idm-authentication',
     path: ['rsFilter', 'tokenIntrospectUrl'],
-    rules: ['SECRET-KEY'],
+    rules: ['SECRET-KEY', 'HOST'],
     exact: ['http://am/am/oauth2/introspect'],
     reason:
       'the address of the platform introspection endpoint on its internal host, not a credential',
@@ -496,7 +709,7 @@ export function loadDeny(file) {
     if (line.length < 4) {
       throw new ToolError('DENY-SHORT', ['--deny', `line ${index + 1}`]);
     }
-    deny.add(line.toLowerCase());
+    deny.add(normalise(line).toLowerCase());
   });
   // a list without a string would switch the rule off without a word
   if (deny.size === 0) throw new ToolError('DENY-EMPTY', ['--deny']);
@@ -520,7 +733,7 @@ export function loadPlatformIds(file) {
 /** Builds the scan context from the loaded inputs. */
 export function makeContext({ deny = [], platformIds = [], allow = [] } = {}) {
   return {
-    deny: deny.map((s) => s.toLowerCase()),
+    deny: deny.map((s) => normalise(s).toLowerCase()),
     platformIds: new Set([...platformIds].map((s) => s.toLowerCase())),
     allow: [...PLATFORM_FIELD_ALLOW, ...allow],
   };
@@ -572,23 +785,105 @@ export function readTreeText(root, relative) {
   if (stat.size > MAX_FILE_BYTES) {
     throw new ToolError('TOO-BIG', relative.split('/'));
   }
+  let bytes;
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(
-      fs.readFileSync(file)
-    );
+    bytes = fs.readFileSync(file);
+  } catch {
+    // a file that cannot be read is an input that cannot be used, not text that is wrong
+    throw new ToolError('READ', relative.split('/'));
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
     throw new ToolError('NOT-TEXT', relative.split('/'));
   }
 }
 
+const MAX_JSON_DEPTH = 256;
+
+/**
+ * What `JSON.parse` loses or cannot take, read from the text itself: the keys
+ * that stand twice in one object (the parser keeps the last value, so the
+ * first one would not be scanned), and a nesting deeper than 256 levels (a
+ * value there is not scanned). Linear, iterative, and tolerant of text that is
+ * not JSON (the parser says that).
+ * @param {string} text the text of a JSON file
+ * @returns {{duplicates: string[][], tooDeep: boolean}} the paths of the repeated keys
+ */
+export function inspectJson(text) {
+  const duplicates = [];
+  const stack = []; // { isObject, keys: Set, expectKey, segment }
+  const length = text.length;
+  let i = 0;
+  // the path of the object on top: the keys (and indices) that lead into it
+  const pathOf = () =>
+    stack
+      .slice(0, -1)
+      .map((frame) => frame.segment)
+      .filter((x) => x !== undefined);
+  while (i < length) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      const frame = stack[stack.length - 1];
+      if (frame && frame.isObject && frame.expectKey) {
+        let key;
+        try {
+          key = JSON.parse(text.slice(i, j + 1));
+        } catch {
+          key = text.slice(i + 1, j);
+        }
+        if (frame.keys.has(key)) duplicates.push([...pathOf(), key]);
+        frame.keys.add(key);
+        frame.segment = key;
+        frame.expectKey = false;
+      }
+      i = j + 1;
+      continue;
+    }
+    if (c === '{' || c === '[') {
+      const frame = stack[stack.length - 1];
+      if (frame && !frame.isObject && frame.segment === undefined)
+        frame.segment = 0;
+      stack.push({
+        isObject: c === '{',
+        keys: new Set(),
+        expectKey: c === '{',
+        segment: undefined,
+      });
+      if (stack.length > MAX_JSON_DEPTH) return { duplicates, tooDeep: true };
+    } else if (c === '}' || c === ']') {
+      stack.pop();
+    } else if (c === ',') {
+      const frame = stack[stack.length - 1];
+      if (frame) {
+        if (frame.isObject) frame.expectKey = true;
+        else frame.segment = (frame.segment ?? 0) + 1;
+      }
+    } else if (c === ':') {
+      // the value of the key that was just read
+    }
+    i++;
+  }
+  return { duplicates, tooDeep: false };
+}
+
 /** Reads and parses one JSON file inside an input tree; a failure names the file, never the text. */
 export function readTreeJson(root, relative) {
   const text = readTreeText(root, relative);
+  const where = relative.split('/');
+  const { duplicates, tooDeep } = inspectJson(text);
+  if (tooDeep) throw new ToolError('TOO-DEEP', where);
+  let value;
   try {
-    return JSON.parse(text);
+    value = JSON.parse(text);
   } catch {
-    throw new ToolError('JSON-PARSE', relative.split('/'));
+    throw new ToolError('JSON-PARSE', where);
   }
+  // a repeated key means that one of its two values would never be read
+  if (duplicates.length > 0) throw new ToolError('DUPLICATE-KEY', where);
+  return value;
 }
 
 /** The real path a folder will have, also when it does not exist yet. */
@@ -632,6 +927,8 @@ export function prepareOut(outArg, inputs) {
     if (
       real === input ||
       real.startsWith(input + path.sep) ||
+      // (an output folder that holds an input is not empty, and OUT-NOT-EMPTY refuses
+      // it first; this is the second line of defence for a folder that is made now)
       input.startsWith(real + path.sep)
     ) {
       throw new ToolError('OUT-OVERLAPS-IN', ['--out']);
@@ -643,9 +940,13 @@ export function prepareOut(outArg, inputs) {
 
 const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._@-]*$/;
 
+/** True for a name that a tool may give to a file or a folder below its output folder. */
+export const isSafeSegment = (segment) =>
+  SAFE_SEGMENT.test(segment) && !segment.includes('..');
+
 /** Writes one new file below the output folder; the path is built from names the tool chose. */
 export function writeOut(outReal, segments, text) {
-  if (!segments.every((s) => SAFE_SEGMENT.test(s) && !s.includes('..'))) {
+  if (!segments.every(isSafeSegment)) {
     throw new ToolError('OUT-NAME', ['--out']);
   }
   const file = path.join(outReal, ...segments);
@@ -810,20 +1111,31 @@ export function scanContent(relative, text, ctx, options = {}) {
   const file = relative.split('/');
   const hits = [];
   const used = new Map();
-  const isRow =
-    relative.endsWith('.json') && file.slice(0, -1).includes(settingsDir);
+  const underSettings = file.slice(0, -1).includes(settingsDir);
+  const isRow = relative.endsWith('.json') && underSettings;
+  // anything else below the rows folder is no row: the secret-key rule cannot read it
+  const notRow = underSettings && !relative.endsWith('.json');
   for (const segment of file) {
     for (const rule of scanString(segment, ctx)) {
       hits.push({ rule, file, path: undefined, name: true });
     }
   }
   if (relative.endsWith('.json')) {
+    const { duplicates, tooDeep } = inspectJson(text);
+    if (tooDeep) {
+      hits.push({ rule: 'TOO-DEEP', file });
+      return { hits, used, row: isRow, notRow };
+    }
     let parsed;
     try {
       parsed = JSON.parse(text);
     } catch {
       hits.push({ rule: 'UNPARSEABLE', file });
-      return { hits, used, row: isRow };
+      return { hits, used, row: isRow, notRow };
+    }
+    // the parser keeps the last of two equal keys: the first value would never be scanned
+    for (const path of duplicates) {
+      hits.push({ rule: 'DUPLICATE-KEY', file, path });
     }
     scanJsonValue(
       parsed,
@@ -837,15 +1149,28 @@ export function scanContent(relative, text, ctx, options = {}) {
       hits,
       used
     );
-    return { hits: dedupe(hits), used, row: isRow };
+    // and the text itself, for what no exemption can cover (a value that the parse lost, an escape)
+    const already = new Set(hits.map((hit) => hit.rule));
+    text.split(/\r?\n/).forEach((line, index) => {
+      for (const rule of scanString(line, ctx)) {
+        if (RAW_RULES.includes(rule) && !already.has(rule)) {
+          hits.push({ rule, file, line: index + 1 });
+          already.add(rule);
+        }
+      }
+    });
+    return { hits: dedupe(hits), used, row: isRow, notRow };
   }
   text.split(/\r?\n/).forEach((line, index) => {
     for (const rule of scanString(line, ctx)) {
       hits.push({ rule, file, line: index + 1 });
     }
   });
-  return { hits: dedupe(hits), used, row: false };
+  return { hits: dedupe(hits), used, row: false, notRow };
 }
+
+/** The rules that no allow-list entry can exempt: they are looked for in the text of a JSON file too. */
+const RAW_RULES = ['JWT', 'PEM', 'CERT', 'DENY', 'URL-PASSWORD'];
 
 function dedupe(hits) {
   const seen = new Set();
@@ -873,13 +1198,14 @@ export function describeHit(hit, ctx) {
  * @param {string} root real path of the folder
  * @param {object} ctx scan context
  * @param {{settingsDir?: string}} options see scanContent
- * @returns {{files: number, rows: number, hits: object[], used: Map<object, number>}} `rows` counts the files that were read as rows of defaults
+ * @returns {{files: number, rows: number, notRows: string[], hits: object[], used: Map<object, number>}} `rows` counts the files that were read as rows of defaults, `notRows` names the files below the rows folder that are no rows
  */
 export function scanTree(root, ctx, options = {}) {
   const files = listTree(root);
   const hits = [];
   const used = new Map();
   let rows = 0;
+  const notRows = [];
   for (const relative of files) {
     let text;
     try {
@@ -893,12 +1219,13 @@ export function scanTree(root, ctx, options = {}) {
     }
     const result = scanContent(relative, text, ctx, options);
     if (result.row) rows++;
+    if (result.notRow) notRows.push(relative);
     hits.push(...result.hits);
     for (const [entry, count] of result.used) {
       used.set(entry, (used.get(entry) || 0) + count);
     }
   }
-  return { files: files.length, rows, hits, used };
+  return { files: files.length, rows, notRows, hits, used };
 }
 
 const MAX_PRINTED = 200;
@@ -967,7 +1294,9 @@ export function main(argv, io = consoleIo) {
     const ctx = makeContext({ deny, platformIds: [...platformIds], allow });
     state.ctx = ctx;
     const settingsDir = args['settings-dir'] ?? 'settings';
-    const { files, rows, hits, used } = scanTree(root, ctx, { settingsDir });
+    const { files, rows, notRows, hits, used } = scanTree(root, ctx, {
+      settingsDir,
+    });
     // a folder without a file is a wrong folder, not a clean one
     if (files === 0) throw new ToolError('NO-FILES', ['--in'], EXIT.EMPTY);
     // so is a folder without a row, unless the caller says that it holds lists only
@@ -993,7 +1322,20 @@ export function main(argv, io = consoleIo) {
       );
     }
     io.out(`leakscan: ${files} files, ${hits.length} findings`);
-    return hits.length === 0 ? EXIT.OK : EXIT.LEAK;
+    if (hits.length > 0) return EXIT.LEAK;
+    // a file below the rows folder that is no JSON is read by no rule for a secret-like key
+    if (notRows.length > 0) {
+      for (const file of notRows.slice(0, MAX_PRINTED)) {
+        io.out(
+          `NOT-A-ROW ${file
+            .split('/')
+            .map((segment) => maskSegment(segment, ctx))
+            .join('/')}`
+        );
+      }
+      throw new ToolError('NOT-A-ROW', ['--in'], EXIT.EMPTY);
+    }
+    return EXIT.OK;
   });
 }
 

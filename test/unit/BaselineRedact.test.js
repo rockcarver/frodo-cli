@@ -7,11 +7,17 @@ import { fileURLToPath } from 'url';
 import { afterEach, describe, expect, it } from '@jest/globals';
 import { main as extractMain } from '../../tools/baseline/baseline-extract.mjs';
 import {
+  main as leakscanMain,
+  makeContext,
+} from '../../tools/baseline/baseline-leakscan.mjs';
+import {
   covers,
   diffLeaves,
   DROP_KEYS,
   dropKeys,
   main,
+  readExtract,
+  redact,
   removeAt,
   tokenizeRealm,
 } from '../../tools/baseline/baseline-redact.mjs';
@@ -704,7 +710,7 @@ describe('R7: the rows have one stable form', () => {
     for (const file of result.rows()) {
       const bytes = fs.readFileSync(path.join(result.dir, 'settings', file));
       expect(report.files[`settings/${file}`]).toBe(
-        crypto.createHash('sha256').update(bytes).digest('hex')
+        `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`
       );
     }
     expect(Object.keys(report.files)).toHaveLength(result.rows().length);
@@ -1011,14 +1017,286 @@ describe('what the tool reads and writes', () => {
     const result = run({ take1: take, take2: take });
     expect(result.code).toBe(0);
     expect(result.report().findings).toEqual([]);
-    // nothing of a platform default is taken for a tenant's value
-    expect(result.report().kept).toEqual([]);
+    // nothing of a platform default is taken for a tenant's value: the one leaf that moves
+    // is a URL on a host of a demo tenant (any other absolute URL would go as well)
+    expect(result.report().kept).toEqual([
+      {
+        type: 'authn',
+        scope: 'realm',
+        realm: 'alpha',
+        path: 'general.externalLoginPageUrl',
+      },
+    ]);
+    expect(result.read('settings/authn.alpha.json').keep).toEqual([
+      'general.externalLoginPageUrl',
+    ]);
+    expect(
+      result.read('settings/authn.alpha.json').default.general
+    ).not.toHaveProperty('externalLoginPageUrl');
     const audit = result.read('settings/audit.json');
     const excluded =
       audit.default.auditServiceConfig.filterPolicies.value.excludeIf;
     expect(excluded.length).toBeGreaterThan(20);
     expect(excluded).toContain('/access/http/request/queryParameters/IDToken1');
     expect(audit.keep).toEqual([]);
+  });
+
+  it('runs the documented check of the rows: the scan of the output folder of redact ends 0', () => {
+    const takes = bothTakes();
+    const result = run(takes);
+    expect(result.code).toBe(0);
+    const deny = denyFile();
+    const out = [];
+    const code = leakscanMain(['--in', result.dir, '--deny', deny], {
+      out: (l) => out.push(l),
+      err: () => {},
+    });
+    expect(out.join('\n')).toContain('0 findings');
+    expect(code).toBe(0);
+    // and it stops on a row that was changed after redact wrote it
+    const row = path.join(result.dir, 'settings/kba.json');
+    fs.writeFileSync(
+      row,
+      fs
+        .readFileSync(row, 'utf8')
+        .replace(
+          '"keep"',
+          '"note": "hunter2planted", "token": "hunter2planted", "keep"'
+        )
+    );
+    expect(
+      leakscanMain(['--in', result.dir, '--deny', deny], {
+        out: () => {},
+        err: () => {},
+      })
+    ).toBe(3);
+  });
+
+  it('judges the name of the report before it makes anything, and keeps the report out of the rows folder', () => {
+    const takes = bothTakes();
+    for (const name of [
+      'x y.json',
+      'a..b.json',
+      'settings/ui-config.json',
+      'settings/report.json',
+      'settings',
+    ]) {
+      const out = path.join(tmp(), 'out');
+      const err = [];
+      const code = main(
+        [
+          '--take1',
+          takes.take1,
+          '--take2',
+          takes.take2,
+          '--deny',
+          denyFile(),
+          '--out',
+          out,
+          '--report',
+          name,
+        ],
+        { out: () => {}, err: (l) => err.push(l) }
+      );
+      expect(code).toBe(2);
+      expect(err).toEqual(['baseline-redact: REPORT-NAME --report']);
+      expect(fs.existsSync(out)).toBe(false);
+    }
+  });
+
+  it('does not print a name that holds a secret, in the findings or in the report', () => {
+    const keyed = 'x?password=QaPlantedPw77&a=1';
+    const takes = bothTakes((change) => {
+      change('settings/global/kba.json', (o) => ({
+        ...o,
+        [keyed]: 'hunter2planted',
+      }));
+    });
+    const result = run(takes);
+    expect(result.code).toBe(3);
+    expect(result.out).toContain(
+      'FINDING SECRET-KEY settings/kba.json default.<masked>'
+    );
+    const text = `${result.out}${result.err}${fs.readFileSync(path.join(result.dir, 'redact-report.json'), 'utf8')}`;
+    expect(text).not.toContain('QaPlantedPw77');
+    expect(text).not.toContain('hunter2planted');
+  });
+
+  it.each([
+    [
+      'a Cloud tenant on forgeblocks',
+      `https://planted-tenant.${['forge', 'blocks.com'].join('')}/am`,
+    ],
+    ['an identity cloud tenant', 'https://planted-tenant.id.forgerock.io/am'],
+    ['a PingOne environment', 'https://auth.pingone.com/planted'],
+    ['a host that no pattern knows', 'https://login.planted.example.org/am'],
+    ['a directory with a port', 'directory.planted.internal:389'],
+  ])(
+    'moves a URL of %s to keep, and the output holds no trace of it',
+    (_name, value) => {
+      const takes = bothTakes((change) => {
+        change('settings/global/cors.json', (o) => ({
+          ...o,
+          initParams: { ...o.initParams, allowedOrigins: value },
+        }));
+      });
+      const result = run(takes);
+      expect(result.code).toBe(0);
+      expect(result.read('settings/cors.json').keep).toEqual([
+        'initParams.allowedOrigins',
+      ]);
+      expect(
+        result.read('settings/cors.json').default.initParams
+      ).not.toHaveProperty('allowedOrigins');
+      expectNoValue(result);
+    }
+  );
+
+  it('keeps an absolute URL whose host is localhost, or a reference, or is named by an exact allow-list entry', () => {
+    const takes = bothTakes((change) => {
+      change('settings/global/cors.json', (o) => ({
+        ...o,
+        a: 'http://localhost:8080/am',
+        b: 'https://&{fqdn}/am',
+      }));
+    });
+    const result = run(takes);
+    expect(result.code).toBe(0);
+    expect(result.read('settings/cors.json').default.a).toBe(
+      'http://localhost:8080/am'
+    );
+    expect(result.read('settings/cors.json').default.b).toBe(
+      'https://&{fqdn}/am'
+    );
+    // a URL on a tenant host that a maintainer has read and named exactly stays
+    const allow = path.join(tmp(), 'allow.json');
+    fs.writeFileSync(
+      allow,
+      JSON.stringify([
+        {
+          type: 'cors',
+          path: 'c',
+          rules: ['HOST'],
+          exact: ['https://login.planted.example.org/am'],
+          reason: 'the host of a demo tenant of the platform',
+        },
+      ])
+    );
+    const named = run({
+      ...bothTakes((change) => {
+        change('settings/global/cors.json', (o) => ({
+          ...o,
+          c: 'https://login.planted.example.org/am',
+          d: 'https://login.planted.example.org/other',
+        }));
+      }),
+      extra: ['--allow', allow],
+    });
+    expect(named.code).toBe(0);
+    expect(named.read('settings/cors.json').default.c).toBe(
+      'https://login.planted.example.org/am'
+    );
+    expect(named.read('settings/cors.json').keep).toEqual(['d']);
+  });
+
+  it('drops every volatile leaf of an object, not only the first', () => {
+    const volatile = path.join(tmp(), 'volatile.json');
+    fs.writeFileSync(
+      volatile,
+      JSON.stringify([
+        { type: 'kba', path: 'minimumAnswersToDefine' },
+        { type: 'kba', path: 'minimumAnswersToVerify' },
+      ])
+    );
+    const result = run({
+      take1: takeFolder(),
+      take2: takeFolder((change) =>
+        change('settings/global/kba.json', (o) => ({
+          ...o,
+          minimumAnswersToDefine: 7,
+          minimumAnswersToVerify: 8,
+        }))
+      ),
+      extra: ['--volatile', volatile],
+    });
+    expect(result.code).toBe(0);
+    const row = result.read('settings/kba.json').default;
+    expect(row).not.toHaveProperty('minimumAnswersToDefine');
+    expect(row).not.toHaveProperty('minimumAnswersToVerify');
+    expect(result.report().volatile).toHaveLength(2);
+  });
+
+  it('reads only the realms it is told to read: a take that holds nothing else is no take', () => {
+    const other = takeFolder((_change, dir) => {
+      for (const entry of fs.readdirSync(path.join(dir, 'settings'))) {
+        fs.rmSync(path.join(dir, 'settings', entry), { recursive: true });
+      }
+      fs.mkdirSync(path.join(dir, 'settings/realm/charlie'), {
+        recursive: true,
+      });
+      fs.writeFileSync(
+        path.join(dir, 'settings/realm/charlie/authn.json'),
+        '{"_id": "x"}'
+      );
+    });
+    const result = run({ take1: other, take2: takeFolder() });
+    expect(result.code).toBe(5);
+    expect(result.err).toBe('baseline-redact: EMPTY-TAKE --take1');
+    const named = run({
+      take1: other,
+      take2: other,
+      extra: ['--realms', 'charlie'],
+    });
+    expect(named.err).not.toContain('EMPTY-TAKE');
+  });
+
+  it('returns no row from the function either when a rule stopped the run', () => {
+    const takes = bothTakes((change) => {
+      change('settings/global/kba.json', (o) => ({ ...o, note: PLANTED.JWT }));
+    });
+    const realms = ['alpha', 'bravo'];
+    const stopped = redact({
+      take1: readExtract(takes.take1, realms),
+      take2: readExtract(takes.take2, realms),
+      realms,
+      ctx: makeContext({ deny: ['plantedtenantname'] }),
+    });
+    expect(stopped.exit).toBe(3);
+    expect(stopped.rows).toEqual([]);
+    const fine = bothTakes();
+    const done = redact({
+      take1: readExtract(fine.take1, realms),
+      take2: readExtract(fine.take2, realms),
+      realms,
+      ctx: makeContext({ deny: ['plantedtenantname'] }),
+    });
+    expect(done.exit).toBe(0);
+    expect(done.rows.length).toBe(13);
+  });
+
+  it('refuses a take with a repeated key in a file, and a file that is nested too deep', () => {
+    const dup = takeFolder((_change, dir) =>
+      fs.writeFileSync(
+        path.join(dir, 'settings/global/kba.json'),
+        '{"a": 1, "a": 2}'
+      )
+    );
+    const result = run({ take1: dup, take2: takeFolder() });
+    expect(result.code).toBe(2);
+    expect(result.err).toBe(
+      'baseline-redact: DUPLICATE-KEY settings/global/kba.json'
+    );
+    const deep = takeFolder((_change, dir) =>
+      fs.writeFileSync(
+        path.join(dir, 'settings/global/kba.json'),
+        `${'['.repeat(300)}${']'.repeat(300)}`
+      )
+    );
+    const tooDeep = run({ take1: deep, take2: takeFolder() });
+    expect(tooDeep.code).toBe(2);
+    expect(tooDeep.err).toBe(
+      'baseline-redact: TOO-DEEP settings/global/kba.json'
+    );
   });
 
   it('reports the units that no take holds, by type', () => {

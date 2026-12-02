@@ -422,6 +422,46 @@ describe('what the tool reads and writes', () => {
     expect(fs.existsSync(path.join(result.dir, 'settings'))).toBe(false);
   });
 
+  it('refuses a file with a repeated key, and a file that is nested too deep, and names the file', () => {
+    const dup = copyFixture();
+    fs.writeFileSync(
+      path.join(dup, 'f-t1-b1/global/idm/audit.idm.json'),
+      '{"idm": {"audit": {"a": "one", "a": "two"}}}'
+    );
+    const first = extract(dup);
+    expect(first.code).toBe(2);
+    expect(first.err).toBe(
+      'baseline-extract: DUPLICATE-KEY f-t1-b1/global/idm/audit.idm.json'
+    );
+    expect(`${first.out}${first.err}`).not.toContain('one');
+    const deep = copyFixture();
+    fs.writeFileSync(
+      path.join(deep, 'f-t1-b1/global/idm/audit.idm.json'),
+      `${'['.repeat(300)}${']'.repeat(300)}`
+    );
+    const second = extract(deep);
+    expect(second.code).toBe(2);
+    expect(second.err).toBe(
+      'baseline-extract: TOO-DEEP f-t1-b1/global/idm/audit.idm.json'
+    );
+  });
+
+  it('exits 2, not 3, for a file that cannot be read', () => {
+    if (process.platform === 'win32' || process.getuid?.() === 0) return;
+    const tree = copyFixture();
+    const locked = path.join(tree, 'f-t1-b1/global/idm/audit.idm.json');
+    fs.chmodSync(locked, 0o000);
+    try {
+      const result = extract(tree);
+      expect(result.code).toBe(2);
+      expect(result.err).toBe(
+        'baseline-extract: READ f-t1-b1/global/idm/audit.idm.json'
+      );
+    } finally {
+      fs.chmodSync(locked, 0o600);
+    }
+  });
+
   it('names a file that is not JSON and never quotes its text', () => {
     const tree = copyFixture();
     fs.writeFileSync(

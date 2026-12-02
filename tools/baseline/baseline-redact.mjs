@@ -35,6 +35,7 @@ import {
   EXIT,
   findAllow,
   fmtPath,
+  isSafeSegment,
   listTree,
   loadAllow,
   loadDeny,
@@ -449,7 +450,8 @@ export function redact({
     }
     for (const [entry, count] of scanned.used)
       used.set(entry, (used.get(entry) || 0) + count);
-    report.files[item.file] = item.sha256;
+    // a prefix, so that a scan does not take a digest for a key
+    report.files[item.file] = `sha256:${item.sha256}`;
   }
   report.allowUsed = [...used].map(([entry, count]) => ({
     type: entry.type,
@@ -589,19 +591,25 @@ export function main(argv, io = consoleIo) {
         throw new ToolError('EMPTY-TAKE', [option], EXIT.EMPTY);
       }
     }
+    // the name of the report is judged before anything is created: it stays inside
+    // --out, it is a plain name, and it is not a place of the rows (the report is private)
+    const outAbs = path.resolve(args.out);
+    const reportAbs = path.resolve(outAbs, args.report ?? 'redact-report.json');
+    if (!reportAbs.startsWith(outAbs + path.sep)) {
+      throw new ToolError('REPORT-OUTSIDE-OUT', ['--report']);
+    }
+    const reportSegments = path.relative(outAbs, reportAbs).split(path.sep);
+    if (
+      !reportSegments.every(isSafeSegment) ||
+      reportSegments[0] === 'settings'
+    ) {
+      throw new ToolError('REPORT-NAME', ['--report']);
+    }
     const outReal = prepareOut(args.out, [
       dir1,
       dir2,
       ...(dirOther ? [dirOther] : []),
     ]);
-    const reportName = path.resolve(
-      outReal,
-      args.report ?? 'redact-report.json'
-    );
-    if (!reportName.startsWith(outReal + path.sep)) {
-      throw new ToolError('REPORT-OUTSIDE-OUT', ['--report']);
-    }
-
     const result = redact({
       take1,
       take2,
@@ -638,11 +646,7 @@ export function main(argv, io = consoleIo) {
       for (const item of result.rows)
         writeOut(outReal, item.file.split('/'), item.text);
     }
-    writeOut(
-      outReal,
-      path.relative(outReal, reportName).split(path.sep),
-      stableJson(fileReport)
-    );
+    writeOut(outReal, reportSegments, stableJson(fileReport));
 
     for (const f of fileReport.findings)
       io.out(`FINDING ${f.rule} ${f.file} ${f.path}`.trimEnd());

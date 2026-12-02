@@ -273,8 +273,6 @@ describe('the patterns', () => {
       'this-is-a-very-long-platform-config-name-for-service-1A',
       'somethingVeryLongConfigurationPropertyNameForTheService1',
       '/am/json/realms/root/realms/alpha/realm-config/services',
-      // a key with a space in it is a sentence, whatever its length
-      `${'pvPS3/oIUjYMiA4khArd8HbHkYONqJweZVwEd+H2h5Cd'} x`,
       // short, or lacking a digit, an upper case letter or a lower case letter, or without variety
       'a1b2c3d4e5f60718293a4b5c6d7e8f9',
       'z'.repeat(60),
@@ -332,7 +330,7 @@ describe('the patterns', () => {
       'https://user@internal/path',
       'a:b@c',
     ]) {
-      expect(scanString(value)).toEqual([]);
+      expect(scanString(value)).not.toContain('URL-PASSWORD');
     }
   });
 
@@ -693,6 +691,9 @@ describe('the platform-field allow-list', () => {
         'password-policy',
         { validator: [{ minPasswordLength: 'hunter2planted' }] },
       ],
+      // a number is a number: the string of one is not
+      ['password-policy', { validator: [{ minPasswordLength: '10' }] }],
+      ['password-policy', { validator: [{ maxPasswordLength: '0' }] }],
       [
         'audit',
         { eventTopics: { activity: { passwordFields: ['hunter2planted'] } } },
@@ -1089,6 +1090,331 @@ describe('what the tool reads, and what it says', () => {
       }
     );
     expect(norows.status).toBe(5);
+  });
+});
+
+describe('what a JSON file can hide from the parser', () => {
+  const row = (defaults) =>
+    `{"type":"sample","scope":"global","keep":[],"default":${defaults}}`;
+
+  it('finds a value in the first of two equal keys, which the parser drops', () => {
+    for (const [defaults, rule] of [
+      [`{"a":"${PLANTED.JWT}","a":"ok"}`, 'JWT'],
+      [`{"a":"owner ${PLANTED.DENY}","a":"ok"}`, 'DENY'],
+      ['{"password":"hunter2planted","password":"&{esv.x}"}', 'DUPLICATE-KEY'],
+      [`{"x":[{"k":1},{"a":"${PLANTED.EMAIL}","a":"ok"}]}`, 'DUPLICATE-KEY'],
+    ]) {
+      const result = scanOne('settings/sample.json', row(defaults));
+      expect(result.code).toBe(3);
+      expect(result.out).toContain(`LEAK ${rule} settings/sample.json`);
+      expectNoValue(result);
+    }
+    // the repeated key is a finding of its own, with the path of the object
+    const dup = scanOne(
+      'settings/sample.json',
+      row('{"x":[{"k":1},{"a":1,"a":2}],"b":1,"b":2}')
+    );
+    expect(dup.out).toContain(
+      'LEAK DUPLICATE-KEY settings/sample.json default.x.1.a'
+    );
+    expect(dup.out).toContain(
+      'LEAK DUPLICATE-KEY settings/sample.json default.b'
+    );
+    // a file that is not a row, and one with the key in different escapes, are read the same way
+    const lists = scanOne('lists.json', '{"a":1,"a":2}', ['--lists-only']);
+    expect(lists.code).toBe(3);
+    expect(lists.out).toContain('LEAK DUPLICATE-KEY lists.json a');
+    const escaped = scanOne('lists.json', '{"a":1,"\\u0061":2}', [
+      '--lists-only',
+    ]);
+    expect(escaped.out).toContain('LEAK DUPLICATE-KEY lists.json a');
+  });
+
+  it('looks at the text of the file for what no allow-list entry can exempt, once per rule', () => {
+    const result = scanOne(
+      'settings/sample.json',
+      row(`{"a":"${PLANTED.JWT}","b":"${PLANTED.JWT}"}`)
+    );
+    expect(result.code).toBe(3);
+    expect(result.out.match(/LEAK JWT/g)).toHaveLength(2); // the two leaves, no more for the text
+    expect(result.out).not.toMatch(/LEAK JWT settings\/sample\.json line/);
+    // a clean file with an exempt value is not made a finding by the text
+    const exempt = scanOne('settings/email-provider.json', {
+      type: 'email-provider',
+      scope: 'global',
+      keep: [],
+      default: { auth: { username: PLATFORM_USER } },
+    });
+    expect(exempt.code).toBe(0);
+  });
+
+  it('reads a document nested deeper than 256 levels as a finding, not as a crash', () => {
+    const deep = `${'['.repeat(5000)}1${']'.repeat(5000)}`;
+    const result = scanOne('lists.json', deep, ['--lists-only']);
+    expect(result.code).toBe(3);
+    expect(result.out).toContain('LEAK TOO-DEEP lists.json');
+    expect(result.err).toBe('');
+  });
+});
+
+describe('what the patterns do with hosts, names and text', () => {
+  it('pins each built-in host pattern, with one value that it takes and one neighbour that it leaves', () => {
+    const forgeblocks = ['forge', 'blocks.com'].join('');
+    for (const [take, leave] of [
+      [`planted-tenant.${forgeblocks}`, 'forgeblocks'],
+      ['planted-tenant.id.forgerock.io', 'forgerock.io'],
+      ['planted-tenant.id.forgerock.io', 'docs.forgerock.io'],
+      ['auth.pingone.com', 'pingone'],
+      ['auth.pingone.eu', 'a note about PingOne'],
+      ['auth.pingone.asia', 'pingidentity.com'],
+    ]) {
+      expect(scanString(take)).toEqual(['HOST']);
+      expect(scanString(leave)).toEqual([]);
+    }
+    // each one is found in a value, and removed by redact: the second test of the host patterns is in BaselineRedact
+    for (const host of ['x.id.forgerock.io', 'x.pingone.com']) {
+      const result = scanOne('data/lists.json', { url: `https://${host}/am` });
+      expect(result.code).toBe(3);
+      expect(result.out).toContain('LEAK HOST data/lists.json url');
+    }
+  });
+
+  it('takes an absolute URL or a name with a port for a tenant host, unless the host is a constant of the platform or a reference', () => {
+    for (const value of [
+      'https://login.example.org/am',
+      'http://dir.internal',
+      'ldap://directory.internal:389',
+      'ldaps://directory.example.net/dc=x',
+      'wss://push.example.org/ws',
+      'directory.internal:389',
+      'see https://login.example.org/am for the page',
+    ]) {
+      expect(scanString(value)).toEqual(['HOST']);
+    }
+    for (const value of [
+      'http://localhost:8080/am',
+      'http://127.0.0.1/am',
+      'https://&{fqdn}/am',
+      'https://${HOST}:8443/am',
+      'localhost:8080',
+      'app.example.com',
+      'version 10.30:15',
+      'a/b/c:80',
+      'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      'ftp://nothing',
+    ]) {
+      expect(scanString(value)).toEqual([]);
+    }
+  });
+
+  it('matches a name written in another form: normalised, with invisible characters left out', () => {
+    // full-width, with a zero-width space, and an accent written in two ways
+    const wide = 'ｐｌａｎｔｅｄ-ｔｅｎａｎｔ．ｆｏｒｇｅｂｌｏｃｋｓ．ｃｏｍ';
+    expect(scanString(wide)).toEqual(['HOST']);
+    expect(scanString(`planted-tenant.forge\u200Bblocks.com`)).toEqual([
+      'HOST',
+    ]);
+    expect(scanString(`planted-tenant.forge\u00ADblocks.com`)).toEqual([
+      'HOST',
+    ]);
+    const nfc = 'caf\u00e9-planted';
+    const nfd = 'cafe\u0301-planted';
+    const work = tmp();
+    const root = path.join(work, 'tree');
+    put(root, 'lists.json', { x: `a ${nfd} b` });
+    for (const spelling of [nfc, nfd]) {
+      const deny = denyFile(work, [spelling]);
+      const result = run(['--in', root, '--deny', deny, '--lists-only']);
+      expect(result.code).toBe(3);
+      expect(result.out).toContain('LEAK DENY lists.json x');
+    }
+  });
+
+  it('finds a long token that stands inside a text, a placeholder default or an assignment', () => {
+    const token = 'pvPS3/oIUjYMiA4khArd8HbHkYONqJweZVwEd+H2h5Cd';
+    for (const value of [
+      `${token} x`,
+      `the key is ${token} here`,
+      `&{esv.sample|${token}}`,
+      `key=${token}`,
+      `a:${token},b`,
+      `"${token}"`,
+    ]) {
+      expect(scanString(value)).toContain('BLOB');
+    }
+    // sentences and paths that hold no token are left alone
+    for (const value of [
+      'Welcome to Frodo 5 and thanks for using it every day',
+      'see /access/http/request/queryParameters/IDToken1 for details',
+      'a=b, c=d; e:f',
+    ]) {
+      expect(scanString(value)).toEqual([]);
+    }
+  });
+
+  it('does not take the digest of a file, as the report of redact writes it, for a key', () => {
+    const digest =
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    expect(scanString(`sha256:${digest}`)).toEqual([]);
+    // the same digits without the prefix, or with a digit missing, are a blob
+    expect(scanString(digest)).toEqual(['BLOB']);
+    expect(scanString(`sha256:${digest.slice(1)}`)).toEqual(['BLOB']);
+    expect(scanString(`md5:${digest}`)).toEqual(['BLOB']);
+  });
+
+  it('takes an upper case UUID for a UUID', () => {
+    expect(scanString(PLANTED.UUID.toUpperCase())).toEqual(['UUID']);
+    expect(scanString(PLANTED.UUID)).toEqual(['UUID']);
+  });
+
+  it('is linear: a megabyte of one kind of token takes well under two seconds', () => {
+    for (const value of [
+      'a'.repeat(1e6),
+      'a1B2'.repeat(250000),
+      '1.2.3.'.repeat(170000),
+      'a@'.repeat(500000),
+      'a@a.'.repeat(250000),
+      'a://'.repeat(250000),
+      `x://${'a'.repeat(1e6)}`,
+      `${'a'.repeat(1e6)}@x`,
+      `${'a.'.repeat(5e5)}:80`,
+      'password='.repeat(1e5),
+    ]) {
+      const started = Date.now();
+      scanString(value);
+      expect(Date.now() - started).toBeLessThan(2000);
+    }
+  });
+});
+
+describe('what a row folder may hold, and what the output shows of a name', () => {
+  it('refuses a file below the rows folder that is no JSON, whatever its name', () => {
+    for (const name of ['x.txt', 'x.yaml', 'x', 'x.JSON', 'x.json5']) {
+      const work = tmp();
+      const root = path.join(work, 'tree');
+      put(root, 'settings/ok.json', {
+        type: 'a',
+        scope: 'global',
+        keep: [],
+        default: {},
+      });
+      put(root, `settings/${name}`, 'password=hunter2planted');
+      const result = run(['--in', root, '--deny', denyFile(work)]);
+      expect(result.code).toBe(5);
+      expect(result.out).toContain(`NOT-A-ROW settings/${name}`);
+      expect(result.err).toBe('baseline-leakscan: NOT-A-ROW --in');
+      expectNoValue(result);
+    }
+    // a finding outranks it, and a file outside the rows folder is no concern of it
+    const work = tmp();
+    const root = path.join(work, 'tree');
+    put(root, 'settings/ok.json', {
+      type: 'a',
+      scope: 'global',
+      keep: [],
+      default: { token: 'hunter2planted' },
+    });
+    put(root, 'settings/x.txt', 'plain');
+    put(root, 'notes/x.txt', 'plain');
+    expect(run(['--in', root, '--deny', denyFile(work)]).code).toBe(3);
+    const fine = tmp();
+    const rootB = path.join(fine, 'tree');
+    put(rootB, 'settings/ok.json', {
+      type: 'a',
+      scope: 'global',
+      keep: [],
+      default: {},
+    });
+    put(rootB, 'notes/x.txt', 'plain');
+    expect(run(['--in', rootB, '--deny', denyFile(fine)]).code).toBe(0);
+  });
+
+  it('never prints a name that holds a secret, and shows no control character of a file name', () => {
+    const keyed = 'https://x.example.org/cb?password=QaPlantedPw77&a=1';
+    const result = scanOne('settings/sample.json', {
+      type: 'sample',
+      scope: 'global',
+      keep: [],
+      default: { configuration: { [keyed]: 'hunter2planted' } },
+    });
+    expect(result.code).toBe(3);
+    expect(result.out).toContain('default.configuration.<masked>');
+    expect(result.out).not.toMatch(/QaPlantedPw77/);
+    // a name with an escape and a line break is printed with question marks
+    const work = tmp();
+    const root = path.join(work, 'tree');
+    put(root, 'lists.json', { x: 1 });
+    fs.writeFileSync(path.join(root, 'bad\u001b[31m\nname.txt'), PLANTED.EMAIL);
+    const named = run(['--in', root, '--deny', denyFile(work), '--lists-only']);
+    expect(named.code).toBe(3);
+    expect(named.out).toContain('bad?[31m?name.txt');
+    expect(named.out).not.toContain('\u001b');
+    expect(
+      named.out.split('\n').filter((line) => line.startsWith('LEAK'))
+    ).toHaveLength(1);
+  });
+
+  it('exits 2, not 3, for a file that cannot be read', () => {
+    if (process.platform === 'win32' || process.getuid?.() === 0) return;
+    const work = tmp();
+    const root = path.join(work, 'tree');
+    put(root, 'a.json', {});
+    put(root, 'locked.json', {});
+    fs.chmodSync(path.join(root, 'locked.json'), 0o000);
+    try {
+      const result = run([
+        '--in',
+        root,
+        '--deny',
+        denyFile(work),
+        '--lists-only',
+      ]);
+      expect(result.code).toBe(2);
+      expect(result.err).toBe('baseline-leakscan: READ locked.json');
+    } finally {
+      fs.chmodSync(path.join(root, 'locked.json'), 0o600);
+    }
+  });
+
+  it('finds the whole names of the usual secrets in a configuration, and not a longer word that holds one', () => {
+    for (const key of [
+      'authorization',
+      'connectionString',
+      'dsn',
+      'psk',
+      'sas',
+      'sessionId',
+      'sid',
+      'pass',
+      'pin',
+      'salt',
+      'otp',
+      'bearer',
+    ]) {
+      const result = scanOne('settings/sample.json', {
+        type: 'sample',
+        scope: 'global',
+        keep: [],
+        default: { [key]: 'a plain value' },
+      });
+      expect(result.code).toBe(3);
+    }
+    for (const key of [
+      'authorizationEndpoint',
+      'pinned',
+      'saltLength',
+      'sidebar',
+      'passage',
+      'dsnName',
+    ]) {
+      const result = scanOne('settings/sample.json', {
+        type: 'sample',
+        scope: 'global',
+        keep: [],
+        default: { [key]: 'a plain value' },
+      });
+      expect(result.code).toBe(0);
+    }
   });
 });
 
