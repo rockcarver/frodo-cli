@@ -122,12 +122,21 @@ export const SECRET_KEY =
   /password|passwd|secret|passphrase|privatekey|jwk|token|credential|apikey|sharedkey|signingkey|encryptionkey|pwd|pem/i;
 
 /**
- * Names that end in `key` and are no secret: a public key, the name of a key,
- * a flag. (A name with `key` in the middle, such as keyAlias, is no match to
- * begin with.) All of them are in the repository's own public fixtures.
+ * The names that end in `key` and are no secret: a public key, the name of a
+ * key, a flag. Exactly these names, as they stand in the repository's own
+ * public fixtures (lower case, without `_`, `-` and `.`), and nothing that
+ * merely contains one of the words: `publicAccessKey` is a secret. (A name
+ * with `key` in the middle, such as keyAlias, is no match to begin with.)
  */
-const KEY_NOT_SECRET =
-  /public|^primarykey$|^authenticationidkey$|^sessiondatakey$|^sharedstatekey$|^requiresresidentkey$/;
+const KEY_NOT_SECRET = new Set([
+  'primarykey',
+  'publickey',
+  'clientjwtpublickey',
+  'authenticationidkey',
+  'sessiondatakey',
+  'sharedstatekey',
+  'requiresresidentkey',
+]);
 
 /**
  * True for a key that looks like a secret: api_key, api.key, API-KEY and apiKey
@@ -138,7 +147,7 @@ export const isSecretKey = (key) => {
   const folded = key.replace(/[-_.\s]/g, '').toLowerCase();
   return (
     SECRET_KEY.test(folded) ||
-    (folded.endsWith('key') && !KEY_NOT_SECRET.test(folded))
+    (folded.endsWith('key') && !KEY_NOT_SECRET.has(folded))
   );
 };
 
@@ -202,7 +211,7 @@ const BASE64_BLOB_RE = /^[A-Za-z0-9+/_-]{40,}={0,2}$/;
 const BLOB_MIN_ENTROPY = 4.4;
 
 /** Shannon entropy of a string, in bits per character. */
-function entropy(text) {
+export function entropy(text) {
   const counts = new Map();
   for (const character of text) {
     counts.set(character, (counts.get(character) || 0) + 1);

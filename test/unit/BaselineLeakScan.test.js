@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { afterEach, describe, expect, it } from '@jest/globals';
 import {
+  entropy,
   fmtPath,
   main,
   parsePath,
@@ -235,6 +236,32 @@ describe('the patterns', () => {
     }
   });
 
+  it('draws the entropy line at 4.4 bits per character: a token a little under is no blob, a little over is', () => {
+    const under = '2xhlOzKnBhTn7GaMR97xqBEOMWvOs1Rf2xhlOzKn';
+    const over = 'hGuOzqWfEMlY39xzq3uxsjvR7nh21ajqhGuOzqWf';
+    expect(entropy(under)).toBeGreaterThan(4.3);
+    expect(entropy(under)).toBeLessThan(4.4);
+    expect(entropy(over)).toBeGreaterThan(4.4);
+    expect(entropy(over)).toBeLessThan(4.5);
+    for (const token of [under, over]) {
+      expect(token).toHaveLength(40);
+      expect(token).toMatch(/\d/);
+      expect(token).toMatch(/[a-z]/);
+      expect(token).toMatch(/[A-Z]/);
+    }
+    expect(scanString(under)).toEqual([]);
+    expect(scanString(over)).toEqual(['BLOB']);
+  });
+
+  it('wants 16 bytes of a fingerprint: 15 are no blob, 16 are', () => {
+    const bytes = '13:1e:9c:46:98:b4:61:db:40:dc:8b:4a:28:f2:ab:88'.split(':');
+    expect(bytes).toHaveLength(16);
+    expect(scanString(bytes.slice(0, 15).join(':'))).toEqual([]);
+    expect(scanString(bytes.join(':'))).toEqual(['BLOB']);
+    expect(scanString(bytes.slice(0, 15).join('-'))).toEqual([]);
+    expect(scanString(bytes.join('-'))).toEqual(['BLOB']);
+  });
+
   it('does not take a platform default for a blob: a path, a sentence, a dotted name, a word with hyphens, a camel case name', () => {
     for (const value of [
       // strings of the repository's own public export fixtures
@@ -461,6 +488,13 @@ describe('a key that looks like a secret (R3)', () => {
       'key',
       'pass.word',
       'private.key',
+      // only the exact public names are exempt, never a name that holds the word
+      'publicAccessKey',
+      'myPublicMasterKey',
+      'public_key_password',
+      'publicKeyPassword',
+      'publicprimaryKey',
+      'xprimaryKey',
     ]) {
       const result = scanOne(
         'settings/sample.json',
@@ -738,6 +772,51 @@ describe('the platform-field allow-list', () => {
       expect(result.code).toBe(3);
       expectNoValue(result);
     }
+  });
+
+  it('never exempts a password in a URL, and refuses an entry that tries to', () => {
+    const work = tmp();
+    const url = ['ldap://admin:hunter2planted', 'directory.internal:389'].join(
+      '@'
+    );
+    const write = (rules) => {
+      const file = path.join(work, 'allow.json');
+      fs.writeFileSync(
+        file,
+        JSON.stringify([
+          {
+            type: 'password-policy',
+            path: 'passwordAttribute',
+            rules,
+            value: 'identifier',
+            reason: 'a test entry',
+          },
+        ])
+      );
+      return file;
+    };
+    // an entry for every rule that can be exempted leaves the URL a finding
+    const result = scanOne(
+      'settings/password-policy.json',
+      row('password-policy', { passwordAttribute: url }),
+      [
+        '--allow',
+        write(['SECRET-KEY', 'EMAIL', 'HOST', 'UUID', 'IPV4', 'BLOB']),
+      ]
+    );
+    expect(result.code).toBe(3);
+    expect(result.out).toContain(
+      'LEAK URL-PASSWORD settings/password-policy.json default.passwordAttribute'
+    );
+    expectNoValue(result);
+    // and an entry that names the rule is refused
+    const refused = scanOne(
+      'settings/password-policy.json',
+      row('password-policy', { passwordAttribute: 'password' }),
+      ['--allow', write(['URL-PASSWORD'])]
+    );
+    expect(refused.code).toBe(2);
+    expect(refused.err).toMatch(/^baseline-leakscan: ALLOW-RULE --allow/);
   });
 
   it('takes extra entries from a file, and refuses one that is malformed or exempts a hard rule', () => {
