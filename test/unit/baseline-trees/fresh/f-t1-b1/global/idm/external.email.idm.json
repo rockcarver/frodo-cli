@@ -1,0 +1,13 @@
+{
+  "idm": {
+    "external.email": {
+      "_id": "external.email",
+      "auth": {
+        "enable": true,
+        "username": "&{email.sample.user|noreply-sample}"
+      },
+      "from": "&{email.sample.from|sample-sender}",
+      "port": 587
+    }
+  }
+}

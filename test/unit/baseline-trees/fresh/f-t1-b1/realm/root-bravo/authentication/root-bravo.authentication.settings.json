@@ -1,0 +1,18 @@
+{
+  "authentication": {
+    "_id": "",
+    "_type": {
+      "_id": "EMPTY",
+      "collection": false,
+      "name": "Core"
+    },
+    "core": {
+      "adminAuthModule": "Login",
+      "orgConfig": "Login"
+    },
+    "general": {
+      "defaultAuthLevel": 0,
+      "locale": "en_US"
+    }
+  }
+}

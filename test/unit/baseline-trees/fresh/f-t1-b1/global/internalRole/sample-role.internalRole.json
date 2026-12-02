@@ -1,0 +1,8 @@
+{
+  "internalRole": {
+    "sample-role": {
+      "_id": "sample-role",
+      "name": "sample-role"
+    }
+  }
+}

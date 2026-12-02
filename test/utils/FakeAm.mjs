@@ -340,18 +340,34 @@
  * or an id that it does not hold), so a test sees what a delete changed in the request log and in the next read. The
  * exporters are kept in memory for the life of the process. Without the option the routes answer as any other that nothing
  * serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_ANSWER_REQUESTS=<JSON> names an array `[{ "method": "GET", "path": "<URL fragment>", "status": 200, "body": <any JSON>,
+ * "text": "<raw text>", "nth": 2 }]` of requests that the fake answers with what the entry says instead of what it serves: the
+ * status (default `200`) and either the JSON value `body` (`null` and `[]` included) or the raw `text` as it is (`""` is an answer
+ * with no body at all). `nth` makes only the n-th matching request get that answer, as in FAKE_AM_FAIL_REQUESTS, which is checked
+ * before it. It is for the answers a real tenant should not give and that a command must still survive: an empty answer, one that
+ * is not an object, a `403` with the text of the platform.
+ * FAKE_AM_CSP_FILE=<path> names a JSON object `{ "enforced": { ... }, "report-only": { ... } }` (the content security policies of a Cloud
+ * tenant, each a JSON object) that the fake serves as `GET /environment/content-security-policy/enforced` and `.../report-only`
+ * (a policy that the object does not hold answers `404`), replaces with the body of a `PUT` to the same path (a `PUT` creates a policy
+ * that is not held yet, so `{}` is a tenant that holds none and takes both writes) and answers with that body. Any JSON value is taken
+ * as the body of a `PUT` (a body that is not JSON answers `400`), so a test sees what a command sent in the request log. A write that
+ * must fail is one of FAKE_AM_FAIL_REQUESTS. Without the option the routes answer as any other that nothing serves does.
  * FAKE_AM_INTERNAL_ROLES_FILE=<path> names a JSON array of IDM internal roles (`_id`, `name`, `description`,
  * `privileges`, ...) that the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape
  * (`_pageSize=<n>`, a positive number, with `_pagedResultsCookie`, the offset of the next page as a string, `null` in
  * the answer of the last page; the totals are `NONE`, `-1` and `-1`, as recorded; `_fields=<name,name>` reduces each
  * role to its `_id`, its `_rev` and the top-level fields named) and changes: `DELETE /openidm/internal/role/<id>`
- * removes the role and answers it with `200` and `404` for an id it does not hold. Every role is served and deleted
+ * removes the role and answers it with `200` and `404` for an id it does not hold; `PUT /openidm/internal/role/<id>` replaces
+ * the role (`_id` taken from the URL) or creates it and answers `200` with the role (a body that is not JSON answers `400`). Every role is served and deleted
  * alike, the built-in ones (`openidm-admin` and the other internal system roles) too: the fake keeps no rule of its own
  * about which role may go, so a request log that shows a DELETE of one of them shows what the CLI sent. Every role is
  * answered with a `_rev`, its own or a hash of its content. Any other filter, a page size or a cookie that is not a
  * number answers `400`, and so does a list without `_queryFilter`. The roles are kept in memory for the life of the
  * process. Without the option the routes answer as any other that nothing serves does. A delete that must fail is one of
  * FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_RECORD_HEADERS=<names> (comma separated, case does not matter) adds the members `headers` to each line of the request log:
+ * the values of those request headers that the request carried (`{ "content-type": "application/json" }`), so that a test can say
+ * what a write sent besides its URL and body. Without it the lines hold `method`, `url` and `body` only.
  * FAKE_AM_EMPTY_COLLECTIONS=1 makes the fake answer every collection query it has no
  * route for as an empty collection, the way a realm that holds nothing answers it: a
  * `GET` with a `_queryFilter` and a `POST` with `_action=nextdescendents` get `200`
@@ -413,6 +429,14 @@ const managedObjects = readJson(process.env.FAKE_AM_MANAGED_OBJECTS_FILE);
 const failRequests = JSON.parse(process.env.FAKE_AM_FAIL_REQUESTS ?? '[]');
 let cookieDomains = readJson(process.env.FAKE_AM_COOKIE_DOMAINS_FILE);
 const telemetry = readJson(process.env.FAKE_AM_TELEMETRY_FILE);
+const answerRequests = JSON.parse(
+  process.env.FAKE_AM_ANSWER_REQUESTS ?? '[]'
+);
+const contentSecurityPolicy = readJson(process.env.FAKE_AM_CSP_FILE);
+const recordHeaders = (process.env.FAKE_AM_RECORD_HEADERS ?? '')
+  .toLowerCase()
+  .split(',')
+  .filter(Boolean);
 const internalRoles = readJson(process.env.FAKE_AM_INTERNAL_ROLES_FILE);
 const directConfiguration = readJson(
   process.env.FAKE_AM_DIRECT_CONFIGURATION_FILE
@@ -1356,10 +1380,10 @@ function serveManagedObjects(req, send) {
 }
 /**
  * Serves the internal roles of IDM (`GET /openidm/internal/role?_queryFilter=true`, `DELETE
- * /openidm/internal/role/<id>`) from `internalRoles`, or returns false when the request is not one or
+ * /openidm/internal/role/<id>`, and the replacing `PUT` of one) from `internalRoles`, or returns false when the request is not one or
  * there is no such store. `send(status, payload)` writes the answer.
  */
-function serveInternalRoles(req, send) {
+function serveInternalRoles(req, body, send) {
   const { pathname, searchParams } = new URL(req.url, 'http://fake');
   const match = pathname.match(/^\/openidm\/internal\/role(?:\/([^/]+))?$/);
   if (!internalRoles || !match) return false;
@@ -1371,6 +1395,28 @@ function serveInternalRoles(req, send) {
     } else {
       send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
     }
+    return true;
+  }
+  if (req.method === 'PUT' && id !== undefined) {
+    let posted;
+    try {
+      posted = JSON.parse(body);
+    } catch {
+      send(400, {
+        code: 400,
+        reason: 'Bad Request',
+        message: 'the fake tenant takes an internal role as JSON',
+      });
+      return true;
+    }
+    const held = { ...posted, _id: id };
+    const at = internalRoles.findIndex((role) => role._id === id);
+    if (at === -1) internalRoles.push(held);
+    else internalRoles[at] = held;
+    send(200, {
+      ...held,
+      _rev: createHash('sha1').update(JSON.stringify(held)).digest('hex'),
+    });
     return true;
   }
   if (req.method !== 'GET' || id !== undefined || !searchParams.has('_queryFilter')) {
@@ -1435,9 +1481,19 @@ const server = http.createServer((req, res) => {
   req.on('data', (chunk) => (body += chunk));
   req.on('end', () => {
     if (recordPath) {
+      const headers = Object.fromEntries(
+        recordHeaders
+          .filter((name) => req.headers[name] !== undefined)
+          .map((name) => [name, req.headers[name]])
+      );
       fs.appendFileSync(
         recordPath,
-        JSON.stringify({ method: req.method, url: req.url, body }) + '\n'
+        JSON.stringify({
+          method: req.method,
+          url: req.url,
+          body,
+          ...(recordHeaders.length > 0 ? { headers } : {}),
+        }) + '\n'
       );
     }
     const send = (status, payload) => {
@@ -1476,6 +1532,23 @@ const server = http.createServer((req, res) => {
             }
           : {}),
       });
+    }
+    const answering = answerRequests.find((entry) => {
+      if (req.method !== entry.method || !req.url.includes(entry.path)) {
+        return false;
+      }
+      if (entry.nth === undefined) return true;
+      entry.seen = (entry.seen ?? 0) + 1;
+      return entry.seen === entry.nth;
+    });
+    if (answering) {
+      if (answering.text !== undefined) {
+        res.writeHead(answering.status ?? 200, {
+          'content-type': 'application/json',
+        });
+        return res.end(answering.text);
+      }
+      return send(answering.status ?? 200, answering.body ?? null);
     }
     if (logApiKeys && req.method === 'GET' && req.url === '/keys') {
       return send(200, { result: logApiKeys });
@@ -2337,6 +2410,30 @@ const server = http.createServer((req, res) => {
         });
       }
     }
+    if (
+      contentSecurityPolicy &&
+      /^\/environment\/content-security-policy\/(enforced|report-only)$/.test(
+        pathname
+      )
+    ) {
+      const policy = pathname.split('/').pop();
+      if (req.method === 'GET' && Object.hasOwn(contentSecurityPolicy, policy)) {
+        return send(200, contentSecurityPolicy[policy]);
+      }
+      if (req.method === 'PUT') {
+        try {
+          contentSecurityPolicy[policy] = JSON.parse(body);
+        } catch {
+          return send(400, {
+            code: 400,
+            reason: 'Bad Request',
+            message:
+              'the fake tenant takes a content security policy as JSON',
+          });
+        }
+        return send(200, contentSecurityPolicy[policy]);
+      }
+    }
     if (idmEntities && pathname.includes('/openidm/config/')) {
       const id = decodeURIComponent(pathname.split('/openidm/config/')[1]);
       if (req.method === 'GET' && idmEntities[id] !== undefined) {
@@ -2358,7 +2455,7 @@ const server = http.createServer((req, res) => {
         message: 'Not Found',
       });
     }
-    if (serveInternalRoles(req, send)) return;
+    if (serveInternalRoles(req, body, send)) return;
     if (serveManagedObjects(req, send)) return;
     if (users && pathname.includes('/json/') && pathname.endsWith('/users')) {
       const query = new URL(req.url, 'http://fake').searchParams;
