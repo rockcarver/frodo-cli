@@ -980,6 +980,47 @@ describe('what the tool reads and writes', () => {
     );
   });
 
+  it('exits 5 for a take that holds only files of a type it does not know', () => {
+    const odd = takeFolder((_change, dir) => {
+      for (const entry of fs.readdirSync(path.join(dir, 'settings'))) {
+        fs.rmSync(path.join(dir, 'settings', entry), { recursive: true });
+      }
+      fs.mkdirSync(path.join(dir, 'settings/global'), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'settings/global/some-other-type.json'),
+        '{"a": 1}'
+      );
+    });
+    const good = takeFolder();
+    for (const [takes, option] of [
+      [{ take1: odd, take2: good }, '--take1'],
+      [{ take1: good, take2: odd }, '--take2'],
+      [{ take1: good, take2: takeFolder(), other: odd }, '--other'],
+    ]) {
+      const result = run(takes);
+      expect(result.code).toBe(5);
+      expect(result.err).toBe(`baseline-redact: EMPTY-TAKE ${option}`);
+      expect(fs.existsSync(result.dir)).toBe(false);
+    }
+  });
+
+  it("keeps every platform value of the repository's public export fixtures in the default", () => {
+    const tree = path.join(ROOT, 'test/e2e/exports/full-export-separate');
+    const take = path.join(tmp(), 'take');
+    expect(extractMain(['--tree', tree, '--out', take], quiet)).toBe(0);
+    const result = run({ take1: take, take2: take });
+    expect(result.code).toBe(0);
+    expect(result.report().findings).toEqual([]);
+    // nothing of a platform default is taken for a tenant's value
+    expect(result.report().kept).toEqual([]);
+    const audit = result.read('settings/audit.json');
+    const excluded =
+      audit.default.auditServiceConfig.filterPolicies.value.excludeIf;
+    expect(excluded.length).toBeGreaterThan(20);
+    expect(excluded).toContain('/access/http/request/queryParameters/IDToken1');
+    expect(audit.keep).toEqual([]);
+  });
+
   it('reports the units that no take holds, by type', () => {
     const takes = bothTakes((_change, dir) =>
       fs.rmSync(path.join(dir, 'settings/global/config-metadata.json'))

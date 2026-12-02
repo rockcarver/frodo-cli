@@ -4,15 +4,18 @@
 // file access, stable JSON). See README.md in this folder.
 //
 //   node tools/baseline/baseline-leakscan.mjs --in <dir> --deny <file>
-//        [--allow <file>] [--platform-ids <file>] [--patterns-only]
+//        [--allow <file>] [--platform-ids <file>] [--patterns-only] [--lists-only]
 //
 // It reads every file below --in and nothing else (plus the files named by
 // --deny, --allow and --platform-ids), and writes nothing. One finding is
 // enough to fail.
 //
 // Exit status: 0 clean, 2 bad command line or unreadable input, 3 a finding,
-// 5 nothing to check (a folder without a file). A run that could not apply a
-// rule says so in a line that starts with NOTE.
+// 5 nothing to check: a folder without a file, or without a row of defaults
+// (a JSON file below a folder named settings, where the rule for a key that
+// looks like a secret applies) unless --lists-only says that the folder holds
+// lists and no rows. Whenever that rule had no row to read, a line that starts
+// with NOTE says so; where there is a row, it is applied whatever the options.
 //
 // A message of this tool never contains a value from the data it reads: only
 // the rule that fired and where (a file path, a JSON path or a line number).
@@ -116,14 +119,29 @@ export function parsePath(text) {
 
 /** A key that must hold nothing but a reference (R3). */
 export const SECRET_KEY =
-  /password|secret|passphrase|privatekey|jwk|token|credential|apikey|sharedkey|signingkey|encryptionkey|pwd|pem/i;
+  /password|passwd|secret|passphrase|privatekey|jwk|token|credential|apikey|sharedkey|signingkey|encryptionkey|pwd|pem/i;
+
+/**
+ * Names that end in `key` and are no secret: a public key, the name of a key,
+ * a flag. (A name with `key` in the middle, such as keyAlias, is no match to
+ * begin with.) All of them are in the repository's own public fixtures.
+ */
+const KEY_NOT_SECRET =
+  /public|^primarykey$|^authenticationidkey$|^sessiondatakey$|^sharedstatekey$|^requiresresidentkey$/;
 
 /**
  * True for a key that looks like a secret: api_key, api.key, API-KEY and apiKey
- * all count, and so does a key that is just `key`.
+ * all count, so does a key that is just `key`, and so does a name that ends in
+ * `key` (accessKey, masterKey) unless it is one of the known non-secret ones.
  */
-export const isSecretKey = (key) =>
-  /^key$/i.test(key) || SECRET_KEY.test(key.replace(/[-_.\s]/g, ''));
+export const isSecretKey = (key) => {
+  const folded = key.replace(/[-_.\s]/g, '').toLowerCase();
+  return (
+    folded === 'key' ||
+    SECRET_KEY.test(folded) ||
+    (folded.endsWith('key') && !KEY_NOT_SECRET.test(folded))
+  );
+};
 
 /** A whole string that is a placeholder, with or without a default: &{esv.name|text} or ${NAME}. */
 export const PLACEHOLDER = /^[&$]\{[^{}\r\n]*\}$/;
@@ -149,13 +167,14 @@ export const EXEMPTABLE = [
 export const R2_RULES = ['HOST', 'EMAIL', 'UUID', 'IPV4', 'CERT', 'BLOB'];
 
 /** Rules that stop a run at once: the value is not removable data. */
-export const HARD_RULES = ['JWT', 'PEM', 'DENY'];
+export const HARD_RULES = ['JWT', 'PEM', 'DENY', 'URL-PASSWORD'];
 
 const RULE_ORDER = [
   'JWT',
   'PEM',
   'CERT',
   'DENY',
+  'URL-PASSWORD',
   'HOST',
   'EMAIL',
   'UUID',
@@ -174,8 +193,50 @@ const EMAIL_RE =
 const UUID_RE =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const IPV4_RE = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)/g;
+// a user and a password in front of the host of a URL (a reference in the
+// password place is no password)
+const URL_PASSWORD_RE =
+  /[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s/:@]+:(?![&$]\{)[^\s/@]+@/;
 const HEX_BLOB_RE = /^[0-9a-fA-F]{32,}$/;
-const BASE64_BLOB_RE = /^[A-Za-z0-9+/]{40,}={0,2}$/;
+const HEX_BYTES_BLOB_RE = /^[0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){15,}$/;
+const BASE64_BLOB_RE = /^[A-Za-z0-9+/_-]{40,}={0,2}$/;
+const BLOB_MIN_ENTROPY = 4.4;
+
+/** Shannon entropy of a string, in bits per character. */
+function entropy(text) {
+  const counts = new Map();
+  for (const character of text) {
+    counts.set(character, (counts.get(character) || 0) + 1);
+  }
+  let bits = 0;
+  for (const count of counts.values()) {
+    const share = count / text.length;
+    bits -= share * Math.log2(share);
+  }
+  return bits;
+}
+
+/**
+ * A blob is a single token as it stands, with no space or tab in it (line
+ * breaks are ignored), that is 32 or more hex digits, or 16 or more hex bytes
+ * joined by `:` or `-`, or 40 or more base64 or base64url characters that do
+ * not start with a `/`, hold a digit, a lower and an upper case letter and
+ * have an entropy of at least 4.4 bits per character. A sentence, a path, a
+ * dotted name and a word with hyphens are none of these.
+ */
+export function isBlob(text) {
+  if (/[ \t]/.test(text)) return false;
+  const token = text.replace(/[\r\n]+/g, '');
+  if (HEX_BLOB_RE.test(token) || HEX_BYTES_BLOB_RE.test(token)) return true;
+  return (
+    BASE64_BLOB_RE.test(token) &&
+    !token.startsWith('/') &&
+    /\d/.test(token) &&
+    /[a-z]/.test(token) &&
+    /[A-Z]/.test(token) &&
+    entropy(token) >= BLOB_MIN_ENTROPY
+  );
+}
 /** Addresses that name no tenant. */
 const IPV4_PLATFORM = new Set(['0.0.0.0', '127.0.0.1']);
 
@@ -189,7 +250,7 @@ export const EMPTY_CONTEXT = Object.freeze({
  * The rules that a string trips, in a fixed order.
  * @param {string} text a leaf value, a key or a path segment
  * @param {{deny: string[], platformIds: Set<string>}} ctx the denylist (lower case) and the platform UUIDs (lower case)
- * @returns {string[]} rule ids: JWT, PEM, CERT, DENY, HOST, EMAIL, UUID, IPV4, BLOB
+ * @returns {string[]} rule ids: JWT, PEM, CERT, DENY, URL-PASSWORD, HOST, EMAIL, UUID, IPV4, BLOB
  */
 export function scanString(text, ctx = EMPTY_CONTEXT) {
   if (typeof text !== 'string' || text.length === 0) return [];
@@ -215,17 +276,9 @@ export function scanString(text, ctx = EMPTY_CONTEXT) {
       break;
     }
   }
-  // a long key or secret without a header: the whole string is hex, or base64 of mixed case with digits
-  const compact = text.replace(/\s+/g, '');
-  if (
-    HEX_BLOB_RE.test(compact) ||
-    (BASE64_BLOB_RE.test(compact) &&
-      /\d/.test(compact) &&
-      /[a-z]/.test(compact) &&
-      /[A-Z]/.test(compact))
-  ) {
-    found.add('BLOB');
-  }
+  if (URL_PASSWORD_RE.test(text)) found.add('URL-PASSWORD');
+  // a long key or secret without a header
+  if (isBlob(text)) found.add('BLOB');
   if (ctx.deny.length > 0) {
     const lower = text.toLowerCase();
     if (ctx.deny.some((entry) => lower.includes(entry))) found.add('DENY');
@@ -647,23 +700,29 @@ export function scanJsonValue(value, options, file, hits, used) {
   const visit = (node, segments, inSecret) => {
     if (node !== null && typeof node === 'object') {
       if (Array.isArray(node)) {
+        // a tuple ['password', value] names the secret in its first element
+        const tuple =
+          node.length >= 2 && node.length <= 3 && isNamingSecret(node[0]);
         node.forEach((item, index) =>
-          visit(item, [...segments, String(index)], inSecret)
+          visit(
+            item,
+            [...segments, String(index)],
+            inSecret || (tuple && index > 0)
+          )
         );
         return;
       }
       // a pair { name: 'password', value: ... } names the secret in a value
-      const named =
-        typeof node.name === 'string' &&
-        isSecretKey(node.name) &&
-        Object.hasOwn(node, 'value');
+      const labelled = Object.keys(node).some(
+        (key) => PAIR_LABEL.test(key) && isNamingSecret(node[key])
+      );
       for (const key of Object.keys(node)) {
         const next = [...segments, key];
         for (const rule of scanString(key, ctx)) add(rule, next);
         visit(
           node[key],
           next,
-          inSecret || isSecretKey(key) || (named && key === 'value')
+          inSecret || isSecretKey(key) || (labelled && PAIR_VALUE.test(key))
         );
       }
       return;
@@ -679,6 +738,15 @@ export function scanJsonValue(value, options, file, hits, used) {
         if (!exempt(rule, segments, node)) add(rule, segments);
       }
     }
+    // a connection string or a setting in a text: password=...
+    if (
+      secretCheck &&
+      typeof node === 'string' &&
+      hasSecretAssignment(node) &&
+      !exempt('SECRET-KEY', segments, node)
+    ) {
+      add('SECRET-KEY', segments);
+    }
     if (secretCheck && inSecret) {
       const harmless =
         node === null ||
@@ -691,6 +759,29 @@ export function scanJsonValue(value, options, file, hits, used) {
     }
   };
   visit(value, [], false);
+}
+
+// the keys of a pair that names a secret in one value and holds it in another
+const PAIR_LABEL = /^(?:name|key|id|_id|field|property|attribute)$/i;
+const PAIR_VALUE = /^(?:value|values|val|data)$/i;
+
+/** True for a short plain name (no path, no sentence) that looks like the name of a secret. */
+function isNamingSecret(value) {
+  return (
+    typeof value === 'string' &&
+    /^[A-Za-z0-9_.-]{1,40}$/.test(value) &&
+    isSecretKey(value)
+  );
+}
+
+/** True when a text holds `<secret-like name>=<something that is no reference>`. */
+function hasSecretAssignment(text) {
+  for (const match of text.matchAll(
+    /(?:^|[;&?,\s])([A-Za-z0-9_.-]{2,40})=([^;&\s]+)/g
+  )) {
+    if (isSecretKey(match[1]) && !REFERENCE.test(match[2])) return true;
+  }
+  return false;
 }
 
 /** The settings type of a data file: the part of its name before the first dot. */
@@ -812,12 +903,14 @@ const OPTIONS = {
   'platform-ids': { type: 'string' },
   'patterns-only': { type: 'boolean' },
   'settings-dir': { type: 'string' },
+  'lists-only': { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 };
 
 const USAGE = `usage: baseline-leakscan.mjs --in <dir> --deny <file> [--allow <file>] [--platform-ids <file>] [--settings-dir <name>]
        baseline-leakscan.mjs --in <dir> --patterns-only      (no denylist: weaker, say so in your notes)
-exit: 0 clean, 2 usage or unreadable input, 3 a finding, 5 the folder holds no file`;
+       baseline-leakscan.mjs --in <dir> --deny <file> --lists-only      (the folder holds lists and no rows: the rule for secret-like keys has nothing to read)
+exit: 0 clean, 2 usage or unreadable input, 3 a finding, 5 the folder holds no file, or no row unless --lists-only`;
 
 /**
  * The command line of the leak scan.
@@ -870,6 +963,11 @@ export function main(argv, io = consoleIo) {
     const { files, rows, hits, used } = scanTree(root, ctx, { settingsDir });
     // a folder without a file is a wrong folder, not a clean one
     if (files === 0) throw new ToolError('NO-FILES', ['--in'], EXIT.EMPTY);
+    // so is a folder without a row, unless the caller says that it holds lists only
+    // (a finding still ends in 3: it is the more specific answer)
+    if (rows === 0 && hits.length === 0 && !args['lists-only']) {
+      throw new ToolError('NO-ROWS', ['--in'], EXIT.EMPTY);
+    }
     if (args['patterns-only']) {
       io.out('NOTE denylist not used (--patterns-only)');
     }

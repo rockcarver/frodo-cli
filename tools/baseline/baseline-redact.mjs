@@ -270,6 +270,7 @@ export function readExtract(dir, realms) {
   return units;
 }
 
+const KNOWN_TYPES = new Set(SETTINGS.map((spec) => spec.type));
 const unitKey = (u) => `${u.scope}:${u.realm ?? ''}:${u.type}`;
 const unitLabel = (u) => (u.realm ? `${u.type}@${u.realm}` : u.type);
 
@@ -578,13 +579,15 @@ export function main(argv, io = consoleIo) {
     const take1 = readExtract(dir1, realms);
     const take2 = readExtract(dir2, realms);
     const other = dirOther ? readExtract(dirOther, realms) : undefined;
-    // a folder that holds no settings object is not a take
-    if (take1.size === 0)
-      throw new ToolError('EMPTY-TAKE', ['--take1'], EXIT.EMPTY);
-    if (take2.size === 0)
-      throw new ToolError('EMPTY-TAKE', ['--take2'], EXIT.EMPTY);
-    if (other && other.size === 0) {
-      throw new ToolError('EMPTY-TAKE', ['--other'], EXIT.EMPTY);
+    // a folder that holds no settings object of a known type is not a take
+    for (const [take, option] of [
+      [take1, '--take1'],
+      [take2, '--take2'],
+      [other, '--other'],
+    ]) {
+      if (take && ![...take.values()].some((u) => KNOWN_TYPES.has(u.type))) {
+        throw new ToolError('EMPTY-TAKE', [option], EXIT.EMPTY);
+      }
     }
     const outReal = prepareOut(args.out, [
       dir1,

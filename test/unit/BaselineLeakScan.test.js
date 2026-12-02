@@ -121,10 +121,14 @@ function expectNoValue(result) {
 
 describe('the patterns', () => {
   it('finds nothing in a clean tree and exits 0', () => {
-    const result = scanOne('data/lists.json', {
-      names: ['Login', 'Registration'],
-      note: 'localhost 127.0.0.1 0.0.0.0',
-    });
+    const result = scanOne(
+      'data/lists.json',
+      {
+        names: ['Login', 'Registration'],
+        note: 'localhost 127.0.0.1 0.0.0.0',
+      },
+      ['--lists-only']
+    );
     expect(result.code).toBe(0);
     expect(result.out).toContain('0 findings');
   });
@@ -207,30 +211,93 @@ describe('the patterns', () => {
 
   it('finds a key or a secret that has no header: a long hex string or a long base64 string under an innocent key', () => {
     const hex = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
-    const base64 = 'dGhlIHF1aWNrIEJyb3duIGZveDEyMzQ1Njc4OTBhYmNkZWY=';
+    const base64 = 'pvPS3/oIUjYMiA4khArd8HbHkYONqJweZVwEd+H2h5Cd';
+    const base64url = 'HTy_jtOE19eg3o8ju0rkcvDIdQnrr_ewkSRjJg0aFGLc';
+    const fingerprint =
+      '13:1e:9c:46:98:b4:61:db:40:dc:8b:4a:28:f2:ab:88:e6:e0:7e:0b';
     for (const value of [
       hex,
       hex.slice(0, 32),
       base64,
+      base64url,
       `${base64.slice(0, 20)}\n${base64.slice(20)}`,
+      `${base64.slice(0, 20)}\r\n${base64.slice(20)}`,
+      fingerprint,
+      fingerprint.replaceAll(':', '-').toUpperCase(),
+      'dGhlIHF1aWNrIEJyb3duIGZveDEyMzQ1Njc4OTBhYmNkZWY=',
     ]) {
       const result = scanOne('data/lists.json', { note: value });
       expect(result.code).toBe(3);
       expect(result.out).toContain('LEAK BLOB data/lists.json note');
-      expect(result.out).not.toContain(hex.slice(0, 12));
-      expect(result.out).not.toContain(base64.slice(0, 12));
+      for (const part of [hex, base64, base64url, fingerprint]) {
+        expect(result.out).not.toContain(part.slice(0, 12));
+      }
     }
-    // short ids, words, paths and dotted names are no blob
+  });
+
+  it('does not take a platform default for a blob: a path, a sentence, a dotted name, a word with hyphens, a camel case name', () => {
     for (const value of [
-      hex.slice(0, 31),
+      // strings of the repository's own public export fixtures
+      '/access/http/request/queryParameters/IDToken1',
+      'Welcome to Frodo 5 and thanks for using it every day',
+      // shapes that are no key
+      'access/http/request/queryParameters/IDToken1/segment2/more',
+      'org.forgerock.openidm.sample.configuration.Service1',
+      'this-is-a-very-long-platform-config-name-for-service-1A',
+      'somethingVeryLongConfigurationPropertyNameForTheService1',
+      '/am/json/realms/root/realms/alpha/realm-config/services',
+      // a key with a space in it is a sentence, whatever its length
+      `${'pvPS3/oIUjYMiA4khArd8HbHkYONqJweZVwEd+H2h5Cd'} x`,
+      // short, or lacking a digit, an upper case letter or a lower case letter, or without variety
+      'a1b2c3d4e5f60718293a4b5c6d7e8f9',
       'z'.repeat(60),
       'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ',
-      // mixed case without a digit, a digit without an upper case letter, a digit without a lower case letter
       'GhIjKl'.repeat(10),
       'z1'.repeat(30),
       'Z1'.repeat(30),
-      'org.forgerock.openidm.sample.configuration.Service1',
-      '/am/json/realms/root/realms/alpha/realm-config/services',
+      '13:1e:9c:46:98:b4:61:db',
+    ]) {
+      expect(scanString(value)).toEqual([]);
+    }
+    // the same strings in a row of the public fixture are no finding
+    const result = scanOne('settings/audit.json', {
+      type: 'audit',
+      scope: 'global',
+      keep: [],
+      default: {
+        excludeIf: [
+          '/access/http/request/queryParameters/IDToken1',
+          'Welcome to Frodo 5 and thanks for using it every day',
+        ],
+      },
+    });
+    expect(result.code).toBe(0);
+  });
+
+  it('knows the entropy rule: a long token of letters and digits that spells words is no blob, a random one is', () => {
+    const words = 'AccessTokenRefreshServiceConfiguration1ForTheDefaultRealm';
+    expect(scanString(words)).toEqual([]);
+    expect(scanString(`${words.slice(0, 20)}x9Q`.repeat(1))).toEqual([]);
+    expect(scanString('Zr5T0kLm3XvB9wYc1HnD6sEj2UaP7oIfG4tRyWx0eM')).toEqual([
+      'BLOB',
+    ]);
+  });
+
+  it('finds a user and a password in front of the host of a URL, and not a reference there', () => {
+    for (const value of [
+      'ldap://admin:hunter2planted@directory.internal:389',
+      'https://svc:s3cret@internal/path',
+    ]) {
+      const result = scanOne('data/lists.json', { url: value });
+      expect(result.code).toBe(3);
+      expect(result.out).toContain('LEAK URL-PASSWORD data/lists.json url');
+      expectNoValue(result);
+    }
+    for (const value of [
+      'ldap://&{ds.user}:&{ds.pass}@directory.internal',
+      'https://internal/path:80@x',
+      'https://user@internal/path',
+      'a:b@c',
     ]) {
       expect(scanString(value)).toEqual([]);
     }
@@ -264,13 +331,14 @@ describe('the patterns', () => {
     expect(run(['--in', root, '--deny', deny]).code).toBe(3);
 
     put(root, 'manifest.json', { platformIds: [PLANTED.UUID.toUpperCase()] });
-    expect(run(['--in', root, '--deny', deny]).code).toBe(0);
+    expect(run(['--in', root, '--deny', deny, '--lists-only']).code).toBe(0);
 
     fs.rmSync(path.join(root, 'manifest.json'));
     const ids = path.join(work, 'ids.json');
     fs.writeFileSync(ids, JSON.stringify([PLANTED.UUID]));
     expect(
-      run(['--in', root, '--deny', deny, '--platform-ids', ids]).code
+      run(['--in', root, '--deny', deny, '--platform-ids', ids, '--lists-only'])
+        .code
     ).toBe(0);
   });
 });
@@ -373,8 +441,90 @@ describe('a key that looks like a secret (R3)', () => {
     }
   });
 
+  it('matches a name that ends in key, except the names of the public fixtures that are no secret', () => {
+    for (const key of [
+      'accessKey',
+      'masterKey',
+      'hmacKey',
+      'authKey',
+      'privKey',
+      'confirmationIdHmacKey',
+      'statelessEncryptionAesKey',
+      'passwd',
+      'user_passwd',
+    ]) {
+      const result = scanOne(
+        'settings/sample.json',
+        row({ [key]: 'hunter2planted' })
+      );
+      expect(result.code).toBe(3);
+      expect(result.out).toContain(
+        `LEAK SECRET-KEY settings/sample.json default.${key}`
+      );
+    }
+    // the key is in the middle (keyAlias), or the name is a public key or the name of a key, or a flag
+    for (const key of [
+      'keyAlias',
+      'keyStoreType',
+      'primaryKey',
+      'publicKey',
+      'clientJwtPublicKey',
+      'authenticationIdKey',
+      'sessionDataKey',
+      'sharedStateKey',
+      'requiresResidentKey',
+      'monkeyName',
+    ]) {
+      const result = scanOne(
+        'settings/sample.json',
+        row({ [key]: 'a plain value' })
+      );
+      expect(result.code).toBe(0);
+    }
+  });
+
+  it('finds a secret named in a value in any of the usual shapes of a pair, a tuple or a text', () => {
+    const shapes = [
+      { Name: 'password', Value: 'hunter2planted' },
+      { key: 'password', value: 'hunter2planted' },
+      { id: 'password', val: 'hunter2planted' },
+      { field: 'api_key', values: ['hunter2planted'] },
+      { attribute: 'sharedKey', data: 'hunter2planted' },
+      { property: 'secret', value: 'hunter2planted' },
+      ['password', 'hunter2planted'],
+      ['accessKey', 'hunter2planted', 'x'],
+      'jdbc:sample://internal/db?user=app&password=hunter2planted',
+      'password=hunter2planted',
+    ];
+    shapes.forEach((shape, index) => {
+      const result = scanOne('settings/sample.json', row({ items: [shape] }));
+      expect(result.code).toBe(3);
+      expect(result.out).toContain(
+        'LEAK SECRET-KEY settings/sample.json default.items.0'
+      );
+      expectNoValue(result);
+      expect(index).toBeLessThan(shapes.length);
+    });
+    // a pair or a tuple that does not name a secret, a path that holds the word, or a reference, is no finding
+    for (const shape of [
+      { name: 'timeout', value: 'a plain value' },
+      { name: '/access/http/request/queryParameters/IDToken1', value: 'x' },
+      ['timeout', 'a plain value'],
+      ['password'],
+      ['password', 'a', 'b', 'c'],
+      'a sentence about a password=&{esv.x} reference',
+      'user=app&password=&{esv.sample.pass}',
+      'order=desc',
+    ]) {
+      const result = scanOne('settings/sample.json', row({ items: [shape] }));
+      expect(result.code).toBe(0);
+    }
+  });
+
   it('is only checked in the rows of defaults, not in lists or other data', () => {
-    expect(scanOne('lists.json', { secrets: ['alpha-store'] }).code).toBe(0);
+    expect(
+      scanOne('lists.json', { secrets: ['alpha-store'] }, ['--lists-only']).code
+    ).toBe(0);
     expect(
       scanOne('settings/sample.json', row({ secrets: ['alpha-store'] })).code
     ).toBe(3);
@@ -665,10 +815,9 @@ describe('what the tool reads, and what it says', () => {
     const weak = run(['--in', root, '--deny', denyFile(work, ['ok', 'abc'])]);
     expect(weak.code).toBe(2);
     expect(weak.err).toContain('DENY-SHORT --deny/line 1');
-    expect(run(['--in', root, '--patterns-only']).code).toBe(0);
-    expect(run(['--in', root, '--patterns-only']).out).toContain(
-      'NOTE denylist not used'
-    );
+    const lists = ['--in', root, '--patterns-only', '--lists-only'];
+    expect(run(lists).code).toBe(0);
+    expect(run(lists).out).toContain('NOTE denylist not used');
     expect(run(['--help']).out).toContain('usage:');
   });
 
@@ -683,7 +832,7 @@ describe('what the tool reads, and what it says', () => {
       expect(result.out).toBe('');
     }
     // the explicit way to run without one says so, and the two do not go together
-    const without = run(['--in', root, '--patterns-only']);
+    const without = run(['--in', root, '--patterns-only', '--lists-only']);
     expect(without.out).toContain('NOTE denylist not used');
     expect(
       run(['--in', root, '--patterns-only', '--deny', denyFile(work)]).code
@@ -701,26 +850,63 @@ describe('what the tool reads, and what it says', () => {
     expect(run(['--in', empty, '--patterns-only']).code).toBe(5);
   });
 
-  it('says when the secret-key rule had no row to read', () => {
+  it('does not end clean when the secret-key rule had no row to read, unless the caller says the folder holds lists only', () => {
     const work = tmp();
     const deny = denyFile(work);
-    // the rows folder pointed at directly: the file is no row of a folder named settings
+    // the rows folder pointed at directly, or rows in a folder of another name
     const inside = path.join(work, 'settings');
     put(inside, 'x.json', { default: { password: 'hunter2planted' } });
-    const lost = run(['--in', inside, '--deny', deny]);
-    expect(lost.code).toBe(0);
-    expect(lost.out).toContain(
+    put(path.join(work, 'rows'), 'x.json', {
+      default: { password: 'hunter2planted' },
+    });
+    for (const dir of [inside, path.join(work, 'rows')]) {
+      const lost = run(['--in', dir, '--deny', deny]);
+      expect(lost.code).toBe(5);
+      expect(lost.err).toBe('baseline-leakscan: NO-ROWS --in');
+      expect(lost.out).toBe('');
+      expectNoValue(lost);
+    }
+    // the flag says that there are no rows: the note says what was not read, and the run ends clean
+    const lists = run(['--in', inside, '--deny', deny, '--lists-only']);
+    expect(lists.code).toBe(0);
+    expect(lists.out).toContain(
       'NOTE SECRET-KEY not applied: no JSON file below a folder named settings'
     );
-    // the same file one level up is a row, and the rule applies
-    const found = run(['--in', work, '--deny', deny]);
-    expect(found.code).toBe(3);
-    expect(found.out).not.toContain('NOTE SECRET-KEY not applied');
+    // a finding of another rule outranks it, with the note
+    const leaking = tmp();
+    put(path.join(leaking, 'tree'), 'lists.json', { x: PLANTED.EMAIL });
+    const other = run([
+      '--in',
+      path.join(leaking, 'tree'),
+      '--deny',
+      denyFile(leaking),
+    ]);
+    expect(other.code).toBe(3);
+    expect(other.out).toContain('NOTE SECRET-KEY not applied');
+    expect(other.out).toContain('LEAK EMAIL lists.json');
+  });
+
+  it('applies the secret-key rule where there is a row, whatever the flag', () => {
+    const work = tmp();
+    const deny = denyFile(work);
+    put(path.join(work, 'settings'), 'x.json', {
+      default: { password: 'hunter2planted' },
+    });
+    for (const extra of [[], ['--lists-only']]) {
+      const found = run(['--in', work, '--deny', deny, ...extra]);
+      expect(found.code).toBe(3);
+      expect(found.out).toContain(
+        'LEAK SECRET-KEY settings/x.json default.password'
+      );
+      expect(found.out).not.toContain('NOTE SECRET-KEY not applied');
+      expectNoValue(found);
+    }
     // another folder name is an option
     put(path.join(work, 'rows'), 'y.json', { default: { token: 'x1' } });
-    expect(
-      run(['--in', path.join(work, 'rows'), '--deny', deny]).out
-    ).toContain('no JSON file below a folder named settings');
+    const named = run(['--in', work, '--deny', deny, '--settings-dir', 'rows']);
+    expect(named.code).toBe(3);
+    expect(named.out).toContain('LEAK SECRET-KEY rows/y.json default.token');
+    expect(named.out).not.toContain('settings/x.json');
   });
 
   it('prints only the code of an error it did not expect', () => {
@@ -803,10 +989,18 @@ describe('what the tool reads, and what it says', () => {
     put(root, 'data/a.json', { ok: 1 });
     const clean = spawnSync(
       process.execPath,
-      [TOOL, '--in', root, '--deny', deny],
+      [TOOL, '--in', root, '--deny', deny, '--lists-only'],
       { encoding: 'utf8' }
     );
     expect(clean.status).toBe(0);
+    const norows = spawnSync(
+      process.execPath,
+      [TOOL, '--in', root, '--deny', deny],
+      {
+        encoding: 'utf8',
+      }
+    );
+    expect(norows.status).toBe(5);
   });
 });
 
