@@ -3,6 +3,7 @@ import { generateKeyPairSync } from 'crypto';
 import path from 'path';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
 import {
+  objectLines,
   stepLines,
   stepNameOfLine,
   stepOfWrite,
@@ -245,6 +246,44 @@ suite(
             )
           ).toEqual([]);
         }
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the objects that the plan names before the question are the objects that the run deletes after it, for the steps that select what to delete',
+      async () => {
+        // one realm: the fake tenant keeps the SAML providers and the AI agents of every realm in one place
+        const result = await run([...typeText(HOST_NAME), ...finish], {
+          extra: ['--realm-only'],
+          realm: 'alpha',
+        });
+        const plain = result.plainOutput;
+        const question = plain.indexOf('Type the host name');
+        const plan = objectLines(plain.slice(0, question));
+        const ran = objectLines(
+          plain.slice(plain.lastIndexOf('Type the host name'))
+        );
+
+        expect(result.exitCode).toBe(0);
+        // two policies, a policy set, a resource type, a client, an agent, an AI agent, a SAML provider and what is kept
+        expect(plan.length).toBeGreaterThanOrEqual(9);
+        expect(ran).toEqual(plan);
+        expect(plan).toEqual(
+          expect.arrayContaining([
+            "policy 'pol-a' in realm 'alpha'.",
+            "OAuth2 client 'rp-a' in realm 'alpha'.",
+            "SAML provider 'urn:example:sp-a' in realm 'alpha'.",
+          ])
+        );
+        // and what was written is what was named
+        const deleted = writes().map((request) => request.url);
+        expect(deleted.some((url) => url.endsWith('/policies/pol-a'))).toBe(
+          true
+        );
+        expect(deleted.some((url) => url.endsWith('/OAuth2Client/rp-a'))).toBe(
+          true
+        );
       },
       TIMEOUT
     );

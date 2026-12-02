@@ -76,6 +76,16 @@
  * new id, `200` otherwise) and a `DELETE` of one (it removes the object and answers it, `404` for a missing id).
  * A realm or a type that the object does not name is answered by the routes after
  * it (`404`). It is checked before FAKE_AM_OAUTH2_CLIENTS, so the OAuth2 clients can be served in full.
+ * FAKE_AM_AUTHZ_FILE=<path> names a JSON object `{ "<realm>": { policies?: [ { _id, applicationName?, resourceTypeUuid? } ],
+ * policySets?: [ { name, resourceTypeUuids? } ], resourceTypes?: [ { uuid, name } ] } }` (`/` is the root realm) of the authorization
+ * configuration of each realm, which the fake serves the way AM does and keeps in memory: the policies (`GET .../policies?_queryFilter=true`,
+ * or `applicationName eq "<set>"`, and `GET`/`DELETE .../policies/<_id>`), the policy sets (`GET .../applications?_queryFilter=...`, which
+ * leaves out `sunAMDelegationService` as the library's own filter does, and `GET`/`DELETE .../applications/<name>`) and the resource types
+ * (`GET .../resourcetypes?_queryFilter=...`, which leaves out `Delegation Service`, and `GET`/`DELETE .../resourcetypes/<uuid>`). A
+ * `DELETE` answers the object (`404` for one it does not hold). The fake keeps no rule of its own about which object a delete may take: a
+ * policy set that still holds policies and a resource type that a policy names are deleted like any other, so that the request log shows
+ * the order in which a command sent its deletes. A realm that the object does not name is answered by the routes after it. A failing read or
+ * delete is made with FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_OAUTH2_CLIENTS=<id,id,...> makes the OAuth2 client list of the realm
  * (`.../realm-config/agents/OAuth2Client`) answer with those client ids, the way
  * the OAuth2 client picker of the admin commands reads it.
@@ -184,7 +194,9 @@
  * `GET .../saml2/<location>/<_id>` answers `{ _id, _rev, entityId, ...config }` and has no
  * `entityLocation`; `PUT` to the same path REPLACES the config by the body (without `_id`, `_rev` and
  * `entityId`) and answers with the provider and a new `_rev`. A path with another location, or an id
- * that is not one (`.../saml2/undefined/<_id>`), answers `404`. The providers are kept in memory.
+ * that is not one (`.../saml2/undefined/<_id>`), answers `404`. `DELETE` to the same path removes the provider
+ * (it answers it with `200`; the provider is then gone for every realm, as the fake does not tell them apart).
+ * The providers are kept in memory.
  * The failing answers come from FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_ACCESS_TOKEN=<text> is the `access_token` that the token endpoint of the service-account
  * journey answers with (default: `fake-service-account-token`). FAKE_AM_SESSION_TOKEN=<text> is
@@ -378,6 +390,8 @@ const users = readJson(process.env.FAKE_AM_USERS_FILE);
 const trustedIssuers = readJson(process.env.FAKE_AM_TRUSTED_ISSUERS_FILE)?.map(
   (issuer) => ({ ...issuer })
 );
+// the policies, policy sets and resource types of each realm (FAKE_AM_AUTHZ_FILE), which a DELETE removes
+const authz = readJson(process.env.FAKE_AM_AUTHZ_FILE);
 const aiAgents = readJson(process.env.FAKE_AM_AI_AGENTS_FILE)?.map((agent) => ({
   ...agent,
 }));
@@ -815,6 +829,66 @@ function serveAiAgents(req, body, send) {
   } else if (id && req.method === 'DELETE') {
     if (index < 0) send(404, notFound);
     else send(200, aiAgents.splice(index, 1)[0]);
+  } else {
+    return false;
+  }
+  return true;
+}
+/**
+ * Answers a request for the policies, policy sets (`applications`) and resource types of a realm from `authz`,
+ * or returns false when the request is not one of those or the realm is not in it. `send(status, payload)`
+ * writes the answer.
+ */
+function serveAuthz(req, send) {
+  if (!authz) return false;
+  const { pathname, searchParams } = new URL(req.url, 'http://fake');
+  const route = pathname.match(
+    /\/json\/realms\/root(?:\/realms\/([^/]+))?\/(policies|applications|resourcetypes)(?:\/([^/]+))?$/
+  );
+  if (!route) return false;
+  const realm = route[1] ? decodeURIComponent(route[1]) : '/';
+  const store = authz[realm];
+  if (!store) return false;
+  // what each collection is called in the file, what identifies an object, and what the library's own filter leaves out
+  const kinds = {
+    policies: { list: 'policies', key: '_id', hidden: undefined },
+    applications: {
+      list: 'policySets',
+      key: 'name',
+      hidden: 'sunAMDelegationService',
+    },
+    resourcetypes: {
+      list: 'resourceTypes',
+      key: 'uuid',
+      hidden: 'Delegation Service',
+    },
+  };
+  const kind = kinds[route[2]];
+  store[kind.list] ??= [];
+  const objects = store[kind.list];
+  const id = route[3] && decodeURIComponent(route[3]);
+  const notFound = { code: 404, reason: 'Not Found', message: 'Not Found' };
+  const index = id ? objects.findIndex((object) => object[kind.key] === id) : -1;
+  if (!id && req.method === 'GET' && searchParams.get('_queryFilter')) {
+    const filter = searchParams.get('_queryFilter');
+    const byApplication = filter.match(/^applicationName eq "(.*)"$/);
+    const result = objects.filter(
+      (object) =>
+        (!kind.hidden || object.name !== kind.hidden) &&
+        (!byApplication || object.applicationName === byApplication[1])
+    );
+    send(200, {
+      result,
+      resultCount: result.length,
+      pagedResultsCookie: null,
+      totalPagedResultsPolicy: 'EXACT',
+      totalPagedResults: result.length,
+      remainingPagedResults: -1,
+    });
+  } else if (id && req.method === 'GET') {
+    send(index < 0 ? 404 : 200, index < 0 ? notFound : objects[index]);
+  } else if (id && req.method === 'DELETE') {
+    send(index < 0 ? 404 : 200, index < 0 ? notFound : objects.splice(index, 1)[0]);
   } else {
     return false;
   }
@@ -1393,6 +1467,7 @@ const server = http.createServer((req, res) => {
       });
     }
     if (serveAiAgents(req, body, send)) return;
+    if (serveAuthz(req, send)) return;
     if (serveAgentCollections(req, body, send)) return;
     if (serveRealmServices(req, send)) return;
     if (servePromotion(req, body, send)) return;
@@ -2065,6 +2140,11 @@ const server = http.createServer((req, res) => {
           const { _id, _rev, entityId, ...config } = JSON.parse(body);
           held.config = config;
           held.revision += 1;
+          return send(200, provider(held));
+        }
+        if (req.method === 'DELETE') {
+          // the provider is gone for every realm of the fake, as every other store of it is
+          samlProviders.delete(held.id64);
           return send(200, provider(held));
         }
       }

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
 import {
   clientNaming,
+  objectLines,
   stepLines,
   stepNameOfLine,
   stepOfWrite,
@@ -129,21 +130,50 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
     expect(tenant.writes()).toEqual([]);
     const planned = [
       ...result.output.matchAll(
-        /^Step (\d+)\/22 (.+?)(?: \(realm (\w+)\))?$/gm
+        /^Step (\d+)\/29 (.+?)(?: \(realm (\w+)\))?$/gm
       ),
     ];
-    // alpha has the nine realm steps, then the tenant steps once
+    // alpha has the thirteen realm steps, then the sixteen tenant steps once
     expect(planned.map((match) => Number(match[1]))).toEqual([
-      ...Array.from({ length: 9 }, (_, index) => index + 1),
-      ...Array.from({ length: 13 }, (_, index) => index + 10),
+      ...Array.from({ length: 13 }, (_, index) => index + 1),
+      ...Array.from({ length: 16 }, (_, index) => index + 14),
     ]);
     expect(planned[0][2]).toBe('applications');
     expect(planned.at(-1)[2]).toBe('environment secrets');
     expect(result.output).toContain(
       "Dry run: would delete journey 'Payment' in realm 'alpha'."
     );
-    expect(result.output).toContain('Summary: 22 steps planned');
-    expect(deploymentMapDelete.cloud).toHaveLength(22);
+    expect(result.output).toContain('Summary: 29 steps planned');
+    expect(deploymentMapDelete.cloud).toHaveLength(29);
+    // the steps that this version added are in the plan, with what they would delete
+    expect(planned.map((match) => match[2])).toEqual(
+      expect.arrayContaining([
+        'policies, policy sets and resource types',
+        'OAuth2 clients',
+        'agents and AI agents',
+        'SAML providers',
+        'IGA workflows',
+        'remote proxies',
+        'internal roles',
+      ])
+    );
+    for (const line of [
+      "Dry run: would delete policy 'pol-a' in realm 'alpha'.",
+      "Dry run: would delete policy set 'set-a' in realm 'alpha'.",
+      "Dry run: would delete resource type 'URL (rt-1)' in realm 'alpha'.",
+      "Dry run: would delete OAuth2 client 'rp-a' in realm 'alpha'.",
+      "Dry run: would delete agent 'web-a' in realm 'alpha'.",
+      "Dry run: would delete AI agent 'ai-a' in realm 'alpha'.",
+      "Dry run: would delete SAML provider 'urn:example:sp-a' in realm 'alpha'.",
+      "Dry run: would delete remote proxy 'proxy-a'.",
+      'Keeping internal system role: Administrator',
+    ]) {
+      expect(result.output).toContain(line);
+    }
+    // the tenant has no IGA: one plain line, no request
+    expect(result.output).toContain(
+      'Skipped: this tenant has no IGA, so it has no workflows.'
+    );
   });
 
   test('a dry run logs in, and every request after it is a read', () => {
@@ -177,6 +207,12 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
     expect(steps).not.toContain(undefined);
     expect(new Set(steps)).toEqual(
       new Set([
+        'authz-policies',
+        'oauth-clients',
+        'agents',
+        'saml',
+        'remote-proxies',
+        'internal-roles',
         'oauth-software-publishers',
         'themes',
         'services',
@@ -225,6 +261,47 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
     );
   });
 
+  test('the policies go before their policy set, and the policy set before its resource type', () => {
+    expect(tenant.run('config delete --all -y').status).toBe(0);
+
+    expect(
+      tenant.writes().filter((write) => stepOfWrite(write) === 'authz-policies')
+    ).toEqual([
+      'DELETE /am/json/realms/root/realms/alpha/policies/pol-a',
+      'DELETE /am/json/realms/root/realms/alpha/policies/pol-b',
+      'DELETE /am/json/realms/root/realms/alpha/applications/set-a',
+      'DELETE /am/json/realms/root/realms/alpha/resourcetypes/rt-1',
+    ]);
+  });
+
+  test('the objects of the new steps are deleted each by its own request, and the internal system role is kept', () => {
+    const result = tenant.run('config delete --all -y');
+
+    expect(result.status).toBe(0);
+    const writes = tenant.writes();
+    for (const write of [
+      'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/rp-a',
+      'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a',
+      'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a',
+      'DELETE /openidm/config/external.idm/proxy-a',
+      'DELETE /openidm/internal/role/role-a',
+    ]) {
+      expect(writes).toContain(write);
+    }
+    expect(writes.filter((write) => write.includes('/saml2/'))).toHaveLength(1);
+    expect(writes).not.toContain('DELETE /openidm/internal/role/openidm-admin');
+    expect(result.output).toContain(
+      'Keeping internal system role: Administrator'
+    );
+    // the software publisher is deleted by its own step, once, and the step of the agents says so
+    expect(
+      writes.filter((write) => write.includes('SoftwarePublisher/pub-a'))
+    ).toHaveLength(1);
+    expect(result.output).toContain(
+      "Keeping agent 'pub-a' in realm 'alpha': the software publishers step deletes it."
+    );
+  });
+
   test('what the command never deletes receives no request that changes it', () => {
     tenant.run('config delete --all -y');
 
@@ -236,6 +313,11 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
     expect(writes).not.toContain('/scripts/d-1');
     expect(writes).not.toMatch(/config\/scheduler(\s|$)/);
     expect(tenant.urls().join('\n')).not.toContain('rootOnly');
+    // the authorization configuration of the root realm, the internal system role
+    expect(writes).not.toContain('root-set');
+    expect(writes).not.toContain('rt-root');
+    expect(writes).not.toContain('openidm-admin');
+    expect(tenant.urls().join('\n')).not.toContain('root-set');
   });
 
   test('a second run finds nothing to delete, deletes nothing and exits 0; the plan lists no object', () => {
@@ -294,8 +376,26 @@ describe('a journey that an OAuth2 client names', () => {
   const journeyWrites = () =>
     tenant.writes().filter((write) => stepOfWrite(write) === 'journeys');
 
-  test('is kept: no delete is sent for it, the others are deleted, and the exit code is 1', () => {
+  test('a full run deletes the client before the journey it names, and then the journey too: exit 0', () => {
     const result = tenant.run('config delete --all -y');
+
+    expect(result.status).toBe(0);
+    const writes = tenant.writes();
+    const client = writes.findIndex((write) =>
+      write.includes('/agents/OAuth2Client/rp')
+    );
+    const journey = writes.findIndex((write) =>
+      write.includes('/trees/Payment')
+    );
+    expect(client).toBeGreaterThanOrEqual(0);
+    // the fake tenant refuses a journey that a client still names, as Access Management does
+    expect(journey).toBeGreaterThan(client);
+    expect(result.output).not.toContain('Kept: journey');
+  });
+
+  // a scope that leaves the OAuth2 clients out leaves the holder of the journey where it is
+  test('--static keeps it: no delete is sent for it, the others are deleted, and the exit code is 1', () => {
+    const result = tenant.run('config delete --all --static -y');
 
     expect(result.status).toBe(1);
     expect(journeyWrites().join('\n')).not.toContain('/trees/Payment');
@@ -310,32 +410,41 @@ describe('a journey that an OAuth2 client names', () => {
     );
     expect(result.output).toContain("kept journey 'Payment' in realm 'alpha'");
     // the steps after the journeys ran
-    expect(tenant.writes().map(stepOfWrite)).toContain('secrets');
+    expect(tenant.writes().map(stepOfWrite)).toContain('remote-proxies');
+    // the client is not in the scope: it is still there
+    expect(tenant.writes().join('\n')).not.toContain('/OAuth2Client/rp');
   });
 
   test('--allow-failures does not forgive it', () => {
-    const result = tenant.run('config delete --all -y --allow-failures');
+    const result = tenant.run(
+      'config delete --all --static -y --allow-failures'
+    );
 
     expect(result.status).toBe(1);
     expect(journeyWrites().join('\n')).not.toContain('/trees/Payment');
   });
 
-  test('--static keeps it too, and a plan names it, with the exit code of a real run', () => {
-    const real = tenant.run('config delete --all --static -y');
-    expect(real.status).toBe(1);
-    expect(journeyWrites().join('\n')).not.toContain('/trees/Payment');
-  });
-
-  test('-d names the kept journey, sends no write, and exits 1 as a real run does', () => {
-    const result = tenant.run('config delete --all -d');
+  test('a plan names the kept journey, sends no write, and exits 1 as a real run does', () => {
+    const result = tenant.run('config delete --all --static -d');
 
     expect(result.status).toBe(1);
     expect(tenant.writes()).toEqual([]);
     expect(result.output).toContain("Kept: journey 'Payment'");
   });
 
+  test('the plan of a full run knows that the client goes first: the journey is not kept, and the exit code is 0', () => {
+    const result = tenant.run('config delete --all -d');
+
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([]);
+    expect(result.output).not.toContain('Kept: journey');
+    expect(result.output).toContain(
+      "Dry run: would delete journey 'Payment' in realm 'alpha'."
+    );
+  });
+
   test('--force clears the client, reads it back, and deletes the journey: exit 0', () => {
-    const result = tenant.run('config delete --all -y --force');
+    const result = tenant.run('config delete --all --static -y --force');
 
     expect(result.status).toBe(0);
     const writes = tenant.writes();
@@ -529,6 +638,208 @@ describe('the plan is the run, for every scope', () => {
       '(realm'
     );
   });
+
+  test('the steps that this version added follow the scope words: the clients, agents, SAML providers, policies, roles and IGA workflows are dynamic, the remote proxies static', () => {
+    const names = (line) =>
+      stepLines(planned.run(`${line} -d`).output).join('\n');
+    const dynamic = [
+      'policies, policy sets and resource types',
+      'OAuth2 clients',
+      'agents and AI agents',
+      'SAML providers',
+      'IGA workflows',
+      'internal roles',
+    ];
+    for (const label of dynamic) {
+      expect(names('config delete --all --dynamic')).toContain(label);
+      expect(names('config delete --all --static')).not.toContain(label);
+    }
+    expect(names('config delete --all --static')).toContain('remote proxies');
+    expect(names('config delete --all --dynamic')).not.toContain(
+      'remote proxies'
+    );
+  });
+});
+
+describe('the plan of a step is the run of the step', () => {
+  // the fake tenant keeps SAML providers and AI agents for every realm at once, so this tenant has one realm
+  const planned = useTenant(() => tenantData());
+  const ran = useTenant(() => tenantData());
+
+  test('the objects that each step of this version names in the plan are the objects that the run deletes, one by one, and what it keeps is named the same', () => {
+    const plan = planned.run('config delete --all -d');
+    const run = ran.run('config delete --all -y');
+
+    expect(plan.status).toBe(0);
+    expect(run.status).toBe(0);
+    const plannedObjects = objectLines(plan.output);
+    // every type of the new steps has an object in this tenant
+    expect(plannedObjects.length).toBeGreaterThanOrEqual(11);
+    expect(objectLines(run.output)).toEqual(plannedObjects);
+    // and the run sent a delete for each object that the plan named
+    const deleted = ran.writes().length;
+    expect(deleted).toBeGreaterThan(plannedObjects.length);
+  });
+});
+
+describe('what the run logs in with is never deleted', () => {
+  // the tenant holds objects that are named like the identities of the run: the service account that
+  // logs in is `test-account`, and it logs in through the client `service-account`
+  const data = () =>
+    tenantData({
+      clients: [
+        { _id: 'service-account' },
+        { _id: 'idmAdminClient' },
+        { _id: 'rp-a' },
+      ],
+      webAgents: [{ _id: 'test-account' }, { _id: 'web-a' }],
+      aiAgents: [
+        { _id: 'test-account', _type: { _id: 'AIAgent' } },
+        { _id: 'ai-a', _type: { _id: 'AIAgent' } },
+      ],
+    });
+  const tenant = useTenant(data);
+
+  test('a run keeps the clients, the agent and the AI agent that are the identity, names them, and deletes the others: exit 0', () => {
+    const result = tenant.run('config delete --all -y');
+
+    expect(result.status).toBe(0);
+    const writes = tenant.writes();
+    const dynamicWrites = writes.filter((write) =>
+      ['oauth-clients', 'agents'].includes(stepOfWrite(write))
+    );
+    expect(dynamicWrites.sort()).toEqual(
+      [
+        'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a',
+        'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/rp-a',
+        'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a',
+      ].sort()
+    );
+    for (const line of [
+      "Keeping OAuth2 client 'service-account' in realm 'alpha': it is the identity this run uses.",
+      "Keeping OAuth2 client 'idmAdminClient' in realm 'alpha': it is the identity this run uses.",
+      "Keeping agent 'test-account' in realm 'alpha': it is the identity this run uses.",
+      "Keeping AI agent 'test-account' in realm 'alpha': it is the identity this run uses.",
+    ]) {
+      expect(result.output).toContain(line);
+    }
+  });
+
+  test('a plan names the same objects as kept', () => {
+    const result = tenant.run('config delete --all -d');
+
+    expect(result.status).toBe(0);
+    expect(
+      objectLines(result.output).filter((line) => line.startsWith('Keeping'))
+    ).toEqual(
+      expect.arrayContaining([
+        "Keeping OAuth2 client 'service-account' in realm 'alpha': it is the identity this run uses.",
+        "Keeping agent 'test-account' in realm 'alpha': it is the identity this run uses.",
+      ])
+    );
+    expect(tenant.writes()).toEqual([]);
+  });
+});
+
+describe('a step that cannot read what it deletes', () => {
+  // each case fails the one read of a step; the step fails with exit 1, deletes nothing, and the other steps run
+  const cases = [
+    [
+      'policies, policy sets and resource types',
+      'authz-policies',
+      { method: 'GET', path: '/alpha/policies' },
+      'Error reading the policies',
+    ],
+    [
+      'OAuth2 clients',
+      'oauth-clients',
+      { method: 'GET', path: '/alpha/realm-config/agents/OAuth2Client' },
+      'Error reading the OAuth2 clients',
+    ],
+    [
+      'agents and AI agents',
+      'agents',
+      { method: 'GET', path: '/alpha/realm-config/agents/AIAgent' },
+      'Error reading the AI agents',
+    ],
+    [
+      'SAML providers',
+      'saml',
+      { method: 'GET', path: '/alpha/realm-config/saml2' },
+      'Error reading the SAML providers',
+    ],
+    [
+      'remote proxies',
+      'remote-proxies',
+      {
+        method: 'GET',
+        path: '/openidm/config?_queryFilter=_id%20sw%20%27external.idm',
+      },
+      'Error reading the remote proxies',
+    ],
+    [
+      'internal roles',
+      'internal-roles',
+      { method: 'GET', path: '/openidm/internal/role' },
+      'Error reading internal roles',
+    ],
+  ];
+  const data = (failure) => () => ({
+    ...tenantData(),
+    failRequests: [failure],
+  });
+  describe.each(cases)('%s', (label, name, failure, message) => {
+    const tenant = useTenant(data(failure));
+
+    test('the step fails, names the read, deletes none of its objects, and the steps after it run: exit 1', () => {
+      const result = tenant.run('config delete --all -y');
+
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(message);
+      // the journeys step fails too when what it reads to find what names a journey cannot be read: it keeps them
+      expect(result.output).toMatch(/\d of 29 steps failed/);
+      expect(result.output).toContain(`  - ${label}`);
+      const steps = tenant.writes().map(stepOfWrite);
+      if (name !== 'agents') expect(steps).not.toContain(name);
+      // the last steps of the run ran
+      expect(steps).toEqual(expect.arrayContaining(['variables', 'secrets']));
+    });
+
+    test('--allow-failures does not forgive it, and a plan has the same exit code', () => {
+      expect(tenant.run('config delete --all -y --allow-failures').status).toBe(
+        1
+      );
+      expect(tenant.run('config delete --all -d').status).toBe(1);
+    });
+  });
+});
+
+describe('a delete of the authorization configuration that fails', () => {
+  const tenant = useTenant(() => ({
+    ...tenantData(),
+    failRequests: [{ method: 'DELETE', path: '/alpha/policies/pol-a' }],
+  }));
+
+  test('leaves the policy sets and the resource types where they are, because the policy still names them: exit 1, and no option forgives it', () => {
+    const result = tenant.run('config delete --all -y --allow-failures');
+
+    expect(result.status).toBe(1);
+    const authzWrites = tenant
+      .writes()
+      .filter((write) => stepOfWrite(write) === 'authz-policies');
+    expect(authzWrites).toEqual([
+      'DELETE /am/json/realms/root/realms/alpha/policies/pol-a',
+      'DELETE /am/json/realms/root/realms/alpha/policies/pol-b',
+    ]);
+    expect(result.output).toContain(
+      'Not deleting the policy sets and resource types'
+    );
+    expect(result.output).toContain(
+      "kept policy sets and resource types of realm 'alpha'"
+    );
+    // the steps after it ran
+    expect(tenant.writes().map(stepOfWrite)).toContain('secrets');
+  });
 });
 
 describe('the root realm', () => {
@@ -580,6 +891,32 @@ describe('the root realm', () => {
         'the root realm itself (only its configuration is deleted, because it was named)'
       );
       expect(result.output).not.toContain('the root realm (it is visited only');
+      expect(classic.writes()).toEqual([]);
+    });
+
+    test('plans the steps of this version that a classic deployment offers, and none of the Cloud-only ones', async () => {
+      const result = classic.run('config delete --all -d');
+
+      const planned = stepLines(result.output).join('\n');
+      for (const label of [
+        'policies, policy sets and resource types',
+        'OAuth2 clients',
+        'agents and AI agents',
+        'SAML providers',
+      ]) {
+        expect(planned).toContain(label);
+      }
+      for (const label of [
+        'IGA workflows',
+        'remote proxies',
+        'internal roles',
+      ]) {
+        expect(planned).not.toContain(label);
+      }
+      // the classic fake tenant has no CORS service: that is the one step that fails here, and none of the new ones
+      expect(
+        result.output.match(/^ {2}- .*$/gm)?.map((line) => line.split(':')[0])
+      ).toEqual(['  - CORS configurations']);
       expect(classic.writes()).toEqual([]);
     });
 
@@ -659,6 +996,13 @@ describe('every step is the regular delete of its type', () => {
   test('the writes of the whole run are the writes of the regular commands run one after the other, in the same order', () => {
     const commands = [
       'app delete -a -y',
+      'authz policy delete -a -y',
+      'authz set delete -a -y',
+      'authz type delete -a -y',
+      'oauth client delete -a -y',
+      'agent delete -a -y',
+      'aiagent delete -a -y',
+      'saml delete -a -y',
       'oauth cimd delete -a -y',
       'oauth issuer delete -a -y',
       'oauth publisher delete -a -y',
@@ -667,10 +1011,12 @@ describe('every step is the regular delete of its type', () => {
       'journey delete -a -y',
       'script delete -a -y',
       'secretstore mapping delete -a -y -i ESV -t GoogleSecretManagerSecretStoreProvider',
+      // `iga workflow delete -a -y` is not run: this tenant has no IGA, and the whole run says so and sends nothing
       'idm schedule delete -a -y',
       'mapping delete -a -y',
       'connector delete -a -y',
       'connector server delete -a -y',
+      'idm remote-proxy delete -a -y',
       'node delete -a -y',
       'email template delete -a -y',
       'idm endpoint delete -a -y',
@@ -678,6 +1024,7 @@ describe('every step is the regular delete of its type', () => {
       'idm terms-and-conditions delete -a -y',
       'service cors delete -a -y',
       'log exporter delete -a -y',
+      'role delete -a -y',
       'esv variable delete -a -y',
       'esv secret delete -a -y',
     ];
@@ -688,7 +1035,7 @@ describe('every step is the regular delete of its type', () => {
     const result = whole.run('config delete --all -y');
 
     expect(result.status).toBe(0);
-    expect(regular.writes().length).toBeGreaterThan(15);
+    expect(regular.writes().length).toBeGreaterThan(25);
     expect(whole.writes()).toEqual(regular.writes());
   });
 });
