@@ -1,0 +1,11 @@
+{
+  "service": {
+    "baseurl": {
+      "_id": "",
+      "_type": {
+        "_id": "baseurl",
+        "name": "Base URL Source"
+      }
+    }
+  }
+}

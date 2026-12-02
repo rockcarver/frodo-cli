@@ -1,0 +1,10 @@
+{
+  "idm": {
+    "fieldPolicy/alpha_user": {
+      "_id": "fieldPolicy/alpha_user",
+      "resourceCollection": "managed/alpha_user",
+      "passwordAttribute": "password",
+      "type": "password-policy"
+    }
+  }
+}

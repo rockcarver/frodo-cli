@@ -1,0 +1,12 @@
+{
+  "idm": {
+    "ui/configuration": {
+      "_id": "ui/configuration",
+      "configuration": {
+        "lang": "en",
+        "passwordReset": true,
+        "forgotUsername": true
+      }
+    }
+  }
+}
