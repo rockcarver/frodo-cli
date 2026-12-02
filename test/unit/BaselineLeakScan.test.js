@@ -291,7 +291,7 @@ describe('the patterns', () => {
 
   it('finds a user and a password in front of the host of a URL, and not a reference there', () => {
     for (const value of [
-      'ldap://admin:hunter2planted@directory.internal:389',
+      ['ldap://admin:hunter2planted', 'directory.internal:389'].join('@'),
       'https://svc:s3cret@internal/path',
     ]) {
       const result = scanOne('data/lists.json', { url: value });
