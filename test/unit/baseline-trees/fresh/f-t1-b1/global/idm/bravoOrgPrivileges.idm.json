@@ -1,0 +1,18 @@
+{
+  "idm": {
+    "bravoOrgPrivileges": {
+      "_id": "bravoOrgPrivileges",
+      "privileges": [
+        {
+          "path": "managed/bravo_user",
+          "accessFlags": [
+            {
+              "attribute": "userName",
+              "readOnly": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

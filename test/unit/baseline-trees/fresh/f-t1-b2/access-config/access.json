@@ -1,0 +1,17 @@
+{
+  "_id": "access",
+  "configs": [
+    {
+      "pattern": "info/*",
+      "roles": "*",
+      "methods": "read",
+      "actions": "*"
+    },
+    {
+      "pattern": "config/ui/*",
+      "roles": "*",
+      "methods": "read",
+      "actions": "*"
+    }
+  ]
+}

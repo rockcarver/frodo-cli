@@ -23,7 +23,7 @@ listed here, is decided by
 | `frodo config-manager migrate <command>` | `frodo config migrate <command>`   | still accepted, prints a notice |
 | `frodo config-manager promote <command>` | `frodo config promote <command>`   | still accepted, prints a notice |
 
-- **`frodo config export` and `frodo config import` do not change**: the options, the output, the exit codes and the stability are as before. The one line that differs is in `-hh` and `-hhh`, and on every command that has the option, `script import` and `journey import` too: the description of the shared `-F, --force-update` says "the config push equivalents of previous commands" where it said "the config-manager equivalents". The `-h` page of both commands is the same byte for byte. Because the old group word is an alias of the whole group, `frodo config-manager export` and `frodo config-manager import` now reach them too and print the notice; that is a side effect of the join, not a way to type them.
+- **`frodo config export` and `frodo config import` do not change**: the options, the output, the exit codes and the stability are as before. Only help text differs. The group list (`frodo config -h`) shows a one-line summary of `export` instead of its whole description, and neither command is described as "full cloud configuration" any more. The `-h` page of `export` has a corrected description, which says what a default export holds and what `-R`, `--read-only` adds (a default export from Identity Cloud holds the policies, policy sets and resource types of the root realm), and a corrected `-R` option text. `-hhh` prints corrected "Realms on Identity Cloud" notes for both commands, which no longer say that only `-R` exports the root realm, and a corrected `-dR` example. In `-hh` and `-hhh`, and on every command that has the option, `script import` and `journey import` too, the description of the shared `-F, --force-update` says "the config push equivalents of previous commands" where it said "the config-manager equivalents". Because the old group word is an alias of the whole group, `frodo config-manager export` and `frodo config-manager import` now reach them too and print the notice; that is a side effect of the join, not a way to type them.
 - **The five verb groups stay experimental**: every command under `pull`, `push`, `delete`, `migrate` and `promote` keeps its `[Experimental]` label in the lists and on its page, and the line `Experimental feature in use: 'frodo config pull cors'` names the new group (the deprecated `oauth2-agents` pair stays deprecated). The label sits on the five verbs, not on `config`, so `export` and `import` stay stable.
 - **Where the group is listed**: `frodo -h` lists `config` under `Continuous integration:`, next to `dcc`, and no longer under `Commands:`; the JSON export and import appear under that heading too. The `config-manager` row is gone.
 - **What a script sees on stderr of the old word**: the notice of the group first, then the notice of a renamed command if there is one, then the line `Experimental feature in use: ...`, which names the new spelling. A script that looks for `config-manager` in stderr has to look for `config`.
@@ -89,6 +89,17 @@ listed here, is decided by
 **`frodo config-manager promote run-promotion`, `run-dryrun-promotion` and `rollback` ask before they start, and have `--full`**: the three commands now ask for confirmation first, as the other commands of the group that change an environment do ([confirmation and the experimental label](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0058-confirmation-and-the-experimental-label.md)). At a terminal they say what they are about to do and where, and the default answer is no. Without a terminal and without `-y, --yes` they are refused before the login, with an error that names `-y, --yes` and exit code 1, so a pipeline that runs them adds `-y` once (an older build of the CLI fails on `-y` as an unknown option). A dry-run promotion asks too: it changes nothing, but it runs for several minutes.
 
 `--full` (long form only) is new on the same three commands. It runs the whole lifecycle in one command: it refuses to start unless both environments are unlocked and no operation is running (it checks both before it locks anything), locks them, runs the promotion, dry-run promotion or rollback and waits for it (`--wait` and `--unlock-after` are implied, and the platform is told not to unlock by itself), and unlocks the environments after every outcome that has ended. The only lock it ever unlocks is the one that its own lock request returned: it keeps that id while it waits for the lock and, if the lock that comes back has another id, it starts nothing and unlocks nothing. After a lock request that failed it never unlocks anything; it names the state of the environments, the lock id and the command that releases it. Stopping the command (Ctrl-C) while it waits for the lock or runs the operation leaves the environments locked: the command says so before the lock request and again, with the lock id, as soon as the request has returned it. `--timeout` is accepted with `--full` and bounds the operation only. While the operation may still be running (a `--timeout` that ended the wait) or when its status cannot be read, the lock stays on purpose and the output names the lock id and the command that releases it (`frodo config-manager promote unlock-tenants --id <id>`). Missing ESVs are listed. When the platform stops for encrypted secrets, `run-promotion` and `run-dryrun-promotion` ask at a terminal whether to go on without fixing them; `-y` does not answer that question, and without a terminal the command fails and names `-I, --ignore-encrypted-secrets`, which answers it in advance.
+
+**The seven built-in internal roles are no longer listed, exported or imported**: the roles that IDM defines when it first starts, `openidm-admin`, `openidm-authorized`, `openidm-cert`, `openidm-prometheus`, `openidm-reg`, `openidm-tasks-manager` and `platform-provisioning`, are kept apart from the other internal roles by the library that this release uses (frodo-lib 5.0.0-65, which calls them internal system roles). A role is one of them by its id, never by what it grants, and the case of the letters of the id does not matter. The commands that work on internal roles no longer read, write or delete them:
+
+- **`frodo role list`** (also with `-l` and `--long`) leaves them out, and the columns of `-l` are as wide as the roles that are left.
+- **`frodo role export -a`, `-A`, `--all` and `--all-separate`, and `frodo config export`** (also `-a`, `-A` and the exports that run inside other commands, such as `frodo script describe -u`) leave them out: the file holds none of them, a run that writes one file for each role writes none for them, and the line `Exported N internal roles` does not count them.
+- **`frodo role export -i` and `-n`, and `frodo role import -i` and `-n`, refuse one of them** (and so does `frodo role import -f` when the first role of the file is one of them) with `Internal role '<id>' is an internal system role. Use the internal system role functions for this role.` below the usual first line, and exit 1; nothing is sent to the tenant for it. An internal role that is named like one of them but has an id of its own can be reached by its id only.
+- **`frodo role import -a`, `-A`, `--all`, `--all-separate` and `frodo config import -a`, `-A`, `--all`, `--all-separate` skip them**, because an export file that was made before this release holds them (every such export does). The command prints one note, `Skipped the built-in internal roles (N): they are not imported.`, with their ids on the next line, imports the other roles, and exits as it would without them: the built-in roles are not counted as failed items, and a role that fails for another reason fails the command as before, without the built-in roles in its error. Before, an import wrote them back to the tenant, so an import of an old export overwrote a built-in role that had been changed there. **No command writes a built-in role any more, and no frodo command updates one**: a built-in role that was changed on a tenant has to be changed in the tenant itself.
+- **What the skip does not cover, and what it covers more than the exact ids**: `frodo config import -f <file>` for one entity (without `-a`) does not skip, so a file that holds a built-in role still fails there with the refusal above. The library takes an id for a built-in role when the id folds onto one of the seven (full-width letters, a Unicode hyphen, text after a `;` such as `openidm-admin;x`), not only when it is spelled exactly like one, so a custom role of an old export with such an id is skipped as well and the note names it by the built-in id. A full import of a file that holds nothing but internal roles prints `No configuration was imported.` after the note even if it imported the roles that are not built-in: the library reports the section of the roles as not imported when it refused a role in it.
+- **`frodo config pull internal-roles` and `frodo config push internal-roles`**: a built-in role that a tenant gave privileges is no longer pulled (before, it was written to the folder `internal-roles` like any role that has privileges), `-i <id of a built-in role>` prints `Internal role with id '<id>' not found.` and exits 1 (it printed that the role has no privileges and is not exported, and exited 0), `-n <name of a built-in role>` exits 1 with the refusal above, and a file in the folder `internal-roles` that holds one of them is a failed item of the push and is not sent.
+- **Unchanged**: the output for every other role, and the exit code of every command that does not touch a built-in role.
+- **What to change**: nothing, unless a script reads a built-in role from the output of one of these commands. An old export file can keep the built-in roles or lose them: the import skips them either way.
 
 **The text of an MCP tool result is scrubbed of known values**: as its last
 step, the text of a tool result of `frodo mcp server start` has the values that
@@ -958,6 +969,71 @@ login cannot reach the telemetry API. `-i` gets a picker on a terminal: with
 exists in one category only, with the category as the description, so that
 everything the picker offers can be deleted (an id that exists in both
 categories is named with `-c`). See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
+**New command: `frodo role delete`** deletes one internal role, or all of them
+except the internal system roles. Before, nothing in frodo deleted an internal
+role: `frodo role` had `export`, `import` and `list`, and `frodo config delete`
+has no type for them. `-i, --role-id <role-id>` and `-n, --role-name
+<role-name>` name one role and are matched exactly and case-sensitively against
+the roles of the tenant; one that is not there exits with code 1, also with `-d`
+and with `--allow-failures`, and so does a name that more than one role has
+(nothing is deleted, the ids are listed and `-i` takes one of them). `-a`
+deletes all the other roles, the ones that grant privileges and the ones that
+grant none. **The internal system roles are never deleted by this command**:
+they are the built-in roles that IDM defines when it first starts
+(`openidm-admin`, `openidm-authorized`, `openidm-cert`, `openidm-prometheus`,
+`openidm-reg`, `openidm-tasks-manager` and `platform-provisioning`), told apart
+by their id and by nothing that they grant. They are the seven roles that `role
+list`, `role export` and `role import` leave out, as the entry **The seven
+built-in internal roles are no longer listed, exported or imported**, near the
+top of this section, describes. `-a` keeps them and says so, one line `Keeping
+internal system role: <name>` for each that the tenant has, in the plan and in
+the run. `-i` or `-n` that names one, by its id or by its name and in any case
+of the ASCII letters, prints `Internal role '<name>' is an internal system role
+and is not deleted by this command.` and exits with code 1, also with `-d` and
+with `--allow-failures`, which never forgives it; the command has logged in and
+read the roles by then, but it sends no delete. The command deletes each role by
+the id the tenant lists for it, one request for each role, and never by the text
+that was typed.
+
+A role that has an id of its own and is named like a system role is not a system
+role: `-a` deletes it (it is listed, so it is not among the `Keeping` lines) and
+`-i` takes its id, while `-n` refuses its name and the `-n` picker does not
+offer it. The `-n` picker leaves out every role that `-n` would refuse: a role
+whose name another role has, whose name is the name or id of a system role, or
+that has no name (`-i` offers them all). If no name can select a role, the
+picker has nothing to offer, and the run says `No internal role can be picked`
+and names `-i`.
+
+The frodo library also reads some other spellings of a system id as that role:
+other letter widths, other dashes, the Kelvin sign and invisible or control
+characters. Such a role is not listed, so `-a` does not delete it, `-i` and `-n`
+say that it is not found (and, for text that holds a character other than
+printable ASCII, what it may be), and no delete is sent for it. An id that the
+library lists but does not take for one name (for example one with a `/`, a `?`,
+a `#` or a `%` in it, or a blank at an end) is in the plan, and its real delete
+is refused by the library as one failed item: the summary names it, the others
+are still deleted and the exit code is 1, or 0 with `--allow-failures`. A `;`
+after a system id (`openidm-admin;x`) is read by the library as that system role
+and refused as one: the command reports it as `counts as an internal system role
+because of its id`, and `--allow-failures` does not forgive it. A `;` after any
+other name is not refused by the library today: such a role is listed and
+planned, and its delete is sent with the id as it is listed (see
+[frodo-lib#1234](https://github.com/rockcarver/frodo-lib/issues/1234), which
+asks the library to refuse it).
+
+`-d` shows what it would delete, and keep, and deletes nothing; `-a` shows that
+plan before it asks (on a terminal, with the answer defaulting to no), and
+without a terminal `-a` is refused before the login and exits with code 1 unless
+you pass `-y`: `Pass -y/--yes to delete without asking, or --dry-run to only
+show what would be deleted.` The question names the tenant and no realm, because
+internal roles belong to the tenant. The command runs every delete, prints one
+summary and exits with code 1 if any failed; `--allow-failures` keeps the exit
+code at 0 for them. It works on Cloud and ForgeOps, and `-i` and `-n` get a
+picker on a terminal that does not offer a system role. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).

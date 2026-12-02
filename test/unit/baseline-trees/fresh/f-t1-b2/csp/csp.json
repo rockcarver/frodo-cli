@@ -1,0 +1,10 @@
+{
+  "enforced": {
+    "active": false,
+    "directives": {}
+  },
+  "report-only": {
+    "active": false,
+    "directives": {}
+  }
+}

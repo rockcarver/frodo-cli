@@ -1,0 +1,17 @@
+{
+  "idm": {
+    "servletfilter/cors": {
+      "_id": "servletfilter/cors",
+      "_rev": "2",
+      "filterClass": "org.eclipse.jetty.servlets.CrossOriginFilter",
+      "initParams": {
+        "allowedMethods": "GET,POST",
+        "allowedOrigins": "*",
+        "chainPreflight": false
+      },
+      "urlPatterns": [
+        "/*"
+      ]
+    }
+  }
+}
