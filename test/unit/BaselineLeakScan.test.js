@@ -256,6 +256,12 @@ describe('the patterns', () => {
       'z1'.repeat(30),
       'Z1'.repeat(30),
       '13:1e:9c:46:98:b4:61:db',
+      // long and random, but without a digit, without an upper case letter, without a lower case letter
+      'CAejJOwqHovShQfFMmVuaCCDyaIsMrPVzAKEiJUzMzld',
+      'p9002oggxel8u2tm2ghrfgc9qe6eni5errhr93qntsw5',
+      '31NWROQT0OA9YBRVP66Q8KK5JBAVIX0TENBG1MOKJFB0',
+      // a path of random segments is a path
+      '/HTy_jtOE19eg3o8ju0rkcvDIdQnrr_ewkSRjJg0aFGLc',
     ]) {
       expect(scanString(value)).toEqual([]);
     }
@@ -452,6 +458,9 @@ describe('a key that looks like a secret (R3)', () => {
       'statelessEncryptionAesKey',
       'passwd',
       'user_passwd',
+      'key',
+      'pass.word',
+      'private.key',
     ]) {
       const result = scanOne(
         'settings/sample.json',
@@ -459,7 +468,7 @@ describe('a key that looks like a secret (R3)', () => {
       );
       expect(result.code).toBe(3);
       expect(result.out).toContain(
-        `LEAK SECRET-KEY settings/sample.json default.${key}`
+        `LEAK SECRET-KEY settings/sample.json default.${key.replaceAll('.', '\\.')}`
       );
     }
     // the key is in the middle (keyAlias), or the name is a public key or the name of a key, or a flag

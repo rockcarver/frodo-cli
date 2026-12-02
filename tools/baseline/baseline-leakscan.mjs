@@ -131,13 +131,12 @@ const KEY_NOT_SECRET =
 
 /**
  * True for a key that looks like a secret: api_key, api.key, API-KEY and apiKey
- * all count, so does a key that is just `key`, and so does a name that ends in
- * `key` (accessKey, masterKey) unless it is one of the known non-secret ones.
+ * all count, and so does a name that ends in `key` (accessKey, masterKey, and
+ * a key that is just `key`) unless it is one of the known non-secret ones.
  */
 export const isSecretKey = (key) => {
   const folded = key.replace(/[-_.\s]/g, '').toLowerCase();
   return (
-    folded === 'key' ||
     SECRET_KEY.test(folded) ||
     (folded.endsWith('key') && !KEY_NOT_SECRET.test(folded))
   );
@@ -225,7 +224,6 @@ function entropy(text) {
  * dotted name and a word with hyphens are none of these.
  */
 export function isBlob(text) {
-  if (/[ \t]/.test(text)) return false;
   const token = text.replace(/[\r\n]+/g, '');
   if (HEX_BLOB_RE.test(token) || HEX_BYTES_BLOB_RE.test(token)) return true;
   return (
