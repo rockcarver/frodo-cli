@@ -9,12 +9,14 @@ const login = {
   serviceAccountId: 'sa-1',
   adminClientId: 'idmAdminClient',
   username: '',
+  deployment: 'cloud',
 };
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {
     getServiceAccountId: () => login.serviceAccountId,
     getAdminClientId: () => login.adminClientId,
     getUsername: () => login.username,
+    getDeploymentType: () => login.deployment,
   },
 }));
 
@@ -22,7 +24,7 @@ const { identitiesOf, resolveSelf, describeSelf, isSelf } =
   await import('../../src/ops/ConfigDeleteSelf.ts');
 
 describe('identitiesOf', () => {
-  test('a service account login has the service account and the admin client', () => {
+  test('a service account login has the service account, the admin client and the client a service account logs in through', () => {
     expect(
       identitiesOf({
         serviceAccountId: 'sa-1',
@@ -31,7 +33,43 @@ describe('identitiesOf', () => {
     ).toEqual([
       { category: 'service account', id: 'sa-1' },
       { category: 'admin client', id: 'idmAdminClient' },
+      { category: 'admin client', id: 'service-account' },
     ]);
+  });
+
+  test.each([
+    ['cloud', 'idmAdminClient'],
+    ['forgeops', 'idm-admin-ui'],
+  ])(
+    'a user login on %s has the built-in admin client that the library uses when the state names none',
+    (deployment, client) => {
+      expect(identitiesOf({ username: 'admin', deployment })).toEqual([
+        { category: 'admin client', id: client },
+        { category: 'user', id: 'admin' },
+      ]);
+    }
+  );
+
+  test('a classic login has no built-in admin client, and a client that the state names is the only one the library uses', () => {
+    expect(
+      identitiesOf({ username: 'amadmin', deployment: 'classic' })
+    ).toEqual([{ category: 'user', id: 'amadmin' }]);
+    expect(
+      identitiesOf({
+        username: 'admin',
+        adminClientId: 'my-admin',
+        deployment: 'cloud',
+      })
+    ).toEqual([
+      { category: 'admin client', id: 'my-admin' },
+      { category: 'user', id: 'admin' },
+    ]);
+  });
+
+  test('a login that recorded nothing has no identity whatever the deployment type: the built-in client is not one', () => {
+    for (const deployment of ['cloud', 'forgeops', 'classic', undefined]) {
+      expect(identitiesOf({ deployment })).toEqual([]);
+    }
   });
 
   test('a user login has the user name, and blanks are no identity', () => {
@@ -51,6 +89,7 @@ describe('resolveSelf', () => {
     expect(resolveSelf().map((identity) => identity.id)).toEqual([
       'sa-1',
       'idmAdminClient',
+      'service-account',
     ]);
   });
 

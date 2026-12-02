@@ -15,22 +15,38 @@ export type SelfIdentity = {
 };
 
 /**
+ * The OAuth2 client that the library logs in with when no other is set: the
+ * built-in administration client of the deployment type. The library keeps the
+ * ids to itself, so the CLI names them here.
+ */
+const DEFAULT_ADMIN_CLIENTS: Readonly<Record<string, string>> = {
+  cloud: 'idmAdminClient',
+  forgeops: 'idm-admin-ui',
+};
+
+/** The OAuth2 client a service account logs in through. */
+const SERVICE_ACCOUNT_CLIENT = 'service-account';
+
+/**
  * The identities of a login, from what the login put into the state. Pure: the
  * values are handed in, so a test needs no state.
  * @param {object} login what the login recorded
  * @param {string} login.serviceAccountId the id of the service account, if the login used one
  * @param {string} login.adminClientId the id of the admin OAuth2 client of the login
  * @param {string} login.username the user name, if the login used a user
- * @returns {SelfIdentity[]} the identities that are set, service account first
+ * @param {string} login.deployment the deployment type, which names the built-in administration client when the login set none
+ * @returns {SelfIdentity[]} the identities that are set, service account first. A login that set none of the three has none, whatever the deployment type
  */
 export function identitiesOf({
   serviceAccountId,
   adminClientId,
   username,
+  deployment,
 }: {
   serviceAccountId?: string;
   adminClientId?: string;
   username?: string;
+  deployment?: string;
 }): SelfIdentity[] {
   const identities: SelfIdentity[] = [];
   if (serviceAccountId?.trim()) {
@@ -39,9 +55,17 @@ export function identitiesOf({
       id: serviceAccountId.trim(),
     });
   }
-  if (adminClientId?.trim()) {
-    identities.push({ category: 'admin client', id: adminClientId.trim() });
+  const adminClients = new Set<string>();
+  if (adminClientId?.trim()) adminClients.add(adminClientId.trim());
+  // the clients the library logs in through when the login set no other: a step
+  // that lists OAuth2 clients must not delete the one the run holds a token of
+  if (identities.length > 0 || username?.trim()) {
+    const builtIn = DEFAULT_ADMIN_CLIENTS[deployment ?? ''];
+    if (!adminClientId?.trim() && builtIn) adminClients.add(builtIn);
+    if (serviceAccountId?.trim()) adminClients.add(SERVICE_ACCOUNT_CLIENT);
   }
+  for (const id of adminClients)
+    identities.push({ category: 'admin client', id });
   if (username?.trim()) {
     identities.push({ category: 'user', id: username.trim() });
   }
@@ -50,10 +74,10 @@ export function identitiesOf({
 
 /**
  * The identities that the current login uses: what the login put into the
- * state. The admin OAuth2 client that the library uses by default for a user or
- * service account login is not in the state, so it is not in the list: the first
- * step that lists OAuth2 clients, agents or roles has to add it and to leave the
- * identities alone through {@link isSelf}. No step of this version does.
+ * state, and the built-in administration client of the deployment type, which
+ * the library uses when the state holds none (the state does not keep it). The
+ * steps that list OAuth2 clients and agents leave these alone through
+ * {@link isSelf}.
  * @returns {SelfIdentity[]} the identities; empty if the login recorded none, in which case the run must not go on
  */
 export function resolveSelf(): SelfIdentity[] {
@@ -61,6 +85,7 @@ export function resolveSelf(): SelfIdentity[] {
     serviceAccountId: state.getServiceAccountId(),
     adminClientId: state.getAdminClientId(),
     username: state.getUsername(),
+    deployment: state.getDeploymentType(),
   });
 }
 

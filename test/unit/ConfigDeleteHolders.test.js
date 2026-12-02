@@ -1,0 +1,319 @@
+import { jest } from '@jest/globals';
+
+/**
+ * The steps of `frodo config delete` for the OAuth2 clients, the agents and AI
+ * agents, and the SAML providers of a realm (src/ops/ConfigDeleteHolders.ts):
+ * what each lists, what it keeps (the identity of the run, the software
+ * publishers, the circles of trust) and what it deletes. The library is
+ * replaced by one that records what it was asked.
+ */
+const printed = [];
+jest.unstable_mockModule('../../src/utils/Console', () => ({
+  printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
+  printError: (error, message) =>
+    printed.push({
+      msg: `${message ?? ''} ${error instanceof Error ? error.message : String(error)}`.trim(),
+      type: 'error',
+    }),
+}));
+
+const tenant = {
+  clients: [],
+  agents: [],
+  aiAgents: [],
+  providers: [],
+  calls: [],
+  fail: new Set(),
+};
+const attempt = (call, key) => {
+  tenant.calls.push(call);
+  if (tenant.fail.has(key)) throw new Error(`refused ${key}`);
+};
+const read = (name, value) => {
+  tenant.calls.push(`read ${name}`);
+  if (tenant.fail.has(`read ${name}`)) throw new Error('403');
+  return value;
+};
+jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  // the identities are read from the state by ConfigDeleteSelf, which this file imports for isSelf
+  state: {},
+  frodo: {
+    oauth2oidc: {
+      client: {
+        readOAuth2Clients: async () => read('clients', tenant.clients),
+        deleteOAuth2Client: async (id) => attempt(`delete client ${id}`, id),
+      },
+    },
+    agent: {
+      readAgents: async (global) =>
+        read(`agents global=${global}`, tenant.agents),
+      deleteAgent: async (id) => attempt(`delete agent ${id}`, id),
+      readAIAgents: async (identity) =>
+        read(`ai agents identity=${identity}`, tenant.aiAgents),
+      deleteAIAgent: async (id) => attempt(`delete ai agent ${id}`, id),
+    },
+    saml2: {
+      entityProvider: {
+        readSaml2ProviderStubs: async () => read('providers', tenant.providers),
+        deleteSaml2Provider: async (id) => attempt(`delete provider ${id}`, id),
+      },
+    },
+  },
+}));
+
+const {
+  deleteOAuth2ClientsOfRealm,
+  deleteAgentsOfRealm,
+  deleteSamlProvidersOfRealm,
+  oauth2ClientCandidates,
+  agentCandidates,
+  aiAgentCandidates,
+  samlProviderCandidates,
+} = await import('../../src/ops/ConfigDeleteHolders.ts');
+
+const text = () => printed.map((entry) => entry.msg).join('\n');
+const deletes = () => tenant.calls.filter((call) => call.startsWith('delete'));
+const self = [
+  { category: 'service account', id: 'sa-1' },
+  { category: 'admin client', id: 'service-account' },
+];
+const run = (step, overrides = {}) =>
+  step({
+    realm: 'alpha',
+    dryRun: false,
+    allowFailures: false,
+    self,
+    ...overrides,
+  });
+
+beforeEach(() => {
+  printed.length = 0;
+  Object.assign(tenant, {
+    clients: [{ _id: 'rp-1' }, { _id: 'rp-2' }],
+    agents: [
+      { _id: 'web-1', _type: { _id: 'WebAgent' } },
+      { _id: 'pub-1', _type: { _id: 'SoftwarePublisher' } },
+    ],
+    aiAgents: [{ _id: 'ai-1' }],
+    providers: [{ entityId: 'urn:sp:b' }, { entityId: 'urn:sp:a' }],
+    calls: [],
+    fail: new Set(),
+  });
+});
+
+describe('the OAuth2 clients', () => {
+  test('deletes every client of the realm', async () => {
+    const outcome = await run(deleteOAuth2ClientsOfRealm);
+
+    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(deletes()).toEqual(['delete client rp-1', 'delete client rp-2']);
+  });
+
+  test.each(['service-account', 'sa-1'])(
+    'keeps the client that the run logs in with (%s), says so, and sends no delete for it',
+    async (id) => {
+      tenant.clients.push({ _id: id });
+
+      const outcome = await run(deleteOAuth2ClientsOfRealm);
+
+      expect(outcome.ok).toBe(true);
+      expect(deletes()).not.toContain(`delete client ${id}`);
+      expect(deletes()).toHaveLength(2);
+      expect(text()).toContain(
+        `Keeping OAuth2 client '${id}' in realm 'alpha': it is the identity this run uses.`
+      );
+    }
+  );
+
+  test('a client that is not the identity is deleted even when its name looks like it', async () => {
+    tenant.clients.push(
+      { _id: 'service-account-2' },
+      { _id: 'Service-Account' }
+    );
+
+    await run(deleteOAuth2ClientsOfRealm);
+
+    expect(deletes()).toContain('delete client service-account-2');
+    expect(deletes()).toContain('delete client Service-Account');
+  });
+
+  test('a plan names what it keeps and sends no delete', async () => {
+    tenant.clients.push({ _id: 'service-account' });
+
+    await run(deleteOAuth2ClientsOfRealm, { dryRun: true });
+
+    expect(deletes()).toEqual([]);
+    expect(text()).toContain("Keeping OAuth2 client 'service-account'");
+    expect(text()).toContain(
+      "Dry run: would delete OAuth2 client 'rp-1' in realm 'alpha'."
+    );
+  });
+
+  test('clients that cannot be read fail the step and nothing is deleted', async () => {
+    tenant.fail.add('read clients');
+
+    const outcome = await run(deleteOAuth2ClientsOfRealm, {
+      allowFailures: true,
+    });
+
+    expect(outcome.ok).toBe(false);
+    expect(deletes()).toEqual([]);
+  });
+
+  test('a delete that fails fails the step and not the other clients; allow failures forgives it', async () => {
+    tenant.fail.add('rp-1');
+
+    expect((await run(deleteOAuth2ClientsOfRealm)).ok).toBe(false);
+    expect(deletes()).toEqual(['delete client rp-1', 'delete client rp-2']);
+    tenant.calls = [];
+    expect(
+      (await run(deleteOAuth2ClientsOfRealm, { allowFailures: true })).ok
+    ).toBe(true);
+  });
+});
+
+describe('the agents and the AI agents', () => {
+  test('deletes the agents, then the AI agents, and leaves the software publishers to their own step', async () => {
+    const outcome = await run(deleteAgentsOfRealm);
+
+    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(deletes()).toEqual(['delete agent web-1', 'delete ai agent ai-1']);
+    expect(text()).toContain(
+      "Keeping agent 'pub-1' in realm 'alpha': the software publishers step deletes it."
+    );
+  });
+
+  test('reads the agents of the realm and the AI agents without the identity that the tenant keeps for them', async () => {
+    await run(deleteAgentsOfRealm);
+
+    expect(tenant.calls.filter((call) => call.startsWith('read'))).toEqual([
+      'read agents global=false',
+      'read ai agents identity=false',
+    ]);
+  });
+
+  test('an AI agent that the tenant lists with the other agents is deleted once, as an AI agent', async () => {
+    tenant.agents.push({ _id: 'ai-1', _type: { _id: 'AIAgent' } });
+
+    await run(deleteAgentsOfRealm);
+
+    expect(deletes().filter((call) => call.includes('ai-1'))).toEqual([
+      'delete ai agent ai-1',
+    ]);
+  });
+
+  test('keeps the agent and the AI agent that are the identity of the run', async () => {
+    tenant.agents.push({ _id: 'sa-1', _type: { _id: 'WebAgent' } });
+    tenant.aiAgents.push({ _id: 'service-account' });
+
+    await run(deleteAgentsOfRealm);
+
+    expect(deletes()).toEqual(['delete agent web-1', 'delete ai agent ai-1']);
+    expect(text()).toContain("Keeping agent 'sa-1'");
+    expect(text()).toContain("Keeping AI agent 'service-account'");
+  });
+
+  test('both are tried when the first fails, and the step fails', async () => {
+    tenant.fail.add('web-1');
+
+    const outcome = await run(deleteAgentsOfRealm);
+
+    expect(outcome.ok).toBe(false);
+    expect(deletes()).toEqual(['delete agent web-1', 'delete ai agent ai-1']);
+  });
+
+  test('agents that cannot be read fail the step, and the AI agents are still handled', async () => {
+    tenant.fail.add('read agents global=false');
+
+    const outcome = await run(deleteAgentsOfRealm, { allowFailures: true });
+
+    expect(outcome.ok).toBe(false);
+    expect(deletes()).toEqual(['delete ai agent ai-1']);
+  });
+
+  test('AI agents that cannot be read fail the step, and the agents are deleted', async () => {
+    tenant.fail.add('read ai agents identity=false');
+
+    const outcome = await run(deleteAgentsOfRealm, { allowFailures: true });
+
+    expect(outcome.ok).toBe(false);
+    expect(deletes()).toEqual(['delete agent web-1']);
+    expect(text()).toContain("Error reading the AI agents in realm 'alpha'");
+  });
+
+  test('a plan sends no delete and names both', async () => {
+    await run(deleteAgentsOfRealm, { dryRun: true });
+
+    expect(deletes()).toEqual([]);
+    expect(text()).toContain("Dry run: would delete agent 'web-1'");
+    expect(text()).toContain("Dry run: would delete AI agent 'ai-1'");
+  });
+});
+
+describe('the SAML providers', () => {
+  test('deletes every provider by its entity id, in the order of the entity ids, and none of the circles of trust', async () => {
+    const outcome = await run(deleteSamlProvidersOfRealm);
+
+    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(deletes()).toEqual([
+      'delete provider urn:sp:a',
+      'delete provider urn:sp:b',
+    ]);
+    expect(tenant.calls.filter((call) => call.startsWith('read'))).toEqual([
+      'read providers',
+    ]);
+  });
+
+  test('providers that cannot be read fail the step', async () => {
+    tenant.fail.add('read providers');
+
+    expect((await run(deleteSamlProvidersOfRealm)).ok).toBe(false);
+    expect(deletes()).toEqual([]);
+  });
+
+  test('a plan sends no delete', async () => {
+    await run(deleteSamlProvidersOfRealm, { dryRun: true });
+
+    expect(deletes()).toEqual([]);
+    expect(text()).toContain(
+      "Dry run: would delete SAML provider 'urn:sp:a' in realm 'alpha'."
+    );
+  });
+});
+
+describe('the candidates', () => {
+  test('the client of the run is kept, by its exact id', () => {
+    expect(
+      oauth2ClientCandidates([{ _id: 'service-account' }, { _id: 'x' }], self)
+    ).toEqual([
+      { id: 'service-account', keep: 'it is the identity this run uses' },
+      { id: 'x', keep: undefined },
+    ]);
+  });
+
+  test('a software publisher is kept before the identity is asked, an AI agent is left out and not kept', () => {
+    expect(
+      agentCandidates(
+        [
+          { _id: 'sa-1', _type: { _id: 'SoftwarePublisher' } },
+          { _id: 'a', _type: { _id: 'AIAgent' } },
+          { _id: 'b' },
+        ],
+        self
+      )
+    ).toEqual([
+      { id: 'sa-1', keep: 'the software publishers step deletes it' },
+      { id: 'b', keep: undefined },
+    ]);
+  });
+
+  test('an AI agent of the identity of the run is kept, and the providers are sorted', () => {
+    expect(aiAgentCandidates([{ _id: 'sa-1' }, { _id: 'x' }], self)).toEqual([
+      { id: 'sa-1', keep: 'it is the identity this run uses' },
+      { id: 'x', keep: undefined },
+    ]);
+    expect(
+      samlProviderCandidates([{ entityId: 'b' }, { entityId: 'a' }])
+    ).toEqual([{ id: 'a' }, { id: 'b' }]);
+  });
+});

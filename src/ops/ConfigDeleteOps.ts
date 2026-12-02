@@ -10,7 +10,6 @@ import {
   baselineKeys,
   baselineOf,
   DELETE_STEPS,
-  PLANNED_STEPS,
   stepsFor,
   type DeleteStep,
   type Deployment,
@@ -176,14 +175,6 @@ export function neverTouchedLine(
   return `Never touched: ${[...new Set(parts)].join(', ')}.`;
 }
 
-/**
- * The line about the types that this version has no step for.
- * @returns {string} the line
- */
-export function notYetLine(): string {
-  return `Left alone, no step yet (delete them with their own commands): ${Object.values(PLANNED_STEPS).join('; ')}.`;
-}
-
 /** The lines of a framed warning. */
 function framedWarning(lines: string[]): string {
   return renderFramedBox({
@@ -319,6 +310,7 @@ export async function runConfigDelete(
           allowFailures: request.allowFailures,
           force: request.force,
           before: new Set(ran),
+          self: request.self,
         })
       );
       if (!result.ok) run.recordFailure(name, 'see the messages above');
@@ -353,7 +345,6 @@ export async function runConfigDelete(
   }
 
   printMessage(neverTouchedLine(request, steps));
-  printMessage(notYetLine());
   const skipped = skippedSteps(request.deployment, steps);
   printMessage(
     `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here or outside the scope).`

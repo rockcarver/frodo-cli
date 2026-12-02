@@ -38,10 +38,16 @@ export type DeleteReference = {
  */
 export const DELETE_REFERENCES: readonly DeleteReference[] = [
   {
-    holder: 'oauth2-agents',
+    holder: 'oauth-clients',
     target: 'journeys',
     fact: 'observed',
-    names: 'the journey of an OAuth2 client, an AI agent or an agent group',
+    names: 'the journey of an OAuth2 client',
+  },
+  {
+    holder: 'agents',
+    target: 'journeys',
+    fact: 'observed',
+    names: 'the journey of an AI agent',
   },
   {
     holder: 'saml',
@@ -80,7 +86,7 @@ export const DELETE_REFERENCES: readonly DeleteReference[] = [
     names: 'the script of a scripted node',
   },
   {
-    holder: 'oauth2-agents',
+    holder: 'oauth-clients',
     target: 'scripts',
     fact: 'model',
     names: 'the scripts of an OAuth2 client',
@@ -99,7 +105,7 @@ export const DELETE_REFERENCES: readonly DeleteReference[] = [
   },
   {
     holder: 'apps',
-    target: 'oauth2-agents',
+    target: 'oauth-clients',
     fact: 'lookup',
     names: 'the OAuth2 client an application owns',
   },
@@ -210,10 +216,11 @@ export const HOLDER_STEP: Record<
   'authentication-settings': undefined,
   'self-service-trees': undefined,
   'oauth2-provider': undefined,
-  'oauth2-client': 'oauth2-agents',
+  'oauth2-client': 'oauth-clients',
   'saml2-provider': 'saml',
-  'ai-agent': 'oauth2-agents',
-  'agent-group': 'oauth2-agents',
+  'ai-agent': 'agents',
+  // no step deletes the agent groups of a realm
+  'agent-group': undefined,
   'cimd-profile': 'oauth-cimd-profiles',
   theme: 'themes',
   policy: 'authz-policies',

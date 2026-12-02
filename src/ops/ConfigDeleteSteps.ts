@@ -27,8 +27,10 @@ export type StepPhase = 'realm' | 'global';
 export type StepCategory = 'static' | 'dynamic';
 
 export type DeleteStep = {
-  /** The name of the type in `config pull all` (`deploymentMapAll`); `telemetry` has none there. */
+  /** The name of the step: the name of the type in `config pull all` (`deploymentMapAll`) unless `pulledAs` says otherwise; `telemetry` has none there. */
   name: string;
+  /** The name of the type in `config pull all` when it differs from the name of the step: one type that the delete has two steps for. */
+  pulledAs?: string;
   /** The plural noun the plan and the summary use. */
   label: string;
   phase: StepPhase;
@@ -61,6 +63,49 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     deployments: CLOUD_FORGEOPS,
     composes: 'app delete -a',
     never: ['objects that another application names'],
+    sparesBaseline: false,
+  },
+  {
+    name: 'authz-policies',
+    label: 'policies, policy sets and resource types',
+    phase: 'realm',
+    category: 'dynamic',
+    deployments: ALL,
+    composes:
+      'authz policy delete -a, authz set delete -a, authz type delete -a',
+    never: ['the delegation policy set and resource type'],
+    sparesBaseline: false,
+  },
+  {
+    name: 'oauth-clients',
+    pulledAs: 'oauth2-agents',
+    label: 'OAuth2 clients',
+    phase: 'realm',
+    category: 'dynamic',
+    deployments: ALL,
+    composes: 'oauth client delete -a',
+    never: [],
+    sparesBaseline: false,
+  },
+  {
+    name: 'agents',
+    pulledAs: 'oauth2-agents',
+    label: 'agents and AI agents',
+    phase: 'realm',
+    category: 'dynamic',
+    deployments: ALL,
+    composes: 'agent delete -a, aiagent delete -a',
+    never: [],
+    sparesBaseline: false,
+  },
+  {
+    name: 'saml',
+    label: 'SAML providers',
+    phase: 'realm',
+    category: 'dynamic',
+    deployments: ALL,
+    composes: 'saml delete -a',
+    never: ['circles of trust'],
     sparesBaseline: false,
   },
   {
@@ -145,6 +190,16 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     sparesBaseline: false,
   },
   {
+    name: 'iga-workflows',
+    label: 'IGA workflows',
+    phase: 'global',
+    category: 'dynamic',
+    deployments: CLOUD,
+    composes: 'iga workflow delete -a',
+    never: ['read-only workflows'],
+    sparesBaseline: false,
+  },
+  {
     name: 'schedules',
     label: 'schedules',
     phase: 'global',
@@ -182,6 +237,16 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     deployments: CLOUD_FORGEOPS,
     composes: 'connector server delete -a',
     never: ['the connector info provider entity itself'],
+    sparesBaseline: false,
+  },
+  {
+    name: 'remote-proxies',
+    label: 'remote proxies',
+    phase: 'global',
+    category: 'static',
+    deployments: CLOUD,
+    composes: 'idm remote-proxy delete -a',
+    never: [],
     sparesBaseline: false,
   },
   {
@@ -255,6 +320,16 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     sparesBaseline: false,
   },
   {
+    name: 'internal-roles',
+    label: 'internal roles',
+    phase: 'global',
+    category: 'dynamic',
+    deployments: CLOUD_FORGEOPS,
+    composes: 'role delete -a',
+    never: ['internal system roles'],
+    sparesBaseline: false,
+  },
+  {
     name: 'variables',
     label: 'environment variables',
     phase: 'global',
@@ -290,9 +365,8 @@ export const deploymentMapDelete: Record<Deployment, DeleteStep[]> = {
 
 /**
  * The types of `config pull all` that the whole-configuration delete does not
- * delete, and why. A type that is in neither this list, the steps nor
- * {@link PLANNED_STEPS} fails the coverage test: a new type has to be
- * classified before it ships.
+ * delete, and why. A type that is neither in this list nor a step fails the
+ * coverage test: a new type has to be classified before it ships.
  */
 export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
   'access-config': 'a settings object: it has no delete command',
@@ -311,23 +385,6 @@ export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
   raw: 'any API path as it is: data and paths, not a type',
   'managed-objects':
     'managed object types hold the users: not covered until a baseline of the shipped types exists',
-};
-
-/**
- * The types that have a delete command of their own group but no step in this
- * version: the whole-configuration delete leaves them alone and says so in its
- * plan. Each moves to the steps when it gets one.
- */
-export const PLANNED_STEPS: Readonly<Record<string, string>> = {
-  'authz-policies':
-    'policies, policy sets and resource types: delete them with frodo authz policy|set|type delete',
-  'oauth2-agents':
-    'OAuth2 clients, agents and AI agents: delete them with frodo oauth client delete, frodo agent delete and frodo aiagent delete',
-  saml: 'SAML providers: delete them with frodo saml delete',
-  'internal-roles': 'internal roles: delete them with frodo role delete',
-  'remote-proxies':
-    'remote proxies: delete them with frodo idm remote-proxy delete',
-  'iga-workflows': 'IGA workflows: delete them with frodo iga workflow delete',
 };
 
 /** The steps that a run covers, in the order they run. */

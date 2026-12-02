@@ -159,9 +159,19 @@ describe('the order of a run', () => {
     );
     // what ran in another realm is not what ran before in this one
     const first = contexts.find(
-      (c) => c.name === 'oauth-cimd-profiles' && c.realm === 'bravo'
+      (c) => c.name === 'authz-policies' && c.realm === 'bravo'
     );
     expect([...first.before]).toEqual(['apps']);
+    const cimd = contexts.find(
+      (c) => c.name === 'oauth-cimd-profiles' && c.realm === 'bravo'
+    );
+    expect([...cimd.before]).toEqual([
+      'apps',
+      'authz-policies',
+      'oauth-clients',
+      'agents',
+      'saml',
+    ]);
   });
 
   test('a step that failed has not deleted what it names: it is not among the steps before', async () => {
@@ -493,10 +503,25 @@ describe('the lines of the plan and of the question', () => {
     expect(withoutSecrets.warning).not.toContain('INCOMPLETE');
   });
 
-  test('the plan says what this version has no step for', async () => {
+  test('every type has a step now: the plan does not say that a type is left alone for want of one', async () => {
     const { deps } = recorder();
     await runConfigDelete(request({ dryRun: true }), deps);
-    expect(text()).toContain('Left alone, no step yet');
-    expect(text()).toContain('frodo saml delete');
+    expect(text()).not.toContain('no step yet');
+    expect(text()).toContain('Step 29/29 environment secrets');
+  });
+
+  test('every step is told who the run is, so that a step that lists clients and agents can leave them alone', async () => {
+    const { contexts, deps } = recorder();
+    const self = [
+      { category: 'service account', id: 'sa-1' },
+      { category: 'admin client', id: 'service-account' },
+    ];
+
+    await runConfigDelete(request({ self }), deps);
+
+    expect(contexts.length).toBeGreaterThan(29);
+    for (const context of contexts) {
+      expect([context.name, context.self]).toEqual([context.name, self]);
+    }
   });
 });

@@ -4,18 +4,20 @@ import { loadDeploymentMapAll } from '../utils/LoadDeploymentMapAll.js';
 /**
  * The steps of `frodo config delete` against the types of `config pull all`
  * (`deploymentMapAll`): every type is a step, or is named with the reason that
- * it is none, or is a type whose step is still to come. A type that is added
- * to `config pull all` fails here until somebody has said what the delete does
- * with it, and a step is offered on exactly the deployment types where the
- * type is pulled.
+ * it is none. A type that is added to `config pull all` fails here until
+ * somebody has said what the delete does with it, and a step is offered on
+ * exactly the deployment types where the type is pulled. The delete has 29
+ * steps; one type of `config pull all` (`oauth2-agents`) has two of them.
  */
 const deploymentMapAll = await loadDeploymentMapAll(jest);
-const { DELETE_STEPS, OUT_OF_SCOPE, PLANNED_STEPS, deploymentMapDelete } =
+const { DELETE_STEPS, OUT_OF_SCOPE, deploymentMapDelete } =
   await import('../../src/ops/ConfigDeleteSteps.ts');
 
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
-/** The steps that `config pull all` has no type of its own for. */
-const NOT_IN_PULL_ALL = { telemetry: ['cloud'] };
+/** The steps that `config pull all` has no type of its own for: a separate command pulls them. */
+const NOT_IN_PULL_ALL = { telemetry: ['cloud'], 'iga-workflows': ['cloud'] };
+/** The type of `config pull all` that a step deletes. */
+const pulledType = (step) => step.pulledAs ?? step.name;
 
 describe('every type of config pull all is classified', () => {
   const pulled = [
@@ -26,6 +28,27 @@ describe('every type of config pull all is classified', () => {
     ),
   ].sort();
 
+  test('the delete has 29 steps, and the types of config pull all that it has none for are named', () => {
+    expect(DELETE_STEPS).toHaveLength(29);
+    expect(Object.keys(OUT_OF_SCOPE).sort()).toEqual([
+      'access-config',
+      'audit',
+      'authn',
+      'config-metadata',
+      'cookie-domains',
+      'csp',
+      'email-provider',
+      'idm-authentication',
+      'kba',
+      'managed-objects',
+      'org-privileges',
+      'password-policy',
+      'raw',
+      'service-objects',
+      'ui-config',
+    ]);
+  });
+
   test('the table of config pull all has the types this test was written for', () => {
     // a scan that finds nothing would pass for the wrong reason
     expect(pulled.length).toBeGreaterThan(35);
@@ -34,25 +57,27 @@ describe('every type of config pull all is classified', () => {
     );
   });
 
-  test.each(pulled)(
-    '%s is a step, out of scope with a reason, or planned',
-    (name) => {
-      const classes = [
-        DELETE_STEPS.some((step) => step.name === name),
-        name in OUT_OF_SCOPE,
-        name in PLANNED_STEPS,
-      ];
-      expect([name, classes.filter(Boolean).length]).toEqual([name, 1]);
-    }
-  );
+  test.each(pulled)('%s is a step, or out of scope with a reason', (name) => {
+    const classes = [
+      DELETE_STEPS.some((step) => pulledType(step) === name),
+      name in OUT_OF_SCOPE,
+    ];
+    expect([name, classes.filter(Boolean).length]).toEqual([name, 1]);
+  });
 
   test('a reason is a sentence, not an empty word', () => {
-    for (const [name, reason] of [
-      ...Object.entries(OUT_OF_SCOPE),
-      ...Object.entries(PLANNED_STEPS),
-    ]) {
+    for (const [name, reason] of Object.entries(OUT_OF_SCOPE)) {
       expect([name, reason.length > 10]).toEqual([name, true]);
     }
+  });
+
+  test('a type that two steps delete is the one type of config pull all that they share', () => {
+    const shared = Object.groupBy(DELETE_STEPS, pulledType);
+    expect(
+      Object.entries(shared)
+        .filter(([, steps]) => steps.length > 1)
+        .map(([type, steps]) => [type, steps.map((step) => step.name)])
+    ).toEqual([['oauth2-agents', ['oauth-clients', 'agents']]]);
   });
 });
 
@@ -62,7 +87,7 @@ describe('a step is offered where its type is pulled', () => {
     (name, step) => {
       const pulledOn = DEPLOYMENTS.filter((deployment) =>
         deploymentMapAll[deployment].some(
-          (candidate) => candidate.name === name
+          (candidate) => candidate.name === pulledType(step)
         )
       );
       const expected = NOT_IN_PULL_ALL[name] ?? pulledOn;
@@ -81,12 +106,19 @@ describe('a step is offered where its type is pulled', () => {
     }
   });
 
-  test('a step is named once, and is neither out of scope nor planned', () => {
+  test.each([
+    ['cloud', 29],
+    ['forgeops', 23],
+    ['classic', 12],
+  ])('%s has %i steps', (deployment, count) => {
+    expect(deploymentMapDelete[deployment]).toHaveLength(count);
+  });
+
+  test('a step is named once, and is not out of scope', () => {
     const names = DELETE_STEPS.map((step) => step.name);
     expect(new Set(names).size).toBe(names.length);
-    for (const name of names) {
-      expect(name in OUT_OF_SCOPE).toBe(false);
-      expect(name in PLANNED_STEPS).toBe(false);
+    for (const step of DELETE_STEPS) {
+      expect(pulledType(step) in OUT_OF_SCOPE).toBe(false);
     }
   });
 
@@ -97,7 +129,7 @@ describe('a step is offered where its type is pulled', () => {
       expect(['static', 'dynamic']).toContain(step.category);
       expect([
         step.name,
-        /^[a-z -]+ -a$|^[a-z -]+ delete -a$/.test(step.composes),
+        /^[a-z -]+ delete -a(, [a-z -]+ delete -a)*$/.test(step.composes),
       ]).toEqual([step.name, true]);
     }
   });

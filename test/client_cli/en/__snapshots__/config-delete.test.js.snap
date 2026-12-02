@@ -30,10 +30,12 @@ Options:
                     deleted, and delete nothing. The exit code is what a real
                     run would give.
   --dynamic         Delete only dynamic configuration: what an environment
-                    promotion does not carry (applications, CIMD profiles,
-                    trusted issuers, software publishers, log exporters,
-                    environment secrets and variables). With --static it deletes
-                    both, which is also what happens without either.
+                    promotion does not carry (applications, policies, OAuth2
+                    clients, agents, SAML providers, CIMD profiles, trusted
+                    issuers, software publishers, IGA workflows, log exporters,
+                    internal roles, environment secrets and variables). With
+                    --static it deletes both, which is also what happens without
+                    either.
   --force           Delete a journey that an OAuth2 client, a SAML provider or
                     an AI agent outside the run still names, after clearing it
                     in them, as frodo journey delete --force does. Without it
@@ -52,9 +54,9 @@ Options:
                     instead of deleting it. Not available yet: no default has
                     been verified. Cannot be used with --force.
   --static          Delete only static configuration: what an environment
-                    promotion carries (journeys, scripts, themes, services, IDM
-                    files and the like). With --dynamic it deletes both, which
-                    is also what happens without either.
+                    promotion carries (journeys, scripts, themes, services,
+                    remote proxies, IDM files and the like). With --dynamic it
+                    deletes both, which is also what happens without either.
   -y, --yes         Do not ask for confirmation. Without a terminal the command
                     is refused unless -y or -d is given. With a terminal the
                     host name of the tenant is asked to be typed.

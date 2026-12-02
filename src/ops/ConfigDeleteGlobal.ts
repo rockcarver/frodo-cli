@@ -1,0 +1,137 @@
+import { frodo, state } from '@rockcarver/frodo-lib';
+import { printMessage } from '../utils/Console';
+import {
+  selectPlanDelete,
+  type DeleteCandidate,
+  type StepOutcome,
+} from './ConfigDeleteSelect';
+
+/**
+ * The steps of `frodo config delete` for two types of the tenant that have no
+ * regular delete with a plan of their own: the workflows of an Identity
+ * Governance tenant and the remote proxies of IDM. Each is a select-plan-delete
+ * (see `ConfigDeleteSelect.ts`).
+ */
+
+/** A workflow as the tenant lists it: the draft and the published version of one id are two. */
+export type WorkflowItem = { id: string; status: 'draft' | 'published' };
+
+/**
+ * The workflows of the tenant as candidates. A read-only workflow is one that
+ * the platform ships, and it is kept. The draft and the published version of
+ * one id are two candidates, named with their status, and each is deleted as
+ * what it is.
+ * @param {{ id: string; status: 'draft' | 'published'; mutable?: boolean }[]} workflows the workflows the tenant lists
+ * @returns {DeleteCandidate<WorkflowItem>[]} the candidates
+ */
+export function workflowCandidates(
+  workflows: {
+    id: string;
+    status: 'draft' | 'published';
+    mutable?: boolean;
+  }[]
+): DeleteCandidate<WorkflowItem>[] {
+  return workflows.map((workflow) => ({
+    id: workflow.id,
+    label: `${workflow.id} (${workflow.status})`,
+    keep: workflow.mutable ? undefined : 'it is read-only',
+    item: { id: workflow.id, status: workflow.status },
+  }));
+}
+
+/**
+ * Deletes, or plans to delete, the workflows of an IGA tenant. A tenant that has
+ * no IGA has none: that is said in one plain line and is no failure.
+ * @param {object} run what to do
+ * @param {boolean} run.dryRun true to say what would be deleted and delete nothing
+ * @param {boolean} run.allowFailures true to forgive a failed delete
+ * @returns {Promise<StepOutcome>} whether it went well
+ */
+export async function deleteIgaWorkflows({
+  dryRun,
+  allowFailures,
+}: {
+  dryRun: boolean;
+  allowFailures: boolean;
+}): Promise<StepOutcome> {
+  if (!state.getIsIGA()) {
+    printMessage('Skipped: this tenant has no IGA, so it has no workflows.');
+    return { ok: true, kept: [] };
+  }
+  const outcome = await selectPlanDelete<WorkflowItem>({
+    noun: 'workflow',
+    nouns: 'workflows',
+    list: async () =>
+      workflowCandidates(await frodo.cloud.iga.workflow.readWorkflows()),
+    remove: ({ item }) =>
+      // not forced: a workflow that a request type names is refused and is one failed item
+      item?.status === 'published'
+        ? frodo.cloud.iga.workflow.deletePublishedWorkflow(item.id, {
+            force: false,
+          })
+        : frodo.cloud.iga.workflow.deleteDraftWorkflow(item?.id as string, {
+            force: false,
+          }),
+    dryRun,
+    allowFailures,
+  });
+  return { ok: outcome.ok, kept: [] };
+}
+
+/**
+ * The remote proxies of the tenant as candidates, by name. IDM keeps entities
+ * with names that it cannot read back or delete again: such a proxy is named
+ * and kept, as the delete of all remote proxies leaves it out.
+ * @param {{ _id?: string }[]} proxies the remote proxies the tenant holds
+ * @param {string} prefix the prefix of the id of a remote proxy, up to and including the slash
+ * @param {(name: string) => boolean} addressable whether IDM can address a proxy of this name
+ * @returns {DeleteCandidate[]} the candidates, in the order of the names
+ */
+export function remoteProxyCandidates(
+  proxies: { _id?: string }[],
+  prefix: string,
+  addressable: (name: string) => boolean
+): DeleteCandidate[] {
+  return proxies
+    .map((proxy) => (proxy._id as string).replace(prefix, ''))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => ({
+      id: name,
+      keep: addressable(name)
+        ? undefined
+        : 'its name cannot be addressed, so IDM cannot delete it',
+    }));
+}
+
+/**
+ * Deletes, or plans to delete, the remote proxies of the tenant.
+ * @param {object} run what to do
+ * @param {boolean} run.dryRun true to say what would be deleted and delete nothing
+ * @param {boolean} run.allowFailures true to forgive a failed delete
+ * @returns {Promise<StepOutcome>} whether it went well
+ */
+export async function deleteRemoteProxiesOfTenant({
+  dryRun,
+  allowFailures,
+}: {
+  dryRun: boolean;
+  allowFailures: boolean;
+}): Promise<StepOutcome> {
+  const outcome = await selectPlanDelete({
+    noun: 'remote proxy',
+    nouns: 'remote proxies',
+    list: async () => {
+      const proxy = frodo.idm.remoteProxy;
+      return remoteProxyCandidates(
+        await proxy.readRemoteProxies(),
+        `${proxy.REMOTE_PROXY_TYPE}/`,
+        (name) => proxy.isValidRemoteProxyName(name)
+      );
+    },
+    remove: (candidate) =>
+      frodo.idm.remoteProxy.deleteRemoteProxy(candidate.id),
+    dryRun,
+    allowFailures,
+  });
+  return { ok: outcome.ok, kept: [] };
+}

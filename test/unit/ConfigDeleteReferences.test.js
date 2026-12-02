@@ -124,16 +124,21 @@ describe('keepingReferences: which holders keep a journey', () => {
     expect(
       keepingReferences(
         [client, saml, aiAgent],
-        new Set(['oauth2-agents', 'saml'])
+        new Set(['oauth-clients', 'agents', 'saml'])
       )
     ).toEqual([]);
     expect(keepingReferences([client, saml], new Set(['saml']))).toEqual([
       client,
     ]);
+    // the AI agents are the step of the agents: the step of the OAuth2 clients does not clear them
+    expect(
+      keepingReferences([client, aiAgent], new Set(['oauth-clients']))
+    ).toEqual([aiAgent]);
   });
 
   test('every sort of holder that a journey can have is mapped to the step that deletes it, or to none', () => {
-    expect(HOLDER_STEP['oauth2-client']).toBe('oauth2-agents');
+    expect(HOLDER_STEP['oauth2-client']).toBe('oauth-clients');
+    expect(HOLDER_STEP['ai-agent']).toBe('agents');
     expect(HOLDER_STEP['saml2-provider']).toBe('saml');
     expect(HOLDER_STEP['authentication-settings']).toBeUndefined();
     expect(HOLDER_STEP.theme).toBe('themes');
@@ -238,7 +243,7 @@ describe('the journeys step', () => {
   test('a holder that was deleted before the journeys keeps nothing', async () => {
     found.Payment = [client, saml];
 
-    const outcome = await run({ before: new Set(['oauth2-agents', 'saml']) });
+    const outcome = await run({ before: new Set(['oauth-clients', 'saml']) });
 
     expect(outcome).toEqual({ ok: true, kept: [] });
     expect(regular).toHaveLength(1);

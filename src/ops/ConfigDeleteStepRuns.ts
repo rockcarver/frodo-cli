@@ -5,13 +5,25 @@ import { configManagerDeleteApplications } from './ApplicationConfigDeleteOps';
 import { deleteCIMDProfiles } from './CIMDProfileOps';
 import { deleteSecrets, previewSecretDelete } from './cloud/SecretsOps';
 import { deleteVariables, previewVariableDelete } from './cloud/VariablesOps';
+import { deleteAuthzOfRealm } from './ConfigDeleteAuthz';
+import {
+  deleteIgaWorkflows,
+  deleteRemoteProxiesOfTenant,
+} from './ConfigDeleteGlobal';
+import {
+  deleteAgentsOfRealm,
+  deleteOAuth2ClientsOfRealm,
+  deleteSamlProvidersOfRealm,
+} from './ConfigDeleteHolders';
 import { deleteJourneysOfRealm } from './ConfigDeleteJourneys';
+import type { SelfIdentity } from './ConfigDeleteSelf';
 import { deleteCors } from './CorsOps';
 import {
   deleteEmailTemplates,
   previewEmailTemplateDelete,
 } from './EmailTemplateOps';
 import { deleteEndpoints } from './EndpointOps';
+import { deleteRoles } from './InternalRoleOps';
 import { deleteLocales } from './LocaleOps';
 import { deleteLogExporters } from './LogExporterOps';
 import { deleteMappings } from './MappingOps';
@@ -49,6 +61,8 @@ export type StepContext = {
   force: boolean;
   /** The steps this run runs before this one: what they delete no longer names anything. */
   before: ReadonlySet<string>;
+  /** The identities that the run logs in as: a step that lists the objects that can be one leaves them alone. */
+  self: SelfIdentity[];
 };
 
 /**
@@ -67,6 +81,28 @@ const ESV_SECRET_STORE_TYPE = 'GoogleSecretManagerSecretStoreProvider';
 export const STEP_RUNS: Record<string, StepRun> = {
   apps: ({ realm, dryRun, allowFailures }) =>
     configManagerDeleteApplications(undefined, realm, dryRun, allowFailures),
+  'authz-policies': ({ realm, dryRun, allowFailures }) =>
+    deleteAuthzOfRealm({ realm: realm as string, dryRun, allowFailures }),
+  'oauth-clients': ({ realm, dryRun, allowFailures, self }) =>
+    deleteOAuth2ClientsOfRealm({
+      realm: realm as string,
+      dryRun,
+      allowFailures,
+      self,
+    }),
+  agents: ({ realm, dryRun, allowFailures, self }) =>
+    deleteAgentsOfRealm({
+      realm: realm as string,
+      dryRun,
+      allowFailures,
+      self,
+    }),
+  saml: ({ realm, dryRun, allowFailures }) =>
+    deleteSamlProvidersOfRealm({
+      realm: realm as string,
+      dryRun,
+      allowFailures,
+    }),
   'oauth-cimd-profiles': ({ dryRun, allowFailures }) =>
     deleteCIMDProfiles(allowFailures, dryRun),
   'oauth-issuers': ({ dryRun, allowFailures }) =>
@@ -104,6 +140,8 @@ export const STEP_RUNS: Record<string, StepRun> = {
           false,
           allowFailures
         ),
+  'iga-workflows': ({ dryRun, allowFailures }) =>
+    deleteIgaWorkflows({ dryRun, allowFailures }),
   schedules: ({ dryRun, allowFailures }) =>
     deleteSchedules(undefined, dryRun, allowFailures),
   'connector-mappings': ({ dryRun, allowFailures }) =>
@@ -117,6 +155,8 @@ export const STEP_RUNS: Record<string, StepRun> = {
     }),
   'connector-servers': ({ dryRun, allowFailures }) =>
     configManagerDeleteRemoteServers(undefined, dryRun, allowFailures),
+  'remote-proxies': ({ dryRun, allowFailures }) =>
+    deleteRemoteProxiesOfTenant({ dryRun, allowFailures }),
   nodes: ({ dryRun, allowFailures }) =>
     dryRun ? printCustomNodesDeletePlan() : deleteCustomNodes(allowFailures),
   'email-templates': ({ dryRun, allowFailures }) =>
@@ -133,6 +173,9 @@ export const STEP_RUNS: Record<string, StepRun> = {
     deleteCors(undefined, dryRun, allowFailures, {}),
   telemetry: ({ dryRun, allowFailures }) =>
     deleteLogExporters(undefined, undefined, dryRun, allowFailures),
+  // the regular `role delete -a`: it keeps the internal system roles and says so
+  'internal-roles': ({ dryRun, allowFailures }) =>
+    deleteRoles({ all: true }, dryRun, allowFailures),
   variables: ({ dryRun, allowFailures }) =>
     dryRun ? previewVariableDelete() : deleteVariables(allowFailures),
   secrets: ({ dryRun, allowFailures }) =>
