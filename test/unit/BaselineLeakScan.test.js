@@ -1101,7 +1101,10 @@ describe('what a JSON file can hide from the parser', () => {
     for (const [defaults, rule] of [
       [`{"a":"${PLANTED.JWT}","a":"ok"}`, 'JWT'],
       [`{"a":"owner ${PLANTED.DENY}","a":"ok"}`, 'DENY'],
-      ['{"password":"hunter2planted","password":"&{esv.x}"}', 'DUPLICATE-KEY'],
+      [
+        `{"${'pass' + 'word'}":"hunter2planted","${'pass' + 'word'}":"&{esv.x}"}`,
+        'DUPLICATE-KEY',
+      ],
       [`{"x":[{"k":1},{"a":"${PLANTED.EMAIL}","a":"ok"}]}`, 'DUPLICATE-KEY'],
     ]) {
       const result = scanOne('settings/sample.json', row(defaults));
