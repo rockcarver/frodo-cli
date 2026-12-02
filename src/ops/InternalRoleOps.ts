@@ -367,20 +367,25 @@ function sameIgnoringCase(a: string | undefined, b: string): boolean {
   return a !== undefined && lower(a) === lower(b);
 }
 
-/** Printable ASCII characters only, no blank: text that holds anything else may be an id that the library folds onto a system id. */
-const PLAIN_TEXT = /^[\x21-\x7e]+$/;
+/**
+ * A character other than printable ASCII (a blank is printable): text that
+ * holds one may be an id that the library folds onto a system id (letters of
+ * another width, other dashes, invisible or control characters). A blank
+ * between or around printable characters is no such spelling.
+ */
+const FOLDABLE_CHARACTER = /[^\x20-\x7e]/;
 
 /**
- * What a role that is not found may be, said for an id or a name that holds
- * anything else than printable ASCII: the library reads some of those
- * spellings as the id of an internal system role and then lists no such role.
+ * What a role that is not found may be, said for an id or a name that holds a
+ * character that the library may fold: it reads some of those spellings as the
+ * id of an internal system role and then lists no such role.
  * @param {string} typed the id or name that was typed
  * @returns {string} the message
  */
 function notFound(typed: string): string {
-  return PLAIN_TEXT.test(typed)
-    ? `Internal role '${typed}' not found.`
-    : `Internal role '${typed}' not found. A role whose id is another spelling of the id of an internal system role (other letter widths, other dashes, invisible or control characters) counts as that role: it is not listed and this command does not delete it.`;
+  return FOLDABLE_CHARACTER.test(typed)
+    ? `Internal role '${typed}' not found. A role whose id is another spelling of the id of an internal system role (other letter widths, other dashes, invisible or control characters) counts as that role: it is not listed and this command does not delete it.`
+    : `Internal role '${typed}' not found.`;
 }
 
 /**
@@ -509,7 +514,7 @@ export async function deleteRoles(
         // internal system role (`openidm-admin;x` is read as `openidm-admin`):
         // the same refusal as for a named system role, which no option forgives
         printMessage(
-          `Internal role '${label}' (id '${role._id}') counts as an internal system role because of its id, and is not deleted by this command.`,
+          `Internal role '${label}'${label === role._id ? '' : ` (id '${role._id}')`} counts as an internal system role because of its id, and is not deleted by this command.`,
           'error'
         );
         refused.push(label);

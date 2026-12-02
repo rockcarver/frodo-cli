@@ -711,3 +711,33 @@ describe('role delete when a role has an id that only looks like the id of a sys
     expect(deletes()).toEqual([]);
   });
 });
+
+/**
+ * A `;` after a name that is not a system id is not refused by the library of
+ * the pin: the role is listed, planned, and the library sends the delete with
+ * the id as it is. This pins what the log shows today, so that the change that
+ * the library is asked for (a refusal, https://github.com/rockcarver/frodo-lib/issues/1234)
+ * does not go unseen.
+ */
+describe('role delete when a role has a semicolon after a name that is not a system id', () => {
+  const tenant = useTenant(() => ({
+    internalRoles: [
+      ...systemRoles(),
+      { _id: 'something;x', name: 'zion-semicolon', privileges: [] },
+    ],
+  }));
+
+  test('-a -y sends the delete with the id as it is listed, exit 0', () => {
+    const result = tenant.run('role delete -a -y');
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual(['DELETE /openidm/internal/role/something;x']);
+    expect(result.output).not.toContain('counts as an internal system role');
+  });
+
+  test('-a -d names it in the plan and sends nothing', () => {
+    const result = tenant.run('role delete -a -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('Dry run: Deleting internal role: zion-semicolon');
+    expect(tenant.writes()).toEqual([]);
+  });
+});

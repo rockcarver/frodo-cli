@@ -324,6 +324,40 @@ suite('role delete on a terminal', () => {
   );
 
   test(
+    'the pick of -n has nothing to offer when no name can select a role: the run says so and does not say that there is no role',
+    async () => {
+      // two roles, one name: -n cannot select either, -i takes both
+      fakeAm.stop();
+      fakeAm = await startFakeAm({
+        recordPath,
+        journey: 'service-account',
+        internalRoles: [
+          ...SYSTEM_IDS.map((_id) => ({ _id, name: _id, privileges: [] })),
+          ...TWINS.map((role) => ({ ...role })),
+        ],
+      });
+      const result = run([], [
+        waitFor('Choose what to delete'),
+        settle,
+        { type: 'key', name: 'down' },
+        { type: 'key', name: 'down' },
+        { type: 'key', name: 'enter' },
+        waitFor('Ready to run\\?'),
+        settle,
+        ...answerReady(),
+        ...finish,
+      ]);
+      expect(result.exitCode).toBe(0);
+      expect(result.plainOutput).toContain(
+        'No internal role can be picked. A role is picked by name only if its name is not empty, is not the name of another role and is not the name or id of an internal system role: delete any other role with -i and its id.'
+      );
+      expect(result.plainOutput).not.toContain('No internal roles found to delete.');
+      expect(writes()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  test(
     'with -d the pick shows the role and deletes nothing',
     () => {
       const result = run(['-d'], pick(1, 1));

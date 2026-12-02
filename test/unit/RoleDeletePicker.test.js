@@ -121,6 +121,22 @@ describe('the -n picker of role delete offers only the names that -n accepts', (
     expect(systemRoles).toHaveBeenCalledTimes(1);
   });
 
+  it('a single role with an empty name is not offered either, and nor is a single role without a name', async () => {
+    for (const odd of [roleNamed('e-1', ''), roleNamed('e-2')]) {
+      jest
+        .spyOn(frodo.role, 'readInternalRoles')
+        .mockResolvedValue([OPERATORS, odd, AUDITORS]);
+      jest.spyOn(frodo.roleSystem, 'readInternalSystemRoles').mockResolvedValue(SYSTEM);
+      const pick = pickOf('roleName')[0];
+      const entries = await pick.loadFor(leaf());
+      expect(entries.map((entry) => pick.label(entry))).toEqual([
+        'zion-auditors',
+        'zion-operators',
+      ]);
+      jest.restoreAllMocks();
+    }
+  });
+
   it('the pick of -i offers all of them, because -i takes any role that is not a system role, and asks for no system role', async () => {
     jest.spyOn(frodo.role, 'readInternalRoles').mockResolvedValue(ROLES);
     const systemRoles = jest

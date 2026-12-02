@@ -274,7 +274,10 @@ describe('frodo role delete', () => {
 
   it('neither -i, -n nor -a (the picker found nothing): says so, exits 0 and deletes nothing', async () => {
     expect(await run({})).toBe(0);
-    expect(printMessage).toHaveBeenCalledWith('No internal roles found to delete.');
+    // it does not say that there are no roles: the picker of -n leaves out the roles that -n cannot name
+    expect(printMessage).toHaveBeenCalledWith(
+      'No internal role can be picked. A role is picked by name only if its name is not empty, is not the name of another role and is not the name or id of an internal system role: delete any other role with -i and its id.'
+    );
     expect(confirmBulkDelete).not.toHaveBeenCalled();
     expect(touched()).toEqual([]);
   });

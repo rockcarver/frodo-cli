@@ -1016,9 +1016,12 @@ export function registerEntityPickFamilies(): void {
    * @returns {Promise<InternalRole[]>} the roles, sorted by name
    */
   const rolesDeletableByName = async () => {
-    const all = await roles();
     const lower = (text: string) =>
       text.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+    const named = (await roles()).filter(
+      (role): role is InternalRole & { name: string } =>
+        typeof role.name === 'string' && role.name !== ''
+    );
     const taken = new Set(
       (await frodo.roleSystem.readInternalSystemRoles())
         .flatMap((role) => [role._id, role.name])
@@ -1026,15 +1029,11 @@ export function registerEntityPickFamilies(): void {
         .map(lower)
     );
     const times = new Map<string, number>();
-    for (const role of all) {
-      times.set(role.name ?? '', (times.get(role.name ?? '') ?? 0) + 1);
+    for (const role of named) {
+      times.set(role.name, (times.get(role.name) ?? 0) + 1);
     }
-    return all.filter(
-      (role) =>
-        role.name !== undefined &&
-        role.name !== '' &&
-        times.get(role.name) === 1 &&
-        !taken.has(lower(role.name))
+    return named.filter(
+      (role) => times.get(role.name) === 1 && !taken.has(lower(role.name))
     );
   };
 

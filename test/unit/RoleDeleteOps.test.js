@@ -418,11 +418,22 @@ describe('spellings of a system id that the library takes for the role', () => {
     expect(printed().join('\n')).not.toContain('is an internal system role and is not deleted');
   });
 
-  it('the hint is for text that is not plain ASCII only: a plain id that is not there is just not found', async () => {
+  it('the hint is for text that holds a character other than printable ASCII only: a name with a blank in it, or a blank at an end, is just not found', async () => {
+    for (const typed of ['nope', 'Zion Operators', ' zion-operators', 'zion-operators ']) {
+      printMessage.mockClear();
+      expect(await deleteRoles({ roleName: typed })).toBe(false);
+      expect(printMessage).toHaveBeenCalledWith(`Internal role '${typed}' not found.`, 'error');
+    }
     expect(await deleteRoles({ roleId: 'nope' })).toBe(false);
-    expect(await deleteRoles({ roleName: 'a name' })).toBe(false);
-    expect(printMessage).toHaveBeenCalledWith("Internal role 'nope' not found.", 'error');
-    expect(printMessage).toHaveBeenCalledWith("Internal role 'a name' not found. " + HINT, 'error');
+  });
+
+  it.each([
+    ['a control character', 'zion\toperators'],
+    ['a zero width space', 'zion\u200boperators'],
+    ['a letter with an accent', 'zi\u00f6n-operators'],
+  ])('the hint is given for %s', async (_label, typed) => {
+    expect(await deleteRoles({ roleName: typed })).toBe(false);
+    expect(printMessage).toHaveBeenCalledWith(`Internal role '${typed}' not found. ${HINT}`, 'error');
   });
 });
 
@@ -485,6 +496,35 @@ describe('a role that the library lists and refuses to delete', () => {
       expect(await deleteRoles({ roleId: SEMICOLON._id }, false, allowFailures)).toBe(false);
     }
     expect(printed().join('\n')).toContain("Internal role 'refused-semicolon' (id 'openidm-admin;x') counts as an internal system role");
+  });
+
+  it('only the whole sentence of the library counts: an error that carries a part of it is a failed item, forgiven by --allow-failures', async () => {
+    deleted.mockImplementation(async (id) => {
+      if (id === SEMICOLON._id) {
+        // the phrase is in the message of the outer error and in the inner one, but it is not the sentence of the library
+        throw new FrodoError(
+          "Error deleting internal role 'x' is an internal system role",
+          new Error('the tenant says that it is an internal system role')
+        );
+      }
+      return {};
+    });
+    regular.mockResolvedValue([OPERATORS, SEMICOLON]);
+    expect(await deleteRoles({ all: true })).toBe(false);
+    expect(printed().join('\n')).toContain('1 of 2 internal roles failed');
+    expect(printed().join('\n')).not.toContain('counts as an internal system role');
+    printMessage.mockClear();
+    expect(await deleteRoles({ all: true }, false, true)).toBe(true);
+    expect(printed().join('\n')).toContain('The exit code stays 0');
+  });
+
+  it('a role that has no name is told by its id once: the id is not repeated in brackets', async () => {
+    regular.mockResolvedValue([{ _id: 'openidm-admin;x' }]);
+    expect(await deleteRoles({ all: true })).toBe(false);
+    expect(printMessage).toHaveBeenCalledWith(
+      "Internal role 'openidm-admin;x' counts as an internal system role because of its id, and is not deleted by this command.",
+      'error'
+    );
   });
 
   it('only the library text of the refusal counts: any other error is a failed item', async () => {

@@ -169,8 +169,11 @@ export default function setup() {
               : 'Deleting all internal roles except the internal system roles.'
           );
         } else {
-          // the pick had nothing to offer
-          printMessage('No internal roles found to delete.');
+          // the pick had nothing to offer: no role at all, or no role that a
+          // name can select (-i has them all)
+          printMessage(
+            'No internal role can be picked. A role is picked by name only if its name is not empty, is not the name of another role and is not the name or id of an internal system role: delete any other role with -i and its id.'
+          );
           return;
         }
         const outcome = await deleteRoles(
