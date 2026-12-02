@@ -709,7 +709,7 @@ export function loadDeny(file) {
     if (line.length < 4) {
       throw new ToolError('DENY-SHORT', ['--deny', `line ${index + 1}`]);
     }
-    deny.add(normalise(line).toLowerCase());
+    deny.add(line.toLowerCase()); // normalised when the context is made
   });
   // a list without a string would switch the rule off without a word
   if (deny.size === 0) throw new ToolError('DENY-EMPTY', ['--deny']);
