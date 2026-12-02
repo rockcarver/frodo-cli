@@ -16,6 +16,7 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
+  delete            Delete internal roles.
   export            Export internal roles.
   import            Import internal roles.
   list              List roles.

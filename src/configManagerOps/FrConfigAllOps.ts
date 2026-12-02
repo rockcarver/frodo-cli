@@ -99,10 +99,7 @@ import {
   configManagerExportServices,
   configManagerImportServices,
 } from './FrConfigServiceOps';
-import {
-  configManagerExportTermsAndConditions,
-  configManagerImportTermsAndConditions,
-} from './FrConfigTermsAndConditionsOps';
+import { configManagerImportTermsAndConditions } from './FrConfigTermsAndConditionsOps';
 import {
   configManagerExportThemes,
   configManagerImportThemes,
@@ -309,7 +306,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
       )
     ),
     step('services', (options) => configManagerExportServices(options.realm)),
-    step('terms-and-conditions', () => configManagerExportTermsAndConditions()),
+    step('terms-and-conditions', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullTermsAndConditionsConfig(),
+        'terms and conditions'
+      )
+    ),
     step('themes', (options) => configManagerExportThemes(options.realm)),
     step('ui-config', () =>
       pullToFolder(
@@ -501,7 +503,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
       )
     ),
     step('services', (options) => configManagerExportServices(options.realm)),
-    step('terms-and-conditions', () => configManagerExportTermsAndConditions()),
+    step('terms-and-conditions', () =>
+      pullToFolder(
+        () => frodo.idm.config.pullTermsAndConditionsConfig(),
+        'terms and conditions'
+      )
+    ),
     step('themes', (options) => configManagerExportThemes(options.realm)),
     step('ui-config', () =>
       pullToFolder(
@@ -851,7 +858,11 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('schedules'),
     }),
     step('terms-and-conditions', {
-      export: () => configManagerExportTermsAndConditions(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullTermsAndConditionsConfig(),
+          'terms and conditions'
+        ),
       import: () => configManagerImportTermsAndConditions(),
       reads: readsPaths('terms-conditions/terms-conditions.json'),
     }),
@@ -1050,7 +1061,11 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       reads: readsPaths('schedules'),
     }),
     step('terms-and-conditions', {
-      export: () => configManagerExportTermsAndConditions(),
+      export: () =>
+        pullToFolder(
+          () => frodo.idm.config.pullTermsAndConditionsConfig(),
+          'terms and conditions'
+        ),
       import: () => configManagerImportTermsAndConditions(),
       reads: readsPaths('terms-conditions/terms-conditions.json'),
     }),

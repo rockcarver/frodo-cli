@@ -1,0 +1,11 @@
+{
+  "service": {
+    "DataStoreService": {
+      "_id": "",
+      "_type": {
+        "_id": "DataStoreService",
+        "name": "Datastore"
+      }
+    }
+  }
+}
