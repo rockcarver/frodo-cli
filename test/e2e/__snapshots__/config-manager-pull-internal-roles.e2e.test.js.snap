@@ -341,7 +341,7 @@ exports[`frodo config-manager pull internal-roles "frodo config-manager pull int
 exports[`frodo config-manager pull internal-roles "frodo config-manager pull internal-roles -n test-internal-role -D testDir10": should export the internal-role with name test-internal-role in fr-config-manager style": testDir10/internal-roles/test-internal-role.json 1`] = `
 {
   "_id": "ccb11ba1-333b-4197-95db-89bb08a2ab56",
-  "_rev": "4dd59384-4f71-4f12-bae4-7bd271ab0188-11461",
+  "_rev": "e9f91cb0-4a02-4c2e-8612-5c13a5375282-2799",
   "condition": "/description co "somerandomstring"",
   "description": "A test internal role",
   "name": "test-internal-role",

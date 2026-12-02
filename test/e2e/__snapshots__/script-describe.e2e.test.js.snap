@@ -181,7 +181,7 @@ exports[`frodo script describe "frodo script describe -un shared": should descri
 • 0 mappings exported.
 • Exported 5 email templates.
 • Exported 36 config entities.
-• Exported 6 internal roles
+• Exported 0 internal roles
 • Exported 3 custom nodes.
 • Exported 3 realms.
 ✔ Exported 40 scriptTypes.

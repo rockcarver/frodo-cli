@@ -15,7 +15,7 @@ export default function setup() {
   const program = new FrodoCommand('frodo config import');
 
   program
-    .description('Import full cloud configuration.')
+    .description('Import the full configuration from JSON.')
     .addOption(
       new Option(
         '-f, --file <file>',
@@ -107,8 +107,8 @@ export default function setup() {
           `  Frodo supports exporting and importing of ESV secret values. To leave stuartship of secret values with the cloud environment where they belong, frodo always encrypts values using either encryption keys from the source environment (default) or the target environment (--target parameter). Frodo never exports secrets in the clear.\n\n`
         ) +
         c.positive(`Realms on Identity Cloud:\n`) +
-        `  Frodo imports every realm it finds in the export. An export made with -R, --read-only contains a root realm, and importing it makes Frodo attempt the root realm of the target. Identity Cloud denies access to most root realm config.\n` +
-        `  To leave the root realm out, import an export made without -R (on Identity Cloud that holds the global config and the alpha and bravo realms) or remove the realm/root directory.\n\n` +
+        `  Frodo imports every realm it finds in the export. A default export from Identity Cloud holds a root realm (its policies, policy sets and resource types, and with -R, --read-only its read-only authorization definitions), and importing it makes Frodo attempt the root realm of the target. Identity Cloud denies access to most other root realm config.\n` +
+        `  To leave the root realm out, remove the realm/root directory (with -a: the root realm from the file) before you import.\n\n` +
         `Usage Examples:\n` +
         `  Restore global and active realm configuration including active secret values from a single file (Note: config export must have been performed using the --include-active-values option):\n` +
         c.command(

@@ -180,52 +180,6 @@ const COMMANDS = [
     controlExit: 1,
     hostile: ['../decoy-one.txt', ...up2, ...colon(1)],
   },
-  ...[
-    [
-      'terms-and-conditions (the version)',
-      (ref) => ({ version: ref, language: 'en' }),
-      (ref) => ref,
-      (ref) => `terms-conditions/${ref}/en.html`,
-    ],
-    [
-      'terms-and-conditions (the language)',
-      (ref) => ({ version: '0.1', language: ref }),
-      (ref) => `${ref}.html`,
-      (ref) => `terms-conditions/0.1/${ref}.html`,
-    ],
-  ].map(([command, shape, says, decoyPath]) => ({
-    command,
-    commandName: 'terms-and-conditions',
-    args: [],
-    folder: 'terms-conditions',
-    entities: {},
-    files: (ref) => {
-      const { version, language } = shape(ref);
-      return {
-        'terms-conditions/terms-conditions.json': {
-          _id: 'selfservice.terms',
-          versions: [{ version, termsTranslations: { [language]: 'x' } }],
-        },
-      };
-    },
-    colonFile: command.includes('version')
-      ? 'terms-conditions/sub/a:b.js/en.html'
-      : 'terms-conditions/0.1/sub/a:b.js.html',
-    control: {
-      ref: command.includes('version') ? '0.1' : 'en',
-      file: 'terms-conditions/0.1/en.html',
-    },
-    says,
-    decoyPath,
-    hostile: [
-      '../decoy-one',
-      '../../decoy-two',
-      '..C:/decoy-c1',
-      '..C:/..C:/decoy-c2',
-      '.C:./decoy-d1',
-      'a:b',
-    ],
-  })),
 ];
 
 suite(

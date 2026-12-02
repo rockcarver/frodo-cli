@@ -1,0 +1,10 @@
+{
+  "idm": {
+    "fieldPolicy/bravo_user": {
+      "_id": "fieldPolicy/bravo_user",
+      "resourceCollection": "managed/bravo_user",
+      "passwordAttribute": "password",
+      "type": "password-policy"
+    }
+  }
+}

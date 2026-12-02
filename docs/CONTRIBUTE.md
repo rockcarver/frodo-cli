@@ -266,6 +266,14 @@ A configuration type that frodo-lib turns into a file set ([core 0028, the libra
 11. **Nothing for the MCP server goes into the CLI**: the library marks the verbs it does not offer there.
 12. **Before the pull request**: `npm run test:guidance`, `npm run check`, `npx tsc --noEmit`, `npx tsdown` and the whole suite. The text of the pull request says which differences the files meet, quotes records as full links with a few words, and carries `Part of` lines.
 
+### Baseline of platform defaults
+
+`frodo config delete` and the reset of a settings object need to know what the platform itself creates on a new tenant. That knowledge is a dated snapshot, read from a tenant that nobody has configured, and it can only be refreshed by a maintainer who has such a tenant. The four tools that turn a read into committable data are in [tools/baseline/](../tools/baseline/README.md), with the rules they apply (R1 to R8), the exit codes and the tests that pin them.
+
+- **Only platform defaults are committed.** A value that belongs to a tenant (a host, an address, an id, a secret) is removed from the data and its path is listed instead; it is never replaced by a token. The tools fail rather than guess.
+- **The denylist stays private.** The scan for tenant names takes a file of strings (`--deny`) that must never be committed: it holds the very names the data must not contain. Where no private file can exist, the scan can run on the patterns alone (`--patterns-only`, which says so); the maintainer who reads a tenant always runs it with the file before anything is committed.
+- **A baseline has an age.** It records the day it was read. Read the tenant again once per CLI minor release or every half year, and always before a release that changes what `config delete` removes, because a default that the platform adds after the read is not in the data.
+
 ### Recording decisions
 
 When you decide something that will outlive your change (a rule contributors must follow, a behaviour users rely on, a design principle), record it in `docs/decisions/` in the same pull request. Accepted records are binding until a newer record supersedes them, and a pull request that changes a decided behaviour adds or supersedes one. How to write a record, and the index of the existing ones, is in [docs/decisions/README.md](decisions/README.md). A decision that also binds frodo-lib is a core record: the same file in `docs/decisions/core/` of both repositories ([core 0018](decisions/core/0018-core-decision-records-are-kept-in-each-repository.md)).
