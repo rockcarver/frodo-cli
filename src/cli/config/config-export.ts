@@ -17,7 +17,7 @@ export default function setup() {
     .summary('Export the full configuration as JSON.')
     .description(
       `Export the full configuration of an Identity Cloud, ForgeOps or Classic deployment as JSON, to a single file (-a) or to separate files (-A).\n` +
-        `By default, it exports the global config and the realms (on Identity Cloud alpha and bravo, plus the policies, policy sets and resource types of the root realm), without read-only config such as the application, condition and subject types and the default email templates. On Identity Cloud it also leaves out the realm definitions and the script types, which an import into Identity Cloud skips (an export from Classic or ForgeOps holds them unless it is limited to --dynamic config). Add -R, --read-only to include all of that. Default scripts need -d, --default.\n` +
+        `By default, it exports the global config and the realms (on Identity Cloud alpha and bravo, plus the policies, policy sets and resource types of the root realm), without read-only config such as the application, condition and subject types and the default email templates. On Identity Cloud it also leaves out the realm definitions and the script types, which an import into Identity Cloud skips (an export from Classic or ForgeOps holds them, unless it is limited to the active realm with -r or to --dynamic config). Add -R, --read-only to include all of that. Default scripts need -d, --default.\n` +
         `Additionally, there is a flag to export config for only the specified realm, a flag to export only global config, and many other flags to customize the export. Use the -h or --help to see them all and to also see usage examples.`
     )
     .addOption(
