@@ -138,6 +138,11 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
       ...Array.from({ length: 13 }, (_, index) => index + 1),
       ...Array.from({ length: 16 }, (_, index) => index + 14),
     ]);
+    // the tenant steps are planned once and carry no realm: the workflows are one of them, the policies one of the realm steps
+    expect(planned.filter((match) => match[3] !== undefined)).toHaveLength(13);
+    expect(planned[13][2]).toBe('IGA workflows');
+    expect(planned[13][3]).toBeUndefined();
+    expect(planned[1][3]).toBe('alpha');
     expect(planned[0][2]).toBe('applications');
     expect(planned.at(-1)[2]).toBe('environment secrets');
     expect(result.output).toContain(
@@ -824,6 +829,45 @@ describe('a step that cannot read what it deletes', () => {
         1
       );
       expect(tenant.run('config delete --all -d').status).toBe(1);
+    });
+  });
+});
+
+describe('a delete of an OAuth2 client, an agent, a SAML provider or a remote proxy that fails', () => {
+  const failures = [
+    ['OAuth2 client', 'oauth-clients', '/OAuth2Client/rp-a'],
+    ['agent', 'agents', '/WebAgent/web-a'],
+    ['SAML provider', 'saml', '/realm-config/saml2/hosted/'],
+    ['remote proxy', 'remote-proxies', '/openidm/config/external.idm/proxy-a'],
+  ];
+  describe.each(failures)('%s', (noun, name, path) => {
+    const tenant = useTenant(() => ({
+      ...tenantData(),
+      failRequests: [{ method: 'DELETE', path }],
+    }));
+
+    test('is one failed item: the others are tried, the steps after it run, one summary names it, and the exit code is 1', () => {
+      const result = tenant.run('config delete --all -y');
+
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`1 of 1 ${noun} failed`);
+      expect(result.output).toMatch(/1 of 29 steps failed/);
+      expect(tenant.writes().map(stepOfWrite)).toEqual(
+        expect.arrayContaining(['variables', 'secrets'])
+      );
+    });
+
+    test('--allow-failures forgives it, and nothing else: exit 0', () => {
+      const result = tenant.run('config delete --all -y --allow-failures');
+
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(`1 of 1 ${noun} failed`);
+      expect(result.output).toContain('--allow-failures');
+    });
+
+    test('a plan sends no delete, so it fails nothing: exit 0', () => {
+      expect(tenant.run('config delete --all -d').status).toBe(0);
+      expect(tenant.writes()).toEqual([]);
     });
   });
 });
