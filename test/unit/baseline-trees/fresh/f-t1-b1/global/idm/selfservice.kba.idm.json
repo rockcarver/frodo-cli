@@ -1,0 +1,18 @@
+{
+  "idm": {
+    "selfservice.kba": {
+      "_id": "selfservice.kba",
+      "kbaPropertyName": "kbaInfo",
+      "minimumAnswersToDefine": 2,
+      "minimumAnswersToVerify": 1,
+      "questions": {
+        "1": {
+          "en": "What was your first pet's name?"
+        },
+        "2": {
+          "en": "What is your favorite color?"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "idm": {
+    "audit": {
+      "_id": "audit",
+      "auditServiceConfig": {
+        "handlerForQueries": "json",
+        "availableAuditEventHandlers": [
+          "org.forgerock.audit.handlers.json.JsonAuditEventHandler"
+        ]
+      },
+      "eventHandlers": [
+        {
+          "class": "org.forgerock.audit.handlers.json.JsonAuditEventHandler",
+          "config": {
+            "name": "json",
+            "topics": [
+              "access",
+              "activity"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

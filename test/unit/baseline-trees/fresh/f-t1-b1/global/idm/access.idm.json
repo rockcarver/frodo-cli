@@ -1,0 +1,22 @@
+{
+  "idm": {
+    "access": {
+      "_id": "access",
+      "_rev": "1",
+      "configs": [
+        {
+          "pattern": "info/*",
+          "roles": "*",
+          "methods": "read",
+          "actions": "*"
+        },
+        {
+          "pattern": "config/ui/*",
+          "roles": "*",
+          "methods": "read",
+          "actions": "*"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "emailTemplate": {
+    "emailTemplate/welcome": {
+      "_id": "emailTemplate/welcome",
+      "name": "welcome",
+      "enabled": true
+    }
+  }
+}
