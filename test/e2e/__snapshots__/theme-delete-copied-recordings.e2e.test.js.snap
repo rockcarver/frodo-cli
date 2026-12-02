@@ -1,0 +1,36 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo theme delete "frodo theme delete -a --dry-run -m forgeops": should dry-run delete all themes in forgeops 1`] = `""`;
+
+exports[`frodo theme delete "frodo theme delete -a --dry-run -m forgeops": should dry-run delete all themes in forgeops 2`] = `
+"Dry run: Deleting theme 'Contrast' in realm '/'
+Dry run: Deleting theme 'ForgeRock Theme' in realm '/'
+Dry run: Deleting theme 'Highlander' in realm '/'
+Dry run: Deleting theme 'Robroy' in realm '/'
+Dry run: Deleting theme 'Test No HTML' in realm '/'
+Dry run: Deleting theme 'Test Single HTML' in realm '/'
+Dry run: Deleting theme 'Test' in realm '/'
+Dry run: Deleting theme 'Zardoz' in realm '/'
+"
+`;
+
+exports[`frodo theme delete "frodo theme delete -a -y -m forgeops": should delete all themes in forgeops 1`] = `""`;
+
+exports[`frodo theme delete "frodo theme delete -a -y -m forgeops": should delete all themes in forgeops 2`] = `
+"✔ Deleted all realm themes.
+"
+`;
+
+exports[`frodo theme delete "frodo theme delete -d -n Test -m forgeops": should dry-run delete a specific theme by name in forgeops 1`] = `""`;
+
+exports[`frodo theme delete "frodo theme delete -d -n Test -m forgeops": should dry-run delete a specific theme by name in forgeops 2`] = `
+"Dry run: Deleting theme 'Test' in realm 'alpha'
+"
+`;
+
+exports[`frodo theme delete "frodo theme delete -n Test -m forgeops": should delete a specific theme by name in forgeops 1`] = `""`;
+
+exports[`frodo theme delete "frodo theme delete -n Test -m forgeops": should delete a specific theme by name in forgeops 2`] = `
+"✔ Deleted Test.
+"
+`;

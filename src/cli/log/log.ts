@@ -1,6 +1,7 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { FrodoStubCommand } from '../FrodoCommand';
+import ExporterCmd from './log-exporter.js';
 import FetchCmd from './log-fetch';
 import KeyCmd from './log-key.js';
 import ListCmd from './log-list.js';
@@ -29,6 +30,8 @@ export default function setup() {
   program.addCommand(FetchCmd().name('fetch'));
 
   program.addCommand(KeyCmd().name('key'));
+
+  program.addCommand(ExporterCmd().name('exporter'));
 
   return program;
 }

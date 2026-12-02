@@ -94,6 +94,7 @@ export const COMMAND_AREAS: Record<string, CommandNeeds> = {
   'config pull telemetry': ['telemetry'],
   'config push telemetry': ['telemetry'],
   'config delete telemetry': ['telemetry'],
+  'log exporter delete': ['telemetry'],
   // the rest of the groups: Access Management, Identity Management and the
   // environment secrets and variables, or sections that name themselves when
   // the credential lacks a scope

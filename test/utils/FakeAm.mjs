@@ -72,8 +72,9 @@
  * AM does and keeps in memory: the agent type list of the realm (`POST .../realm-config/agents?_action=getAllTypes`
  * answers the types the realm holds), the list of one type (`GET .../agents/<AgentType>?_queryFilter=true`, the
  * objects as they are), a read of one (`GET .../agents/<AgentType>/<id>`, every property wrapped in
- * `{ inherited, value }`, `404` for a missing id) and a `PUT` (the body is stored without `_rev`; `201` for a
- * new id, `200` otherwise). A realm or a type that the object does not name is answered by the routes after
+ * `{ inherited, value }`, `404` for a missing id), a `PUT` (the body is stored without `_rev`; `201` for a
+ * new id, `200` otherwise) and a `DELETE` of one (it removes the object and answers it, `404` for a missing id).
+ * A realm or a type that the object does not name is answered by the routes after
  * it (`404`). It is checked before FAKE_AM_OAUTH2_CLIENTS, so the OAuth2 clients can be served in full.
  * FAKE_AM_OAUTH2_CLIENTS=<id,id,...> makes the OAuth2 client list of the realm
  * (`.../realm-config/agents/OAuth2Client`) answer with those client ids, the way
@@ -105,6 +106,13 @@
  * FAKE_AM_SCRIPTS=<name,name,...> makes the script list of the realm
  * (`.../scripts`) answer with scripts of those names, the way the script
  * picker of the script commands reads it.
+ * FAKE_AM_SCRIPTS_FILE=<path> names a JSON array of scripts, each a name or an object `{ name,
+ * language, context, default, _id }` (the defaults are `JAVASCRIPT`, a social IdP profile
+ * transformation, not a default script, and a generated id), which the fake serves as a store
+ * that a delete changes: the list of the realm (`.../scripts`), the lookup by name
+ * (`?_queryFilter=name eq "<name>"`, answered with every script whose name is that one in either
+ * case, as a server that does not compare exactly) and `DELETE .../scripts/<id>` (`404` when the
+ * id is not there, `200` with the script otherwise). Without it only FAKE_AM_SCRIPTS answers.
  * FAKE_AM_SECRETS=<id,id,...> makes the list of environment secrets
  * (`/environment/secrets`, a cloud tenant) answer with secrets of those ids; an
  * empty value is a tenant without secrets. Without it the list answers 404. The
@@ -138,7 +146,8 @@
  * stores of the realm (`.../secrets/stores?_action=nextdescendents`) and their
  * mappings from; creating or replacing a mapping is answered `200`, and a `DELETE`
  * of one mapping removes it (`404` for an id that the store does not hold; ids are
- * matched exactly); a `DELETE` of any other path under a store is answered `404`
+ * matched exactly); a `GET` of one store (`.../stores/<type>/<id>`) answers it, `404` for a
+ * type or an id that is not listed; a `DELETE` of any other path under a store is answered `404`
  * like every path the fake does not know.
  * FAKE_AM_TREES=<name,name,...> makes the journey list of the realm
  * (`.../authenticationtrees/trees`) answer with trees of those names; an empty
@@ -294,6 +303,24 @@
  * that body. Any JSON value is taken as the body of a `PUT` (a body that is not JSON answers `400`), so a test sees what
  * a command sent in the request log. Without the option the route answers as any other that nothing serves does (a read
  * `404`; a write only with FAKE_AM_ACCEPT_WRITES). A write that must fail is one of FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_TELEMETRY_FILE=<path> names a JSON object `{ "otlp": [ { "id": ..., ...settings } ], "splunk": [ ... ] }`
+ * (the log exporters of a Cloud tenant, by category) that the fake serves as `GET /environment/telemetry` (the object as it
+ * is) and changes: `DELETE /environment/telemetry/<category>/<id>` removes the exporter and answers it (`404` for a category
+ * or an id that it does not hold), so a test sees what a delete changed in the request log and in the next read. The
+ * exporters are kept in memory for the life of the process. Without the option the routes answer as any other that nothing
+ * serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_INTERNAL_ROLES_FILE=<path> names a JSON array of IDM internal roles (`_id`, `name`, `description`,
+ * `privileges`, ...) that the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape
+ * (`_pageSize=<n>`, a positive number, with `_pagedResultsCookie`, the offset of the next page as a string, `null` in
+ * the answer of the last page; the totals are `NONE`, `-1` and `-1`, as recorded; `_fields=<name,name>` reduces each
+ * role to its `_id`, its `_rev` and the top-level fields named) and changes: `DELETE /openidm/internal/role/<id>`
+ * removes the role and answers it with `200` and `404` for an id it does not hold. Every role is served and deleted
+ * alike, the built-in ones (`openidm-admin` and the other internal system roles) too: the fake keeps no rule of its own
+ * about which role may go, so a request log that shows a DELETE of one of them shows what the CLI sent. Every role is
+ * answered with a `_rev`, its own or a hash of its content. Any other filter, a page size or a cookie that is not a
+ * number answers `400`, and so does a list without `_queryFilter`. The roles are kept in memory for the life of the
+ * process. Without the option the routes answer as any other that nothing serves does. A delete that must fail is one of
+ * FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_EMPTY_COLLECTIONS=1 makes the fake answer every collection query it has no
  * route for as an empty collection, the way a realm that holds nothing answers it: a
  * `GET` with a `_queryFilter` and a `POST` with `_action=nextdescendents` get `200`
@@ -350,6 +377,8 @@ const idmSchemaProperties = readJson(
 const managedObjects = readJson(process.env.FAKE_AM_MANAGED_OBJECTS_FILE);
 const failRequests = JSON.parse(process.env.FAKE_AM_FAIL_REQUESTS ?? '[]');
 let cookieDomains = readJson(process.env.FAKE_AM_COOKIE_DOMAINS_FILE);
+const telemetry = readJson(process.env.FAKE_AM_TELEMETRY_FILE);
+const internalRoles = readJson(process.env.FAKE_AM_INTERNAL_ROLES_FILE);
 const directConfiguration = readJson(
   process.env.FAKE_AM_DIRECT_CONFIGURATION_FILE
 );
@@ -415,6 +444,21 @@ const wrapJwtIssuer = (object) =>
     )
   );
 const scripts = (process.env.FAKE_AM_SCRIPTS ?? '').split(',').filter(Boolean);
+// the stateful store of the scripts (FAKE_AM_SCRIPTS_FILE): a delete changes it
+const scriptStore = readJson(process.env.FAKE_AM_SCRIPTS_FILE)?.map(
+  (entry, index) => {
+    const script = typeof entry === 'string' ? { name: entry } : entry;
+    return {
+      _id: script._id ?? `0000000${index + 1}-aaaa-bbbb-cccc-dddddddddddd`,
+      name: script.name,
+      description: '',
+      default: script.default ?? false,
+      language: script.language ?? 'JAVASCRIPT',
+      context: script.context ?? 'SOCIAL_IDP_PROFILE_TRANSFORMATION',
+      script: Buffer.from('// nothing').toString('base64'),
+    };
+  }
+);
 const idList = (value) =>
   value === undefined ? undefined : value.split(',').filter(Boolean);
 const secrets = idList(process.env.FAKE_AM_SECRETS);
@@ -789,6 +833,13 @@ function serveAgentCollections(req, body, send) {
     if (index < 0) objects.push(stored);
     else objects[index] = stored;
     send(index < 0 ? 201 : 200, { ...stored, _rev: '1', _type: typeOf(type) });
+  } else if (id && req.method === 'DELETE') {
+    send(
+      index < 0 ? 404 : 200,
+      index < 0
+        ? notFound
+        : { ...objects.splice(index, 1)[0], _type: typeOf(type) }
+    );
   } else {
     return false;
   }
@@ -1132,6 +1183,69 @@ function serveManagedObjects(req, send) {
     result,
     resultCount: result.length,
     pagedResultsCookie: end < objects.length ? String(end) : null,
+    totalPagedResultsPolicy: 'NONE',
+    totalPagedResults: -1,
+    remainingPagedResults: -1,
+  });
+  return true;
+}
+/**
+ * Serves the internal roles of IDM (`GET /openidm/internal/role?_queryFilter=true`, `DELETE
+ * /openidm/internal/role/<id>`) from `internalRoles`, or returns false when the request is not one or
+ * there is no such store. `send(status, payload)` writes the answer.
+ */
+function serveInternalRoles(req, send) {
+  const { pathname, searchParams } = new URL(req.url, 'http://fake');
+  const match = pathname.match(/^\/openidm\/internal\/role(?:\/([^/]+))?$/);
+  if (!internalRoles || !match) return false;
+  const id = match[1] && decodeURIComponent(match[1]);
+  if (req.method === 'DELETE' && id !== undefined) {
+    const index = internalRoles.findIndex((role) => role._id === id);
+    if (index >= 0) {
+      send(200, internalRoles.splice(index, 1)[0]);
+    } else {
+      send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
+    }
+    return true;
+  }
+  if (req.method !== 'GET' || id !== undefined || !searchParams.has('_queryFilter')) {
+    return false;
+  }
+  const refuse = (message) =>
+    send(400, { code: 400, reason: 'Bad Request', message });
+  if (searchParams.get('_queryFilter') !== 'true') {
+    refuse('the fake tenant lists internal roles by the filter true only');
+    return true;
+  }
+  const pageSize = searchParams.get('_pageSize');
+  if (pageSize !== null && !/^[1-9]\d*$/.test(pageSize)) {
+    refuse('the fake tenant takes a _pageSize that is a positive number only');
+    return true;
+  }
+  const cookie = searchParams.get('_pagedResultsCookie');
+  if (cookie !== null && !/^\d+$/.test(cookie)) {
+    refuse(
+      'the fake tenant takes the _pagedResultsCookie it answered with only'
+    );
+    return true;
+  }
+  const offset = cookie === null ? 0 : Number(cookie);
+  const end = pageSize === null ? internalRoles.length : offset + Number(pageSize);
+  const result = internalRoles.slice(offset, end).map((role) =>
+    selectFields(
+      {
+        _id: role._id,
+        _rev: createHash('sha1').update(JSON.stringify(role)).digest('hex'),
+        ...role,
+      },
+      searchParams.get('_fields'),
+      ['_rev']
+    )
+  );
+  send(200, {
+    result,
+    resultCount: result.length,
+    pagedResultsCookie: end < internalRoles.length ? String(end) : null,
     totalPagedResultsPolicy: 'NONE',
     totalPagedResults: -1,
     remainingPagedResults: -1,
@@ -1675,6 +1789,20 @@ const server = http.createServer((req, res) => {
           })),
         });
       }
+      // one secret store: what the library reads before it reads or deletes its mappings
+      const store = pathname.match(/\/secrets\/stores\/([^/]+)\/([^/]+)$/);
+      if (store && req.method === 'GET') {
+        const found = secretStores.stores.find(
+          ({ _id, type }) =>
+            _id === decodeURIComponent(store[2]) && type === store[1]
+        );
+        return found
+          ? send(200, {
+              _id: found._id,
+              _type: { _id: found.type, name: found.type, collection: true },
+            })
+          : send(404, { code: 404, message: 'not found' });
+      }
       const mappings = pathname.match(
         /\/secrets\/stores\/[^/]+\/([^/]*)\/?mappings$/
       );
@@ -1859,6 +1987,33 @@ const server = http.createServer((req, res) => {
         remainingPagedResults: -1,
       });
     }
+    if (scriptStore && /\/scripts(\/[^/]+)?$/.test(pathname)) {
+      const one = pathname.match(/\/scripts\/([^/]+)$/)?.[1];
+      if (one && req.method === 'DELETE') {
+        const at = scriptStore.findIndex((script) => script._id === one);
+        if (at < 0) return send(404, { code: 404, reason: 'Not Found' });
+        return send(200, scriptStore.splice(at, 1)[0]);
+      }
+      if (!one && req.method === 'GET') {
+        const filter =
+          new URL(req.url, 'http://fake').searchParams.get('_queryFilter') ??
+          'true';
+        const byName = filter.match(/^name eq "(.*)"$/);
+        const listed = byName
+          ? scriptStore.filter(
+              (script) => script.name.toLowerCase() === byName[1].toLowerCase()
+            )
+          : scriptStore;
+        return send(200, {
+          result: listed,
+          resultCount: listed.length,
+          pagedResultsCookie: null,
+          totalPagedResultsPolicy: 'EXACT',
+          totalPagedResults: listed.length,
+          remainingPagedResults: -1,
+        });
+      }
+    }
     if (scripts.length > 0 && pathname.endsWith('/scripts')) {
       return send(200, {
         result: scripts.map((name, index) => ({
@@ -1945,6 +2100,27 @@ const server = http.createServer((req, res) => {
         return send(200, cookieDomains);
       }
     }
+    const telemetryRoute =
+      telemetry &&
+      pathname.match(/^\/environment\/telemetry(?:\/([^/]+)\/([^/]+))?$/);
+    if (telemetryRoute) {
+      const [, category, id] = telemetryRoute.map(
+        (part) => part && decodeURIComponent(part)
+      );
+      if (req.method === 'GET' && !category) return send(200, telemetry);
+      if (req.method === 'DELETE' && category) {
+        const held = Array.isArray(telemetry[category])
+          ? telemetry[category]
+          : [];
+        const index = held.findIndex((exporter) => exporter?.id === id);
+        if (index >= 0) return send(200, held.splice(index, 1)[0]);
+        return send(404, {
+          code: 404,
+          reason: 'Not Found',
+          message: 'Not Found',
+        });
+      }
+    }
     if (idmEntities && pathname.includes('/openidm/config/')) {
       const id = decodeURIComponent(pathname.split('/openidm/config/')[1]);
       if (req.method === 'GET' && idmEntities[id] !== undefined) {
@@ -1966,6 +2142,7 @@ const server = http.createServer((req, res) => {
         message: 'Not Found',
       });
     }
+    if (serveInternalRoles(req, send)) return;
     if (serveManagedObjects(req, send)) return;
     if (users && pathname.includes('/json/') && pathname.endsWith('/users')) {
       const query = new URL(req.url, 'http://fake').searchParams;

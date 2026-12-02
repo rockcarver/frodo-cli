@@ -33,6 +33,9 @@ import {
 import type { Command } from 'commander';
 import { catalogOptionsOf } from '../ApplicationTemplateSource';
 import { displayNameOf, groupTemplates } from '../ApplicationTemplateView';
+import { ENDPOINT_ID_PREFIX, isDeletableEndpoint } from '../EndpointSelection';
+import { isNotFoundError } from '../ErrorCause';
+import { isPlainName } from '../PlainName';
 import {
   sameHost,
   savedConnectionProfiles,
@@ -40,7 +43,7 @@ import {
 } from '../SavedProfiles';
 import { getActiveActionCommand } from './ActiveActionCommandState';
 import { entityPick } from './EntityPickers';
-import { registerEntityPickFamily } from './EntityPickRegistry';
+import { commandPathOf, registerEntityPickFamily } from './EntityPickRegistry';
 import { positionalValue } from './PositionalArgs';
 import {
   createSubjectSource,
@@ -512,6 +515,218 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
+  // `idm locale`: the IDM UI locales, by name. A locale is the configuration
+  // entity `uilocale/<name>`; the name is what follows the prefix, and an entity
+  // whose id does not start with `uilocale/` is not a locale.
+  const LOCALE_ID_PREFIX = 'uilocale/';
+
+  registerEntityPickFamily({
+    family: 'idm locale',
+    picks: [
+      entityPick<ConfigEntity>({
+        name: 'localeId',
+        kind: 'locale',
+        load: async () =>
+          (await frodo.idm.config.readConfigEntitiesByType('uilocale'))
+            .filter((locale) => locale._id.startsWith(LOCALE_ID_PREFIX))
+            .sort((a, b) => a._id.localeCompare(b._id)),
+        label: (locale) => locale._id.slice(LOCALE_ID_PREFIX.length),
+      }),
+    ],
+  });
+
+  // `idm schedule`: the IDM schedules, by name. A schedule is the configuration
+  // entity `schedule/<name>`; the name is what follows the prefix, and an entity
+  // whose id does not start with `schedule/` (the settings in `scheduler`) is
+  // not a schedule.
+  const SCHEDULE_ID_PREFIX = 'schedule/';
+
+  registerEntityPickFamily({
+    family: 'idm schedule',
+    picks: [
+      entityPick<ConfigEntity>({
+        name: 'scheduleId',
+        kind: 'schedule',
+        load: async () =>
+          (await frodo.idm.config.readConfigEntitiesByType(SCHEDULE_ID_PREFIX))
+            .filter((schedule) => schedule._id.startsWith(SCHEDULE_ID_PREFIX))
+            .sort((a, b) => a._id.localeCompare(b._id)),
+        label: (schedule) => schedule._id.slice(SCHEDULE_ID_PREFIX.length),
+      }),
+    ],
+  });
+
+  // `idm endpoint`: the custom IDM endpoints that a delete may select, by name.
+  // An endpoint is the configuration entity `endpoint/<name>`; the list is what
+  // `idm endpoint delete` selects (`isDeletableEndpoint` is its rule, and a test
+  // holds the two together), so it leaves out the endpoints that run a script from a file, the ones whose
+  // context starts with `util` and `endpoint/linkedView`.
+  registerEntityPickFamily({
+    family: 'idm endpoint',
+    picks: [
+      entityPick<ConfigEntity>({
+        name: 'endpointId',
+        kind: 'endpoint',
+        load: async () =>
+          (await frodo.idm.config.readConfigEntitiesByType('endpoint'))
+            .filter(isDeletableEndpoint)
+            .sort((a, b) => a._id.localeCompare(b._id)),
+        label: (endpoint) => endpoint._id.slice(ENDPOINT_ID_PREFIX.length),
+      }),
+    ],
+  });
+
+  // `idm terms-and-conditions`: the versions of the terms and conditions, by
+  // version. They are the `versions` of the one configuration entity
+  // `selfservice.terms`, in the order it holds them; a tenant that never
+  // configured terms and conditions has no such entity (the read answers 404),
+  // which is no version to pick, not a failure.
+  type TermsVersion = { version: string };
+
+  registerEntityPickFamily({
+    family: 'idm terms-and-conditions',
+    picks: [
+      entityPick<TermsVersion>({
+        name: 'versionId',
+        kind: 'terms and conditions version',
+        load: async () => {
+          let terms: { versions?: unknown };
+          try {
+            terms = (await frodo.idm.config.readConfigEntity(
+              'selfservice.terms'
+            )) as { versions?: unknown };
+          } catch (error) {
+            if (isNotFoundError(error)) return [];
+            throw error;
+          }
+          const versions = new Set<string>();
+          for (const entry of Array.isArray(terms?.versions)
+            ? (terms.versions as unknown[])
+            : []) {
+            const version = (entry as { version?: unknown } | null)?.version;
+            if (typeof version === 'string' && version !== '') {
+              versions.add(version);
+            }
+          }
+          return [...versions].map((version) => ({ version }));
+        },
+        label: (entry) => entry.version,
+      }),
+    ],
+  });
+
+  // `service cors`: the named CORS configurations of the global CORS service, by
+  // id (their name, for example `cors`). The tenant lists them as the next
+  // descendents of the service; one whose id or type is not a plain name is
+  // never deleted, so it is not offered.
+  type CorsConfiguration = { _id?: string; _type?: { _id?: string } };
+
+  registerEntityPickFamily({
+    family: 'service cors',
+    picks: [
+      entityPick<CorsConfiguration>({
+        name: 'corsId',
+        kind: 'CORS configuration',
+        load: async () => {
+          const exported = await frodo.service.exportService(
+            'CorsService',
+            true
+          );
+          const listed = (exported.service?.['CorsService']?.nextDescendents ??
+            []) as CorsConfiguration[];
+          return listed
+            .filter(
+              (configuration) =>
+                isPlainName(configuration._id ?? '') &&
+                isPlainName(configuration._type?._id ?? '')
+            )
+            .sort((a, b) => (a._id ?? '').localeCompare(b._id ?? ''));
+        },
+        label: (configuration) => configuration._id ?? '',
+      }),
+    ],
+  });
+
+  // `log exporter`: the telemetry exporters (OTLP and Splunk) of a Cloud tenant,
+  // by id. An id can exist in both categories. `-c` narrows the list to that
+  // category (the loader reads it from the command that runs the pick). Without
+  // `-c` the list holds only the exporters whose id exists in one category, so
+  // that every row can be deleted: the delete finds the category of such an id
+  // itself, and an id that exists in both is named with `-c`.
+  type LogExporterEntry = { category: string; id: string };
+
+  const logExporters = async (
+    category?: unknown
+  ): Promise<LogExporterEntry[]> => {
+    const telemetry = (await frodo.cloud.telemetry.readTelemetry()) as Record<
+      string,
+      unknown
+    >;
+    const entries: LogExporterEntry[] = [];
+    const seen = new Set<string>();
+    for (const [name, exporters] of Object.entries(telemetry ?? {})) {
+      if (category !== undefined && name !== category) continue;
+      if (!Array.isArray(exporters)) continue;
+      for (const exporter of exporters) {
+        const id = (exporter as { id?: unknown } | null)?.id;
+        // an exporter without an id cannot be named, and is never deleted
+        if (typeof id !== 'string' || id.trim() === '') continue;
+        if (seen.has(`${name}/${id}`)) continue;
+        seen.add(`${name}/${id}`);
+        entries.push({ category: name, id });
+      }
+    }
+    const unique =
+      category === undefined
+        ? entries.filter(
+            (entry) =>
+              entries.filter((other) => other.id === entry.id).length === 1
+          )
+        : entries;
+    return unique.sort(
+      (a, b) => a.category.localeCompare(b.category) || a.id.localeCompare(b.id)
+    );
+  };
+
+  registerEntityPickFamily({
+    family: 'log exporter',
+    picks: [
+      entityPick<LogExporterEntry>({
+        name: 'exporterId',
+        kind: 'log exporter',
+        load: () => logExporters(),
+        loadFor: (command) => logExporters(command.getOptionValue('category')),
+        label: (exporter) => exporter.id,
+        description: (exporter) => exporter.category,
+      }),
+    ],
+  });
+
+  // `oauth publisher`: the OAuth2 software publishers of the realm of the
+  // connection, by id. They are the agents of the type `SoftwarePublisher`,
+  // which the library lists with the other agents; the other types are not
+  // publishers and are never offered.
+  type SoftwarePublisherEntry = { _id?: string; _type?: { _id?: string } };
+
+  registerEntityPickFamily({
+    family: 'oauth publisher',
+    picks: [
+      entityPick<SoftwarePublisherEntry>({
+        name: 'softwarePublisherId',
+        kind: 'software publisher',
+        load: async () =>
+          ((await frodo.agent.readAgents(false)) as SoftwarePublisherEntry[])
+            .filter(
+              (agent) =>
+                agent._type?._id === 'SoftwarePublisher' &&
+                typeof agent._id === 'string'
+            )
+            .sort((a, b) => (a._id ?? '').localeCompare(b._id ?? '')),
+        label: (publisher) => publisher._id ?? '',
+      }),
+    ],
+  });
+
   // `mapping delete` narrows the list by `-c` and `-t`: the loader reads them
   // from the command that runs the pick. The other commands of the family have
   // no such options, and get the whole list.
@@ -794,6 +1009,34 @@ export function registerEntityPickFamilies(): void {
       (a.name || a._id || '').localeCompare(b.name || b._id || '')
     );
 
+  /**
+   * The roles that `role delete -n` can delete: a role that has a name, that no
+   * other role has, and that no internal system role has as its name or id.
+   * `-n` refuses any other, so the picker does not offer it (`-i` takes it).
+   * @returns {Promise<InternalRole[]>} the roles, sorted by name
+   */
+  const rolesDeletableByName = async () => {
+    const lower = (text: string) =>
+      text.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+    const named = (await roles()).filter(
+      (role): role is InternalRole & { name: string } =>
+        typeof role.name === 'string' && role.name !== ''
+    );
+    const taken = new Set(
+      (await frodo.roleSystem.readInternalSystemRoles())
+        .flatMap((role) => [role._id, role.name])
+        .filter((text): text is string => typeof text === 'string')
+        .map(lower)
+    );
+    const times = new Map<string, number>();
+    for (const role of named) {
+      times.set(role.name, (times.get(role.name) ?? 0) + 1);
+    }
+    return named.filter(
+      (role) => times.get(role.name) === 1 && !taken.has(lower(role.name))
+    );
+  };
+
   registerEntityPickFamily({
     family: 'role',
     picks: [
@@ -813,6 +1056,10 @@ export function registerEntityPickFamilies(): void {
         name: 'roleName',
         kind: 'role',
         load: roles,
+        loadFor: async (command) =>
+          commandPathOf(command) === 'role delete'
+            ? rolesDeletableByName()
+            : roles(),
         label: (role) => role.name || role._id || '',
         description: (role) => role.description,
       }),
@@ -1135,6 +1382,39 @@ export function registerEntityPickFamilies(): void {
           ]
             .filter(Boolean)
             .join(' · '),
+      }),
+    ],
+  });
+
+  // `connector server`: the connector servers, by name. They are the entries
+  // of `remoteConnectorClients` in the one configuration of the connector info
+  // provider, read here with the library (this layer never imports an ops
+  // module); an entry without a name cannot be selected and is left out.
+  type ConnectorServerEntry = { name: string };
+
+  registerEntityPickFamily({
+    family: 'connector server',
+    picks: [
+      entityPick<ConnectorServerEntry>({
+        name: 'serverId',
+        kind: 'connector server',
+        load: async () => {
+          const entity = (await frodo.idm.config.readConfigEntity(
+            'provisioner.openicf.connectorinfoprovider'
+          )) as { remoteConnectorClients?: unknown };
+          const clients = Array.isArray(entity.remoteConnectorClients)
+            ? (entity.remoteConnectorClients as unknown[])
+            : [];
+          const names = new Set<string>();
+          for (const client of clients) {
+            const name = (client as { name?: unknown } | null)?.name;
+            if (typeof name === 'string' && name !== '') names.add(name);
+          }
+          return [...names]
+            .sort((a, b) => a.localeCompare(b))
+            .map((name) => ({ name }));
+        },
+        label: (server) => server.name,
       }),
     ],
   });

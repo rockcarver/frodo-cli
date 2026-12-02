@@ -23,6 +23,7 @@ Commands:
   export            Export IDM connectors.
   import            Import IDM connectors.
   list              List IDM connectors.
+  server            Manage IDM connector servers.
 
 Utilities:
   help              display help for command

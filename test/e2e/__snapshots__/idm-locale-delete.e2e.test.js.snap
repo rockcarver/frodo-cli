@@ -1,0 +1,31 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo idm locale delete "frodo idm locale delete -a --dry-run -m forgeops": should dry-run delete all locales in forgeops 1`] = `""`;
+
+exports[`frodo idm locale delete "frodo idm locale delete -a --dry-run -m forgeops": should dry-run delete all locales in forgeops 2`] = `
+"Dry run: Deleting uilocale: fr
+Dry run: Deleting uilocale: ko
+"
+`;
+
+exports[`frodo idm locale delete "frodo idm locale delete -a -y -m forgeops": should delete all locales in forgeops 1`] = `""`;
+
+exports[`frodo idm locale delete "frodo idm locale delete -a -y -m forgeops": should delete all locales in forgeops 2`] = `
+"Deleting uilocale: fr
+Deleting uilocale: ko
+"
+`;
+
+exports[`frodo idm locale delete "frodo idm locale delete -d -i fr -m forgeops": should dry-run delete a specific locale in forgeops 1`] = `""`;
+
+exports[`frodo idm locale delete "frodo idm locale delete -d -i fr -m forgeops": should dry-run delete a specific locale in forgeops 2`] = `
+"Dry run: Deleting uilocale: fr
+"
+`;
+
+exports[`frodo idm locale delete "frodo idm locale delete -i fr -m forgeops": should delete a specific locale in forgeops 1`] = `""`;
+
+exports[`frodo idm locale delete "frodo idm locale delete -i fr -m forgeops": should delete a specific locale in forgeops 2`] = `
+"Deleting uilocale: fr
+"
+`;

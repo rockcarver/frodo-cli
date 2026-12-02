@@ -22,10 +22,17 @@ const confirmBulkDelete = jest.fn();
 const secretOps = {
   deleteSecret: jest.fn(),
   deleteSecrets: jest.fn(),
+  previewSecretDelete: jest.fn(),
+  printSecretDeletePlan: jest.fn(),
   createVersionOfSecret: jest.fn(),
   createVersionOfSecretFromFile: jest.fn(),
 };
-const serviceOps = { deleteService: jest.fn(), deleteServices: jest.fn() };
+const serviceOps = {
+  deleteService: jest.fn(),
+  deleteServices: jest.fn(),
+  deleteRealmServices: jest.fn(),
+  previewServiceDelete: jest.fn(),
+};
 const adminOps = { executeRfc7523AuthZGrantFlow: jest.fn() };
 const conn = {
   getAdditionalServiceAccount: jest.fn(),
@@ -38,7 +45,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     utils: { constants: { CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud' } },
     conn,
   },
-  state: {},
+  state: { getHost: () => 'https://openam-matrix.example.com/am' },
 }));
 // One mock serves every import of the module, with or without the extension.
 jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({

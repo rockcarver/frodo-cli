@@ -28,6 +28,7 @@ const ops = {
   importFirstCIMDProfileFromFile: jest.fn(),
   deleteCIMDProfile: jest.fn(),
   deleteCIMDProfiles: jest.fn(),
+  previewCIMDProfileDelete: jest.fn(),
   printCIMDProfilePlan: jest.fn(),
 };
 
@@ -498,7 +499,7 @@ describe('oauth cimd delete', () => {
     expect(process.exitCode).toBeUndefined();
   });
 
-  test.each([[['-i', 'x', '-a']], [['-i', 'x', '--dry-run']]])(
+  test.each([[['-i', 'x', '-a']]])(
     '%j is rejected while parsing, before anything is sent',
     async (argv) => {
       await expect(parse(setupDelete, ...argv)).rejects.toMatchObject({
@@ -527,18 +528,32 @@ describe('oauth cimd delete', () => {
     expect(process.exitCode).toBe(1);
   });
 
-  test('--dry-run has no short option: -d means --default elsewhere in frodo', async () => {
+  test('--dry-run has the short form -d, as the config delete commands have it: -a -d is a dry run', async () => {
     const option = setupDelete().options.find(
       (candidate) => candidate.long === '--dry-run'
     );
-    expect(option.short).toBeUndefined();
-    await expect(parse(setupDelete, '-a', '-d')).rejects.toMatchObject({
-      code: 'commander.unknownOption',
-    });
-    expect(getTokens).not.toHaveBeenCalled();
+    expect(option.short).toBe('-d');
+    await parse(setupDelete, '-a', '-d');
+    expect(checkBulkDelete.mock.calls[0][0]).toMatchObject({ dryRun: true });
+    expect(ops.deleteCIMDProfiles.mock.calls).toEqual([[undefined, true]]);
+    expect(ops.deleteCIMDProfile).not.toHaveBeenCalled();
   });
 
-  test('the usage examples carry --yes or --dry-run for every -a form', () => {
+  test('-i x -d previews that profile through the ops function, asks nothing and deletes nothing', async () => {
+    await parse(setupDelete, '-i', 'x', '-d');
+    expect(ops.previewCIMDProfileDelete.mock.calls).toEqual([['x']]);
+    expect(ops.deleteCIMDProfile).not.toHaveBeenCalled();
+    expect(ops.deleteCIMDProfiles).not.toHaveBeenCalled();
+    expect(confirmBulkDelete).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+
+    ops.previewCIMDProfileDelete.mockResolvedValue(false);
+    await parse(setupDelete, '-i', 'x', '-d', '--allow-failures');
+    expect(ops.previewCIMDProfileDelete.mock.calls.at(-1)).toEqual(['x']);
+    expect(process.exitCode).toBe(1);
+  });
+
+  test('the usage examples carry -y or -d for every -a form', () => {
     const examples = [];
     const program = setupDelete();
     program.configureOutput({ writeOut: (text) => examples.push(text) });
@@ -550,7 +565,11 @@ describe('oauth cimd delete', () => {
       .filter((line) => line.includes('frodo oauth cimd delete'));
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines.filter((l) => / -a( |$)/.test(l))) {
-      expect(line).toMatch(/--yes|--dry-run/);
+      expect(line).toMatch(/ (-y|--yes|-d|--dry-run)( |$)/);
     }
+    // one example previews one profile
+    expect(
+      lines.some((line) => / -i /.test(line) && / -d( |$)/.test(line))
+    ).toBe(true);
   });
 });

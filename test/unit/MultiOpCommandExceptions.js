@@ -85,5 +85,4 @@ export const NOT_MULTI_OP_BULK_CANDIDATES = [
   'frodo secretstore mapping alias create',
   'frodo secretstore mapping alias delete',
   'frodo secretstore mapping create',
-  'frodo theme delete',
 ];

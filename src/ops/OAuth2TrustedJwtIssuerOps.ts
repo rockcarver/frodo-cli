@@ -21,9 +21,12 @@ import {
   updateProgressIndicator,
 } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
+import { showTrustedJwtIssuerDeletePlan } from './OAuth2TrustedJwtIssuerConfigOps';
 import { unwrapInheritedSettings } from './utils/InheritedSettings';
 import { valueOf } from './utils/InheritedValue';
 import { safeTypedFilename } from './utils/SafeFilename';
+
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 const {
   getTypedFilename,
@@ -606,6 +609,27 @@ export async function deleteOAuth2TrustedJwtIssuerById(
     printError(error);
   }
   return false;
+}
+
+/**
+ * Show which trusted JWT issuer a delete would delete and what that does to the
+ * grants it allows, deleting nothing. The issuer is looked up the way the delete
+ * of all of them selects it, in the one realm of the connection; an issuer that
+ * is not there is an error.
+ * @param {string} issuerId id of the issuer: the name of the object in the realm
+ * @returns {Promise<boolean>} true if successful, false after printing why
+ */
+export async function previewTrustedIssuerDelete(
+  issuerId: string
+): Promise<boolean> {
+  const realm = state.getRealm();
+  if (!realm || realm === DEFAULT_REALM_KEY || !issuerId) {
+    // a realm or an issuer that is not named would make the plan cover every
+    // realm or every issuer
+    printMessage('The realm and the trusted issuer are not set.', 'error');
+    return false;
+  }
+  return showTrustedJwtIssuerDeletePlan(issuerId, realm);
 }
 
 /**

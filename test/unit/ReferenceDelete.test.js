@@ -4,7 +4,7 @@ import { describe, expect, jest, test } from '@jest/globals';
 
 /**
  * The helpers that a reference-aware delete shares
- * (src/configManagerOps/ReferenceDelete.ts): the ones that know nothing about
+ * (src/utils/ReferenceDelete.ts): the ones that know nothing about
  * journeys or any other type. They were written for `config-manager delete
  * journeys --force` and moved here so that the delete of another type can use
  * them; the journeys suites reach them only through the journeys flow, so each
@@ -21,7 +21,7 @@ const {
   reasonOf,
   sameJson,
   unreadableSources,
-} = await import('../../src/configManagerOps/ReferenceDelete');
+} = await import('../../src/utils/ReferenceDelete');
 
 describe('jsonCopy', () => {
   test('is a deep copy that does not share an object with the original', () => {
@@ -241,10 +241,7 @@ describe('the module', () => {
   test('imports only node:util and the error cause helper: no library, no journeys module, nothing that imports one', () => {
     const source = fs.readFileSync(
       fileURLToPath(
-        new URL(
-          '../../src/configManagerOps/ReferenceDelete.ts',
-          import.meta.url
-        )
+        new URL('../../src/utils/ReferenceDelete.ts', import.meta.url)
       ),
       'utf8'
     );
@@ -252,7 +249,7 @@ describe('the module', () => {
       ...source.matchAll(/^import [^;]*? from '([^']+)';$/gm),
     ].map(([, specifier]) => specifier);
 
-    expect(specifiers).toEqual(['node:util', '../utils/ErrorCause']);
+    expect(specifiers).toEqual(['node:util', './ErrorCause']);
     expect(source).not.toMatch(/^import '/m);
     expect(source).not.toMatch(/^export [^;]*? from /m);
     expect(source).not.toMatch(/\brequire\(|\bimport\(/);
@@ -261,8 +258,7 @@ describe('the module', () => {
   test('is what the journeys module still exports as unreadableSources', async () => {
     // the journeys module reads the library through `frodo` only when a function runs
     jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({ frodo: {} }));
-    const journeys =
-      await import('../../src/configManagerOps/JourneyReferenceClearing');
+    const journeys = await import('../../src/ops/JourneyReferenceClearing');
 
     expect(journeys.unreadableSources).toBe(unreadableSources);
   });

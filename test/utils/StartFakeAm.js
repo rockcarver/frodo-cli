@@ -17,7 +17,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {string} [options.grantError] makes the service-account journey refuse other token requests with `invalid_grant` and this description
  * @param {{ issuer?: string, allowedSubjects: string[] }} [options.issuer] what every trusted JWT issuer read answers with
  * @param {object[]} [options.trustedIssuers] OAuth2 trusted JWT issuers (plain shape, `null` for a setting that is not set) the realm-config/agents/TrustedJwtIssuer collection serves, stores and deletes; an empty array is a realm without issuers (default: only what `issuer` answers)
- * @param {Record<string, Record<string, object[]>>} [options.agents] the agents and OAuth2 clients of each realm, as `{ <realm>: { <AgentType>: [ { _id, ...properties } ] } }` (`/` is the root realm), which the fake serves as AM does (the agent type list, the list of a type, a read of one object with every property wrapped in `{ inherited, value }`) and keeps, a `PUT` stores one (default: those routes answer 404, or as `oauth2Clients` does)
+ * @param {Record<string, Record<string, object[]>>} [options.agents] the agents and OAuth2 clients of each realm, as `{ <realm>: { <AgentType>: [ { _id, ...properties } ] } }` (`/` is the root realm), which the fake serves as AM does (the agent type list, the list of a type, a read of one object with every property wrapped in `{ inherited, value }`) and keeps, a `PUT` stores one and a `DELETE` removes one (`404` for a missing id) (default: those routes answer 404, or as `oauth2Clients` does)
  * @param {object[]} [options.aiAgents] AI agents (`_id`, `_type`, settings sections) the realm-config/agents/AIAgent collection serves, stores and deletes; an empty array is a realm without AI agents (default: it answers 404). AM calls only, so log in with `-m classic`
  * @param {number} [options.sessionTtlSeconds] lifetime of the session of a plain login, from the moment it is looked up (default: it expires in 2099)
  * @param {'refuse' | 'hang'} [options.logout] makes the logout call fail with `400` (`refuse`) or never answer (`hang`); default: it succeeds
@@ -28,6 +28,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {string[]} [options.oauthCimdProfiles] ids of the CIMD profiles every realm holds; the realms then offer the agent type CIMDProfile, an empty array is none (default: the type is not offered, its type list answers 404)
  * @param {string[]} [options.oauthIssuers] ids of the OAuth2 trusted JWT issuers every realm holds; an empty array is none (default: the routes answer 404)
  * @param {string[]} [options.scripts] script names the script list of the realm answers with (default: it answers 404)
+ * @param {(string | { name: string, language?: string, context?: string, default?: boolean, _id?: string })[]} [options.scriptStore] scripts (a name, or an object with `language`, `context`, `default` and `_id`) that the fake serves as a store a delete changes: the list, the lookup by name (which matches either case) and `DELETE .../scripts/<id>` (default: only `scripts` answers)
  * @param {string[]} [options.secrets] ids the list of environment secrets answers with (a cloud tenant; default: it answers 404)
  * @param {string[]} [options.serviceAccounts] ids of the service accounts a cloud tenant answers a read of `/openidm/managed/svcacct/<id>` for, which saving a connection profile with a service account asks for (default: every such read answers 404)
  * @param {string[]} [options.services] ids the list of AM services (realm and global) answers with (default: it answers 404)
@@ -57,6 +58,8 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {boolean} [options.emptyCollections] answers every collection query the fake has no route for as an empty collection (`GET` with a `_queryFilter`, `POST` with `_action=nextdescendents`: `200` with no result), so a command that reads many kinds of configuration runs through on an empty tenant (default: they answer 404)
  * @param {{ apply?: object, states?: object[] }} [options.directConfiguration] makes the fake serve the direct configuration session of a Cloud tenant (init, apply, abort and state, and the service account scopes a login reads): `apply` is what the apply call answers (default `{ editable: false }`), `states` what the state reads answer one after the other, the last one again after that (default `[{ editable: false }]`); the request log shows every call (default: the session API answers 404)
  * @param {{ lock?: { result: string, promotionId?: string }, lockId?: string, lockRequest?: 'refuse' | 'refuse-but-lock' | 'conflict', foreignLockId?: string, lockPolls?: number, unlockPolls?: number, onLockRead?: Record<string, { result: string, promotionId?: string }>, unlockRequest?: 'refuse', status?: object | object[], promote?: object[], rollback?: object[] }} [options.promotion] makes the fake serve the environment promotion API of a Cloud tenant as a small state machine (the lock, the promotion status, the promote and rollback requests, and the service account scopes a login reads): the lock before the first request, the id a lock request gets, requests that are refused or that conflict with a lock of somebody else, state polls that answer `locking` or `unlocking` first (they wait for real), a hook that changes the lock just before the n-th state read, the status before any request (one answer, or a list with one per read), and one scripted run (`{ request: 'refuse' }` or `{ statuses: [...] }`) per promote and per rollback request; the request log shows every call and its body (default: the API answers 404). See the header of FakeAm.mjs for the details
+ * @param {{ otlp?: object[], splunk?: object[] }} [options.telemetry] the log exporters of a Cloud tenant by category (each `{ id, ...settings }`), which the fake serves as `GET /environment/telemetry` and changes: `DELETE /environment/telemetry/<category>/<id>` removes one and answers it, `404` for one it does not hold (default: the routes answer as any other that nothing serves does)
+ * @param {{ _id: string, name?: string, description?: string, privileges?: object[] }[]} [options.internalRoles] the internal roles of IDM, which the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape (`_pageSize`, `_pagedResultsCookie`, `_fields`; every role with a `_rev`) and deletes: `DELETE /openidm/internal/role/<id>` removes one and answers it, `404` for one it does not hold; the built-in roles are served and deleted like the others, so the request log shows exactly what a command sent (default: the routes answer as any other that nothing serves does)
  * @param {boolean} [options.cimdRootDenied] makes the root realm answer the type list and the profiles with the Cloud `403` "This operation is not available in PingOne Advanced Identity Cloud."
  * @returns {Promise<{ port: number, stop: () => void }>}
  */
@@ -75,6 +78,7 @@ export async function startFakeAm({
   oauthCimdProfiles,
   oauthIssuers,
   scripts,
+  scriptStore,
   secrets,
   serviceAccounts,
   services,
@@ -96,6 +100,8 @@ export async function startFakeAm({
   idmConfig,
   idmEntities,
   cookieDomains,
+  telemetry,
+  internalRoles,
   idmSchemaProperties,
   managedObjects,
   emptyCollections,
@@ -152,6 +158,9 @@ export async function startFakeAm({
         ? { FAKE_AM_OAUTH_ISSUERS: oauthIssuers.join(',') }
         : {}),
       ...(scripts ? { FAKE_AM_SCRIPTS: scripts.join(',') } : {}),
+      ...(scriptStore
+        ? { FAKE_AM_SCRIPTS_FILE: written('script-store.json', scriptStore) }
+        : {}),
       ...(secrets ? { FAKE_AM_SECRETS: secrets.join(',') } : {}),
       ...(services ? { FAKE_AM_SERVICES: services.join(',') } : {}),
       ...(realmServices
@@ -222,6 +231,17 @@ export async function startFakeAm({
             FAKE_AM_COOKIE_DOMAINS_FILE: written(
               'cookie-domains.json',
               cookieDomains
+            ),
+          }
+        : {}),
+      ...(telemetry
+        ? { FAKE_AM_TELEMETRY_FILE: written('telemetry.json', telemetry) }
+        : {}),
+      ...(internalRoles
+        ? {
+            FAKE_AM_INTERNAL_ROLES_FILE: written(
+              'internal-roles.json',
+              internalRoles
             ),
           }
         : {}),

@@ -213,6 +213,10 @@ which sub-commands each family offers.
 | &emsp;&emsp;`property`     | 1.0.0 | Manage IDM managed object property schema definitions.                | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `create, update`                          |
 | &emsp;&emsp;`relationship` | 1.0.0 | Manage IDM managed object relationship schema definitions.            | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `create, update`                          |
 | &emsp;`remote-proxy`       | 5.0.0 | Manage IDM remote proxies.                                            | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `create, update`                          |
+| &emsp;`endpoint`           | 5.0.0 | Manage custom IDM endpoints.                                          | :white_check_mark: |                    |                    |                    |                    |                                           |
+| &emsp;`locale`             | 5.0.0 | Manage IDM UI locales.                                                | :white_check_mark: |                    |                    |                    |                    |                                           |
+| &emsp;`schedule`           | 5.0.0 | Manage IDM schedules.                                                 | :white_check_mark: |                    |                    |                    |                    |                                           |
+| &emsp;`terms-and-conditions` | 5.0.0 | Manage the versions of the IDM terms and conditions.                  | :white_check_mark: |                    |                    |                    |                    |                                           |
 | `frodo idp`                | 1.0.0 | Manage (social) identity providers.                                   | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | `frodo journey`            | 1.0.0 | Manage journeys/trees.                                                | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `disable, enable, prune, validate`        |
 | `frodo mapping`            | 2.0.0 | Manage IDM mappings.                                                  | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: | `rename`                                  |
@@ -222,8 +226,9 @@ which sub-commands each family offers.
 | &emsp;`cimd`               | 5.0.0 | Manage CIMD profiles.                                                 | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | &emsp;`client`             | 2.0.0 | Manage OAuth2 clients.                                                | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | &emsp;`issuer`             | 5.0.0 | Manage OAuth2 trusted JWT issuers.                                    | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
+| &emsp;`publisher`          | 5.0.0 | Manage OAuth2 software publishers.                                    | :white_check_mark: |                    |                    |                    |                    |                                           |
 | `frodo realm`              | 1.0.0 | Manage realms.                                                        |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `add-custom-domain, remove-custom-domain` |
-| `frodo role`               | 3.0.1 | Manage internal (authorization) roles.                                |                    |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
+| `frodo role`               | 3.0.1 | Manage internal (authorization) roles.                                | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | `frodo saml`               | 1.0.0 | Manage SAML entity providers and circles of trust.                    | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | &emsp;`cot`                | 1.0.0 | Manage circles of trust.                                              |                    |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | &emsp;`metadata`           | 1.0.0 | SAML metadata operations.                                             |                    |                    | :white_check_mark: |                    |                    |                                           |
@@ -233,6 +238,7 @@ which sub-commands each family offers.
 | &emsp;`mapping`            | 4.0.0 | Manage secret store mappings.                                         | :white_check_mark: |                    |                    |                    | :white_check_mark: | `alias, create`                           |
 | `frodo server`             | 3.0.1 | Manage servers.                                                       |                    |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | `frodo service`            | 1.0.0 | Manage AM services.                                                   | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
+| &emsp;`cors`               | 5.0.0 | Manage the CORS configurations of the global CORS service.            | :white_check_mark: |                    |                    |                    |                    |                                           |
 | `frodo theme`              | 1.0.0 | Manage themes.                                                        | :white_check_mark: |                    | :white_check_mark: | :white_check_mark: | :white_check_mark: |                                           |
 | `frodo esv`                | 1.0.0 | [Cloud-only] Manage environment secrets and variables (ESVs).         |                    |                    |                    |                    |                    | `apply`                                   |
 | &emsp;`secret`             | 1.0.0 | [Cloud-only] Manage secrets.                                          | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | `create, set, version`                    |
@@ -405,10 +411,10 @@ Frodo supports exporting and importing of ESV secret values. To leave stuartship
 
 `frodo config export` and `frodo config import` work on the global config and on realms. On Advanced Identity Cloud:
 
-- A default export, for example `frodo config export -AND . <my-env>`, contains the global config and the alpha and bravo realms.
-- The root realm is not part of it. Identity Cloud denies access to most root realm config. With `-R`, `--read-only` the export also holds read-only config, which for the root realm is authorization config such as policies, policy sets and resource types.
+- A default export, for example `frodo config export -AND . <my-env>`, contains the global config, the alpha and bravo realms, and the policies, policy sets and resource types of the root realm.
+- Identity Cloud denies access to most other root realm config. With `-R`, `--read-only` the export adds the read-only authorization definitions of the root realm (application, condition and subject types, decision combiners, subject attributes).
 - `-r`, `--realm-only` limits the export to the active realm, which is alpha unless you name another realm after the host, as in `frodo config export -rAND . <my-env> bravo`. `-g`, `--global-only` limits it to the global config. Use both for the global config plus the active realm: `frodo config export -rgAND . <my-env>`.
-- `frodo config import` imports every realm it finds: each directory under `realm/` in the `-D` directory with `-A`, or each realm in the file with `-a`. An export made with `-R` contains a `root` realm, and importing it makes Frodo attempt the root realm of the target. To leave it out, import an export made without `-R` or remove the `realm/root` directory.
+- `frodo config import` imports every realm it finds: each directory under `realm/` in the `-D` directory with `-A`, or each realm in the file with `-a`. A default export from Identity Cloud contains a `root` realm, and importing it makes Frodo attempt the root realm of the target. To leave it out, remove the `realm/root` directory (with `-a`: the root realm from the file) before you import.
 
 ## Installing
 
@@ -634,7 +640,7 @@ Commands:
   authn                                                 Manage authentication settings.
   authz                                                 Manage authorization policies, policy sets, and resource types.
   app                                                   Manage applications.
-  config                                                Manage full cloud configuration.
+  config                                                Manage configuration: export and import it as JSON, or pull, push, delete and promote it as one file per object for CI/CD pipelines (format compatible with fr-config-manager).
   conn|connection                                       Manage connection profiles.
   email                                                 Manage email templates and configuration.
   esv                                                   Manage environment secrets and variables (ESVs).

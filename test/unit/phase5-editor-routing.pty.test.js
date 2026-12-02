@@ -1345,8 +1345,9 @@ describe('phase 5 slice 5: prompt trigger flags', () => {
             ['-k'],
             [
               // Cursor starts on the first row (-a). Down to the
-              // Authentication header (5th row, after -a, --allow-failures,
-              // -i and -y), expand it.
+              // Authentication header (6th row, after -a, --allow-failures,
+              // -d, -i and -y), expand it.
+              { type: 'key', name: 'down' },
               { type: 'key', name: 'down' },
               { type: 'key', name: 'down' },
               { type: 'key', name: 'down' },

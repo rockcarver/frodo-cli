@@ -19,6 +19,7 @@ Commands:
   cimd              Manage CIMD (Client ID Metadata Document) profiles.
   client            Manage OAuth2 clients.
   issuer            Manage OAuth2 trusted JWT issuers.
+  publisher         Manage OAuth2 software publishers.
 
 Utilities:
   help              display help for command

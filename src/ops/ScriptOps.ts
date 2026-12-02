@@ -10,6 +10,7 @@ import {
   type ScriptSkeleton,
 } from '@rockcarver/frodo-lib';
 import chokidar from 'chokidar';
+import { configManagerDeleteScripts } from '../configManagerOps/FrConfigScriptOps';
 import c from '../utils/ColorTheme';
 import {
   extractDataToFile,
@@ -64,6 +65,8 @@ const {
   deleteScripts,
 } = frodo.script;
 const { readScriptBindings, readScriptTypes } = frodo.scriptType;
+
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 const langMap = { JAVASCRIPT: 'JavaScript', GROOVY: 'Groovy' };
 
@@ -1094,11 +1097,13 @@ function scriptNameOf(error: FrodoError): string | undefined {
  * the others; one summary names the scripts that failed.
  * @param {ScriptFilters} filters Optional filters (language, context, evaluator version)
  * @param {boolean} allowFailures True to succeed although some scripts could not be deleted (the failures are still summarised)
+ * @param {string[]} prefixes Optional name prefixes: only the scripts whose name starts with one of them are deleted
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function deleteAllScripts(
   filters: ScriptFilters = {},
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  prefixes: string[] = []
 ): Promise<boolean> {
   const spinnerId = createProgressIndicator(
     'indeterminate',
@@ -1107,8 +1112,11 @@ export async function deleteAllScripts(
   );
   const run = new OperationRun({ unit: 'script', allowFailures });
   try {
-    if (hasScriptFilters(filters)) {
-      const scripts = await readFilteredNonDefaultScripts(filters);
+    if (hasScriptFilters(filters) || prefixes.length > 0) {
+      const scripts = withPrefix(
+        await readFilteredNonDefaultScripts(filters),
+        prefixes
+      );
       let deleted = 0;
       for (const script of scripts) {
         try {
@@ -1145,6 +1153,99 @@ export async function deleteAllScripts(
     printError(error);
   }
   return false;
+}
+
+/**
+ * The scripts whose name starts with one of the prefixes; all of them without a prefix.
+ * @param {ScriptLike[]} scripts the scripts
+ * @param {string[]} prefixes the name prefixes
+ * @returns {ScriptLike[]} the scripts that match
+ */
+function withPrefix(scripts: ScriptLike[], prefixes: string[]): ScriptLike[] {
+  return prefixes.length === 0
+    ? scripts
+    : scripts.filter((script) =>
+        prefixes.some((prefix) => script.name.startsWith(prefix))
+      );
+}
+
+/**
+ * Show the scripts that deleting all non-default scripts would delete, deleting
+ * nothing: every script that matches the filters and the prefixes, in any
+ * language, and how many there are of each context. A realm without a matching
+ * script is not an error.
+ * @param {ScriptFilters} filters Optional filters (language, context, evaluator version)
+ * @param {string[]} prefixes Optional name prefixes
+ * @returns {Promise<boolean>} false if the scripts cannot be read, true otherwise
+ */
+export async function printScriptDeletePlan(
+  filters: ScriptFilters = {},
+  prefixes: string[] = []
+): Promise<boolean> {
+  try {
+    const scripts = withPrefix(
+      await readFilteredNonDefaultScripts(filters),
+      prefixes
+    );
+    if (scripts.length === 0) {
+      printMessage('No scripts found to delete.');
+      return true;
+    }
+    const countsByContext = new Map<string, number>();
+    for (const script of [...scripts].sort((a, b) =>
+      a.context.localeCompare(b.context)
+    )) {
+      printMessage(
+        `Dry run: Deleting script ${script.name} (${script._id}) in realm ${state.getRealm()}`
+      );
+      countsByContext.set(
+        script.context,
+        (countsByContext.get(script.context) ?? 0) + 1
+      );
+    }
+    let summary = '--- Scripts Deletion Summary by Type ---';
+    for (const [context, count] of countsByContext) {
+      summary += `\n- ${context}: ${count}`;
+    }
+    printMessage(summary);
+    return true;
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
+ * Show which script a delete would delete, deleting nothing: the script with
+ * the given id or name in the realm of the connection (a script that is not
+ * there, one that is a default script and a name that several scripts have are
+ * errors). The result never depends on `--allow-failures`.
+ * @param {string} scriptName script name
+ * @param {string} scriptId script id. Takes priority over the name if both are given.
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function previewScriptDelete(
+  scriptName?: string,
+  scriptId?: string
+): Promise<boolean> {
+  const realm = state.getRealm();
+  if (!realm || realm === DEFAULT_REALM_KEY || (!scriptName && !scriptId)) {
+    // a realm or a script that is not named would make the delete code look at
+    // every realm or every script
+    printMessage(
+      'The realm and the script of the delete are not set.',
+      'error'
+    );
+    return false;
+  }
+  return configManagerDeleteScripts(
+    [],
+    realm,
+    scriptName,
+    true,
+    false,
+    scriptId
+  );
 }
 
 /**

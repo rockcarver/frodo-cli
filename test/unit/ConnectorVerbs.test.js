@@ -12,12 +12,18 @@ import { Command, Option } from 'commander';
  * - the commands that can run many operations are multi-operation commands
  *   (record 0040) and say what the user has to choose (requireOneOf);
  * - a delete of all connectors is refused without a terminal before it logs in
- *   (record 0037), and a delete of one named connector is not guarded.
+ *   (asks first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md), and a delete of one named connector is not guarded, unless
+ *   it has `--force`. The delete itself is the function of the
+ *   `config delete connectors` leaf, which a spy stands for here; the rest of
+ *   the command is in ConnectorDeleteCommand.test.js.
  */
 
 const getTokens = jest.fn();
 const checkBulkDelete = jest.fn();
+const checkProceed = jest.fn();
 const confirmBulkDelete = jest.fn();
+const confirmProceed = jest.fn();
+const configManagerDeleteConnectorDefinitions = jest.fn();
 const ops = {
   listConnectors: jest.fn(),
   describeConnector: jest.fn(),
@@ -28,8 +34,6 @@ const ops = {
   importConnectorsFromFile: jest.fn(),
   importConnectorsFromFiles: jest.fn(),
   importFirstConnectorFromFile: jest.fn(),
-  deleteConnector: jest.fn(),
-  deleteConnectors: jest.fn(),
   enableConnector: jest.fn(),
   disableConnector: jest.fn(),
 };
@@ -87,8 +91,14 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
 jest.unstable_mockModule('../../src/ops/ConnectorOps', () => ops);
 jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   checkBulkDelete,
+  checkProceed,
   confirmBulkDelete,
+  confirmProceed,
 }));
+jest.unstable_mockModule(
+  '../../src/configManagerOps/FrConfigConnectorDefinitionsOps',
+  () => ({ configManagerDeleteConnectorDefinitions })
+);
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),
@@ -124,7 +134,10 @@ beforeEach(() => {
   process.exitCode = undefined;
   getTokens.mockResolvedValue(true);
   checkBulkDelete.mockReturnValue(true);
+  checkProceed.mockReturnValue(true);
   confirmBulkDelete.mockResolvedValue(true);
+  confirmProceed.mockResolvedValue(true);
+  configManagerDeleteConnectorDefinitions.mockResolvedValue(true);
   for (const fn of Object.values(ops)) fn.mockResolvedValue(true);
 });
 
@@ -356,12 +369,18 @@ describe('connector delete', () => {
     await parse(setupDelete, '-i', 'ZionDirectory');
     await parse(setupDelete, '-i', 'ZionDirectory', '--deep');
 
-    expect(ops.deleteConnector.mock.calls).toEqual([
-      ['ZionDirectory', false],
-      ['ZionDirectory', true],
+    expect(configManagerDeleteConnectorDefinitions.mock.calls).toEqual([
+      [
+        'ZionDirectory',
+        undefined,
+        undefined,
+        { force: undefined, deep: false },
+      ],
+      ['ZionDirectory', undefined, undefined, { force: undefined, deep: true }],
     ]);
     expect(checkBulkDelete).not.toHaveBeenCalled();
     expect(confirmBulkDelete).not.toHaveBeenCalled();
+    expect(confirmProceed).not.toHaveBeenCalled();
   });
 
   test('-a is checked before the login: a run nobody can be asked about is refused and logs in nowhere', async () => {
@@ -372,10 +391,10 @@ describe('connector delete', () => {
     expect(checkBulkDelete.mock.calls[0][0]).toMatchObject({
       what: 'all connectors',
       yes: undefined,
-      dryRunAvailable: false,
+      dryRun: undefined,
     });
     expect(getTokens).not.toHaveBeenCalled();
-    expect(ops.deleteConnectors).not.toHaveBeenCalled();
+    expect(configManagerDeleteConnectorDefinitions).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
   });
 
@@ -385,7 +404,7 @@ describe('connector delete', () => {
     await parse(setupDelete, '-a');
 
     expect(confirmBulkDelete).toHaveBeenCalledTimes(1);
-    expect(ops.deleteConnectors).not.toHaveBeenCalled();
+    expect(configManagerDeleteConnectorDefinitions).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
   });
 
@@ -396,8 +415,9 @@ describe('connector delete', () => {
       what: 'all connectors',
       yes: true,
     });
-    expect(ops.deleteConnectors.mock.calls).toEqual([[true, true]]);
-    expect(ops.deleteConnector).not.toHaveBeenCalled();
+    expect(configManagerDeleteConnectorDefinitions.mock.calls).toEqual([
+      [undefined, undefined, true, { force: undefined, deep: true }],
+    ]);
     expect(process.exitCode).toBeUndefined();
   });
 
@@ -415,12 +435,12 @@ describe('connector delete', () => {
   test('a failed login or a failed delete exits 1', async () => {
     getTokens.mockResolvedValue(false);
     await parse(setupDelete, '-i', 'ZionDirectory');
-    expect(ops.deleteConnector).not.toHaveBeenCalled();
+    expect(configManagerDeleteConnectorDefinitions).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
 
     process.exitCode = undefined;
     getTokens.mockResolvedValue(true);
-    ops.deleteConnector.mockResolvedValue(false);
+    configManagerDeleteConnectorDefinitions.mockResolvedValue(false);
     await parse(setupDelete, '-i', 'ZionDirectory');
     expect(process.exitCode).toBe(1);
   });

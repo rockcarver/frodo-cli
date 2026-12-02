@@ -1466,6 +1466,335 @@ suite(
         TIMEOUT
       );
     });
+    describe('idm-authentication: a secret in the clear is never written (a pull refuses it)', () => {
+      const [authentication] = TYPES;
+      /** A stand-in for a secret that is in the clear: a made-up text, never a real one. */
+      const MARKER = 'CLEAR-IDM-SECRET-MARKER-3d7b-c41e90a2';
+      const PULL = 'frodo config pull idm-authentication';
+      /** An encrypted value in the closed shape that IDM writes: made-up bytes. */
+      const ENCRYPTED = {
+        $crypto: {
+          type: 'x-simple-encryption',
+          value: {
+            cipher: 'AES/CBC/PKCS5Padding',
+            salt: 'c2FsdC1zYW1wbGU=',
+            data: 'ZGF0YS1zYW1wbGU=',
+            keySize: 16,
+            purpose: 'idm.config.encryption',
+            iv: 'aXYtc2FtcGxl',
+            mac: 'bWFjLXNhbXBsZQ==',
+          },
+        },
+      };
+      /** The entity of the tenant with the given secret as `rsFilter.clientSecret` (`undefined`: the member is not there). */
+      const withSecret = (clientSecret, rsFilter = {}) => ({
+        ...AUTHENTICATION_ENTITY,
+        rsFilter: {
+          ...AUTHENTICATION_ENTITY.rsFilter,
+          clientSecret,
+          ...rsFilter,
+        },
+      });
+      /** The line that the library words for a secret that is not written, for the place that it names. */
+      const placeLine = (place, more = '') =>
+        `IDM authentication configuration 'authentication': The member "${place}" holds a value that is neither a reference to a secret (&{name}) nor an encrypted value ({ "$crypto": ... }), so no file was written for the IDM authentication configuration: a secret is never written in the clear.${more}`;
+      const FOLDER = authentication.folder;
+
+      it.each([
+        ['a clear text', MARKER, MARKER],
+        ['an empty text', '', undefined],
+        ['a number', 424242424242, '424242424242'],
+        ['true', true, undefined],
+        ['null', null, undefined],
+        ['a list', [MARKER], MARKER],
+        ['an object that is not an encrypted value', { clear: MARKER }, MARKER],
+        [
+          'a reference with a default that holds a text',
+          `&{rs.client.secret|${MARKER}}`,
+          MARKER,
+        ],
+        [
+          'the stock reference with another default',
+          '&{rs.client.secret|other}',
+          undefined,
+        ],
+        [
+          'the default of the stock reference behind another name',
+          '&{other.secret|password}',
+          undefined,
+        ],
+        [
+          'the stock reference in another case',
+          '&{RS.CLIENT.SECRET|password}',
+          undefined,
+        ],
+        [
+          'the stock reference with a blank behind it',
+          '&{rs.client.secret|password} ',
+          undefined,
+        ],
+        ['a reference with a blank inside', '&{a b}', undefined],
+        ['$crypto beside another key', { ...ENCRYPTED, clear: MARKER }, MARKER],
+        [
+          '$crypto with a value that holds no data',
+          { $crypto: { type: 'x-simple-encryption', value: { iv: 'aXY=' } } },
+          undefined,
+        ],
+        [
+          '$crypto with a data that is an empty text',
+          { $crypto: { type: 'x-simple-encryption', value: { data: '' } } },
+          undefined,
+        ],
+        [
+          '$crypto with a data that is a number',
+          { $crypto: { type: 'x-simple-encryption', value: { data: 5 } } },
+          undefined,
+        ],
+      ])(
+        'pull: %s as rsFilter.clientSecret writes no file, prints one line that names the place, and exits 1',
+        async (_label, secret, leak) => {
+          const started = await tenant(authentication, {
+            entity: withSecret(secret),
+          });
+
+          const { code, stdout, stderr } = await pull(authentication, started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          const lines = stderr.split('\n');
+          expect(lines[0] + '\n').toBe(experimental(PULL));
+          expect(lines[1]).toBe(placeLine('rsFilter.clientSecret'));
+          expect(lines.slice(2)).toEqual(['']);
+          if (leak !== undefined) expect(stderr).not.toContain(leak);
+          expect(requestsOf(started)).toEqual([get(authentication)]);
+          // no file and no folder
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it.each([
+        ['absent', undefined],
+        [
+          'a reference of letters, digits, a dot, a hyphen and an underscore',
+          '&{a_b-c.d}',
+        ],
+        ['an encrypted value', ENCRYPTED],
+        [
+          'the stock reference of ForgeOps, as it stands',
+          '&{rs.client.secret|password}',
+        ],
+      ])(
+        'pull: %s as rsFilter.clientSecret is written as the tenant has it, exit 0',
+        async (_label, secret) => {
+          const started = await tenant(authentication, {
+            entity: withSecret(secret),
+          });
+
+          const { code, stdout, stderr } = await pull(authentication, started);
+
+          expect(code).toBe(0);
+          expect(stdout).toBe('');
+          expect(stderr).toBe(experimental(PULL));
+          const written = JSON.parse(
+            fs.readFileSync(fileOf(authentication), 'utf8')
+          );
+          expect(written.rsFilter.clientSecret).toEqual(secret);
+          expect(Object.hasOwn(written.rsFilter, 'clientSecret')).toBe(
+            secret !== undefined
+          );
+        },
+        TIMEOUT
+      );
+
+      // the whole entity is looked at, by the name of a member (any case, with or without `_` and `-`), at any depth
+      it.each([
+        [
+          'a password at another depth',
+          withSecret(undefined, {
+            cache: { maxTimeout: '1 s', password: MARKER },
+          }),
+          'rsFilter.cache.password',
+        ],
+        [
+          'a sharedKey at the top of the entity',
+          { ...withSecret(undefined), sharedKey: MARKER },
+          'sharedKey',
+        ],
+        [
+          'a Client-Secret (another case, with a hyphen) in a list',
+          withSecret(undefined, {
+            staticUserMapping: [
+              { subject: 'amadmin', 'Client-Secret': MARKER },
+            ],
+          }),
+          'rsFilter.staticUserMapping[0].Client-Secret',
+        ],
+        [
+          'a member called password that is an object',
+          withSecret(undefined, { policy: { password: { minLength: 8 } } }),
+          'rsFilter.policy.password',
+        ],
+      ])(
+        'pull: %s is refused, and the line tells the place by its path',
+        async (_label, entity, place) => {
+          const started = await tenant(authentication, { entity });
+
+          const { code, stdout, stderr } = await pull(authentication, started);
+
+          expect(code).toBe(1);
+          expect(stdout).toBe('');
+          expect(stderr.split('\n')[1]).toBe(placeLine(place));
+          expect(stderr).not.toContain(MARKER);
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull: the first place in the order of the entity is named and the others are counted',
+        async () => {
+          const started = await tenant(authentication, {
+            entity: withSecret(MARKER, {
+              password: MARKER,
+              cache: { key: MARKER },
+            }),
+          });
+
+          const { code, stderr } = await pull(authentication, started);
+
+          expect(code).toBe(1);
+          expect(stderr.split('\n')[1]).toBe(
+            placeLine(
+              'rsFilter.clientSecret',
+              ' 2 more places are refused as well.'
+            )
+          );
+          expect(stderr).not.toContain(MARKER);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull: the stock reference of ForgeOps is accepted at another member of the entity too',
+        async () => {
+          const started = await tenant(authentication, {
+            entity: {
+              ...withSecret('&{rs.client.secret|password}'),
+              sharedKey: '&{rs.client.secret|password}',
+            },
+          });
+
+          const { code } = await pull(authentication, started);
+
+          expect(code).toBe(0);
+          expect(
+            JSON.parse(fs.readFileSync(fileOf(authentication), 'utf8'))
+              .sharedKey
+          ).toBe('&{rs.client.secret|password}');
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull: the secret is in no stream, also with --verbose --debug --curlirize, and in no file under HOME or the folder',
+        async () => {
+          const started = await tenant(authentication, {
+            entity: withSecret(MARKER),
+          });
+
+          const quiet = await pull(authentication, started);
+          const loud = await pull(authentication, started, [
+            '--verbose',
+            '--debug',
+            '--curlirize',
+          ]);
+
+          expect([quiet.code, loud.code]).toEqual([1, 1]);
+          for (const { stdout, stderr } of [quiet, loud]) {
+            expect(stdout).not.toContain(MARKER);
+            expect(stderr).not.toContain(MARKER);
+          }
+          const holding = [home, work].flatMap((folder) =>
+            listing(folder).filter((file) =>
+              fs.readFileSync(path.join(folder, file), 'utf8').includes(MARKER)
+            )
+          );
+          expect(holding).toEqual([]);
+          expect(fs.readdirSync(work)).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull: a file of an earlier pull stays as it is, byte for byte',
+        async () => {
+          const started = await tenant(authentication, {
+            entity: withSecret(MARKER),
+          });
+          writeFile(authentication, authentication.text);
+
+          const { code } = await pull(authentication, started);
+
+          expect(code).toBe(1);
+          expect(fs.readFileSync(fileOf(authentication), 'utf8')).toBe(
+            authentication.text
+          );
+          expect(listing(work)).toEqual([authentication.file]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'pull all-static on ForgeOps: the step idm-authentication fails, the summary names it, no file is written for it, and --allow-failures keeps the exit code 0',
+        async () => {
+          const started = await tenant(authentication, {
+            entity: withSecret(MARKER),
+            forgeops: true,
+          });
+
+          const failed = await cli(
+            ['config', 'pull', 'all-static', '-D', work],
+            started,
+            { forgeops: true }
+          );
+          const allowed = await cli(
+            ['config', 'pull', 'all-static', '-D', work, '--allow-failures'],
+            started,
+            { forgeops: true }
+          );
+
+          for (const { stdout, stderr } of [failed, allowed]) {
+            const text = `${stdout}${stderr}`;
+            expect(stderr).toContain(placeLine('rsFilter.clientSecret'));
+            expect(text).toMatch(/- idm-authentication\b/);
+            expect(text).not.toContain(MARKER);
+          }
+          expect(failed.code).toBe(1);
+          expect(allowed.code).toBe(0);
+          expect(fs.existsSync(path.join(work, FOLDER))).toBe(false);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'push: a file that holds a clear secret is sent as the file holds it (a push does not look at secrets)',
+        async () => {
+          const started = await tenant(authentication, { entity: null });
+          writeFile(
+            authentication,
+            JSON.stringify({ _id: 'authentication', ...withSecret(MARKER) })
+          );
+
+          const { code } = await push(authentication, started);
+
+          expect(code).toBe(0);
+          expect(bodiesOf(started)).toHaveLength(1);
+          expect(bodiesOf(started)[0].rsFilter.clientSecret).toBe(MARKER);
+        },
+        TIMEOUT
+      );
+    });
     describe('cookie-domains: the file must be a JSON object', () => {
       const [, cookie] = TYPES;
       const header = 'Error importing cookie domains';
