@@ -62,7 +62,7 @@ supersedes:
 ### Deviation 2
 
 - date: 2026-12-03
-- case: issue 1264
+- case: issue 1619
 - reason: The settings types have no `reset` command in their own groups, so the rule that a settings type is returned to its default by the reset command of its own group is not met. A `reset` command in the owner group of each type, which the whole-run `--reset` calls too, closes the deviation.
 
 ## Alternatives considered
