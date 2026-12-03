@@ -56,7 +56,7 @@ supersedes:
 ### Deviation 1
 
 - date: 2026-12-03
-- case: issue 1264
+- case: pull 1620
 - reason: `frodo saml cot` lists, exports and imports and has no delete command, so the rule that a circle of trust is deleted by the delete command of its own group is not met. A `saml cot delete` command that follows the bulk-delete guard and fails late closes the deviation.
 
 ### Deviation 2
