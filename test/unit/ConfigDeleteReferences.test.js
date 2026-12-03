@@ -235,6 +235,47 @@ describe('the journeys step', () => {
     expect(outcome).toEqual({ ok: true, kept: [] });
   });
 
+  test('--force does not delete a journey whose holders could not be read: it is kept, nothing is cleared, and the answer says so', async () => {
+    found.Login = new Error('Error reading the OAuth2 clients');
+    found.Plain = [];
+
+    const outcome = await run({ force: true });
+
+    // the one that could not be checked is kept; nothing of it is sent to the
+    // regular forced delete, which would delete it without the check
+    expect(regular).toEqual([]);
+    expect(deleted).toEqual(['Plain']);
+    expect(outcome.kept).toEqual(["journey 'Login' in realm 'alpha'"]);
+    expect(printed.map((entry) => entry.msg).join('\n')).toContain(
+      'and --force does not delete it either'
+    );
+  });
+
+  test('--force still clears and deletes a journey whose holders were read, next to one that was not', async () => {
+    found.Login = [];
+    found.Payment = [client];
+    // a lookup that fails for this journey only
+    found.Checkout = new Error('Error reading the SAML providers');
+
+    const outcome = await run({ force: true });
+
+    expect(regular).toEqual([
+      ['Payment', 'alpha', false, false, { force: true }],
+    ]);
+    expect(deleted).toEqual(['Login']);
+    expect(outcome.kept).toEqual(["journey 'Checkout' in realm 'alpha'"]);
+  });
+
+  test('a dry run with --force keeps it too, with the same answer as the run', async () => {
+    found.Login = new Error('Error reading the OAuth2 clients');
+
+    const outcome = await run({ force: true, dryRun: true });
+
+    expect(deleted).toEqual([]);
+    expect(regular).toEqual([]);
+    expect(outcome.kept).toEqual(["journey 'Login' in realm 'alpha'"]);
+  });
+
   test('a holder that was deleted before the journeys keeps nothing', async () => {
     found.Payment = [client, saml];
 

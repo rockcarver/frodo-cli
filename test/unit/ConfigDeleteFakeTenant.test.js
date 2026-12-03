@@ -353,6 +353,56 @@ describe('a journey that an OAuth2 client names', () => {
   });
 });
 
+describe('a journey whose holders cannot be read', () => {
+  // the list of the OAuth2 clients answers 500: nothing is known about any journey
+  const tenant = useTenant(() => ({
+    ...tenantData({ clients: [clientNaming('Payment')] }),
+    failRequests: [{ method: 'GET', path: '/agents/OAuth2Client' }],
+  }));
+  const journeyDeletes = () =>
+    tenant.writes().filter((write) => stepOfWrite(write) === 'journeys');
+
+  test.each([
+    ['without --force', 'config delete --all --static -y'],
+    ['with --force', 'config delete --all --static -y --force'],
+    [
+      'with --force and --allow-failures',
+      'config delete --all --static -y --force --allow-failures',
+    ],
+  ])(
+    '%s every journey is kept: no journey is deleted, nothing is cleared, the exit code is 1',
+    (_what, line) => {
+      const result = tenant.run(line);
+
+      expect(result.status).toBe(1);
+      for (const journey of ['Login', 'Checkout', 'Payment']) {
+        expect(result.output).toContain(
+          `Kept: journey '${journey}' in realm 'alpha'`
+        );
+      }
+      expect(result.output).toContain('could not be read');
+      expect(
+        journeyDeletes().filter((write) => write.includes('/trees/'))
+      ).toEqual([]);
+      // nothing was cleared in a holder either
+      expect(
+        tenant
+          .writes()
+          .filter(
+            (write) =>
+              write.startsWith('PUT') && /\/agents\/|\/saml2\//.test(write)
+          )
+      ).toEqual([]);
+    }
+  );
+
+  test('with --force the output says that --force does not delete it either, which the regular journey delete --force does', () => {
+    const result = tenant.run('config delete --all --static -y --force');
+
+    expect(result.output).toContain('and --force does not delete it either');
+  });
+});
+
 describe('the scope', () => {
   const tenant = useTenant(() =>
     tenantData({ realms: ['/', 'alpha', 'bravo'] })

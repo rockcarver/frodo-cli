@@ -103,7 +103,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--force',
-        'Delete a journey that an OAuth2 client, a SAML provider or an AI agent outside the run still names, after clearing it in them, as frodo journey delete --force does. Without it such a journey is kept and the command exits with code 1. Cannot be used with --reset.'
+        'Delete a journey that an OAuth2 client, a SAML provider or an AI agent outside the run still names, after clearing it in them, as frodo journey delete --force does. It acts on journeys only. Without it such a journey is kept and the command exits with code 1, and --allow-failures does not change that. A journey whose holders could not be read is kept also with --force (frodo journey delete --force deletes such a journey without that check). Cannot be used with --reset.'
       ).conflicts(['reset'])
     )
     .addOption(
@@ -117,7 +117,7 @@ export default function setup() {
     .realmPickerOnlyWith('realmOnly')
     .addHelpText(
       'after',
-      `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment secrets and variables last. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). Run the same command again to continue after a partial run.\n` +
+      `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment secrets and variables last. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). A journey whose holders could not be read is kept in the same way, also with --force: nothing is deleted that could not be checked. Run the same command again to continue after a partial run.\n` +
         `The command never deletes the root realm itself, a system object, a settings object, a managed object type or the identity it runs as. It does not visit the root realm unless it is named with --realm-only (on a ForgeOps or classic deployment; never on Identity Cloud), and then it deletes the configuration in that realm and not the realm. A kept object is not proof that it is unused, and a kept journey is not kept together with what it uses: the journeys inside it and its scripts are deleted by the same run. The objects that the platform ships cannot be told from yours yet: there is no baseline of platform defaults, so the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.\n` +
         `A script written for one of the removed per-type commands, which put the word of a type where the host goes, is refused before the login: use the delete command of the type (frodo journey delete).\n\n` +
         `Usage Examples:\n` +
