@@ -520,6 +520,10 @@ describe('import of all scopes of the files of a directory (-A)', () => {
       ['b.scope.json', { scope: { [B.id]: B } }],
       ['c.scope.json', { scope: { c: { id: 'c', name: 'Gamma' } } }],
       ['notes.txt', 'not a scope file'],
+      // a JSON file that is an export of scopes, but not named *.scope.json: only the files that
+      // the help names are read, as `iga workflow import -A` reads *.workflow.json
+      ['notes.json', { scope: { n: { id: 'n', name: 'Notes' } } }],
+      ['scopes.json', { scope: { s: { id: 's', name: 'Scopes' } } }],
     ]) {
       fs.writeFileSync(
         path.join(directory, name),
@@ -535,6 +539,20 @@ describe('import of all scopes of the files of a directory (-A)', () => {
   afterEach(() => {
     fs.rmSync(directory, { recursive: true, force: true });
     utils.getFilePath.mockImplementation((file) => file);
+  });
+
+  test('reads the files whose name ends in .scope.json whatever the case, as the sibling workflow import does', async () => {
+    fs.writeFileSync(
+      path.join(directory, 'd.SCOPE.JSON'),
+      JSON.stringify({ scope: { d: { id: 'd', name: 'Delta' } } })
+    );
+    scope.importScopes.mockResolvedValue([]);
+
+    expect(await ops.importScopesFromFiles()).toBe(true);
+
+    expect(
+      scope.importScopes.mock.calls.map(([data]) => Object.keys(data.scope)[0]).sort()
+    ).toEqual([A.id, B.id, 'c', 'd'].sort());
   });
 
   test('imports the *.scope.json files and only those', async () => {
@@ -640,6 +658,27 @@ describe('export to a file (-i, -n, -a)', () => {
       'mine.json',
       true
     );
+  });
+
+  test('the default file name is made of the id or the name exactly as given, case included', async () => {
+    scope.exportScope.mockResolvedValue(exported);
+    scope.exportScopeByName.mockResolvedValue(exported);
+
+    expect(
+      await ops.exportScopeToFile('Mixed-Case-ID', undefined, undefined, true)
+    ).toBe(true);
+    expect(
+      await ops.exportScopeToFile(undefined, 'Zion Operators', undefined, true)
+    ).toBe(true);
+
+    expect(utils.getTypedFilename.mock.calls).toEqual([
+      ['Mixed-Case-ID', 'scope'],
+      ['Zion Operators', 'scope'],
+    ]);
+    expect(utils.saveJsonToFile.mock.calls.map(([, name]) => name)).toEqual([
+      'Mixed-Case-ID.scope.json',
+      'Zion Operators.scope.json',
+    ]);
   });
 
   test.each([[true], [''], [undefined]])(
