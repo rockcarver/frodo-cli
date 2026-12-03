@@ -3,8 +3,8 @@ import { state } from '@rockcarver/frodo-lib';
 import { Command, Option } from 'commander';
 
 /**
- * The wiring of the delete commands that have no `config delete` leaf of their
- * own name any more, with the operations mocked (a command that can delete more
+ * The wiring of the delete commands of the types that were never deleted by a
+ * per-type command of `frodo config`, with the operations mocked (a command that can delete more
  * than the one object it names asks first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; a command that runs
  * many operations runs them all, then fails if any failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; code sets
  * the exit code and returns instead of exiting: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md): the guard sequence (refusal before the login, plan and question after
@@ -22,6 +22,8 @@ import { Command, Option } from 'commander';
 const ROWS = [
   {
     command: 'idm/idm-locale-delete',
+    // the deployment types that the command logs in for
+    deployments: ['cloud', 'forgeops'],
     ops: '../../src/ops/LocaleOps',
     // the plan before the question says that it is a plan
     heading: true,
@@ -35,6 +37,8 @@ const ROWS = [
   },
   {
     command: 'idm/idm-schedule-delete',
+    // the deployment types that the command logs in for
+    deployments: ['cloud', 'forgeops'],
     ops: '../../src/ops/ScheduleOps',
     // the plan before the question says that it is a plan
     heading: true,
@@ -48,6 +52,8 @@ const ROWS = [
   },
   {
     command: 'idm/idm-endpoint-delete',
+    // the deployment types that the command logs in for
+    deployments: ['cloud', 'forgeops'],
     ops: '../../src/ops/EndpointOps',
     // the plan before the question says that it is a plan
     heading: true,
@@ -61,6 +67,8 @@ const ROWS = [
   },
   {
     command: 'idm/idm-terms-and-conditions-delete',
+    // the deployment types that the command logs in for
+    deployments: ['cloud', 'forgeops'],
     ops: '../../src/ops/TermsAndConditionsOps',
     // the plan before the question says that it is a plan
     heading: true,
@@ -92,6 +100,8 @@ const ROWS = [
   },
   {
     command: 'log/log-exporter-delete',
+    // the deployment types that the command logs in for
+    deployments: ['cloud'],
     ops: '../../src/ops/LogExporterOps',
     // the plan before the question says that it is a plan
     heading: true,
@@ -265,6 +275,13 @@ describe.each(ROWS.map((row) => ({ variant: '', ...row })))(
         ...row.call(undefined, undefined, undefined)
       );
     });
+
+    if (row.deployments) {
+      it('logs in for the deployment types of the command', async () => {
+        expect(await run(row.command, { all: true, yes: true })).toBe(0);
+        expect(getTokens).toHaveBeenCalledWith(false, true, row.deployments);
+      });
+    }
 
     it('shows the plan for the question with the same function in a dry run, and deletes nothing by it', async () => {
       await run(row.command, { all: true });
@@ -492,6 +509,27 @@ describe('log exporter delete: the category', () => {
       undefined
     );
   });
+
+  it.each([['OTLP'], ['foo'], [''], [' ']])(
+    '-c %j is refused while the command line is parsed, before the login, with the valid categories named',
+    async (category) => {
+      const program = await load(FILE);
+      const written = [];
+      program.exitOverride();
+      program.configureOutput({ writeErr: (text) => written.push(text) });
+
+      await expect(
+        program.parseAsync(['-c', category, '-a', '-y'], { from: 'user' })
+      ).rejects.toMatchObject({
+        code: 'commander.invalidArgument',
+        exitCode: 1,
+      });
+
+      expect(written.join('')).toContain('Allowed choices are otlp, splunk');
+      expect(getTokens).not.toHaveBeenCalled();
+      expect(ops().deleteLogExporters).not.toHaveBeenCalled();
+    }
+  );
 
   it('-a -c otlp: the refusal, the question and the plan are about that category, and so is the delete', async () => {
     expect(await run(FILE, { all: true, category: 'otlp' })).toBe(0);

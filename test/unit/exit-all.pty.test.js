@@ -342,10 +342,9 @@ describe('double-ESC exit-all', () => {
         expect(plain.indexOf(notice)).toBeLessThan(
           plain.indexOf("Choose a sub-command for 'config'")
         );
-        // the picker is the one of the group under its new name, with the seven commands
+        // the picker is the one of the group under its new name, with the six commands
         expect(plain).not.toMatch(/Choose a sub-command for 'config-manager'/);
         for (const command of [
-          'delete',
           'export',
           'import',
           'migrate',

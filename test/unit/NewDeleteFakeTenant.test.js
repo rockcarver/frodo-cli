@@ -11,8 +11,8 @@ const { isDeletableEndpoint } =
   await import('../../src/utils/EndpointSelection.ts');
 
 /**
- * The delete commands that have no `config delete` leaf of their own name any
- * more (a command that can delete more than the one object it names asks first:
+ * The delete commands of the types that were never deleted by a per-type
+ * command of `frodo config` (a command that can delete more than the one object it names asks first:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; a command that runs many operations runs them all, then fails if any
  * failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; code sets the exit code and returns instead of exiting:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), the real CLI against a fake tenant

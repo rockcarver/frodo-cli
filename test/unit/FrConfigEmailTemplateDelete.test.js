@@ -1,5 +1,5 @@
 /**
- * Unit tests for `config-manager delete email-templates`
+ * Unit tests for the delete of email templates, behind `frodo email template delete`
  * (configManagerDeleteEmailTemplates in
  * src/configManagerOps/FrConfigEmailTemplatesOps.ts), without a tenant. The
  * facade and the console are mocked before the module is imported (the bundled

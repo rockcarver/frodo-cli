@@ -36,13 +36,10 @@ const COLLECTED_FILE =
   /^(config-manager-.+\.test\.js|service-import\.e2e\.test\.js|config-import\.e2e\.test\.js|iga-workflow-delete\.e2e\.test\.js)$/;
 
 /** Fewer files or commands than this means the collector found too little. */
-const FLOOR = { files: 100, commands: 280 };
+const FLOOR = { files: 98, commands: 249 };
 
 /** The renamed commands (verb and old name) that no e2e test types: they have no e2e test. */
 const NOT_TYPED_BY_AN_E2E_TEST = [
-  'delete applications',
-  'delete connector-definitions',
-  'delete remote-servers',
   'migrate applications',
   'pull applications',
   'push applications',
@@ -145,7 +142,7 @@ describe('the commands the e2e tests type', () => {
     // the commands that no e2e test types; the list is exact, so a test that is
     // added for one of them (or a rename that no test types any more) shows here
     expect(notTyped.sort()).toEqual(NOT_TYPED_BY_AN_E2E_TEST);
-    expect(typedOld.length).toBeGreaterThanOrEqual(40);
+    expect(typedOld.length).toBeGreaterThanOrEqual(38);
   });
 
   it('resolve to a command that can run, by name or by alias', () => {

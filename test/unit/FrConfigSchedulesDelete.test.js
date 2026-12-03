@@ -1,5 +1,5 @@
 /**
- * Unit tests for `config-manager delete schedules` (configManagerDeleteSchedules
+ * Unit tests for the delete of schedules, behind `frodo idm schedule delete` (configManagerDeleteSchedules
  * in src/configManagerOps/FrConfigSchedulesOps.ts), without a tenant. The facade
  * and the console are mocked before the module is imported (the bundled ESM of
  * frodo-lib cannot load under jest's ESM runtime); OperationRun and ErrorCause
@@ -496,7 +496,7 @@ describe('an empty name is not "all"', () => {
       expect(listed).toEqual([]);
       expect(deleted).toEqual([]);
       expect(messages('error')).toEqual([
-        'The schedule name must not be empty. To delete all schedules, leave out the name.',
+        'The schedule id (-i) must not be empty. To delete all schedules, use -a.',
       ]);
       expect(messages(undefined)).toEqual([]);
     }

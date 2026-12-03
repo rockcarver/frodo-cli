@@ -19,8 +19,8 @@ import { Command } from 'commander';
  * - a run that nobody can be asked about is refused before the login (asks
  *   first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md),
  *   and `-a` still asks before it deletes all;
- * - a named delete is the function of the `config delete connector-mappings`
- *   leaf with both stores (a spy stands for it here), and only `-a` takes the
+ * - a named delete is the function `configManagerDeleteMappings`
+ *   with both stores (a spy stands for it here), and only `-a` takes the
  *   branch that deletes all, which keeps the delete that the recordings replay.
  */
 

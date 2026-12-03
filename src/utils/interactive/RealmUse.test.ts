@@ -66,8 +66,8 @@ describe('what a command declares about its realm', () => {
 });
 
 describe('isConfigManagerCommand and ignoresRealm', () => {
-  it('knows a command under config pull, push, delete, migrate or promote by its group and verb', async () => {
-    for (const verb of ['pull', 'push', 'delete', 'migrate', 'promote']) {
+  it('knows a command under config pull, push, migrate or promote by its group and verb', async () => {
+    for (const verb of ['pull', 'push', 'migrate', 'promote']) {
       expect(
         isConfigManagerCommand(await leaf(['matrix'], 'config', verb))
       ).toBe(true);
@@ -75,6 +75,12 @@ describe('isConfigManagerCommand and ignoresRealm', () => {
     expect(isConfigManagerCommand(await leaf(['matrix'], 'journey'))).toBe(
       false
     );
+  });
+
+  it('does not take delete for a verb of the group: the per-type delete commands were removed', async () => {
+    expect(
+      isConfigManagerCommand(await leaf(['matrix'], 'config', 'delete'))
+    ).toBe(false);
   });
 
   it('knows no command under config export or config import, which share the group name', async () => {
@@ -125,7 +131,7 @@ describe('isConfigManagerCommand and ignoresRealm', () => {
     );
   });
 
-  it('ignores the realm of a command of config pull, push, delete, migrate or promote that did not declare it', async () => {
+  it('ignores the realm of a command of config pull, push, migrate or promote that did not declare it', async () => {
     const command = await leaf(['matrix']);
     expect(ignoresRealm(command)).toBe(true);
     declareRealmUse(command);

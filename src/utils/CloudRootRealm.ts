@@ -6,7 +6,7 @@ const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 /**
  * Whether a delete of the configuration of one realm has to leave the realm
  * alone because it is the root realm (`/`) of a Cloud tenant, and says so. The
- * delete code of `config delete` skips that realm, so the delete
+ * delete code of the configuration types skips that realm, so the delete
  * commands of themes and scripts do too, and so does their dry run: a dry run
  * and the delete it previews take the same decision about the realm. The check
  * needs the deployment type, which is known once the login worked. Nothing to

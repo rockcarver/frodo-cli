@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'config' should be expected english 1`] = `
 "Usage: frodo config [options] [command]
 
-Manage configuration: export and import it as JSON, or pull, push, delete and
+Manage configuration: export and import it as JSON, or pull, push, migrate and
 promote it as one file per object for CI/CD pipelines (format compatible with
 fr-config-manager). (formerly: config-manager)
 
@@ -18,8 +18,6 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  delete            [Experimental] Delete configuration optimized for CI/CD
-                    pipelines (format compatible with fr-config-manager).
   export            Export the full configuration as JSON.
   import            Import the full configuration from JSON.
   migrate           [Experimental] Move a config-manager tree to a newer layout.

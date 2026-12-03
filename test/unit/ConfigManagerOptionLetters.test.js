@@ -99,7 +99,7 @@ describe('isGroupLeaf', () => {
     'frodo config-manager pull cors',
     'frodo config-manager promote run-promotion',
     'frodo config push secrets',
-    'frodo config delete schedules',
+    'frodo config promote status',
   ])('is true for "%s", the group under either of its names', (name) => {
     expect(isGroupLeaf(name)).toBe(true);
   });
@@ -1183,9 +1183,9 @@ describe('the options of the configuration commands', () => {
   });
 
   it('declares the short forms that the record decided', () => {
-    // 38 different rows, and every one of them is what the tree declares
-    expect(checked.rows).toBe(38);
-    expect(checked.rowsMatched).toBe(38);
+    // 33 different rows, and every one of them is what the tree declares
+    expect(checked.rows).toBe(33);
+    expect(checked.rowsMatched).toBe(33);
     expect(problems.shortForms).toEqual([]);
   });
 
@@ -1194,7 +1194,8 @@ describe('the options of the configuration commands', () => {
       l.options.some((o) => o.long === '--dry-run')
     );
 
-    expect(withDryRun.length).toBeGreaterThanOrEqual(18);
+    // push secrets and push all-static: the delete commands of the types are not commands of the group
+    expect(withDryRun.length).toBeGreaterThanOrEqual(2);
     expect(checked.dryRunLeaves).toBe(withDryRun.length);
     expect(problems.dryRun).toEqual([]);
   });
@@ -1235,10 +1236,10 @@ describe('the options of the configuration commands', () => {
   });
 
   it('lists every removed spelling in MIGRATION.md', () => {
-    // 32 removed spellings found on a line with their command, and the 6 dry
-    // runs that got -d named in the paragraph that announces them
+    // 32 removed spellings found on a line with their command, and the dry
+    // run that got -d named in the paragraph that announces it
     expect(checked.spellings).toBe(32);
-    expect(checked.dryRunAdded).toBe(6);
+    expect(checked.dryRunAdded).toBe(1);
     expect(problems.migration).toEqual([]);
   });
 

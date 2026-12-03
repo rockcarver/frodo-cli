@@ -1,5 +1,5 @@
 /**
- * Unit tests for `config-manager delete scripts` (configManagerDeleteScripts in
+ * Unit tests for the delete of scripts, behind `frodo script delete` (configManagerDeleteScripts in
  * src/configManagerOps/FrConfigScriptOps.ts), without a tenant. The facade and
  * the console are mocked before the module is imported (the bundled ESM of
  * frodo-lib cannot load under jest's ESM runtime). What these tests guard:

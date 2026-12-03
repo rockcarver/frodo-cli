@@ -13,19 +13,15 @@
 export const RENAMES = [
   ['pull', 'applications', 'apps'],
   ['push', 'applications', 'apps'],
-  ['delete', 'applications', 'apps'],
   ['migrate', 'applications', 'apps'],
   ['pull', 'authentication', 'authn'],
   ['push', 'authentication', 'authn'],
   ['pull', 'custom-nodes', 'nodes'],
   ['push', 'custom-nodes', 'nodes'],
-  ['delete', 'custom-nodes', 'nodes'],
   ['pull', 'connector-definitions', 'connectors'],
   ['push', 'connector-definitions', 'connectors'],
-  ['delete', 'connector-definitions', 'connectors'],
   ['pull', 'secret-mappings', 'secretstore-mappings'],
   ['push', 'secret-mappings', 'secretstore-mappings'],
-  ['delete', 'secret-mappings', 'secretstore-mappings'],
   ['promote', 'check-locked-status', 'lock-status'],
   ['promote', 'lock-tenants', 'lock'],
   ['promote', 'unlock-tenants', 'unlock'],
@@ -39,7 +35,6 @@ export const RENAMES = [
 export const CONNECTOR_SERVER_RENAMES = [
   ['pull', 'remote-servers', 'connector-servers'],
   ['push', 'remote-servers', 'connector-servers'],
-  ['delete', 'remote-servers', 'connector-servers'],
 ];
 
 /** Every rename of the pull request. */

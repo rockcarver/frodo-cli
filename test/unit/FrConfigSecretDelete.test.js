@@ -1,5 +1,5 @@
 /**
- * Unit tests for `config-manager delete secrets` (configManagerDeleteSecrets
+ * Unit tests for the delete of secrets, behind `frodo esv secret delete` (configManagerDeleteSecrets
  * and showSecretDeletePlan in src/configManagerOps/FrConfigSecretOps.ts),
  * without a tenant. The facade and the console are mocked before the module is
  * imported (the bundled ESM of frodo-lib cannot load under jest's ESM runtime);
@@ -318,7 +318,7 @@ describe('an empty name is not "all"', () => {
       expect(listed).toBe(0);
       expect(deleted).toEqual([]);
       expect(messages('error')).toEqual([
-        'The secret name must not be empty. To delete all secrets, leave out the name.',
+        'The secret id (-i) must not be empty. To delete all secrets, use -a.',
       ]);
     }
   );

@@ -62,37 +62,6 @@ export const SELECTOR_LETTERS = [
 export const EXPECTED_SHORT_FORMS = [
   { command: 'frodo config import', long: '--clean', short: null, was: '-C' },
   {
-    command: 'frodo config delete oauth-cimd-profiles',
-    long: '--dry-run',
-    short: '-d',
-    was: null,
-  },
-  {
-    command: 'frodo config delete oauth-issuers',
-    long: '--dry-run',
-    short: '-d',
-    was: null,
-  },
-  {
-    command: 'frodo config delete oauth-software-publishers',
-    long: '--dry-run',
-    short: '-d',
-    was: null,
-  },
-  {
-    command: 'frodo config delete schedules',
-    long: '--dry-run',
-    short: '-d',
-    was: null,
-  },
-  {
-    command: 'frodo config delete secretstore-mappings',
-    formerly: 'frodo config delete secret-mappings',
-    long: '--dry-run',
-    short: '-d',
-    was: null,
-  },
-  {
     command: 'frodo config promote lock-status',
     formerly: 'frodo config promote check-locked-status',
     long: '--local-lock-only',

@@ -528,7 +528,7 @@ describe('oauth cimd delete', () => {
     expect(process.exitCode).toBe(1);
   });
 
-  test('--dry-run has the short form -d, as the config delete commands have it: -a -d is a dry run', async () => {
+  test('--dry-run has the short form -d, as the other delete commands have it: -a -d is a dry run', async () => {
     const option = setupDelete().options.find(
       (candidate) => candidate.long === '--dry-run'
     );

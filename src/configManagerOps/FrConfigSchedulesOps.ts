@@ -253,7 +253,7 @@ export async function configManagerDeleteSchedules(
   const named = name !== undefined;
   if (named && name.trim() === '') {
     printMessage(
-      'The schedule name must not be empty. To delete all schedules, leave out the name.',
+      'The schedule id (-i) must not be empty. To delete all schedules, use -a.',
       'error'
     );
     return false;

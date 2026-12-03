@@ -10,7 +10,7 @@ import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
  * the realm becomes a folder of the config tree (`realms/<realm>/...`), so a realm of `../../alpha`
  * would read or write beside the working directory while the request still goes to the realm
  * `alpha` (the URL is normalised, the folder is not). Every command that declares `usesRealm()`
- * (the 34 that ConfigManagerRealmUse.test.js lists) refuses such a realm before it prompts or logs
+ * (the 33 that ConfigManagerRealmUse.test.js lists) refuses such a realm before it prompts or logs
  * in, with exit code 1, as an empty selector is refused (SelectorOption.test.js): the real commands
  * are parsed here with the real hooks, and the action, which would log in, is replaced by one that
  * only says it ran. The default of the argument (FRODO_REALM) is refused too: commander does not
@@ -102,8 +102,8 @@ async function parse(leaf, args) {
 }
 
 describe('the commands that use their realm refuse a realm that is a path', () => {
-  it('covers every command that declares usesRealm(): at least the 34 of ConfigManagerRealmUse.test.js', () => {
-    expect(gated.length).toBeGreaterThanOrEqual(34);
+  it('covers every command that declares usesRealm(): at least the 33 of ConfigManagerRealmUse.test.js', () => {
+    expect(gated.length).toBeGreaterThanOrEqual(33);
   });
 
   it.each(HOSTILE)(

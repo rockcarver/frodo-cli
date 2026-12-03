@@ -5,7 +5,7 @@ import {
 } from '../utils/JourneyHolderStubs.js';
 
 /**
- * `config-manager delete journeys`: the operation behind the command
+ * The delete of journeys: the operation behind `frodo journey delete`
  * (`configManagerDeleteJourneys` in src/configManagerOps/FrConfigJourneysOps.ts),
  * with the library replaced by a stub that keeps the objects that can name a
  * journey in memory and records every call in order. The run tracker, the

@@ -64,7 +64,8 @@ export default function setup() {
     .addOption(new Option('-g, --global', 'Delete global services.'))
     .addHelpText(
       'after',
-      `Usage Examples:\n` +
+      `A delete of all services (-a) of a realm names the services that a realm commonly depends on (the identity stores, the OAuth 2.0 provider, the social identity providers, the email service, the PingOne connection, the self-service journeys, the session settings, the base URL and the valid goto URLs) in its plan, and says what goes with them. It does not refuse to delete them: AM accepts every one of these deletions, and what a realm does without one has not been observed by this command. A service that was deleted by mistake can be created again with frodo config push services from a frodo config pull services made before, as far as pull services exports it: it never exports DataStoreService, which -a keeps and a delete that names it with -i can still delete.\n` +
+        `Usage Examples:\n` +
         `  Delete a service of the realm, and log in with AM base URL, realm, username, and password:\n` +
         c.command(
           `  $ frodo service delete -i baseurl ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
@@ -129,8 +130,8 @@ export default function setup() {
               if (!outcome) process.exitCode = 1;
               return;
             }
-            // the services of a realm are deleted by the code of
-            // `config delete services`, given the one realm; the global
+            // the services of a realm are deleted by
+            // `configManagerDeleteServices`, given the one realm; the global
             // services keep their own delete
             const outcome = globalConfig
               ? await deleteService(options.id, true)

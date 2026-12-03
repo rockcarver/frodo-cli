@@ -1,5 +1,5 @@
 /**
- * The delete of connector servers (`config delete connector-servers`). The pull and the push of the type are not here:
+ * The delete of connector servers (`frodo connector server delete`). The pull and the push of the type are not here:
  * they are the library's file-set functions, run by `pullToFolder` and `pushFromFolder` in `src/ops/FileSetRuns.ts`.
  */
 
@@ -84,7 +84,7 @@ export async function configManagerDeleteRemoteServers(
   // select every connector server
   if (name === '') {
     printMessage(
-      'The connector server id (-i) must not be empty. To delete all connector servers, leave out -i.',
+      'The connector server id (-i) must not be empty. To delete all connector servers, use -a.',
       'error'
     );
     return false;

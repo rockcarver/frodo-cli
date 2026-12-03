@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 import { describe, expect, test } from '@jest/globals';
 
 /**
- * The defaults that `config-manager delete cors --deep` resets the IDM CORS
+ * The defaults that `frodo service cors delete --deep` resets the IDM CORS
  * filter to (`IDM_CORS_FILTER_DEFAULTS` in src/configManagerOps/FrConfigCorsOps.ts)
  * are the `initParams` and the `urlPatterns` that the Cloud and ForgeOps
  * fixtures of this repository hold. The fixtures are exports of a tenant: one
