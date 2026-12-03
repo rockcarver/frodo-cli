@@ -287,9 +287,30 @@ describe('the live text', () => {
     row.removed,
     ...row.aliases,
   ]).join('|');
-  const PATTERN = new RegExp(
-    `config(?:-manager)?[ \\t]+delete[ \\t]+(?:${WORDS})\\b|config-manager-delete`
-  );
+  // The typed spelling (`config delete journeys`), the spelling as an array of
+  // arguments (`['config', 'delete', 'journeys']`, also over several lines and
+  // with double quotes or backticks) and the name of a removed file or folder.
+  const QUOTE = '[\'"`]';
+  const TYPED = `config(?:-manager)?[ \\t]+delete[ \\t]+(?:${WORDS})\\b`;
+  const ARRAY = `${QUOTE}config(?:-manager)?${QUOTE}\\s*,\\s*${QUOTE}delete${QUOTE}\\s*,\\s*${QUOTE}(?:${WORDS})${QUOTE}`;
+  const PATTERN = new RegExp(`${TYPED}|${ARRAY}|config-manager-delete`, 'g');
+
+  /**
+   * The lines that start a removed spelling in a text. The whole text is
+   * scanned, not line by line, so that an array of arguments over several
+   * lines is found too; the line of its first word is reported.
+   * @param {string} text the text of a file
+   * @returns {{ index: number, text: string }[]} the line (from 0) and its text
+   */
+  function offendingLines(text) {
+    const lines = text.split('\n');
+    const found = new Map();
+    for (const match of text.matchAll(PATTERN)) {
+      const index = text.slice(0, match.index).split('\n').length - 1;
+      found.set(index, lines[index]);
+    }
+    return [...found].map(([index, line]) => ({ index, text: line }));
+  }
 
   function* walk(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -311,13 +332,11 @@ describe('the live text', () => {
         if (ALLOWED.includes(relative)) continue;
         // the headers of the e2e tests record the command that was typed when the recording was made
         if (/^test\/e2e\/[^/]+\.e2e\.test\.js$/.test(relative)) continue;
-        fs.readFileSync(file, 'utf8')
-          .split('\n')
-          .forEach((line, index) => {
-            if (PATTERN.test(line)) {
-              offenders.push(`${relative}:${index + 1}: ${line.trim()}`);
-            }
-          });
+        for (const { index, text } of offendingLines(
+          fs.readFileSync(file, 'utf8')
+        )) {
+          offenders.push(`${relative}:${index + 1}: ${text.trim()}`);
+        }
       }
     }
 
@@ -328,15 +347,15 @@ describe('the live text', () => {
     const offenders = [];
     for (const file of fs.readdirSync(path.join(ROOT, 'test/e2e'))) {
       if (!file.endsWith('.e2e.test.js')) continue;
-      const lines = fs
-        .readFileSync(path.join(ROOT, 'test/e2e', file), 'utf8')
-        .split('\n');
-      const headerEnd = lines.findIndex((line) => line.trim() === '*/');
-      lines.forEach((line, index) => {
-        if (PATTERN.test(line) && !(headerEnd >= 0 && index < headerEnd)) {
+      const text = fs.readFileSync(path.join(ROOT, 'test/e2e', file), 'utf8');
+      const headerEnd = text
+        .split('\n')
+        .findIndex((line) => line.trim() === '*/');
+      for (const { index, text: line } of offendingLines(text)) {
+        if (!(headerEnd >= 0 && index < headerEnd)) {
           offenders.push(`${file}:${index + 1}: ${line.trim()}`);
         }
-      });
+      }
     }
 
     expect(offenders).toEqual([]);

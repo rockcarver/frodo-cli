@@ -4,8 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
- * Decision records 0040 and 0041 for the bulk deletes of part 2a: the
- * operations behind `node delete`, `email template delete`, `idm endpoint
+ * The bulk deletes of part 2a, under the record that a command that runs many
+ * operations runs them all, then fails if any failed
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)
+ * and the record on the plain form that an unattended pipeline needs
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md):
+ * the operations behind `node delete`, `email template delete`, `idm endpoint
  * delete`, `script delete`, `log exporter delete` and `theme delete`, and
  * `script delete -a` (with and without filters). When one delete fails, the
  * others still run, one summary names the failed one, and the command fails,

@@ -10,10 +10,14 @@
  * have the text of the real ones (a FrodoError whose combined message holds the
  * nested message).
  *
- * What these tests guard (decision records 0040 and 0041): every variable is
- * deleted, one by one, and one that cannot be deleted is named once and does
- * not hide the others; the run ends with one summary and is false, unless
- * --allow-failures was given; a listing that fails ends the run; a variable
+ * What these tests guard (a command that runs many operations runs them all,
+ * then fails if any failed:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md
+ * and the plain form that an unattended pipeline needs:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md):
+ * every variable is deleted, one by one, and one that cannot be deleted is named
+ * once and does not hide the others; the run ends with one summary and is false,
+ * unless --allow-failures was given; a listing that fails ends the run; a variable
  * that is named but does not exist, and a name that is empty, are errors and
  * never mean "all"; a tenant without variables is not an error; a dry run
  * deletes nothing.

@@ -15,7 +15,7 @@ import {
  * the deleted issuers are rejected until an issuer for them exists again. The
  * delete itself is tested with the command; the rules of the family's own delete
  * function (the selection of a name, the named and the unnamed failures) are
- * tested with the software publishers, the one kind that still calls it.
+ * tested with the software publishers, the one type that still calls it.
  *
  * The library is a fake that records its calls; nothing here contacts a tenant.
  */
