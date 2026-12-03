@@ -378,8 +378,12 @@ export async function importScopeFromFile(
     // one scope is imported by -i or -n: a file that holds the id or the name more than once
     // does not say which one is meant, and the library would import all of them
     if (selected.length > 1) {
+      // a name is told apart by the id; an id that is held twice only by fixing the file
+      const remedy = scopeId
+        ? 'A scope id must be held once: fix the file'
+        : 'Import them all with -a, or name the one to import by its id (-i)';
       throw new FrodoError(
-        `The file ${file} holds ${selected.length} scopes ${which}: nothing was imported. Import them all with -a, or name the one to import by its id (-i)`
+        `The file ${file} holds ${selected.length} scopes ${which}: nothing was imported. ${remedy}`
       );
     }
     await importScopes(importData, scopeId, scopeName);
@@ -467,12 +471,16 @@ export async function importScopesFromFiles(
       name.toLowerCase().endsWith('.scope.json')
     );
     if (scopeFiles.length === 0) {
-      // no input is a failure, not a success of nothing: the directory is most likely the wrong one
+      // nothing to import is not a failure
+      // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md),
+      // as for the other commands that import all the files of a directory
+      // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md)
+      const directory = getWorkingDirectory();
       printMessage(
-        `No scope files (*.scope.json) found in ${getWorkingDirectory()}: nothing was imported.`,
-        'error'
+        `No scope files (*.scope.json) found in ${directory === '.' ? 'the current directory' : directory}: nothing was imported.`,
+        'warn'
       );
-      return false;
+      return true;
     }
     indicatorId = createProgressIndicator(
       'determinate',

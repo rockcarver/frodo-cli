@@ -184,7 +184,10 @@ describe('import of one scope by id or name (-i, -n)', () => {
     expect(printedErrors()).toHaveLength(1);
     expect(printedErrors()[0]).toContain(`2 scopes named ${A.name}`);
     expect(printedErrors()[0]).toContain('scopes.json');
-    expect(printedErrors()[0]).toContain('-i');
+    // a name is told apart by the id, or all of them are imported
+    expect(printedErrors()[0]).toContain('(-i)');
+    expect(printedErrors()[0]).toContain('with -a');
+    expect(printedErrors()[0]).not.toContain('fix the file');
     expect(stopped()[2]).toBe('fail');
     expect(succeeded()).toBe(false);
   });
@@ -210,6 +213,10 @@ describe('import of one scope by id or name (-i, -n)', () => {
 
     expect(scope.importScopes).not.toHaveBeenCalled();
     expect(printedErrors()[0]).toContain(`2 scopes with the id ${A.id}`);
+    // the remedy is to fix the file: -i is what was just given
+    expect(printedErrors()[0]).toContain('fix the file');
+    expect(printedErrors()[0]).not.toContain('(-i)');
+    expect(printedErrors()[0]).not.toContain('with -a');
   });
 
   test('a name of another scope than the id names is no match', async () => {
@@ -901,30 +908,55 @@ describe('what the success messages say when there was nothing to do', () => {
     expect(succeeded()).toBe(false);
   });
 
-  test('import of all scopes of a directory without scope files says so, imports nothing and fails', async () => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-scope-ops-'));
-    try {
-      fs.writeFileSync(path.join(directory, 'notes.json'), '{}');
-      utils.getWorkingDirectory.mockReturnValue(directory);
+  test.each([[false], [true]])(
+    'import of all scopes of a directory without scope files warns, names the directory and the pattern, imports nothing and succeeds (--allow-failures %j)',
+    async (allowFailures) => {
+      const directory = fs.mkdtempSync(
+        path.join(os.tmpdir(), 'frodo-scope-ops-')
+      );
+      try {
+        fs.writeFileSync(path.join(directory, 'notes.json'), '{}');
+        utils.getWorkingDirectory.mockReturnValue(directory);
 
-      expect(await ops.importScopesFromFiles()).toBe(false);
+        expect(await ops.importScopesFromFiles(allowFailures)).toBe(true);
 
-      expect(scope.importScopes).not.toHaveBeenCalled();
-      expect(printMessage.mock.calls).toEqual([
-        [
-          `No scope files (*.scope.json) found in ${directory}: nothing was imported.`,
-          'error',
-        ],
-      ]);
-      expect(createProgressIndicator).not.toHaveBeenCalled();
-      expect(succeeded()).toBe(false);
-      expect(
-        stopProgressIndicator.mock.calls.some(([, text]) =>
-          String(text).startsWith('Successfully')
-        )
-      ).toBe(false);
-    } finally {
-      fs.rmSync(directory, { recursive: true, force: true });
+        expect(scope.importScopes).not.toHaveBeenCalled();
+        expect(printMessage.mock.calls).toEqual([
+          [
+            `No scope files (*.scope.json) found in ${directory}: nothing was imported.`,
+            'warn',
+          ],
+        ]);
+        expect(printError).not.toHaveBeenCalled();
+        expect(createProgressIndicator).not.toHaveBeenCalled();
+        expect(succeeded()).toBe(false);
+        expect(
+          stopProgressIndicator.mock.calls.some(([, text]) =>
+            String(text).startsWith('Successfully')
+          )
+        ).toBe(false);
+      } finally {
+        fs.rmSync(directory, { recursive: true, force: true });
+      }
     }
+  );
+
+  test('without -D the directory is the current one, and the message says so', async () => {
+    // the library gives '.' when no directory was asked for; the working directory of this
+    // test holds no scope files (it is the root of the repository)
+    utils.getWorkingDirectory.mockReturnValue('.');
+    const names = fs.readdirSync('.');
+    expect(names.some((name) => name.toLowerCase().endsWith('.scope.json'))).toBe(
+      false
+    );
+
+    expect(await ops.importScopesFromFiles()).toBe(true);
+
+    expect(printMessage.mock.calls).toEqual([
+      [
+        'No scope files (*.scope.json) found in the current directory: nothing was imported.',
+        'warn',
+      ],
+    ]);
   });
 });
