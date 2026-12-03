@@ -165,6 +165,15 @@ describe('esv secret delete', () => {
     expect(tenant.urls('GET')).not.toContain('/environment/secrets');
   });
 
+  test("-i of blanks is refused and says that -a deletes all: it is never 'all', and nothing is written", () => {
+    const result = tenant.run(['esv', 'secret', 'delete', '-i', '  ', '-d']);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      'The secret id (-i) must not be empty. To delete all secrets, use -a.'
+    );
+    expect(tenant.writes()).toEqual([]);
+  });
+
   test("-i '' is refused while the command line is parsed, with a message that says why", () => {
     const result = tenant.run(['esv', 'secret', 'delete', '-i', '']);
     expect(result.status).toBe(1);

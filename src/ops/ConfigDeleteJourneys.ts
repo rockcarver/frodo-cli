@@ -19,7 +19,11 @@ import { keptJourneys, type KeptJourney } from './ConfigDeleteReferences';
  * and a kept journey is a refusal: the run exits 1 and `--allow-failures` never
  * forgives it. With `--force` the regular forced delete of one journey clears
  * the holders (with the read-back and the restore of that command) and deletes
- * the journey.
+ * the journey, but only a journey whose holders were all read: a journey whose
+ * holders could not be read is kept also with `--force` (fail closed). That
+ * differs from `frodo journey delete -i <id> --force`, which deletes that one
+ * journey without the check: this command deletes every journey of a realm, so
+ * a journey that could not be checked is not deleted unseen.
  *
  * When nothing is kept the regular delete of all journeys runs as it is, so what
  * it sends is what that command sends.
@@ -29,9 +33,9 @@ import { keptJourneys, type KeptJourney } from './ConfigDeleteReferences';
 export type JourneysOutcome = { ok: boolean; kept: string[] };
 
 /** The line that says a journey is kept, and what to do. */
-function keptLine(kept: KeptJourney, realm: string): string {
+function keptLine(kept: KeptJourney, realm: string, force: boolean): string {
   return kept.unreadable
-    ? `Kept: journey '${kept.id}' in realm '${realm}': what names it could not be read, so it is not deleted:\n${kept.because.map((line) => `  - ${line}`).join('\n')}`
+    ? `Kept: journey '${kept.id}' in realm '${realm}': what names it could not be read, so it is not deleted${force ? ', and --force does not delete it either: it clears only what it has read' : ''}:\n${kept.because.map((line) => `  - ${line}`).join('\n')}`
     : `Kept: journey '${kept.id}' in realm '${realm}' is named by ${kept.because.join('; ')}. Delete what names it first, or use --force.`;
 }
 
@@ -163,8 +167,11 @@ export async function deleteJourneysOfRealm({
   );
   const stillKept: string[] = [];
   for (const journey of kept) {
-    if (!force) {
-      printMessage(keptLine(journey, realm), 'error');
+    // --force clears what it has read; a journey whose holders could not be read
+    // may be named by an AI agent that could no longer be changed once the
+    // journey is gone, so it is kept with --force too
+    if (!force || journey.unreadable) {
+      printMessage(keptLine(journey, realm, force), 'error');
       stillKept.push(`journey '${journey.id}' in realm '${realm}'`);
       continue;
     }

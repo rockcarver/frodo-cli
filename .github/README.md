@@ -639,7 +639,7 @@ Commands:
   authn                                                 Manage authentication settings.
   authz                                                 Manage authorization policies, policy sets, and resource types.
   app                                                   Manage applications.
-  config                                                Manage configuration: export and import it as JSON, or pull, push, delete and promote it as one file per object for CI/CD pipelines (format compatible with fr-config-manager).
+  config                                                Manage configuration: export and import it as JSON, or pull, push, migrate and promote it as one file per object for CI/CD pipelines (format compatible with fr-config-manager).
   conn|connection                                       Manage connection profiles.
   email                                                 Manage email templates and configuration.
   esv                                                   Manage environment secrets and variables (ESVs).

@@ -318,7 +318,7 @@ describe('an empty name is not "all"', () => {
       expect(listed).toBe(0);
       expect(deleted).toEqual([]);
       expect(messages('error')).toEqual([
-        'The secret name must not be empty. To delete all secrets, leave out the name.',
+        'The secret id (-i) must not be empty. To delete all secrets, use -a.',
       ]);
     }
   );

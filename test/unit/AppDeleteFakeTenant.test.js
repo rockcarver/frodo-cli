@@ -21,9 +21,9 @@ const {
  * connectors as a list of all of them (not one by name or id), and no delete of a
  * managed object, so this suite only sends commands that read or are refused: a
  * named delete is proven against a stub of the library in
- * ApplicationConfigDelete.test.js and ApplicationConfigDeleteCommand.test.js, and
- * the command line of the new regular command in AppDeleteCommand.test.js. What
- * this suite shows in the log of the requests the tenant received:
+ * ApplicationConfigDelete.test.js, and the command line of the command in
+ * AppDeleteCommand.test.js. What this suite shows in the log of the requests the
+ * tenant received:
  *
  * - `-a -d` reads and sends no request that changes the tenant, and says how a
  *   real run would end;

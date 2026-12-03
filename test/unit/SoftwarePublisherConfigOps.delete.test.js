@@ -11,13 +11,13 @@ import {
 
 /**
  * The delete of the software publishers (frodo-cli#1343), the ops function
- * behind `frodo oauth publisher delete`. The rules that every kind of the
+ * behind `frodo oauth publisher delete`. The rules that every type of the
  * family follows (the selection of a name, the plan that equals the deletion,
- * the named and the unnamed failures) are those of `deleteAgentKind`. The kinds
+ * the named and the unnamed failures) are those of `deleteAgentKind`. The types
  * that had their own delete function (CIMD profiles, trusted JWT issuers) lost
- * it, and this kind is the one that still calls the function, so the rules are
- * tested here, in the last describe block; what is specific to this kind is
- * what the kind gives that function:
+ * it, and this type is the one that still calls the function, so the rules are
+ * tested here, in the last describe block; what is specific to this type is
+ * what the type gives that function:
  * - the publishers of a realm are the agents of the realm whose `_type` is
  *   `SoftwarePublisher`, and an agent of another type is never listed, so never
  *   deleted;
@@ -360,7 +360,7 @@ describe('the plan', () => {
   });
 });
 
-describe('the rules of the delete that every kind of the family follows', () => {
+describe('the rules of the delete that every type of the family follows', () => {
   test('a rejection that is a raw HTTP error and not a FrodoError (the shape the library gives when the call is not awaited) is a named failure; the others still run', async () => {
     world.publishers.alpha = ['zion-a', 'zion-b', 'zion-c'];
     world.deleteFails.set(
@@ -493,7 +493,7 @@ describe('the rules of the delete that every kind of the family follows', () => 
       );
 
       expect(output()).toContain(
-        'The software publisher name must not be empty. To delete all software publishers, leave out -n.'
+        'The software publisher id (-i) must not be empty. To delete all software publishers, use -a.'
       );
       expect(readAgentTypes).not.toHaveBeenCalled();
       expect(readAgents).not.toHaveBeenCalled();

@@ -38,9 +38,13 @@ Options:
                     is also what happens without either.
   --force           Delete a journey that an OAuth2 client, a SAML provider or
                     an AI agent outside the run still names, after clearing it
-                    in them, as frodo journey delete --force does. Without it
-                    such a journey is kept and the command exits with code 1.
-                    Cannot be used with --reset.
+                    in them, as frodo journey delete --force does. It acts on
+                    journeys only. Without it such a journey is kept and the
+                    command exits with code 1, and --allow-failures does not
+                    change that. A journey whose holders could not be read is
+                    kept also with --force (frodo journey delete --force deletes
+                    such a journey without that check). Cannot be used with
+                    --reset.
   --global-only     Delete only the configuration of the tenant, in no realm. If
                     --realm-only is also given, the realm is visited as well.
   --realm-only      Delete only in one realm, and leave the configuration of the
@@ -57,9 +61,9 @@ Options:
                     promotion carries (journeys, scripts, themes, services,
                     remote proxies, IDM files and the like). With --dynamic it
                     deletes both, which is also what happens without either.
-  -y, --yes         Do not ask for confirmation. Without a terminal the command
-                    is refused unless -y or -d is given. With a terminal the
-                    host name of the tenant is asked to be typed.
+  -y, --yes         Do not ask for confirmation. Without -y, a terminal is asked
+                    to type the host name of the tenant, and a run without a
+                    terminal is refused unless -d is given.
   -h, --help        Help
   -hh, --help-more  Help with all options.
   -hhh, --help-all  Help with all options, environment variables, and usage

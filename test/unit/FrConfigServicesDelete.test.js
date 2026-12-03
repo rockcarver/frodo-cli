@@ -362,7 +362,9 @@ describe('a named delete: the id is looked up in what the realm lists', () => {
 
       expect(getFullServices).not.toHaveBeenCalled();
       expect(deleteFullService).not.toHaveBeenCalled();
-      expect(output()).toContain('The service id must not be empty');
+      expect(output()).toContain(
+        'The service id (-i) must not be empty. To delete all services, use -a.'
+      );
     }
   );
 });

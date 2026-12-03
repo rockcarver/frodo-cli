@@ -8,13 +8,18 @@ import {
 } from '@jest/globals';
 
 /**
- * `frodo app delete` (decision record 0042, slice S5 of
- * frodo-cli#1101): the application record first, then the objects it owns, never
- * the shared pieces; an owned object that another application still names is kept;
- * an application whose connector is active is refused naming `frodo app disable`;
- * the record and every owned object are one operation of the run (record 0040),
+ * `frodo app delete` (slice S5 of frodo-cli#1101; an application keeps
+ * everything it owns in one folder:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md):
+ * the application record first, then the objects it owns, never the shared
+ * pieces; an owned object that another application still names is kept; an
+ * application whose connector is active is refused naming `frodo app disable`;
+ * the record and every owned object are one operation of the run (a command that
+ * runs many operations runs them all, then fails if any failed:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md),
  * and a named application that cannot be read fails whatever `--allow-failures`
- * says (record 0041).
+ * says (the plain form that an unattended pipeline needs:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md).
  *
  * The library is a set of fakes that record the order of their calls. Nothing
  * here touches a tenant, the files of the tree or the home directory.

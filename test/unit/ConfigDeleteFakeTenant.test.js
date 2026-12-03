@@ -500,6 +500,224 @@ describe('a journey that an OAuth2 client names', () => {
   });
 });
 
+/**
+ * The journeys that a SAML provider or an AI agent outside the run names are kept
+ * as the ones that an OAuth2 client names are. The steps that delete those
+ * holders are not in this version, so every such journey stays kept here, and a
+ * `--force` clears the holder and then deletes the journey.
+ */
+const REMOTE_SAML = {
+  location: 'remote',
+  entityId: 'urn:zion:sp',
+  config: {
+    serviceProvider: {
+      assertionContent: { nameIdFormat: { nameIdFormatList: [] } },
+      services: { serviceAttributes: {} },
+      advanced: { idpProxy: {}, treeConfiguration: { treeName: 'Checkout' } },
+    },
+  },
+};
+const HOSTED_SAML = {
+  location: 'hosted',
+  entityId: 'urn:zion:hosted',
+  config: {
+    serviceProvider: {
+      assertionProcessing: {
+        attributeMapper: {},
+        redirectTreeConfiguration: { redirectTreeName: 'Payment' },
+      },
+      services: { metaAlias: '/zion-hosted', serviceAttributes: {} },
+    },
+  },
+};
+const aiAgentNaming = (journey) => ({
+  _id: 'zion-agent',
+  _type: { _id: 'AIAgent', name: 'AI Agent', collection: true },
+  advancedOAuth2ClientConfig: {
+    treeName: { inherited: false, value: journey },
+    grantTypes: { inherited: false, value: ['client_credentials'] },
+  },
+  coreOAuth2ClientConfig: {
+    clientName: { inherited: false, value: ['Zion Agent'] },
+  },
+  aiAgentIdentityUid: { inherited: false, value: 'uid-1' },
+  aiAgentIdentityAttributes: { inherited: false, value: { a: 1 } },
+});
+
+describe('an id that the library refuses, next to a journey that is kept', () => {
+  // the library refuses an id that is not one name (here a slash) before it sends
+  // a request. Its plan cannot say so: the library has no call that asks, and the
+  // delete commands of the types print "would delete" for such an id. What this
+  // command can promise is the exit code, and for the journeys step that is
+  // fixed by the kept journey: the plan and the run both end in 1
+  const tenant = useTenant(() => {
+    const data = tenantData({ clients: [clientNaming('Login')] });
+    return {
+      ...data,
+      journeys: {
+        ...data.journeys,
+        'a/b': { n9: 'ScriptedDecisionNode' },
+      },
+    };
+  });
+
+  test('the plan and the run give the same exit code, and the run names the id it could not delete', () => {
+    const plan = tenant.run('config delete --all --static -d');
+    const real = tenant.run('config delete --all --static -y');
+
+    expect(real.status).toBe(1);
+    expect(plan.status).toBe(real.status);
+    expect(real.output).toContain("journey 'a/b'");
+    expect(real.output).toContain('is not one name');
+    expect(tenant.writes().some((write) => write.includes('/trees/a/b'))).toBe(
+      false
+    );
+  });
+});
+
+describe('a journey that a SAML provider names', () => {
+  const tenant = useTenant(() => ({
+    ...tenantData(),
+    samlProviders: [REMOTE_SAML, HOSTED_SAML],
+  }));
+  const deleted = (journey) =>
+    tenant
+      .writes()
+      .some((write) =>
+        new RegExp(`^DELETE .*/realms/alpha/.*/trees/${journey}$`).test(write)
+      );
+
+  test.each([
+    ['', 'config delete --all --static -y'],
+    [
+      ' with --allow-failures',
+      'config delete --all --static -y --allow-failures',
+    ],
+    [' in the plan', 'config delete --all --static -d'],
+  ])(
+    'a remote and a hosted provider keep Checkout and Payment, the others are deleted, and the exit code is 1%s',
+    (_what, line) => {
+      const result = tenant.run(line);
+
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(
+        "Kept: journey 'Checkout' in realm 'alpha'"
+      );
+      expect(result.output).toContain(
+        "Kept: journey 'Payment' in realm 'alpha'"
+      );
+      expect(result.output).toContain("SAML provider 'urn:zion:sp'");
+      expect(result.output).toContain("SAML provider 'urn:zion:hosted'");
+      expect(deleted('Checkout')).toBe(false);
+      expect(deleted('Payment')).toBe(false);
+      if (!line.endsWith('-d')) expect(deleted('Login')).toBe(true);
+    }
+  );
+
+  test('--force clears the providers and then deletes the journeys: exit 0', () => {
+    const result = tenant.run('config delete --all --static -y --force');
+
+    expect(result.status).toBe(0);
+    expect(deleted('Checkout')).toBe(true);
+    expect(deleted('Payment')).toBe(true);
+    const writes = tenant.writes();
+    const cleared = writes.findIndex(
+      (write) => write.startsWith('PUT') && write.includes('/saml2/')
+    );
+    expect(cleared).toBeGreaterThanOrEqual(0);
+    expect(cleared).toBeLessThan(
+      writes.findIndex((write) => write.includes('/trees/Checkout'))
+    );
+  });
+});
+
+describe('a journey that an AI agent names', () => {
+  const tenant = useTenant(
+    () => {
+      const data = tenantData();
+      delete data.agents;
+      return {
+        ...data,
+        aiAgents: [aiAgentNaming('Login')],
+        agentTypes: ['AIAgent'],
+      };
+    },
+    { classic: true }
+  );
+  const loginDeleted = () =>
+    tenant
+      .writes()
+      .some((write) =>
+        /^DELETE .*\/realms\/alpha\/.*\/trees\/Login$/.test(write)
+      );
+
+  test.each([
+    ['', 'config delete --all --static -y'],
+    [
+      ' with --allow-failures',
+      'config delete --all --static -y --allow-failures',
+    ],
+    [' in the plan', 'config delete --all --static -d'],
+  ])('keeps Login, and the exit code is 1%s', (_what, line) => {
+    const result = tenant.run(line, { realm: undefined });
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("Kept: journey 'Login' in realm 'alpha'");
+    expect(result.output).toContain("AI agent 'zion-agent'");
+    expect(loginDeleted()).toBe(false);
+  });
+});
+
+describe('a journey whose holders cannot be read', () => {
+  // the list of the OAuth2 clients answers 500: nothing is known about any journey
+  const tenant = useTenant(() => ({
+    ...tenantData({ clients: [clientNaming('Payment')] }),
+    failRequests: [{ method: 'GET', path: '/agents/OAuth2Client' }],
+  }));
+  const journeyDeletes = () =>
+    tenant.writes().filter((write) => stepOfWrite(write) === 'journeys');
+
+  test.each([
+    ['without --force', 'config delete --all --static -y'],
+    ['with --force', 'config delete --all --static -y --force'],
+    [
+      'with --force and --allow-failures',
+      'config delete --all --static -y --force --allow-failures',
+    ],
+  ])(
+    '%s every journey is kept: no journey is deleted, nothing is cleared, the exit code is 1',
+    (_what, line) => {
+      const result = tenant.run(line);
+
+      expect(result.status).toBe(1);
+      for (const journey of ['Login', 'Checkout', 'Payment']) {
+        expect(result.output).toContain(
+          `Kept: journey '${journey}' in realm 'alpha'`
+        );
+      }
+      expect(result.output).toContain('could not be read');
+      expect(
+        journeyDeletes().filter((write) => write.includes('/trees/'))
+      ).toEqual([]);
+      // nothing was cleared in a holder either
+      expect(
+        tenant
+          .writes()
+          .filter(
+            (write) =>
+              write.startsWith('PUT') && /\/agents\/|\/saml2\//.test(write)
+          )
+      ).toEqual([]);
+    }
+  );
+
+  test('with --force the output says that --force does not delete it either, which the regular journey delete --force does', () => {
+    const result = tenant.run('config delete --all --static -y --force');
+
+    expect(result.output).toContain('and --force does not delete it either');
+  });
+});
+
 describe('the scope', () => {
   const tenant = useTenant(() =>
     tenantData({ realms: ['/', 'alpha', 'bravo'] })
@@ -1113,6 +1331,68 @@ describe('the root realm', () => {
         'limits nothing without --realm-only'
       );
       expect(stepLines(result.output).join('\n')).not.toContain('(realm /)');
+    });
+  });
+});
+
+describe('the list of the realms of the tenant', () => {
+  const emptyList = {
+    method: 'GET',
+    path: 'global-config/realms',
+    status: 200,
+    body: { result: [], resultCount: 0, totalPagedResults: 0 },
+  };
+  // every deployment type has the root realm, so a list without one is not the
+  // list: the run does not go on with the tenant configuration alone
+  const refusedWithoutWriting = (result, tenant) => {
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('Nothing was deleted');
+    expect(tenant.writes()).toEqual([]);
+  };
+
+  describe.each([
+    ['an empty list', () => tenantData(), [emptyList]],
+    ['no list (the route answers 404)', () => tenantData({ realms: [] }), []],
+    [
+      'a list that cannot be read (500)',
+      () => tenantData(),
+      [{ ...emptyList, status: 500, body: { code: 500, message: 'no' } }],
+    ],
+  ])('on a Cloud tenant that answers %s', (_what, data, answerRequests) => {
+    const tenant = useTenant(() => ({ ...data(), answerRequests }));
+
+    test.each([
+      ['the whole configuration', 'config delete --all -y'],
+      ['the tenant configuration only', 'config delete --all --global-only -y'],
+      ['a dry run', 'config delete --all -d'],
+    ])('%s: exit 1, nothing is deleted', (_scope, line) => {
+      const result = tenant.run(line);
+
+      refusedWithoutWriting(result, tenant);
+      expect(result.output).not.toContain('Step 1/');
+    });
+  });
+
+  describe('on a classic deployment', () => {
+    const tenant = useTenant(() => tenantData({ realms: [] }), {
+      classic: true,
+    });
+
+    test('an empty list is refused too, since the root realm is in the list of a classic AM as well', () => {
+      const result = tenant.run('config delete --all -y');
+
+      refusedWithoutWriting(result, tenant);
+    });
+  });
+
+  describe('a list that has realms', () => {
+    const tenant = useTenant(() => tenantData());
+
+    test('is the run of every other test of this file: exit 0 and the steps run', () => {
+      const result = tenant.run('config delete --all -y');
+
+      expect(result.status).toBe(0);
+      expect(tenant.writes().length).toBeGreaterThan(0);
     });
   });
 });

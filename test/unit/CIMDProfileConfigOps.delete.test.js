@@ -15,7 +15,7 @@ import {
  * The delete itself is `deleteCIMDProfile` and is tested with the command; the
  * rules of the family's own delete function (the selection of a name, the named
  * and the unnamed failures) are tested with the software publishers, the one
- * kind that still calls it.
+ * type that still calls it.
  *
  * The library is a fake that records its calls; nothing here contacts a tenant.
  */

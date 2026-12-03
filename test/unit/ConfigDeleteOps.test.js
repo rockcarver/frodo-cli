@@ -279,6 +279,73 @@ describe('the baseline of platform defaults', () => {
     );
   });
 
+  test.each([
+    [
+      'cloud',
+      [
+        'the default theme',
+        'the platform schedules',
+        'the platform email templates',
+        'the locale en',
+      ],
+    ],
+    [
+      'forgeops',
+      ['The objects that the product and the deployment ship', 'IDM', 'run'],
+    ],
+    [
+      'classic',
+      ['The objects that the installation ships', 'log in and to run'],
+    ],
+  ])(
+    'without a baseline the warning of a %s deployment says that the objects that the platform ships WILL be deleted, and what is true on that deployment',
+    (deployment, words) => {
+      const lines = baselineHeadLines(
+        deployment,
+        undefined,
+        new Date('2026-12-01T00:00:00Z')
+      ).lines;
+      const said = lines.join('\n');
+
+      expect(said).toContain(`a ${deployment} deployment`);
+      expect(said).toContain('INCOMPLETE');
+      expect(said).toContain('WILL be deleted together with yours');
+      expect(said).not.toContain('may be deleted');
+      for (const word of words) expect(said).toContain(word);
+    }
+  );
+
+  test('the three deployment types do not get the same warning', () => {
+    const now = new Date('2026-12-01T00:00:00Z');
+    const texts = ['cloud', 'forgeops', 'classic'].map((deployment) =>
+      baselineHeadLines(deployment, undefined, now).lines.slice(2).join('\n')
+    );
+
+    expect(new Set(texts).size).toBe(3);
+  });
+
+  test('a deployment type that is none of the three still gets the plain warning', () => {
+    const lines = baselineHeadLines(
+      'idm',
+      undefined,
+      new Date('2026-12-01T00:00:00Z')
+    ).lines;
+
+    expect(lines.join('\n')).toContain('WILL be deleted together with yours');
+  });
+
+  test('the text of the question says the same: the platform objects will be deleted, except what the regular commands spare', () => {
+    const { warning } = confirmationOf(
+      request(),
+      stepsFor('cloud', scopeOf({})),
+      undefined
+    );
+
+    expect(warning).toContain('will be deleted together with yours');
+    expect(warning).toContain('except what the regular delete commands spare');
+    expect(warning).not.toContain('may be deleted');
+  });
+
   test('with a baseline the plan names its date and age, and does not warn while it is young', async () => {
     const { deps } = recorder();
     deps.baselines = baseline;
@@ -373,6 +440,72 @@ describe('the baseline of platform defaults', () => {
     expect([...baselineKeys('cloud', 'nodes', 'global', data)]).toEqual([]);
     expect(baselineKeys('forgeops', 'scripts', 'realm', data)).toBeUndefined();
     expect(baselineKeys('cloud', 'scripts', 'realm')).toBeUndefined();
+  });
+});
+
+describe('what a run says before its first step', () => {
+  /** What had been printed when each step started. */
+  function sayings() {
+    const said = {};
+    const { deps } = recorder();
+    for (const step of DELETE_STEPS) {
+      const original = deps.runs[step.name];
+      deps.runs[step.name] = async (context) => {
+        said[step.name] ??= text();
+        return original(context);
+      };
+    }
+    return { said, deps };
+  }
+
+  test('a real run names the identity it logs in as, and what it never touches, before the first step starts', async () => {
+    const { said, deps } = sayings();
+
+    await runConfigDelete(request(), deps);
+
+    const first = said[stepsFor('cloud', scopeOf({}))[0].name];
+    expect(first).toContain('Never touched:');
+    expect(first).toContain(
+      'the identity this run uses (service account sa-1)'
+    );
+    expect(first).not.toContain('Step 2/');
+  });
+
+  test('every step starts after the line, not only the first', async () => {
+    const { said, deps } = sayings();
+
+    await runConfigDelete(request(), deps);
+
+    const started = Object.values(said);
+    expect(started.length).toBeGreaterThan(10);
+    for (const before of started) {
+      expect(before).toContain('the identity this run uses');
+    }
+  });
+
+  test('the order of the lines is the heading, the warning, the identity, the steps, the summary', async () => {
+    const { deps } = recorder();
+
+    await runConfigDelete(request(), deps);
+
+    const out = text();
+    const places = [
+      out.indexOf('Whole-configuration delete:'),
+      out.indexOf('INCOMPLETE'),
+      out.indexOf('the identity this run uses'),
+      out.indexOf('Step 1/'),
+      out.indexOf('Summary:'),
+    ];
+    expect(places.every((place) => place >= 0)).toBe(true);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  test('the line is said once, also in the plan and in a run with two realms', async () => {
+    const { deps } = recorder();
+
+    await runConfigDelete(request({ dryRun: true }), deps);
+
+    expect(text().match(/Never touched:/g)).toHaveLength(1);
   });
 });
 

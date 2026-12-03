@@ -88,11 +88,30 @@ export function baselineAgeDays(harvestedOn: string, now: Date): number {
   return Math.max(0, Math.floor((now.getTime() - day) / 86_400_000));
 }
 
-/** The warning that says the protected list is incomplete: there is no baseline for this deployment type. */
+/**
+ * What is deleted although the platform ships it, by deployment type: a regular
+ * delete command spares only what it can tell by a flag or by name (default
+ * scripts, `DataStoreService`, global services), so the default theme, the
+ * platform schedules, the platform email templates and the locale en of an
+ * Identity Cloud tenant go with the customer's, and so does what a ForgeOps or
+ * a classic installation ships of the same types, which the deployment may need
+ * to run.
+ */
+const SHIPPED_AND_DELETED: Record<string, string> = {
+  cloud:
+    'The objects that the platform ships (for example the default theme, the platform schedules, the platform email templates and the locale en) WILL be deleted together with yours.',
+  forgeops:
+    'The objects that the product and the deployment ship (journeys, scripts, themes, and the schedules, email templates, endpoints, locales and terms and conditions of IDM) WILL be deleted together with yours, and the deployment may need some of them to run.',
+  classic:
+    'The objects that the installation ships (journeys, scripts, services and nodes) WILL be deleted together with yours, and the deployment may need some of them to log in and to run.',
+};
+
+/** The warning that says the protected list is incomplete: there is no baseline for this deployment type, and what that means on it. */
 export const NO_BASELINE_LINES = (deployment: string): string[] => [
   `There is no baseline of platform defaults for a ${deployment} deployment.`,
-  'The list of objects that this command spares is INCOMPLETE:',
-  'objects that the platform ships may be deleted together with yours.',
+  'The list of objects that this command spares is INCOMPLETE: it spares only what the regular delete commands spare.',
+  SHIPPED_AND_DELETED[deployment] ??
+    'The objects that the platform ships WILL be deleted together with yours.',
 ];
 
 /**
@@ -213,7 +232,7 @@ export function confirmationOf(
   }
   if (!baseline) {
     lines.push(
-      `There is no baseline of platform defaults for a ${request.deployment} deployment: the list of objects this command spares is INCOMPLETE.`
+      `There is no baseline of platform defaults for a ${request.deployment} deployment: the list of objects this command spares is INCOMPLETE, and the objects that the platform ships will be deleted together with yours, except what the regular delete commands spare.`
     );
   }
   return {
@@ -245,6 +264,10 @@ export async function runConfigDelete(
   }
   for (const skipped of request.skippedRealms)
     printMessage(`Skipped: ${skipped}.`);
+  // what is never touched, and the identity this run uses, is said before the
+  // first step: a run with -y has no plan and no question, so this line is the
+  // only place that says it before something is deleted
+  printMessage(neverTouchedLine(request, steps));
 
   // a step that cannot spare the platform defaults of the baseline does not run
   // once the baseline names some of its objects: a delete of all of them would
@@ -344,7 +367,6 @@ export async function runConfigDelete(
     if (realmBefore !== undefined) deps.setRealm(realmBefore);
   }
 
-  printMessage(neverTouchedLine(request, steps));
   const skipped = skippedSteps(request.deployment, steps);
   printMessage(
     `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here or outside the scope).`
