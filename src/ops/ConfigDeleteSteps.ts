@@ -344,27 +344,24 @@ export function stepsFor(
   );
 }
 
-/** Which keys of a baseline a step asks for: the objects of a realm or the global ones. */
-export type RealmKind = 'realm' | 'global';
-
 /**
  * The keys of the platform defaults of one step, from the baseline of the
  * deployment type.
  * @param {string} deployment the deployment type
  * @param {string} step the name of the step
- * @param {RealmKind} realmKind whether the objects belong to a realm or to the tenant
+ * @param {StepPhase} phase whether the objects belong to a realm or to the tenant
  * @param {Partial<Record<Deployment, Baseline>>} data the baselines. Default: the ones that were harvested
  * @returns {Set<string> | undefined} the keys, an empty set for a step that the baseline has nothing for, and undefined if there is no baseline for the deployment type
  */
 export function baselineKeys(
   deployment: string,
   step: string,
-  realmKind: RealmKind,
+  phase: StepPhase,
   data: Partial<Record<Deployment, Baseline>> = BASELINES
 ): Set<string> | undefined {
   const baseline = data[deployment as Deployment];
   if (!baseline) return undefined;
-  return new Set(baseline.lists[step]?.[realmKind] ?? []);
+  return new Set(baseline.lists[step]?.[phase] ?? []);
 }
 
 /**
