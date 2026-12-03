@@ -40,6 +40,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {string[]} [options.realms] realm names the realm list answers with (default: it answers 404)
  * @param {{method: string, path: string, nth?: number, echo?: {text: string, padding?: number}}[]} [options.failRequests] requests that answer with HTTP 500 (path is a URL fragment); `nth` makes only the n-th matching request fail (without it every matching request fails); `echo` adds a `detail.echo` of that text, `@PADDING@` in it replaced by `padding` characters
  * @param {boolean} [options.acceptWrites] answers every `PUT`, `POST` and `PATCH` that no route serves with `200` and the body it was sent, so a command that pushes many configurations runs through on a tenant that holds none of them (default: they answer 404); a read that nothing serves still answers 404, so combine it with `emptyCollections` for the lists
+ * @param {{method: string, path: string, status?: number, body?: unknown, text?: string, nth?: number}[]} [options.answerRequests] requests (path is a URL fragment) that are answered with the `status` (default 200) and the JSON value `body` (`null` and `[]` included) or the raw `text` (`''` is an answer with no body) instead of what the fake serves; `nth` makes only the n-th matching request get it; `failRequests` is checked first (default: none)
  * @param {object[]} [options.logApiKeys] keys returned by the log API key list
  * @param {string[]} [options.agentTypes] ids the agent type list of the realm answers with; an empty array is a realm that offers no type (default: it answers 404)
  * @param {object[]} [options.cimdProfiles] CIMD profiles in the plain shape the fake serves, stores and deletes (default: the type's endpoints answer 404)
@@ -47,6 +48,8 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {object[]} [options.features] IDM features the registry serves (`_id`, `installedVersion`, `availableVersions`, `validate`: the body the validate action answers with), reads and validate only (default: the registry answers 404)
  * @param {{ managed?: object, 'repo.ds'?: object }} [options.idmConfig] the IDM configuration `config/managed` and `config/repo.ds` answer with on a read; a write to them answers 500 (default: they answer 404)
  * @param {object} [options.cookieDomains] the cookie domains of a Cloud tenant (`{ domains: [...] }`), which the fake serves as `GET /environment/cookie-domains`, replaces with the body of a `PUT` to it and answers with that body; the request log holds the body (default: the route answers 404, and a write only with `acceptWrites`)
+ * @param {{ enforced?: object, 'report-only'?: object }} [options.contentSecurityPolicy] the content security policies of a Cloud tenant (each a JSON object), which the fake serves as `GET /environment/content-security-policy/enforced` and `.../report-only` (a policy that the object does not hold answers 404), replaces with the body of a `PUT` to the same path (a `PUT` creates a policy that is not held yet, so `{}` is a tenant that holds none and takes both writes) and answers with that body; the request log holds the body (default: the routes answer 404)
+ * @param {string[]} [options.recordHeaders] names of request headers (`content-type`, `accept-api-version`, `if-match`, ...) whose values the request log adds to each line as `headers`, for the requests that carried them (default: the lines hold `method`, `url` and `body` only)
  * @param {Record<string, object>} [options.idmEntities] IDM configuration objects by config id (`sync`, `provisioner.openicf/xyz`, ...) the fake serves on a read, replaces on a write (`_id` taken from the URL) and removes on a delete (it answers the object, `404` for an id it does not hold), and lists as IDM does (`GET /openidm/config?_queryFilter=true` or `_id sw '<prefix>'`, a string prefix that is case sensitive, with an exact total and `_fields` for top-level fields; any other filter answers 400); the request log holds every body (default: they answer 404)
  * @param {Record<string, Record<string, object>>} [options.idmSchemaProperties] the relationship properties of the managed types, as `{ <type>: { <property>: <definition> } }`, which the fake serves as `GET /openidm/schema/managed/<type>/properties/<property>` and stores as `PUT` (the body replaces the definition; a type and a property that are not there are created; a request without `accept-api-version: resource=2.0` answers 400); `{}` is a tenant that holds none, and without the option the route answers 404, as an IDM below 7.5 does; a write that must fail is one of `failRequests` (default: 404)
  * @param {Record<string, object[]>} [options.managedObjects] managed objects by type name (`alpha_application`, the application records of realm alpha), as `{ <type>: [objects] }`, which the fake serves as `GET /openidm/managed/<type>?_queryFilter=true` with `_pageSize`, `_pagedResultsCookie` (the next offset, `null` on the last page) and `_fields` (the objects reduced to `_id`, `_rev` and those fields; every object is answered with a `_rev`, its own or a hash of its content); any other filter, a page size or a cookie that is not a number answers 400; a read of one object and every write are not served, and a type that is not in the object is answered by the routes after it (the users, then 404) (default: they answer as they do without the option)
@@ -59,7 +62,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {{ apply?: object, states?: object[] }} [options.directConfiguration] makes the fake serve the direct configuration session of a Cloud tenant (init, apply, abort and state, and the service account scopes a login reads): `apply` is what the apply call answers (default `{ editable: false }`), `states` what the state reads answer one after the other, the last one again after that (default `[{ editable: false }]`); the request log shows every call (default: the session API answers 404)
  * @param {{ lock?: { result: string, promotionId?: string }, lockId?: string, lockRequest?: 'refuse' | 'refuse-but-lock' | 'conflict', foreignLockId?: string, lockPolls?: number, unlockPolls?: number, onLockRead?: Record<string, { result: string, promotionId?: string }>, unlockRequest?: 'refuse', status?: object | object[], promote?: object[], rollback?: object[] }} [options.promotion] makes the fake serve the environment promotion API of a Cloud tenant as a small state machine (the lock, the promotion status, the promote and rollback requests, and the service account scopes a login reads): the lock before the first request, the id a lock request gets, requests that are refused or that conflict with a lock of somebody else, state polls that answer `locking` or `unlocking` first (they wait for real), a hook that changes the lock just before the n-th state read, the status before any request (one answer, or a list with one per read), and one scripted run (`{ request: 'refuse' }` or `{ statuses: [...] }`) per promote and per rollback request; the request log shows every call and its body (default: the API answers 404). See the header of FakeAm.mjs for the details
  * @param {{ otlp?: object[], splunk?: object[] }} [options.telemetry] the log exporters of a Cloud tenant by category (each `{ id, ...settings }`), which the fake serves as `GET /environment/telemetry` and changes: `DELETE /environment/telemetry/<category>/<id>` removes one and answers it, `404` for one it does not hold (default: the routes answer as any other that nothing serves does)
- * @param {{ _id: string, name?: string, description?: string, privileges?: object[] }[]} [options.internalRoles] the internal roles of IDM, which the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape (`_pageSize`, `_pagedResultsCookie`, `_fields`; every role with a `_rev`) and deletes: `DELETE /openidm/internal/role/<id>` removes one and answers it, `404` for one it does not hold; the built-in roles are served and deleted like the others, so the request log shows exactly what a command sent (default: the routes answer as any other that nothing serves does)
+ * @param {{ _id: string, name?: string, description?: string, privileges?: object[] }[]} [options.internalRoles] the internal roles of IDM, which the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape (`_pageSize`, `_pagedResultsCookie`, `_fields`; every role with a `_rev`) and changes: `DELETE /openidm/internal/role/<id>` removes one and answers it, `404` for one it does not hold, and `PUT /openidm/internal/role/<id>` replaces one or creates it (`_id` taken from the URL; the request log holds every body); the built-in roles are served and deleted like the others, so the request log shows exactly what a command sent (default: the routes answer as any other that nothing serves does)
  * @param {boolean} [options.cimdRootDenied] makes the root realm answer the type list and the profiles with the Cloud `403` "This operation is not available in PingOne Advanced Identity Cloud."
  * @returns {Promise<{ port: number, stop: () => void }>}
  */
@@ -91,6 +94,7 @@ export async function startFakeAm({
   login,
   loginDelayMs,
   failRequests,
+  answerRequests,
   logApiKeys,
   agentTypes,
   cimdProfiles,
@@ -101,7 +105,9 @@ export async function startFakeAm({
   idmEntities,
   cookieDomains,
   telemetry,
+  contentSecurityPolicy,
   internalRoles,
+  recordHeaders,
   idmSchemaProperties,
   managedObjects,
   emptyCollections,
@@ -193,6 +199,9 @@ export async function startFakeAm({
       ...(failRequests
         ? { FAKE_AM_FAIL_REQUESTS: JSON.stringify(failRequests) }
         : {}),
+      ...(answerRequests
+        ? { FAKE_AM_ANSWER_REQUESTS: JSON.stringify(answerRequests) }
+        : {}),
       ...(logApiKeys
         ? { FAKE_AM_LOG_API_KEYS_FILE: written('log-keys.json', logApiKeys) }
         : {}),
@@ -237,6 +246,14 @@ export async function startFakeAm({
       ...(telemetry
         ? { FAKE_AM_TELEMETRY_FILE: written('telemetry.json', telemetry) }
         : {}),
+      ...(contentSecurityPolicy
+        ? {
+            FAKE_AM_CSP_FILE: written(
+              'content-security-policy.json',
+              contentSecurityPolicy
+            ),
+          }
+        : {}),
       ...(internalRoles
         ? {
             FAKE_AM_INTERNAL_ROLES_FILE: written(
@@ -244,6 +261,9 @@ export async function startFakeAm({
               internalRoles
             ),
           }
+        : {}),
+      ...(recordHeaders && recordHeaders.length > 0
+        ? { FAKE_AM_RECORD_HEADERS: recordHeaders.join(',') }
         : {}),
       ...(idmSchemaProperties
         ? {

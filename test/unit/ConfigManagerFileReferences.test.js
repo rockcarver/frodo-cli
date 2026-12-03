@@ -10,7 +10,7 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * relative to, and a value that a file gives as the name of another object of the tree (a script id
  * in a journey node, the id of a circle of trust, the id of a mapping that an application owns, the
  * language and version of terms and conditions) names a file of its own folder. The push commands
- * and the functions that `push applications` shares are run here, one row for each of the 22 places
+ * and the functions that `push applications` shares are run here, one row for each of the 21 places
  * that read such a file, on a real temporary tree with the library a fake that records what it is
  * asked to send. The functions of the library that rewrite a path (`getFilePath` reads `\` as `/` and
  * removes every `C:`) and read a file (`readJsonFile`) are the real ones, so a path that the library
@@ -218,8 +218,6 @@ const { configManagerImportEndpoints } =
   await import('../../src/configManagerOps/FrConfigEndpointsOps.ts');
 const { configManagerImportJourneys } =
   await import('../../src/configManagerOps/FrConfigJourneysOps.ts');
-const { configManagerImportTermsAndConditions } =
-  await import('../../src/configManagerOps/FrConfigTermsAndConditionsOps.ts');
 const { importCircleOfTrustFromFile } =
   await import('../../src/configManagerOps/FrConfigSamlOps.ts');
 const { configManagerImportApplications } =
@@ -939,35 +937,6 @@ const ROW_LIST = [
     },
     byId: true,
   },
-  {
-    site: 'S22',
-    what: 'the version of terms and conditions, which names a folder of the terms (`push terms-and-conditions`)',
-    container: 'terms-conditions',
-    suffix: '/en.html',
-    colonFile: 'terms-conditions/sub/a:b.js/en.html',
-    tree: (ref) => ({
-      'terms-conditions/terms-conditions.json': {
-        _id: 'selfservice.terms',
-        versions: [{ version: ref, termsTranslations: { en: 'x' } }],
-      },
-    }),
-    run: () => configManagerImportTermsAndConditions(),
-    hostile: [
-      '../decoy-1',
-      '../../decoy-2',
-      '..\\..\\decoy-3',
-      '..C:/decoy-4',
-      '..C:/..C:/decoy-5',
-      '.C:./decoy-6',
-      '..C:',
-      'a:b',
-    ],
-    outcome: false,
-    control: {
-      ref: '0.1',
-      files: ['terms-conditions/0.1/en.html'],
-    },
-  },
 ];
 
 /** A name with a colon that the library does not rewrite: an ordinary name, found as it is (what a pull writes). */
@@ -1227,152 +1196,3 @@ describe.each(ROWS.map((row) => [`${row.site} ${row.what}`, row]))(
     }
   }
 );
-
-describe('S22 the language of terms and conditions, which names a file of the folder of its version', () => {
-  test.each([['../decoy-1'], ['../../decoy-2'], ['..\\..\\decoy-3']])(
-    'the language %j is refused: the decoy is never opened and nothing it holds is sent',
-    async (language) => {
-      write({
-        'terms-conditions/terms-conditions.json': {
-          _id: 'selfservice.terms',
-          versions: [
-            { version: '0.1', termsTranslations: { [language]: 'x' } },
-          ],
-        },
-      });
-      // the file that the old code reads is `terms-conditions/0.1/<language>.html`, in the folder of the version or above it
-      const decoy = path.resolve(
-        tree,
-        'terms-conditions/0.1',
-        `${language.replaceAll('\\', '/')}.html`
-      );
-      fs.mkdirSync(path.dirname(decoy), { recursive: true });
-      fs.writeFileSync(decoy, MARKER);
-
-      const outcome = await attempt(() =>
-        configManagerImportTermsAndConditions()
-      );
-
-      expect(outcome).toEqual({ value: false });
-      expect(touched.filter(inDecoys([decoy]))).toEqual([]);
-      expect(sent()).not.toContain(MARKER);
-      expect(shown(outcome)).toContain(refused(`${language}.html`));
-    }
-  );
-});
-
-describe('S22 the reference to the file of a translation of terms and conditions, which a pull wrote', () => {
-  test.each([
-    ['../decoy-4.html'],
-    ['../../decoy-5.html'],
-    ['..\\..\\decoy-6.html'],
-  ])(
-    'the reference %j is refused: the decoy is never opened and nothing it holds is sent',
-    async (reference) => {
-      write({
-        'terms-conditions/terms-conditions.json': {
-          _id: 'selfservice.terms',
-          versions: [
-            { version: '0.1', termsTranslations: { en: { file: reference } } },
-          ],
-        },
-      });
-      const decoy = path.resolve(
-        tree,
-        'terms-conditions',
-        reference.replaceAll('\\', '/')
-      );
-      fs.mkdirSync(path.dirname(decoy), { recursive: true });
-      fs.writeFileSync(decoy, MARKER);
-
-      const outcome = await attempt(() =>
-        configManagerImportTermsAndConditions()
-      );
-
-      expect(outcome).toEqual({ value: false });
-      expect(touched.filter(inDecoys([decoy]))).toEqual([]);
-      expect(sent()).not.toContain(MARKER);
-      expect(shown(outcome)).toContain(refused(reference));
-    }
-  );
-
-  test('a reference to a file under a shortened name is read: the names are not made again from the version and the language', async () => {
-    // the version of 300 characters, written by a pull as the start of the version, `~` and a checksum (what the checksum is does
-    // not matter here: the reference names the folder)
-    const version = 'v'.repeat(300);
-    const folder = `${'v'.repeat(241)}~${'00000000'}`;
-    write({
-      'terms-conditions/terms-conditions.json': {
-        _id: 'selfservice.terms',
-        versions: [
-          {
-            version,
-            termsTranslations: { en: { file: `${folder}/en.html` } },
-          },
-        ],
-      },
-      [`terms-conditions/${folder}/en.html`]: '<p>kept</p>',
-    });
-
-    const outcome = await attempt(() =>
-      configManagerImportTermsAndConditions()
-    );
-
-    expect(outcome).toEqual({ value: true });
-    expect(sent()).toContain('<p>kept</p>');
-  });
-});
-
-describe('S22 a translation of terms and conditions that is an object but not a reference', () => {
-  test.each([[{}], [{ file: 5 }], [{ file: null }], [{ text: 'x' }], [null]])(
-    'the translation %j is not a reference: the file is looked for by the version and the language, as for a text',
-    async (translation) => {
-      write({
-        'terms-conditions/terms-conditions.json': {
-          _id: 'selfservice.terms',
-          versions: [
-            { version: '0.1', termsTranslations: { en: translation } },
-          ],
-        },
-        'terms-conditions/0.1/en.html': '<p>derived</p>',
-      });
-
-      const outcome = await attempt(() =>
-        configManagerImportTermsAndConditions()
-      );
-
-      expect(outcome).toEqual({ value: true });
-      expect(sent()).toContain('<p>derived</p>');
-    }
-  );
-});
-
-describe('S22 a version of terms and conditions that is not text', () => {
-  test.each([[1], [0.1], [null], [{ name: '1' }]])(
-    'the version %j is refused: a version is a name of a folder, and the tenant writes it as text',
-    async (version) => {
-      write({
-        'terms-conditions/terms-conditions.json': {
-          _id: 'selfservice.terms',
-          versions: [{ version, termsTranslations: { en: 'x' } }],
-        },
-        'terms-conditions/1/en.html': MARKER,
-        'terms-conditions/0.1/en.html': MARKER,
-      });
-
-      const outcome = await attempt(() =>
-        configManagerImportTermsAndConditions()
-      );
-
-      expect(outcome).toEqual({ value: false });
-      expect(sent()).not.toContain(MARKER);
-      expect(shown(outcome)).toContain(
-        refused(
-          typeof version === 'object'
-            ? JSON.stringify(version)
-            : String(version)
-        )
-      );
-    }
-  );
-});

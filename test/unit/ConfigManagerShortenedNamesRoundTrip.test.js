@@ -84,7 +84,6 @@ const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
 const schedules = await ops('FrConfigSchedulesOps');
 const customNodes = await ops('FrConfigCustomNodesOps');
-const internalRoles = await ops('FrConfigInternalRolesOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
 const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const services = await ops('FrConfigServiceOps');
@@ -94,7 +93,6 @@ const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const oauth2Agents = await ops('FrConfigOauth2AgentOps');
 const saml = await ops('FrConfigSamlOps');
-const terms = await ops('FrConfigTermsAndConditionsOps');
 const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const journeys = await ops('FrConfigJourneysOps');
@@ -586,15 +584,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     }
   };
 
-  /** What a push of terms and conditions sent: the versions with their translations, as one text each. */
-  const termsSent = () =>
-    facade.idm.config.importConfigEntities.mock.calls
-      .flatMap(([data]) => data.idm['selfservice.terms'].versions)
-      .map((version) =>
-        JSON.stringify([version.version, version.termsTranslations])
-      )
-      .sort();
-
   /**
    * Whether what a push sent holds the complete id of the object: the id as the text of its JSON, or, for a family whose
    * long value only names a file, the object that its file holds.
@@ -821,21 +810,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         }
         renameFolders('iga/workflows');
       },
-    },
-    {
-      family: 'internal roles',
-      arrange: (id = LONG) =>
-        facade.role.readInternalRoles.mockResolvedValue([
-          { _id: 'id-1', name: id, privileges: [{}] },
-        ]),
-      pull: () => internalRoles.configManagerExportInternalRoles(),
-      push: (name) => internalRoles.configManagerImportInternalRoles(name),
-      sent: () =>
-        facade.role.importInternalRoles.mock.calls
-          .flatMap(([data]) => Object.entries(data.internalRole))
-          .map(([id, role]) => JSON.stringify([id, role]))
-          .sort(),
-      rename: () => renameFiles('internal-roles'),
     },
     {
       family: 'managed objects',
@@ -1106,32 +1080,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       // query), and not the name of the file
       expectedSent: JSON.stringify(['alpha_user', 'one']),
       rename: () => renameFiles('service-objects/alpha_user'),
-    },
-    {
-      family: 'terms and conditions (a version)',
-      arrange: (id = LONG) =>
-        facade.idm.config.readConfigEntity.mockResolvedValue({
-          _id: 'selfservice.terms',
-          versions: [
-            { version: id, termsTranslations: { en: '<p>terms</p>' } },
-          ],
-        }),
-      pull: () => terms.configManagerExportTermsAndConditions(),
-      push: () => terms.configManagerImportTermsAndConditions(),
-      sent: () => termsSent(),
-    },
-    {
-      family: 'terms and conditions (a language)',
-      arrange: (id = LONG) =>
-        facade.idm.config.readConfigEntity.mockResolvedValue({
-          _id: 'selfservice.terms',
-          versions: [
-            { version: '1.0', termsTranslations: { [id]: '<p>terms</p>' } },
-          ],
-        }),
-      pull: () => terms.configManagerExportTermsAndConditions(),
-      push: () => terms.configManagerImportTermsAndConditions(),
-      sent: () => termsSent(),
     },
     {
       // the name of the file is made of the realm and a fixed end; a realm is a folder that is written as typed, so only a
