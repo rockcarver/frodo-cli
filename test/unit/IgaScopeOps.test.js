@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   afterEach,
   beforeEach,
@@ -58,14 +61,22 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 
 const printMessage = jest.fn();
 const printError = jest.fn();
+/** The tables that the ops function made: each one holds the rows pushed to it. */
+const tables = [];
+const makeTable = () => {
+  const table = { rows: [], push: (row) => table.rows.push(row) };
+  table.toString = () => table.rows.map((row) => row.join(' | ')).join('\n');
+  tables.push(table);
+  return table;
+};
 const createProgressIndicator = jest.fn(() => 'indicator');
 const stopProgressIndicator = jest.fn();
 const updateProgressIndicator = jest.fn();
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   buildConditionFilterTreeOutput: jest.fn(),
-  createKeyValueTable: jest.fn(),
+  createKeyValueTable: jest.fn(makeTable),
   createProgressIndicator,
-  createTable: jest.fn(),
+  createTable: jest.fn(makeTable),
   getTableRowsFromArray: jest.fn(),
   printError,
   printMessage,
@@ -96,6 +107,7 @@ const succeeded = () =>
 let exitCodeBefore;
 beforeEach(() => {
   jest.clearAllMocks();
+  tables.length = 0;
   exitCodeBefore = process.exitCode;
   process.exitCode = undefined;
   utils.readJsonFile.mockReturnValue(FILE);
@@ -339,5 +351,282 @@ describe('export of all scopes to separate files (-A)', () => {
       'id',
     ]);
     expect(printError).not.toHaveBeenCalled();
+  });
+});
+
+/** A failed item, as the library reports it to the result callback. */
+const failure = (message, cause) =>
+  new FrodoError(message, [new Error(cause)]);
+/** The summary of the failed items, which is the one message printed. */
+const summary = () => printMessage.mock.calls.map(([text]) => text).join('\n');
+
+describe('import of all scopes of one file (-a)', () => {
+  test('reports every scope to the run, succeeds when none failed and prints no summary', async () => {
+    scope.importScopes.mockImplementation(async (data, id, name, callback) => {
+      callback(undefined, A);
+      callback(undefined, B);
+      return [A, B];
+    });
+
+    expect(await ops.importScopesFromFile('scopes.json')).toBe(true);
+
+    expect(scope.importScopes).toHaveBeenCalledWith(
+      FILE,
+      undefined,
+      undefined,
+      expect.any(Function)
+    );
+    expect(stopped()).toEqual([
+      'indicator',
+      'Successfully imported scopes from file scopes.json.',
+      'success',
+    ]);
+    expect(printMessage).not.toHaveBeenCalled();
+    expect(printError).not.toHaveBeenCalled();
+  });
+
+  test('names the scope that failed in one summary and fails, the others are still imported', async () => {
+    scope.importScopes.mockImplementation(async (data, id, name, callback) => {
+      callback(undefined, A);
+      callback(failure('Error importing scope Beta Scope', 'could not put b'));
+      return [A];
+    });
+
+    expect(await ops.importScopesFromFile('scopes.json')).toBe(false);
+
+    expect(printError).toHaveBeenCalledTimes(1);
+    expect(summary()).toBe(
+      '1 of 2 scopes failed:\n  - Error importing scope Beta Scope: could not put b'
+    );
+    expect(printMessage.mock.calls[0][1]).toBe('error');
+    expect(stopped()[2]).toBe('fail');
+  });
+
+  test('--allow-failures keeps it successful and still names the scope that failed', async () => {
+    scope.importScopes.mockImplementation(async (data, id, name, callback) => {
+      callback(undefined, A);
+      callback(failure('Error importing scope Beta Scope', 'could not put b'));
+      return [A];
+    });
+
+    expect(await ops.importScopesFromFile('scopes.json', true)).toBe(true);
+
+    expect(printMessage.mock.calls[0][1]).toBe('warn');
+    expect(summary()).toContain('1 of 2 scopes failed');
+    expect(summary()).toContain(
+      'The exit code stays 0 because --allow-failures was given.'
+    );
+  });
+
+  test('fails whatever --allow-failures says when the file cannot be read', async () => {
+    utils.readJsonFile.mockImplementation(() => {
+      throw new FrodoError('Cannot read the file');
+    });
+
+    expect(await ops.importScopesFromFile('scopes.json', true)).toBe(false);
+
+    expect(scope.importScopes).not.toHaveBeenCalled();
+    expect(printedErrors()).toEqual(['Cannot read the file']);
+  });
+});
+
+describe('import of all scopes of the files of a directory (-A)', () => {
+  let directory;
+  beforeEach(() => {
+    directory = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-scope-ops-'));
+    for (const [name, content] of [
+      ['a.scope.json', { scope: { [A.id]: A } }],
+      ['b.scope.json', { scope: { [B.id]: B } }],
+      ['c.scope.json', { scope: { c: { id: 'c', name: 'Gamma' } } }],
+      ['notes.txt', 'not a scope file'],
+    ]) {
+      fs.writeFileSync(
+        path.join(directory, name),
+        typeof content === 'string' ? content : JSON.stringify(content)
+      );
+    }
+    utils.getWorkingDirectory.mockReturnValue(directory);
+    utils.getFilePath.mockImplementation((file) => path.join(directory, file));
+    utils.readJsonFile.mockImplementation((file) =>
+      JSON.parse(fs.readFileSync(file, 'utf8'))
+    );
+  });
+  afterEach(() => {
+    fs.rmSync(directory, { recursive: true, force: true });
+    utils.getFilePath.mockImplementation((file) => file);
+  });
+
+  test('imports the *.scope.json files and only those', async () => {
+    scope.importScopes.mockImplementation(async (data, id, name, callback) => {
+      for (const one of Object.values(data.scope)) callback(undefined, one);
+      return Object.values(data.scope);
+    });
+
+    expect(await ops.importScopesFromFiles()).toBe(true);
+
+    expect(scope.importScopes).toHaveBeenCalledTimes(3);
+    expect(
+      scope.importScopes.mock.calls.map(([data]) => Object.keys(data.scope)[0])
+    ).toEqual([A.id, B.id, 'c']);
+    expect(printMessage).not.toHaveBeenCalled();
+    expect(stopped()[2]).toBe('success');
+  });
+
+  test('a file that fails is named in one summary, the other files are still imported, and it fails', async () => {
+    scope.importScopes.mockImplementation(async (data, id, name, callback) => {
+      if (data.scope[B.id]) throw new FrodoError('Error importing b');
+      for (const one of Object.values(data.scope)) callback(undefined, one);
+      return [];
+    });
+
+    expect(await ops.importScopesFromFiles()).toBe(false);
+
+    expect(scope.importScopes).toHaveBeenCalledTimes(3);
+    expect(summary()).toContain('b.scope.json');
+    expect(summary()).toContain('failed');
+    expect(stopped()[2]).toBe('fail');
+  });
+
+  test('--allow-failures keeps it successful when a file failed', async () => {
+    scope.importScopes.mockImplementation(async (data) => {
+      if (data.scope[B.id]) throw new FrodoError('Error importing b');
+      return [];
+    });
+
+    expect(await ops.importScopesFromFiles(true)).toBe(true);
+
+    expect(summary()).toContain('b.scope.json');
+    expect(summary()).toContain('--allow-failures');
+  });
+
+  test('fails when the directory cannot be read', async () => {
+    utils.getWorkingDirectory.mockReturnValue(path.join(directory, 'missing'));
+
+    expect(await ops.importScopesFromFiles(true)).toBe(false);
+
+    expect(scope.importScopes).not.toHaveBeenCalled();
+    expect(printError).toHaveBeenCalled();
+  });
+});
+
+describe('export to a file (-i, -n, -a)', () => {
+  const exported = { scope: { [A.id]: A } };
+
+  test('a scope by id goes to <id>.scope.json, and -N leaves the metadata out', async () => {
+    scope.exportScope.mockResolvedValue(exported);
+
+    expect(await ops.exportScopeToFile(A.id, undefined, undefined, true)).toBe(
+      true
+    );
+    expect(await ops.exportScopeToFile(A.id, undefined, undefined, false)).toBe(
+      true
+    );
+
+    expect(scope.exportScope).toHaveBeenCalledWith(A.id);
+    expect(utils.saveJsonToFile.mock.calls).toEqual([
+      [exported, `${A.id}.scope.json`, true],
+      [exported, `${A.id}.scope.json`, false],
+    ]);
+  });
+
+  test('a scope by name is exported by name, to the file that was named', async () => {
+    scope.exportScopeByName.mockResolvedValue(exported);
+
+    expect(
+      await ops.exportScopeToFile(undefined, A.name, 'mine.json', true)
+    ).toBe(true);
+
+    expect(scope.exportScopeByName).toHaveBeenCalledWith(A.name);
+    expect(scope.exportScope).not.toHaveBeenCalled();
+    expect(utils.saveJsonToFile).toHaveBeenCalledWith(
+      exported,
+      'mine.json',
+      true
+    );
+  });
+
+  test('a scope that cannot be exported fails and says why', async () => {
+    scope.exportScope.mockRejectedValue(new FrodoError('Scope not found'));
+
+    expect(await ops.exportScopeToFile('nope')).toBe(false);
+
+    expect(utils.saveJsonToFile).not.toHaveBeenCalled();
+    expect(printedErrors()).toEqual(['Scope not found']);
+    expect(stopped()[2]).toBe('fail');
+  });
+
+  test('all scopes go to one file, allScopes.scope.json unless -f says otherwise, and -N leaves the metadata out', async () => {
+    scope.exportScopes.mockResolvedValue(FILE);
+
+    expect(await ops.exportScopesToFile(undefined, true)).toBe(true);
+    expect(await ops.exportScopesToFile('all.json', false)).toBe(true);
+
+    expect(utils.saveJsonToFile.mock.calls).toEqual([
+      [FILE, 'allScopes.scope.json', true],
+      [FILE, 'all.json', false],
+    ]);
+  });
+
+  test('fails when the scopes cannot be exported', async () => {
+    scope.exportScopes.mockRejectedValue(new FrodoError('Cannot read'));
+
+    expect(await ops.exportScopesToFile(undefined, true)).toBe(false);
+
+    expect(utils.saveJsonToFile).not.toHaveBeenCalled();
+    expect(printError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('describe and list', () => {
+  test('describe by id reads the scope by id, by name reads it by name', async () => {
+    scope.readScope.mockResolvedValue({ ...A, status: 'active' });
+    scope.readScopeByName.mockResolvedValue({ ...B, status: 'active' });
+
+    expect(await ops.describeScope(A.id)).toBe(true);
+    expect(scope.readScope).toHaveBeenCalledWith(A.id);
+    expect(scope.readScopeByName).not.toHaveBeenCalled();
+
+    expect(await ops.describeScope(undefined, B.name)).toBe(true);
+    expect(scope.readScopeByName).toHaveBeenCalledWith(B.name);
+    expect(scope.readScope).toHaveBeenCalledTimes(1);
+  });
+
+  test('describe of a scope that cannot be read fails and says why', async () => {
+    scope.readScope.mockRejectedValue(new FrodoError('Scope not found'));
+
+    expect(await ops.describeScope('nope')).toBe(false);
+
+    expect(printedErrors()).toEqual(['Scope not found']);
+  });
+
+  test('list -l counts the permissions that are true', async () => {
+    scope.readScopes.mockResolvedValue([
+      {
+        ...A,
+        status: 'active',
+        permissions: { viewGrants: true, createUser: false, createRole: true },
+        targetCondition: { user: {}, role: {} },
+      },
+    ]);
+
+    expect(await ops.listScopes(true)).toBe(true);
+
+    expect(tables[0].rows[0].slice(0, 2)).toEqual([A.id, A.name]);
+    // the count of the permissions that are true, and the kinds the scope gives access to
+    expect(tables[0].rows[0].slice(4)).toEqual([2, 'user, role']);
+  });
+
+  test('list prints the names only, in the order of the tenant, and fails when it cannot read', async () => {
+    scope.readScopes.mockResolvedValue([B, A]);
+
+    expect(await ops.listScopes()).toBe(true);
+    expect(printMessage.mock.calls.map(([text]) => text)).toEqual([
+      B.name,
+      A.name,
+    ]);
+
+    scope.readScopes.mockRejectedValue(new FrodoError('Cannot read'));
+    expect(await ops.listScopes(true)).toBe(false);
+    expect(printedErrors()).toEqual(['Cannot read']);
   });
 });
