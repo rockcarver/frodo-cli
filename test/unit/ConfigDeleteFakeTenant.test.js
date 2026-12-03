@@ -603,6 +603,68 @@ describe('the root realm', () => {
   });
 });
 
+describe('the list of the realms of the tenant', () => {
+  const emptyList = {
+    method: 'GET',
+    path: 'global-config/realms',
+    status: 200,
+    body: { result: [], resultCount: 0, totalPagedResults: 0 },
+  };
+  // every deployment type has the root realm, so a list without one is not the
+  // list: the run does not go on with the tenant configuration alone
+  const refusedWithoutWriting = (result, tenant) => {
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('Nothing was deleted');
+    expect(tenant.writes()).toEqual([]);
+  };
+
+  describe.each([
+    ['an empty list', () => tenantData(), [emptyList]],
+    ['no list (the route answers 404)', () => tenantData({ realms: [] }), []],
+    [
+      'a list that cannot be read (500)',
+      () => tenantData(),
+      [{ ...emptyList, status: 500, body: { code: 500, message: 'no' } }],
+    ],
+  ])('on a Cloud tenant that answers %s', (_what, data, answerRequests) => {
+    const tenant = useTenant(() => ({ ...data(), answerRequests }));
+
+    test.each([
+      ['the whole configuration', 'config delete --all -y'],
+      ['the tenant configuration only', 'config delete --all --global-only -y'],
+      ['a dry run', 'config delete --all -d'],
+    ])('%s: exit 1, nothing is deleted', (_scope, line) => {
+      const result = tenant.run(line);
+
+      refusedWithoutWriting(result, tenant);
+      expect(result.output).not.toContain('Step 1/');
+    });
+  });
+
+  describe('on a classic deployment', () => {
+    const tenant = useTenant(() => tenantData({ realms: [] }), {
+      classic: true,
+    });
+
+    test('an empty list is refused too, since the root realm is in the list of a classic AM as well', () => {
+      const result = tenant.run('config delete --all -y');
+
+      refusedWithoutWriting(result, tenant);
+    });
+  });
+
+  describe('a list that has realms', () => {
+    const tenant = useTenant(() => tenantData());
+
+    test('is the run of every other test of this file: exit 0 and the steps run', () => {
+      const result = tenant.run('config delete --all -y');
+
+      expect(result.status).toBe(0);
+      expect(tenant.writes().length).toBeGreaterThan(0);
+    });
+  });
+});
+
 describe('what is refused before the login', () => {
   const tenant = useTenant(() => tenantData());
   const refused = (line, options) => {

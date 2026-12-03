@@ -233,12 +233,39 @@ describe('what is refused after the login and before anything is deleted', () =>
     nothingDeleted();
   });
 
-  test('realms that cannot be read stop the run', async () => {
+  test('realms that cannot be read stop the run, and it says that nothing was deleted', async () => {
     realmList.mockRejectedValue(new Error('no realms'));
 
     expect(await run({ all: true, yes: true })).toBe(1);
 
+    expect(messages()).toContain('Nothing was deleted.');
     nothingDeleted();
+  });
+
+  test.each([
+    ['--yes', { yes: true }, undefined],
+    ['--dry-run', { dryRun: true }, undefined],
+    ['--global-only', { yes: true, globalOnly: true }, undefined],
+    ['--realm-only /', { yes: true, realmOnly: true }, '/'],
+  ])(
+    'an empty list of realms stops the run (%s): every tenant has the root realm, so it is not the list, and the tenant configuration is not deleted alone',
+    async (_what, options, realm) => {
+      realmList.mockResolvedValue([]);
+
+      expect(await run({ all: true, ...options }, ['matrix', realm])).toBe(1);
+
+      expect(messages()).toContain('empty list of realms');
+      expect(messages()).toContain('Nothing was deleted.');
+      nothingDeleted();
+    }
+  );
+
+  test('a list with the root realm only is a list: the run goes on with no realm to visit', async () => {
+    realmList.mockResolvedValue(['/']);
+
+    expect(await run({ all: true, yes: true })).toBe(0);
+
+    expect(runConfigDelete.mock.calls.at(-1)[0].realms).toEqual([]);
   });
 
   test('a realm that the tenant does not have is refused with --realm-only', async () => {

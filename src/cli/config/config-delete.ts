@@ -217,11 +217,29 @@ export default function setup() {
           return;
         }
         const scope = scopeOf(options);
+        // the realms of the tenant are read for every scope: they say which realms
+        // there are to visit and whether a named realm exists. A list that cannot
+        // be read, and a list that is empty, stop the run before it writes. The
+        // root realm is in the list of every deployment type (Cloud, ForgeOps and
+        // classic), so an empty one is not the list of the tenant, and a run that
+        // took it for "no realm" would delete the tenant configuration alone and
+        // leave every realm, with exit code 0: a step that the next ones cannot run
+        // without ends the run
+        // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)
         let available: string[];
         try {
           available = await realmList();
         } catch (error) {
           printError(error, 'Error reading the realms');
+          printMessage('Nothing was deleted.', 'error');
+          process.exitCode = 1;
+          return;
+        }
+        if (available.length === 0) {
+          printMessage(
+            'The tenant answered with an empty list of realms, but every tenant has at least the root realm, so the answer cannot be trusted and the realms cannot be told. Nothing was deleted.',
+            'error'
+          );
           process.exitCode = 1;
           return;
         }
