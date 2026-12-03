@@ -718,6 +718,405 @@ describe('a journey whose holders cannot be read', () => {
   });
 });
 
+/**
+ * A holder (an OAuth2 client, a SAML provider or an AI agent) whose delete fails
+ * is still there, and so is the journey that it names: `--allow-failures`
+ * forgives the failed delete and not the journey that is kept because of it.
+ * Without this the journey would be deleted next to a holder that names it: for
+ * an AI agent that leaves an agent that can no longer be changed, for a client
+ * or a provider Access Management refuses the delete and that is one more
+ * failure that `--allow-failures` forgives.
+ */
+describe('a holder whose delete failed and was forgiven still names its journey, so the journey is kept', () => {
+  const cases = [
+    [
+      'an AI agent that names Payment',
+      () => tenantData({ aiAgents: [aiAgentNaming('Payment')] }),
+      '/AIAgent/zion-agent',
+      'Payment',
+      'Login',
+      "AI agent 'zion-agent'",
+    ],
+    [
+      'an AI agent that names Login',
+      () => tenantData({ aiAgents: [aiAgentNaming('Login')] }),
+      '/AIAgent/zion-agent',
+      'Login',
+      'Payment',
+      "AI agent 'zion-agent'",
+    ],
+    [
+      'an OAuth2 client that names Payment',
+      () => tenantData({ clients: [clientNaming('Payment')] }),
+      '/OAuth2Client/rp',
+      'Payment',
+      'Login',
+      "OAuth2 client 'rp'",
+    ],
+    [
+      'a SAML provider that names Checkout, and that no circle lists',
+      () => ({ ...tenantData(), samlProviders: [REMOTE_SAML] }),
+      '/realm-config/saml2/remote/',
+      'Checkout',
+      'Login',
+      "SAML provider 'urn:zion:sp'",
+    ],
+  ];
+  describe.each(cases)(
+    '%s',
+    (_what, data, failing, journey, otherJourney, holder) => {
+      const tenant = useTenant(() => ({
+        ...data(),
+        failRequests: [{ method: 'DELETE', path: failing }],
+      }));
+      const deleted = (name) =>
+        tenant
+          .writes()
+          .some((write) =>
+            new RegExp(`^DELETE .*/realms/alpha/.*/trees/${name}$`).test(write)
+          );
+
+      test('--allow-failures forgives the failed delete and not the kept journey: exit 1, no delete of the journey, the others go on', () => {
+        const result = tenant.run('config delete --all -y --allow-failures');
+
+        expect(result.status).toBe(1);
+        expect(result.output).toContain(
+          `Kept: journey '${journey}' in realm 'alpha'`
+        );
+        expect(result.output).toContain(holder);
+        expect(
+          tenant.writes().some((write) => write.includes(failing))
+        ).toBe(true);
+        expect(deleted(journey)).toBe(false);
+        expect(deleted(otherJourney)).toBe(true);
+        // the steps after the journeys ran
+        expect(tenant.writes().map(stepOfWrite)).toEqual(
+          expect.arrayContaining(['variables', 'secrets'])
+        );
+      });
+
+      test('without --allow-failures it is the same: exit 1, and the journey is not deleted', () => {
+        const result = tenant.run('config delete --all -y');
+
+        expect(result.status).toBe(1);
+        expect(result.output).toContain(
+          `Kept: journey '${journey}' in realm 'alpha'`
+        );
+        expect(deleted(journey)).toBe(false);
+      });
+
+      test('a plan does not know that the delete will fail: it keeps nothing, sends no write, and exits 0', () => {
+        const result = tenant.run('config delete --all -d');
+
+        expect(result.status).toBe(0);
+        expect(tenant.writes()).toEqual([]);
+        expect(result.output).not.toContain('Kept:');
+      });
+    }
+  );
+
+  describe('a holder that names no journey', () => {
+    const tenant = useTenant(() => ({
+      ...tenantData(),
+      failRequests: [{ method: 'DELETE', path: '/AIAgent/ai-a' }],
+    }));
+
+    test('is forgiven by --allow-failures as any failed delete is: exit 0, nothing is kept, every journey is deleted', () => {
+      const result = tenant.run('config delete --all -y --allow-failures');
+
+      expect(result.status).toBe(0);
+      expect(result.output).not.toContain('Kept:');
+      expect(
+        tenant
+          .writes()
+          .filter((write) => /\/authenticationtrees\/trees\/[^/]+$/.test(write))
+      ).toHaveLength(3);
+    });
+
+    test('is a failed delete without it: exit 1', () => {
+      expect(tenant.run('config delete --all -y').status).toBe(1);
+    });
+  });
+});
+
+/**
+ * A realm whose server does not offer the agent type `AIAgent` has no AI
+ * agents: the library reads a type list that is not served (404) as no types,
+ * and the step says so in one line instead of failing in every realm.
+ */
+describe('a realm whose server does not offer the AI agent type', () => {
+  const cloud = useTenant(() => ({ ...tenantData(), aiAgents: undefined }));
+  const classic = useTenant(
+    () => {
+      // no agent type list at all: the deployment answers 404, as one without the endpoint does
+      const data = tenantData();
+      delete data.agents;
+      return { ...data, aiAgents: undefined };
+    },
+    { classic: true }
+  );
+  const SKIPPED =
+    "Skipped: the server does not offer the agent type 'AIAgent' in realm 'alpha', so it has no AI agents.";
+
+  test.each([
+    ['a plan', '-d'],
+    ['a run', '-y'],
+  ])('%s on Identity Cloud: one line, no failure, the AI agents are not asked for, exit 0', (_what, flag) => {
+    const result = cloud.run(`config delete --all ${flag}`);
+
+    expect(result.status).toBe(0);
+    expect(result.output).toContain(SKIPPED);
+    expect(result.output).not.toContain('Error reading the AI agents');
+    expect(cloud.urls().filter((url) => url.includes('/agents/AIAgent'))).toEqual(
+      []
+    );
+    if (flag === '-y') {
+      // the agents of the realm are deleted as before
+      expect(cloud.writes()).toContain(
+        'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a'
+      );
+    }
+  });
+
+  test.each([
+    ['a plan', '-d'],
+    ['a run', '-y'],
+  ])('%s on a classic deployment: the same line, and the step of the agents is no failure (the CORS step is the one that this fake cannot serve)', (_what, flag) => {
+    const result = classic.run(`config delete --all ${flag}`);
+
+    expect(result.output).toContain(SKIPPED);
+    expect(result.output).not.toContain('Error reading the AI agents');
+    expect(result.output).not.toMatch(/steps? failed:[^\n]*agents and AI agents/);
+    expect(
+      classic.urls().filter((url) => url.includes('/agents/AIAgent'))
+    ).toEqual([]);
+  });
+
+  test('--allow-failures changes nothing about it: the line is there and it is no failure to forgive', () => {
+    const result = cloud.run('config delete --all -y --allow-failures');
+
+    expect(result.status).toBe(0);
+    expect(result.output).toContain(SKIPPED);
+    expect(result.output).not.toContain('--allow-failures');
+  });
+});
+
+/**
+ * IDM keeps entities with names that it cannot read back or delete again. The
+ * regular delete of all remote proxies fails such a name (it is one failed item
+ * of the run), so the whole run does too: it is never softer than the regular
+ * command.
+ */
+describe('a remote proxy whose name IDM cannot address', () => {
+  const withBadName = () => {
+    const data = tenantData();
+    data.idmEntities['external.idm/bad name'] = {
+      _id: 'external.idm/bad name',
+      enabled: true,
+    };
+    return data;
+  };
+  const regular = useTenant(withBadName);
+  const whole = useTenant(withBadName);
+  const sent = (tenant) =>
+    tenant.writes().filter((write) => write.includes('external.idm'));
+
+  test('is a failed delete in the whole run as it is in the regular command: both exit 1, the others are deleted, nothing is sent for it', () => {
+    const one = regular.run('idm remote-proxy delete -a -y');
+    const all = whole.run('config delete --all -y');
+
+    expect(one.status).toBe(1);
+    expect(all.status).toBe(1);
+    expect(one.output).toContain('1 of 2 remote proxies failed');
+    expect(all.output).toContain('1 of 2 remote proxies failed');
+    expect(all.output).toContain('Remote proxy name "bad name" is not allowed');
+    expect(all.output).not.toContain("Keeping remote proxy 'bad name'");
+    // the same delete, and nothing for the name that IDM cannot address
+    expect(sent(whole)).toEqual(sent(regular));
+    expect(sent(whole)).toEqual([
+      'DELETE /openidm/config/external.idm/proxy-a',
+    ]);
+  });
+
+  test('--allow-failures forgives it in both, and in both the object stays', () => {
+    const one = regular.run('idm remote-proxy delete -a -y --allow-failures');
+    const all = whole.run('config delete --all -y --allow-failures');
+
+    expect(one.status).toBe(0);
+    expect(all.status).toBe(0);
+    expect(sent(whole)).toEqual(sent(regular));
+  });
+
+  test('a plan lists it like any other: it cannot know that the delete will be refused', () => {
+    const result = whole.run('config delete --all -d');
+
+    expect(result.status).toBe(0);
+    expect(result.output).toContain(
+      "Dry run: would delete remote proxy 'bad name'."
+    );
+    expect(whole.writes()).toEqual([]);
+  });
+});
+
+/**
+ * The workflows of an IGA tenant: the composed tenant has no IGA, so every
+ * other test of this file sees the line that says so. This tenant has IGA
+ * (the fake serves the governance scope to a service account login, the
+ * workflows and the delete of one version), and the real CLI runs against it.
+ */
+describe('the workflows of an IGA tenant', () => {
+  const workflows = () => [
+    { id: 'wf-a', status: 'draft', mutable: true },
+    { id: 'wf-a', status: 'published', mutable: true },
+    { id: 'wf-b', status: 'draft', mutable: true },
+    { id: 'sys-1', status: 'published', mutable: false },
+  ];
+  const iga = useTenant(() => ({
+    ...tenantData(),
+    igaWorkflows: workflows(),
+  }));
+  const regular = useTenant(() => ({
+    ...tenantData(),
+    igaWorkflows: workflows(),
+  }));
+  const failing = useTenant(() => ({
+    ...tenantData(),
+    igaWorkflows: workflows(),
+    failRequests: [
+      { method: 'DELETE', path: '/iga/governance/workflow/wf-a/published' },
+    ],
+  }));
+  const governance = (tenant) =>
+    tenant.writes().filter((write) => write.includes('/iga/governance/'));
+  const LINE = 'config delete --all --global-only --dynamic';
+
+  test('a plan names every version that it would delete and the read-only one that it keeps, and sends nothing', () => {
+    const result = iga.run(`${LINE} -d`);
+
+    expect(result.status).toBe(0);
+    for (const line of [
+      "Dry run: would delete workflow 'wf-a (draft)'.",
+      "Dry run: would delete workflow 'wf-a (published)'.",
+      "Dry run: would delete workflow 'wf-b (draft)'.",
+      "Keeping workflow 'sys-1 (published)': it is read-only.",
+    ]) {
+      expect(result.output).toContain(line);
+    }
+    expect(result.output).not.toContain('this tenant has no IGA');
+    expect(iga.writes()).toEqual([]);
+  });
+
+  test('a run deletes each draft and each published version as what it is, never forced, and leaves the read-only one: exit 0', () => {
+    const result = iga.run(`${LINE} -y`);
+
+    expect(result.status).toBe(0);
+    expect(governance(iga)).toEqual([
+      'DELETE /iga/governance/workflow/wf-a/draft',
+      'DELETE /iga/governance/workflow/wf-a/published',
+      'DELETE /iga/governance/workflow/wf-b/draft',
+    ]);
+    // the orchestration routes are the ones that a forced delete takes
+    expect(iga.urls().some((url) => url.includes('/auto/orchestration/'))).toBe(
+      false
+    );
+  });
+
+  test('the writes of the step are the writes of frodo iga workflow delete -a', () => {
+    regular.run('iga workflow delete -a -y');
+    iga.run(`${LINE} -y`);
+
+    expect(governance(iga).length).toBeGreaterThan(0);
+    expect([...governance(iga)].sort()).toEqual([...governance(regular)].sort());
+  });
+
+  test('a version that cannot be deleted is one failed item: the others are tried, exit 1, and --allow-failures forgives it', () => {
+    const result = failing.run(`${LINE} -y`);
+
+    expect(result.status).toBe(1);
+    expect(governance(failing)).toEqual([
+      'DELETE /iga/governance/workflow/wf-a/draft',
+      'DELETE /iga/governance/workflow/wf-a/published',
+      'DELETE /iga/governance/workflow/wf-b/draft',
+    ]);
+    expect(failing.run(`${LINE} -y --allow-failures`).status).toBe(0);
+  });
+});
+
+/**
+ * A circle of trust lists the providers that it trusts: it is deleted after the
+ * providers, and it is kept when a provider that it lists is still there,
+ * because that provider's delete failed. The fake has the one rule that makes
+ * a circle list what a run could not delete: the delete of a provider removes
+ * it from the circles of the realm.
+ */
+describe('a circle of trust that lists a provider that was deleted and one that was not', () => {
+  const tenant = useTenant(() => ({
+    ...tenantData({
+      circlesOfTrust: {
+        alpha: [
+          {
+            _id: 'both',
+            trustedProviders: ['urn:zion:sp|saml2', 'urn:zion:hosted|saml2'],
+          },
+          { _id: 'only-gone', trustedProviders: ['urn:zion:sp|saml2'] },
+          { _id: 'only-left', trustedProviders: ['urn:zion:hosted|saml2'] },
+          { _id: 'none', trustedProviders: [] },
+        ],
+      },
+    }),
+    samlProviders: [REMOTE_SAML, HOSTED_SAML],
+    failRequests: [{ method: 'DELETE', path: '/realm-config/saml2/hosted/' }],
+  }));
+  const circleDeletes = () =>
+    tenant
+      .writes()
+      .filter((write) => write.includes('/circlesoftrust/'))
+      .map((write) => write.split('/').pop());
+
+  test('the circles that list the provider that was left are kept and named with it, the others are deleted, exit 1 whatever --allow-failures says', () => {
+    const result = tenant.run('config delete --all -y --allow-failures');
+
+    expect(result.status).toBe(1);
+    expect(circleDeletes()).toEqual(['only-gone', 'none']);
+    for (const kept of ['both', 'only-left']) {
+      expect(result.output).toContain(
+        `Keeping circle of trust '${kept}' in realm 'alpha': it still lists the SAML provider 'urn:zion:hosted', which was not deleted.`
+      );
+    }
+    expect(result.output).not.toContain(
+      "Keeping circle of trust 'only-gone'"
+    );
+  });
+});
+
+/**
+ * When the SAML providers cannot be read, nobody knows which is still there, so
+ * no circle is touched: not read, not deleted, whatever --allow-failures says.
+ */
+describe('the circles of trust of a realm whose SAML providers cannot be read', () => {
+  const tenant = useTenant(() => ({
+    ...tenantData(),
+    failRequests: [{ method: 'GET', path: '/realm-config/saml2' }],
+  }));
+
+  test('are not read and not deleted: exit 1, which --allow-failures does not forgive', () => {
+    for (const line of [
+      'config delete --all -y',
+      'config delete --all -y --allow-failures',
+    ]) {
+      const result = tenant.run(line);
+
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(
+        "Not deleting the circles of trust of realm 'alpha'"
+      );
+      expect(
+        tenant.urls().filter((url) => url.includes('/circlesoftrust'))
+      ).toEqual([]);
+    }
+  });
+});
+
 describe('the scope', () => {
   const tenant = useTenant(() =>
     tenantData({ realms: ['/', 'alpha', 'bravo'] })
@@ -1500,8 +1899,27 @@ describe('every step is the regular delete of its type', () => {
     expect(circles).toEqual([
       'DELETE /am/json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/cot-a',
     ]);
+    // the tenant lists an AI agent with the other agents, as a real tenant does: the regular `agent delete -a` deletes it in the
+    // order of that list, and the whole run deletes the agents first and then the AI agents, so inside the one step of the agents
+    // the same deletes come in another order; the order of the steps, and every delete, is the same
+    const inStepOrder = (writes) => {
+      const ordered = [];
+      for (const write of writes) {
+        const last = ordered.at(-1);
+        if (last && stepOfWrite(last[0]) === stepOfWrite(write)) {
+          last.push(write);
+        } else {
+          ordered.push([write]);
+        }
+      }
+      return ordered.flatMap((group) =>
+        stepOfWrite(group[0]) === 'agents' ? [...group].sort() : group
+      );
+    };
     expect(
-      whole.writes().filter((write) => !write.includes('/circlesoftrust/'))
-    ).toEqual(regular.writes());
+      inStepOrder(
+        whole.writes().filter((write) => !write.includes('/circlesoftrust/'))
+      )
+    ).toEqual(inStepOrder(regular.writes()));
   });
 });
