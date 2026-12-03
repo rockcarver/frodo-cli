@@ -293,6 +293,27 @@ export async function exportScopesToFiles(
 }
 
 /**
+ * The scopes of an import file that an import by id or by name selects: the
+ * scope with the given id and the given name (each one only when it is given),
+ * which is the rule the library imports by.
+ * @param {ScopeExportInterface} importData the content of the import file
+ * @param {string} scopeId The scope ID
+ * @param {string} scopeName The scope name
+ * @returns {ScopeSkeleton[]} the selected scopes, none when the file holds no such scope
+ */
+function selectedScopes(
+  importData: ScopeExportInterface,
+  scopeId?: string,
+  scopeName?: string
+) {
+  return Object.values(importData.scope).filter(
+    (scope) =>
+      (!scopeId || scope.id === scopeId) &&
+      (!scopeName || scope.name === scopeName)
+  );
+}
+
+/**
  * Import a scope from file
  * @param {string} file import file name
  * @param {string} scopeId The scope ID
@@ -315,6 +336,14 @@ export async function importScopeFromFile(
       getFilePath(file),
       false
     ) as ScopeExportInterface;
+    // the library imports the scopes of the file that match and skips the others without a
+    // word, and it also skips a scope that the tenant has already: its result cannot tell
+    // "the file holds no such scope" from "nothing to change". So the file is asked first.
+    if (selectedScopes(importData, scopeId, scopeName).length === 0) {
+      throw new FrodoError(
+        `No scope ${scopeId ? `with the id ${scopeId}` : `named ${scopeName}`} found in the file ${file}`
+      );
+    }
     await importScopes(importData, scopeId, scopeName);
     stopProgressIndicator(
       indicatorId,
@@ -456,13 +485,16 @@ export async function importFirstScopeFromFile(file: string): Promise<boolean> {
       getFilePath(file),
       false
     ) as ScopeExportInterface;
-    const ids = Object.keys(importData.scope);
-    if (ids.length === 0)
-      throw new FrodoError(`No scopes found in import data`);
-    await importScopes(importData, ids[0]);
+    const first = Object.values(importData.scope)[0];
+    if (!first) throw new FrodoError(`No scopes found in import data`);
+    // without an id the library would import every scope of the file
+    if (!first.id) {
+      throw new FrodoError(`The first scope of the file ${file} has no id`);
+    }
+    await importScopes(importData, first.id);
     stopProgressIndicator(
       indicatorId,
-      `Successfully imported first scope ${importData.scope[ids[0]].name} from file ${file}.`,
+      `Successfully imported first scope ${first.name} from file ${file}.`,
       'success'
     );
     return true;
