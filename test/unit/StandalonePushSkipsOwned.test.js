@@ -921,6 +921,30 @@ describe('push connector-mappings', () => {
     expect(errors()).toBe('');
   });
 
+  test.each([undefined, 'kind-paths'])(
+    'an empty mappings folder in layout %s fails without writing the sync configuration',
+    async (layout) => {
+      if (layout) mark(layout);
+      fs.mkdirSync(path.join(tmp, 'sync/mappings'), { recursive: true });
+
+      expect(await configManagerImportMappings()).toBe(false);
+      expect(messages()).toContain(
+        'The sync/mappings folder holds no connector mapping: nothing was sent'
+      );
+      expect(frodo.idm.config.importConfigEntities).not.toHaveBeenCalled();
+      expect(frodo.idm.config.importSubConfigEntity).not.toHaveBeenCalled();
+    }
+  );
+
+  test('an empty mappings folder in the application layout is a successful no-op', async () => {
+    mark();
+    fs.mkdirSync(path.join(tmp, 'sync/mappings'), { recursive: true });
+
+    expect(await configManagerImportMappings()).toBe(true);
+    expect(frodo.idm.config.importConfigEntities).not.toHaveBeenCalled();
+    expect(frodo.idm.config.importSubConfigEntity).not.toHaveBeenCalled();
+  });
+
   test('a named mapping that an application owns is skipped, which is not a failure', async () => {
     mark();
     tree();
