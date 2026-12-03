@@ -952,6 +952,32 @@ picker on a terminal that does not offer a system role. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+**New command: `frodo saml cot delete`** deletes one SAML circle of trust, or all
+of them in the realm of the connection. Before, nothing in frodo deleted a
+circle of trust: `frodo saml cot` had `export`, `import` and `list`, and
+`frodo saml delete` deletes entity providers only. `-i, --cot-id <cot-id>` names
+one circle, matched exactly and case-sensitively against the circles of the
+realm; one that is not there exits with code 1, also with `-d` and with
+`--allow-failures`. `-a` deletes all of them, one request each, sorted by id.
+**A circle of trust is deleted whatever providers it lists**: the command does
+not refuse it and does not delete the providers, which stay. Without the circle
+there is no federation between them through it, so every plan, dry run and
+delete line names the providers the circle lists
+(`Deleting circle of trust: matrix-circle (trusted providers: matrix-idp,
+zion-sp)`), and a plan or a dry run says what that means once, after the lines.
+`-d` shows what it would delete and deletes nothing; `-a` shows that plan before
+it asks (on a terminal, with the answer defaulting to no), and without a
+terminal `-a` is refused before the login and exits with code 1 unless you pass
+`-y`: `Pass -y/--yes to delete without asking, or --dry-run to only show what
+would be deleted.` The question names the host and the realm. The command runs
+every delete, prints one summary and exits with code 1 if any failed;
+`--allow-failures` keeps the exit code at 0 for them. A realm without circles of
+trust is nothing to delete and exits with code 0. It works on every deployment
+type, and `-i` gets a picker on a terminal. See
+[a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
+and
+[a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+
 **`connector delete` checks what names a connector, and takes `-d` and `--force`**:
 `frodo connector delete` looks the connector up first. `-i` is looked up in the list of the connectors of the
 tenant, an exact and case-sensitive match, and the id that the list holds is what
