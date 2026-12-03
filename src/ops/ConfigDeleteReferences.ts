@@ -254,6 +254,15 @@ export type KeptJourney = {
  * Reads what names each journey of a realm and says which journeys the run
  * keeps (RG-1). A journey whose references cannot all be read is kept, because
  * "nothing names it" would be a guess.
+ *
+ * The library answers for one journey at a time, and every answer reads every
+ * source again (journeys, nodes, policies, OAuth2 clients, SAML providers, AI
+ * agents, agent groups, CIMD profiles, themes): a realm with 30 journeys costs
+ * about 340 requests, once for the plan and once for the run. The library's
+ * lookups for mappings, connectors and connector servers take a list and read
+ * the sources once; this one does not, and the lookup is the library's, not the
+ * command's, so a list of journeys is a change of the library first
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0001-library-is-the-brain-cli-is-a-thin-wrapper.md).
  * @param {string[]} journeyIds the journeys of the realm
  * @param {ReadonlySet<string>} deletedBefore the steps this run has run before the journeys
  * @returns {Promise<KeptJourney[]>} the journeys that are kept, in the order of the list
