@@ -18,7 +18,6 @@ export default function setup() {
     deploymentTypes
   );
   program
-    .description('Describe scopes.')
     .addOption(
       selectorOption(
         '-i, --scope-id <scope-id>',
