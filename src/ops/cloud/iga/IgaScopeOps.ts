@@ -304,6 +304,28 @@ export async function exportScopesToFiles(
 }
 
 /**
+ * Reads an import file and checks that it is an export of scopes: valid JSON
+ * that holds a `scope` object. Anything else (`{}`, `null`, a list, a text) is
+ * refused with a sentence that names the file, before anything is sent.
+ * @param {string} file import file name
+ * @returns {ScopeExportInterface} the content of the file
+ * @throws {FrodoError} if the file holds no `scope` section
+ */
+function readImportFile(file: string): ScopeExportInterface {
+  const importData = readJsonFile(
+    getFilePath(file),
+    false
+  ) as ScopeExportInterface;
+  const scopes = importData?.scope;
+  if (!scopes || typeof scopes !== 'object' || Array.isArray(scopes)) {
+    throw new FrodoError(
+      `The file ${file} holds no scopes: it is not an export of scopes (it has no "scope" section)`
+    );
+  }
+  return importData;
+}
+
+/**
  * The scopes of an import file that an import by id or by name selects: the
  * scope with the given id and the given name (each one only when it is given),
  * which is the rule the library imports by.
@@ -343,10 +365,7 @@ export async function importScopeFromFile(
     `Importing scope ${identifier}...`
   );
   try {
-    const importData = readJsonFile(
-      getFilePath(file),
-      false
-    ) as ScopeExportInterface;
+    const importData = readImportFile(file);
     // the library imports the scopes of the file that match and skips the others without a
     // word, and it also skips a scope that the tenant has already: its result cannot tell
     // "the file holds no such scope" from "nothing to change". So the file is asked first.
@@ -386,10 +405,7 @@ export async function importScopesFromFile(
   const run = new OperationRun({ unit: 'scope', allowFailures });
   let indicatorId: string;
   try {
-    const importData = readJsonFile(
-      getFilePath(file),
-      false
-    ) as ScopeExportInterface;
+    const importData = readImportFile(file);
     indicatorId = createProgressIndicator(
       'determinate',
       Object.keys(importData.scope).length,
@@ -440,10 +456,7 @@ export async function importScopesFromFiles(
     );
     for (const file of scopeFiles) {
       try {
-        const importData = readJsonFile(
-          getFilePath(file),
-          false
-        ) as ScopeExportInterface;
+        const importData = readImportFile(file);
         await importScopes(
           importData,
           undefined,
@@ -492,10 +505,7 @@ export async function importFirstScopeFromFile(file: string): Promise<boolean> {
     `Importing first scope from file ${file}...`
   );
   try {
-    const importData = readJsonFile(
-      getFilePath(file),
-      false
-    ) as ScopeExportInterface;
+    const importData = readImportFile(file);
     const first = Object.values(importData.scope)[0];
     if (!first) throw new FrodoError(`No scopes found in import data`);
     // without an id the library would import every scope of the file

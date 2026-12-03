@@ -526,6 +526,22 @@ describe('import of all scopes of the files of a directory (-A)', () => {
     expect(stopped()[2]).toBe('fail');
   });
 
+  test('a file that is not an export of scopes is named in the summary, the others are still imported, and it fails', async () => {
+    fs.writeFileSync(path.join(directory, 'b.scope.json'), '{}');
+    scope.importScopes.mockImplementation(async (data, id, name, callback) => {
+      for (const one of Object.values(data.scope)) callback(undefined, one);
+      return Object.values(data.scope);
+    });
+
+    expect(await ops.importScopesFromFiles()).toBe(false);
+
+    // a.scope.json and c.scope.json were imported, b.scope.json was refused before any request
+    expect(scope.importScopes).toHaveBeenCalledTimes(2);
+    expect(summary()).toContain('b.scope.json');
+    expect(summary()).toContain('holds no scopes');
+    expect(summary()).toContain('1 of 3 scopes failed');
+  });
+
   test('--allow-failures keeps it successful when a file failed', async () => {
     scope.importScopes.mockImplementation(async (data) => {
       if (data.scope[B.id]) throw new FrodoError('Error importing b');
@@ -706,5 +722,48 @@ describe('describe and list', () => {
     scope.readScopes.mockRejectedValue(new FrodoError('Cannot read'));
     expect(await ops.listScopes(true)).toBe(false);
     expect(printedErrors()).toEqual(['Cannot read']);
+  });
+});
+
+describe('an import file that is not an export of scopes', () => {
+  const NOT_EXPORTS = [
+    ['{}', {}],
+    ['null', null],
+    ['a list', []],
+    ['a text', 'scopes'],
+    ['a scope section that is null', { scope: null }],
+    ['a scope section that is a list', { scope: [] }],
+    ['a scope section that is a text', { scope: 'x' }],
+  ];
+
+  test.each(NOT_EXPORTS)(
+    '%s: every import names the file, imports nothing and fails',
+    async (name, content) => {
+      utils.readJsonFile.mockReturnValue(content);
+
+      expect(await ops.importScopeFromFile('f.json', A.id)).toBe(false);
+      expect(await ops.importScopeFromFile('f.json', undefined, A.name)).toBe(
+        false
+      );
+      expect(await ops.importFirstScopeFromFile('f.json')).toBe(false);
+      expect(await ops.importScopesFromFile('f.json')).toBe(false);
+
+      expect(scope.importScopes).not.toHaveBeenCalled();
+      expect(printedErrors()).toHaveLength(4);
+      for (const message of printedErrors()) {
+        // a sentence about the file, not a message of the JavaScript engine
+        expect(message).toContain('The file f.json holds no scopes');
+        expect(message).not.toMatch(/Cannot (convert|read)|undefined/);
+      }
+    }
+  );
+
+  test('a valid export is read as before', async () => {
+    utils.readJsonFile.mockReturnValue({ scope: {} });
+
+    expect(await ops.importFirstScopeFromFile('f.json')).toBe(false);
+
+    // the file is an export, it only holds no scope
+    expect(printedErrors()).toEqual(['No scopes found in import data']);
   });
 });
