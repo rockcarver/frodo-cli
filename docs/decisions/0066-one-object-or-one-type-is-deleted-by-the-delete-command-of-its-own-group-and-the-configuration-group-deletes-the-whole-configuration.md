@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-01
+status: accepted
+date: 2026-12-02
 decision-makers:
   - maintainers
 applies-to:
@@ -15,6 +15,7 @@ issues:
   - rockcarver/frodo-cli#1524
 supersedes:
   - 0056
+seal: sha256-g1:1237f258bfdd5908ba6809db2d0fe5492e0feb20f2acf0de697be9db0d7b2fae
 ---
 
 # One object or one type is deleted by the delete command of its own group, and the configuration group deletes the whole configuration
