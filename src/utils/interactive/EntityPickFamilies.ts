@@ -14,7 +14,6 @@
  */
 import {
   frodo,
-  ScopeSkeleton,
   state,
   type CIMDProfileSkeleton,
   type CustomNodeSkeleton,
@@ -23,6 +22,7 @@ import {
   type PolicySkeleton,
   type RemoteProxySkeleton,
   type ResourceTypeSkeleton,
+  type ScopeSkeleton,
   type ScriptSkeleton,
   type SecretSkeleton,
   type SecretStoreMappingSkeleton,
@@ -379,7 +379,7 @@ export function registerEntityPickFamilies(): void {
     ],
   });
 
-  // IGA scopes: the scope that `-i` or `-n` names. A tenant without IGA has no scopes to offer: 
+  // IGA scopes: the scope that `-i` or `-n` names. A tenant without IGA has no scopes to offer:
   // the commands say so themselves once the pick is satisfied.
   registerEntityPickFamily({
     family: 'iga scope',
@@ -389,8 +389,8 @@ export function registerEntityPickFamilies(): void {
         kind: 'scope',
         load: async () =>
           state.getIsIGA()
-            ? (await frodo.cloud.iga.scope.readScopes()).sort(
-                (a, b) => a.id.localeCompare(b.id)
+            ? (await frodo.cloud.iga.scope.readScopes()).sort((a, b) =>
+                a.id.localeCompare(b.id)
               )
             : [],
         label: (scope) => scope.name || scope.id || '',
@@ -402,8 +402,8 @@ export function registerEntityPickFamilies(): void {
         kind: 'scope',
         load: async () =>
           state.getIsIGA()
-            ? (await frodo.cloud.iga.scope.readScopes()).sort(
-                (a, b) => a.name.localeCompare(b.name)
+            ? (await frodo.cloud.iga.scope.readScopes()).sort((a, b) =>
+                a.name.localeCompare(b.name)
               )
             : [],
         label: (scope) => scope.name ?? '',
