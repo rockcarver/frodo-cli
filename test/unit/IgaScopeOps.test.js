@@ -114,7 +114,8 @@ beforeEach(() => {
   scope.importScopes.mockResolvedValue([A]);
 });
 afterEach(() => {
-  // the ops functions leave the exit code to the command (record 0033)
+  // the ops functions leave the exit code to the command
+  // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md)
   expect(process.exitCode).toBeUndefined();
   process.exitCode = exitCodeBefore;
 });
