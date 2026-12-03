@@ -169,6 +169,48 @@ describe('import of one scope by id or name (-i, -n)', () => {
     expect(succeeded()).toBe(false);
   });
 
+  test('refuses a name that the file holds twice, names it and the count, and imports nothing', async () => {
+    const twin = { id: 'twin-id', name: A.name };
+    utils.readJsonFile.mockReturnValue({
+      scope: { [A.id]: A, [twin.id]: twin, [B.id]: B },
+    });
+
+    expect(await ops.importScopeFromFile('scopes.json', undefined, A.name)).toBe(
+      false
+    );
+
+    expect(scope.importScopes).not.toHaveBeenCalled();
+    expect(printedErrors()).toHaveLength(1);
+    expect(printedErrors()[0]).toContain(`2 scopes named ${A.name}`);
+    expect(printedErrors()[0]).toContain('scopes.json');
+    expect(printedErrors()[0]).toContain('-i');
+    expect(stopped()[2]).toBe('fail');
+    expect(succeeded()).toBe(false);
+  });
+
+  test('imports the one of two scopes of the same name that the id names', async () => {
+    const twin = { id: 'twin-id', name: A.name };
+    const data = { scope: { [A.id]: A, [twin.id]: twin } };
+    utils.readJsonFile.mockReturnValue(data);
+
+    expect(
+      await ops.importScopeFromFile('scopes.json', twin.id, twin.name)
+    ).toBe(true);
+
+    expect(scope.importScopes).toHaveBeenCalledWith(data, twin.id, twin.name);
+  });
+
+  test('refuses an id that the file holds twice', async () => {
+    utils.readJsonFile.mockReturnValue({
+      scope: { one: { ...A }, two: { ...A } },
+    });
+
+    expect(await ops.importScopeFromFile('scopes.json', A.id)).toBe(false);
+
+    expect(scope.importScopes).not.toHaveBeenCalled();
+    expect(printedErrors()[0]).toContain(`2 scopes with the id ${A.id}`);
+  });
+
   test('a name of another scope than the id names is no match', async () => {
     expect(await ops.importScopeFromFile('scopes.json', A.id, B.name)).toBe(
       false

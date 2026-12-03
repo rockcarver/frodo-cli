@@ -370,9 +370,16 @@ export async function importScopeFromFile(
     // the library imports the scopes of the file that match and skips the others without a
     // word, and it also skips a scope that the tenant has already: its result cannot tell
     // "the file holds no such scope" from "nothing to change". So the file is asked first.
-    if (selectedScopes(importData, scopeId, scopeName).length === 0) {
+    const selected = selectedScopes(importData, scopeId, scopeName);
+    const which = scopeId ? `with the id ${scopeId}` : `named ${scopeName}`;
+    if (selected.length === 0) {
+      throw new FrodoError(`No scope ${which} found in the file ${file}`);
+    }
+    // one scope is imported by -i or -n: a file that holds the id or the name more than once
+    // does not say which one is meant, and the library would import all of them
+    if (selected.length > 1) {
       throw new FrodoError(
-        `No scope ${scopeId ? `with the id ${scopeId}` : `named ${scopeName}`} found in the file ${file}`
+        `The file ${file} holds ${selected.length} scopes ${which}: nothing was imported. Import them all with -a, or name the one to import by its id (-i)`
       );
     }
     await importScopes(importData, scopeId, scopeName);
