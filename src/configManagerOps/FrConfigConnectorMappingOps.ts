@@ -670,7 +670,7 @@ export async function configManagerDeleteMappings(
   // select every mapping
   if (name !== undefined && name.trim() === '') {
     printMessage(
-      'The mapping name must not be empty. To delete all mappings, leave out the name.',
+      'The mapping id (-i) must not be empty. To delete all mappings, use -a.',
       'error'
     );
     return false;

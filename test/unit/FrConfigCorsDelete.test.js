@@ -257,7 +257,7 @@ describe('a named delete: the id is looked up in what the service lists', () => 
       expect(await configManagerDeleteCors(blank)).toBe(false);
     }
     expect(output()).toContain(
-      'The CORS configuration id must not be empty. To delete all CORS configurations, leave out the id.'
+      'The CORS configuration id (-i) must not be empty. To delete all CORS configurations, use -a.'
     );
     expect(exportService).not.toHaveBeenCalled();
     expect(deleteServiceNextDescendent).not.toHaveBeenCalled();

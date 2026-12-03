@@ -231,7 +231,7 @@ export async function configManagerDeleteLocales(
   const named = localeName !== undefined;
   if (named && localeName.trim() === '') {
     printMessage(
-      'The locale name must not be empty. To delete all locales, leave out the name.',
+      'The locale id (-i) must not be empty. To delete all locales, use -a.',
       'error'
     );
     return false;

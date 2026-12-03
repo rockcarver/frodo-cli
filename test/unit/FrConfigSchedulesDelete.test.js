@@ -496,7 +496,7 @@ describe('an empty name is not "all"', () => {
       expect(listed).toEqual([]);
       expect(deleted).toEqual([]);
       expect(messages('error')).toEqual([
-        'The schedule name must not be empty. To delete all schedules, leave out the name.',
+        'The schedule id (-i) must not be empty. To delete all schedules, use -a.',
       ]);
       expect(messages(undefined)).toEqual([]);
     }

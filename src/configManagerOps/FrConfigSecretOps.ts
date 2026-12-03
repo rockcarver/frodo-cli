@@ -491,7 +491,7 @@ export async function configManagerDeleteSecrets(
   const named = name !== undefined;
   if (named && name.trim() === '') {
     printMessage(
-      'The secret name must not be empty. To delete all secrets, leave out the name.',
+      'The secret id (-i) must not be empty. To delete all secrets, use -a.',
       'error'
     );
     return false;
