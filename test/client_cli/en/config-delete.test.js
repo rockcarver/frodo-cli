@@ -64,6 +64,22 @@ test("the full help of 'config delete' says what the examples do, and that a jou
     expect(flat).not.toContain('may be deleted');
 });
 
+test("the help of 'config delete' says that circles of trust are deleted after the SAML providers, names the record that is proposed for it, and says that a journey of a holder that is still there is kept", async () => {
+    // -h: the type is named in the line of --dynamic, in the order in which it is deleted
+    expect(stdout.replace(/\s+/g, ' ')).toContain(
+        'SAML providers and, after them, circles of trust'
+    );
+    const { stdout: full } = await exec('frodo config delete -hhh');
+    const flat = full.replace(/\s+/g, ' ');
+    expect(flat).toContain(
+        'The circles of trust of a realm are deleted after its SAML providers, and no other command deletes them yet'
+    );
+    expect(flat).toContain('https://github.com/rockcarver/frodo-cli/pull/1617');
+    expect(flat).toContain(
+        'That includes a journey named by an object whose delete failed: the object is still there, so the journey is kept.'
+    );
+});
+
 test("the help of 'config' does not list the hidden 'delete'", async () => {
     const { stdout: group } = await exec('frodo config --help');
     expect(group).not.toMatch(/^\s+delete\s/m);
