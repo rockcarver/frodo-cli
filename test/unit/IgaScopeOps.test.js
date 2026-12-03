@@ -767,3 +767,82 @@ describe('an import file that is not an export of scopes', () => {
     expect(printedErrors()).toEqual(['No scopes found in import data']);
   });
 });
+
+describe('what the success messages say when there was nothing to do', () => {
+  const said = () =>
+    stopProgressIndicator.mock.calls.map(([, text]) => String(text));
+
+  test('delete of all scopes on a tenant without scopes says so, deletes nothing and succeeds', async () => {
+    scope.deleteScopes.mockImplementation(async () => []);
+
+    expect(await ops.deleteScopes()).toBe(true);
+
+    expect(said()).toEqual(['No scopes found to delete.']);
+    expect(stopped()[2]).toBe('success');
+    expect(printMessage).not.toHaveBeenCalled();
+    expect(printError).not.toHaveBeenCalled();
+  });
+
+  test('delete of all scopes says how many it deleted', async () => {
+    scope.deleteScopes.mockImplementation(async (callback) => {
+      callback(undefined, A);
+      callback(undefined, B);
+      return [A, B];
+    });
+
+    expect(await ops.deleteScopes()).toBe(true);
+
+    expect(said()).toEqual(['Deleted 2 scopes.']);
+  });
+
+  test('delete of all scopes says "scope" for one', async () => {
+    scope.deleteScopes.mockImplementation(async (callback) => {
+      callback(undefined, A);
+      return [A];
+    });
+
+    expect(await ops.deleteScopes()).toBe(true);
+
+    expect(said()).toEqual(['Deleted 1 scope.']);
+  });
+
+  test('import of all scopes of a file that holds none says so, imports nothing and succeeds', async () => {
+    utils.readJsonFile.mockReturnValue({ scope: {} });
+
+    expect(await ops.importScopesFromFile('f.json')).toBe(true);
+
+    expect(scope.importScopes).not.toHaveBeenCalled();
+    expect(printMessage.mock.calls).toEqual([
+      ['The file f.json holds no scopes: nothing was imported.', 'info'],
+    ]);
+    expect(createProgressIndicator).not.toHaveBeenCalled();
+    expect(succeeded()).toBe(false);
+  });
+
+  test('import of all scopes of a directory without scope files says so, imports nothing and fails', async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-scope-ops-'));
+    try {
+      fs.writeFileSync(path.join(directory, 'notes.json'), '{}');
+      utils.getWorkingDirectory.mockReturnValue(directory);
+
+      expect(await ops.importScopesFromFiles()).toBe(false);
+
+      expect(scope.importScopes).not.toHaveBeenCalled();
+      expect(printMessage.mock.calls).toEqual([
+        [
+          `No scope files (*.scope.json) found in ${directory}: nothing was imported.`,
+          'error',
+        ],
+      ]);
+      expect(createProgressIndicator).not.toHaveBeenCalled();
+      expect(succeeded()).toBe(false);
+      expect(
+        stopProgressIndicator.mock.calls.some(([, text]) =>
+          String(text).startsWith('Successfully')
+        )
+      ).toBe(false);
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});

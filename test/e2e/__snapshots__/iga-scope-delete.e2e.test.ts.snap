@@ -17,6 +17,6 @@ exports[`frodo iga scope delete "frodo iga scope delete -n Test": should delete 
 exports[`frodo iga scope delete "frodo iga scope delete -ya": should delete all scopes 1`] = `""`;
 
 exports[`frodo iga scope delete "frodo iga scope delete -ya": should delete all scopes 2`] = `
-"✔ Deleted scopes...
+"✔ Deleted 3 scopes.
 "
 `;

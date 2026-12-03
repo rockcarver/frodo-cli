@@ -3,6 +3,7 @@ import {
   frodo,
   FrodoError,
   type ScopeExportInterface,
+  type ScopeSkeleton,
 } from '@rockcarver/frodo-lib';
 import c from '../../../utils/ColorTheme';
 import {
@@ -406,9 +407,18 @@ export async function importScopesFromFile(
   let indicatorId: string;
   try {
     const importData = readImportFile(file);
+    const count = Object.keys(importData.scope).length;
+    if (count === 0) {
+      // a file that is an export and holds no scope: there is nothing to import, and nothing is
+      printMessage(
+        `The file ${file} holds no scopes: nothing was imported.`,
+        'info'
+      );
+      return true;
+    }
     indicatorId = createProgressIndicator(
       'determinate',
-      Object.keys(importData.scope).length,
+      count,
       `Importing scopes...`
     );
     await importScopes(importData, undefined, undefined, (e, s) => {
@@ -449,6 +459,14 @@ export async function importScopesFromFiles(
     const scopeFiles = names.filter((name) =>
       name.toLowerCase().endsWith('.scope.json')
     );
+    if (scopeFiles.length === 0) {
+      // no input is a failure, not a success of nothing: the directory is most likely the wrong one
+      printMessage(
+        `No scope files (*.scope.json) found in ${getWorkingDirectory()}: nothing was imported.`,
+        'error'
+      );
+      return false;
+    }
     indicatorId = createProgressIndicator(
       'determinate',
       scopeFiles.length,
@@ -629,13 +647,23 @@ export async function deleteScopes(
     `Deleting scopes...`
   );
   const run = new OperationRun({ unit: 'scope', allowFailures });
+  const report = run.resultCallback<ScopeSkeleton>();
+  let seen = 0;
   try {
-    await _deleteScopes(run.resultCallback());
+    await _deleteScopes((error?: FrodoError, result?: ScopeSkeleton) => {
+      seen++;
+      report(error, result);
+    });
+    if (seen === 0) {
+      // nothing to delete is not a failure, and nothing was deleted
+      stopProgressIndicator(spinnerId, `No scopes found to delete.`, 'success');
+      return true;
+    }
     stopProgressIndicator(
       spinnerId,
       run.hasFailures
         ? `Some scopes could not be deleted.`
-        : `Deleted scopes...`,
+        : `Deleted ${seen} ${seen === 1 ? 'scope' : 'scopes'}.`,
       run.hasFailures ? 'fail' : 'success'
     );
     return run.finish();
