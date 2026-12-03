@@ -248,6 +248,8 @@ describe('a failed step and a kept object', () => {
       'oauth-clients@alpha': { ok: true, kept: [], left: 1 },
       'agents@alpha': { ok: true, kept: [], left: 2 },
       'saml@alpha': { ok: true, kept: [], left: 0 },
+      // an answer that counts nothing (the heritage steps answer a boolean, a few an object without it) left none that it knows
+      'oauth-cimd-profiles@alpha': { ok: true, kept: [] },
     });
 
     const outcome = await runConfigDelete(
@@ -260,6 +262,7 @@ describe('a failed step and a kept object', () => {
     expect(journeys.before.has('agents')).toBe(false);
     // a step that left none, and a step that answers no count at all, are counted
     expect(journeys.before.has('saml')).toBe(true);
+    expect(journeys.before.has('oauth-cimd-profiles')).toBe(true);
     expect(journeys.before.has('apps')).toBe(true);
     // the forgiven failure is no failure of the run: the journey step is what keeps the journey and fails the run
     expect(outcome.ok).toBe(true);
