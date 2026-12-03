@@ -188,6 +188,31 @@ suite(
       },
       TIMEOUT
     );
+
+    test(
+      'no step leaves its progress line on the screen: a spinner is drawn only inside the step that started it, and nothing is drawn after the summary',
+      async () => {
+        const result = await run([...finish], { extra: ['--yes'] });
+        const plain = result.plainOutput;
+
+        expect(result.exitCode).toBe(0);
+        expect(plain).toContain('Summary:');
+        const spinner = /Deleting all trusted JWT issuers\.\.\./;
+        // the step that shows it draws it, and no other step has it on its screen
+        const blocks = plain.split(/^(?=Step \d+\/\d+ )/m).slice(1);
+        const drawing = blocks.filter((block) => spinner.test(block));
+        expect(drawing.length).toBeGreaterThan(0);
+        expect(
+          drawing.every((block) =>
+            /^Step \d+\/\d+ trusted JWT issuers/.test(block)
+          )
+        ).toBe(true);
+        // and the screen after the summary is the end of the run
+        expect(plain.slice(plain.lastIndexOf('Summary:'))).not.toMatch(spinner);
+      },
+      TIMEOUT
+    );
+
     /** What the plan before the question and the run after it announce, in the order they were printed. */
     const planAndRun = (plain) => ({
       plan: stepLines(plain.slice(0, plain.indexOf('Type the host name'))),
