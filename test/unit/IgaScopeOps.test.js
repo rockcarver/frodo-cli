@@ -584,6 +584,30 @@ describe('export to a file (-i, -n, -a)', () => {
     );
   });
 
+  test.each([[true], [''], [undefined]])(
+    'a bare -f (%j) gives the default file name, as the help says',
+    async (file) => {
+      scope.exportScope.mockResolvedValue(exported);
+      scope.exportScopeByName.mockResolvedValue(exported);
+      scope.exportScopes.mockResolvedValue(FILE);
+
+      expect(await ops.exportScopeToFile(A.id, undefined, file, true)).toBe(
+        true
+      );
+      expect(await ops.exportScopeToFile(undefined, A.name, file, true)).toBe(
+        true
+      );
+      expect(await ops.exportScopesToFile(file, true)).toBe(true);
+
+      expect(utils.saveJsonToFile.mock.calls.map(([, name]) => name)).toEqual([
+        `${A.id}.scope.json`,
+        `${A.name}.scope.json`,
+        'allScopes.scope.json',
+      ]);
+      expect(printError).not.toHaveBeenCalled();
+    }
+  );
+
   test('a scope that cannot be exported fails and says why', async () => {
     scope.exportScope.mockRejectedValue(new FrodoError('Scope not found'));
 

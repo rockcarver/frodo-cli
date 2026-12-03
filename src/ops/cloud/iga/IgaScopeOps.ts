@@ -212,7 +212,8 @@ export async function exportScopeToFile(
     const exportData = scopeId
       ? await exportScope(scopeId)
       : await exportScopeByName(scopeName);
-    if (!file) {
+    // a bare -f (an optional value that was left out) is `true`, not a file name
+    if (typeof file !== 'string' || !file) {
       file = getTypedFilename(identifier, 'scope');
     }
     const filePath = getFilePath(file, true);
@@ -250,7 +251,8 @@ export async function exportScopesToFile(
 ): Promise<boolean> {
   try {
     const exportData = await exportScopes();
-    if (!file) {
+    // a bare -f (an optional value that was left out) is `true`, not a file name
+    if (typeof file !== 'string' || !file) {
       file = getTypedFilename(`allScopes`, 'scope');
     }
     saveJsonToFile(exportData, getFilePath(file, true), includeMeta);
