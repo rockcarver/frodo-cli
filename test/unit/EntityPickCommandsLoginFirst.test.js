@@ -27,7 +27,7 @@ const ops = {
     'deleteApplication',
     'deleteApplications'
   ),
-  // `app delete` runs the delete of the `config delete apps` leaf
+  // `app delete` runs the delete of the applications
   applicationDelete: fns(
     'configManagerDeleteApplications',
     'showApplicationDeletePlan'

@@ -1,30 +1,31 @@
 /**
- * Unit tests for `config delete telemetry`, without a tenant: the ops
- * function configManagerDeleteTelemetry (src/configManagerOps/FrConfigTelemetryOps.ts)
- * and the command that wraps it
- * (src/cli/config-manager/config-manager-delete/config-manager-delete-telemetry.ts).
+ * Unit tests for the delete of telemetry exporters, without a tenant: the ops
+ * function configManagerDeleteTelemetry (src/configManagerOps/FrConfigTelemetryOps.ts),
+ * which `frodo log exporter delete` runs through `deleteLogExporters`. The
+ * wiring of the command is tested in NewDeleteCommands.test.js.
  *
- * The facade, the console, the login and the guard are mocked before the modules
- * are imported (the bundled ESM of frodo-lib cannot load under jest's ESM
- * runtime); OperationRun, ErrorCause and the ops function stay real, so the
- * command tests go all the way to the (mocked) delete request. The mocked
- * library keeps the exporters of a fake tenant and deletes them with the
- * selection rules of the real `deleteTelemetry` (a missing id or category is no
- * filter, so a missing id deletes every exporter of the category), so what the
- * command reports is compared with what is left on the tenant.
+ * The facade and the console are mocked before the module is imported (the
+ * bundled ESM of frodo-lib cannot load under jest's ESM runtime); OperationRun,
+ * ErrorCause and the ops function stay real. The mocked library keeps the
+ * exporters of a fake tenant and deletes them with the selection rules of the
+ * real `deleteTelemetry` (a missing id or category is no filter, so a missing
+ * id deletes every exporter of the category), so what the function reports is
+ * compared with what is left on the tenant.
  *
- * What these tests guard (decision records 0037, 0040 and 0041): deleting more
- * than one exporter is asked about, and refused where nobody can be asked,
- * before the login; every exporter is deleted, one by one, and one that cannot
- * be deleted is named once and does not hide the others; the command ends with
- * one summary and exits 1, unless --allow-failures was given; a listing that
- * fails ends the run; an exporter that is named but does not exist, a name that
- * is empty and a category that does not exist are errors and never mean "all";
- * a tenant without exporters is not an error; an exporter without an id is
- * never handed to the library; a dry run deletes nothing.
+ * What these tests guard (a command that runs many operations runs them all,
+ * then fails if any failed:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md
+ * and the plain form that an unattended pipeline needs:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md):
+ * every exporter is deleted, one by one, and one that cannot be deleted is named
+ * once and does not hide the others; the run ends with one summary and is false,
+ * unless --allow-failures was given; a listing that fails ends the run; an exporter
+ * that is named but does not exist, a name that is empty and a category that
+ * does not exist are errors and never mean "all"; a tenant without exporters
+ * is not an error; an exporter without an id is never handed to the library; a
+ * dry run deletes nothing.
  */
 import { jest } from '@jest/globals';
-import { Command } from 'commander';
 
 const printed = [];
 const messages = (type) =>
@@ -139,46 +140,8 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   stopProgressIndicator: () => {},
 }));
 
-// the command: the shell around the ops function
-let events = [];
-let constructed;
-const getTokens = jest.fn();
-const checkBulkDelete = jest.fn();
-const confirmBulkDelete = jest.fn();
-
-jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
-  FrodoCommand: class extends Command {
-    constructor(...args) {
-      super(args[0]);
-      constructed = args;
-      this.argument('[host]')
-        .argument('[realm]')
-        .argument('[username]')
-        .argument('[password]');
-    }
-
-    handleDefaultArgsAndOpts() {}
-    multiOp() {
-      this.multiOpCalled = true;
-      return this.option('--allow-failures');
-    }
-  },
-}));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
-  default: { command: (text) => text },
-}));
-jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
-  getTokens,
-}));
-jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
-  checkBulkDelete,
-  confirmBulkDelete,
-}));
-
 const { configManagerDeleteTelemetry } =
   await import('../../src/configManagerOps/FrConfigTelemetryOps.ts');
-const { default: setup } =
-  await import('../../src/cli/config-manager/config-manager-delete/config-manager-delete-telemetry.ts');
 
 const freshTenant = () => ({
   otlp: [exporter('otlp-one'), exporter('otlp-two')],
@@ -189,28 +152,11 @@ const ALL = ['otlp/otlp-one', 'otlp/otlp-two', 'splunk/splunk-one'];
 beforeEach(() => {
   printed.length = 0;
   calls.length = 0;
-  events = [];
   failingIds = new Set();
   vanishingIds = new Set();
   readFails = false;
   tenant = freshTenant();
   jest.clearAllMocks();
-  process.exitCode = undefined;
-  checkBulkDelete.mockImplementation(() => {
-    events.push('check');
-    return true;
-  });
-  getTokens.mockImplementation(async () => {
-    events.push('login');
-    return true;
-  });
-  confirmBulkDelete.mockImplementation(async () => {
-    events.push('confirm');
-    return true;
-  });
-});
-afterEach(() => {
-  process.exitCode = undefined;
 });
 
 describe('configManagerDeleteTelemetry: all exporters', () => {
@@ -622,314 +568,5 @@ describe('configManagerDeleteTelemetry: a dry run', () => {
     expect(messages('error')).toEqual([
       "Telemetry exporter 'NOPE' not found in category 'otlp'.",
     ]);
-  });
-});
-
-describe('frodo config delete telemetry (the command)', () => {
-  const run = async (...args) => {
-    const program = setup();
-    await program.parseAsync(args, { from: 'user' });
-    return program;
-  };
-
-  test('is a multi-operation command, for Cloud only', async () => {
-    const program = await run('-d');
-
-    expect(program.multiOpCalled).toBe(true);
-    expect(constructed[0]).toBe('frodo config delete telemetry');
-    expect(constructed[2]).toEqual(['cloud']);
-  });
-
-  test('deleting all is checked before the login, asked after it, and deleted last', async () => {
-    await run();
-
-    expect(events).toEqual(['check', 'login', 'confirm']);
-    expect(checkBulkDelete).toHaveBeenCalledWith({
-      what: 'all telemetry exporters',
-      yes: undefined,
-      dryRun: undefined,
-    });
-    expect(deleteCalls()).toEqual(ALL);
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('the delete follows the question: nothing is deleted before it is answered', async () => {
-    confirmBulkDelete.mockImplementation(async () => {
-      events.push(`confirm after ${deleteCalls().length} deletes`);
-      return true;
-    });
-
-    await run();
-
-    expect(events).toEqual(['check', 'login', 'confirm after 0 deletes']);
-    expect(deleteCalls()).toEqual(ALL);
-  });
-
-  test('deleting all where nobody can be asked is refused before the login and deletes nothing', async () => {
-    checkBulkDelete.mockImplementation(() => {
-      events.push('check');
-      return false;
-    });
-
-    await run();
-
-    expect(events).toEqual(['check']);
-    expect(getTokens).not.toHaveBeenCalled();
-    expect(calls).toEqual([]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('a question that is answered no deletes nothing and exits 1', async () => {
-    confirmBulkDelete.mockImplementation(async () => {
-      events.push('confirm');
-      return false;
-    });
-
-    await run();
-
-    expect(events).toEqual(['check', 'login', 'confirm']);
-    expect(deleteCalls()).toEqual([]);
-    expect(left()).toEqual({
-      otlp: ['otlp-one', 'otlp-two'],
-      splunk: ['splunk-one'],
-    });
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('the question is told what is deleted and the options, and its plan is the dry run', async () => {
-    await run('-y');
-
-    expect(confirmBulkDelete).toHaveBeenCalledTimes(1);
-    const guard = confirmBulkDelete.mock.calls[0][0];
-    expect(guard.what).toBe('all telemetry exporters');
-    expect(guard.yes).toBe(true);
-    expect(guard.dryRun).toBeUndefined();
-
-    tenant = freshTenant();
-    calls.length = 0;
-    printed.length = 0;
-    await expect(guard.showPlan()).resolves.toBe(true);
-    expect(calls).toEqual(['read']);
-    expect(messages(undefined)).toEqual([
-      'Dry run: Deleting telemetry exporter: otlp/otlp-one',
-      'Dry run: Deleting telemetry exporter: otlp/otlp-two',
-      'Dry run: Deleting telemetry exporter: splunk/splunk-one',
-    ]);
-  });
-
-  test('a plan that cannot be read is a plan that failed', async () => {
-    await run('-y');
-    const guard = confirmBulkDelete.mock.calls[0][0];
-    readFails = true;
-
-    await expect(guard.showPlan()).resolves.toBe(false);
-  });
-
-  test('--yes is handed to the check before the login, so that it is not refused', async () => {
-    await run('-y');
-
-    expect(checkBulkDelete).toHaveBeenCalledWith({
-      what: 'all telemetry exporters',
-      yes: true,
-      dryRun: undefined,
-    });
-  });
-
-  test('--yes goes on to the delete of every exporter', async () => {
-    await run('-y');
-
-    expect(deleteCalls()).toEqual(ALL);
-    expect(left()).toEqual({ otlp: [], splunk: [] });
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('a category is asked about and deleted as that category, and the other is left alone', async () => {
-    await run('-c', 'otlp', '-y');
-
-    expect(checkBulkDelete).toHaveBeenCalledWith({
-      what: "all telemetry exporters in category 'otlp'",
-      yes: true,
-      dryRun: undefined,
-    });
-    expect(deleteCalls()).toEqual(['otlp/otlp-one', 'otlp/otlp-two']);
-    expect(left()).toEqual({ otlp: [], splunk: ['splunk-one'] });
-  });
-
-  test('the plan of a category is the dry run of that category', async () => {
-    await run('-c', 'splunk', '-y');
-    const guard = confirmBulkDelete.mock.calls[0][0];
-    tenant = freshTenant();
-    printed.length = 0;
-
-    await guard.showPlan();
-
-    expect(messages(undefined)).toEqual([
-      'Dry run: Deleting telemetry exporter: splunk/splunk-one',
-    ]);
-  });
-
-  test('a dry run lists the exporters, deletes nothing, and tells the guard it is one', async () => {
-    await run('-d');
-
-    expect(calls).toEqual(['read']);
-    expect(messages(undefined)).toEqual([
-      'Dry run: Deleting telemetry exporter: otlp/otlp-one',
-      'Dry run: Deleting telemetry exporter: otlp/otlp-two',
-      'Dry run: Deleting telemetry exporter: splunk/splunk-one',
-    ]);
-    expect(checkBulkDelete.mock.calls[0][0].dryRun).toBe(true);
-    expect(confirmBulkDelete.mock.calls[0][0].dryRun).toBe(true);
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('an exporter named by its id is deleted without a check and without a question', async () => {
-    await run('-c', 'otlp', '-i', 'otlp-two');
-
-    expect(checkBulkDelete).not.toHaveBeenCalled();
-    expect(confirmBulkDelete).not.toHaveBeenCalled();
-    expect(events).toEqual(['login']);
-    expect(deleteCalls()).toEqual(['otlp/otlp-two']);
-    expect(left()).toEqual({ otlp: ['otlp-one'], splunk: ['splunk-one'] });
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('an exporter that does not exist exits 1 and deletes nothing', async () => {
-    await run('-c', 'otlp', '-i', 'NOPE');
-
-    expect(deleteCalls()).toEqual([]);
-    expect(messages('error')).toEqual([
-      "Telemetry exporter 'NOPE' not found in category 'otlp'.",
-    ]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('an id without a category is an error before the check and the login, and nothing is deleted', async () => {
-    await run('-i', 'otlp-one');
-
-    expect(events).toEqual([]);
-    expect(calls).toEqual([]);
-    expect(messages('error')).toEqual([
-      'Named telemetry config requires category (e.g. --category otlp)',
-    ]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test.each([['  ']])(
-    'a blank id (%j) is not "delete all": it is not asked about, deletes nothing and exits 1 (an empty one is refused by the parser)',
-    async (blank) => {
-      await run('-c', 'otlp', '-i', blank);
-
-      expect(events).toEqual([]);
-      expect(checkBulkDelete).not.toHaveBeenCalled();
-      expect(confirmBulkDelete).not.toHaveBeenCalled();
-      expect(calls).toEqual([]);
-      expect(messages('error')).toEqual([
-        'The telemetry exporter id (-i) must not be empty.',
-      ]);
-      expect(process.exitCode).toBe(1);
-    }
-  );
-
-  test('a blank id without a category is an error too', async () => {
-    await run('-i', '  ');
-
-    expect(events).toEqual([]);
-    expect(calls).toEqual([]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test.each([['OTLP'], ['foo'], [''], [' ']])(
-    'a category that does not exist (%j) is refused by the option itself, before the check and the login, with the valid ones named',
-    async (category) => {
-      const program = setup();
-      const written = [];
-      program.exitOverride();
-      program.configureOutput({ writeErr: (text) => written.push(text) });
-
-      await expect(
-        program.parseAsync(['-c', category, '-y'], { from: 'user' })
-      ).rejects.toMatchObject({
-        code: 'commander.invalidArgument',
-        exitCode: 1,
-      });
-
-      expect(written.join('')).toContain('Allowed choices are otlp, splunk');
-      expect(events).toEqual([]);
-      expect(calls).toEqual([]);
-    }
-  );
-
-  test('a failed login exits 1 and sends no request, whether all or one exporter is named', async () => {
-    getTokens.mockResolvedValue(false);
-
-    await run('-y');
-    expect(calls).toEqual([]);
-    expect(process.exitCode).toBe(1);
-
-    process.exitCode = undefined;
-    await run('-c', 'otlp', '-i', 'otlp-one');
-    expect(calls).toEqual([]);
-    expect(process.exitCode).toBe(1);
-    expect(confirmBulkDelete).not.toHaveBeenCalled();
-  });
-
-  test('logs in for Cloud only', async () => {
-    await run('-c', 'otlp', '-i', 'otlp-one');
-
-    expect(getTokens).toHaveBeenCalledWith(false, true, ['cloud']);
-  });
-
-  test('an exporter that cannot be deleted does not stop the others, and the command exits 1', async () => {
-    failingIds = new Set(['otlp-two']);
-
-    await run('-y');
-
-    expect(deleteCalls()).toEqual(ALL);
-    expect(left()).toEqual({ otlp: ['otlp-two'], splunk: [] });
-    expect(messages('error').at(-1)).toMatch(
-      /^1 of 3 telemetry exporters failed:/
-    );
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('--allow-failures keeps the exit code at 0 after a failed delete', async () => {
-    failingIds = new Set(['otlp-two']);
-
-    await run('-y', '--allow-failures');
-
-    expect(deleteCalls()).toEqual(ALL);
-    expect(messages('warn').at(-1)).toContain(
-      'The exit code stays 0 because --allow-failures was given.'
-    );
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  test('without --allow-failures the same failure exits 1', async () => {
-    failingIds = new Set(['otlp-two']);
-
-    await run('-y');
-
-    expect(messages('warn')).toEqual([]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('a listing that fails exits 1 and deletes nothing, also with --allow-failures', async () => {
-    readFails = true;
-
-    await run('-y', '--allow-failures');
-
-    expect(deleteCalls()).toEqual([]);
-    expect(process.exitCode).toBe(1);
-  });
-
-  test('a tenant without exporters exits 0 with a message', async () => {
-    tenant = { otlp: [], splunk: [] };
-
-    await run('-y');
-
-    expect(messages('warn')).toEqual([
-      'No telemetry exporters found to delete.',
-    ]);
-    expect(process.exitCode).toBeUndefined();
   });
 });

@@ -58,7 +58,8 @@ const LIB = path.join(ROOT, 'node_modules/@rockcarver/frodo-lib');
 /**
  * The e2e test files that carry a pin on every command they run: the
  * `config-manager` tests, the three heritage files, and the tests of the delete
- * commands whose recordings were copied from the `config-manager delete` tests.
+ * commands whose recordings were copied from the tests of the per-type delete
+ * commands that `frodo config` had.
  */
 const PINNED_FILE =
   /^(config-manager-.+\.test\.js|service-import\.e2e\.test\.js|config-import\.e2e\.test\.js|iga-workflow-delete\.e2e\.test\.js|(email-template|idm-endpoint|idm-locale|idm-schedule|idm-terms-and-conditions|log-exporter|oauth-cimd|oauth-issuer|oauth-publisher)-delete\.e2e\.test\.js|(node|theme|script|esv-secret|esv-variable|secretstore-mapping)-delete-copied-recordings\.e2e\.test\.js)$/;
@@ -234,10 +235,10 @@ describe('derivation', () => {
       ],
       ['frodo service import -Cri baseurl -f x', 'service/import/0_Cri_f'],
       [
-        'frodo config-manager delete locales -n fr -m forgeops',
-        'config-manager/delete/locales/0_n_m',
+        'frodo idm locale delete -i fr -m forgeops',
+        'idm/locale-delete/0_i_m',
       ],
-      ['frodo config-manager delete test', 'config-manager/delete/test/0'],
+      ['frodo conn test', 'conn/test/0'],
       [
         'frodo config-manager promote check-locked-status',
         'config-manager/promote-check-locked-status/0',

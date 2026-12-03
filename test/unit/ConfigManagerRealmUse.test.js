@@ -29,13 +29,6 @@ import { ALL_RENAMES } from '../utils/ConfigManagerRenames.js';
  * pick. A new config-manager command therefore has to choose.
  */
 const USES_REALM = [
-  'frodo config delete apps',
-  'frodo config delete oauth-cimd-profiles',
-  'frodo config delete scripts',
-  'frodo config delete secretstore-mappings',
-  'frodo config delete themes',
-  'frodo config delete oauth-issuers',
-  'frodo config delete oauth-software-publishers',
   'frodo config migrate apps',
   'frodo config pull all',
   'frodo config pull all-static',
@@ -69,8 +62,6 @@ const USES_REALM = [
   'frodo config push themes',
   'frodo config push oauth-issuers',
   'frodo config push oauth-software-publishers',
-  'frodo config delete journeys',
-  'frodo config delete services',
 ];
 
 /** The commands that also cover configuration of the tenant, which no realm limits. */
@@ -133,8 +124,8 @@ beforeAll(async () => {
   configManager = leaves.filter((leaf) => isConfigManagerCommand(leaf));
 });
 
-describe('config pull, push, delete, migrate and promote commands and their realm', () => {
-  it('finds the commands of config pull, push, delete, migrate and promote in the command tree', () => {
+describe('config pull, push, migrate and promote commands and their realm', () => {
+  it('finds the commands of config pull, push, migrate and promote in the command tree', () => {
     const names = configManager.map(fullName);
     expect(names.length).toBeGreaterThan(90);
     expect(names).toContain('frodo config pull journeys');
@@ -142,12 +133,12 @@ describe('config pull, push, delete, migrate and promote commands and their real
     expect(names).toContain('frodo config promote run');
     expect(
       names.every((name) =>
-        /^frodo config (pull|push|delete|migrate|promote) /.test(name)
+        /^frodo config (pull|push|migrate|promote) /.test(name)
       )
     ).toBe(true);
   });
 
-  it('knows no command outside config pull, push, delete, migrate and promote as one: config export and config import share the group name and are not', () => {
+  it('knows no command outside config pull, push, migrate and promote as one: config export and config import share the group name and are not', () => {
     const others = leaves.filter((leaf) => !isConfigManagerCommand(leaf));
     expect(others.length).toBeGreaterThan(100);
     expect(others.map(fullName)).toContain('frodo journey list');

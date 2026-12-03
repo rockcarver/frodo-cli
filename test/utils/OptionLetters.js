@@ -37,7 +37,7 @@ export const SHARED_LETTERS = {
 };
 
 /**
- * A leaf of the configuration group: pull, push, delete, migrate or promote
+ * A leaf of the configuration group: pull, push, migrate or promote
  * under `frodo config` (and under `frodo config-manager`, the old name of the
  * group, which a recorded test still types). The export and import commands of
  * `config` are heritage commands.
@@ -45,7 +45,7 @@ export const SHARED_LETTERS = {
  * @returns {boolean} true for a leaf of the group
  */
 export function isGroupLeaf(name) {
-  return /^frodo (?:config-manager|config) (?:pull|push|delete|migrate|promote)(?: |$)/.test(
+  return /^frodo (?:config-manager|config) (?:pull|push|migrate|promote)(?: |$)/.test(
     name
   );
 }
@@ -392,9 +392,9 @@ function checkMigration(text, expected, problems, checked) {
     .filter((paragraph) => paragraph.includes('`-d, --dry-run`'))
     .map((paragraph) => paragraph.replace(/\s+/g, ' '));
   const commandWords = (command) =>
-    // the words after the group: `config` is the group of the five verbs, but `config export` and `config import` keep their group word
+    // the words after the group: `config` is the group of the four verbs, but `config export` and `config import` keep their group word
     command.replace(
-      /^frodo (?:(?:config-manager|config) (?=(?:pull|push|delete|migrate|promote) ))?/,
+      /^frodo (?:(?:config-manager|config) (?=(?:pull|push|migrate|promote) ))?/,
       ''
     );
   checked.spellings = 0;
@@ -571,8 +571,8 @@ export function findLetterProblems(input) {
 }
 
 /**
- * The selectors of the group: every object-selecting command of `pull`,
- * `push` and `delete` names an object by `-i, --<type>-id` and, for a type with
+ * The selectors of the group: every object-selecting command of `pull`
+ * and `push` names an object by `-i, --<type>-id` and, for a type with
  * a name that can change, by `-n, --<type>-name`, mutually exclusive, and
  * keeps `-n, --name` as a permanent alias
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md,
@@ -596,7 +596,7 @@ const NAME_LONG = /^--(?:[a-z]+-)*name$/;
 const commandWords = (command) =>
   command.replace(/^frodo (?:config-manager|config) /, '');
 
-/** The verb of a command of the group: `pull`, `push`, `delete`, `migrate` or `promote`. */
+/** The verb of a command of the group: `pull`, `push`, `migrate` or `promote`. */
 const verbOf = (command) => commandWords(command).split(' ')[0];
 
 /** Is a spelling a short flag (`-n`) or a long flag (`--name`)? */

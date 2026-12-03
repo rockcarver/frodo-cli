@@ -211,7 +211,7 @@ describe('the path options of the command tree', () => {
     expect(defaultAccess(['journey', 'export'])).toBe('write');
     expect(defaultAccess(['config', 'pull', 'saml'])).toBe('write');
     expect(defaultAccess(['config', 'push', 'saml'])).toBe('read');
-    expect(defaultAccess(['config', 'delete', 'scripts'])).toBe('read');
+    expect(defaultAccess(['script', 'delete'])).toBe('read');
     expect(defaultAccess([])).toBe('read');
   });
 

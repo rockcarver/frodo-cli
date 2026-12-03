@@ -79,7 +79,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   verboseMessage: jest.fn(),
 }));
 // `connector delete` and `connector server delete` run the delete functions of the
-// `config delete` leaves; the group file loads them, and this test is about other verbs
+// configuration types; the group file loads them, and this test is about other verbs
 jest.unstable_mockModule(
   '../../src/configManagerOps/FrConfigConnectorDefinitionsOps',
   () => ({ configManagerDeleteConnectorDefinitions: jest.fn() })

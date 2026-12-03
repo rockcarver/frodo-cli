@@ -745,7 +745,7 @@ export async function configManagerDeleteJourneys(
   // select every journey
   if (id === '') {
     printMessage(
-      'The journey id must not be empty. To delete all journeys, leave out the id.',
+      'The journey id (-i) must not be empty. To delete all journeys, use -a.',
       'error'
     );
     return false;

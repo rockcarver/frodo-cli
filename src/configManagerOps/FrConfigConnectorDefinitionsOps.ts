@@ -484,7 +484,7 @@ export async function configManagerDeleteConnectorDefinitions(
   // select every connector definition
   if (id !== undefined && id.trim() === '') {
     printMessage(
-      'The connector definition id must not be empty. To delete all connector definitions, leave out the id.',
+      'The connector definition id (-i) must not be empty. To delete all connector definitions, use -a.',
       'error'
     );
     return false;

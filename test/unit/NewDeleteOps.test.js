@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 /**
- * The operations of the delete commands that have no `config delete` leaf of
- * their own name any more, with the library and the leaf functions mocked. The
+ * The operations of the delete commands of the types that were never deleted by
+ * a per-type command of `frodo config`, with the library and the delete
+ * functions of the configuration types mocked. The
  * operation is the one function of the plan, of the dry run and of the delete,
  * so what it hands to the leaf function is what a preview and a delete do:
  * every argument arrives, and what the leaf answers is what the command exits

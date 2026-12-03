@@ -2,8 +2,7 @@ import { jest } from '@jest/globals';
 import { Command, Option } from 'commander';
 
 /**
- * The wiring of the regular delete commands that are at par with their
- * `config delete` leaf (it asks first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; it runs every operation and then fails if any failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; the code sets the exit code: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), with the operations
+ * The wiring of the regular delete commands (they ask first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; it runs every operation and then fails if any failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; the code sets the exit code: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), with the operations
  * mocked: the guard sequence (refusal before the login, plan and question after
  * it), what `-d` and `-i x -d` may reach (a preview, never a delete), a declined
  * question, a failing preview, and where `--allow-failures` goes (to the real
