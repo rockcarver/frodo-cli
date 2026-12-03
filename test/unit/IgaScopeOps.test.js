@@ -213,3 +213,102 @@ describe('import of the first scope of a file (-f alone)', () => {
     expect(printedErrors()).toEqual(['No scopes found in import data']);
   });
 });
+
+describe('delete of one scope (-i, -n)', () => {
+  test('deletes by id with the id, and by name with the name', async () => {
+    scope.deleteScope.mockResolvedValue(A);
+    scope.deleteScopeByName.mockResolvedValue(B);
+
+    expect(await ops.deleteScope(A.id)).toBe(true);
+    expect(scope.deleteScope).toHaveBeenCalledWith(A.id);
+    expect(scope.deleteScopeByName).not.toHaveBeenCalled();
+
+    jest.clearAllMocks();
+    expect(await ops.deleteScope(undefined, B.name)).toBe(true);
+    expect(scope.deleteScopeByName).toHaveBeenCalledWith(B.name);
+    expect(scope.deleteScope).not.toHaveBeenCalled();
+  });
+
+  test('fails and says why when the library cannot delete it', async () => {
+    scope.deleteScope.mockRejectedValue(new FrodoError('Error deleting scope'));
+
+    expect(await ops.deleteScope(A.id)).toBe(false);
+
+    expect(printedErrors()).toEqual(['Error deleting scope']);
+    expect(stopped()[2]).toBe('fail');
+  });
+});
+
+describe('the preview of a delete (-d)', () => {
+  test('prints every scope that a delete of all of them would remove, and deletes nothing', async () => {
+    scope.readScopes.mockResolvedValue([A, B]);
+
+    expect(await ops.printScopePlan()).toBe(true);
+
+    expect(printMessage.mock.calls.map(([text]) => text)).toEqual([
+      'The following scopes would be deleted:',
+      `  ${A.id}  ${A.name}`,
+      `  ${B.id}  ${B.name}`,
+    ]);
+    expect(scope.deleteScope).not.toHaveBeenCalled();
+    expect(scope.deleteScopes).not.toHaveBeenCalled();
+  });
+
+  test('says so when there are no scopes, and succeeds', async () => {
+    scope.readScopes.mockResolvedValue([]);
+
+    expect(await ops.printScopePlan()).toBe(true);
+
+    expect(printMessage.mock.calls.map(([text]) => text)).toEqual([
+      'No scopes found.',
+    ]);
+  });
+
+  test('fails when the scopes cannot be read', async () => {
+    scope.readScopes.mockRejectedValue(new FrodoError('read failed'));
+
+    expect(await ops.printScopePlan()).toBe(false);
+
+    expect(printedErrors()).toEqual(['read failed']);
+  });
+
+  test('deleteScopes with the dry run prints the plan and never deletes', async () => {
+    scope.readScopes.mockResolvedValue([A, B]);
+
+    expect(await ops.deleteScopes(false, true)).toBe(true);
+
+    expect(scope.readScopes).toHaveBeenCalledTimes(1);
+    expect(scope.deleteScopes).not.toHaveBeenCalled();
+    expect(printMessage.mock.calls[0][0]).toBe(
+      'The following scopes would be deleted:'
+    );
+  });
+
+  test('previews one scope by id or by name, reading it and deleting nothing', async () => {
+    scope.readScope.mockResolvedValue(A);
+    scope.readScopeByName.mockResolvedValue(B);
+
+    expect(await ops.previewScopeDelete(A.id)).toBe(true);
+    expect(await ops.previewScopeDelete(undefined, B.name)).toBe(true);
+
+    expect(scope.readScope).toHaveBeenCalledWith(A.id);
+    expect(scope.readScopeByName).toHaveBeenCalledWith(B.name);
+    expect(printMessage.mock.calls.map(([text]) => text)).toEqual([
+      'The following scope would be deleted:',
+      `  ${A.id}  ${A.name}`,
+      'The following scope would be deleted:',
+      `  ${B.id}  ${B.name}`,
+    ]);
+    expect(scope.deleteScope).not.toHaveBeenCalled();
+    expect(scope.deleteScopeByName).not.toHaveBeenCalled();
+  });
+
+  test('a scope that is not there fails the preview, as it fails the delete', async () => {
+    scope.readScope.mockRejectedValue(new FrodoError('Scope not found'));
+
+    expect(await ops.previewScopeDelete('nope')).toBe(false);
+
+    expect(printedErrors()).toEqual(['Scope not found']);
+    expect(printMessage).not.toHaveBeenCalled();
+  });
+});

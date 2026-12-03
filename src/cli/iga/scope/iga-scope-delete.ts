@@ -2,7 +2,12 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { deleteScope, deleteScopes } from '../../../ops/cloud/iga/IgaScopeOps';
+import {
+  deleteScope,
+  deleteScopes,
+  previewScopeDelete,
+  printScopePlan,
+} from '../../../ops/cloud/iga/IgaScopeOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
@@ -38,6 +43,12 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-d, --dry-run',
+        'Show which scopes would be deleted and delete nothing.'
+      )
+    )
+    .addOption(
+      new Option(
         '-y, --yes',
         'Do not ask for confirmation before deleting all scopes. Required with -a when there is no terminal.'
       )
@@ -58,6 +69,12 @@ export default function setup() {
         c.command(
           `  $ frodo iga scope delete -n '${s.scopeName}' ${s.connId}\n`
         ) +
+        `  Show which scope would be deleted, and delete nothing:\n` +
+        c.command(
+          `  $ frodo iga scope delete -n '${s.scopeName}' -d ${s.connId}\n`
+        ) +
+        `  Show which scopes a delete of all of them would remove, and delete nothing:\n` +
+        c.command(`  $ frodo iga scope delete -a -d ${s.connId}\n`) +
         `  Delete all scopes without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
         c.command(`  $ frodo iga scope delete -a -y ${s.connId}\n`)
     )
@@ -78,7 +95,8 @@ export default function setup() {
           !checkBulkDelete({
             what: 'all scopes',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
+            dryRunAvailable: true,
           })
         ) {
           process.exitCode = 1;
@@ -103,20 +121,35 @@ export default function setup() {
         }
         let outcome = false;
         if (options.scopeId || options.scopeName) {
-          verboseMessage(
-            `Deleting scope ${options.scopeId || options.scopeName}`
-          );
-          outcome = await deleteScope(options.scopeId, options.scopeName);
+          if (options.dryRun) {
+            // a preview reads the scope and deletes nothing; a scope that is
+            // not there fails it, as it fails the delete
+            outcome = await previewScopeDelete(
+              options.scopeId,
+              options.scopeName
+            );
+          } else {
+            verboseMessage(
+              `Deleting scope ${options.scopeId || options.scopeName}`
+            );
+            outcome = await deleteScope(options.scopeId, options.scopeName);
+          }
         } else if (
           options.all &&
           (await confirmBulkDelete({
             what: 'all scopes',
             yes: options.yes,
-            dryRunAvailable: false,
+            dryRun: options.dryRun,
+            dryRunAvailable: true,
+            showPlan: () => printScopePlan(),
           }))
         ) {
-          verboseMessage(`Deleting scope all scopes...`);
-          outcome = await deleteScopes(options.allowFailures);
+          verboseMessage(
+            options.dryRun
+              ? 'Showing which scopes would be deleted...'
+              : 'Deleting all scopes...'
+          );
+          outcome = await deleteScopes(options.allowFailures, options.dryRun);
         }
         if (!outcome) process.exitCode = 1;
       }

@@ -545,11 +545,63 @@ export async function deleteScope(
 }
 
 /**
+ * Show which scopes a delete of all of them would remove, and delete nothing.
+ * @returns {Promise<boolean>} true if the scopes could be read, false after printing why
+ */
+export async function printScopePlan(): Promise<boolean> {
+  try {
+    const scopes = await readScopes();
+    if (scopes.length === 0) {
+      printMessage('No scopes found.', 'info');
+      return true;
+    }
+    printMessage('The following scopes would be deleted:', 'info');
+    for (const scope of scopes) {
+      printMessage(`  ${scope.id}  ${scope.name}`, 'data');
+    }
+    return true;
+  } catch (error) {
+    printError(error, 'Error reading the scopes');
+  }
+  return false;
+}
+
+/**
+ * Show which scope a delete by id or by name would remove, and delete nothing.
+ * The scope is looked up the way the delete looks it up, so a scope that is not
+ * there is an error here too. If both scopeId and scopeName are provided, scopeId wins.
+ * @param {string} scopeId The scope ID
+ * @param {string} scopeName The scope name
+ * @returns {Promise<boolean>} true if the scope exists, false after printing why
+ */
+export async function previewScopeDelete(
+  scopeId?: string,
+  scopeName?: string
+): Promise<boolean> {
+  try {
+    const scope = scopeId
+      ? await readScope(scopeId)
+      : await readScopeByName(scopeName);
+    printMessage('The following scope would be deleted:', 'info');
+    printMessage(`  ${scope.id}  ${scope.name}`, 'data');
+    return true;
+  } catch (error) {
+    printError(error);
+  }
+  return false;
+}
+
+/**
  * Delete scopes.
  * @param {boolean} allowFailures true to report scopes that could not be deleted but still succeed. Default: false
+ * @param {boolean} dryRun true to show which scopes would be deleted and delete nothing. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
-export async function deleteScopes(allowFailures?: boolean): Promise<boolean> {
+export async function deleteScopes(
+  allowFailures?: boolean,
+  dryRun: boolean = false
+): Promise<boolean> {
+  if (dryRun) return printScopePlan();
   const spinnerId = createProgressIndicator(
     'indeterminate',
     undefined,
