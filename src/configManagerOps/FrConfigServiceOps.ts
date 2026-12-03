@@ -569,7 +569,7 @@ export async function configManagerDeleteServices(
   // "not given" and "given but empty" are different: an empty id must never select every service
   if (id !== undefined && id.trim() === '') {
     printMessage(
-      'The service id must not be empty. To delete all services, leave out the id.',
+      'The service id (-i) must not be empty. To delete all services, use -a.',
       'error'
     );
     return false;

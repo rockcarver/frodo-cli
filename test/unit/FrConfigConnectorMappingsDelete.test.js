@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
- * `config delete connector-mappings`: the operation behind the command
- * (`configManagerDeleteMappings` in
+ * The delete of connector mappings: the operation behind `frodo mapping
+ * delete` (`configManagerDeleteMappings` in
  * src/configManagerOps/FrConfigConnectorMappingOps.ts), with the library
  * replaced by a stub. The run tracker, the cause helper, the helpers for the
  * unreadable sources, the name printer and the module under test are real.

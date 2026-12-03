@@ -16,8 +16,7 @@ import { Command } from 'commander';
  * with a terminal that the test switches on and off and an answer that the test
  * gives; the operation is a spy. What the operation does is in
  * FrConfigConnectorDefinitionsDelete.test.js, and the real command against a
- * fake tenant in ConfigManagerDeleteConnectorDefinitionsFakeTenant.test.js
- * (its second spelling).
+ * fake tenant in ConfigManagerDeleteConnectorDefinitionsFakeTenant.test.js.
  *
  * - A delete of all connectors (`-a`) is refused before the login without a
  *   terminal and without `-y` or `-d`, and asks on a terminal after showing a

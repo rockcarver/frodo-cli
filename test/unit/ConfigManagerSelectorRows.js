@@ -11,8 +11,9 @@
  *   only an alias of `-i`: the object has an identifier and no name that can
  *   change) and the spellings the option with the alias answers to (`['-n',
  *   '--name']` on `-i`, `['--name']` on `-n`; none for a command that took no
- *   `--name` before). The steps C4a (pull), C4b (push) and C4c (delete) of
- *   cli#1264 add their rows (pull, push and delete are in). A row of a command
+ *   `--name` before). The steps C4a (pull) and C4b (push) of cli#1264 add
+ *   their rows (pull and push are in; the delete commands of the types are the
+ *   regular `<group> delete` commands, which are not commands of the group). A row of a command
  *   that was renamed carries `formerly`, the old name that stays as its alias:
  *   the table of MIGRATION.md and the e2e tests, which keep typing the old name,
  *   are matched by either name.
@@ -364,143 +365,6 @@ export const EXPECTED_SELECTORS = [
     name: null,
     aliases: ['-n', '--name'],
   },
-  {
-    command: 'frodo config delete apps',
-    formerly: 'frodo config delete applications',
-    id: '--app-id',
-    name: '--app-name',
-    aliases: ['--name'],
-  },
-  {
-    command: 'frodo config delete connectors',
-    formerly: 'frodo config delete connector-definitions',
-    id: '--connector-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete connector-mappings',
-    id: '--connector-mapping-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete cors',
-    id: '--cors-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete nodes',
-    formerly: 'frodo config delete custom-nodes',
-    id: '--node-id',
-    name: '--node-name',
-    aliases: ['--name'],
-  },
-  {
-    command: 'frodo config delete endpoints',
-    id: '--endpoint-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete journeys',
-    id: '--journey-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete scripts',
-    id: '--script-id',
-    name: '--script-name',
-    aliases: ['--name'],
-  },
-  {
-    command: 'frodo config delete themes',
-    id: '--theme-id',
-    name: '--theme-name',
-    aliases: ['--name'],
-  },
-  {
-    command: 'frodo config delete email-templates',
-    id: '--template-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete secrets',
-    id: '--secret-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete terms-and-conditions',
-    id: '--version-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete variables',
-    id: '--variable-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete locales',
-    id: '--locale-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete oauth-cimd-profiles',
-    id: '--profile-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete oauth-issuers',
-    id: '--issuer-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete oauth-software-publishers',
-    id: '--software-publisher-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete connector-servers',
-    formerly: 'frodo config delete remote-servers',
-    id: '--server-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete schedules',
-    id: '--schedule-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete secretstore-mappings',
-    formerly: 'frodo config delete secret-mappings',
-    id: '--secret-mapping-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete services',
-    id: '--service-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
-  {
-    command: 'frodo config delete telemetry',
-    id: '--exporter-id',
-    name: null,
-    aliases: ['-n', '--name'],
-  },
 ];
 
 export const STRAY_SELECTOR_OPTIONS = [
@@ -533,11 +397,6 @@ export const KEPT_OLD_SPELLING = [
     file: 'config-manager-push-services.e2e.test.js',
     cmd: 'frodo config-manager push services --name id-repositories -D ${allDirectory} -m forgeops',
     why: 'the --name spelling replays its recording through the alias; the other lines type the new spelling',
-  },
-  {
-    file: 'config-manager-delete-locales.e2e.test.js',
-    cmd: 'frodo config-manager delete locales -n fr -m forgeops',
-    why: 'the -n spelling of a delete replays its recording through the alias; a named delete never asks, so the replay also shows that the alias counts as a name; the other lines type the new spelling',
   },
   {
     file: 'config-manager-push-journeys.e2e.test.js',

@@ -13,8 +13,8 @@ import {
 } from '../utils/CommandExamples.js';
 
 /**
- * One group, `frodo config`: it hosts `export` and `import` next to the five
- * verbs that work on a tree of files (`pull`, `push`, `delete`, `migrate` and
+ * One group, `frodo config`: it hosts `export` and `import` next to the four
+ * verbs that work on a tree of files (`pull`, `push`, `migrate` and
  * `promote`), and `config-manager`, the old name of the group, is a transition
  * alias of it (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0056-the-configuration-command-group.md,
  * the configuration command group, and
@@ -23,11 +23,11 @@ import {
  *
  * The alias is declared inside src/cli/config/config.ts, so the tree that this
  * test builds from the group modules (as src/app.ts registers them) sees it.
- * The experimental label sits on the five verb groups, so `config export` and
+ * The experimental label sits on the four verb groups, so `config export` and
  * `config import` stay stable and every leaf below a verb keeps its label.
  */
 
-const VERBS = ['delete', 'migrate', 'promote', 'pull', 'push'];
+const VERBS = ['migrate', 'promote', 'pull', 'push'];
 
 // eslint-disable-next-line no-control-regex -- strips colour codes from rendered help
 const ANSI = /\x1b\[[0-9;]*m/g;
@@ -93,14 +93,15 @@ describe('frodo config, the one group', () => {
     expect(find(groups, ['config-manager'])).toBe(config);
   });
 
-  it('has the seven children: the five verbs, and export and import', () => {
+  it('has the six children: the four verbs, and export and import, and no delete', () => {
     expect(config.commands.map((c) => c.name()).sort()).toEqual(
       [...VERBS, 'export', 'import'].sort()
     );
   });
 
   it('has a leaf under every verb, so the checks below have something to check', () => {
-    expect(leaves.length).toBeGreaterThanOrEqual(126);
+    // 47 pull, 47 push, 1 migrate and 8 promote commands (126 before the 23 delete commands were removed)
+    expect(leaves.length).toBeGreaterThanOrEqual(103);
     for (const verb of VERBS) {
       expect(
         leaves.filter((leaf) =>
@@ -129,7 +130,7 @@ describe('frodo config, the one group', () => {
     }
   });
 
-  it('keeps the experimental label on the five verb groups and not on config: the row and the page of every leaf say Experimental or Deprecated, export and import say neither', () => {
+  it('keeps the experimental label on the four verb groups and not on config: the row and the page of every leaf say Experimental or Deprecated, export and import say neither', () => {
     // the page of the group has no label of its own
     expect(renderHelp(config).split('Commands:')[0]).not.toMatch(
       /\[(Experimental|Deprecated)\]/

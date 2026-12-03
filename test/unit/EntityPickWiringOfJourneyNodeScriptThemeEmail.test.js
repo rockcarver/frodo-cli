@@ -75,7 +75,7 @@ for (const [module, names] of Object.entries(ops)) {
   );
 }
 
-// `journey delete` runs the delete of the `config delete journeys` leaf, one
+// `journey delete` runs the delete of the journeys, one
 // function for the named delete and for -a: its first argument says which
 fn.configManagerDeleteJourneys = jest.fn();
 jest.unstable_mockModule(

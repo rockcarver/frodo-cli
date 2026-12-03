@@ -1,5 +1,5 @@
 /**
- * Unit tests for `config-manager delete custom-nodes`
+ * Unit tests for the delete of custom nodes, behind `frodo node delete`
  * (configManagerDeleteCustomNodes in src/configManagerOps/FrConfigCustomNodesOps.ts)
  * with a selector: a custom node is deleted by its display name or, new, by its
  * id (`_id`). The facade and the console are mocked before the module is

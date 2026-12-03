@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
- * `config-manager delete remote-servers`: the operation behind the command
- * (`configManagerDeleteRemoteServers` in src/configManagerOps/
+ * The delete of connector servers: the operation behind `frodo connector
+ * server delete` (`configManagerDeleteRemoteServers` in src/configManagerOps/
  * FrConfigRemoteServersOps.ts), with the library replaced by a stub that keeps
  * the configuration of the connector servers in memory and records every call
  * in order. The lookup of the library is a stub that answers from the same

@@ -319,7 +319,7 @@ export async function configManagerDeleteCors(
   const named = id !== undefined;
   if (named && id.trim() === '') {
     printMessage(
-      'The CORS configuration id must not be empty. To delete all CORS configurations, leave out the id.',
+      'The CORS configuration id (-i) must not be empty. To delete all CORS configurations, use -a.',
       'error'
     );
     return false;
