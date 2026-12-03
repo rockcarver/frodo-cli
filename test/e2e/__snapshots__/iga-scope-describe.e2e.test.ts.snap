@@ -36,16 +36,16 @@ user│and
     │        └── user.country ends_with 6   
 
 Access
-application│or                                            
-           │└── application.after. starts_with            
-role       │or                                            
-           │├── catalog.role._id starts_with 1            
-           │└── catalog.role.glossary.Test Boolean equals 
-entitlement│all                                           
-user       │or                                            
-           │├── user.city not_equals a                    
-           │└── and                                       
-           │    └── user.country not_equals b             
+application│or                                                 
+           │└── application.after. starts_with                 
+role       │or                                                 
+           │├── catalog.role._id starts_with 1                 
+           │└── catalog.role.glossary.Test Boolean equals false
+entitlement│all                                                
+user       │or                                                 
+           │├── user.city not_equals a                         
+           │└── and                                            
+           │    └── user.country not_equals b                  
 "
 `;
 

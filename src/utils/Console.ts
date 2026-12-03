@@ -803,9 +803,9 @@ export function buildConditionFilterTreeOutput(
     });
   }
   return Object.values(filter).map((v) => {
-    const left = getConditionFilterValue(v.left || v.value || v.in_string);
+    const left = getConditionFilterValue(v.left ?? v.value ?? v.in_string);
     const right = getConditionFilterValue(
-      v.right || v.prefix || v.suffix || v.search_string
+      v.right ?? v.prefix ?? v.suffix ?? v.search_string
     );
     return (
       prefix + (isLast ? '└── ' : '├── ') + String(`${left} ${op} ${right}`)
@@ -813,7 +813,15 @@ export function buildConditionFilterTreeOutput(
   });
 }
 
-function getConditionFilterValue(val: string | { literal: string }) {
-  if (typeof val === 'object') return val.literal || '';
+/**
+ * The text of one side of a condition: a path as it is, a literal as its value.
+ * A literal can be `false` or `0`, which are values and not an empty side.
+ * @param {unknown} val the left or right side of the condition
+ * @returns {unknown} what is printed for it
+ */
+function getConditionFilterValue(val: unknown) {
+  if (typeof val === 'object' && val !== null) {
+    return (val as { literal?: unknown }).literal ?? '';
+  }
   return val;
 }
