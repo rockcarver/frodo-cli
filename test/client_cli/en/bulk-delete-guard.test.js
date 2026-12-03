@@ -42,6 +42,7 @@ const COMMANDS = [
   ['node delete', '-a', '-i x'],
   ['oauth publisher delete', '-a', '-i x'],
   ['role delete', '-a', '-i x'],
+  ['saml cot delete', '-a', '-i x'],
   ['saml delete', '-a', '-i x'],
   ['script delete', '-a', '-i x'],
   ['secretstore delete', '--all', '-i x'],
@@ -86,6 +87,7 @@ const WITH_DRY_RUN = [
   'log exporter delete',
   'oauth publisher delete',
   'role delete',
+  'saml cot delete',
 ];
 
 // a named delete that goes ahead although other objects name the object

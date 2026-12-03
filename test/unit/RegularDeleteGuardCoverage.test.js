@@ -117,6 +117,11 @@ const AT_PAR = {
     selectors: ['-i', '-n'],
     all: ['-a', '--all'],
   },
+  'frodo saml cot delete': {
+    file: 'saml/saml-cot-delete.ts',
+    selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
 };
 
 const cliDirectory = new URL('../../src/cli/', import.meta.url);
