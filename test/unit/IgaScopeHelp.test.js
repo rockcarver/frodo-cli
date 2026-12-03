@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from '@jest/globals';
+import { refuseEmptySelector } from '../../src/cli/SelectorOption.ts';
 import { fullName, loadCommandTree } from '../utils/CommandExamples.js';
 
 /**
@@ -70,6 +71,23 @@ describe('the options of the scope commands', () => {
       }
     }
     expect(checked).toBeGreaterThanOrEqual(15);
+  });
+
+  it('refuses an empty scope id or name while the command line is parsed, so that an empty variable selects nothing', () => {
+    // https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md
+    const selectors = [];
+    for (const [verb, command] of commands) {
+      for (const option of command.options) {
+        if (['--scope-id', '--scope-name'].includes(option.long)) {
+          selectors.push([verb, option.long, option.parseArg]);
+        }
+      }
+    }
+    // delete, describe, export and import take -i and -n
+    expect(selectors).toHaveLength(8);
+    for (const [, , parser] of selectors) {
+      expect(parser).toBe(refuseEmptySelector);
+    }
   });
 
   it('declares the conflict of -a with -i and -n on delete on both sides', () => {

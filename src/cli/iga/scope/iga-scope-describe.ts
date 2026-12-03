@@ -1,11 +1,11 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
-import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { describeScope } from '../../../ops/cloud/iga/IgaScopeOps';
 import c from '../../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
+import { selectorOption } from '../../SelectorOption';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const deploymentTypes = [CLOUD_DEPLOYMENT_TYPE_KEY];
@@ -19,13 +19,13 @@ export default function setup() {
   program
     .description('Describe scopes.')
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --scope-id <scope-id>',
         'Scope id. Cannot be used with -n.'
       ).conflicts(['scopeName'])
     )
     .addOption(
-      new Option(
+      selectorOption(
         '-n, --scope-name <scope-name>',
         'Scope name. Cannot be used with -i.'
       ).conflicts(['scopeId'])

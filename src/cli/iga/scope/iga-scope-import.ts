@@ -11,6 +11,7 @@ import {
 import c from '../../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
+import { selectorOption } from '../../SelectorOption';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
@@ -26,13 +27,13 @@ export default function setup() {
   program
     .description('Import scopes.')
     .addOption(
-      new Option(
+      selectorOption(
         '-i, --scope-id <scope-id>',
         'Scope id. Cannot be used with -n, -a, or -A.'
       ).conflicts(['scopeName', 'all', 'allSeparate'])
     )
     .addOption(
-      new Option(
+      selectorOption(
         '-n, --scope-name <scope-name>',
         'Scope name. Cannot be used with -i, -a, or -A.'
       ).conflicts(['scopeId', 'all', 'allSeparate'])

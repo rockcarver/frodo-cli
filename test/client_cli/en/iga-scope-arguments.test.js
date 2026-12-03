@@ -72,3 +72,19 @@ describe('a command that needs to know what to act on', () => {
     }
   );
 });
+
+describe('an empty id or name never selects a scope', () => {
+  test.each([
+    ['delete', '-i ""'],
+    ['delete', '-n ""'],
+    ['describe', '-i ""'],
+    ['export', '-n ""'],
+    ['import', '-i "" -f scopes.json'],
+  ])('"%s %s" is refused with exit code 1', async (verb, args) => {
+    const { code, stderr } = await run(`iga scope ${verb} ${args}`);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain('An empty value never selects all objects');
+    expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+});
