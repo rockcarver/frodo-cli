@@ -1,11 +1,13 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { deleteScope, deleteScopes } from '../../../ops/cloud/iga/IgaScopeOps';
 import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../../utils/BulkDeleteGuard';
+import c from '../../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -45,6 +47,20 @@ export default function setup() {
       options: ['scopeId', 'scopeName', 'all'],
       purpose: 'which scopes',
     })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Delete the scope with the id '${s.scopeId}' and log in with AM base URL, realm, username and password:\n` +
+        c.command(
+          `  $ frodo iga scope delete -i ${s.scopeId} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Delete the scope named '${s.scopeName}' using a connection profile:\n` +
+        c.command(
+          `  $ frodo iga scope delete -n '${s.scopeName}' ${s.connId}\n`
+        ) +
+        `  Delete all scopes without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
+        c.command(`  $ frodo iga scope delete -a -y ${s.connId}\n`)
+    )
     .multiOp()
     .action(
       // implement command logic inside action handler

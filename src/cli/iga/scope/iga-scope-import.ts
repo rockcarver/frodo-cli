@@ -1,5 +1,6 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import {
   importFirstScopeFromFile,
@@ -7,6 +8,7 @@ import {
   importScopesFromFile,
   importScopesFromFiles,
 } from '../../../ops/cloud/iga/IgaScopeOps';
+import c from '../../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -57,6 +59,30 @@ export default function setup() {
       options: ['scopeId', 'scopeName', 'file', 'all', 'allSeparate'],
       purpose: 'what to import',
     })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Import the scope with the id '${s.scopeId}' from a file and log in with AM base URL, realm, username and password:\n` +
+        c.command(
+          `  $ frodo iga scope import -i ${s.scopeId} -f ${s.scopeFile} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Import the scope named '${s.scopeName}' from a file using a connection profile:\n` +
+        c.command(
+          `  $ frodo iga scope import -n '${s.scopeName}' -f ${s.allScopesFile} ${s.connId}\n`
+        ) +
+        `  Import the first scope of a file:\n` +
+        c.command(
+          `  $ frodo iga scope import -f ${s.scopeFile} ${s.connId}\n`
+        ) +
+        `  Import all scopes from one file:\n` +
+        c.command(
+          `  $ frodo iga scope import -a -f ${s.allScopesFile} ${s.connId}\n`
+        ) +
+        `  Import all scopes from the separate files <scope-id>.scope.json of a directory:\n` +
+        c.command(
+          `  $ frodo iga scope import -A -D ${s.scopesDirectory} ${s.connId}\n`
+        )
+    )
     .multiOp()
     .action(
       // implement program logic inside action handler

@@ -1,11 +1,13 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import {
   exportScopesToFile,
   exportScopesToFiles,
   exportScopeToFile,
 } from '../../../ops/cloud/iga/IgaScopeOps';
+import c from '../../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -62,6 +64,26 @@ export default function setup() {
       options: ['scopeId', 'scopeName', 'all', 'allSeparate'],
       purpose: 'what to export',
     })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Export the scope with the id '${s.scopeId}' to a file and log in with AM base URL, realm, username and password:\n` +
+        c.command(
+          `  $ frodo iga scope export -i ${s.scopeId} -f ${s.scopeFile} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Export the scope named '${s.scopeName}' to a file named after the scope, using a connection profile:\n` +
+        c.command(
+          `  $ frodo iga scope export -n '${s.scopeName}' ${s.connId}\n`
+        ) +
+        `  Export all scopes to one file without metadata:\n` +
+        c.command(
+          `  $ frodo iga scope export -a -f ${s.allScopesFile} -N ${s.connId}\n`
+        ) +
+        `  Export all scopes as separate files <scope-id>.scope.json into a directory:\n` +
+        c.command(
+          `  $ frodo iga scope export -A -D ${s.scopesDirectory} ${s.connId}\n`
+        )
+    )
     .multiOp()
     .action(
       // implement command logic inside action handler

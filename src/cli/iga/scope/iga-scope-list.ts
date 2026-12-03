@@ -1,7 +1,9 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { listScopes } from '../../../ops/cloud/iga/IgaScopeOps';
+import c from '../../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -16,6 +18,16 @@ export default function setup() {
     .description('List scopes.')
     .addOption(
       new Option('-l, --long', 'Long with all fields.').default(false, 'false')
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  List the names of all scopes and log in with AM base URL, realm, username and password:\n` +
+        c.command(
+          `  $ frodo iga scope list ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  List all scopes with all fields using a connection profile:\n` +
+        c.command(`  $ frodo iga scope list -l ${s.connId}\n`)
     )
     .action(
       // implement command logic inside action handler
