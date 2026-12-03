@@ -275,6 +275,7 @@ function getConnectorMappingImportData(file: string): object {
  * is imported. Such a tree does not hold the mappings that applications own, so pushing all mappings
  * adds them to the sync configuration of the tenant, one by one, instead of replacing it: replacing
  * it would delete the mappings of the applications.
+ * A push that replaces the sync configuration refuses an empty list, which would delete every mapping.
  * @param {string} name optional connector name to import
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
@@ -349,6 +350,14 @@ export async function configManagerImportMappings(
           await importSubConfigEntity('sync', mapping);
         }
       } else {
+        if (importMappingData.idm.sync.mappings.length === 0) {
+          // replacing the sync configuration with an empty list would delete every mapping of the tenant
+          printMessage(
+            'The sync/mappings folder holds no connector mapping: nothing was sent, because pushing it would write an empty list of mappings to the tenant.',
+            'error'
+          );
+          return false;
+        }
         await importConfigEntities(importMappingData);
       }
     }
