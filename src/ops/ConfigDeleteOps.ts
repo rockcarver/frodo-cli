@@ -254,6 +254,10 @@ export async function runConfigDelete(
   }
   for (const skipped of request.skippedRealms)
     printMessage(`Skipped: ${skipped}.`);
+  // what is never touched, and the identity this run uses, is said before the
+  // first step: a run with -y has no plan and no question, so this line is the
+  // only place that says it before something is deleted
+  printMessage(neverTouchedLine(request, steps));
 
   // a step that cannot spare the platform defaults of the baseline does not run
   // once the baseline names some of its objects: a delete of all of them would
@@ -352,7 +356,6 @@ export async function runConfigDelete(
     if (realmBefore !== undefined) deps.setRealm(realmBefore);
   }
 
-  printMessage(neverTouchedLine(request, steps));
   printMessage(notYetLine());
   const skipped = skippedSteps(request.deployment, steps);
   printMessage(

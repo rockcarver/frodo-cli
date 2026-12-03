@@ -366,6 +366,73 @@ describe('the baseline of platform defaults', () => {
   });
 });
 
+describe('what a run says before its first step', () => {
+  /** What had been printed when each step started. */
+  function sayings() {
+    const said = {};
+    const { deps } = recorder();
+    for (const step of DELETE_STEPS) {
+      const original = deps.runs[step.name];
+      deps.runs[step.name] = async (context) => {
+        said[step.name] ??= text();
+        return original(context);
+      };
+    }
+    return { said, deps };
+  }
+
+  test('a real run names the identity it logs in as, and what it never touches, before the first step starts', async () => {
+    const { said, deps } = sayings();
+
+    await runConfigDelete(request(), deps);
+
+    const first = said[stepsFor('cloud', scopeOf({}))[0].name];
+    expect(first).toContain('Never touched:');
+    expect(first).toContain(
+      'the identity this run uses (service account sa-1)'
+    );
+    expect(first).not.toContain('Step 2/');
+  });
+
+  test('every step starts after the line, not only the first', async () => {
+    const { said, deps } = sayings();
+
+    await runConfigDelete(request(), deps);
+
+    const started = Object.values(said);
+    expect(started.length).toBeGreaterThan(10);
+    for (const before of started) {
+      expect(before).toContain('the identity this run uses');
+    }
+  });
+
+  test('the order of the lines is the heading, the warning, the identity, the steps, what has no step, the summary', async () => {
+    const { deps } = recorder();
+
+    await runConfigDelete(request(), deps);
+
+    const out = text();
+    const places = [
+      out.indexOf('Whole-configuration delete:'),
+      out.indexOf('INCOMPLETE'),
+      out.indexOf('the identity this run uses'),
+      out.indexOf('Step 1/'),
+      out.indexOf('Left alone, no step yet'),
+      out.indexOf('Summary:'),
+    ];
+    expect(places.every((place) => place >= 0)).toBe(true);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  test('the line is said once, also in the plan and in a run with two realms', async () => {
+    const { deps } = recorder();
+
+    await runConfigDelete(request({ dryRun: true }), deps);
+
+    expect(text().match(/Never touched:/g)).toHaveLength(1);
+  });
+});
+
 describe('the root realm in the lines of the plan', () => {
   const steps = stepsFor('cloud', scopeOf({}));
 
