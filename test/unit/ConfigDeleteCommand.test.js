@@ -348,6 +348,26 @@ describe('the plan before the question and the run', () => {
     expect(warning).toContain('INCOMPLETE');
     expect(what).toContain('openam-matrix.example.com');
   });
+
+  test.each([
+    ['the whole tenant', {}, undefined],
+    ['--static --realm-only alpha', { static: true, realmOnly: true }, 'alpha'],
+    ['--global-only', { globalOnly: true }, undefined],
+  ])(
+    'the question of %s says what it deletes: the configuration in the plan above, never everything',
+    async (_scope, options, realm) => {
+      const { typed } = await both({ all: true, ...options }, [
+        'matrix',
+        realm,
+      ]);
+
+      expect(typed.message).toBe(
+        'Type the host name to delete the configuration in the plan above: openam-matrix.example.com'
+      );
+      expect(typed.message).not.toContain('everything');
+      expect(typed.hint).toContain('the configuration in the plan above');
+    }
+  );
 });
 
 describe('the question and the exit code', () => {

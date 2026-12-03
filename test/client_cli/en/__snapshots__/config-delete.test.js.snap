@@ -59,9 +59,9 @@ Options:
                     promotion carries (journeys, scripts, themes, services, IDM
                     files and the like). With --dynamic it deletes both, which
                     is also what happens without either.
-  -y, --yes         Do not ask for confirmation. Without a terminal the command
-                    is refused unless -y or -d is given. With a terminal the
-                    host name of the tenant is asked to be typed.
+  -y, --yes         Do not ask for confirmation. Without -y, a terminal is asked
+                    to type the host name of the tenant, and a run without a
+                    terminal is refused unless -d is given.
   -h, --help        Help
   -hh, --help-more  Help with all options.
   -hhh, --help-all  Help with all options, environment variables, and usage

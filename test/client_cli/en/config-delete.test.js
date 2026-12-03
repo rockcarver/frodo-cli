@@ -29,6 +29,41 @@ test("the help of 'config delete' lists the options of the whole-configuration d
     expect(stdout).not.toMatch(/-a, --all|-r, --realm-only|-f, --force/);
 });
 
+test("the help of 'config delete' does not contradict itself about -y, and says at -h what a kept journey does to the exit code", () => {
+    // -y: what it does, and what happens without it, in the right order
+    expect(stdout.replace(/\s+/g, ' ')).toContain(
+        'Do not ask for confirmation. Without -y, a terminal is asked to type the host name of the tenant, and a run without a terminal is refused unless -d is given.'
+    );
+    expect(stdout.replace(/\s+/g, ' ')).not.toContain(
+        'With a terminal the host name of the tenant is asked to be typed'
+    );
+    // --allow-failures has the one shared line (record 0040); the exception is said with --force
+    const flat = stdout.replace(/\s+/g, ' ');
+    expect(flat).toContain(
+        'Without it such a journey is kept and the command exits with code 1, and --allow-failures does not change that.'
+    );
+    expect(flat).toContain(
+        'A journey whose holders could not be read is kept also with --force'
+    );
+});
+
+test("the full help of 'config delete' says what the examples do, and that a journey that could not be checked is kept", async () => {
+    const { stdout: full } = await exec('frodo config delete -hhh');
+    const flat = full.replace(/\s+/g, ' ');
+
+    expect(flat).toContain(
+        'which is required without a terminal (without -y a terminal is asked to type the host name first):'
+    );
+    expect(flat).not.toContain('(a terminal is asked to type the host name first)');
+    expect(flat).toContain(
+        'A journey whose holders could not be read is kept in the same way, also with --force'
+    );
+    expect(flat).toContain(
+        'so the rest is deleted together with yours, and the plan says that its list of what is spared is incomplete'
+    );
+    expect(flat).not.toContain('may be deleted');
+});
+
 test("the help of 'config' does not list the hidden 'delete'", async () => {
     const { stdout: group } = await exec('frodo config --help');
     expect(group).not.toMatch(/^\s+delete\s/m);

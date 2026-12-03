@@ -166,7 +166,7 @@ suite(
           plain.indexOf('Type the host name')
         );
         expect(plain).toContain(
-          `Type the host name to delete everything: ${HOST_NAME}`
+          `Type the host name to delete the configuration in the plan above: ${HOST_NAME}`
         );
         expect(writes()).toEqual([]);
       },
