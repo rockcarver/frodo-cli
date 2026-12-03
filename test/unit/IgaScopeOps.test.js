@@ -312,3 +312,32 @@ describe('the preview of a delete (-d)', () => {
     expect(printMessage).not.toHaveBeenCalled();
   });
 });
+
+describe('export of all scopes to separate files (-A)', () => {
+  test('names each file after the id of its scope, so that scopes with the same name stay apart', async () => {
+    const twin = { id: 'twin-id', name: A.name };
+    scope.exportScopes.mockResolvedValue({
+      scope: { [A.id]: A, [twin.id]: twin, [B.id]: B },
+    });
+
+    expect(await ops.exportScopesToFiles(true, false)).toBe(true);
+
+    expect(utils.saveToFile.mock.calls.map(([, , , file]) => file)).toEqual([
+      `${A.id}.scope.json`,
+      `${twin.id}.scope.json`,
+      `${B.id}.scope.json`,
+    ]);
+    expect(utils.getTypedFilename.mock.calls.map(([name]) => name)).toEqual([
+      A.id,
+      twin.id,
+      B.id,
+    ]);
+    // the scope itself is what is saved, with its id as the identifier
+    expect(utils.saveToFile.mock.calls[1].slice(0, 3)).toEqual([
+      'scope',
+      twin,
+      'id',
+    ]);
+    expect(printError).not.toHaveBeenCalled();
+  });
+});

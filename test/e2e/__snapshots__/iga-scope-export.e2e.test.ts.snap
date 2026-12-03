@@ -4,7 +4,73 @@ exports[`frodo iga scope export "frodo iga scope export --all-separate --directo
 
 exports[`frodo iga scope export "frodo iga scope export --all-separate --directory testScopeExportDir1": should export all scopes to separate files 2`] = `""`;
 
-exports[`frodo iga scope export "frodo iga scope export --all-separate --directory testScopeExportDir1": should export all scopes to separate files: testScopeExportDir1/Test.scope.json 1`] = `
+exports[`frodo iga scope export "frodo iga scope export --all-separate --directory testScopeExportDir1": should export all scopes to separate files: testScopeExportDir1/94a84b27-3de7-4f15-93b3-713a15bce479.scope.json 1`] = `
+{
+  "meta": Any<Object>,
+  "scope": {
+    "94a84b27-3de7-4f15-93b3-713a15bce479": {
+      "description": "",
+      "id": "94a84b27-3de7-4f15-93b3-713a15bce479",
+      "metadata": {},
+      "name": "Test Empty",
+      "sourceCondition": {
+        "user": {
+          "filter": {
+            "or": [
+              {
+                "starts_with": {
+                  "prefix": {
+                    "literal": "",
+                  },
+                  "value": "user.after.",
+                },
+              },
+            ],
+          },
+          "version": "v2",
+        },
+      },
+      "status": "inactive",
+      "targetCondition": {},
+    },
+  },
+}
+`;
+
+exports[`frodo iga scope export "frodo iga scope export --all-separate --directory testScopeExportDir1": should export all scopes to separate files: testScopeExportDir1/223dedf5-dc95-4017-9f8f-495c6d0bddbe.scope.json 1`] = `
+{
+  "meta": Any<Object>,
+  "scope": {
+    "223dedf5-dc95-4017-9f8f-495c6d0bddbe": {
+      "description": "",
+      "id": "223dedf5-dc95-4017-9f8f-495c6d0bddbe",
+      "metadata": {},
+      "name": "Test Nothing",
+      "sourceCondition": {
+        "user": {
+          "filter": {
+            "or": [
+              {
+                "starts_with": {
+                  "prefix": {
+                    "literal": "",
+                  },
+                  "value": "user.after.",
+                },
+              },
+            ],
+          },
+          "version": "v2",
+        },
+      },
+      "status": "active",
+      "targetCondition": {},
+    },
+  },
+}
+`;
+
+exports[`frodo iga scope export "frodo iga scope export --all-separate --directory testScopeExportDir1": should export all scopes to separate files: testScopeExportDir1/e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c.scope.json 1`] = `
 {
   "meta": Any<Object>,
   "scope": {
@@ -199,72 +265,6 @@ exports[`frodo iga scope export "frodo iga scope export --all-separate --directo
           "version": "v2",
         },
       },
-    },
-  },
-}
-`;
-
-exports[`frodo iga scope export "frodo iga scope export --all-separate --directory testScopeExportDir1": should export all scopes to separate files: testScopeExportDir1/Test-Empty.scope.json 1`] = `
-{
-  "meta": Any<Object>,
-  "scope": {
-    "94a84b27-3de7-4f15-93b3-713a15bce479": {
-      "description": "",
-      "id": "94a84b27-3de7-4f15-93b3-713a15bce479",
-      "metadata": {},
-      "name": "Test Empty",
-      "sourceCondition": {
-        "user": {
-          "filter": {
-            "or": [
-              {
-                "starts_with": {
-                  "prefix": {
-                    "literal": "",
-                  },
-                  "value": "user.after.",
-                },
-              },
-            ],
-          },
-          "version": "v2",
-        },
-      },
-      "status": "inactive",
-      "targetCondition": {},
-    },
-  },
-}
-`;
-
-exports[`frodo iga scope export "frodo iga scope export --all-separate --directory testScopeExportDir1": should export all scopes to separate files: testScopeExportDir1/Test-Nothing.scope.json 1`] = `
-{
-  "meta": Any<Object>,
-  "scope": {
-    "223dedf5-dc95-4017-9f8f-495c6d0bddbe": {
-      "description": "",
-      "id": "223dedf5-dc95-4017-9f8f-495c6d0bddbe",
-      "metadata": {},
-      "name": "Test Nothing",
-      "sourceCondition": {
-        "user": {
-          "filter": {
-            "or": [
-              {
-                "starts_with": {
-                  "prefix": {
-                    "literal": "",
-                  },
-                  "value": "user.after.",
-                },
-              },
-            ],
-          },
-          "version": "v2",
-        },
-      },
-      "status": "active",
-      "targetCondition": {},
     },
   },
 }
@@ -935,7 +935,71 @@ exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2
 
 exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata 2`] = `""`;
 
-exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata: testScopeExportDir2/Test.scope.json 1`] = `
+exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata: testScopeExportDir2/94a84b27-3de7-4f15-93b3-713a15bce479.scope.json 1`] = `
+{
+  "scope": {
+    "94a84b27-3de7-4f15-93b3-713a15bce479": {
+      "description": "",
+      "id": "94a84b27-3de7-4f15-93b3-713a15bce479",
+      "metadata": {},
+      "name": "Test Empty",
+      "sourceCondition": {
+        "user": {
+          "filter": {
+            "or": [
+              {
+                "starts_with": {
+                  "prefix": {
+                    "literal": "",
+                  },
+                  "value": "user.after.",
+                },
+              },
+            ],
+          },
+          "version": "v2",
+        },
+      },
+      "status": "inactive",
+      "targetCondition": {},
+    },
+  },
+}
+`;
+
+exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata: testScopeExportDir2/223dedf5-dc95-4017-9f8f-495c6d0bddbe.scope.json 1`] = `
+{
+  "scope": {
+    "223dedf5-dc95-4017-9f8f-495c6d0bddbe": {
+      "description": "",
+      "id": "223dedf5-dc95-4017-9f8f-495c6d0bddbe",
+      "metadata": {},
+      "name": "Test Nothing",
+      "sourceCondition": {
+        "user": {
+          "filter": {
+            "or": [
+              {
+                "starts_with": {
+                  "prefix": {
+                    "literal": "",
+                  },
+                  "value": "user.after.",
+                },
+              },
+            ],
+          },
+          "version": "v2",
+        },
+      },
+      "status": "active",
+      "targetCondition": {},
+    },
+  },
+}
+`;
+
+exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata: testScopeExportDir2/e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c.scope.json 1`] = `
 {
   "scope": {
     "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c": {
@@ -1129,70 +1193,6 @@ exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2
           "version": "v2",
         },
       },
-    },
-  },
-}
-`;
-
-exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata: testScopeExportDir2/Test-Empty.scope.json 1`] = `
-{
-  "scope": {
-    "94a84b27-3de7-4f15-93b3-713a15bce479": {
-      "description": "",
-      "id": "94a84b27-3de7-4f15-93b3-713a15bce479",
-      "metadata": {},
-      "name": "Test Empty",
-      "sourceCondition": {
-        "user": {
-          "filter": {
-            "or": [
-              {
-                "starts_with": {
-                  "prefix": {
-                    "literal": "",
-                  },
-                  "value": "user.after.",
-                },
-              },
-            ],
-          },
-          "version": "v2",
-        },
-      },
-      "status": "inactive",
-      "targetCondition": {},
-    },
-  },
-}
-`;
-
-exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata: testScopeExportDir2/Test-Nothing.scope.json 1`] = `
-{
-  "scope": {
-    "223dedf5-dc95-4017-9f8f-495c6d0bddbe": {
-      "description": "",
-      "id": "223dedf5-dc95-4017-9f8f-495c6d0bddbe",
-      "metadata": {},
-      "name": "Test Nothing",
-      "sourceCondition": {
-        "user": {
-          "filter": {
-            "or": [
-              {
-                "starts_with": {
-                  "prefix": {
-                    "literal": "",
-                  },
-                  "value": "user.after.",
-                },
-              },
-            ],
-          },
-          "version": "v2",
-        },
-      },
-      "status": "active",
-      "targetCondition": {},
     },
   },
 }

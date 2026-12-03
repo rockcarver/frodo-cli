@@ -279,7 +279,7 @@ export async function exportScopesToFiles(
         'scope',
         scope,
         'id',
-        getFilePath(getTypedFilename(scope.name, 'scope'), true),
+        getFilePath(getTypedFilename(scope.id, 'scope'), true),
         includeMeta
       );
       run.recordSuccess();
