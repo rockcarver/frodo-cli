@@ -36,15 +36,19 @@ Options:
                     IGA workflows, log exporters, internal roles, environment
                     secrets and variables). With --static it deletes both, which
                     is also what happens without either.
-  --force           Delete a journey that an OAuth2 client, a SAML provider or
-                    an AI agent outside the run still names, after clearing it
-                    in them, as frodo journey delete --force does. It acts on
-                    journeys only. Without it such a journey is kept and the
+  --force           Delete what something still names, which is kept without it:
+                    a journey that an OAuth2 client, a SAML provider or an AI
+                    agent outside the run still names, after clearing it in
+                    them, as frodo journey delete --force does, and a circle of
+                    trust that still lists a SAML provider that was not deleted
+                    (the provider stays). It acts on journeys and circles of
+                    trust only. Without it such an object is kept and the
                     command exits with code 1, and --allow-failures does not
                     change that. A journey whose holders could not be read is
                     kept also with --force (frodo journey delete --force deletes
-                    such a journey without that check). Cannot be used with
-                    --reset.
+                    such a journey without that check), and so is every circle
+                    of trust of a realm whose SAML providers could not be read.
+                    Cannot be used with --reset.
   --global-only     Delete only the configuration of the tenant, in no realm. If
                     --realm-only is also given, the realm is visited as well.
   --realm-only      Delete only in one realm, and leave the configuration of the

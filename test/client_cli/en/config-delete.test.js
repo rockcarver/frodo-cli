@@ -40,7 +40,14 @@ test("the help of 'config delete' does not contradict itself about -y, and says 
     // --allow-failures has the one shared line (record 0040); the exception is said with --force
     const flat = stdout.replace(/\s+/g, ' ');
     expect(flat).toContain(
-        'Without it such a journey is kept and the command exits with code 1, and --allow-failures does not change that.'
+        'Without it such an object is kept and the command exits with code 1, and --allow-failures does not change that.'
+    );
+    // --force acts on the two things that something can still name
+    expect(flat).toContain(
+        'a circle of trust that still lists a SAML provider that was not deleted (the provider stays). It acts on journeys and circles of trust only.'
+    );
+    expect(flat).toContain(
+        'and so is every circle of trust of a realm whose SAML providers could not be read'
     );
     expect(flat).toContain(
         'A journey whose holders could not be read is kept also with --force'
@@ -74,6 +81,10 @@ test("the help of 'config delete' says that circles of trust are deleted after t
     expect(flat).toContain(
         'The circles of trust of a realm are deleted after its SAML providers, and no other command deletes them yet'
     );
+    expect(flat).toContain(
+        'unless --force deletes it anyway (the provider stays; the lines name the providers that the circle lists, as frodo saml cot delete does)'
+    );
+    expect(flat).toContain('and no circle is touched when the providers cannot be read, also with --force.');
     expect(flat).toContain('https://github.com/rockcarver/frodo-cli/pull/1617');
     expect(flat).toContain(
         'That includes a journey named by an object whose delete failed: the object is still there, so the journey is kept.'

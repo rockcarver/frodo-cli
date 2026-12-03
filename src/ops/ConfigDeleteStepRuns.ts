@@ -57,7 +57,7 @@ export type StepContext = {
   dryRun: boolean;
   /** Forgive a failed delete (and nothing else), as the regular command does. */
   allowFailures: boolean;
-  /** Delete what an object outside the run still names, after clearing it. */
+  /** Delete what is kept because something still names it: a journey that an object outside the run names (after clearing it), and a circle of trust that lists a provider that was left. */
   force: boolean;
   /** The steps this run runs before this one: what they delete no longer names anything. */
   before: ReadonlySet<string>;
@@ -100,11 +100,12 @@ export const STEP_RUNS: Record<string, StepRun> = {
       allowFailures,
       self,
     }),
-  saml: ({ realm, dryRun, allowFailures }) =>
+  saml: ({ realm, dryRun, allowFailures, force }) =>
     deleteSamlProvidersOfRealm({
       realm: realm as string,
       dryRun,
       allowFailures,
+      force,
     }),
   'oauth-cimd-profiles': ({ dryRun, allowFailures }) =>
     deleteCIMDProfiles(allowFailures, dryRun),

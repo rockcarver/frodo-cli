@@ -26,6 +26,8 @@ export type DeleteCandidate<Item = unknown> = {
   keep?: string;
   /** What the delete needs besides the id, when the id alone does not say which object it is (a draft and a published workflow share one). */
   item?: Item;
+  /** What the line of the plan and of the delete says after the name and the realm, for an object that is deleted: ` (trusted providers: a, b)`. */
+  note?: string;
 };
 
 /** What a select-plan-delete did: whether it went well. */
@@ -110,15 +112,18 @@ export async function selectPlanDelete<Item = unknown>({
   for (const candidate of selected) {
     const name = shown(candidate);
     if (dryRun) {
-      printMessage(`Dry run: would delete ${noun} '${name}'${where}.`);
+      printMessage(
+        `Dry run: would delete ${noun} '${name}'${where}${candidate.note ?? ''}.`
+      );
       continue;
     }
     // a delete that answers is a success whatever it answers: only a throw fails
     const done = await run.run(`${noun} '${name}'${where}`, async () => {
       await remove(candidate);
     });
-    if (done) printMessage(`Deleted ${noun} '${name}'${where}.`);
-    else leftIds.push(candidate.id);
+    if (done) {
+      printMessage(`Deleted ${noun} '${name}'${where}${candidate.note ?? ''}.`);
+    } else leftIds.push(candidate.id);
   }
   return {
     ok: run.finish(),
