@@ -413,7 +413,7 @@ describe('an empty name is not "all"', () => {
       expect(listed).toEqual([]);
       expect(deleted).toEqual([]);
       expect(messages('error')).toEqual([
-        'The locale name must not be empty. To delete all locales, leave out the name.',
+        'The locale id (-i) must not be empty. To delete all locales, use -a.',
       ]);
       expect(messages(undefined)).toEqual([]);
     }

@@ -233,7 +233,7 @@ frodo journey list https://openam-matrix.example.com/am someone ********
   then the page opens again with the outcome.
 - **The Realm row.** With several realms the page opens again with
   `Connected as <who>` and the row, which shows the default (the realm the
-  deployment type maps to, or `All realms` for a `config pull`, `push`, `delete`, `migrate` or `promote`
+  deployment type maps to, or `All realms` for a `config pull`, `push`, `migrate` or `promote`
   command that uses its realm) with the note `default` until the user chooses. `<enter>` on
   it opens the realms in a box under the page (type to filter, `<enter>` picks,
   `<esc>` keeps what the row had); the footer follows the highlighted realm. The
@@ -301,7 +301,7 @@ its own, and its Enter says `next`:
   `getTokens` wrapper of a command whose pass made no login) is still the
   standalone prompt.
 
-  **`config pull`, `push`, `delete`, `migrate` and `promote` commands** differ, because they read "no realm" as every
+  **`config pull`, `push`, `migrate` and `promote` commands** differ, because they read "no realm" as every
   realm. A command that uses its realm declares `.usesRealm()`
   (`FrodoCommand`; `RealmUse.ts`): its picker has an `All realms` row first
   and makes it the default, Enter, Escape and that row leave the realm unset
@@ -715,7 +715,7 @@ exception is a negated option that has a positive twin sharing its attribute
 the two rows apart and commits `true` for either, as it always did
 (`test/unit/InvocationEditorNegatedOptions.test.js` pins it). Realm
 sentinels never display — the deployment type's realm prints instead
-when known, except for a `config pull`, `push`, `delete`, `migrate` or
+when known, except for a `config pull`, `push`, `migrate` or
 `promote` command that uses its realm
 (`.usesRealm()`): there the sentinel means every realm, so no realm prints.
 

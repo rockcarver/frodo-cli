@@ -12,10 +12,14 @@
  * id deletes every exporter of the category), so what the function reports is
  * compared with what is left on the tenant.
  *
- * What these tests guard (decision records 0040 and 0041): every exporter is
- * deleted, one by one, and one that cannot be deleted is named once and does
- * not hide the others; the run ends with one summary and is false, unless
- * --allow-failures was given; a listing that fails ends the run; an exporter
+ * What these tests guard (a command that runs many operations runs them all,
+ * then fails if any failed:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md
+ * and the plain form that an unattended pipeline needs:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md):
+ * every exporter is deleted, one by one, and one that cannot be deleted is named
+ * once and does not hide the others; the run ends with one summary and is false,
+ * unless --allow-failures was given; a listing that fails ends the run; an exporter
  * that is named but does not exist, a name that is empty and a category that
  * does not exist are errors and never mean "all"; a tenant without exporters
  * is not an error; an exporter without an id is never handed to the library; a

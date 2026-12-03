@@ -84,7 +84,7 @@ export async function configManagerDeleteRemoteServers(
   // select every connector server
   if (name === '') {
     printMessage(
-      'The connector server id (-i) must not be empty. To delete all connector servers, leave out -i.',
+      'The connector server id (-i) must not be empty. To delete all connector servers, use -a.',
       'error'
     );
     return false;

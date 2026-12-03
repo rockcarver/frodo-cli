@@ -959,7 +959,9 @@ suite('service delete (fake tenant)', () => {
         const { code, output } = await runCli(['-i', blank, '-y']);
 
         expect(code).toBe(1);
-        expect(output).toContain('must not be empty');
+        expect(output).toContain(
+          'The service id (-i) must not be empty. To delete all services, use -a.'
+        );
         expect(serviceRequests()).toEqual([]);
         expect(changes()).toEqual([]);
       },

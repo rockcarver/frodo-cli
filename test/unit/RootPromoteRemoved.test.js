@@ -188,7 +188,10 @@ describe('the root promote is removed (#1263)', () => {
       // the per-type delete commands of `frodo config` are removed too: the
       // delete command of the group of the type is what replaces them
       expect(removeRow).toMatch(/\|\s+the delete command of the type's group/);
-      expect(removeRow).toContain('`frodo journey delete -a`');
+      // the example names one object (`-i`): `-a` would delete every journey,
+      // not what left the tree
+      expect(removeRow).toContain('`frodo journey delete -i <id>`');
+      expect(removeRow).not.toContain('delete -a');
       // the old spellings are named only as still working
       for (const line of [promoteRow, bringRow, removeRow]) {
         expect(line).not.toMatch(/\|\s+`frodo config-manager/);
