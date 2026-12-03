@@ -155,6 +155,25 @@ describe('-i, -n and -a need -f', () => {
   );
 });
 
+describe('a blank id or name', () => {
+  test.each([
+    [['-i', ' ', '-f', 'f.json'], 'The scope id (-i) must not be blank.'],
+    [['-n', '  ', '-f', 'f.json'], 'The scope name (-n) must not be blank.'],
+  ])(
+    '%j is refused before the login, imports nothing and exits 1',
+    async (args, message) => {
+      await run(args);
+
+      expect(messages()).toEqual([message]);
+      expect(getTokens).not.toHaveBeenCalled();
+      for (const operation of operations) {
+        expect(operation).not.toHaveBeenCalled();
+      }
+      expect(process.exitCode).toBe(1);
+    }
+  );
+});
+
 describe('the operation that the options name', () => {
   test.each([
     [['-i', 'a1', '-f', 'f.json'], importScopeFromFile, ['f.json', 'a1', undefined]],

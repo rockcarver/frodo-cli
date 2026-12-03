@@ -199,6 +199,27 @@ describe('every route of list, describe and export', () => {
   );
 });
 
+describe('a blank id or name of describe and export', () => {
+  test.each([
+    ['describe', ['-i', ' '], 'The scope id (-i) must not be blank.'],
+    ['describe', ['-n', '  '], 'The scope name (-n) must not be blank.'],
+    ['export', ['-i', ' '], 'The scope id (-i) must not be blank.'],
+    ['export', ['-n', '  '], 'The scope name (-n) must not be blank.'],
+  ])(
+    '%s %j is refused before the login, runs nothing and exits 1',
+    async (verb, args, message) => {
+      await run(verb === 'describe' ? describeSetup : exportSetup, args);
+
+      expect(messages()).toEqual([message]);
+      expect(getTokens).not.toHaveBeenCalled();
+      for (const operation of operations) {
+        expect(operation).not.toHaveBeenCalled();
+      }
+      expect(process.exitCode).toBe(1);
+    }
+  );
+});
+
 describe('frodo iga scope list', () => {
   test('lists the names, and with -l all the fields', async () => {
     await run(listSetup, []);

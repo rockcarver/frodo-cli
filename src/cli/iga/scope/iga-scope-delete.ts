@@ -16,6 +16,7 @@ import c from '../../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../../utils/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
+import { checkScopeSelectors } from './ScopeSelectors';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
@@ -96,6 +97,11 @@ export default function setup() {
           options,
           command
         );
+        // a blank id or name must not be sent to the tenant
+        if (!checkScopeSelectors(options)) {
+          process.exitCode = 1;
+          return;
+        }
         if (
           options.all &&
           !checkBulkDelete({

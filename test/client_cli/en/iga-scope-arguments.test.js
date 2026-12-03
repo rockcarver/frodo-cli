@@ -88,3 +88,19 @@ describe('an empty id or name never selects a scope', () => {
     expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
   });
 });
+
+describe('a blank id or name is refused before the login', () => {
+  test.each([
+    ['delete', '-i " "', 'The scope id (-i) must not be blank.'],
+    ['delete', '-n "  "', 'The scope name (-n) must not be blank.'],
+    ['describe', '-i " "', 'The scope id (-i) must not be blank.'],
+    ['export', '-n "  "', 'The scope name (-n) must not be blank.'],
+    ['import', '-i " " -f scopes.json', 'The scope id (-i) must not be blank.'],
+  ])('"%s %s" is refused with exit code 1', async (verb, args, message) => {
+    const { code, stdout, stderr } = await run(`iga scope ${verb} ${args}`);
+
+    expect(code).toBe(1);
+    expect(`${stdout}${stderr}`).toContain(message);
+    expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+});

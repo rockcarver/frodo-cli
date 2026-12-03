@@ -322,6 +322,31 @@ describe('a named delete', () => {
   });
 });
 
+describe('a blank id or name', () => {
+  test.each([
+    [['-i', ' '], 'The scope id (-i) must not be blank.'],
+    [['-n', '  '], 'The scope name (-n) must not be blank.'],
+    [['-n', '\t', '-y'], 'The scope name (-n) must not be blank.'],
+    [['-i', ' ', '-d'], 'The scope id (-i) must not be blank.'],
+  ])(
+    '%j is refused before the login, sends nothing and exits 1',
+    async (args, message) => {
+      terminal = true;
+
+      await run(args);
+
+      expect(messages()).toEqual([message]);
+      expect(printMessage.mock.calls[0][1]).toBe('error');
+      expect(getTokens).not.toHaveBeenCalled();
+      expect(deleteScope).not.toHaveBeenCalled();
+      expect(deleteScopes).not.toHaveBeenCalled();
+      expect(previewScopeDelete).not.toHaveBeenCalled();
+      expect(confirm).not.toHaveBeenCalled();
+      expect(process.exitCode).toBe(1);
+    }
+  );
+});
+
 describe('a run that cannot start', () => {
   test.each([[['-n', 'Zion Operators']], [['-a', '-y']], [['-i', 'a1', '-d']]])(
     '%j ends with exit code 1 when the login fails, and nothing is asked or run',
