@@ -84,6 +84,15 @@ describe.each([
     }
   );
 
+  test('the step of the SAML providers is told whether --force is set, because it deletes a circle of trust that still lists a provider that was left', async () => {
+    if (name !== 'saml') return;
+    for (const force of [true, false]) {
+      spies[spy].mockClear();
+      await STEP_RUNS[name](context({ force }));
+      expect(spies[spy].mock.calls[0][0].force).toBe(force);
+    }
+  });
+
   test('answers what the step answered', async () => {
     spies[spy].mockResolvedValueOnce({ ok: false, kept: ['x'] });
 

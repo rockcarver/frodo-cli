@@ -316,7 +316,7 @@ suite(
             "policy 'pol-a' in realm 'alpha'.",
             "OAuth2 client 'rp-a' in realm 'alpha'.",
             "SAML provider 'urn:example:sp-a' in realm 'alpha'.",
-            "circle of trust 'cot-a' in realm 'alpha'.",
+            "circle of trust 'cot-a' in realm 'alpha' (trusted providers: urn:example:sp-a).",
           ])
         );
         // and what was written is what was named

@@ -65,6 +65,25 @@ describe('a delete', () => {
     expect(text()).toContain("Deleted OAuth2 client 'two' in realm 'alpha'.");
   });
 
+  test('the line of an object that is deleted carries its note, in a plan and in a run, and the line of one without a note does not', async () => {
+    const list = async () => [
+      { id: 'one', note: ' (trusted providers: a, b)' },
+      { id: 'two' },
+    ];
+
+    await selectPlanDelete(step({ list, dryRun: true }).options);
+    await selectPlanDelete(step({ list }).options);
+
+    expect(text()).toContain(
+      "Dry run: would delete OAuth2 client 'one' in realm 'alpha' (trusted providers: a, b)."
+    );
+    expect(text()).toContain(
+      "Deleted OAuth2 client 'one' in realm 'alpha' (trusted providers: a, b)."
+    );
+    expect(text()).toContain("Dry run: would delete OAuth2 client 'two' in realm 'alpha'.");
+    expect(text()).toContain("Deleted OAuth2 client 'two' in realm 'alpha'.");
+  });
+
   test('names what it keeps and why, and never sends a delete for it', async () => {
     const { options, removed } = step();
 

@@ -170,7 +170,7 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
       "Dry run: would delete agent 'web-a' in realm 'alpha'.",
       "Dry run: would delete AI agent 'ai-a' in realm 'alpha'.",
       "Dry run: would delete SAML provider 'urn:example:sp-a' in realm 'alpha'.",
-      "Dry run: would delete circle of trust 'cot-a' in realm 'alpha'.",
+      "Dry run: would delete circle of trust 'cot-a' in realm 'alpha' (trusted providers: urn:example:sp-a).",
       "Dry run: would delete remote proxy 'proxy-a'.",
       'Keeping internal system role: Administrator',
     ]) {
@@ -1090,6 +1090,127 @@ describe('a circle of trust that lists a provider that was deleted and one that 
 });
 
 /**
+ * `--force` deletes what is kept because something still names it: a journey,
+ * and a circle of trust that lists a provider that was not deleted (the provider
+ * stays). It never deletes what could not be checked.
+ */
+describe('a circle of trust that lists a provider that was not deleted, with --force', () => {
+  // the hosted provider names no journey, so that the circles are the only thing that --force changes here
+  const HOSTED_NO_JOURNEY = {
+    location: 'hosted',
+    entityId: 'urn:zion:hosted',
+    config: {
+      serviceProvider: {
+        services: { metaAlias: '/zion-hosted', serviceAttributes: {} },
+      },
+    },
+  };
+  const tenant = useTenant(() => ({
+    ...tenantData({
+      circlesOfTrust: {
+        alpha: [
+          {
+            _id: 'both',
+            trustedProviders: ['urn:zion:sp|saml2', 'urn:zion:hosted|saml2'],
+          },
+          { _id: 'only-gone', trustedProviders: ['urn:zion:sp|saml2'] },
+          { _id: 'only-left', trustedProviders: ['urn:zion:hosted|saml2'] },
+          { _id: 'none', trustedProviders: [] },
+        ],
+      },
+    }),
+    samlProviders: [REMOTE_SAML, HOSTED_NO_JOURNEY],
+    failRequests: [{ method: 'DELETE', path: '/realm-config/saml2/hosted/' }],
+  }));
+  const circleDeletes = () =>
+    tenant
+      .writes()
+      .filter((write) => write.includes('/circlesoftrust/'))
+      .map((write) => write.split('/').pop());
+
+  test('without --force the two circles that list it are kept: exit 1, whatever --allow-failures says, and the line says what to do', () => {
+    const result = tenant.run('config delete --all -y --allow-failures');
+
+    expect(result.status).toBe(1);
+    expect(circleDeletes()).toEqual(['only-gone', 'none']);
+    expect(result.output).toContain(
+      "Keeping circle of trust 'both' in realm 'alpha': it still lists the SAML provider 'urn:zion:hosted', which was not deleted. Use --force to delete it anyway, the provider stays."
+    );
+  });
+
+  test('with --force every circle is deleted, the provider stays, the lines name what each lists, and the exit code is 0 (the failed provider is forgiven)', () => {
+    const result = tenant.run('config delete --all -y --allow-failures --force');
+
+    expect(result.status).toBe(0);
+    expect(circleDeletes()).toEqual(['both', 'only-gone', 'only-left', 'none']);
+    // the provider that failed was tried once, and it stays
+    expect(
+      tenant.writes().filter((write) => write.includes('/saml2/hosted/'))
+    ).toHaveLength(1);
+    // the lines name what each circle listed before the run, although the fake removed the provider that was deleted from the circles
+    expect(result.output).toContain(
+      "Deleted circle of trust 'both' in realm 'alpha' (trusted providers: urn:zion:sp, urn:zion:hosted; it still lists the SAML provider 'urn:zion:hosted', which was not deleted, and --force deletes it anyway)."
+    );
+    expect(result.output).toContain(
+      "Deleted circle of trust 'only-gone' in realm 'alpha' (trusted providers: urn:zion:sp)."
+    );
+    expect(result.output).toContain("Deleted circle of trust 'none' in realm 'alpha'.");
+    expect(result.output).not.toContain('Keeping circle of trust');
+  });
+
+  test('with --force and without --allow-failures the failed provider still fails the run, and the circles are deleted', () => {
+    const result = tenant.run('config delete --all -y --force');
+
+    expect(result.status).toBe(1);
+    expect(circleDeletes()).toContain('only-left');
+  });
+
+  test('a plan sends nothing, names the providers that each circle lists, and exits 0, with and without --force', () => {
+    for (const line of ['config delete --all -d', 'config delete --all -d --force']) {
+      const result = tenant.run(line);
+
+      expect(result.status).toBe(0);
+      expect(tenant.writes()).toEqual([]);
+      expect(result.output).toContain(
+        "Dry run: would delete circle of trust 'both' in realm 'alpha' (trusted providers: urn:zion:sp, urn:zion:hosted)."
+      );
+      expect(result.output).toContain(
+        "Dry run: would delete circle of trust 'none' in realm 'alpha'."
+      );
+    }
+  });
+});
+
+/**
+ * With --force the circles are still not touched when the providers cannot be
+ * read: --force deletes only what has been read, as it keeps a journey whose
+ * holders could not be read.
+ */
+describe('the circles of trust of a realm whose SAML providers cannot be read, with --force', () => {
+  const tenant = useTenant(() => ({
+    ...tenantData(),
+    failRequests: [{ method: 'GET', path: '/realm-config/saml2' }],
+  }));
+
+  test('are not read and not deleted either: exit 1, and the line says that --force does not change it', () => {
+    for (const line of [
+      'config delete --all -y --force',
+      'config delete --all -y --force --allow-failures',
+    ]) {
+      const result = tenant.run(line);
+
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(
+        "Not deleting the circles of trust of realm 'alpha': the SAML providers that they list could not be read, so it is not known which are still there, and --force does not delete them either"
+      );
+      expect(
+        tenant.urls().filter((url) => url.includes('/circlesoftrust'))
+      ).toEqual([]);
+    }
+  });
+});
+
+/**
  * When the SAML providers cannot be read, nobody knows which is still there, so
  * no circle is touched: not read, not deleted, whatever --allow-failures says.
  */
@@ -1581,7 +1702,7 @@ describe('a SAML provider that cannot be deleted', () => {
     expect(result.status).toBe(0);
     expect(tenant.writes()).toEqual([]);
     expect(result.output).toContain(
-      "Dry run: would delete circle of trust 'cot-a' in realm 'alpha'."
+      "Dry run: would delete circle of trust 'cot-a' in realm 'alpha' (trusted providers: urn:example:sp-a)."
     );
   });
 });
