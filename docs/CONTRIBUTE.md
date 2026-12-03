@@ -276,7 +276,7 @@ A configuration type that frodo-lib turns into a file set ([core 0028, the libra
 
 ### Recording decisions
 
-When you decide something that will outlive your change (a rule contributors must follow, a behaviour users rely on, a design principle), record it in `docs/decisions/` in the same pull request. Accepted records are binding until a newer record supersedes them, and a pull request that changes a decided behaviour adds or supersedes one. How to write a record, and the index of the existing ones, is in [docs/decisions/README.md](decisions/README.md). A decision that also binds frodo-lib is a core record: the same file in `docs/decisions/core/` of both repositories ([core 0018](decisions/core/0018-core-decision-records-are-kept-in-each-repository.md)).
+When you decide something that will outlive your change (a rule contributors must follow, a behaviour users rely on, a design principle), record it in `docs/decisions/` in the same pull request. Accepted records are binding until a newer record supersedes them, and a pull request that changes a decided behaviour adds or supersedes one. How to write a record, and the index of the existing ones, is in [docs/decisions/README.md](decisions/README.md). A decision that also binds another repository (frodo-lib, the Homebrew tap) is a core record: the same file in the `core/` folder of every repository it binds ([core 0029](decisions/core/0029-core-decision-records-live-in-each-repository-outside-the-record-keeper-kit.md)).
 
 ### Working with coding agents
 

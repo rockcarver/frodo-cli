@@ -16,25 +16,27 @@ Write a record for a decision that will outlive the change that prompted it: a r
 
 One file per decision, named `NNNN-short-title.md` (four digits, counted up from `0001`, never reused). Start from [template.md](template.md). Each record starts with front matter:
 
-- `status`: `proposed`, `accepted`, `rejected`, `deprecated` or `superseded by NNNN`.
+- `status`: `proposed`, `accepted`, `rejected` or `superseded by NNNN`. Write `proposed`: accepting a record is an act of the owners, so never write `accepted` (or a `seal:`) yourself. Record Keeper has no bare `deprecated`; the records of this folder that still have it stay in the ratchet baseline of `test/unit/DecisionRecords.test.js` until a successor supersedes each of them one by one.
 - `date`: the day the status last changed, `YYYY-MM-DD`.
 - `decision-makers`: roles such as `maintainers`. Never private data.
 - `applies-to`: a list of path globs the decision binds. Leave it out for a repository-wide decision.
 - `issues`: optional list of issues and pull requests, written `owner/repo#number`.
+- `supersedes`: optional list of the numbers of the records that this one replaces. The old record's status becomes `superseded by NNNN` when the successor is accepted.
+- `seal`: written when the owners accept the record, never by an author.
 
-The body has `Context and problem statement`, `Decision` and `Consequences`, and optionally `Alternatives considered`. Keep it short, in plain language, and neutral about tools. No secrets and no private information.
+The body has `Context and problem statement`, `Decision` and `Consequences`, and optionally `Known deviations`, `Alternatives considered` and `Errata`, in that order. A record is at most 60 lines, not counting its `Known deviations` and `Errata` sections. Keep it short, in plain language, and neutral about tools. No secrets and no private information.
 
 Write a record so it stays true: state the rule, not a value that changes. Leave out "currently", "now", "the latest" and any current version, count, size or line number. Say "e.g." or "for example" when an example helps, and date a fact that explains the decision ("on 2026-10-24 the pin was ..."). An accepted record is not edited to keep up with such a fact, so it must not contain one.
 
 ## Superseding
 
-Accepted records are not edited, except to fix a typo and except for a `Known deviations` section. That section is a status note, not part of the decision: it names the tracking issue and the commit it was written against, and it may be added, edited or removed, without a new record, in the pull request that fixes the deviation or opens its tracking issue ([core 0018](core/0018-core-decision-records-are-kept-in-each-repository.md)). To change a decision, write a new record that says what it replaces, and set the old record's status to `superseded by NNNN`. `test/unit/DecisionRecords.test.js` checks the front matter, the numbering, the index below and the supersede links.
+An accepted record is never edited. It changes only by a record that lists it in `supersedes:`, by an erratum (a typo, a broken link) or by an entry in its `Known deviations` section, and the owners approve all three: this is the rule of Record Keeper, which [the `record-a-decision` skill](../../.claude/skills/record-a-decision/SKILL.md) says in full. Records in `core/` follow [core 0029](core/0029-core-decision-records-live-in-each-repository-outside-the-record-keeper-kit.md). `node .github/record-keeper/record-keeper.mjs validate docs/decisions --shared-folder core` checks the form and the index of this folder, the check `Records integrity` judges what a change does to the records, and `test/unit/DecisionRecords.test.js` runs the first as a ratchet, checks the core records and pins the links to the rules.
 
 ## Core decisions
 
-Core records bind more than one repository: the same file sits in the `core/` folder of every repository it binds (frodo-lib keeps them in `decisions/core/`) and is cited as "core NNNN". They are numbered apart from the records below, which bind only this repository, and a change to one is made in every repository it binds ([core 0018](core/0018-core-decision-records-are-kept-in-each-repository.md)).
+Core records bind more than one repository: the same file sits in the `core/` folder of every repository it binds (frodo-lib keeps them in `decisions/core/`, the Homebrew tap in `docs/decisions/core/`) and is cited as "core NNNN". They are numbered apart from the records below, which bind only this repository ([core 0029](core/0029-core-decision-records-live-in-each-repository-outside-the-record-keeper-kit.md)).
 
-A core record has the format above plus a `repos:` list and may have a `## Known deviations` section. `test/unit/DecisionRecords.test.js` checks them too, and the weekly `Core records drift` workflow compares this repository's `core/` with frodo-lib's.
+A core record has the format above, without `supersedes:` and `seal:` (they belong to the kit), plus a `repos:` list, and may have a `## Known deviations` section. Record Keeper does not read `core/`: `test/unit/DecisionRecords.test.js` checks the core records, and the weekly `Core records drift` workflow compares this repository's `core/` with frodo-lib's.
 
 | Number | Title | Status | Applies to | Rule |
 | - | - | - | - | - |

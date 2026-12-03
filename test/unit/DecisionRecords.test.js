@@ -16,15 +16,15 @@ import { fileURLToPath } from 'url';
  *   the status values, the sections, the length, the credentials and e-mail
  *   addresses, and the index of the README.
  * - docs/decisions/core/ holds the core records, the decisions that bind more
- *   than one repository, kept as the same file in each of them (core 0018).
+ *   than one repository, kept as the same file in each of them (core 0029).
  *   Record Keeper leaves that folder alone (`shared-folder: core` and
  *   `shared-changes: allow` in .github/record-keeper/settings.yml), so the
  *   describes of the core records below are its only check.
  *
  * The entry points that lead to the records (AGENTS.md and CLAUDE.md), the
- * links to the records from everywhere else and the Known deviations rule are
- * not records of this folder, and stay here too. It does not judge what a
- * decision says.
+ * links to the records from everywhere else and the wording that links the
+ * rule of the kit and core 0029 instead of restating them are not records of
+ * this folder, and stay here too. It does not judge what a decision says.
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -362,48 +362,81 @@ describe('core decision records', () => {
     });
   });
 
-  describe('a Known deviations section is a status note (core 0018)', () => {
+  describe('the wording of the record rules links the kit and core 0029 (core 0029)', () => {
+    const CORE_29 =
+      '0029-core-decision-records-live-in-each-repository-outside-the-record-keeper-kit.md';
     const rule18 = fs.readFileSync(
       path.join(CORE_DIR, '0018-core-decision-records-are-kept-in-each-repository.md'),
       'utf8'
     );
+    const rule29 = fs.readFileSync(path.join(CORE_DIR, CORE_29), 'utf8');
     const readme = fs.readFileSync(path.join(DIR, 'README.md'), 'utf8');
+    const section = (name) =>
+      (readme.split(new RegExp(`^## ${name}$`, 'm'))[1] ?? '').split(/^## /m)[0];
+    const row = (number) =>
+      readme.split('\n').find((l) => new RegExp(`^\\|\\s*\\[core ${number}\\]\\(`).test(l)) ??
+      '';
     const skill = fs.readFileSync(
       path.join(ROOT, '.claude/skills/record-a-core-decision/SKILL.md'),
       'utf8'
     );
 
-    it('core 0018 lets the pull request that fixes a deviation edit or remove it, without a new record', () => {
-      expect(rule18).toMatch(/status note, not part of the decision/);
-      expect(rule18).toMatch(/tracking issue and the commit it was written against/);
-      expect(rule18).toMatch(
-        /added, edited or removed, without a new record, in the pull request that fixes the deviation or opens its tracking issue/
+    it('core 0029 supersedes core 0018 and binds the three repositories', () => {
+      expect(rule18).toMatch(/^status: superseded by 0029$/m);
+      expect(rule29).toMatch(/^status: (proposed|accepted)$/m);
+      expect(rule29).toMatch(
+        /^repos:\n {2}- rockcarver\/frodo-cli\n {2}- rockcarver\/frodo-lib\n {2}- rockcarver\/homebrew-frodo-cli\n/m
       );
-      expect(rule18).toMatch(/Nothing else in an accepted record changes\./);
-      expect(rule18).toMatch(/The one exception is a Known deviations section/);
+      expect(rule29).toContain(
+        '](0018-core-decision-records-are-kept-in-each-repository.md)'
+      );
     });
 
-    it('the README rule names the exception and links core 0018', () => {
-      const rule = (readme.split(/^## Superseding$/m)[1] ?? '').split(/^## /m)[0];
-      expect(rule).toMatch(/except for a `Known deviations` section/);
-      expect(rule).toMatch(/\]\(core\/0018-core-decision-records-are-kept-in-each-repository\.md\)/);
+    it('core 0029 says that Known deviations is a live status note and not the kit deviation entry', () => {
+      expect(rule29).toMatch(/Known deviations is a live status note/);
+      expect(rule29).toMatch(/not the kit's append-only deviation entry/);
     });
 
-    it("the README index row of core 0018 says so in its rule sentence", () => {
-      const row = readme.split('\n').find((l) => /^\|\s*\[core 0018\]\(/.test(l)) ?? '';
-      expect(row).toMatch(/Known deviations section is a status note/);
+    it('the README rule links the rule of the kit and core 0029, and does not restate them', () => {
+      const rule = section('Superseding');
+      expect(rule).toMatch(/An accepted record is never edited/);
+      expect(rule).toContain('](../../.claude/skills/record-a-decision/SKILL.md)');
+      expect(rule).toContain(`](core/${CORE_29})`);
+      expect(rule).toContain('`supersedes:`');
+      expect(rule).not.toMatch(/except to fix a typo/);
     });
 
-    it('the record-a-core-decision skill states the exception, with a link to core 0018', () => {
-      expect(skill).toMatch(
-        /Never edit an accepted core record, except its `## Known deviations` section/
+    it('the README format names the keys, the sections and the length rule of the kit, and no bare deprecated', () => {
+      const format = section('Format');
+      const status = format.split('\n').find((l) => l.startsWith('- `status`:')) ?? '';
+      expect(status).toContain('`rejected` or `superseded by NNNN`');
+      expect(status).toMatch(/never write `accepted`/);
+      expect(status).toMatch(/ratchet baseline/);
+      expect(format).toContain('- `supersedes`');
+      expect(format).toContain('- `seal`');
+      expect(format).toMatch(/`Known deviations`, `Alternatives considered` and `Errata`/);
+      expect(format).toMatch(/at most 60 lines, not counting/);
+    });
+
+    it('the README index shows core 0018 as superseded, has a row for core 0029, and names the tap', () => {
+      expect(row('0018')).toMatch(/\| superseded by 0029 \|/);
+      expect(row('0029')).toMatch(/\| (proposed|accepted) \|/);
+      expect(section('Core decisions')).toContain('Homebrew tap');
+    });
+
+    it('the record-a-core-decision skill links core 0029 and not core 0018', () => {
+      expect(skill).toContain(`](../../../docs/decisions/core/${CORE_29})`);
+      expect(skill).not.toMatch(/\]\([^)]*core\/0018-/);
+      expect(skill).toContain('binds several Frodo repositories');
+    });
+
+    it('AGENTS.md names the check Records integrity, and CONTRIBUTE.md links core 0029', () => {
+      expect(fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8')).toContain(
+        '`Records integrity`'
       );
-      expect(skill).toMatch(
-        /may be added, edited or removed, without a new record, in the pull request that fixes the deviation or opens its tracking issue/
-      );
-      expect(skill).toMatch(
-        /saying so in the description \(\[core 0018\]\(\.\.\/\.\.\/\.\.\/docs\/decisions\/core\/0018-core-decision-records-are-kept-in-each-repository\.md\)\)/
-      );
+      const contribute = fs.readFileSync(path.join(ROOT, 'docs/CONTRIBUTE.md'), 'utf8');
+      expect(contribute).toContain(`](decisions/core/${CORE_29})`);
+      expect(contribute).not.toMatch(/\]\(decisions\/core\/0018-/);
     });
   });
 
