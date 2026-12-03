@@ -21,6 +21,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 const tenant = {
   clients: [],
   agents: [],
+  agentTypes: [],
   aiAgents: [],
   providers: [],
   circles: [],
@@ -47,6 +48,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       },
     },
     agent: {
+      // the types the realm offers: a realm of a deployment without AI agents does not list the type
+      readAgentTypes: async () => read('agent types', tenant.agentTypes),
       readAgents: async (global) =>
         read(`agents global=${global}`, tenant.agents),
       deleteAgent: async (id) => attempt(`delete agent ${id}`, id),
@@ -102,6 +105,7 @@ beforeEach(() => {
       { _id: 'web-1', _type: { _id: 'WebAgent' } },
       { _id: 'pub-1', _type: { _id: 'SoftwarePublisher' } },
     ],
+    agentTypes: ['WebAgent', 'SoftwarePublisher', 'AIAgent'],
     aiAgents: [{ _id: 'ai-1' }],
     providers: [{ entityId: 'urn:sp:b' }, { entityId: 'urn:sp:a' }],
     circles: [
@@ -117,7 +121,7 @@ describe('the OAuth2 clients', () => {
   test('deletes every client of the realm', async () => {
     const outcome = await run(deleteOAuth2ClientsOfRealm);
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(deletes()).toEqual(['delete client rp-1', 'delete client rp-2']);
   });
 
@@ -188,7 +192,7 @@ describe('the agents and the AI agents', () => {
   test('deletes the agents, then the AI agents, and leaves the software publishers to their own step', async () => {
     const outcome = await run(deleteAgentsOfRealm);
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(deletes()).toEqual(['delete agent web-1', 'delete ai agent ai-1']);
     expect(text()).toContain(
       "Keeping agent 'pub-1' in realm 'alpha': the software publishers step deletes it."
@@ -200,6 +204,7 @@ describe('the agents and the AI agents', () => {
 
     expect(tenant.calls.filter((call) => call.startsWith('read'))).toEqual([
       'read agents global=false',
+      'read agent types',
       'read ai agents identity=false',
     ]);
   });
@@ -266,7 +271,7 @@ describe('the SAML providers', () => {
   test('deletes every provider by its entity id, in the order of the entity ids', async () => {
     const outcome = await run(deleteSamlProvidersOfRealm);
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(deletes().filter((call) => call.includes('provider'))).toEqual([
       'delete provider urn:sp:a',
       'delete provider urn:sp:b',
@@ -294,7 +299,7 @@ describe('the circles of trust', () => {
   test('are deleted after the providers that they list, each by its id', async () => {
     const outcome = await run(deleteSamlProvidersOfRealm);
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(tenant.calls).toEqual([
       'read providers',
       'delete provider urn:sp:a',
@@ -344,7 +349,7 @@ describe('the circles of trust', () => {
 
     const outcome = await run(deleteSamlProvidersOfRealm);
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(
       deletes().filter((call) => call.startsWith('delete circle'))
     ).toEqual([
@@ -403,7 +408,7 @@ describe('the circles of trust', () => {
   test('a plan names the circles as it names the rest, deletes none, and keeps none for a provider that it would delete', async () => {
     const outcome = await run(deleteSamlProvidersOfRealm, { dryRun: true });
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(deletes()).toEqual([]);
     expect(text()).toContain(
       "Dry run: would delete circle of trust 'cot-1' in realm 'alpha'."
@@ -423,6 +428,126 @@ describe('the circles of trust', () => {
     expect(text()).toContain(
       "No circles of trust found to delete in realm 'alpha'."
     );
+  });
+});
+
+describe('a holder that was left behind is counted, whatever --allow-failures says', () => {
+  // the runner counts a step among the steps that ran before the journeys only when it left nothing:
+  // an object that is still there still names its journey
+  test.each([
+    ['an OAuth2 client', deleteOAuth2ClientsOfRealm, 'rp-1'],
+    ['an agent', deleteAgentsOfRealm, 'web-1'],
+    ['an AI agent', deleteAgentsOfRealm, 'ai-1'],
+    ['a SAML provider', deleteSamlProvidersOfRealm, 'urn:sp:a'],
+  ])(
+    'a failed delete of %s is one object left: the step is ok with --allow-failures and fails without, and either way it left one',
+    async (_name, step, id) => {
+      tenant.fail.add(id);
+
+      const forgiven = await run(step, { allowFailures: true });
+      expect(forgiven.ok).toBe(true);
+      expect(forgiven.left).toBe(1);
+
+      tenant.calls = [];
+      const refused = await run(step);
+      expect(refused.ok).toBe(false);
+      expect(refused.left).toBe(1);
+    }
+  );
+
+  test('the objects left are summed over the agents and the AI agents of the step', async () => {
+    tenant.fail.add('web-1');
+    tenant.fail.add('ai-1');
+
+    const outcome = await run(deleteAgentsOfRealm, { allowFailures: true });
+
+    expect(outcome).toEqual({ ok: true, kept: [], left: 2 });
+  });
+
+  test('a circle that failed to delete is left too, next to the providers that failed', async () => {
+    tenant.fail.add('urn:sp:a');
+    tenant.fail.add('circle cot-2');
+
+    const outcome = await run(deleteSamlProvidersOfRealm, {
+      allowFailures: true,
+    });
+
+    // cot-1 lists the provider that was left, so it is kept (a refusal); cot-2 failed to delete
+    expect(outcome.ok).toBe(true);
+    expect(outcome.kept).toEqual(["circle of trust 'cot-1' in realm 'alpha'"]);
+    expect(outcome.left).toBe(2);
+  });
+
+  test('a plan leaves nothing: it cannot know that a delete will fail', async () => {
+    tenant.fail.add('rp-1');
+    tenant.fail.add('web-1');
+    tenant.fail.add('urn:sp:a');
+
+    for (const step of [
+      deleteOAuth2ClientsOfRealm,
+      deleteAgentsOfRealm,
+      deleteSamlProvidersOfRealm,
+    ]) {
+      expect((await run(step, { dryRun: true })).left).toBe(0);
+    }
+  });
+
+  test('objects that were all deleted leave none', async () => {
+    for (const step of [
+      deleteOAuth2ClientsOfRealm,
+      deleteAgentsOfRealm,
+      deleteSamlProvidersOfRealm,
+    ]) {
+      expect((await run(step)).left).toBe(0);
+    }
+  });
+});
+
+describe('a realm that does not offer the AI agent type', () => {
+  test('has no AI agents: one plain line, the AI agents are not read, and it is no failure', async () => {
+    tenant.agentTypes = ['WebAgent', 'SoftwarePublisher'];
+
+    const outcome = await run(deleteAgentsOfRealm);
+
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
+    expect(text()).toContain(
+      "Skipped: the server does not offer the agent type 'AIAgent' in realm 'alpha', so it has no AI agents."
+    );
+    expect(tenant.calls).not.toContain('read ai agents identity=false');
+    // the agents of the realm are deleted as before
+    expect(deletes()).toEqual(['delete agent web-1']);
+  });
+
+  test('is no failure in a plan either, with --allow-failures or without', async () => {
+    tenant.agentTypes = [];
+
+    for (const overrides of [{ dryRun: true }, { allowFailures: true }]) {
+      printed.length = 0;
+      tenant.calls = [];
+      expect((await run(deleteAgentsOfRealm, overrides)).ok).toBe(true);
+      expect(text()).toContain("does not offer the agent type 'AIAgent'");
+      expect(tenant.calls).not.toContain('read ai agents identity=false');
+    }
+  });
+
+  test('a type list that cannot be read is an unreadable list: the step fails, the AI agents are not guessed at, and --allow-failures does not change it', async () => {
+    tenant.fail.add('read agent types');
+
+    const outcome = await run(deleteAgentsOfRealm, { allowFailures: true });
+
+    expect(outcome.ok).toBe(false);
+    expect(text()).toContain("Error reading the agent types of realm 'alpha'");
+    expect(tenant.calls).not.toContain('read ai agents identity=false');
+    expect(deletes()).toEqual(['delete agent web-1']);
+  });
+
+  test('a realm that offers the type reads and deletes its AI agents', async () => {
+    tenant.agentTypes = ['AIAgent'];
+
+    await run(deleteAgentsOfRealm);
+
+    expect(tenant.calls).toContain('read ai agents identity=false');
+    expect(deletes()).toContain('delete ai agent ai-1');
   });
 });
 

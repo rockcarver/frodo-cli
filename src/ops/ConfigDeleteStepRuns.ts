@@ -68,9 +68,12 @@ export type StepContext = {
 /**
  * What a step answers: whether it went well, and, for a step that keeps an
  * object on purpose, what it kept. A kept object is a refusal and never
- * forgiven.
+ * forgiven. `left` is how many objects the step found and could not delete
+ * (forgiven or not; absent means none): such a step has not deleted what it
+ * names, so what those objects name is still named.
  */
-export type StepResult = boolean | { ok: boolean; kept: string[] };
+export type StepResult =
+  boolean | { ok: boolean; kept: string[]; left?: number };
 
 export type StepRun = (context: StepContext) => Promise<StepResult>;
 

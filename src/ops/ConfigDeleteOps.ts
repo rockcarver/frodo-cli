@@ -203,9 +203,19 @@ function framedWarning(lines: string[]): string {
   });
 }
 
-/** What a step answered, as the pair the runner works with. */
-function resultOf(result: StepResult): { ok: boolean; kept: string[] } {
-  return typeof result === 'boolean' ? { ok: result, kept: [] } : result;
+/**
+ * What a step answered, as what the runner works with: whether it went well,
+ * what it kept, and how many objects its failed deletes left on the tenant (a
+ * step that answers a boolean, or does not count them, left none that it knows).
+ */
+function resultOf(result: StepResult): {
+  ok: boolean;
+  kept: string[];
+  left: number;
+} {
+  return typeof result === 'boolean'
+    ? { ok: result, kept: [], left: 0 }
+    : { left: 0, ...result };
 }
 
 /**
@@ -340,8 +350,14 @@ export async function runConfigDelete(
       else if (result.kept.length > 0) {
         run.recordFailure(name, `kept ${result.kept.join('; ')}`);
       } else run.recordSuccess();
-      // only a step that went well counts as having deleted what it names
-      if (result.ok && result.kept.length === 0) ran.add(step.name);
+      // only a step that deleted all it found counts as having deleted what it
+      // names: a failed delete that --allow-failures forgave left its object on
+      // the tenant, so what that object names (the journey of an AI agent, an
+      // OAuth2 client or a SAML provider) is still named and is kept by the
+      // journeys step; the failure is forgiven, the kept journey is not
+      if (result.ok && result.kept.length === 0 && result.left === 0) {
+        ran.add(step.name);
+      }
     } catch (error) {
       printError(error);
       run.recordFailure(name, error);

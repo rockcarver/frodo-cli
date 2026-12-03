@@ -242,6 +242,46 @@ describe('a failed step and a kept object', () => {
     ).toBe(false);
   });
 
+  test('a step that left an object behind, with its failure forgiven, is not counted as what the realm deleted before: the steps after it know', async () => {
+    // the step went well (--allow-failures forgave the failed delete), and one object is still there
+    const { contexts, deps } = recorder({
+      'oauth-clients@alpha': { ok: true, kept: [], left: 1 },
+      'agents@alpha': { ok: true, kept: [], left: 2 },
+      'saml@alpha': { ok: true, kept: [], left: 0 },
+    });
+
+    const outcome = await runConfigDelete(
+      request({ realms: ['alpha'], allowFailures: true }),
+      deps
+    );
+
+    const journeys = contexts.find((c) => c.name === 'journeys');
+    expect(journeys.before.has('oauth-clients')).toBe(false);
+    expect(journeys.before.has('agents')).toBe(false);
+    // a step that left none, and a step that answers no count at all, are counted
+    expect(journeys.before.has('saml')).toBe(true);
+    expect(journeys.before.has('apps')).toBe(true);
+    // the forgiven failure is no failure of the run: the journey step is what keeps the journey and fails the run
+    expect(outcome.ok).toBe(true);
+  });
+
+  test('a left object does not make the step a failure, and a kept object still does', async () => {
+    const { deps } = recorder({
+      'agents@alpha': { ok: true, kept: [], left: 1 },
+    });
+
+    expect(
+      (await runConfigDelete(request({ realms: ['alpha'] }), deps)).ok
+    ).toBe(true);
+    printed.length = 0;
+    const kept = recorder({
+      'agents@alpha': { ok: true, kept: ['an AI agent'], left: 1 },
+    });
+    expect(
+      (await runConfigDelete(request({ realms: ['alpha'] }), kept.deps)).ok
+    ).toBe(false);
+  });
+
   test('a dry run has the answer of a real run', async () => {
     const { deps } = recorder({ 'themes@alpha': false });
 

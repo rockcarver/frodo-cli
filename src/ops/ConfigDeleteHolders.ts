@@ -1,9 +1,10 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { printMessage } from '../utils/Console';
+import { printError, printMessage } from '../utils/Console';
 import { printable } from '../utils/PlainName';
 import {
   selectPlanDelete,
   type DeleteCandidate,
+  type SelectOutcome,
   type StepOutcome,
 } from './ConfigDeleteSelect';
 import { isSelf, type SelfIdentity } from './ConfigDeleteSelf';
@@ -16,7 +17,7 @@ import { isSelf, type SelfIdentity } from './ConfigDeleteSelf';
  * must not delete are named and kept, and the others are deleted one by one.
  *
  * The identity that the run logs in with is never deleted. A software publisher
- * is an agent of the generic agent module, but it has a step of its own, so the
+ * is a subtype of the agent supertype, but it has a step of its own, so the
  * step of the agents leaves it to that step, as the delete of all agents does.
  * The circles of trust of a realm are deleted by the step of the SAML
  * providers, after the providers that they list: no regular command deletes
@@ -171,23 +172,62 @@ export async function deleteOAuth2ClientsOfRealm({
     dryRun,
     allowFailures,
   });
-  return { ok: outcome.ok, kept: [] };
+  return { ok: outcome.ok, kept: [], left: outcome.left };
+}
+
+/**
+ * Deletes, or plans to delete, the AI agents of one realm, except the identity
+ * of the run. A realm whose server does not offer the agent type `AIAgent` (a
+ * deployment without it answers 404 for the type list, which the library reads
+ * as no types) has none: that is said in one plain line and is no failure, as
+ * for the CIMD profiles. A type list that cannot be read is an unreadable list:
+ * nothing was tried, so the step fails, and no option forgives it.
+ * @param {RunAsSelf} run what to do
+ * @returns {Promise<SelectOutcome>} whether it went well, and how many AI agents are still there
+ */
+async function deleteAiAgentsOfRealm({
+  realm,
+  dryRun,
+  allowFailures,
+  self,
+}: RunAsSelf): Promise<SelectOutcome> {
+  try {
+    if (!(await frodo.agent.readAgentTypes()).includes(AI_AGENT)) {
+      printMessage(
+        `Skipped: the server does not offer the agent type '${AI_AGENT}' in realm '${realm}', so it has no AI agents.`
+      );
+      return { ok: true, selected: 0, left: 0, leftIds: [], unread: false };
+    }
+  } catch (error) {
+    printError(error, `Error reading the agent types of realm '${realm}'`);
+    return { ok: false, selected: 0, left: 0, leftIds: [], unread: true };
+  }
+  return selectPlanDelete({
+    noun: 'AI agent',
+    nouns: 'AI agents',
+    realm,
+    list: async () =>
+      aiAgentCandidates(await frodo.agent.readAIAgents(false), self),
+    remove: (candidate) => frodo.agent.deleteAIAgent(candidate.id),
+    dryRun,
+    allowFailures,
+  });
 }
 
 /**
  * Deletes, or plans to delete, the agents of one realm and then its AI agents,
  * except the identity of the run and the software publishers. Both are tried
  * whatever happened to the first, and the step fails if either failed. The
- * realm is the active realm of the state.
+ * answer counts the objects that a failed delete left, so that a journey that
+ * one of them names is kept (an AI agent whose journey is gone can no longer be
+ * changed). The realm is the active realm of the state.
  * @param {RunAsSelf} run what to do
- * @returns {Promise<StepOutcome>} whether it went well
+ * @returns {Promise<StepOutcome>} whether it went well, and how many objects are still there
  */
-export async function deleteAgentsOfRealm({
-  realm,
-  dryRun,
-  allowFailures,
-  self,
-}: RunAsSelf): Promise<StepOutcome> {
+export async function deleteAgentsOfRealm(
+  run: RunAsSelf
+): Promise<StepOutcome> {
+  const { realm, dryRun, allowFailures, self } = run;
   const agents = await selectPlanDelete({
     noun: 'agent',
     nouns: 'agents',
@@ -198,17 +238,12 @@ export async function deleteAgentsOfRealm({
     dryRun,
     allowFailures,
   });
-  const aiAgents = await selectPlanDelete({
-    noun: 'AI agent',
-    nouns: 'AI agents',
-    realm,
-    list: async () =>
-      aiAgentCandidates(await frodo.agent.readAIAgents(false), self),
-    remove: (candidate) => frodo.agent.deleteAIAgent(candidate.id),
-    dryRun,
-    allowFailures,
-  });
-  return { ok: agents.ok && aiAgents.ok, kept: [] };
+  const aiAgents = await deleteAiAgentsOfRealm(run);
+  return {
+    ok: agents.ok && aiAgents.ok,
+    kept: [],
+    left: agents.left + aiAgents.left,
+  };
 }
 
 /**
@@ -245,7 +280,11 @@ export async function deleteSamlProvidersOfRealm({
       `Not deleting the circles of trust of realm '${realm}': the SAML providers that they list could not be read, so it is not known which are still there.`,
       'error'
     );
-    return { ok: false, kept: [`circles of trust of realm '${realm}'`] };
+    return {
+      ok: false,
+      kept: [`circles of trust of realm '${realm}'`],
+      left: providers.left,
+    };
   }
   const remaining = new Set(providers.leftIds);
   const keptCircles: string[] = [];
@@ -270,5 +309,9 @@ export async function deleteSamlProvidersOfRealm({
     dryRun,
     allowFailures,
   });
-  return { ok: providers.ok && circles.ok, kept: keptCircles };
+  return {
+    ok: providers.ok && circles.ok,
+    kept: keptCircles,
+    left: providers.left + circles.left,
+  };
 }

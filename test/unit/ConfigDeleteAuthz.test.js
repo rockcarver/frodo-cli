@@ -85,7 +85,7 @@ describe('the order', () => {
   test('deletes the policies, then the policy sets, then the resource types', async () => {
     const outcome = await run();
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(realm.calls.filter((call) => call.startsWith('delete'))).toEqual([
       'delete policy p1',
       'delete policy p2',
@@ -143,6 +143,8 @@ describe('a holder that is left behind keeps what it names', () => {
 
     expect(outcome.ok).toBe(true);
     expect(outcome.kept).toHaveLength(1);
+    // the one policy that was left is counted, so that the runner does not count the step as having run
+    expect(outcome.left).toBe(1);
     expect(realm.calls).not.toContain('delete policy set s1');
     expect(realm.calls).not.toContain('delete resource type u1');
   });
@@ -163,7 +165,15 @@ describe('a holder that is left behind keeps what it names', () => {
 
     const outcome = await run();
 
-    expect(outcome).toEqual({ ok: false, kept: [] });
+    expect(outcome).toEqual({ ok: false, kept: [], left: 1 });
+  });
+
+  test('a resource type that cannot be deleted, forgiven by --allow-failures, is still counted as left', async () => {
+    realm.fail.add('u1');
+
+    const outcome = await run({ allowFailures: true });
+
+    expect(outcome).toEqual({ ok: true, kept: [], left: 1 });
   });
 
   test('policies that cannot be read: nothing is deleted at all, and the sets and types are kept', async () => {
@@ -191,7 +201,7 @@ describe('a plan', () => {
   test('lists all three and deletes none, in the order of a delete, and simulates the holders as gone', async () => {
     const outcome = await run({ dryRun: true });
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(realm.calls.some((call) => call.startsWith('delete'))).toBe(false);
     const lines = text().split('\n');
     expect(lines.filter((line) => line.startsWith('Dry run'))).toEqual([
@@ -218,7 +228,7 @@ describe('a plan', () => {
 
     const outcome = await run({ dryRun: true });
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(text()).toContain("No policies found to delete in realm 'alpha'.");
     expect(text()).toContain(
       "No policy sets found to delete in realm 'alpha'."

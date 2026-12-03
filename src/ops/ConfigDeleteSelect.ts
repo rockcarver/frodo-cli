@@ -43,11 +43,16 @@ export type SelectOutcome = {
 };
 
 /**
- * What a step answers to the runner: whether it went well, and what it kept
- * because something it names is still there. A kept object is a refusal, the
- * exit code is 1, and `--allow-failures` never forgives it.
+ * What a step answers to the runner: whether it went well, what it kept
+ * because something it names is still there, and how many objects of its type
+ * are still there because their delete failed. A kept object is a refusal, the
+ * exit code is 1, and `--allow-failures` never forgives it. A failed delete
+ * that `--allow-failures` forgave is not a refusal, but it left the object on
+ * the tenant, so the step has not deleted what it names: the runner does not
+ * count the step among the steps that ran before, and a journey that the left
+ * object names is kept by the journeys step.
  */
-export type StepOutcome = { ok: boolean; kept: string[] };
+export type StepOutcome = { ok: boolean; kept: string[]; left: number };
 
 /**
  * Lists the objects of one type, keeps the ones that have a reason to be kept,

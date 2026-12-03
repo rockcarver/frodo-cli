@@ -8,6 +8,7 @@ import { jest } from '@jest/globals';
 const login = {
   serviceAccountId: 'sa-1',
   adminClientId: 'idmAdminClient',
+  browserLoginClientId: undefined,
   username: '',
   deployment: 'cloud',
 };
@@ -15,6 +16,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {
     getServiceAccountId: () => login.serviceAccountId,
     getAdminClientId: () => login.adminClientId,
+    getBrowserLoginClientId: () => login.browserLoginClientId,
     getUsername: () => login.username,
     getDeploymentType: () => login.deployment,
   },
@@ -66,6 +68,36 @@ describe('identitiesOf', () => {
     ]);
   });
 
+  test('the client of a browser login is an identity, whatever it is called: the library own client on Identity Cloud, or one that the person names elsewhere', () => {
+    expect(
+      identitiesOf({
+        username: 'admin',
+        browserLoginClientId: 'AICMCPClient',
+        deployment: 'cloud',
+      }).map(({ category, id }) => `${category} ${id}`)
+    ).toEqual([
+      'admin client AICMCPClient',
+      'admin client idmAdminClient',
+      'user admin',
+    ]);
+    // a ForgeOps browser login with a client of its own: it and the admin client are both spared
+    expect(
+      identitiesOf({
+        username: 'amadmin',
+        adminClientId: 'idm-admin-ui',
+        browserLoginClientId: 'my-browser-client',
+        deployment: 'forgeops',
+      }).map(({ id }) => id)
+    ).toEqual(['idm-admin-ui', 'my-browser-client', 'amadmin']);
+  });
+
+  test('a login that recorded only the client of a browser login has that identity, and a blank client is none', () => {
+    expect(identitiesOf({ browserLoginClientId: ' AICMCPClient ' })).toEqual([
+      { category: 'admin client', id: 'AICMCPClient' },
+    ]);
+    expect(identitiesOf({ browserLoginClientId: '  ' })).toEqual([]);
+  });
+
   test('a login that recorded nothing has no identity whatever the deployment type: the built-in client is not one', () => {
     for (const deployment of ['cloud', 'forgeops', 'classic', undefined]) {
       expect(identitiesOf({ deployment })).toEqual([]);
@@ -93,10 +125,20 @@ describe('resolveSelf', () => {
     ]);
   });
 
+  test('the client of a browser login that the state holds is spared too', () => {
+    Object.assign(login, { browserLoginClientId: 'AICMCPClient' });
+
+    expect(resolveSelf().map((identity) => identity.id)).toContain(
+      'AICMCPClient'
+    );
+    Object.assign(login, { browserLoginClientId: undefined });
+  });
+
   test('a state with no identity resolves to none: the run does not start', () => {
     Object.assign(login, {
       serviceAccountId: '',
       adminClientId: '',
+      browserLoginClientId: '',
       username: '',
     });
     expect(resolveSelf()).toEqual([]);

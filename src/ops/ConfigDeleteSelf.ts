@@ -33,18 +33,21 @@ const SERVICE_ACCOUNT_CLIENT = 'service-account';
  * @param {object} login what the login recorded
  * @param {string} login.serviceAccountId the id of the service account, if the login used one
  * @param {string} login.adminClientId the id of the admin OAuth2 client of the login
+ * @param {string} login.browserLoginClientId the id of the OAuth2 client of a browser login (the library's own client when the login named none)
  * @param {string} login.username the user name, if the login used a user
  * @param {string} login.deployment the deployment type, which names the built-in administration client when the login set none
- * @returns {SelfIdentity[]} the identities that are set, service account first. A login that set none of the three has none, whatever the deployment type
+ * @returns {SelfIdentity[]} the identities that are set, service account first. A login that set none of them has none, whatever the deployment type
  */
 export function identitiesOf({
   serviceAccountId,
   adminClientId,
+  browserLoginClientId,
   username,
   deployment,
 }: {
   serviceAccountId?: string;
   adminClientId?: string;
+  browserLoginClientId?: string;
   username?: string;
   deployment?: string;
 }): SelfIdentity[] {
@@ -57,6 +60,12 @@ export function identitiesOf({
   }
   const adminClients = new Set<string>();
   if (adminClientId?.trim()) adminClients.add(adminClientId.trim());
+  // the client of a browser login holds the token of the run, whatever it is
+  // called (the library uses its own client on Identity Cloud, and one that the
+  // person names elsewhere): deleting it would end the run
+  if (browserLoginClientId?.trim()) {
+    adminClients.add(browserLoginClientId.trim());
+  }
   // the clients the library logs in through when the login set no other: a step
   // that lists OAuth2 clients must not delete the one the run holds a token of
   if (identities.length > 0 || username?.trim()) {
@@ -84,6 +93,7 @@ export function resolveSelf(): SelfIdentity[] {
   return identitiesOf({
     serviceAccountId: state.getServiceAccountId(),
     adminClientId: state.getAdminClientId(),
+    browserLoginClientId: state.getBrowserLoginClientId(),
     username: state.getUsername(),
     deployment: state.getDeploymentType(),
   });

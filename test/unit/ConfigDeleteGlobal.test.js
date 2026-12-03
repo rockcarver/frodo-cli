@@ -55,9 +55,13 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       remoteProxy: {
         REMOTE_PROXY_TYPE: 'external.idm',
         readRemoteProxies: async () => read('proxies', tenant.proxies),
-        isValidRemoteProxyName: (name) => !/[/;]/.test(name),
-        deleteRemoteProxy: async (name) =>
-          attempt(`delete proxy ${name}`, name),
+        // the library refuses a name that IDM cannot address before it sends anything
+        deleteRemoteProxy: async (name) => {
+          if (/[/;]/.test(name)) {
+            throw new Error(`Remote proxy name "${name}" is not allowed`);
+          }
+          attempt(`delete proxy ${name}`, name);
+        },
       },
     },
   },
@@ -96,7 +100,7 @@ describe('the IGA workflows', () => {
 
     const outcome = await run(deleteIgaWorkflows);
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(tenant.calls).toEqual([]);
     expect(text()).toBe(
       'Skipped: this tenant has no IGA, so it has no workflows.'
@@ -114,7 +118,7 @@ describe('the IGA workflows', () => {
   test('deletes the draft and the published version of a workflow, each as what it is, never forced, and keeps a read-only one', async () => {
     const outcome = await run(deleteIgaWorkflows);
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(deletes()).toEqual([
       'delete draft wf-1 force=false',
       'delete published wf-1 force=false',
@@ -181,20 +185,28 @@ describe('the remote proxies', () => {
   test('deletes every remote proxy by its name, in the order of the names', async () => {
     const outcome = await run(deleteRemoteProxiesOfTenant);
 
-    expect(outcome).toEqual({ ok: true, kept: [] });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
     expect(deletes()).toEqual(['delete proxy alpha', 'delete proxy beta']);
   });
 
-  test('keeps a proxy whose name IDM cannot address, and says why', async () => {
+  test('a proxy whose name IDM cannot address is a failed delete, as it is for the regular command: the others are deleted, the step fails, and --allow-failures forgives it', async () => {
     tenant.proxies.push({ _id: 'external.idm/a;b' });
 
     const outcome = await run(deleteRemoteProxiesOfTenant);
 
-    expect(outcome.ok).toBe(true);
+    expect(outcome).toEqual({ ok: false, kept: [], left: 1 });
     expect(deletes()).toEqual(['delete proxy alpha', 'delete proxy beta']);
-    expect(text()).toContain(
-      "Keeping remote proxy 'a;b': its name cannot be addressed, so IDM cannot delete it."
-    );
+    expect(text()).toContain('Remote proxy name "a;b" is not allowed');
+    expect(text()).not.toContain("Keeping remote proxy 'a;b'");
+
+    printed.length = 0;
+    tenant.calls = [];
+    const forgiven = await run(deleteRemoteProxiesOfTenant, {
+      allowFailures: true,
+    });
+
+    expect(forgiven).toEqual({ ok: true, kept: [], left: 1 });
+    expect(deletes()).toEqual(['delete proxy alpha', 'delete proxy beta']);
   });
 
   test('a plan sends no delete', async () => {
@@ -227,19 +239,12 @@ describe('the remote proxies', () => {
     expect(text()).toContain('No remote proxies found to delete.');
   });
 
-  test('the candidates: the type prefix goes, the names are sorted, the unaddressable one is kept', () => {
+  test('the candidates: the type prefix goes, the names are sorted, and a name that IDM cannot address is a candidate like any other', () => {
     expect(
       remoteProxyCandidates(
         [{ _id: 'external.idm/b' }, { _id: 'external.idm/a/x' }],
-        'external.idm/',
-        (name) => !name.includes('/')
+        'external.idm/'
       )
-    ).toEqual([
-      {
-        id: 'a/x',
-        keep: 'its name cannot be addressed, so IDM cannot delete it',
-      },
-      { id: 'b', keep: undefined },
-    ]);
+    ).toEqual([{ id: 'a/x' }, { id: 'b' }]);
   });
 });

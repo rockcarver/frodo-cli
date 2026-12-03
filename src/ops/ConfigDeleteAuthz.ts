@@ -104,6 +104,7 @@ export async function deleteAuthzOfRealm({
     },
   ];
   let ok = true;
+  let left = 0;
   for (let index = 0; index < operations.length; index++) {
     const { noun, nouns, list, remove } = operations[index];
     const outcome = await selectPlanDelete({
@@ -116,12 +117,13 @@ export async function deleteAuthzOfRealm({
       allowFailures,
     });
     ok = ok && outcome.ok;
+    left += outcome.left;
     // a failure that was forgiven still left an object that names the next type
     if (!outcome.ok || outcome.left > 0) {
       const rest = operations
         .slice(index + 1)
         .map((operation) => operation.nouns);
-      if (rest.length === 0) return { ok, kept: [] };
+      if (rest.length === 0) return { ok, kept: [], left };
       printMessage(
         `Not deleting the ${rest.join(' and ')} of realm '${realm}': ${nouns} that name them are still there.`,
         'error'
@@ -129,8 +131,9 @@ export async function deleteAuthzOfRealm({
       return {
         ok,
         kept: [`${rest.join(' and ')} of realm '${realm}'`],
+        left,
       };
     }
   }
-  return { ok, kept: [] };
+  return { ok, kept: [], left };
 }

@@ -25,7 +25,7 @@ beforeEach(() => {
   printed.length = 0;
 });
 
-/** A step of the kind this module serves: it lists three objects, one of them kept. */
+/** A step of the type this module serves: it lists three objects, one of them kept. */
 function step(overrides = {}) {
   const removed = [];
   const options = {

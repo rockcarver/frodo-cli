@@ -56,7 +56,7 @@ export async function deleteIgaWorkflows({
 }): Promise<StepOutcome> {
   if (!state.getIsIGA()) {
     printMessage('Skipped: this tenant has no IGA, so it has no workflows.');
-    return { ok: true, kept: [] };
+    return { ok: true, kept: [], left: 0 };
   }
   const outcome = await selectPlanDelete<WorkflowItem>({
     noun: 'workflow',
@@ -75,36 +75,35 @@ export async function deleteIgaWorkflows({
     dryRun,
     allowFailures,
   });
-  return { ok: outcome.ok, kept: [] };
+  return { ok: outcome.ok, kept: [], left: outcome.left };
 }
 
 /**
- * The remote proxies of the tenant as candidates, by name. IDM keeps entities
- * with names that it cannot read back or delete again: such a proxy is named
- * and kept, as the delete of all remote proxies leaves it out.
+ * The remote proxies of the tenant as candidates, by name. Every one is a
+ * candidate, also one whose name IDM cannot address (IDM keeps entities with
+ * names that it cannot read back or delete again): the delete of such a name is
+ * refused, and it is one failed item, as it is for `frodo idm remote-proxy
+ * delete -a`. The whole configuration is not deleted with exit code 0 while a
+ * proxy is left that the regular command would have reported.
  * @param {{ _id?: string }[]} proxies the remote proxies the tenant holds
  * @param {string} prefix the prefix of the id of a remote proxy, up to and including the slash
- * @param {(name: string) => boolean} addressable whether IDM can address a proxy of this name
  * @returns {DeleteCandidate[]} the candidates, in the order of the names
  */
 export function remoteProxyCandidates(
   proxies: { _id?: string }[],
-  prefix: string,
-  addressable: (name: string) => boolean
+  prefix: string
 ): DeleteCandidate[] {
   return proxies
     .map((proxy) => (proxy._id as string).replace(prefix, ''))
     .sort((a, b) => a.localeCompare(b))
-    .map((name) => ({
-      id: name,
-      keep: addressable(name)
-        ? undefined
-        : 'its name cannot be addressed, so IDM cannot delete it',
-    }));
+    .map((name) => ({ id: name }));
 }
 
 /**
- * Deletes, or plans to delete, the remote proxies of the tenant.
+ * Deletes, or plans to delete, the remote proxies of the tenant. A plan cannot
+ * know that IDM will refuse the name of a proxy, so it lists it like any other;
+ * a run reports it as a failed delete (exit code 1, forgiven by
+ * `--allow-failures` as any failed delete is).
  * @param {object} run what to do
  * @param {boolean} run.dryRun true to say what would be deleted and delete nothing
  * @param {boolean} run.allowFailures true to forgive a failed delete
@@ -124,8 +123,7 @@ export async function deleteRemoteProxiesOfTenant({
       const proxy = frodo.idm.remoteProxy;
       return remoteProxyCandidates(
         await proxy.readRemoteProxies(),
-        `${proxy.REMOTE_PROXY_TYPE}/`,
-        (name) => proxy.isValidRemoteProxyName(name)
+        `${proxy.REMOTE_PROXY_TYPE}/`
       );
     },
     remove: (candidate) =>
@@ -133,5 +131,5 @@ export async function deleteRemoteProxiesOfTenant({
     dryRun,
     allowFailures,
   });
-  return { ok: outcome.ok, kept: [] };
+  return { ok: outcome.ok, kept: [], left: outcome.left };
 }
