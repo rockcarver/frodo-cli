@@ -26,17 +26,18 @@ Arguments:
 Deployment: Cloud-only
 
 Options:
-  -a, --all                      Import all scopes from a single file. Ignored
-                                 with -i, -n, or -A.
+  -a, --all                      Import all scopes from a single file. Cannot be
+                                 used with -i, -n, or -A.
   -A, --all-separate             Import all scopes from separate files
-                                 <scope-id>.scope.json. Cannot be used with -i,
-                                 -n, -f or -a.
+                                 (*.scope.json) in the current directory. Cannot
+                                 be used with -i, -n, -f or -a.
   --allow-failures               Report operations that fail, but still exit
                                  with code 0. Without this option the command
                                  runs every operation, prints a summary of what
                                  failed and exits with code 1.
-  -f, --file [file]              Name of the import file. Cannot be used with
-                                 -A. Defaults to <scope-id>.scope.json.
+  -f, --file <file>              Name of the import file. Required with -i, -n
+                                 and -a. Used alone, it imports the first scope
+                                 of the file. Cannot be used with -A.
   -i, --scope-id <scope-id>      Scope id. Cannot be used with -n, -a, or -A.
   -n, --scope-name <scope-name>  Scope name. Cannot be used with -i, -a, or -A.
   -h, --help                     Help
@@ -45,7 +46,7 @@ Options:
                                  and usage examples.
 
 Rule:
-  one of -i, --scope-id <scope-id> | -n, --scope-name <scope-name> | -f, --file [file] | -a, --all | -A, --all-separate is required -- choose what to import
+  one of -i, --scope-id <scope-id> | -n, --scope-name <scope-name> | -f, --file <file> | -a, --all | -A, --all-separate is required -- choose what to import
 
 
 Not available with --browser or --device: needs a service account (Governance). See https://github.com/rockcarver/frodo-cli/blob/main/docs/BROWSER_LOGIN.md#what-a-browser-or-device-login-can-do

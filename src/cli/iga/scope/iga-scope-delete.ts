@@ -53,7 +53,12 @@ export default function setup() {
         'Do not ask for confirmation before deleting all scopes. Required with -a when there is no terminal.'
       )
     )
-    .addOption(new Option('-a, --all', 'Delete all scopes. Ignored with -n.'))
+    .addOption(
+      new Option(
+        '-a, --all',
+        'Delete all scopes. Cannot be used with -i or -n.'
+      ).conflicts(['scopeId', 'scopeName'])
+    )
     .requireOneOf({
       options: ['scopeId', 'scopeName', 'all'],
       purpose: 'which scopes',

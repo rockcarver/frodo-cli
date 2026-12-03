@@ -39,20 +39,20 @@ export default function setup() {
     )
     .addOption(
       new Option(
-        '-f, --file [file]',
-        'Name of the import file. Cannot be used with -A. Defaults to <scope-id>.scope.json.'
+        '-f, --file <file>',
+        'Name of the import file. Required with -i, -n and -a. Used alone, it imports the first scope of the file. Cannot be used with -A.'
       ).conflicts(['allSeparate'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Import all scopes from a single file. Ignored with -i, -n, or -A.'
+        'Import all scopes from a single file. Cannot be used with -i, -n, or -A.'
       ).conflicts(['scopeId', 'scopeName', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all scopes from separate files <scope-id>.scope.json. Cannot be used with -i, -n, -f or -a.'
+        'Import all scopes from separate files (*.scope.json) in the current directory. Cannot be used with -i, -n, -f or -a.'
       ).conflicts(['scopeId', 'scopeName', 'file', 'all'])
     )
     .requireOneOf({

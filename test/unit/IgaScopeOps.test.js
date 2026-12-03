@@ -352,6 +352,45 @@ describe('export of all scopes to separate files (-A)', () => {
     ]);
     expect(printError).not.toHaveBeenCalled();
   });
+
+  test('a file that cannot be written is named in one summary, the other files are still saved, and it fails', async () => {
+    scope.exportScopes.mockResolvedValue(FILE);
+    utils.saveToFile.mockImplementationOnce(() => {
+      throw new FrodoError('Cannot write the file');
+    });
+
+    expect(await ops.exportScopesToFiles(true, false)).toBe(false);
+
+    // both scopes were attempted, the second one was saved
+    expect(utils.saveToFile).toHaveBeenCalledTimes(2);
+    expect(printError).toHaveBeenCalledTimes(1);
+    expect(summary()).toBe(
+      `1 of 2 scopes failed:\n  - ${A.id}: Cannot write the file`
+    );
+    expect(printMessage.mock.calls[0][1]).toBe('error');
+  });
+
+  test('--allow-failures keeps it successful when a file cannot be written', async () => {
+    scope.exportScopes.mockResolvedValue(FILE);
+    utils.saveToFile.mockImplementationOnce(() => {
+      throw new FrodoError('Cannot write the file');
+    });
+
+    expect(await ops.exportScopesToFiles(true, true)).toBe(true);
+
+    expect(utils.saveToFile).toHaveBeenCalledTimes(2);
+    expect(printMessage.mock.calls[0][1]).toBe('warn');
+    expect(summary()).toContain('1 of 2 scopes failed');
+  });
+
+  test('fails whatever --allow-failures says when the scopes cannot be read', async () => {
+    scope.exportScopes.mockRejectedValue(new FrodoError('Cannot read'));
+
+    expect(await ops.exportScopesToFiles(true, true)).toBe(false);
+
+    expect(utils.saveToFile).not.toHaveBeenCalled();
+    expect(printedErrors()).toEqual(['Cannot read']);
+  });
 });
 
 /** A failed item, as the library reports it to the result callback. */
@@ -614,6 +653,21 @@ describe('describe and list', () => {
     expect(tables[0].rows[0].slice(0, 2)).toEqual([A.id, A.name]);
     // the count of the permissions that are true, and the kinds the scope gives access to
     expect(tables[0].rows[0].slice(4)).toEqual([2, 'user, role']);
+  });
+
+  test('list -l copes with a scope that has no target condition or no permissions', async () => {
+    scope.readScopes.mockResolvedValue([
+      { ...A, status: 'active' },
+      { ...B, status: 'inactive', permissions: {}, targetCondition: {} },
+    ]);
+
+    expect(await ops.listScopes(true)).toBe(true);
+
+    expect(tables[0].rows.map((row) => row.slice(4))).toEqual([
+      [0, ''],
+      [0, ''],
+    ]);
+    expect(printError).not.toHaveBeenCalled();
   });
 
   test('list prints the names only, in the order of the tenant, and fails when it cannot read', async () => {

@@ -26,7 +26,8 @@ Arguments:
 Deployment: Cloud-only
 
 Options:
-  -a, --all                      Delete all scopes. Ignored with -n.
+  -a, --all                      Delete all scopes. Cannot be used with -i or
+                                 -n.
   --allow-failures               Report operations that fail, but still exit
                                  with code 0. Without this option the command
                                  runs every operation, prints a summary of what

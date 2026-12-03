@@ -86,7 +86,7 @@ export async function listScopes(long: boolean = false): Promise<boolean> {
         (scope.permissions ? Object.values(scope.permissions) : []).filter(
           (v) => v
         ).length,
-        Object.keys(scope.targetCondition).join(', '),
+        Object.keys(scope.targetCondition ?? {}).join(', '),
       ]);
     }
     printMessage(table.toString(), 'data');
@@ -262,7 +262,10 @@ export async function exportScopesToFile(
 }
 
 /**
- * Export all scope to separate files
+ * Export all scopes to separate files named <scope-id>.scope.json
+ * A scope that cannot be saved is printed and counted, the others are still saved, and one summary
+ * names the ones that failed. A failure to read the scopes fails the command whatever
+ * `allowFailures` says.
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} allowFailures true to report scopes that could not be exported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
@@ -271,18 +274,24 @@ export async function exportScopesToFiles(
   includeMeta: boolean = true,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'workflow', allowFailures });
+  const run = new OperationRun({ unit: 'scope', allowFailures });
   try {
     const exportData = await exportScopes();
     for (const scope of Object.values(exportData.scope)) {
-      saveToFile(
-        'scope',
-        scope,
-        'id',
-        getFilePath(getTypedFilename(scope.id, 'scope'), true),
-        includeMeta
-      );
-      run.recordSuccess();
+      // a scope whose file cannot be written is recorded, and the others are still saved
+      try {
+        saveToFile(
+          'scope',
+          scope,
+          'id',
+          getFilePath(getTypedFilename(scope.id, 'scope'), true),
+          includeMeta
+        );
+        run.recordSuccess();
+      } catch (error) {
+        printError(error);
+        run.recordFailure(scope.id, error);
+      }
     }
     return run.finish();
   } catch (error) {
@@ -365,7 +374,7 @@ export async function importScopeFromFile(
 /**
  * Import scopes from file
  * @param {String} file file name
- * @param {boolean} allowFailures true to report workflows that could not be imported but still succeed. Default: false
+ * @param {boolean} allowFailures true to report scopes that could not be imported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function importScopesFromFile(
@@ -409,7 +418,7 @@ export async function importScopesFromFile(
 
 /**
  * Import all scopes from separate files
- * @param {boolean} allowFailures true to report workflows that could not be imported but still succeed. Default: false
+ * @param {boolean} allowFailures true to report scopes that could not be imported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function importScopesFromFiles(

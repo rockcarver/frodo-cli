@@ -113,6 +113,14 @@ describe('the options', () => {
     expect(getTokens).toHaveBeenCalledWith(false, true, ['cloud']);
   });
 
+  test('-f takes a value: a bare -f is not a file', async () => {
+    const program = await run(['-A']);
+
+    const file = program.options.find((option) => option.long === '--file');
+    expect(file.required).toBe(true);
+    expect(file.optional).toBe(false);
+  });
+
   test.each([
     [['-i', 'x', '-n', 'y', '-f', 'f.json']],
     [['-i', 'x', '-a', '-f', 'f.json']],

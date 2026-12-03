@@ -39,13 +39,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-f, --file [file]',
-        'Name of the export file. Cannot be used with -A. Defaults to <scope-id>.scope.json.'
+        'Name of the export file. Cannot be used with -A. Defaults to <scope-id>.scope.json with -i, to a file named after the scope with -n, and to allScopes.scope.json with -a.'
       ).conflicts(['allSeparate'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Export all scopes to a single file. Ignored with -i, -n, or -A.'
+        'Export all scopes to a single file. Cannot be used with -i, -n, or -A.'
       ).conflicts(['scopeId', 'scopeName', 'allSeparate'])
     )
     .addOption(
