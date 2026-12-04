@@ -27,8 +27,11 @@ Options:
                     Without this option the command runs every operation, prints
                     a summary of what failed and exits with code 1.
   -d, --dry-run     Show what would be deleted, in the order it would be
-                    deleted, and delete nothing. The exit code is what a real
-                    run would give.
+                    deleted, and delete nothing. The exit code is 1 for what the
+                    plan already shows as kept; it cannot know that a delete
+                    will fail (a delete that fails, an id that the library
+                    refuses, a name that IDM cannot address), so a real run can
+                    exit 1 where the plan exits 0.
   --dynamic         Delete only dynamic configuration: what an environment
                     promotion does not carry (applications, policies, OAuth2
                     clients, agents, SAML providers and, after them, circles of
@@ -42,13 +45,15 @@ Options:
                     them, as frodo journey delete --force does, and a circle of
                     trust that still lists a SAML provider that was not deleted
                     (the provider stays). It acts on journeys and circles of
-                    trust only. Without it such an object is kept and the
-                    command exits with code 1, and --allow-failures does not
-                    change that. A journey whose holders could not be read is
-                    kept also with --force (frodo journey delete --force deletes
-                    such a journey without that check), and so is every circle
-                    of trust of a realm whose SAML providers could not be read.
-                    Cannot be used with --reset.
+                    trust only, and never on the identity that the run logs in
+                    as: a journey that it names is kept also with --force.
+                    Without it such an object is kept and the command exits with
+                    code 1, and --allow-failures does not change that. A journey
+                    whose holders could not be read is kept also with --force
+                    (frodo journey delete --force deletes such a journey without
+                    that check), and so is every circle of trust of a realm
+                    whose SAML providers could not be read. Cannot be used with
+                    --reset.
   --global-only     Delete only the configuration of the tenant, in no realm. If
                     --realm-only is also given, the realm is visited as well.
   --realm-only      Delete only in one realm, and leave the configuration of the
