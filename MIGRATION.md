@@ -973,7 +973,13 @@ only if it exists**: the command reads the SAML entity providers of the realm,
 one request more (only when a circle that it selects lists anything), and an
 entry `<entity id>|saml2` for a provider that is not there any more does not
 count, so a circle that lists only such entries is deleted without `--force`
-(an entry with another ending cannot be looked up and counts). **A circle of
+(an entry with another ending cannot be looked up, because only SAML 2.0 entity
+providers can be, and counts). When the realm lists no entity provider and a
+circle lists an entry `<entity id>|saml2`, the command asks the realm for one
+provider that cannot exist (one more request), because the library also answers
+an empty list when the realm says that SAML is not available (a `403` with the
+text of the platform): only a realm that answers that it holds no such provider
+is believed, and in any other case no circle is deleted. **A circle of
 trust that lists a provider that exists is not deleted without `--force`**:
 `-i` exits with code 1 and names the providers that exist (`Circle of trust
 'matrix-circle' lists providers (matrix-idp, zion-sp), so it is not deleted.

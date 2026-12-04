@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import {
   frodo,
+  FrodoError,
   state,
   type CircleOfTrustSkeleton,
   type CirclesOfTrustExportInterface,
@@ -479,14 +480,21 @@ function listedProviders(cot: CircleOfTrust): string[] | undefined {
  * provider that the realm does not have any more. Only the first count: a circle
  * that lists none of them is deleted without `force`.
  */
-type Listing = { existing: string[]; dangling: string[] };
+type Listing = {
+  existing: string[];
+  dangling: string[];
+  /** The part of `existing` that was not looked up, because it is not a SAML 2.0 entity provider. */
+  unchecked: string[];
+};
 
 /**
  * Sorts what a circle of trust lists into the providers that exist and the
  * entries that do not. An entry `<entity id>|saml2` names a SAML 2.0 entity
  * provider and is dangling when the realm has no entity provider with that
- * entity id. An entry with any other ending (or none) names something that this
- * command cannot look up, so it counts as a provider that exists. Each is
+ * entity id (compared exactly, blanks included). An entry with any other ending
+ * (or none) names something that this command cannot look up, because it can
+ * only look up SAML 2.0 entity providers, so it counts as a provider that
+ * exists. Each is
  * written as the entity id a person knows it by: a trailing `|saml2` goes away
  * while any other ending stays. `saml cot list -l` cuts each provider at its
  * first `|` instead; the two differ only for an entity id that holds a `|` and
@@ -501,13 +509,19 @@ function sortListing(
   entries: string[],
   entityIds: ReadonlySet<string>
 ): Listing {
-  const listing: Listing = { existing: [], dangling: [] };
+  const listing: Listing = { existing: [], dangling: [], unchecked: [] };
   for (const entry of entries) {
     const saml2 = entry.endsWith(SAML2_ENDING);
+    // an entity id is compared as the tenant lists it, with its blanks
     const id = saml2 ? entry.slice(0, -SAML2_ENDING.length) : entry;
-    (saml2 && !entityIds.has(id) ? listing.dangling : listing.existing).push(
-      printable(id)
-    );
+    // an entry that names nothing reads as empty, not as a blank
+    const shown = printable(id) || '(empty entity id)';
+    if (saml2 && !entityIds.has(id)) {
+      listing.dangling.push(shown);
+    } else {
+      listing.existing.push(shown);
+      if (!saml2) listing.unchecked.push(shown);
+    }
   }
   return listing;
 }
@@ -585,6 +599,57 @@ function sortOut(
 }
 
 /**
+ * An entity id that no provider has, for the one question that tells an empty
+ * list of entity providers that the realm gave from one that the library made
+ * up (see `confirmNoEntityProviders`).
+ */
+const NO_SUCH_ENTITY_ID =
+  'frodo-no-such-entity-provider-7d3f1e0a-5b2c-4c1a-9a1e-3f6b8d2c4a10';
+
+/**
+ * Whether an error is the answer of the library that the realm holds no entity
+ * provider with the asked entity id: a `FrodoError` that wraps one `FrodoError`
+ * that wraps nothing. Any other error (the realm refused, did not answer, or
+ * answered with something else) is not that answer.
+ * @param {unknown} error what `readSaml2ProviderStub` threw
+ * @returns {boolean} true if the realm answered that it holds no such provider
+ */
+function isNoSuchProvider(error: unknown): boolean {
+  if (!(error instanceof FrodoError) || error.isHttpError) return false;
+  const [inner, ...more] = error.originalErrors;
+  return (
+    more.length === 0 &&
+    inner instanceof FrodoError &&
+    !inner.isHttpError &&
+    inner.originalErrors.length === 0
+  );
+}
+
+/**
+ * Tells an empty list of entity providers that the realm gave from an empty
+ * list that the library made up. `readSaml2ProviderStubs` answers `[]` when the
+ * realm says that SAML is not available (a `403` with the text of the platform)
+ * instead of failing, so `[]` alone does not say that no provider exists, and
+ * a circle that lists providers that exist would be judged to list only
+ * providers that do not. Asking the realm for one provider that cannot exist
+ * does not hide that answer: when the realm says it holds no such provider the
+ * list was true; any other outcome (it refuses, does not answer, or finds one)
+ * means that nobody knows which providers exist.
+ * @throws {Error} when the realm does not answer that it holds no such provider
+ */
+async function confirmNoEntityProviders(): Promise<void> {
+  try {
+    await frodo.saml2.entityProvider.readSaml2ProviderStub(NO_SUCH_ENTITY_ID);
+  } catch (error) {
+    if (isNoSuchProvider(error)) return;
+    throw error;
+  }
+  throw new Error(
+    'The realm lists no entity provider, but it found one that cannot exist.'
+  );
+}
+
+/**
  * What a run of `deleteCirclesOfTrust` found: whether the circles could be
  * read and selected (a plan could be made), and whether the run succeeded.
  */
@@ -641,14 +706,28 @@ async function deleteOrPlan(
   // read no circle is touched, because nobody knows which providers are there.
   let entityIds = new Set<string>();
   if (selected.some((cot) => (listedProviders(cot) ?? []).length > 0)) {
+    let label = 'Error reading SAML entity providers';
     try {
-      entityIds = new Set(
-        (await frodo.saml2.entityProvider.readSaml2ProviderStubs()).map(
-          (stub) => stub.entityId
+      const stubs = await frodo.saml2.entityProvider.readSaml2ProviderStubs();
+      if (!Array.isArray(stubs)) {
+        throw new Error('The answer is not a list of entity providers.');
+      }
+      entityIds = new Set(stubs.map((stub) => stub.entityId));
+      // an empty list is true only if the realm says so (see the function)
+      if (
+        entityIds.size === 0 &&
+        selected.some((cot) =>
+          (listedProviders(cot) ?? []).some((entry) =>
+            entry.endsWith(SAML2_ENDING)
+          )
         )
-      );
+      ) {
+        label =
+          'Error reading SAML entity providers (the list was empty, and the realm does not answer when asked for one)';
+        await confirmNoEntityProviders();
+      }
     } catch (error) {
-      printError(error, 'Error reading SAML entity providers');
+      printError(error, label);
       printMessage(
         'No circle of trust is deleted: it is not known which of the providers that the circles list exist.',
         'error'
@@ -664,7 +743,11 @@ async function deleteOrPlan(
     const name = printable(cot._id);
     const refusal =
       reason === 'lists'
-        ? `Circle of trust '${name}' lists providers (${listing?.existing.join(', ')}), so it is not deleted. --force deletes it anyway: the providers are not deleted, and without the circle there is no federation between them through it.`
+        ? `Circle of trust '${name}' lists providers (${listing?.existing.join(', ')}), so it is not deleted. --force deletes it anyway: the providers are not deleted, and without the circle there is no federation between them through it.${
+            (listing?.unchecked.length ?? 0) > 0
+              ? ` An entry that is not for a SAML 2.0 entity provider (${listing?.unchecked.join(', ')}) counts as a provider that exists, because only SAML 2.0 entity providers can be looked up.`
+              : ''
+          }`
         : `Circle of trust '${name}' is not deleted: the providers it lists cannot be read, so it is not known whether it lists any. --force does not change that.`;
     printMessage(
       `${dryRun ? 'Dry run: the delete would be refused. ' : ''}${refusal}`,
