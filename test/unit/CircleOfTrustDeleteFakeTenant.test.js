@@ -495,6 +495,122 @@ describe('saml cot delete when the entity providers cannot be read', () => {
   });
 });
 
+describe('saml cot delete when the realm lists no entity provider', () => {
+  const EXISTS = circle('c-exist', ['matrix-idp|saml2', 'zion-sp|saml2']);
+  const MIX = circle('c-mix', ['matrix-idp|saml2', 'gone-sp|saml2']);
+  const DANGLING = circle('c-dangling', ['gone-sp|saml2']);
+  const FREE_ONE = circle('c-free', []);
+  const NOT_AVAILABLE = 'This operation is not available in PingOne Advanced Identity Cloud.';
+
+  describe('and says so: there is no entity provider at all', () => {
+    const tenant = useTenant(() => ({
+      circlesOfTrust: held([EXISTS, MIX, DANGLING, FREE_ONE]),
+      samlProviders: [],
+    }));
+
+    test('every entry is dangling, the realm is asked once more for one provider that cannot exist, and the circles are deleted without --force', () => {
+      const result = tenant.run('saml cot delete -a -y');
+      expect(result.status).toBe(0);
+      expect(sorted(tenant.writes())).toEqual(
+        sorted(['c-exist', 'c-mix', 'c-dangling', 'c-free'].map((id) => url(id)))
+      );
+      // the list, and the question: two reads of the entity providers
+      expect(tenant.providerReads()).toBe(2);
+      expect(lines(result.output)).toEqual(
+        expect.arrayContaining([
+          'Deleting circle of trust: c-exist (trusted providers that do not exist: matrix-idp, zion-sp)',
+        ])
+      );
+    });
+  });
+
+  describe('and says that SAML is not available (403 with the text of the platform, which the library turns into an empty list)', () => {
+    const tenant = useTenant(() => ({
+      circlesOfTrust: held([EXISTS, MIX, DANGLING, FREE_ONE]),
+      samlProviders: PROVIDERS,
+      answerRequests: [
+        {
+          method: 'GET',
+          path: '/realm-config/saml2',
+          status: 403,
+          body: { code: 403, reason: 'Forbidden', message: NOT_AVAILABLE },
+        },
+      ],
+    }));
+
+    test.each([
+      ['saml cot delete -i c-exist'],
+      ['saml cot delete -i c-exist -y'],
+      ['saml cot delete -i c-exist -d'],
+      ['saml cot delete -i c-exist --force -y'],
+      ['saml cot delete -i c-exist --force -d'],
+      ['saml cot delete -i c-dangling'],
+      ['saml cot delete -i c-dangling --force -y'],
+      ['saml cot delete -a -y'],
+      ['saml cot delete -a -y --allow-failures'],
+      ['saml cot delete -a -d'],
+    ])('%s: exit 1, no circle that lists anything is touched, and the output says why', (line) => {
+      const result = tenant.run(line);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('Error reading SAML entity providers');
+      expect(result.output).toContain(NOT_AVAILABLE);
+      expect(result.output).toContain(
+        'No circle of trust is deleted: it is not known which of the providers that the circles list exist.'
+      );
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test('a circle that lists nothing is still deleted: nothing was needed from the entity providers', () => {
+      const result = tenant.run('saml cot delete -i c-free');
+      expect(result.status).toBe(0);
+      expect(tenant.writes()).toEqual([url('c-free')]);
+      expect(tenant.providerReads()).toBe(0);
+    });
+  });
+
+  describe('and the realm refuses the one question with another error', () => {
+    const tenant = useTenant(() => ({
+      circlesOfTrust: held([EXISTS]),
+      samlProviders: [],
+      // the list answers (empty); asking for one provider fails
+      failRequests: [{ method: 'GET', path: "/realm-config/saml2?_queryFilter=entityId" }],
+    }));
+
+    test('-a -y and -i --force -y: exit 1, nothing deleted', () => {
+      for (const line of ['saml cot delete -a -y', 'saml cot delete -i c-exist --force -y']) {
+        const result = tenant.run(line);
+        expect(result.status).toBe(1);
+        expect(result.output).toContain('Error reading SAML entity providers');
+      }
+      expect(tenant.writes()).toEqual([]);
+    });
+  });
+});
+
+describe('saml cot delete compares entity ids with their blanks', () => {
+  const tenant = useTenant(() => ({
+    circlesOfTrust: held([
+      circle('a-circle', ['matrix-idp |saml2']),
+      circle('b-circle', ['blank-id |saml2']),
+    ]),
+    samlProviders: [
+      { location: 'hosted', entityId: 'matrix-idp', config: { identityProvider: {} } },
+      { location: 'hosted', entityId: 'blank-id ', config: { identityProvider: {} } },
+    ],
+  }));
+
+  test('an entry that differs from an entity provider by a blank is another provider that does not exist; one that equals it, blank included, exists', () => {
+    const result = tenant.run('saml cot delete -a -y');
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([url('a-circle')]);
+    expect(lines(result.output)).toEqual(
+      expect.arrayContaining([
+        'Deleting circle of trust: a-circle (trusted providers that do not exist: matrix-idp )',
+      ])
+    );
+  });
+});
+
 describe('saml cot delete of a circle whose providers the tenant does not say', () => {
   const tenant = useTenant(() => ({ circlesOfTrust: held([UNREADABLE, EMPTY]) }));
 

@@ -18,7 +18,7 @@ const consoleMocks = Object.fromEntries(
 jest.unstable_mockModule('../../src/utils/Console', () => consoleMocks);
 const { printMessage, printError } = consoleMocks;
 
-const { frodo } = await import('@rockcarver/frodo-lib');
+const { frodo, FrodoError } = await import('@rockcarver/frodo-lib');
 const { deleteCirclesOfTrust, printCirclesOfTrustDeletePlan } = await import(
   '../../src/ops/CirclesOfTrustOps.ts'
 );
@@ -518,7 +518,7 @@ describe('only a provider that exists counts: the entity providers of the realm 
     expect(removed.mock.calls).toEqual([['stale-circle']]);
   });
 
-  it('a circle that lists a provider that exists and one that does not is kept, and the line names both kinds', async () => {
+  it('a circle that lists a provider that exists and one that does not is kept, and the line names the providers that exist and the entries that do not', async () => {
     read.mockResolvedValue([MIXED, EMPTY]);
     expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
     expect(removed.mock.calls).toEqual([['empty-circle']]);
@@ -527,7 +527,7 @@ describe('only a provider that exists counts: the entity providers of the realm 
     );
   });
 
-  it('a named circle of that kind is refused with the providers that exist only, and --force deletes it, names both kinds and says the note', async () => {
+  it('a named circle like that is refused with the providers that exist only, and --force deletes it, names both the providers that exist and the entries that do not, and says the note', async () => {
     read.mockResolvedValue([MIXED]);
     expect(await deleteCirclesOfTrust({ cotId: 'mixed-circle' })).toBe(false);
     expect(printMessage).toHaveBeenCalledWith(
@@ -627,6 +627,181 @@ describe('only a provider that exists counts: the entity providers of the realm 
     expect(printed()).toEqual([
       'Dry run: Deleting circle of trust: esc-circle (trusted providers that do not exist: gone\\u001b[2Jsp)',
     ]);
+  });
+});
+
+describe('an empty list of entity providers is believed only if the realm says so', () => {
+  const EXISTS = { _id: 'c-exist', trustedProviders: ['matrix-idp|saml2', 'zion-sp|saml2'] };
+  const STALE = { _id: 'c-stale', trustedProviders: ['gone-sp|saml2'] };
+  /** What the library throws when the realm holds no entity provider with the asked entity id. */
+  const noSuchProvider = () =>
+    new FrodoError(
+      "Error reading alpha realm saml2 provider stub x",
+      new FrodoError("No alpha realm provider with entity id 'x' found")
+    );
+  /** What the library throws when the realm answers the question with an HTTP error. */
+  const refused = (status, message) => {
+    const http = Object.assign(new Error(`Request failed with status code ${status}`), {
+      name: 'AxiosError',
+      response: { status, data: { message } },
+    });
+    return new FrodoError('Error reading alpha realm saml2 provider stub x', http);
+  };
+  const NOT_AVAILABLE = 'This operation is not available in PingOne Advanced Identity Cloud.';
+  let probe;
+
+  beforeEach(() => {
+    // the library answers [] for the 403 with the text of the platform, so [] alone proves nothing
+    stubs.mockResolvedValue([]);
+    probe = jest
+      .spyOn(frodo.saml2.entityProvider, 'readSaml2ProviderStub')
+      .mockRejectedValue(noSuchProvider());
+  });
+
+  it('when the realm answers that it holds no such provider the list is true: circles that list only entries for providers that are not there are deleted', async () => {
+    read.mockResolvedValue([STALE, EXISTS]);
+    expect(await deleteCirclesOfTrust({ all: true })).toBe(true);
+    expect(removed.mock.calls).toEqual([['c-exist'], ['c-stale']]);
+    expect(probe).toHaveBeenCalledTimes(1);
+    // the question names an entity id that no circle lists, so that what the tenant gave is not put into it
+    expect(probe.mock.calls[0][0]).not.toMatch(/matrix-idp|zion-sp|gone-sp/);
+    expect(printed()).toEqual(
+      expect.arrayContaining([
+        'Deleting circle of trust: c-exist (trusted providers that do not exist: matrix-idp, zion-sp)',
+      ])
+    );
+  });
+
+  it.each([
+    ['-a', { all: true }, false, false],
+    ['-a -d', { all: true }, true, false],
+    ['-a --allow-failures', { all: true }, false, true],
+    ['-i', { cotId: 'c-exist' }, false, false],
+    ['-i -d', { cotId: 'c-exist' }, true, false],
+  ])('%s: when the realm refuses the question (403, "not available in PingOne Advanced Identity Cloud") no circle is touched, with or without --force', async (_name, selector, dryRun, allowFailures) => {
+    read.mockResolvedValue([EXISTS, STALE]);
+    const error = refused(403, NOT_AVAILABLE);
+    probe.mockRejectedValue(error);
+    for (const force of [false, true]) {
+      printMessage.mockClear();
+      printError.mockClear();
+      expect(await deleteCirclesOfTrust(selector, dryRun, allowFailures, force)).toBe(false);
+      expect(printError).toHaveBeenCalledWith(
+        error,
+        'Error reading SAML entity providers (the list was empty, and the realm does not answer when asked for one)'
+      );
+      expect(errors()).toEqual([
+        'No circle of trust is deleted: it is not known which of the providers that the circles list exist.',
+      ]);
+    }
+    expect(deleteCalls()).toEqual([]);
+  });
+
+  it('the plan of the question fails then too, so that the question is not asked', async () => {
+    read.mockResolvedValue([EXISTS]);
+    probe.mockRejectedValue(refused(403, NOT_AVAILABLE));
+    expect(await printCirclesOfTrustDeletePlan()).toBe(false);
+  });
+
+  it.each([
+    ['a network error', Object.assign(new FrodoError('Error reading', Object.assign(new Error('socket hang up'), { name: 'AxiosError' })))],
+    ['a server error', refused(500, 'boom')],
+    ['a refusal that is wrapped twice', new FrodoError('Error reading', refused(403, NOT_AVAILABLE))],
+    ['an error that is not the library\'s', new TypeError('x is not a function')],
+    ['a not found that wraps more than the library wraps', new FrodoError('Error reading', [new FrodoError('No provider found'), new Error('and more')])],
+  ])('%s is not the answer that no such provider exists: no circle is touched', async (_name, error) => {
+    read.mockResolvedValue([EXISTS]);
+    probe.mockRejectedValue(error);
+    expect(await deleteCirclesOfTrust({ all: true }, false, false, true)).toBe(false);
+    expect(deleteCalls()).toEqual([]);
+  });
+
+  it('a realm that finds the provider that cannot exist is not believed either', async () => {
+    read.mockResolvedValue([EXISTS]);
+    probe.mockResolvedValue({ entityId: 'whatever' });
+    expect(await deleteCirclesOfTrust({ all: true }, false, false, true)).toBe(false);
+    expect(deleteCalls()).toEqual([]);
+  });
+
+  it('a list that is not empty is believed without a question', async () => {
+    stubs.mockResolvedValue([{ entityId: 'zion-sp' }]);
+    read.mockResolvedValue([EXISTS]);
+    await deleteCirclesOfTrust({ all: true });
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  it('an empty list needs no question when no selected circle lists an entry for a SAML 2.0 provider: another ending counts as it is', async () => {
+    read.mockResolvedValue([{ _id: 'fed-circle', trustedProviders: ['fed-sp|wsfed'] }]);
+    expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
+    expect(probe).not.toHaveBeenCalled();
+    expect(stubs).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks once for the whole run, and not when no circle lists anything', async () => {
+    read.mockResolvedValue([EMPTY]);
+    await deleteCirclesOfTrust({ all: true });
+    expect(stubs).not.toHaveBeenCalled();
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  it.each([[undefined], [{}], [{ result: [] }], ['text']])(
+    'a list that is not a list (%j) is a failed read with a clear message, and no circle is touched',
+    async (answer) => {
+      stubs.mockResolvedValue(answer);
+      read.mockResolvedValue([EXISTS]);
+      expect(await deleteCirclesOfTrust({ all: true }, false, false, true)).toBe(false);
+      expect(printError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'The answer is not a list of entity providers.' }),
+        'Error reading SAML entity providers'
+      );
+      expect(deleteCalls()).toEqual([]);
+    }
+  );
+});
+
+describe('entity ids are compared as the tenant lists them, blanks included', () => {
+  it('an entry whose id differs from an entity provider only by a blank at an end names another provider', async () => {
+    stubs.mockResolvedValue([{ entityId: 'matrix-idp' }, { entityId: 'blank-id ' }]);
+    read.mockResolvedValue([
+      { _id: 'a-circle', trustedProviders: ['matrix-idp |saml2'] },
+      { _id: 'b-circle', trustedProviders: [' matrix-idp|saml2'] },
+      { _id: 'c-circle', trustedProviders: ['blank-id |saml2'] },
+      { _id: 'd-circle', trustedProviders: ['blank-id|saml2'] },
+    ]);
+    expect(await deleteCirclesOfTrust({ all: true }, true)).toBe(false);
+    expect(printed()).toEqual(
+      expect.arrayContaining([
+        'Dry run: Deleting circle of trust: a-circle (trusted providers that do not exist: matrix-idp )',
+        'Dry run: Deleting circle of trust: b-circle (trusted providers that do not exist:  matrix-idp)',
+        'Dry run: Keeping circle of trust: c-circle (trusted providers: blank-id )',
+        'Dry run: Deleting circle of trust: d-circle (trusted providers that do not exist: blank-id)',
+      ])
+    );
+  });
+
+  it('an entry with no entity id reads as empty and not as a blank', async () => {
+    read.mockResolvedValue([{ _id: 'empty-id', trustedProviders: ['|saml2'] }]);
+    await deleteCirclesOfTrust({ all: true }, true);
+    expect(printed()[0]).toBe(
+      'Dry run: Deleting circle of trust: empty-id (trusted providers that do not exist: (empty entity id))'
+    );
+  });
+});
+
+describe('the refusal says why an entry that is not for a SAML 2.0 provider counts', () => {
+  it('names the entries that were not looked up and why, and says nothing of it when every entry was', async () => {
+    read.mockResolvedValue([
+      { _id: 'fed-circle', trustedProviders: ['fed-sp|wsfed', 'matrix-idp|saml2'] },
+      MATRIX,
+    ]);
+    await deleteCirclesOfTrust({ cotId: 'fed-circle' });
+    expect(printMessage).toHaveBeenCalledWith(
+      "Circle of trust 'fed-circle' lists providers (fed-sp|wsfed, matrix-idp), so it is not deleted. --force deletes it anyway: the providers are not deleted, and without the circle there is no federation between them through it. An entry that is not for a SAML 2.0 entity provider (fed-sp|wsfed) counts as a provider that exists, because only SAML 2.0 entity providers can be looked up.",
+      'error'
+    );
+    printMessage.mockClear();
+    await deleteCirclesOfTrust({ cotId: 'matrix-circle' });
+    expect(errors()[0]).not.toContain('only SAML 2.0 entity providers can be looked up');
   });
 });
 
