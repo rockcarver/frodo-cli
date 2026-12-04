@@ -980,9 +980,11 @@ provider that cannot exist (one more request), because the library also answers
 an empty list when the realm says that SAML is not available (a `403` with the
 text of the platform): the list is believed only if the realm answers that
 question with an empty page (HTTP 200, no result), and with any other answer (an
-error, an empty body, a page of other providers) no circle is deleted. A circle
-that lists nothing is deleted without any read of the entity providers, also
-when that read would fail. **A circle of
+error, an empty body, a page of other providers) no circle is deleted. The
+entity providers are read only when a selected circle lists something: circles
+that list nothing are deleted without any read, also when that read would fail,
+and when some selected circle does list something and the read fails, no circle
+of the run is deleted. **A circle of
 trust that lists a provider that exists is not deleted without `--force`**:
 `-i` exits with code 1 and names the providers that exist (`Circle of trust
 'matrix-circle' lists providers (matrix-idp, zion-sp), so it is not deleted.
