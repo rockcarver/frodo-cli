@@ -4,7 +4,7 @@
 
 ## The five laws that get broken most
 
-1. **An accepted record is binding.** If your task conflicts with one, stop and say so in the issue or pull request; a change to a decided behaviour adds or supersedes a record ([docs/decisions/](docs/decisions/README.md)). Why: maintainers keep adding in review what a record already required. Check: `test/unit/DecisionRecords.test.js` (form and index), review.
+1. **An accepted record is binding.** If your task conflicts with one, stop and say so in the issue or pull request; a change to a decided behaviour adds or supersedes a record ([docs/decisions/](docs/decisions/README.md)). Why: maintainers keep adding in review what a record already required. Check: the required check `Records integrity`, `test/unit/DecisionRecords.test.js` (form and index), review.
 2. **Do not edit `CHANGELOG.md`.** The release pipeline generates it from what merged, so write a clear pull request title and description instead. Why: it is rewritten at release, so a hand edit is lost or conflicts. Check: `npm run check` fails a branch that changes it (`tools/pull-request-rules.mjs`).
 3. **Never change a snapshot or a recording to turn a run green, and never write or edit a recording by hand.** First decide whether the output change is expected or a regression. Why: a recording bent to fit the code proves nothing. Check: none automatic; review of the diff of every snapshot and recording.
 4. **New capability goes into frodo-lib behind the `frodo` facade first; the CLI wraps it** (parsing, prompts, output, files, stdin, exit codes). Why: logic built in the CLI cannot serve the MCP server or any other library user. Check: ESLint lets library values in only through `frodo`, `state`, `FrodoError` and types; review does the rest.
