@@ -142,6 +142,8 @@ const dryRunBlock = guardTestSource.slice(
  * (`--force`, `--keep-links`).
  */
 const OWN_TESTS = {
+  // the delete of the whole configuration: no selector, no `-a`; its guard is asserted by its own tests
+  'config delete': 'ConfigDeleteFakeTenant.test.js',
   'connector delete': 'ConnectorDeleteCommand.test.js',
   'connector server delete': 'ConnectorServerDeleteCommand.test.js',
   'mapping delete': 'MappingDeleteCommand.test.js',

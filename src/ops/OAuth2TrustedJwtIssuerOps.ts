@@ -678,24 +678,31 @@ export async function deleteOAuth2TrustedJwtIssuers(
 ): Promise<boolean> {
   if (dryRun) return printTrustedIssuerPlan();
   const run = new OperationRun({ unit: 'issuer', allowFailures });
-  showSpinner('Deleting all trusted JWT issuers...');
+  // succeedSpinner and failSpinner open and stop an indicator of their own, so
+  // the one that showSpinner opened is stopped here, before the result is shown:
+  // left running it stays on the screen of a command that goes on to do other
+  // things
+  const spinner = showSpinner('Deleting all trusted JWT issuers...');
+  let deleted: OAuth2TrustedJwtIssuerSkeleton[];
   try {
-    const deleted = await frodo.oauth2oidc.issuer.deleteOAuth2TrustedJwtIssuers(
+    deleted = await frodo.oauth2oidc.issuer.deleteOAuth2TrustedJwtIssuers(
       run.resultCallback<OAuth2TrustedJwtIssuerSkeleton>(issuerNameOf)
     );
-    if (run.hasFailures) {
-      failSpinner('Some trusted JWT issuers could not be deleted');
-    } else if (deleted.length === 0) {
-      succeedSpinner('No trusted JWT issuers found to delete.');
-    } else {
-      succeedSpinner(`Deleted ${countIssuers(deleted.length)}.`);
-    }
-    return run.finish();
   } catch (error) {
     // not an item failure: the issuers could not be read
+    stopProgressIndicator(spinner);
     failSpinner('Error deleting all trusted JWT issuers');
     printError(error);
     if (run.hasFailures) run.finish();
+    return false;
   }
-  return false;
+  stopProgressIndicator(spinner);
+  if (run.hasFailures) {
+    failSpinner('Some trusted JWT issuers could not be deleted');
+  } else if (deleted.length === 0) {
+    succeedSpinner('No trusted JWT issuers found to delete.');
+  } else {
+    succeedSpinner(`Deleted ${countIssuers(deleted.length)}.`);
+  }
+  return run.finish();
 }

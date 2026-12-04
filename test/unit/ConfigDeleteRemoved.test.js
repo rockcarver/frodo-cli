@@ -142,17 +142,17 @@ describe('the table of the removed commands', () => {
   });
 });
 
-describe('frodo config has no delete verb', () => {
-  test('the command tree has no config delete command, and keeps the verbs that work on a tree of files', async () => {
+describe('frodo config delete is the delete of the whole configuration and nothing below it', () => {
+  test('the command tree has one config delete command, no per-type one below it, and keeps the verbs that work on a tree of files', async () => {
     const names = (await loadLeafCommands()).map(fullName);
     const { groups } = await loadCommandTree();
     const config = groups.find((group) => group.name() === 'config');
 
     expect(names.filter((name) => /^frodo config delete( |$)/.test(name))).toEqual(
-      []
+      ['frodo config delete']
     );
     expect(config.commands.map((command) => command.name()).sort()).toEqual(
-      ['export', 'import', 'migrate', 'promote', 'pull', 'push']
+      ['delete', 'export', 'import', 'migrate', 'promote', 'pull', 'push']
     );
     // the old group word reaches no delete either
     expect(
@@ -160,7 +160,7 @@ describe('frodo config has no delete verb', () => {
     ).toEqual([]);
   });
 
-  test('the help of config does not list delete, and still lists the other verbs', () => {
+  test('the help of config does not list delete (the command is hidden until the baseline of platform defaults exists), and still lists the other verbs', () => {
     const { status, stdout } = run(['config', '-h']);
 
     expect(status).toBe(0);
@@ -176,23 +176,46 @@ describe('frodo config has no delete verb', () => {
       (word) => [word]
     )
   )(
-    'frodo config delete %s is rejected as an unknown command, exit code 1',
+    'frodo config delete %s fails before the login because --all is missing, exit code 1',
     (word) => {
       const { status, stderr, all } = run(['config', 'delete', word, HOST]);
 
       expect(status).toBe(1);
-      expect(stderr).toContain("error: unknown command 'delete'");
+      expect(stderr).toContain(
+        "error: one of '--all' is required to choose what to delete"
+      );
       // the parser stopped the command: it never tried to log in
       expect(all).not.toMatch(/Error getting tokens/);
       expect(all).not.toMatch(/No connection profile found/);
     }
   );
 
-  test('frodo config-manager delete is unknown too, after the notice of the old group word', () => {
+  test.each(
+    REMOVED_DELETE_COMMANDS.flatMap((row) =>
+      [row.removed, ...row.aliases].map((word) => [word, row.instead])
+    )
+  )(
+    'frodo config delete --all %s is refused as a host before the login, and names the command that replaces it',
+    (word, instead) => {
+      const { status, stderr, all } = run(['config', 'delete', '--all', word]);
+
+      expect(status).toBe(1);
+      expect(stderr).toContain(`'${word}' is the name of a removed command`);
+      for (const words of instead) {
+        expect(stderr).toContain(`frodo ${words.join(' ')}`);
+      }
+      expect(all).not.toMatch(/Error getting tokens/);
+      expect(all).not.toMatch(/No connection profile found/);
+    }
+  );
+
+  test('frodo config-manager delete reaches the same command, after the notice of the old group word', () => {
     const { status, stderr } = run(['config-manager', 'delete', 'journeys', HOST]);
 
     expect(status).toBe(1);
-    expect(stderr).toContain("error: unknown command 'delete'");
+    expect(stderr).toContain(
+      "error: one of '--all' is required to choose what to delete"
+    );
   });
 
   test('control: conn test gets past the parser', () => {
@@ -222,9 +245,12 @@ describe('MIGRATION.md', () => {
 
   test('quotes the message and the exit code that the real CLI gives', () => {
     const { status, stderr } = run(['config', 'delete', 'journeys', HOST]);
-    const message = stderr.split('\n')[0];
+    // the line `Experimental feature in use` comes first, then the error
+    const message = stderr.split('\n').find((line) => line.startsWith('error:'));
 
-    expect(message).toBe("error: unknown command 'delete'");
+    expect(message).toBe(
+      "error: one of '--all' is required to choose what to delete"
+    );
     expect(entry.replace(/\s+/g, ' ')).toContain(
       `\`${message}\` and exit code ${status}`
     );
@@ -281,8 +307,8 @@ describe('the live text', () => {
     'exports',
     'decisions',
   ]);
-  // `frodo config delete` alone is the name of the delete of the whole configuration (the
-  // docs of the baseline name it): a removed command is that name followed by the word of a type
+  // `frodo config delete --all` is the command that exists now: a removed command is the
+  // name followed by the word of a type
   const WORDS = REMOVED_DELETE_COMMANDS.flatMap((row) => [
     row.removed,
     ...row.aliases,
