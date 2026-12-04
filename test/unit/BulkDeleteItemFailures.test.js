@@ -15,8 +15,9 @@ import {
  * a single library call: `app delete -a`, `idm remote-proxy delete -a`,
  * `log key delete -a` and `oauth client delete -a` (the ops function reads the
  * items and deletes them one by one), and `node delete -a`,
- * `secretstore delete -a`, `secretstore mapping delete -a` and
- * `iga workflow delete -a` (the library calls a result callback per item).
+ * `secretstore delete -a`, `secretstore mapping delete -a`,
+ * `iga workflow delete -a` and `iga scope delete -a` (the library calls a result
+ * callback per item).
  * When one delete fails, the others still run, one summary names the failed one,
  * and the command fails, unless --allow-failures was given. A failure to read
  * what there is to delete fails the command whatever the flag says.
@@ -160,6 +161,16 @@ const CASES = [
     facade: () => frodo.cloud.iga.workflow,
     del: 'deleteWorkflows',
     unit: 'workflows',
+  },
+  {
+    name: 'iga scope delete -a',
+    file: 'src/ops/cloud/iga/IgaScopeOps.ts',
+    fn: 'deleteScopes',
+    args: [],
+    way: 'callback',
+    facade: () => frodo.cloud.iga.scope,
+    del: 'deleteScopes',
+    unit: 'scopes',
   },
 ];
 

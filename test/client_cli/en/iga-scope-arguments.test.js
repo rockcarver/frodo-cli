@@ -1,0 +1,106 @@
+/**
+ * The checks of the `frodo iga scope` commands that run before the login, through
+ * the real CLI and without a tenant: a command line that cannot work is refused
+ * with exit code 1 and a message, before anything is sent to the host (it cannot
+ * be reached: nothing here may connect). The refusal of `delete -a` without a
+ * terminal is in bulk-delete-guard.test.js.
+ */
+import cp from 'child_process';
+import { promisify } from 'util';
+
+const exec = promisify(cp.exec);
+const HOST = 'http://127.0.0.1:9/am';
+
+async function run(command) {
+  try {
+    const { stdout, stderr } = await exec(`frodo ${command} ${HOST}`, {
+      env: { ...process.env, FRODO_TEST: '0' },
+    });
+    return { code: 0, stdout, stderr };
+  } catch (error) {
+    return { code: error.code, stdout: error.stdout, stderr: error.stderr };
+  }
+}
+
+describe('frodo iga scope import without a file', () => {
+  test.each([
+    ['-i 5b0f2c1e-8d4a-4e63-9a17-c3f4d2e6b8a0'],
+    ['-n "Zion Operators"'],
+    ['-a'],
+  ])('"import %s" is refused: -f, --file is required', async (args) => {
+    const { code, stdout, stderr } = await run(`iga scope import ${args}`);
+
+    expect(code).toBe(1);
+    expect(`${stdout}${stderr}`).toContain('-f, --file required with');
+    expect(`${stdout}${stderr}`).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+
+  test('"import -f file" is not refused: it goes on to the login', async () => {
+    const { stdout, stderr } = await run('iga scope import -f scopes.json');
+
+    expect(`${stdout}${stderr}`).not.toContain('-f, --file required with');
+  });
+});
+
+describe('options that cannot be combined', () => {
+  test.each([
+    ['delete', '-i x -n y'],
+    ['delete', '-i x -a'],
+    ['describe', '-i x -n y'],
+    ['export', '-i x -a'],
+    ['export', '-a -A'],
+    ['import', '-i x -n y -f scopes.json'],
+    ['import', '-a -A'],
+  ])('"%s %s" is refused with exit code 1', async (verb, args) => {
+    const { code, stderr } = await run(`iga scope ${verb} ${args}`);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain('cannot be used with');
+    expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+});
+
+describe('a command that needs to know what to act on', () => {
+  test.each([['delete'], ['describe'], ['export'], ['import']])(
+    '"%s" without -i, -n, -a, -A or -f is refused with exit code 1',
+    async (verb) => {
+      const { code, stdout, stderr } = await run(`iga scope ${verb}`);
+
+      expect(code).toBe(1);
+      expect(`${stdout}${stderr}`).toMatch(/required|one of/i);
+      expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+    }
+  );
+});
+
+describe('an empty id or name never selects a scope', () => {
+  test.each([
+    ['delete', '-i ""'],
+    ['delete', '-n ""'],
+    ['describe', '-i ""'],
+    ['export', '-n ""'],
+    ['import', '-i "" -f scopes.json'],
+  ])('"%s %s" is refused with exit code 1', async (verb, args) => {
+    const { code, stderr } = await run(`iga scope ${verb} ${args}`);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain('An empty value never selects all objects');
+    expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+});
+
+describe('a blank id or name is refused before the login', () => {
+  test.each([
+    ['delete', '-i " "', 'The scope id (-i) must not be blank.'],
+    ['delete', '-n "  "', 'The scope name (-n) must not be blank.'],
+    ['describe', '-i " "', 'The scope id (-i) must not be blank.'],
+    ['export', '-n "  "', 'The scope name (-n) must not be blank.'],
+    ['import', '-i " " -f scopes.json', 'The scope id (-i) must not be blank.'],
+  ])('"%s %s" is refused with exit code 1', async (verb, args, message) => {
+    const { code, stdout, stderr } = await run(`iga scope ${verb} ${args}`);
+
+    expect(code).toBe(1);
+    expect(`${stdout}${stderr}`).toContain(message);
+    expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
+  });
+});
