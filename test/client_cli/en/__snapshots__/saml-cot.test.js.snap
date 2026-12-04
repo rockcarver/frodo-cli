@@ -16,6 +16,7 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
+  delete            Delete SAML circles of trust.
   export            Export SAML circles of trust.
   import            Import SAML circles of trust.
   list              List SAML circles of trust.

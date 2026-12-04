@@ -347,6 +347,15 @@
  * number answers `400`, and so does a list without `_queryFilter`. The roles are kept in memory for the life of the
  * process. Without the option the routes answer as any other that nothing serves does. A delete that must fail is one of
  * FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_CIRCLES_OF_TRUST_FILE=<path> names a JSON object `{ "<realm>": [ { "_id": ..., "trustedProviders": [...], "status": ... } ] }`
+ * (`/` is the root realm) of the SAML circles of trust of each realm, which the fake serves the way AM does and keeps in memory:
+ * `GET .../realms/root/realms/<realm>/realm-config/federation/circlesoftrust?_queryFilter=true` answers the circles of the realm in
+ * the shape of the recorded reads (`_id`, `_rev` (its own, or a hash of its content), the circle's own members, `_type`),
+ * `GET .../circlesoftrust/<id>` answers one (`404` for an id it does not hold) and `DELETE .../circlesoftrust/<id>` removes one and
+ * answers it with `200` (`404` for an id it does not hold). Only a realm that is a key of the object is served, and a circle is
+ * seen and deleted in its own realm only. A circle is deleted like any other whatever providers it lists: the fake keeps no rule of
+ * its own and does not touch the SAML entity providers, so a request log that shows a DELETE shows what the CLI sent. Without the
+ * option the routes answer as any other that nothing serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_RECORD_HEADERS=<names> (comma separated, case does not matter) adds the members `headers` to each line of the request log:
  * the values of those request headers that the request carried (`{ "content-type": "application/json" }`), so that a test can say
  * what a write sent besides its URL and body. Without it the lines hold `method`, `url` and `body` only.
@@ -416,6 +425,8 @@ const recordHeaders = (process.env.FAKE_AM_RECORD_HEADERS ?? '')
   .split(',')
   .filter(Boolean);
 const internalRoles = readJson(process.env.FAKE_AM_INTERNAL_ROLES_FILE);
+// the circles of trust of each realm (FAKE_AM_CIRCLES_OF_TRUST_FILE), which a DELETE changes
+const circlesOfTrust = readJson(process.env.FAKE_AM_CIRCLES_OF_TRUST_FILE);
 const directConfiguration = readJson(
   process.env.FAKE_AM_DIRECT_CONFIGURATION_FILE
 );
@@ -1260,6 +1271,51 @@ function serveManagedObjects(req, send) {
     remainingPagedResults: -1,
   });
   return true;
+}
+/**
+ * Serves the SAML circles of trust of a realm (`GET .../realm-config/federation/circlesoftrust?_queryFilter=true`, `GET` and `DELETE`
+ * of `.../circlesoftrust/<id>`) from `circlesOfTrust`, or returns false when the request is not one or there is no such store or realm.
+ * `send(status, payload)` writes the answer.
+ */
+function serveCirclesOfTrust(req, send) {
+  if (!circlesOfTrust) return false;
+  const { pathname, searchParams } = new URL(req.url, 'http://fake');
+  const route = pathname.match(
+    /\/json\/realms\/root(?:\/realms\/([^/]+))?\/realm-config\/federation\/circlesoftrust\/?([^/]*)$/
+  );
+  if (!route) return false;
+  const realm = route[1] ? decodeURIComponent(route[1]) : '/';
+  const held = circlesOfTrust[realm];
+  if (!held) return false;
+  const id = route[2] ? decodeURIComponent(route[2]) : undefined;
+  const shown = (circle) => ({
+    _id: circle._id,
+    _rev: createHash('sha1').update(JSON.stringify(circle)).digest('hex'),
+    ...circle,
+    _type: { _id: 'circlesoftrust', name: 'Circle of Trust', collection: true },
+  });
+  if (id === undefined) {
+    if (req.method !== 'GET' || !searchParams.has('_queryFilter')) return false;
+    send(200, {
+      result: held.map(shown),
+      resultCount: held.length,
+      pagedResultsCookie: null,
+      totalPagedResultsPolicy: 'EXACT',
+      totalPagedResults: held.length,
+      remainingPagedResults: -1,
+    });
+    return true;
+  }
+  const index = held.findIndex((circle) => circle._id === id);
+  if (req.method === 'GET' || req.method === 'DELETE') {
+    if (index < 0) {
+      send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
+    } else {
+      send(200, shown(req.method === 'DELETE' ? held.splice(index, 1)[0] : held[index]));
+    }
+    return true;
+  }
+  return false;
 }
 /**
  * Serves the internal roles of IDM (`GET /openidm/internal/role?_queryFilter=true`, `DELETE
@@ -2331,6 +2387,7 @@ const server = http.createServer((req, res) => {
         message: 'Not Found',
       });
     }
+    if (serveCirclesOfTrust(req, send)) return;
     if (serveInternalRoles(req, body, send)) return;
     if (serveManagedObjects(req, send)) return;
     if (users && pathname.includes('/json/') && pathname.endsWith('/users')) {

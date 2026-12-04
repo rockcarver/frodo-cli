@@ -254,6 +254,12 @@ describe('the saml picks', () => {
     expect(pickNames(commandAt(['saml', 'cot', 'import'], COT))).toEqual([]);
   });
 
+  it('give the circle of trust pick to saml cot delete as well', () => {
+    expect(pickNames(commandAt(['saml', 'cot', 'delete'], COT))).toEqual([
+      'cotId',
+    ]);
+  });
+
   it('offer the entity providers by entity id with their location', async () => {
     jest
       .spyOn(frodo.saml2.entityProvider, 'readSaml2ProviderStubs')
