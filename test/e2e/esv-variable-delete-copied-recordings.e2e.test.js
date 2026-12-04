@@ -42,7 +42,7 @@ describe('frodo esv variable delete', () => {
         await testSuccess(CMD, { ...cloudEnv, env: { ...cloudEnv.env, FRODO_TEST_NAME: '0_dry-run' } });
     });
     // Recorded with FRODO_TEST_NAME=0_y and copied under the name tenantConfigYes: the test of the same command line above has the recording 0_y
-    // The recording is the one of the secrets test just above (one run of frodo config-manager delete tenant-config that deleted all secrets and all variables); this test replays its variables. The run ends with exit code 1: the tenant refuses to delete one variable that a configuration placeholder still uses (HTTP 403).
+    // The recording is the one of the secrets test just above (one run of the command that this command replaced, see the header, that deleted all secrets and all variables); this test replays its variables. The run ends with exit code 1: the tenant refuses to delete one variable that a configuration placeholder still uses (HTTP 403).
     test(`"frodo esv variable delete -a -y": should fail to delete all variables that a configuration placeholder still uses, from a recording of a run over secrets and variables`, async () => {
         const CMD = `frodo esv variable delete -a -y`;
         await testFail(CMD, { ...cloudEnv, env: { ...cloudEnv.env, FRODO_TEST_NAME: 'tenantConfigYes' } });

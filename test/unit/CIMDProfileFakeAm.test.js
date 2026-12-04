@@ -846,6 +846,23 @@ suite('oauth cimd through the CLI', () => {
     );
 
     it(
+      'a blank -i is refused and says that -a deletes all: it is never "all", and no DELETE is sent',
+      async () => {
+        const { code, stderr } = await run(
+          onFake(server, ['oauth', 'cimd', 'delete', '-i', '  ', '-d'])
+        );
+
+        expect(stderr).toContain(
+          'The CIMD profile id (-i) must not be empty. To delete all CIMD profiles, use -a.'
+        );
+        expect(code).toBe(1);
+        expect(deletes()).toEqual([]);
+        expect(await listed()).toHaveLength(2);
+      },
+      TIMEOUT
+    );
+
+    it(
       '-a --dry-run lists the profiles with their patterns and sends no DELETE',
       async () => {
         const { code, stdout } = await run(

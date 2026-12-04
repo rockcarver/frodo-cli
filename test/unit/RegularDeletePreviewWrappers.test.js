@@ -3,8 +3,8 @@ import * as frodoLib from '@rockcarver/frodo-lib';
 
 /**
  * The wrappers that the regular delete commands call to reach the delete code
- * of their `config delete` leaf (src/ops/<Type>Ops.ts): a preview is the leaf
- * with `dryRun` and without `allowFailures`, whatever the command line says (a
+ * of the configuration types (src/ops/<Type>Ops.ts): a preview is the delete
+ * function with `dryRun` and without `allowFailures`, whatever the command line says (a
  * named object that is not there must fail a dry run, so the flag that forgives
  * failed deletes never reaches it), and the real delete is the leaf without
  * `dryRun`. The leaf is mocked, so that the arguments it gets are the proof.

@@ -117,7 +117,6 @@ describe('which areas a command needs', () => {
         'admin federation export',
         'admin federation import',
         'admin federation list',
-        'config delete telemetry',
         'config promote dry-run',
         'config promote lock',
         'config promote lock-status',

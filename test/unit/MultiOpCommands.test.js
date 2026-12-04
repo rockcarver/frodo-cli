@@ -26,7 +26,7 @@ import {
  * commands can perform several operations, and that each of them accepts
  * `--allow-failures`. The command tree is built the way src/app.ts builds it.
  * A command is a candidate when it has a bulk option (-a, -A, --all,
- * --all-separate) or sits under config pull, push, delete or migrate
+ * --all-separate) or sits under config pull, push or migrate
  * (those loop over the items of a kind without a bulk option).
  *
  * Every candidate is one of:
@@ -54,7 +54,6 @@ const LEGACY_FILE = 'test/unit/MultiOpCommandExceptions.js';
 const FAMILIES = [
   'frodo config pull ',
   'frodo config push ',
-  'frodo config delete ',
   'frodo config migrate ',
 ];
 const HOW_TO_FIX =

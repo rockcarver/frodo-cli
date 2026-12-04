@@ -81,7 +81,10 @@ describe('config-manager pull test, push test and delete test are removed (#1264
         HOST,
       ]);
       expect(status).toBe(1);
-      expect(stderr).toContain("error: unknown command 'test'");
+      // `config` has no delete verb any more, so the parser stops at that word
+      expect(stderr).toContain(
+        `error: unknown command '${verb === 'delete' ? 'delete' : 'test'}'`
+      );
       // the parser stopped the command: it never tried to log in
       expect(all).not.toMatch(/Error getting tokens/);
     }

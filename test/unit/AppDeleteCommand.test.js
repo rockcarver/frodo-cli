@@ -19,7 +19,7 @@ import { Command } from 'commander';
  * the exit code, see https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md), asks before `-a` deletes
  * anything, shows the plan first, never asks for one named application and
  * hands the name or id, the realm of the login, the dry run and
- * `--allow-failures` to the delete of the `config delete apps` leaf. Only `-a`
+ * `--allow-failures` to the delete of applications. Only `-a`
  * takes the branch that deletes all: a pick that found nothing deletes
  * nothing. `--no-deep` keeps the delete of the record alone that the command
  * always had, and cannot be used with `-d`. What the delete does is covered by

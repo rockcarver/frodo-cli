@@ -64,8 +64,8 @@ Utilities:
 
 Continuous integration:
   config            Manage configuration: export and import it as JSON, or pull,
-                    push, delete and promote it as one file per object for CI/CD
-                    pipelines (format compatible with fr-config-manager).
+                    push, migrate and promote it as one file per object for
+                    CI/CD pipelines (format compatible with fr-config-manager).
                     (formerly: config-manager)
   dcc               [Preview] [Cloud-only] Direct Configuration Control (DCC)
                     commands.

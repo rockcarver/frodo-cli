@@ -819,12 +819,12 @@ interface DeleteSelection {
 }
 
 /**
- * The message for a name that is given but empty: `-n "$UNSET"` must never mean "all".
+ * The message for an id that is given but empty: `-i "$UNSET"` must never mean "all".
  * @param {AgentKindSpec} kind the kind
  * @returns {string} the message
  */
 export const emptyNameMessage = (kind: AgentKindSpec): string =>
-  `The ${kind.label} name must not be empty. To delete all ${kind.plural}, leave out -n.`;
+  `The ${kind.label} id (-i) must not be empty. To delete all ${kind.plural}, use -a.`;
 
 /**
  * Select what a delete (or its plan) works on, the same way for both so that the plan and the

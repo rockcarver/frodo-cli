@@ -21,7 +21,7 @@ const saveToFile = jest.fn();
 const randomUUID = jest.fn((...args) => realCrypto.randomUUID(...args));
 jest.unstable_mockModule('node:crypto', () => ({ ...realCrypto, randomUUID }));
 
-// ThemeOps.ts also reaches the delete code of `config-manager delete themes`,
+// ThemeOps.ts also reaches the delete code of the themes,
 // which this test does not run: the mock stands in for it
 jest.unstable_mockModule('../../src/configManagerOps/FrConfigThemeOps', () => ({
   configManagerDeleteThemes: jest.fn(),

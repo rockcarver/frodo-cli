@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 /**
- * `config delete connector-definitions`: the operation behind the
- * command (`configManagerDeleteConnectorDefinitions` in
+ * The delete of connector definitions: the operation behind
+ * `frodo connector delete` (`configManagerDeleteConnectorDefinitions` in
  * src/configManagerOps/FrConfigConnectorDefinitionsOps.ts), with the library
  * replaced by a stub. The run tracker, the cause helper, the helpers for the
  * unreadable sources and the module under test are real.

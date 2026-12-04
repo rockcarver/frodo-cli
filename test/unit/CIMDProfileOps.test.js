@@ -238,7 +238,7 @@ const lib = {
   },
 };
 
-// the ops module also reaches the plan of `config-manager delete`, which this test does not run
+// the ops module also reaches the plan of the delete, which this test does not run
 jest.unstable_mockModule('../../src/ops/CIMDProfileConfigOps', () => ({
   showCIMDProfileDeletePlan: jest.fn(),
 }));

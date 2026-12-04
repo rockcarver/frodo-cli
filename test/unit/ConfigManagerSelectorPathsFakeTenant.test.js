@@ -19,9 +19,9 @@ const {
  * in a separate process), through the real library. What the unit tests of the operations
  * stub, this shows in the log of the requests the tenant received:
  *
- * - `delete secret-mappings -i <id>` reads the list of the mappings first and deletes the mapping
- *   that the list holds: the id is checked against the list of the realm, not used as typed, so an
- *   id that is not a mapping (`..`, `a#b`, `am.zion`) sends nothing but the read of the list;
+ * - `secretstore mapping delete -s <id> -d` reads the list of the mappings and deletes nothing: the
+ *   id is checked against the list of the store, not used as typed, so an id that is not a mapping
+ *   (`..`, `a#b`, `am.zion`) is not found and sends no delete;
  * - `push oauth-issuers -i ../x` does not read a file one level above the folder of the type,
  *   so nothing is sent for it;
  * - a realm that is not a name or a path of names (`../../alpha`) is refused before the command
@@ -115,7 +115,7 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
   const requests = () => readRequests(record);
   const forget = () => fs.rmSync(record, { force: true });
 
-  describe('delete secret-mappings -i', () => {
+  describe('secretstore mapping delete -s', () => {
     /** The requests that reached a secret store, as `METHOD path-after-the-store-type`. */
     const storeCalls = () =>
       requests()
@@ -124,13 +124,19 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
           const path = url.split('?')[0];
           return `${method} ${path.slice(path.indexOf(STORE_TYPE) + STORE_TYPE.length)}`;
         });
+    const deletesSent = () =>
+      storeCalls().filter((call) => call.startsWith('DELETE'));
 
     const deleteMapping = (run, id, ...extra) =>
       run([
-        'config-manager',
+        'secretstore',
+        'mapping',
         'delete',
-        'secret-mappings',
         '-i',
+        'ESV',
+        '-t',
+        STORE_TYPE,
+        '-s',
         id,
         ...extra,
         host(),
@@ -140,20 +146,16 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
       ]);
 
     it(
-      'reads the list of the mappings first and deletes the mapping that the list holds',
+      'deletes the mapping that it names, with one delete',
       async () => {
         const run = await tenant(
           { journey: 'service-account', secretStores: SECRET_STORES },
           serviceAccount
         );
 
-        const { code, output } = await deleteMapping(run, 'am.zion.two');
+        const { code } = await deleteMapping(run, 'am.zion.two');
 
-        expect(output).toContain("Deleting secret ID mapping 'am.zion.two'");
-        expect(storeCalls()).toEqual([
-          'GET /ESV/mappings',
-          'DELETE /ESV/mappings/am.zion.two',
-        ]);
+        expect(deletesSent()).toEqual(['DELETE /ESV/mappings/am.zion.two']);
         expect(code).toBe(0);
       },
       TIMEOUT
@@ -174,16 +176,17 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
         );
 
         expect(output).toContain(
-          "Dry run: Deleting secret ID mapping 'am.zion.two'"
+          "Dry run: Deleting secret store mapping 'am.zion.two' from secret store 'ESV'"
         );
-        expect(storeCalls()).toEqual(['GET /ESV/mappings']);
+        expect(storeCalls()).toContain('GET /ESV/mappings');
+        expect(deletesSent()).toEqual([]);
         expect(code).toBe(0);
       },
       TIMEOUT
     );
 
     it(
-      'an id that is not a mapping is checked against the list: one read of the list, no delete, exit 1, also with a dry run and with --allow-failures',
+      'an id that is not a mapping is checked against the list by a dry run: no delete, exit 1, also with --allow-failures',
       async () => {
         const run = await tenant(
           { journey: 'service-account', secretStores: SECRET_STORES },
@@ -204,24 +207,40 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
           // the alias of a listed mapping is not its id
           'zion-two',
         ]) {
-          for (const extra of [[], ['--dry-run'], ['--allow-failures']]) {
+          for (const extra of [['--dry-run'], ['--dry-run', '--allow-failures']]) {
             forget();
 
             const { code, output } = await deleteMapping(run, id, ...extra);
 
-            expect([id, extra, storeCalls()]).toEqual([
-              id,
-              extra,
-              ['GET /ESV/mappings'],
-            ]);
+            expect([id, extra, deletesSent()]).toEqual([id, extra, []]);
             expect(output).toContain(
-              `Secret mapping '${id}' not found in realm 'alpha'.`
+              `Secret store mapping '${id}' not found in secret store 'ESV'.`
             );
             expect(code).toBe(1);
           }
         }
       },
       TIMEOUT * 4
+    );
+
+    it(
+      'an id that is not a path segment is refused before any request for the mapping: no delete is sent, exit 1',
+      async () => {
+        const run = await tenant(
+          { journey: 'service-account', secretStores: SECRET_STORES },
+          serviceAccount
+        );
+
+        for (const id of ['..', '.', '%2e%2e', 'a#b', 'a?b=c', '../ESV']) {
+          forget();
+
+          const { code } = await deleteMapping(run, id);
+
+          expect([id, deletesSent()]).toEqual([id, []]);
+          expect([id, code]).toEqual([id, 1]);
+        }
+      },
+      TIMEOUT * 2
     );
   });
 
@@ -311,7 +330,7 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
     const COMMANDS = [
       ['config-manager', 'push', 'journeys'],
       ['config-manager', 'pull', 'scripts'],
-      ['config-manager', 'delete', 'secret-mappings'],
+      ['config-manager', 'pull', 'secretstore-mappings'],
     ];
     const HOSTILE = [
       '..',

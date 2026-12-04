@@ -806,6 +806,23 @@ suite('frodo oauth issuer, through the CLI against a fake tenant', () => {
     );
 
     it(
+      'a blank -i is refused and says that -a deletes all: it is never "all", and no DELETE is sent',
+      async () => {
+        await startTenant();
+
+        const { status, output } = run(['delete', '-i', '  ', '-d']);
+
+        expect(output).toContain(
+          'The trusted JWT issuer id (-i) must not be empty. To delete all trusted JWT issuers, use -a.'
+        );
+        expect(status).toBe(1);
+        expect(deletes()).toEqual([]);
+        expect(idsOnTenant()).toHaveLength(2);
+      },
+      TIMEOUT
+    );
+
+    it(
       '-a without a terminal and without --yes is refused before the login: the error names --yes and --dry-run, and nothing is sent',
       async () => {
         await startTenant();

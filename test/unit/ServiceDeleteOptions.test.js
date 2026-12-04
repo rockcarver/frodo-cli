@@ -45,7 +45,7 @@ const MATRIX = [
   ['-a -y', { lists: REALM_LIST, notLists: [GLOBAL_LIST] }],
   ['-a -g -y', { lists: GLOBAL_LIST, notLists: [REALM_LIST] }],
   // a service of a realm is looked up in the list of the realm first (the delete
-  // code of `config-manager delete services`), never in the global services
+  // code of the services), never in the global services
   ['-i baseurl', { lists: REALM_LIST, notLists: [GLOBAL_LIST] }],
   ['-i baseurl -y', { lists: REALM_LIST, notLists: [GLOBAL_LIST] }],
   // a dry run reads the same lists and deletes nothing (RegularDeleteFakeTenant

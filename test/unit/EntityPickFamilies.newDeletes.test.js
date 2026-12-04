@@ -13,8 +13,8 @@ const { getEntityPicks } =
 const { frodo } = await import('@rockcarver/frodo-lib');
 
 /**
- * The entity pickers of the delete commands that have no `config delete` leaf
- * of their own name any more (an entity named by -i or -n gets its picker from
+ * The entity pickers of the delete commands that never had a per-type
+ * `frodo config` command of their own, nor have any now (an entity named by -i or -n gets its picker from
  * the framework: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0038-an-entity-named-by-i-or-n-gets-its-picker-from-the-framework.md). Every group has an entry
  * of its own in the registry and several sit below a group whose entry names
  * other options (`idm`, `service`), so the tree has to be checked as built: a

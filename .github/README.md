@@ -125,7 +125,7 @@ prints a notice that names the new command; its removal is proposed for 6.0.0.
 See the [Migration Guide](../MIGRATION.md).
 
 **5.0.0 joins `frodo config-manager` into `frodo config`**: `frodo config` hosts
-`export` and `import` (unchanged) next to `pull`, `push`, `delete`, `migrate` and
+`export` and `import` (unchanged) next to `pull`, `push`, `migrate` and
 `promote`, which moved from `frodo config-manager`. `config-manager` stays as the
 old name of the group: it works as before, prints a notice once per process, and a
 future major release removes it. `frodo -h` lists the group under `Continuous
@@ -152,7 +152,7 @@ together, and `pull all` is unchanged. See the [Migration Guide](../MIGRATION.md
 `connectors`, `secretstore-mappings` and `connector-servers` replace
 `applications`, `authentication`, `custom-nodes`, `connector-definitions`,
 `secret-mappings` and `remote-servers` in the verbs that have them (`pull`, `push`,
-`delete`, `migrate`), and the seven `promote` commands become `lock-status`, `lock`,
+`migrate`), and the seven `promote` commands become `lock-status`, `lock`,
 `unlock`, `status`, `report`, `run` and `dry-run`. Every old name keeps working and
 prints a notice once per process; a future major release removes it. See the
 [Migration Guide](../MIGRATION.md).
@@ -161,7 +161,7 @@ prints a notice once per process; a future major release removes it. See the
 
 #### `frodo config-manager`
 
-A set of commands and export/import format optimized for CI/CD pipelines and compatible with `fr-config-manager`. Since 5.0.0 these commands are `frodo config pull`, `push`, `delete`, `migrate` and `promote`; `config-manager` is the old name of the group.
+A set of commands and export/import format optimized for CI/CD pipelines and compatible with `fr-config-manager`. Since 5.0.0 these commands are `frodo config pull`, `push`, `migrate` and `promote`; `config-manager` is the old name of the group.
 
 #### `frodo dcc`
 
@@ -310,7 +310,7 @@ gets its own row.
 ### Continuous integration commands
 
 The CI commands integrate frodo into automated pipelines:
-`config pull`, `push`, `delete`, `migrate` and `promote` work on
+`config pull`, `push`, `migrate` and `promote` work on
 [fr-config-manager](https://github.com/rockcarver/fr-config-manager)
 format: tenant configuration as code, one file per object, `dcc` manages staged,
 session-based configuration changes that can be reviewed and applied (or
@@ -320,10 +320,9 @@ aborted) in one step. The promotion of Advanced Identity Cloud itself
 
 | Command                |  Since  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | :--------------------- | :-----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `frodo config`         | `2.0.0` | Manage configuration. `export` and `import` (above) work on a JSON export; `pull`, `push`, `delete`, `migrate` and `promote` work on one file per object, optimized for CI/CD pipelines (format compatible with fr-config-manager). `frodo config-manager` is the old name of the group. |
+| `frodo config`         | `2.0.0` | Manage configuration. `export` and `import` (above) work on a JSON export; `pull`, `push`, `migrate` and `promote` work on one file per object, optimized for CI/CD pipelines (format compatible with fr-config-manager). `frodo config-manager` is the old name of the group. |
 | &emsp;`pull`           | `4.0.0` | [Experimental] Export cloud configuration using fr-config-manager, by object type: access-config, all, all-static, audit, authn, authz-policies, connector-mappings, connector-servers, connectors, cookie-domains, cors, csp, email-provider, email-templates, endpoints, internal-roles, journeys, kba, locales, managed-objects, nodes, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, oauth2-agents, org-privileges, password-policy, raw, saml, schedules, scripts, secrets, secretstore-mappings, service-objects, services, terms-and-conditions, themes, ui-config, variables.                    |
 | &emsp;`push`           | `4.0.0` | [Experimental] Import configuration optimized for CI/CD pipelines (format compatible with fr-config-manager), by object type: access-config, audit, authn, connectors, cookie-domains, email-provider, email-templates, endpoints, internal-roles, kba, locales, managed-objects, oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, org-privileges, password-policy, schedules, service-objects, terms-and-conditions, themes, ui-config.                                                                                                                                               |
-| &emsp;`delete`         | `5.0.0` | [Experimental] Delete configuration that left a tree of files, by object type. |
 | &emsp;`migrate`        | `5.0.0` | [Experimental] Move a tree of files to a newer layout (`migrate apps`). |
 | &emsp;`promote`        | `5.0.0` | [Experimental] [Cloud-only] Promote configuration between Advanced Identity Cloud environments: lock-status, lock, unlock, status, report, run, dry-run and rollback. |
 | `frodo dcc session`    |  4.0.0  | [Cloud-only] [Preview] Manage direct configuration sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -641,7 +640,7 @@ Commands:
   authn                                                 Manage authentication settings.
   authz                                                 Manage authorization policies, policy sets, and resource types.
   app                                                   Manage applications.
-  config                                                Manage configuration: export and import it as JSON, or pull, push, delete and promote it as one file per object for CI/CD pipelines (format compatible with fr-config-manager).
+  config                                                Manage configuration: export and import it as JSON, or pull, push, migrate and promote it as one file per object for CI/CD pipelines (format compatible with fr-config-manager).
   conn|connection                                       Manage connection profiles.
   email                                                 Manage email templates and configuration.
   esv                                                   Manage environment secrets and variables (ESVs).

@@ -29,7 +29,7 @@ const {
  * - C5 a push from a working directory that has none of its files says so in plain words and fails (exit 1) and writes nothing to
  *   the tenant. The text never is a raw file-system error (ENOENT, EISDIR, "no such file").
  *
- * Every leaf has a row, and a new leaf fails the coverage test until it has one (like ConfigManagerDeleteGuardCoverage.test.js).
+ * Every leaf has a row, and a new leaf fails the coverage test until it has one (like RegularDeleteGuardCoverage.test.js).
  * A row that deviates today is listed in KNOWN_DEVIATIONS with the finding of the audit and must still deviate: the line is
  * deleted by the change that fixes it, so a fix cannot be forgotten and a regression cannot hide.
  *
