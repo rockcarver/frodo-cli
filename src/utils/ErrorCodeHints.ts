@@ -59,6 +59,7 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   CIMD_PROFILES_NOT_AVAILABLE: `This deployment does not offer CIMD profiles: its AM does not list the CIMDProfile agent type. PingOne Advanced Identity Cloud tenants on a current version do; a self-hosted deployment needs a PingAM version that includes them.`,
   LOG_API_RATE_LIMITED: `The Log API allows 60 requests per minute for each environment, shared with everything else that reads its logs. Wait a minute and run the command again. 'frodo log tail' waits out the limit by itself, and its --keep-trying option keeps a tail following through longer outages.`,
   AIR_GAPPED: AIR_GAPPED_HINT,
+  REQUEST_PATH_REFUSED: `A value that was given (an id, a name or a path) would have made a request leave its route: the request was not sent. Give an id or a name as the tenant lists it, without a . or .. part, a slash, a backslash, a ? or a #.`,
 };
 
 /** How deep to look through the errors that wrap errors. */

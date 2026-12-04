@@ -444,3 +444,25 @@ describe('the hints for the access profile of an interactive login', () => {
     expect(ERROR_CODE_HINTS.NO_AM_SESSION).toContain('--device');
   });
 });
+
+// A request whose path would leave its route is refused before it is sent
+// (frodo-lib 5.0.0-66): the library words the rule (a fixed text that holds no
+// value) and sets the code REQUEST_PATH_REFUSED on an error of its own class,
+// RequestPathRefusedError, which the error of the ops function wraps. The
+// advice is ours. A hint is printed for a failed login and in the result of an
+// MCP tool, as for every other code.
+describe('the hint for a request that the library refused before it was sent', () => {
+  test('28: the library has the code, and it has a hint of one line that names no option and no value', () => {
+    expect(FrodoError.codes).toContain('REQUEST_PATH_REFUSED');
+    const hint = ERROR_CODE_HINTS.REQUEST_PATH_REFUSED;
+    expect(hint).toMatch(/^[^\n]+$/);
+    expect(hint).toContain('the request was not sent');
+    expect(hint).toContain(
+      'without a . or .. part, a slash, a backslash, a ? or a #'
+    );
+    // an id, a name or a path is the user's: the hint says what to give, never what was given
+    expect(hint).not.toMatch(/--[a-z]/);
+    expect(hint).not.toMatch(/'frodo /);
+    expect(hint).not.toMatch(/https?:/);
+  });
+});
