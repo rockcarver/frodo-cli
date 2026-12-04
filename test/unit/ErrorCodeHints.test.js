@@ -1,4 +1,4 @@
-import { FrodoError } from '@rockcarver/frodo-lib';
+import { frodo, FrodoError } from '@rockcarver/frodo-lib';
 import { Command } from 'commander';
 import {
   ERROR_CODE_HINTS,
@@ -464,5 +464,60 @@ describe('the hint for a request that the library refused before it was sent', (
     expect(hint).not.toMatch(/--[a-z]/);
     expect(hint).not.toMatch(/'frodo /);
     expect(hint).not.toMatch(/https?:/);
+  });
+
+  test('29: the hint is found through the wrapper of an ops function, for the refusal as the installed library raises it', async () => {
+    // no tenant is needed: the library refuses the path before anything is sent, so nothing listens at this host
+    frodo.state.setHost('http://127.0.0.1:9/am');
+    frodo.state.setRealm('alpha');
+    frodo.state.setDeploymentType('classic');
+    for (const id of ['..', 'a\\b']) {
+      const error = await frodo.script.deleteScript(id).then(
+        () => undefined,
+        (e) => e
+      );
+      expect(error).toBeInstanceOf(FrodoError);
+      // the wrapper has no code of its own: the condition is underneath
+      expect(error.code).toBeUndefined();
+      const [refusal] = error.originalErrors;
+      expect({ id, code: refusal.code }).toEqual({
+        id,
+        code: 'REQUEST_PATH_REFUSED',
+      });
+      expect(errorCodeOf(error)).toBe('REQUEST_PATH_REFUSED');
+      expect(errorHintFor(error)).toBe(ERROR_CODE_HINTS.REQUEST_PATH_REFUSED);
+      // and the way a login wraps it again
+      expect(errorHintFor(new FrodoError('Error getting tokens', error))).toBe(
+        ERROR_CODE_HINTS.REQUEST_PATH_REFUSED
+      );
+    }
+  });
+
+  test('30: the error of the refusal has a class of its own that is a FrodoError, and the code is read from it all the same', () => {
+    class RequestPathRefusedError extends FrodoError {
+      constructor() {
+        super(
+          'The request was not sent: a segment of its path is "." or "..".',
+          undefined,
+          'REQUEST_PATH_REFUSED'
+        );
+        this.name = 'RequestPathRefusedError';
+      }
+    }
+    const refusal = new RequestPathRefusedError();
+    expect(refusal.name).not.toBe('FrodoError');
+    expect(errorCodeOf(refusal)).toBe('REQUEST_PATH_REFUSED');
+    expect(errorHintFor(new FrodoError('Error deleting script', refusal))).toBe(
+      ERROR_CODE_HINTS.REQUEST_PATH_REFUSED
+    );
+    // what is not a FrodoError is still not asked, whatever it is called
+    const lookalike = Object.assign(new Error('x'), {
+      name: 'RequestPathRefusedError',
+      code: 'REQUEST_PATH_REFUSED',
+    });
+    expect(errorCodeOf(lookalike)).toBeUndefined();
+    expect(
+      errorCodeOf(new FrodoError('Error deleting script', lookalike))
+    ).toBeUndefined();
   });
 });

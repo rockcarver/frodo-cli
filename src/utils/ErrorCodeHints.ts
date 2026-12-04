@@ -66,10 +66,33 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
 const MAX_DEPTH = 8;
 
 /**
+ * True for an error of a class that extends `FrodoError`. A class of the
+ * library that does names itself (the refusal of a request path is a
+ * `RequestPathRefusedError`), so the name alone does not tell an error of the
+ * library. The class is looked for by its name along the prototype chain, as
+ * the name is looked for in the error: nothing of the library is imported at run
+ * time.
+ */
+function extendsFrodoError(candidate: object): boolean {
+  for (
+    let prototype: unknown = Object.getPrototypeOf(candidate);
+    prototype;
+    prototype = Object.getPrototypeOf(prototype)
+  ) {
+    const constructor = Object.hasOwn(prototype as object, 'constructor')
+      ? (prototype as { constructor?: { name?: unknown } }).constructor
+      : undefined;
+    if (constructor?.name === 'FrodoError') return true;
+  }
+  return false;
+}
+
+/**
  * The code of the condition an error reports: its own, or that of an error it
  * wraps (frodo-lib wraps a login failure as "Error getting tokens").
  * Only a code that has a hint counts. Transport errors have a `code` of their
- * own (`ECONNREFUSED`); only a `FrodoError` is asked.
+ * own (`ECONNREFUSED`); only a `FrodoError` (or an error of a class that extends
+ * it) is asked.
  * @param error the error that a login raised
  * @returns the code, or undefined if the error carries none that has a hint
  */
@@ -87,7 +110,7 @@ export function errorCodeOf(error: unknown): FrodoErrorCode | undefined {
       originalErrors?: unknown;
     };
     if (
-      name === 'FrodoError' &&
+      (name === 'FrodoError' || extendsFrodoError(candidate)) &&
       typeof code === 'string' &&
       Object.hasOwn(ERROR_CODE_HINTS, code)
     ) {
