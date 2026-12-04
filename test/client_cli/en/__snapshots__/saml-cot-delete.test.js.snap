@@ -22,18 +22,29 @@ Arguments:
   password               Password.
 
 Options:
-  -a, --all              Delete all circles of trust of the realm. Cannot be
-                         used with -i.
+  -a, --all              Delete all circles of trust of the realm that list no
+                         providers, and keep the others, which are named. Cannot
+                         be used with -i or --force.
   --allow-failures       Report operations that fail, but still exit with code
                          0. Without this option the command runs every
                          operation, prints a summary of what failed and exits
                          with code 1.
-  -d, --dry-run          Show which circles of trust would be deleted and which
-                         providers each one lists, and delete nothing.
-  -i, --cot-id <cot-id>  Circle of trust id, matched exactly. Cannot be used
-                         with -a. (pick from circle of trust)
+  -d, --dry-run          Show which circles of trust would be deleted, which
+                         would be kept and which providers each one lists, and
+                         delete nothing.
+  --force                Delete the circle of trust with -i although it lists
+                         providers. It deletes the circle and nothing else: the
+                         providers stay. A circle whose providers cannot be read
+                         is not deleted. Cannot be used with -a.
+  -i, --cot-id <cot-id>  Circle of trust id, matched exactly. A circle that
+                         lists providers is refused unless --force is given.
+                         Cannot be used with -a. (pick from circle of trust)
   -y, --yes              Do not ask for confirmation before deleting all circles
-                         of trust. Required with -a when there is no terminal.
+                         of trust that list no providers, or before deleting one
+                         with --force. Without a terminal those two are refused
+                         unless -y or -d is given; deleting one without --force
+                         never asks. It does not make a circle of trust that
+                         lists providers deletable: only --force does.
   -h, --help             Help
   -hh, --help-more       Help with all options.
   -hhh, --help-all       Help with all options, environment variables, and usage

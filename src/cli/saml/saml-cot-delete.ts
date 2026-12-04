@@ -3,11 +3,14 @@ import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   deleteCirclesOfTrust,
+  printCirclesOfTrustDeletePlan,
   type CircleOfTrustDeleteSelector,
 } from '../../ops/CirclesOfTrustOps';
 import {
   checkBulkDelete,
+  checkProceed,
   confirmBulkDelete,
+  confirmProceed,
 } from '../../utils/BulkDeleteGuard';
 import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
@@ -15,7 +18,7 @@ import { planAfterHeading } from '../../utils/PlanHeading';
 import { FrodoCommand } from '../FrodoCommand';
 import { selectorOption } from '../SelectorOption';
 
-const WHAT = 'all circles of trust';
+const WHAT = 'all circles of trust that list no providers';
 
 export default function setup() {
   const program = new FrodoCommand('frodo saml cot delete');
@@ -25,26 +28,32 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-i, --cot-id <cot-id>',
-        'Circle of trust id, matched exactly. Cannot be used with -a.'
+        'Circle of trust id, matched exactly. A circle that lists providers is refused unless --force is given. Cannot be used with -a.'
       ).conflicts(['all'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all circles of trust of the realm. Cannot be used with -i.'
-      ).conflicts(['cotId'])
+        'Delete all circles of trust of the realm that list no providers, and keep the others, which are named. Cannot be used with -i or --force.'
+      ).conflicts(['cotId', 'force'])
     )
     .addOption(
       new Option(
         '-d, --dry-run',
-        'Show which circles of trust would be deleted and which providers each one lists, and delete nothing.'
+        'Show which circles of trust would be deleted, which would be kept and which providers each one lists, and delete nothing.'
       )
     )
     .addOption(
       new Option(
         '-y, --yes',
-        'Do not ask for confirmation before deleting all circles of trust. Required with -a when there is no terminal.'
+        'Do not ask for confirmation before deleting all circles of trust that list no providers, or before deleting one with --force. Without a terminal those two are refused unless -y or -d is given; deleting one without --force never asks. It does not make a circle of trust that lists providers deletable: only --force does.'
       )
+    )
+    .addOption(
+      new Option(
+        '--force',
+        'Delete the circle of trust with -i although it lists providers. It deletes the circle and nothing else: the providers stay. A circle whose providers cannot be read is not deleted. Cannot be used with -a.'
+      ).conflicts(['all'])
     )
     .requireOneOf({
       options: ['all', 'cotId'],
@@ -53,10 +62,10 @@ export default function setup() {
     .multiOp()
     .addHelpText(
       'after',
-      `A circle of trust lists the entity providers that trust each other. Deleting it never deletes those providers, and it is not refused because it lists some: they stay, but without the circle there is no federation between them through it. The plan before the question, a dry run and each delete print the providers that the circle lists. ${c.command('frodo saml delete')} deletes entity providers.\n` +
-        `A circle of trust belongs to a realm: the command acts in the realm of the connection. A circle of trust that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for them.\n\n` +
+      `A circle of trust lists the entity providers that trust each other. Without --force a circle of trust that lists providers is not deleted: -i exits with code 1 and names the providers, and -a keeps such a circle, names it, deletes the others and exits with code 1 at the end; -y does not change that, and --allow-failures never forgives it. With --force and -i the circle is deleted and the providers it lists stay, but without the circle there is no federation between them through it. A circle whose providers cannot be read is never deleted, also with --force. The plan before the question, a dry run (which shows what --force would do) and each delete print the providers that the circle lists. ${c.command('frodo saml delete')} deletes entity providers.\n` +
+        `A circle of trust belongs to a realm: the command acts in the realm of the connection. A circle of trust that is not there exits with code 1, also with --dry-run and --allow-failures. The command runs every delete, prints one summary and exits with code 1 if any failed; --allow-failures keeps the exit code at 0 for a delete that failed.\n\n` +
         `Usage Examples:\n` +
-        `  Delete the circle of trust '${s.circleOfTrustId}' and log in with AM base URL, realm, username and password:\n` +
+        `  Delete the circle of trust '${s.circleOfTrustId}' (refused if it lists providers) and log in with AM base URL, realm, username and password:\n` +
         c.command(
           `  $ frodo saml cot delete -i ${s.circleOfTrustId} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
@@ -64,13 +73,17 @@ export default function setup() {
         c.command(
           `  $ frodo saml cot delete -i ${s.circleOfTrustId} ${s.connId}\n`
         ) +
-        `  Show which circle of trust would be deleted and which providers it lists, and delete nothing:\n` +
+        `  Show whether the circle of trust would be deleted or refused, which providers it lists and what --force would do, and delete nothing:\n` +
         c.command(
           `  $ frodo saml cot delete -i ${s.circleOfTrustId} -d ${s.connId}\n`
         ) +
-        `  Show which circles of trust a delete of all of them would remove, and delete nothing:\n` +
+        `  Delete a circle of trust that lists providers, and leave the providers as they are, without asking:\n` +
+        c.command(
+          `  $ frodo saml cot delete -i ${s.circleOfTrustId} --force -y ${s.connId}\n`
+        ) +
+        `  Show which circles of trust a delete of all of them would delete and which it would keep, and delete nothing:\n` +
         c.command(`  $ frodo saml cot delete -a -d ${s.connId}\n`) +
-        `  Delete all circles of trust of the realm without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
+        `  Delete all circles of trust that list no providers without asking, which is required without a terminal (without -y a terminal is asked first):\n` +
         c.command(`  $ frodo saml cot delete -a -y ${s.connId}\n`)
     )
     .action(
@@ -93,17 +106,23 @@ export default function setup() {
           process.exitCode = 1;
           return;
         }
-        // a run that nobody can be asked about is refused before the login
+        // a delete of all circles is asked about, as is a forced delete of a
+        // named one, which goes ahead although it lists providers
         // (a command that can delete more than the one object it names asks first:
-        // https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
-        if (
-          options.all &&
-          !checkBulkDelete({
-            what: WHAT,
-            yes: options.yes,
-            dryRun: options.dryRun,
-          })
-        ) {
+        // https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md);
+        // a run that nobody can be asked about is refused before the login
+        const guardOptions = {
+          what: options.cotId
+            ? `delete circle of trust '${options.cotId}' although it may list providers`
+            : WHAT,
+          yes: options.yes,
+          dryRun: options.dryRun,
+        };
+        if (options.all && !checkBulkDelete(guardOptions)) {
+          process.exitCode = 1;
+          return;
+        }
+        if (options.cotId && options.force && !checkProceed(guardOptions)) {
           process.exitCode = 1;
           return;
         }
@@ -117,19 +136,34 @@ export default function setup() {
         }
         let selector: CircleOfTrustDeleteSelector;
         if (options.cotId) {
-          // a named delete never asks; with -d the same function shows the
-          // circle and the providers it lists, and sends no delete
+          // a named delete never asks, unless it is forced; with -d the same
+          // function shows the circle and the providers it lists, and sends no
+          // delete
+          if (
+            options.force &&
+            !(await confirmProceed({
+              ...guardOptions,
+              warning: `Circle of trust '${options.cotId}' is deleted, and nothing else is changed: the providers it lists stay. This cannot be undone.`,
+              showPlan: planAfterHeading(() =>
+                deleteCirclesOfTrust(
+                  { cotId: options.cotId },
+                  true,
+                  false,
+                  true
+                )
+              ),
+            }))
+          ) {
+            process.exitCode = 1;
+            return;
+          }
           selector = { cotId: options.cotId };
           verboseMessage(`Deleting circle of trust '${options.cotId}'...`);
         } else if (options.all) {
           if (
             !(await confirmBulkDelete({
-              what: WHAT,
-              yes: options.yes,
-              dryRun: options.dryRun,
-              showPlan: planAfterHeading(() =>
-                deleteCirclesOfTrust({ all: true }, true)
-              ),
+              ...guardOptions,
+              showPlan: planAfterHeading(printCirclesOfTrustDeletePlan),
             }))
           ) {
             process.exitCode = 1;
@@ -138,8 +172,8 @@ export default function setup() {
           selector = { all: true };
           verboseMessage(
             options.dryRun
-              ? 'Showing the circles of trust a delete of all of them would remove...'
-              : 'Deleting all circles of trust...'
+              ? 'Showing the circles of trust a delete of all of them would delete and keep...'
+              : 'Deleting all circles of trust that list no providers...'
           );
         } else {
           // the pick had nothing to offer: the realm has no circle of trust
@@ -149,7 +183,8 @@ export default function setup() {
         const outcome = await deleteCirclesOfTrust(
           selector,
           options.dryRun,
-          options.allowFailures
+          options.allowFailures,
+          options.force
         );
         if (!outcome) process.exitCode = 1;
       }

@@ -18,7 +18,7 @@ import {
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { importItemsOfFile } from '../utils/ImportItems';
-import { OperationRun } from '../utils/OperationRun';
+import { ALLOW_FAILURES_OPTION, OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 
 const {
@@ -451,21 +451,48 @@ type CircleOfTrust = Awaited<ReturnType<typeof readCirclesOfTrust>>[number];
  */
 export type CircleOfTrustDeleteSelector = { all: true } | { cotId: string };
 
-/** What a plan or a dry run says once when a circle that it shows lists providers. */
+/** What a plan, a dry run and a delete of a circle that lists providers say once about what that means. */
 const PROVIDERS_NOTE =
   'Deleting a circle of trust does not delete the providers it lists. Without the circle there is no federation between them through it.';
 
 /**
- * The providers that a circle of trust lists, as the entity ids a person knows
- * them by: the tenant lists each as `<entity id>|saml2`, and the ending that
- * says which protocol it is goes away for SAML 2.0 and stays for any other.
+ * The providers that a circle of trust lists, or undefined when the circle does
+ * not say (no list, or a list that is not a list of texts): nobody can tell
+ * then whether it lists any, so it is not deleted.
  * @param {CircleOfTrust} cot the circle of trust
- * @returns {string[]} the entity ids, as the tenant lists them, written so that none can change what a terminal shows
+ * @returns {string[] | undefined} the providers as the tenant lists them (`<entity id>|saml2`), or undefined
+ */
+function listedProviders(cot: CircleOfTrust): string[] | undefined {
+  const listed: unknown = cot.trustedProviders;
+  return Array.isArray(listed) &&
+    listed.every((provider) => typeof provider === 'string')
+    ? (listed as string[])
+    : undefined;
+}
+
+/**
+ * The providers that a circle of trust lists, as the entity ids a person knows
+ * them by: the tenant lists each as `<entity id>|saml2`, and a trailing `|saml2`
+ * goes away while any other ending stays. `saml cot list -l` cuts each provider
+ * at its first `|` instead; the two differ only for an entity id that holds a
+ * `|` and for a protocol other than SAML 2.0, and this command keeps the text
+ * that the cut would lose because the ending says which protocol a provider
+ * speaks and an id may hold a `|`.
+ * @param {CircleOfTrust} cot the circle of trust
+ * @returns {string[]} the entity ids, written so that none can change what a terminal shows
  */
 function trustedProviderIds(cot: CircleOfTrust): string[] {
-  return (cot.trustedProviders ?? []).map((provider) =>
+  return (listedProviders(cot) ?? []).map((provider) =>
     printable(provider.replace(/\|saml2$/, ''))
   );
+}
+
+/** The part of a line that names the providers that a circle lists: empty when it lists none. */
+function providersOf(cot: CircleOfTrust): string {
+  const providers = trustedProviderIds(cot);
+  return providers.length > 0
+    ? ` (trusted providers: ${providers.join(', ')})`
+    : '';
 }
 
 /**
@@ -477,36 +504,58 @@ function trustedProviderIds(cot: CircleOfTrust): string[] {
  * @returns {string} the line
  */
 function deleteLine(cot: CircleOfTrust, dryRun: boolean): string {
-  const providers = trustedProviderIds(cot);
-  return `${dryRun ? 'Dry run: ' : ''}Deleting circle of trust: ${printable(cot._id)}${
-    providers.length > 0 ? ` (trusted providers: ${providers.join(', ')})` : ''
-  }`;
+  return `${dryRun ? 'Dry run: ' : ''}Deleting circle of trust: ${printable(cot._id)}${providersOf(cot)}`;
+}
+
+/** Why a circle of trust is not deleted: it lists providers and `force` was not given, or its providers cannot be read. */
+type KeptCircle = { cot: CircleOfTrust; reason: 'lists' | 'unreadable' };
+
+/**
+ * Splits the selected circles into the ones that are deleted and the ones that
+ * are kept. A circle that lists providers is kept unless `force` was given, and
+ * a circle whose providers cannot be read is kept whatever `force` says.
+ * @param {CircleOfTrust[]} selected the circles of trust that were selected
+ * @param {boolean} force true to delete a circle that lists providers
+ * @returns {{ toDelete: CircleOfTrust[]; kept: KeptCircle[] }} what is deleted and what is kept, in the order of `selected`
+ */
+function sortOut(
+  selected: CircleOfTrust[],
+  force: boolean
+): { toDelete: CircleOfTrust[]; kept: KeptCircle[] } {
+  const toDelete: CircleOfTrust[] = [];
+  const kept: KeptCircle[] = [];
+  for (const cot of selected) {
+    const providers = listedProviders(cot);
+    if (providers === undefined) kept.push({ cot, reason: 'unreadable' });
+    else if (providers.length > 0 && !force)
+      kept.push({ cot, reason: 'lists' });
+    else toDelete.push(cot);
+  }
+  return { toDelete, kept };
 }
 
 /**
- * Delete circles of trust: the one with the given id, or all of them. One
- * function does the plan, the dry run and the delete (the dry run is the same
- * code with nothing sent), so what a preview shows is what a delete does.
- *
- * A circle of trust is deleted whatever providers it lists: the library does not
- * refuse it, and the providers themselves are not deleted. Each line says which
- * providers the circle lists, and a dry run says once what that means.
- *
- * The circles are read once and deleted one by one, each by the id the tenant
- * listed for it and never by the text that was typed, so that a circle that
- * cannot be deleted is reported by name and does not hide the others. Circles
- * that cannot be read fail the command and nothing is deleted, whatever
- * `allowFailures` says.
- * @param {CircleOfTrustDeleteSelector} selector all circles, or the one with this exact id
- * @param {boolean} dryRun true to show which circles would be deleted and delete none. Default: false
- * @param {boolean} allowFailures true to succeed although some circles could not be deleted (the failures are still summarised). Default: false
- * @returns {Promise<boolean>} false, after printing why, if the id is empty or not found, the circles cannot be read, or a delete failed (unless failures are allowed); true otherwise, also when there is nothing to delete and no circle was named
+ * What a run of `deleteCirclesOfTrust` found: whether the circles could be
+ * read and selected (a plan could be made), and whether the run succeeded.
  */
-export async function deleteCirclesOfTrust(
+type DeleteResult = { planned: boolean; succeeded: boolean };
+
+/**
+ * The work of `deleteCirclesOfTrust` and `printCirclesOfTrustDeletePlan`: read
+ * the circles once, select, sort out what is deleted and what is kept, and
+ * delete one by one (or show, in a dry run).
+ * @param {CircleOfTrustDeleteSelector} selector all circles, or the one with this exact id
+ * @param {boolean} dryRun true to delete none
+ * @param {boolean} allowFailures true to succeed although some deletes failed
+ * @param {boolean} force true to delete a circle that lists providers
+ * @returns {Promise<DeleteResult>} whether a plan could be made and whether the run succeeded
+ */
+async function deleteOrPlan(
   selector: CircleOfTrustDeleteSelector,
-  dryRun: boolean = false,
-  allowFailures: boolean = false
-): Promise<boolean> {
+  dryRun: boolean,
+  allowFailures: boolean,
+  force: boolean
+): Promise<DeleteResult> {
   debugMessage(`cli.CirclesOfTrustOps.deleteCirclesOfTrust: begin`);
   const typed = 'cotId' in selector ? selector.cotId : undefined;
   // an empty value must never select every circle
@@ -515,28 +564,59 @@ export async function deleteCirclesOfTrust(
       'The circle of trust id must not be empty. To delete all circles of trust, name none.',
       'error'
     );
-    return false;
+    return { planned: false, succeeded: false };
   }
   let circles: CircleOfTrust[];
   try {
     circles = [...(await frodo.saml2.circlesOfTrust.readCirclesOfTrust())];
   } catch (error) {
     printError(error, 'Error reading circles of trust');
-    return false;
+    return { planned: false, succeeded: false };
   }
   circles.sort((a, b) => a._id.localeCompare(b._id));
   const selected =
     typed === undefined ? circles : circles.filter((cot) => cot._id === typed);
   if (typed !== undefined && selected.length === 0) {
     printMessage(`Circle of trust '${printable(typed)}' not found.`, 'error');
-    return false;
+    return { planned: false, succeeded: false };
   }
   if (selected.length === 0) {
     printMessage('No circles of trust found to delete.');
-    return true;
+    return { planned: true, succeeded: true };
   }
-  const run = new OperationRun({ unit: 'circle of trust', allowFailures });
-  for (const cot of selected) {
+  const { toDelete, kept } = sortOut(selected, force);
+  if (typed !== undefined && kept.length > 0) {
+    // a named circle that is kept is a refusal, which no option but --force
+    // (and never for providers that cannot be read) turns into a delete
+    const [{ cot, reason }] = kept;
+    const name = printable(cot._id);
+    const refusal =
+      reason === 'lists'
+        ? `Circle of trust '${name}' lists providers (${trustedProviderIds(cot).join(', ')}), so it is not deleted. --force deletes it anyway: the providers are not deleted, and without the circle there is no federation between them through it.`
+        : `Circle of trust '${name}' is not deleted: the providers it lists cannot be read, so it is not known whether it lists any. --force does not change that.`;
+    printMessage(
+      `${dryRun ? 'Dry run: the delete would be refused. ' : ''}${refusal}`,
+      'error'
+    );
+    return { planned: true, succeeded: false };
+  }
+  // what the delete leaves alone is said, so that nobody wonders
+  for (const { cot, reason } of kept) {
+    printMessage(
+      `${dryRun ? 'Dry run: ' : ''}Keeping circle of trust: ${printable(cot._id)}${
+        reason === 'lists'
+          ? providersOf(cot)
+          : ' (its providers cannot be read)'
+      }`
+    );
+  }
+  const run = new OperationRun({
+    unit: 'circle of trust',
+    // a circle that is kept is a refusal, which --allow-failures does not forgive
+    allowFailures: allowFailures && kept.length === 0,
+  });
+  let deletedWithProviders = 0;
+  for (const cot of toDelete) {
     if (dryRun) {
       printMessage(deleteLine(cot, true));
       continue;
@@ -546,6 +626,7 @@ export async function deleteCirclesOfTrust(
       await frodo.saml2.circlesOfTrust.deleteCircleOfTrust(cot._id);
       printMessage(deleteLine(cot, false));
       run.recordSuccess();
+      if (trustedProviderIds(cot).length > 0) deletedWithProviders++;
     } catch (error) {
       // the error of the library names the id: the line names the circle
       printError(error, `Error deleting circle of trust ${printable(cot._id)}`);
@@ -553,11 +634,113 @@ export async function deleteCirclesOfTrust(
     }
   }
   debugMessage(`cli.CirclesOfTrustOps.deleteCirclesOfTrust: end`);
-  if (dryRun) {
-    if (selected.some((cot) => (cot.trustedProviders ?? []).length > 0)) {
-      printMessage(PROVIDERS_NOTE);
-    }
-    return true;
+  // said once, after the lines of the circles that it is about
+  if (
+    dryRun
+      ? toDelete.some((cot) => trustedProviderIds(cot).length > 0)
+      : deletedWithProviders > 0
+  ) {
+    printMessage(PROVIDERS_NOTE);
   }
-  return run.finish();
+  if (dryRun) {
+    // what --force would do, said once after the lines of the circles that it is about
+    if (kept.some(({ reason }) => reason === 'lists')) {
+      printMessage(
+        'A circle of trust that lists providers is kept. --force deletes one of them, named with -i, and the providers stay.'
+      );
+    }
+    return { planned: true, succeeded: kept.length === 0 };
+  }
+  const succeeded = run.finish();
+  if (kept.length > 0) {
+    const names = (reason: KeptCircle['reason']) =>
+      kept
+        .filter((one) => one.reason === reason)
+        .map(({ cot }) => printable(cot._id));
+    const listing = names('lists');
+    const unreadable = names('unreadable');
+    for (const [ids, why] of [
+      [
+        listing,
+        listing.length === 1 ? 'it lists providers' : 'they list providers',
+      ],
+      [
+        unreadable,
+        unreadable.length === 1
+          ? 'the providers it lists cannot be read'
+          : 'the providers they list cannot be read',
+      ],
+    ] as [string[], string][]) {
+      if (ids.length === 0) continue;
+      printMessage(
+        `${ids.length} circle${ids.length === 1 ? '' : 's'} of trust ${ids.length === 1 ? 'was' : 'were'} kept because ${why}: ${ids.join(', ')}.`,
+        'error'
+      );
+    }
+    if (listing.length > 0) {
+      printMessage(
+        '-i with --force deletes a circle of trust that lists providers, and the providers stay.',
+        'error'
+      );
+    }
+    printMessage(
+      `${ALLOW_FAILURES_OPTION} does not apply to a circle that was kept.`,
+      'error'
+    );
+    return { planned: true, succeeded: false };
+  }
+  return { planned: true, succeeded };
+}
+
+/**
+ * Delete circles of trust: the one with the given id, or all of them. One
+ * function does the plan, the dry run and the delete (the dry run is the same
+ * code with nothing sent), so what a preview shows is what a delete does.
+ *
+ * A circle of trust that lists providers is not deleted unless `force` is
+ * given: a named one is refused, and one of a delete of all of them is kept and
+ * named, which makes the run fail (and no option forgives it). With `force` the
+ * circle is deleted and the providers it lists stay. A circle whose providers
+ * cannot be read (it has no list of them) is kept whatever `force` says. Each
+ * line says which providers the circle lists, and a plan, a dry run and a
+ * delete of a circle that lists providers say once what that means.
+ *
+ * The circles are read once and deleted one by one, each by the id the tenant
+ * listed for it and never by the text that was typed, so that the result of
+ * each delete is known and printed as it happens and a circle that cannot be
+ * deleted is reported by name and does not hide the others. The library's
+ * `deleteCirclesOfTrust` also goes on after a failed circle, but it reads its
+ * own list (filtered by entity providers, not by circle id), has no plan or dry
+ * run, prints nothing for each circle and throws one error at the end, which
+ * loses the list of the circles that were deleted. Circles that cannot be read
+ * fail the command and nothing is deleted, whatever `allowFailures` says. An id
+ * that the library does not take for one name (it holds `/`, `\`, `?`, `#`, `%`
+ * or a control character, or starts or ends with a blank) is refused by the
+ * library as one failed item; an id with a `;` is sent as it is.
+ * @param {CircleOfTrustDeleteSelector} selector all circles, or the one with this exact id
+ * @param {boolean} dryRun true to show which circles would be deleted and delete none. Default: false
+ * @param {boolean} allowFailures true to succeed although some circles could not be deleted (the failures are still summarised). Default: false
+ * @param {boolean} force true to delete a circle that lists providers; its providers are not deleted. Default: false
+ * @returns {Promise<boolean>} false, after printing why, if the id is empty or not found, the circles cannot be read, a circle was kept or refused (it lists providers and `force` was not given, or its providers cannot be read), or a delete failed (unless failures are allowed); true otherwise, also when there is nothing to delete and no circle was named
+ */
+export async function deleteCirclesOfTrust(
+  selector: CircleOfTrustDeleteSelector,
+  dryRun: boolean = false,
+  allowFailures: boolean = false,
+  force: boolean = false
+): Promise<boolean> {
+  return (await deleteOrPlan(selector, dryRun, allowFailures, force)).succeeded;
+}
+
+/**
+ * Print the plan of a delete of all circles of trust, which a question shows
+ * before it asks: what is deleted, what is kept (a circle that lists providers,
+ * or whose providers cannot be read) and what that means. It is the dry run of
+ * `deleteCirclesOfTrust`, except for its answer: a circle that is kept does not
+ * make the plan fail, because the question is about what is deleted and the run
+ * that follows says what was kept.
+ * @returns {Promise<boolean>} true if the plan could be made, false after printing why (the question is not asked then)
+ */
+export async function printCirclesOfTrustDeletePlan(): Promise<boolean> {
+  return (await deleteOrPlan({ all: true }, true, false, false)).planned;
 }
