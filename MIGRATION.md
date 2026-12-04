@@ -277,6 +277,31 @@ exchange for each call. A credential that has expired and cannot be renewed ends
 the call with a longer message that starts as before (`Cached bearer token has
 expired and cannot be silently refreshed`), and nothing is sent.
 
+**A request path that leaves its route is refused before it is sent: `config pull
+raw --path` and the console's `$` in `frodo shell`**: the library that this
+release uses ([frodo-lib 5.0.0-66](https://github.com/rockcarver/frodo-lib/releases/tag/v5.0.0-66))
+refuses a request whose path holds a `.` or `..` segment (also written `%2e`,
+`..;x` or with blanks around it), a backslash (also `%5c`) or a slash written as
+`%2f` inside a segment, or whose URL holds a fragment (`#`), and sends nothing. The
+text of the refusal is fixed and never holds the value (`The request was not
+sent: a segment of its path is "." or ".." ...`), and its error has the code
+`REQUEST_PATH_REFUSED`. What a script can notice:
+
+- **`frodo config pull raw --path`** with such a path fails with exit code 1 and
+  that text, with or without `--stdout`; nothing is printed or written. A path
+  that goes up in the middle, such as `/openidm/config/ok1/../ok2`, used to be
+  normalised by the URL layer and read as `/openidm/config/ok2` (exit 0, the
+  object printed or written); it is refused now, so write the path that is meant.
+  A path that goes up behind its first folder or holds a backslash was refused
+  before too, with the text of the command; it is the library's text now. A path
+  that starts with `..`, with a folder that is not one of the tenant's, or with a
+  drive (`C:`) still gets the text of the command.
+- **`$` in `frodo shell`** (terminal and web console) rejects such a URL, and the
+  rejection is the error of the library (`error.code` is `REQUEST_PATH_REFUSED`,
+  `error.message` the text), not a `ShellRestError`, because no response exists.
+  A call with `%2f` in its path, or with a `#` in its URL, was sent to the tenant
+  before and is not sent now.
+
 **The update notice takes its colour from the colour theme and honours
 `NO_COLOR`**: the notice that a newer version of `frodo` is available (at the
 start of a command and in `frodo -v`) was always green, whatever the
