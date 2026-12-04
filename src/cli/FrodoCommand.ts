@@ -68,6 +68,7 @@ import {
   setActiveActionCommand,
   type OptionRequirementSpec,
 } from './ResolveInteractiveInputs.js';
+import { refuseInvalidSelectors } from './SelectorOption.js';
 
 // The command families that have a registered entity picker (record 0038)
 registerEntityPickFamilies();
@@ -2866,6 +2867,7 @@ export class FrodoStubCommand extends Command {
     // actionCommand, so dedupe on the executing command.
     this.hook('preAction', (_thisCommand, actionCommand) => {
       refuseInvalidRealm(actionCommand);
+      refuseInvalidSelectors(actionCommand);
       enforceStabilityAndWarn(actionCommand);
       adoptPromptingFromActionStub(actionCommand);
       // `--json` and `--scriptFriendly` mean a program reads the output: the
@@ -2897,6 +2899,9 @@ export class FrodoStubCommand extends Command {
       resolvedActionCommands.add(actionCommand);
       setActiveActionCommand(actionCommand);
       await resolveInteractiveInputs(actionCommand);
+      // what the pass picked or edited is a selector as well; what was typed was checked above, before
+      // anything prompted
+      refuseInvalidSelectors(actionCommand);
     });
   }
 
