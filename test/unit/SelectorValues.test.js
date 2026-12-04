@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { Command, Option } from 'commander';
 import {
   OPTIONS_THAT_NAME_NO_OBJECT,
@@ -6,6 +6,18 @@ import {
   SELECTORS_THAT_HOLD_A_SLASH,
 } from '../../src/cli/SelectorOption.ts';
 import { PLAIN_NAME_RULE } from '../../src/utils/PlainName.ts';
+
+// The resolution pass of FrodoCommand is replaced by a function that sets an option the way the pass does (commitOption
+// sets it with the source `cli`), so that the order of the two calls in the hooks can be seen: the real hooks of a real
+// FrodoCommand run, the pass is the only thing that is not real.
+const actualResolver =
+  await import('../../src/cli/ResolveInteractiveInputs.ts');
+const resolveInteractiveInputs = jest.fn();
+jest.unstable_mockModule('../../src/cli/ResolveInteractiveInputs', () => ({
+  ...actualResolver,
+  resolveInteractiveInputs,
+}));
+const { FrodoCommand } = await import('../../src/cli/FrodoCommand.ts');
 
 /**
  * The value of a selector is checked by one function before any command runs (record
@@ -545,5 +557,75 @@ describe('the tables', () => {
     for (const value of Object.values(SELECTORS_THAT_HOLD_A_SLASH)) {
       expect(value === 'url' || [2, 3, 4].includes(value)).toBe(true);
     }
+  });
+});
+
+describe('the two calls in the hooks of FrodoCommand', () => {
+  // a command of its own (no parent), so that the hooks that run are its own two: a command in the real tree has the
+  // hooks of every command above it as well, which run once more after the pass
+  function leaf(options = []) {
+    const command = new FrodoCommand('frodo selector-test leaf');
+    command.addOption(new Option('-i, --thing-id <id>'));
+    command.addOption(new Option('--value <value>'));
+    let ran = false;
+    command.action(() => {
+      ran = true;
+    });
+    command.exitOverride();
+    command.configureOutput({ writeOut: () => {}, writeErr: () => {} });
+    return { command, ran: () => ran };
+  }
+  const parse = (command, args) =>
+    command.parseAsync(args, { from: 'user' }).then(
+      () => undefined,
+      (error) => error
+    );
+
+  it('refuse a typed value before the pass, which is never run: a typed value opens no picker and no question', async () => {
+    resolveInteractiveInputs.mockReset();
+    const { command, ran } = leaf();
+
+    const error = await parse(command, ['-i', 'a?b']);
+
+    expect(error.code).toBe('commander.invalidArgument');
+    expect(error.exitCode).toBe(1);
+    expect(error.message).toContain(
+      "option '-i, --thing-id <id>' argument is invalid"
+    );
+    expect(resolveInteractiveInputs).not.toHaveBeenCalled();
+    expect(ran()).toBe(false);
+  });
+
+  it('refuse a value that the pass set, after the pass, and the command does not run', async () => {
+    resolveInteractiveInputs.mockReset().mockImplementation(async (command) => {
+      command.setOptionValueWithSource('thingId', 'a/b', 'cli');
+    });
+    const { command, ran } = leaf();
+
+    const error = await parse(command, ['--value', 'x']);
+
+    expect(resolveInteractiveInputs).toHaveBeenCalledTimes(1);
+    expect(error.code).toBe('commander.invalidArgument');
+    expect(error.exitCode).toBe(1);
+    expect(error.message).toContain(
+      "option '-i, --thing-id <id>' argument is invalid"
+    );
+    expect(ran()).toBe(false);
+  });
+
+  it('let a plain name through, typed or set by the pass, and the command runs', async () => {
+    resolveInteractiveInputs.mockReset().mockImplementation(async (command) => {
+      if (command.getOptionValue('thingId') === undefined) {
+        command.setOptionValueWithSource('thingId', 'zion-login', 'cli');
+      }
+    });
+    const typed = leaf();
+    const picked = leaf();
+
+    expect(await parse(typed.command, ['-i', 'zion login'])).toBeUndefined();
+    expect(await parse(picked.command, ['--value', 'x'])).toBeUndefined();
+    expect(typed.ran()).toBe(true);
+    expect(picked.ran()).toBe(true);
+    expect(picked.command.getOptionValue('thingId')).toBe('zion-login');
   });
 });
