@@ -80,7 +80,8 @@ const ROUTES = {
   },
   [WEBHOOK_PATH]: WEBHOOK,
   '/environment/release': RELEASE,
-  // what the HTTP client reaches when it normalises a path that goes up
+  // what a client that normalises a path that goes up would reach: the library refuses such a path (frodo-lib 5.0.0-66), so
+  // no request may reach these routes
   '/escape': { _id: 'escape' },
   '/outside': { _id: 'outside' },
   '/etc/passwd': { _id: 'passwd' },
@@ -523,18 +524,55 @@ suite('config-manager pull raw and push raw against a fake tenant', () => {
       TIMEOUT
     );
 
-    // The path is a path by design (`/openidm/config/cluster`), and it stays inside the config folder.
+    // The path is a path by design (`/openidm/config/cluster`), and it stays inside the config folder. A path that goes up with
+    // `..` or holds a backslash is refused by the library before it sends anything (frodo-lib 5.0.0-66; it used to normalise
+    // `/openidm/config/ok1/../ok2` to `/openidm/config/ok2` and read that). A path that starts with `..`, with a folder
+    // that is not one of the tenant's or with a drive never reaches the library: the command refuses it first.
+    const DOT_SEGMENT =
+      'The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).';
+    const BACKSLASH =
+      'The request was not sent: its path holds a backslash (also written as %5c).';
+    // the routes that a client that normalised the path would have reached
+    const NORMALISED = [
+      '/openidm/config/ok2',
+      '/escape',
+      '/outside',
+      '/etc/passwd',
+      '/x',
+    ];
+    const reached = (proxy) =>
+      proxy
+        .requests()
+        .map((request) => request.pathname)
+        .filter((pathname) => NORMALISED.includes(pathname));
+
     it.each([
-      ['goes up from the start', '../../x'],
-      ['goes up behind the first folder', '/openidm/../../etc/passwd'],
-      ['goes up behind the second folder', 'openidm/config/../../../outside'],
-      ['is an absolute file path', '/etc/passwd'],
-      ['uses backslashes', '/openidm/config\\..\\..\\x'],
-      ['names a drive', 'C:/x'],
-      ['goes up in the middle', '/openidm/config/ok1/../ok2'],
+      [
+        'goes up from the start',
+        '../../x',
+        'URL paths that start with .. are not supported',
+      ],
+      [
+        'goes up behind the first folder',
+        '/openidm/../../etc/passwd',
+        DOT_SEGMENT,
+      ],
+      [
+        'goes up behind the second folder',
+        'openidm/config/../../../outside',
+        DOT_SEGMENT,
+      ],
+      [
+        'is an absolute file path',
+        '/etc/passwd',
+        'URL paths that start with etc are not supported',
+      ],
+      ['uses backslashes', '/openidm/config\\..\\..\\x', BACKSLASH],
+      ['names a drive', 'C:/x', 'URL paths that start with C: are not supported'],
+      ['goes up in the middle', '/openidm/config/ok1/../ok2', DOT_SEGMENT],
     ])(
       'writes nothing outside the config folder for a path that %s',
-      async (_, hostile) => {
+      async (_, hostile, message) => {
         const proxy = await tenant();
 
         const { code, stderr } = await pull(proxy, [
@@ -545,11 +583,11 @@ suite('config-manager pull raw and push raw against a fake tenant', () => {
         ]);
 
         expect(code).toBe(1);
-        // the path was taken as a path and refused, by the library or by the config folder
+        // the path was taken as a path and refused: by the command, or by the library with its fixed text
         expect(stderr).not.toContain('unknown option');
-        expect(stderr).toMatch(
-          /must stay inside the config folder|not supported/
-        );
+        expect(stderr).toContain(`\n  ${message}`);
+        expect(stderr).not.toContain('must stay inside the config folder');
+        expect(reached(proxy)).toEqual([]);
         // not a file below the working directory, none next to it, none above the box
         expect(filesBelow(sandbox)).toEqual(['marker.txt']);
         expect(fs.readFileSync(path.join(sandbox, 'marker.txt'), 'utf8')).toBe(
@@ -580,18 +618,20 @@ suite('config-manager pull raw and push raw against a fake tenant', () => {
     );
 
     it(
-      'prints a hostile path with --stdout without writing anything',
+      'prints nothing for a path that goes up in the middle with --stdout: it is refused, not normalised and read',
       async () => {
         const proxy = await tenant();
 
-        const { code, stdout } = await pull(proxy, [
+        const { code, stdout, stderr } = await pull(proxy, [
           '--path',
           '/openidm/config/ok1/../ok2',
           '--stdout',
         ]);
 
-        expect(code).toBe(0);
-        expect(JSON.parse(stdout)).toEqual(OK2);
+        expect(code).toBe(1);
+        expect(stdout).toBe('');
+        expect(stderr).toContain(`\n  ${DOT_SEGMENT}`);
+        expect(reached(proxy)).toEqual([]);
         expect(filesBelow(sandbox)).toEqual(['marker.txt']);
       },
       TIMEOUT
