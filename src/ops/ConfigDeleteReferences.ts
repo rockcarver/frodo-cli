@@ -1,5 +1,6 @@
 import { frodo, type JourneyReference } from '@rockcarver/frodo-lib';
 import { unreadableSources } from '../utils/ReferenceDelete';
+import type { SelfIdentity } from './ConfigDeleteSelf';
 import { describeReference, HOLDER_RULES } from './JourneyReferenceClearing';
 
 /**
@@ -38,10 +39,16 @@ export type DeleteReference = {
  */
 export const DELETE_REFERENCES: readonly DeleteReference[] = [
   {
-    holder: 'oauth2-agents',
+    holder: 'oauth-clients',
     target: 'journeys',
     fact: 'observed',
-    names: 'the journey of an OAuth2 client, an AI agent or an agent group',
+    names: 'the journey of an OAuth2 client',
+  },
+  {
+    holder: 'agents',
+    target: 'journeys',
+    fact: 'observed',
+    names: 'the journey of an AI agent',
   },
   {
     holder: 'saml',
@@ -80,7 +87,7 @@ export const DELETE_REFERENCES: readonly DeleteReference[] = [
     names: 'the script of a scripted node',
   },
   {
-    holder: 'oauth2-agents',
+    holder: 'oauth-clients',
     target: 'scripts',
     fact: 'model',
     names: 'the scripts of an OAuth2 client',
@@ -99,7 +106,7 @@ export const DELETE_REFERENCES: readonly DeleteReference[] = [
   },
   {
     holder: 'apps',
-    target: 'oauth2-agents',
+    target: 'oauth-clients',
     fact: 'lookup',
     names: 'the OAuth2 client an application owns',
   },
@@ -210,10 +217,11 @@ export const HOLDER_STEP: Record<
   'authentication-settings': undefined,
   'self-service-trees': undefined,
   'oauth2-provider': undefined,
-  'oauth2-client': 'oauth2-agents',
+  'oauth2-client': 'oauth-clients',
   'saml2-provider': 'saml',
-  'ai-agent': 'oauth2-agents',
-  'agent-group': 'oauth2-agents',
+  'ai-agent': 'agents',
+  // no step deletes the agent groups of a realm
+  'agent-group': undefined,
   'cimd-profile': 'oauth-cimd-profiles',
   theme: 'themes',
   policy: 'authz-policies',
@@ -228,16 +236,20 @@ export const HOLDER_STEP: Record<
  * regular delete of all journeys does not look at them either.
  * @param {JourneyReference[]} references what names the journey
  * @param {ReadonlySet<string>} deletedBefore the steps that this run has run before the journeys
+ * @param {ReadonlySet<string>} stillThere the holders that those steps spared, as `<step>:<id>`: they are still there, so they keep the journey that they name
  * @returns {JourneyReference[]} the references that keep the journey
  */
 export function keepingReferences(
   references: JourneyReference[],
-  deletedBefore: ReadonlySet<string>
+  deletedBefore: ReadonlySet<string>,
+  stillThere: ReadonlySet<string> = new Set()
 ): JourneyReference[] {
   return references.filter((reference) => {
     if (HOLDER_RULES[reference.source].action !== 'clear') return false;
     const step = HOLDER_STEP[reference.source];
-    return step === undefined || !deletedBefore.has(step);
+    if (step === undefined || !deletedBefore.has(step)) return true;
+    // the step ran, but it spared this holder: it is still there and still names the journey
+    return 'id' in reference && stillThere.has(`${step}:${reference.id}`);
   });
 }
 
@@ -248,6 +260,8 @@ export type KeptJourney = {
   because: string[];
   /** True if the sources could not all be read: nothing is known, so the journey is kept (fail closed). */
   unreadable: boolean;
+  /** The holders among `because` that are the identity of the run, which the run never deletes and never clears, so `--force` does not delete a journey that one of them names. */
+  identity: string[];
 };
 
 /**
@@ -265,26 +279,42 @@ export type KeptJourney = {
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0001-library-is-the-brain-cli-is-a-thin-wrapper.md).
  * @param {string[]} journeyIds the journeys of the realm
  * @param {ReadonlySet<string>} deletedBefore the steps this run has run before the journeys
+ * @param {SelfIdentity[]} self the identities of the run: a holder that is one of them is named in `identity`
+ * @param {ReadonlySet<string>} stillThere the holders that the steps before the journeys spared, as `<step>:<id>`
  * @returns {Promise<KeptJourney[]>} the journeys that are kept, in the order of the list
  */
 export async function keptJourneys(
   journeyIds: string[],
-  deletedBefore: ReadonlySet<string>
+  deletedBefore: ReadonlySet<string>,
+  self: SelfIdentity[] = [],
+  stillThere: ReadonlySet<string> = new Set()
 ): Promise<KeptJourney[]> {
   const kept: KeptJourney[] = [];
   for (const id of journeyIds) {
     try {
       const references = await frodo.authn.journey.findJourneyReferences(id);
-      const keeping = keepingReferences(references, deletedBefore);
+      const keeping = keepingReferences(references, deletedBefore, stillThere);
       if (keeping.length > 0) {
         kept.push({
           id,
           because: keeping.map(describeReference),
           unreadable: false,
+          identity: keeping
+            .filter(
+              (reference) =>
+                'id' in reference &&
+                self.some((identity) => identity.id === reference.id)
+            )
+            .map(describeReference),
         });
       }
     } catch (error) {
-      kept.push({ id, because: unreadableSources(error), unreadable: true });
+      kept.push({
+        id,
+        because: unreadableSources(error),
+        unreadable: true,
+        identity: [],
+      });
     }
   }
   return kept;

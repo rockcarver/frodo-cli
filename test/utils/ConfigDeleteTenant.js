@@ -19,8 +19,32 @@ const corsConfiguration = (id) => ({
  * @param {object} options what differs
  * @param {object[]} options.clients the OAuth2 clients of realm alpha
  * @param {string[]} options.realms the realms the tenant offers
+ * @param {object[]} options.webAgents the agents (not OAuth2 clients, not publishers) of realm alpha
+ * @param {object[]} options.aiAgents the AI agents of the tenant (the fake serves them in every realm)
+ * @param {object} options.circlesOfTrust the circles of trust of each realm; the one of alpha lists the SAML provider of the tenant
  */
-export function tenantData({ clients = [], realms = ['/', 'alpha'] } = {}) {
+export function tenantData({
+  clients = [{ _id: 'rp-a' }],
+  realms = ['/', 'alpha'],
+  webAgents = [{ _id: 'web-a' }],
+  aiAgents = [
+    {
+      _id: 'ai-a',
+      _type: { _id: 'AIAgent', name: 'AIAgent', collection: true },
+    },
+  ],
+  circlesOfTrust = {
+    alpha: [
+      {
+        _id: 'cot-a',
+        status: 'active',
+        trustedProviders: ['urn:example:sp-a|saml2'],
+      },
+    ],
+    // the root realm holds one that no run deletes
+    '/': [{ _id: 'cot-root', status: 'active', trustedProviders: [] }],
+  },
+} = {}) {
   return {
     realms,
     emptyCollections: true,
@@ -61,9 +85,36 @@ export function tenantData({ clients = [], realms = ['/', 'alpha'] } = {}) {
       alpha: {
         SoftwarePublisher: [{ _id: 'pub-a' }],
         OAuth2Client: clients,
+        WebAgent: webAgents,
       },
       bravo: { SoftwarePublisher: [{ _id: 'pub-b' }] },
     },
+    aiAgents,
+    // policies name their set and their resource type, and a set names its types; the root realm holds a set that no run deletes
+    authz: {
+      alpha: {
+        policies: [
+          { _id: 'pol-a', applicationName: 'set-a', resourceTypeUuid: 'rt-1' },
+          { _id: 'pol-b', applicationName: 'set-a', resourceTypeUuid: 'rt-1' },
+        ],
+        policySets: [{ name: 'set-a', resourceTypeUuids: ['rt-1'] }],
+        resourceTypes: [{ uuid: 'rt-1', name: 'URL' }],
+      },
+      '/': {
+        policies: [],
+        policySets: [{ name: 'root-set', resourceTypeUuids: [] }],
+        resourceTypes: [{ uuid: 'rt-root', name: 'Root type' }],
+      },
+    },
+    samlProviders: [
+      { location: 'hosted', entityId: 'urn:example:sp-a', config: {} },
+    ],
+    circlesOfTrust,
+    // the internal system role is served like any other: it is the command that must keep it
+    internalRoles: [
+      { _id: 'role-a', name: 'Role A' },
+      { _id: 'openidm-admin', name: 'Administrator' },
+    ],
     oauthIssuers: [],
     managedObjects: { alpha_application: [], bravo_application: [] },
     secrets: ['esv-a', 'esv-b'],
@@ -98,6 +149,7 @@ export function tenantData({ clients = [], realms = ['/', 'alpha'] } = {}) {
         urlPatterns: ['/*'],
       },
       sync: { _id: 'sync', mappings: [] },
+      'external.idm/proxy-a': { _id: 'external.idm/proxy-a', enabled: true },
       'provisioner.openicf/zion': {
         _id: 'provisioner.openicf/zion',
         name: 'zion',
@@ -122,6 +174,17 @@ export const clientNaming = (journey) => ({
  */
 const STEP_OF_WRITE = [
   [/\/realm-config\/agents\/SoftwarePublisher\//, 'oauth-software-publishers'],
+  [/\/realm-config\/agents\/OAuth2Client\//, 'oauth-clients'],
+  // the agents and the AI agents: every type that is neither a publisher nor an OAuth2 client
+  [
+    /\/realm-config\/agents\/(?!SoftwarePublisher\/|OAuth2Client\/)[^/]+\//,
+    'agents',
+  ],
+  [/\/(policies|applications|resourcetypes)\//, 'authz-policies'],
+  [/\/realm-config\/saml2\//, 'saml'],
+  [/\/realm-config\/federation\/circlesoftrust\//, 'saml'],
+  [/\/openidm\/config\/external\.idm\//, 'remote-proxies'],
+  [/\/openidm\/internal\/role\//, 'internal-roles'],
   [/\/openidm\/config\/ui\/themerealm$/, 'themes'],
   [/\/realm-config\/services\//, 'services'],
   [/\/authenticationtrees\//, 'journeys'],
@@ -166,7 +229,7 @@ const STEP_LINE = new RegExp(
 
 /**
  * The lines that announce a step in the output of a plan or a run, as
- * `Step 7/22 journeys (realm alpha)`, in the order they were printed.
+ * `Step 11/29 journeys (realm alpha)`, in the order they were printed.
  * @param {string} text what the command printed
  * @returns {string[]} the lines
  */
@@ -184,3 +247,23 @@ export const stepNameOfLine = (line) => {
     .replace(/ \(realm .*\)$/, '');
   return DELETE_STEPS.find((step) => step.label === label)?.name;
 };
+
+const NEW_NOUNS =
+  'policy|policy set|resource type|OAuth2 client|agent|AI agent|SAML provider|circle of trust|remote proxy|workflow';
+const OBJECT_LINE = new RegExp(
+  `^(?:Dry run: would delete|Deleted) ((?:${NEW_NOUNS}) '.*)$|^(?:Dry run: )?(Deleting internal role: .*)$|^(Keeping .*)$`
+);
+
+/**
+ * What the steps that select what to delete name, as one line each: the object
+ * that a plan would delete and a run deleted in the same words (a plan and a run
+ * differ in the verb only), the internal roles, and what is kept and why. A plan
+ * and a run of one scope have the same list.
+ * @param {string} text what the command printed
+ * @returns {string[]} the lines, in the order they were printed
+ */
+export const objectLines = (text) =>
+  text.split('\n').flatMap((line) => {
+    const match = line.match(OBJECT_LINE);
+    return match ? [match[1] ?? match[2] ?? match[3]] : [];
+  });

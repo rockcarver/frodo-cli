@@ -5,13 +5,25 @@ import { configManagerDeleteApplications } from './ApplicationConfigDeleteOps';
 import { deleteCIMDProfiles } from './CIMDProfileOps';
 import { deleteSecrets, previewSecretDelete } from './cloud/SecretsOps';
 import { deleteVariables, previewVariableDelete } from './cloud/VariablesOps';
+import { deleteAuthzOfRealm } from './ConfigDeleteAuthz';
+import {
+  deleteIgaWorkflows,
+  deleteRemoteProxiesOfTenant,
+} from './ConfigDeleteGlobal';
+import {
+  deleteAgentsOfRealm,
+  deleteOAuth2ClientsOfRealm,
+  deleteSamlProvidersOfRealm,
+} from './ConfigDeleteHolders';
 import { deleteJourneysOfRealm } from './ConfigDeleteJourneys';
+import type { SelfIdentity } from './ConfigDeleteSelf';
 import { deleteCors } from './CorsOps';
 import {
   deleteEmailTemplates,
   previewEmailTemplateDelete,
 } from './EmailTemplateOps';
 import { deleteEndpoints } from './EndpointOps';
+import { deleteRoles } from './InternalRoleOps';
 import { deleteLocales } from './LocaleOps';
 import { deleteLogExporters } from './LogExporterOps';
 import { deleteMappings } from './MappingOps';
@@ -45,18 +57,28 @@ export type StepContext = {
   dryRun: boolean;
   /** Forgive a failed delete (and nothing else), as the regular command does. */
   allowFailures: boolean;
-  /** Delete what an object outside the run still names, after clearing it. */
+  /** Delete what is kept because something still names it: a journey that an object outside the run names (after clearing it), and a circle of trust that lists a provider that was left. */
   force: boolean;
   /** The steps this run runs before this one: what they delete no longer names anything. */
   before: ReadonlySet<string>;
+  /** What those steps left standing although they ran: `<step>:<id>` of an object that a step spared (the identity of the run), which still names what it names. */
+  stillThere: ReadonlySet<string>;
+  /** The identities that the run logs in as: a step that lists the objects that can be one leaves them alone. */
+  self: SelfIdentity[];
 };
 
 /**
  * What a step answers: whether it went well, and, for a step that keeps an
  * object on purpose, what it kept. A kept object is a refusal and never
- * forgiven.
+ * forgiven. `left` is how many objects the step found and could not delete
+ * (forgiven or not; absent means none): such a step has not deleted what it
+ * names, so what those objects name is still named. `spared` is the ids of the
+ * objects that the step kept on purpose and that may name something (the
+ * identity of the run): the step counts as having run, and only what those
+ * objects name stays named.
  */
-export type StepResult = boolean | { ok: boolean; kept: string[] };
+export type StepResult =
+  boolean | { ok: boolean; kept: string[]; left?: number; spared?: string[] };
 
 export type StepRun = (context: StepContext) => Promise<StepResult>;
 
@@ -67,6 +89,29 @@ const ESV_SECRET_STORE_TYPE = 'GoogleSecretManagerSecretStoreProvider';
 export const STEP_RUNS: Record<string, StepRun> = {
   apps: ({ realm, dryRun, allowFailures }) =>
     configManagerDeleteApplications(undefined, realm, dryRun, allowFailures),
+  'authz-policies': ({ realm, dryRun, allowFailures }) =>
+    deleteAuthzOfRealm({ realm: realm as string, dryRun, allowFailures }),
+  'oauth-clients': ({ realm, dryRun, allowFailures, self }) =>
+    deleteOAuth2ClientsOfRealm({
+      realm: realm as string,
+      dryRun,
+      allowFailures,
+      self,
+    }),
+  agents: ({ realm, dryRun, allowFailures, self }) =>
+    deleteAgentsOfRealm({
+      realm: realm as string,
+      dryRun,
+      allowFailures,
+      self,
+    }),
+  saml: ({ realm, dryRun, allowFailures, force }) =>
+    deleteSamlProvidersOfRealm({
+      realm: realm as string,
+      dryRun,
+      allowFailures,
+      force,
+    }),
   'oauth-cimd-profiles': ({ dryRun, allowFailures }) =>
     deleteCIMDProfiles(allowFailures, dryRun),
   'oauth-issuers': ({ dryRun, allowFailures }) =>
@@ -79,13 +124,23 @@ export const STEP_RUNS: Record<string, StepRun> = {
     dryRun
       ? previewServiceDelete(undefined, false)
       : deleteRealmServices(undefined, allowFailures),
-  journeys: ({ realm, dryRun, allowFailures, force, before }) =>
+  journeys: ({
+    realm,
+    dryRun,
+    allowFailures,
+    force,
+    before,
+    stillThere,
+    self,
+  }) =>
     deleteJourneysOfRealm({
       realm: realm as string,
       dryRun,
       allowFailures,
       force,
       before,
+      stillThere,
+      self,
     }),
   scripts: ({ dryRun, allowFailures }) =>
     dryRun
@@ -104,6 +159,8 @@ export const STEP_RUNS: Record<string, StepRun> = {
           false,
           allowFailures
         ),
+  'iga-workflows': ({ dryRun, allowFailures }) =>
+    deleteIgaWorkflows({ dryRun, allowFailures }),
   schedules: ({ dryRun, allowFailures }) =>
     deleteSchedules(undefined, dryRun, allowFailures),
   'connector-mappings': ({ dryRun, allowFailures }) =>
@@ -117,6 +174,8 @@ export const STEP_RUNS: Record<string, StepRun> = {
     }),
   'connector-servers': ({ dryRun, allowFailures }) =>
     configManagerDeleteRemoteServers(undefined, dryRun, allowFailures),
+  'remote-proxies': ({ dryRun, allowFailures }) =>
+    deleteRemoteProxiesOfTenant({ dryRun, allowFailures }),
   nodes: ({ dryRun, allowFailures }) =>
     dryRun ? printCustomNodesDeletePlan() : deleteCustomNodes(allowFailures),
   'email-templates': ({ dryRun, allowFailures }) =>
@@ -133,6 +192,9 @@ export const STEP_RUNS: Record<string, StepRun> = {
     deleteCors(undefined, dryRun, allowFailures, {}),
   telemetry: ({ dryRun, allowFailures }) =>
     deleteLogExporters(undefined, undefined, dryRun, allowFailures),
+  // the regular `role delete -a`: it keeps the internal system roles and says so
+  'internal-roles': ({ dryRun, allowFailures }) =>
+    deleteRoles({ all: true }, dryRun, allowFailures),
   variables: ({ dryRun, allowFailures }) =>
     dryRun ? previewVariableDelete() : deleteVariables(allowFailures),
   secrets: ({ dryRun, allowFailures }) =>

@@ -27,21 +27,33 @@ Options:
                     Without this option the command runs every operation, prints
                     a summary of what failed and exits with code 1.
   -d, --dry-run     Show what would be deleted, in the order it would be
-                    deleted, and delete nothing. The exit code is what a real
-                    run would give.
+                    deleted, and delete nothing. The exit code is 1 for what the
+                    plan already shows as kept; it cannot know that a delete
+                    will fail (a delete that fails, an id that the library
+                    refuses, a name that IDM cannot address), so a real run can
+                    exit 1 where the plan exits 0.
   --dynamic         Delete only dynamic configuration: what an environment
-                    promotion does not carry (applications, CIMD profiles,
-                    trusted issuers, software publishers, log exporters,
-                    environment secrets and variables). With --static it deletes
-                    both, which is also what happens without either.
-  --force           Delete a journey that an OAuth2 client, a SAML provider or
-                    an AI agent outside the run still names, after clearing it
-                    in them, as frodo journey delete --force does. It acts on
-                    journeys only. Without it such a journey is kept and the
-                    command exits with code 1, and --allow-failures does not
-                    change that. A journey whose holders could not be read is
-                    kept also with --force (frodo journey delete --force deletes
-                    such a journey without that check). Cannot be used with
+                    promotion does not carry (applications, policies, OAuth2
+                    clients, agents, SAML providers and, after them, circles of
+                    trust, CIMD profiles, trusted issuers, software publishers,
+                    IGA workflows, log exporters, internal roles, environment
+                    secrets and variables). With --static it deletes both, which
+                    is also what happens without either.
+  --force           Delete what something still names, which is kept without it:
+                    a journey that an OAuth2 client, a SAML provider or an AI
+                    agent outside the run still names, after clearing it in
+                    them, as frodo journey delete --force does, and a circle of
+                    trust that still lists a provider that was not deleted, or
+                    one that is not SAML 2.0 and so cannot be looked up (the
+                    provider stays). It acts on journeys and circles of trust
+                    only, and never on the identity that the run logs in as: a
+                    journey that it names is kept also with --force. Without it
+                    such an object is kept and the command exits with code 1,
+                    and --allow-failures does not change that. A journey whose
+                    holders could not be read is kept also with --force (frodo
+                    journey delete --force deletes such a journey without that
+                    check), and so is every circle of trust of a realm whose
+                    SAML providers could not be read. Cannot be used with
                     --reset.
   --global-only     Delete only the configuration of the tenant, in no realm. If
                     --realm-only is also given, the realm is visited as well.
@@ -56,9 +68,9 @@ Options:
                     instead of deleting it. Not available yet: no default has
                     been verified. Cannot be used with --force.
   --static          Delete only static configuration: what an environment
-                    promotion carries (journeys, scripts, themes, services, IDM
-                    files and the like). With --dynamic it deletes both, which
-                    is also what happens without either.
+                    promotion carries (journeys, scripts, themes, services,
+                    remote proxies, IDM files and the like). With --dynamic it
+                    deletes both, which is also what happens without either.
   -y, --yes         Do not ask for confirmation. Without -y, a terminal is asked
                     to type the host name of the tenant, and a run without a
                     terminal is refused unless -d is given.
