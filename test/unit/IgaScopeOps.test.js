@@ -957,3 +957,47 @@ describe('what the success messages say when there was nothing to do', () => {
     ]);
   });
 });
+
+describe('a scope that is not there, named by -i or -n, fails every command that names one', () => {
+  const missing = new FrodoError('Scope not found', [new Error('Not Found')]);
+
+  test.each([
+    ['describe -i', () => ops.describeScope('nope'), 'readScope'],
+    ['describe -n', () => ops.describeScope(undefined, 'Nope'), 'readScopeByName'],
+    ['export -i', () => ops.exportScopeToFile('nope'), 'exportScope'],
+    ['export -n', () => ops.exportScopeToFile(undefined, 'Nope'), 'exportScopeByName'],
+    ['delete -i', () => ops.deleteScope('nope'), 'deleteScope'],
+    ['delete -n', () => ops.deleteScope(undefined, 'Nope'), 'deleteScopeByName'],
+    ['delete -i -d', () => ops.previewScopeDelete('nope'), 'readScope'],
+    ['delete -n -d', () => ops.previewScopeDelete(undefined, 'Nope'), 'readScopeByName'],
+  ])(
+    '%s returns false after printing why, and writes nothing',
+    async (name, run, facade) => {
+      scope[facade].mockRejectedValue(missing);
+
+      expect(await run()).toBe(false);
+
+      expect(scope[facade]).toHaveBeenCalledTimes(1);
+      expect(printedErrors()).toEqual(['Scope not found']);
+      expect(utils.saveJsonToFile).not.toHaveBeenCalled();
+    }
+  );
+
+  test.each([
+    ['import -i', () => ops.importScopeFromFile('f.json', 'nope')],
+    ['import -n', () => ops.importScopeFromFile('f.json', undefined, 'Nope')],
+  ])('%s returns false when the file does not hold it, and sends nothing', async (name, run) => {
+    expect(await run()).toBe(false);
+
+    expect(scope.importScopes).not.toHaveBeenCalled();
+    expect(printedErrors()).toHaveLength(1);
+    expect(printedErrors()[0]).toContain('f.json');
+  });
+
+  test('import -f alone imports the first scope of the file, as the other import commands do', async () => {
+    expect(await ops.importFirstScopeFromFile('f.json')).toBe(true);
+
+    expect(scope.importScopes).toHaveBeenCalledTimes(1);
+    expect(scope.importScopes).toHaveBeenCalledWith(FILE, A.id);
+  });
+});
