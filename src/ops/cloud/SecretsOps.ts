@@ -30,6 +30,12 @@ import {
 import { causeOf } from '../../utils/ErrorCause';
 import { countItems, recordImportOfFile } from '../../utils/ImportItems';
 import { OperationRun } from '../../utils/OperationRun';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../../utils/PlainName';
 import wordwrap from '../utils/Wordwrap';
 
 const { resolveUserName } = frodo.idm.managed;
@@ -319,6 +325,22 @@ export async function deleteSecrets(allowFailures = false): Promise<boolean> {
     );
     const run = new OperationRun({ unit: 'secret', allowFailures });
     for (const secret of secrets) {
+      if (!isPlainName(secret._id)) {
+        // the id goes into the path as it is, so it would name another secret than the one that was listed
+        printMessage(
+          `Secret ${shownIdInSingleQuotes(secret._id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
+          'error'
+        );
+        run.recordFailure(
+          `secret ${printable(secret._id)}`,
+          'its id is not a plain name'
+        );
+        updateProgressIndicator(
+          indicatorId,
+          `Not deleted: ${printable(secret._id)}`
+        );
+        continue;
+      }
       await run.run(secret._id, async () => {
         await _deleteSecret(secret._id);
         updateProgressIndicator(indicatorId, `Deleted secret ${secret._id}`);

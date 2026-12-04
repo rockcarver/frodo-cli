@@ -16,6 +16,12 @@ import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { fileFilter } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../utils/PlainName';
 
 const { readConfigEntitiesByType, importConfigEntities, deleteConfigEntity } =
   frodo.idm.config;
@@ -281,6 +287,18 @@ export async function configManagerDeleteSchedules(
   }
   for (const schedule of selectedSchedules) {
     const scheduleName = schedule._id.slice(SCHEDULE_ID_PREFIX.length);
+    if (!isPlainName(scheduleName)) {
+      // the id goes into the path as it is, so it would name another entity than the one that was listed
+      printMessage(
+        `Schedule ${shownIdInSingleQuotes(schedule._id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
+        'error'
+      );
+      run.recordFailure(
+        `schedule ${printable(scheduleName)}`,
+        'its id is not a plain name'
+      );
+      continue;
+    }
     if (dryRun) {
       printMessage(`Dry run: Deleting schedule: ${scheduleName}`);
       continue;

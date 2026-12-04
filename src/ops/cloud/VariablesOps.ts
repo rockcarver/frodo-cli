@@ -26,6 +26,12 @@ import {
 } from '../../utils/Console';
 import { countItems, recordImportOfFile } from '../../utils/ImportItems';
 import { OperationRun } from '../../utils/OperationRun';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../../utils/PlainName';
 import wordwrap from '../utils/Wordwrap';
 
 const {
@@ -291,6 +297,22 @@ export async function deleteVariables(allowFailures = false): Promise<boolean> {
     );
     const run = new OperationRun({ unit: 'variable', allowFailures });
     for (const variable of variables) {
+      if (!isPlainName(variable._id)) {
+        // the id goes into the path as it is, so it would name another variable than the one that was listed
+        printMessage(
+          `Variable ${shownIdInSingleQuotes(variable._id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
+          'error'
+        );
+        run.recordFailure(
+          `variable ${printable(variable._id)}`,
+          'its id is not a plain name'
+        );
+        updateProgressIndicator(
+          indicatorId,
+          `Not deleted: ${printable(variable._id)}`
+        );
+        continue;
+      }
       await run.run(variable._id, async () => {
         await deleteVariable(variable._id);
         updateProgressIndicator(

@@ -25,6 +25,12 @@ import { printError, printMessage, verboseMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../utils/PlainName';
 import { leftOutMessage, plainOverrides, toPlainShape } from './AgentFileShape';
 import {
   readAgentFile,
@@ -964,6 +970,18 @@ export async function deleteAgentKind(
       state.setRealm(currentRealm);
       for (const id of ids) {
         found++;
+        if (!isPlainName(id)) {
+          // the id goes into the path as it is, so it would name another object than the one that was listed
+          printMessage(
+            `The ${kind.label} ${shownIdInSingleQuotes(id)} is listed in realm '${printable(realmDir)}' with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
+            'error'
+          );
+          run.recordFailure(
+            `${kind.label} ${printable(realmDir)}/${printable(id)}`,
+            'its id is not a plain name'
+          );
+          continue;
+        }
         if (dryRun) {
           printMessage(`Dry run: Deleting ${kind.label}: ${realmDir}/${id}`);
           continue;

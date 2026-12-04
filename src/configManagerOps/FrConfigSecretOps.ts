@@ -19,6 +19,12 @@ import {
 import { causeOf } from '../utils/ErrorCause';
 import { csvEscape, esvToEnv, friendlyTimestamp } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../utils/PlainName';
 
 const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
 const {
@@ -511,6 +517,18 @@ export async function configManagerDeleteSecrets(
   }
   const run = new OperationRun({ unit: 'secret', allowFailures });
   for (const secret of selectedSecrets) {
+    if (!isPlainName(secret._id)) {
+      // the id goes into the path as it is, so it would name another secret than the one that was listed
+      printMessage(
+        `Secret ${shownIdInSingleQuotes(secret._id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
+        'error'
+      );
+      run.recordFailure(
+        `secret ${printable(secret._id)}`,
+        'its id is not a plain name'
+      );
+      continue;
+    }
     if (dryRun) {
       printMessage(`Dry run: Deleting secret: ${secret._id}`);
       continue;

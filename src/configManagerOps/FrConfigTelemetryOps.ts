@@ -18,6 +18,12 @@ import {
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { OperationRun } from '../utils/OperationRun';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../utils/PlainName';
 
 const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
 const { exportTelemetry, importTelemetry, readTelemetry, deleteTelemetry } =
@@ -277,7 +283,15 @@ export async function configManagerDeleteTelemetry(
       run.recordFailure(label, 'the exporter has no id');
       continue;
     }
-    const label = `${exporterCategory}/${id}`;
+    const label = `${exporterCategory}/${printable(id)}`;
+    if (!isPlainName(id)) {
+      printMessage(
+        `Telemetry exporter ${shownIdInSingleQuotes(id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
+        'error'
+      );
+      run.recordFailure(label, 'its id is not a plain name');
+      continue;
+    }
     if (dryRun) {
       printMessage(`Dry run: Deleting telemetry exporter: ${label}`);
       continue;

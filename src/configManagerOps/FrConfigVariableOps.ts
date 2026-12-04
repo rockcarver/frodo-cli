@@ -21,6 +21,12 @@ import {
 } from '../utils/FrConfig';
 import { countItems, recordImportOfFile } from '../utils/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../utils/PlainName';
 
 const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
 const { readVariables, importVariables, deleteVariable } = frodo.cloud.variable;
@@ -340,6 +346,18 @@ export async function configManagerDeleteVariables(
     return true;
   }
   for (const variable of selectedVariables) {
+    if (!isPlainName(variable._id)) {
+      // the id goes into the path as it is, so it would name another variable than the one that was listed
+      printMessage(
+        `Variable ${shownIdInSingleQuotes(variable._id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
+        'error'
+      );
+      run.recordFailure(
+        `variable ${printable(variable._id)}`,
+        'its id is not a plain name'
+      );
+      continue;
+    }
     if (dryRun) {
       printMessage(`Dry run: Deleting variable: ${variable._id}`);
       continue;

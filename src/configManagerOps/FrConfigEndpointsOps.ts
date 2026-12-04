@@ -16,6 +16,12 @@ import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { fileFilter } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../utils/PlainName';
 
 const { readConfigEntitiesByType, importConfigEntities, deleteConfigEntity } =
   frodo.idm.config;
@@ -239,6 +245,18 @@ export async function configManagerDeleteEndpoints(
     const run = new OperationRun({ unit: 'endpoint', allowFailures });
     for (const endpoint of targets) {
       const name = endpoint._id.split('/')[1];
+      // the id after `endpoint/` is one name: `endpoint/a/b` would be read as `a` here and deleted as `a/b`
+      if (!isPlainName(endpoint._id.slice('endpoint/'.length))) {
+        printMessage(
+          `Endpoint ${shownIdInSingleQuotes(endpoint._id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
+          'error'
+        );
+        run.recordFailure(
+          `endpoint ${printable(endpoint._id.slice('endpoint/'.length))}`,
+          'its id is not a plain name'
+        );
+        continue;
+      }
       if (dryRun) {
         printMessage(`Dry run: Deleting endpoint: ${name}`);
         continue;
