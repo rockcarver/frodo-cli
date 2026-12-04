@@ -43,16 +43,17 @@ Options:
                     a journey that an OAuth2 client, a SAML provider or an AI
                     agent outside the run still names, after clearing it in
                     them, as frodo journey delete --force does, and a circle of
-                    trust that still lists a SAML provider that was not deleted
-                    (the provider stays). It acts on journeys and circles of
-                    trust only, and never on the identity that the run logs in
-                    as: a journey that it names is kept also with --force.
-                    Without it such an object is kept and the command exits with
-                    code 1, and --allow-failures does not change that. A journey
-                    whose holders could not be read is kept also with --force
-                    (frodo journey delete --force deletes such a journey without
-                    that check), and so is every circle of trust of a realm
-                    whose SAML providers could not be read. Cannot be used with
+                    trust that still lists a provider that was not deleted, or
+                    one that is not SAML 2.0 and so cannot be looked up (the
+                    provider stays). It acts on journeys and circles of trust
+                    only, and never on the identity that the run logs in as: a
+                    journey that it names is kept also with --force. Without it
+                    such an object is kept and the command exits with code 1,
+                    and --allow-failures does not change that. A journey whose
+                    holders could not be read is kept also with --force (frodo
+                    journey delete --force deletes such a journey without that
+                    check), and so is every circle of trust of a realm whose
+                    SAML providers could not be read. Cannot be used with
                     --reset.
   --global-only     Delete only the configuration of the tenant, in no realm. If
                     --realm-only is also given, the realm is visited as well.

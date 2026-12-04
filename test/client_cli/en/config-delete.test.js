@@ -52,7 +52,7 @@ test("the help of 'config delete' does not contradict itself about -y, and says 
     );
     // --force acts on the two things that something can still name
     expect(flat).toContain(
-        'a circle of trust that still lists a SAML provider that was not deleted (the provider stays). It acts on journeys and circles of trust only, and never on the identity that the run logs in as: a journey that it names is kept also with --force.'
+        'a circle of trust that still lists a provider that was not deleted, or one that is not SAML 2.0 and so cannot be looked up (the provider stays). It acts on journeys and circles of trust only, and never on the identity that the run logs in as: a journey that it names is kept also with --force.'
     );
     expect(flat).toContain(
         'and so is every circle of trust of a realm whose SAML providers could not be read'
@@ -90,7 +90,7 @@ test("the help of 'config delete' says that circles of trust are deleted after t
         'The circles of trust of a realm are deleted after its SAML providers, and no other command deletes them yet'
     );
     expect(flat).toContain(
-        'unless --force deletes it anyway (the provider stays; the lines of a circle name the providers that it lists)'
+        '(the command can only look up SAML 2.0 providers, so a listed provider that is not SAML 2.0 counts as one that exists), unless --force deletes it anyway (the provider stays; the lines of a circle name the providers that it lists)'
     );
     // the help does not name a command that this build does not have
     expect(flat).not.toContain('frodo saml cot delete');
