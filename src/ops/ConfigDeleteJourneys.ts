@@ -9,6 +9,7 @@ import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { OperationRun } from '../utils/OperationRun';
 import { keptJourneys, type KeptJourney } from './ConfigDeleteReferences';
+import type { SelfIdentity } from './ConfigDeleteSelf';
 
 /**
  * The journeys step of `frodo config delete`: the regular delete of all
@@ -19,8 +20,10 @@ import { keptJourneys, type KeptJourney } from './ConfigDeleteReferences';
  * and a kept journey is a refusal: the run exits 1 and `--allow-failures` never
  * forgives it. With `--force` the regular forced delete of one journey clears
  * the holders (with the read-back and the restore of that command) and deletes
- * the journey, but only a journey whose holders were all read: a journey whose
- * holders could not be read is kept also with `--force` (fail closed). That
+ * the journey, but only a journey whose holders were all read and none of which
+ * is the identity of the run: a journey whose holders could not be read is kept
+ * also with `--force` (fail closed), and so is a journey that the identity of the
+ * run names, because the run never deletes or clears what it logs in with. That
  * differs from `frodo journey delete -i <id> --force`, which deletes that one
  * journey without the check: this command deletes every journey of a realm, so
  * a journey that could not be checked is not deleted unseen.
@@ -34,9 +37,14 @@ export type JourneysOutcome = { ok: boolean; kept: string[] };
 
 /** The line that says a journey is kept, and what to do. */
 function keptLine(kept: KeptJourney, realm: string, force: boolean): string {
-  return kept.unreadable
-    ? `Kept: journey '${kept.id}' in realm '${realm}': what names it could not be read, so it is not deleted${force ? ', and --force does not delete it either: it clears only what it has read' : ''}:\n${kept.because.map((line) => `  - ${line}`).join('\n')}`
-    : `Kept: journey '${kept.id}' in realm '${realm}' is named by ${kept.because.join('; ')}. Delete what names it first, or use --force.`;
+  if (kept.unreadable) {
+    return `Kept: journey '${kept.id}' in realm '${realm}': what names it could not be read, so it is not deleted${force ? ', and --force does not delete it either: it clears only what it has read' : ''}:\n${kept.because.map((line) => `  - ${line}`).join('\n')}`;
+  }
+  if (kept.identity.length > 0) {
+    const one = kept.identity.length === 1;
+    return `Kept: journey '${kept.id}' in realm '${realm}' is named by ${kept.because.join('; ')}. ${kept.identity.join('; ')} ${one ? 'is' : 'are'} the identity this run uses: ${one ? 'it is' : 'they are'} never deleted or cleared, so the journey stays, also with --force.`;
+  }
+  return `Kept: journey '${kept.id}' in realm '${realm}' is named by ${kept.because.join('; ')}. Delete what names it first, or use --force.`;
 }
 
 /**
@@ -123,6 +131,7 @@ async function deleteSparing(
  * @param {boolean} run.allowFailures true to succeed although a delete failed
  * @param {boolean} run.force true to clear the holders of a kept journey and delete it
  * @param {ReadonlySet<string>} run.before the steps this run has run before the journeys
+ * @param {SelfIdentity[]} [run.self] the identities of the run: a journey that one of them names is kept also with `--force`
  * @returns {Promise<JourneysOutcome>} the outcome
  */
 export async function deleteJourneysOfRealm({
@@ -131,12 +140,14 @@ export async function deleteJourneysOfRealm({
   allowFailures,
   force,
   before,
+  self = [],
 }: {
   realm: string;
   dryRun: boolean;
   allowFailures: boolean;
   force: boolean;
   before: ReadonlySet<string>;
+  self?: SelfIdentity[];
 }): Promise<JourneysOutcome> {
   let journeys: TreeSkeleton[];
   try {
@@ -147,7 +158,8 @@ export async function deleteJourneysOfRealm({
   }
   const kept = await keptJourneys(
     journeys.map((journey) => journey._id as string),
-    before
+    before,
+    self
   );
   if (kept.length === 0) {
     const ok = await configManagerDeleteJourneys(
@@ -169,8 +181,9 @@ export async function deleteJourneysOfRealm({
   for (const journey of kept) {
     // --force clears what it has read; a journey whose holders could not be read
     // may be named by an AI agent that could no longer be changed once the
-    // journey is gone, so it is kept with --force too
-    if (!force || journey.unreadable) {
+    // journey is gone, so it is kept with --force too; so is a journey that the
+    // identity of the run names, because the run never clears what it logs in with
+    if (!force || journey.unreadable || journey.identity.length > 0) {
       printMessage(keptLine(journey, realm, force), 'error');
       stillKept.push(`journey '${journey.id}' in realm '${realm}'`);
       continue;

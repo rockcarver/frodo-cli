@@ -1,5 +1,6 @@
 import { frodo, type JourneyReference } from '@rockcarver/frodo-lib';
 import { unreadableSources } from '../utils/ReferenceDelete';
+import type { SelfIdentity } from './ConfigDeleteSelf';
 import { describeReference, HOLDER_RULES } from './JourneyReferenceClearing';
 
 /**
@@ -255,6 +256,8 @@ export type KeptJourney = {
   because: string[];
   /** True if the sources could not all be read: nothing is known, so the journey is kept (fail closed). */
   unreadable: boolean;
+  /** The holders among `because` that are the identity of the run, which the run never deletes and never clears, so `--force` does not delete a journey that one of them names. */
+  identity: string[];
 };
 
 /**
@@ -272,11 +275,13 @@ export type KeptJourney = {
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0001-library-is-the-brain-cli-is-a-thin-wrapper.md).
  * @param {string[]} journeyIds the journeys of the realm
  * @param {ReadonlySet<string>} deletedBefore the steps this run has run before the journeys
+ * @param {SelfIdentity[]} self the identities of the run: a holder that is one of them is named in `identity`
  * @returns {Promise<KeptJourney[]>} the journeys that are kept, in the order of the list
  */
 export async function keptJourneys(
   journeyIds: string[],
-  deletedBefore: ReadonlySet<string>
+  deletedBefore: ReadonlySet<string>,
+  self: SelfIdentity[] = []
 ): Promise<KeptJourney[]> {
   const kept: KeptJourney[] = [];
   for (const id of journeyIds) {
@@ -288,10 +293,22 @@ export async function keptJourneys(
           id,
           because: keeping.map(describeReference),
           unreadable: false,
+          identity: keeping
+            .filter(
+              (reference) =>
+                'id' in reference &&
+                self.some((identity) => identity.id === reference.id)
+            )
+            .map(describeReference),
         });
       }
     } catch (error) {
-      kept.push({ id, because: unreadableSources(error), unreadable: true });
+      kept.push({
+        id,
+        because: unreadableSources(error),
+        unreadable: true,
+        identity: [],
+      });
     }
   }
   return kept;

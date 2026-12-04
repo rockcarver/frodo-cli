@@ -116,9 +116,9 @@ function listedProviders(circle: { trustedProviders?: string[] }): string[] {
  * a circle that still lists a provider that is still there, because that
  * provider was not deleted: that circle is kept, unless `force` is set, which
  * deletes it anyway (the providers stay; the circle only stops listing them).
- * The line of every circle that is deleted names the providers that it lists,
- * as `frodo saml cot delete` does, and the line of a circle that `force` deletes
- * although a provider is still there says so. A circle lists its providers as
+ * The line of every circle that is deleted names the providers that it lists, so
+ * that a person sees which federation the delete ends, and the line of a circle
+ * that `force` deletes although a provider is still there says so. A circle lists its providers as
  * `<entity id>|saml2`.
  * @param {{ _id?: string; trustedProviders?: string[] }[]} circles the circles of trust the realm holds
  * @param {ReadonlySet<string>} remaining the entity ids of the providers that are still there
@@ -210,7 +210,13 @@ export async function deleteOAuth2ClientsOfRealm({
     dryRun,
     allowFailures,
   });
-  return { ok: outcome.ok, kept: [], left: outcome.left };
+  // the client of the run that the step spares is still there, and may name a
+  // journey: it counts as left, like a client whose delete failed
+  return {
+    ok: outcome.ok,
+    kept: [],
+    left: outcome.left + outcome.keptIds.length,
+  };
 }
 
 /**
@@ -234,11 +240,25 @@ async function deleteAiAgentsOfRealm({
       printMessage(
         `Skipped: the server does not offer the agent type '${AI_AGENT}' in realm '${realm}', so it has no AI agents.`
       );
-      return { ok: true, selected: 0, left: 0, leftIds: [], unread: false };
+      return {
+        ok: true,
+        selected: 0,
+        left: 0,
+        leftIds: [],
+        unread: false,
+        keptIds: [],
+      };
     }
   } catch (error) {
     printError(error, `Error reading the agent types of realm '${realm}'`);
-    return { ok: false, selected: 0, left: 0, leftIds: [], unread: true };
+    return {
+      ok: false,
+      selected: 0,
+      left: 0,
+      leftIds: [],
+      unread: true,
+      keptIds: [],
+    };
   }
   return selectPlanDelete({
     noun: 'AI agent',
@@ -256,9 +276,10 @@ async function deleteAiAgentsOfRealm({
  * Deletes, or plans to delete, the agents of one realm and then its AI agents,
  * except the identity of the run and the software publishers. Both are tried
  * whatever happened to the first, and the step fails if either failed. The
- * answer counts the objects that a failed delete left, so that a journey that
- * one of them names is kept (an AI agent whose journey is gone can no longer be
- * changed). The realm is the active realm of the state.
+ * answer counts the objects that a failed delete left and the AI agents that it
+ * spared, so that a journey that one of them names is kept (an AI agent whose
+ * journey is gone can no longer be changed). The realm is the active realm of
+ * the state.
  * @param {RunAsSelf} run what to do
  * @returns {Promise<StepOutcome>} whether it went well, and how many objects are still there
  */
@@ -277,10 +298,14 @@ export async function deleteAgentsOfRealm(
     allowFailures,
   });
   const aiAgents = await deleteAiAgentsOfRealm(run);
+  // an AI agent that the step spares (the identity of the run) is still there
+  // and may name a journey, so it counts as left; the agents of the other types
+  // that it spares name no journey, and a software publisher has a step of its
+  // own, so they do not
   return {
     ok: agents.ok && aiAgents.ok,
     kept: [],
-    left: agents.left + aiAgents.left,
+    left: agents.left + aiAgents.left + aiAgents.keptIds.length,
   };
 }
 

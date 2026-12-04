@@ -119,13 +119,14 @@ export const STEP_RUNS: Record<string, StepRun> = {
     dryRun
       ? previewServiceDelete(undefined, false)
       : deleteRealmServices(undefined, allowFailures),
-  journeys: ({ realm, dryRun, allowFailures, force, before }) =>
+  journeys: ({ realm, dryRun, allowFailures, force, before, self }) =>
     deleteJourneysOfRealm({
       realm: realm as string,
       dryRun,
       allowFailures,
       force,
       before,
+      self,
     }),
   scripts: ({ dryRun, allowFailures }) =>
     dryRun

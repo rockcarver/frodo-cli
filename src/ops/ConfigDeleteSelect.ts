@@ -42,16 +42,20 @@ export type SelectOutcome = {
   leftIds: string[];
   /** True if the list could not be read: nothing was tried, and what is there is not known. */
   unread: boolean;
+  /** The ids of the objects that the step kept, because it has a reason not to delete them (the identity of the run, an object that another step deletes): they are still there, and a step that must know what remains counts the ones that matter to it. */
+  keptIds: string[];
 };
 
 /**
  * What a step answers to the runner: whether it went well, what it kept
  * because something it names is still there, and how many objects of its type
- * are still there because their delete failed. A kept object is a refusal, the
- * exit code is 1, and `--allow-failures` never forgives it. A failed delete
- * that `--allow-failures` forgave is not a refusal, but it left the object on
+ * are still there although the step meant them to stay or tried to delete them:
+ * a delete that failed, and the identity of the run, which a step spares. A
+ * kept object is a refusal, the exit code is 1, and `--allow-failures` never
+ * forgives it. A failed delete that `--allow-failures` forgave is not a
+ * refusal, and a spared identity is not a failure, but both leave the object on
  * the tenant, so the step has not deleted what it names: the runner does not
- * count the step among the steps that ran before, and a journey that the left
+ * count the step among the steps that ran before, and a journey that such an
  * object names is kept by the journeys step.
  */
 export type StepOutcome = { ok: boolean; kept: string[]; left: number };
@@ -92,7 +96,14 @@ export async function selectPlanDelete<Item = unknown>({
     candidates = await list();
   } catch (error) {
     printError(error, `Error reading the ${nouns}${where}`);
-    return { ok: false, selected: 0, left: 0, leftIds: [], unread: true };
+    return {
+      ok: false,
+      selected: 0,
+      left: 0,
+      leftIds: [],
+      unread: true,
+      keptIds: [],
+    };
   }
   // what the tenant calls an object is shown with its control characters written out
   const shown = (candidate: DeleteCandidate<Item>) =>
@@ -102,10 +113,18 @@ export async function selectPlanDelete<Item = unknown>({
       `Keeping ${noun} '${shown(candidate)}'${where}: ${candidate.keep}.`
     );
   }
+  const keptIds = candidates.filter(({ keep }) => keep).map(({ id }) => id);
   const selected = candidates.filter(({ keep }) => !keep);
   if (selected.length === 0) {
     printMessage(`No ${nouns} found to delete${where}.`);
-    return { ok: true, selected: 0, left: 0, leftIds: [], unread: false };
+    return {
+      ok: true,
+      selected: 0,
+      left: 0,
+      leftIds: [],
+      unread: false,
+      keptIds,
+    };
   }
   const run = new OperationRun({ unit: noun, allowFailures });
   const leftIds: string[] = [];
@@ -131,5 +150,6 @@ export async function selectPlanDelete<Item = unknown>({
     left: leftIds.length,
     leftIds,
     unread: false,
+    keptIds,
   };
 }
