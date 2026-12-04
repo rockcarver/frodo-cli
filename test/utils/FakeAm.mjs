@@ -118,6 +118,10 @@
  * empty value is a tenant without secrets. Without it the list answers 404. The
  * calls that delete a secret or add a version to one are answered `200`, and
  * reading one of them answers its skeleton.
+ * A delete of a secret removes it from the list, as on a tenant, so a list that is read again no longer has it.
+ * FAKE_AM_VARIABLES=<id,id,...> does the same for the environment variables (`/environment/variables`, a cloud tenant): the
+ * list answers with variables of those ids (an empty value: none; without it the routes answer 404), a read of one answers its
+ * skeleton, and `DELETE /environment/variables/<id>` removes it.
  * FAKE_AM_SERVICE_ACCOUNTS=<id,id,...> makes the read of one service account of
  * a cloud tenant (`GET /openidm/managed/svcacct/<id>`, what saving a connection
  * profile with a service account asks for) answer with an account of that id;
@@ -164,6 +168,15 @@
  * (`POST .../authenticationtrees/nodes?_action=getAllTypes`, `GET .../nodes/<type>`);
  * `DELETE .../nodes/<type>/<id>` removes one of them. The authentication settings of the realm
  * (`GET .../realm-config/authentication`) answer with `ldapService` as the default journeys.
+ * FAKE_AM_ENFORCE_JOURNEY_REFERENCES=1 makes the delete of a journey (`DELETE .../authenticationtrees/trees/<journey>`)
+ * answer `400` while an OAuth2 client of the realm of the request in FAKE_AM_AGENTS_FILE
+ * (`advancedOAuth2ClientConfig.treeName`) or a SAML provider of FAKE_AM_SAML_FILE
+ * (`serviceProvider.advanced.treeConfiguration.treeName`, or the redirect tree) still names it, as Access
+ * Management refuses it: a delete in the wrong order (journeys before the objects that name them) then fails the run and
+ * not only the order test. An AI agent never refuses it, as observed: the agent can only no longer be changed. The journey stays.
+ * With it an OAuth2 client of FAKE_AM_AGENTS_FILE is also read by id as AM answers it, every setting of a section wrapped
+ * as `{ inherited, value }` (`advancedOAuth2ClientConfig.treeName.value`), so that a command that clears the journey of a client
+ * finds the name where it looks for it.
  * FAKE_AM_SAML_FILE=<path> names a JSON array `[{ "location": "hosted" | "remote", "entityId": "<id>",
  * "config": { ... } }]` of SAML entity providers, served the way AM serves them (the shape of the
  * recorded reads): the stubs (`GET .../realm-config/saml2?_queryFilter=true`, or `entityId eq '<id>'`)
@@ -497,6 +510,7 @@ const scriptStore = readJson(process.env.FAKE_AM_SCRIPTS_FILE)?.map(
 const idList = (value) =>
   value === undefined ? undefined : value.split(',').filter(Boolean);
 const secrets = idList(process.env.FAKE_AM_SECRETS);
+const variables = idList(process.env.FAKE_AM_VARIABLES);
 const services = idList(process.env.FAKE_AM_SERVICES);
 // the stateful store of the services of each realm (FAKE_AM_SERVICES_FILE): a delete changes it
 const realmServices = readJson(process.env.FAKE_AM_SERVICES_FILE);
@@ -568,6 +582,37 @@ function wrapCimdProfile(profile) {
     }
   }
   return wrapped;
+}
+const enforceJourneyReferences =
+  process.env.FAKE_AM_ENFORCE_JOURNEY_REFERENCES === '1';
+/** The value of a setting that is plain or wrapped as `{ inherited, value }`. */
+const settingValue = (value) =>
+  value !== null && typeof value === 'object' ? value.value : value;
+/**
+ * What still names a journey of a realm, for the delete that AM refuses while
+ * something does: an OAuth2 client of that realm or a SAML provider. Returns a
+ * line, or undefined.
+ */
+function holderOfJourney(id, inRealm) {
+  for (const [realm, types] of Object.entries(agentCollections ?? {})) {
+    if (realm !== inRealm) continue;
+    for (const client of types?.OAuth2Client ?? []) {
+      if (settingValue(client.advancedOAuth2ClientConfig?.treeName) === id) {
+        return `the OAuth2 client '${client._id}' of realm ${realm}`;
+      }
+    }
+  }
+  for (const provider of samlProviders?.values() ?? []) {
+    const advanced = provider.config?.serviceProvider;
+    if (
+      advanced?.advanced?.treeConfiguration?.treeName === id ||
+      advanced?.assertionProcessing?.redirectTreeConfiguration
+        ?.redirectTreeName === id
+    ) {
+      return `the SAML provider '${provider.entityId}'`;
+    }
+  }
+  return undefined;
 }
 const journeys = (() => {
   const wanted = readJson(process.env.FAKE_AM_JOURNEYS_FILE);
@@ -860,7 +905,10 @@ function serveAgentCollections(req, body, send) {
       index < 0 ? 404 : 200,
       index < 0
         ? notFound
-        : wrapJwtIssuer({ ...objects[index], _type: typeOf(type) })
+        : // with the references enforced an OAuth2 client is read as AM answers it, every setting of a section wrapped
+          type === 'OAuth2Client' && enforceJourneyReferences
+          ? wrapCimdProfile({ ...objects[index], _type: typeOf(type) })
+          : wrapJwtIssuer({ ...objects[index], _type: typeOf(type) })
     );
   } else if (id && req.method === 'PUT') {
     const { _rev, _type, ...posted } = body ? JSON.parse(body) : {};
@@ -1880,7 +1928,37 @@ const server = http.createServer((req, res) => {
       pathname.includes('/environment/secrets/') &&
       ['DELETE', 'POST'].includes(req.method)
     ) {
+      if (req.method === 'DELETE') {
+        const index = secrets.indexOf(
+          decodeURIComponent(pathname.split('/environment/secrets/')[1])
+        );
+        if (index >= 0) secrets.splice(index, 1);
+      }
       return send(200, {});
+    }
+    if (variables && pathname.endsWith('/environment/variables')) {
+      return send(200, {
+        result: variables.map((_id) => ({
+          _id,
+          description: `the variable ${_id}`,
+          expressionType: 'string',
+          valueBase64: Buffer.from(`value of ${_id}`).toString('base64'),
+        })),
+        pagedResultsCookie: null,
+        totalPagedResultsPolicy: 'EXACT',
+        totalPagedResults: variables.length,
+        remainingPagedResults: -1,
+      });
+    }
+    if (variables && pathname.includes('/environment/variables/')) {
+      const _id = decodeURIComponent(
+        pathname.split('/environment/variables/')[1]
+      );
+      if (!variables.includes(_id)) {
+        return send(404, { code: 404, message: 'not found' });
+      }
+      if (req.method === 'DELETE') variables.splice(variables.indexOf(_id), 1);
+      return send(200, { _id, expressionType: 'string' });
     }
     if (
       services &&
@@ -2048,7 +2126,21 @@ const server = http.createServer((req, res) => {
         if (!nodes || !['GET', 'DELETE'].includes(req.method)) {
           return send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
         }
-        if (req.method === 'DELETE') journeys.delete(id);
+        if (req.method === 'DELETE') {
+          const realmOfRequest =
+            pathname.match(/\/realms\/root\/realms\/([^/]+)\//)?.[1] ?? '/';
+          const holder = enforceJourneyReferences
+            ? holderOfJourney(id, realmOfRequest)
+            : undefined;
+          if (holder) {
+            return send(400, {
+              code: 400,
+              reason: 'Bad Request',
+              message: `The journey '${id}' cannot be deleted: ${holder} still names it.`,
+            });
+          }
+          journeys.delete(id);
+        }
         return send(200, treeOf(id, nodes));
       }
       if (nodeRoute && req.method === 'DELETE') {

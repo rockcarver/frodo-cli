@@ -1,0 +1,53 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const sourceFile = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../src/configManagerOps/FrConfigAllOps.ts'
+);
+
+/**
+ * Loads `deploymentMapAll` (the types that `config pull all` pulls, per
+ * deployment type) without a library: every module that the file imports is
+ * replaced by spies, because the real ones pull in all of frodo-lib, whose
+ * bundled ESM cannot load under jest's ESM runtime. What a test reads is the
+ * table, not what the steps do.
+ * @param {object} jest the `jest` object of the calling test file
+ * @returns {Promise<Record<string, { name: string }[]>>} the table
+ */
+export async function loadDeploymentMapAll(jest) {
+  jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+    frodo: {
+      utils: {
+        getWorkingDirectory: () => '/work',
+        constants: {
+          CLASSIC_DEPLOYMENT_TYPE_KEY: 'classic',
+          CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud',
+          FORGEOPS_DEPLOYMENT_TYPE_KEY: 'forgeops',
+        },
+      },
+    },
+    state: { getDeploymentType: () => 'cloud' },
+  }));
+  const imports = [
+    ...fs
+      .readFileSync(sourceFile, 'utf8')
+      .matchAll(/import \{([^}]+)\} from '(\.[^']+)';/g),
+  ];
+  for (const [, names, from] of imports) {
+    // the run tracker is real
+    if (from.endsWith('/utils/OperationRun')) continue;
+    const exports = {};
+    for (const name of names.split(',').map((n) => n.trim())) {
+      exports[name] = jest.fn(async () => true);
+    }
+    if (from.endsWith('/utils/Console')) exports.printMessage = jest.fn();
+    jest.unstable_mockModule(
+      path.resolve(path.dirname(sourceFile), from),
+      () => exports
+    );
+  }
+  return (await import('../../src/configManagerOps/FrConfigAllOps.ts'))
+    .deploymentMapAll;
+}
