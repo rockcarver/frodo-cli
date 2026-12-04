@@ -265,7 +265,7 @@ export async function exportScopesToFile(
 }
 
 /**
- * Export all scopes to separate files named <scope-id>.scope.json
+ * Export all scopes to separate files named <scope-name>.scope.json (scope names are unique)
  * A scope that cannot be saved is printed and counted, the others are still saved, and one summary
  * names the ones that failed. A failure to read the scopes fails the command whatever
  * `allowFailures` says.
@@ -287,13 +287,13 @@ export async function exportScopesToFiles(
           'scope',
           scope,
           'id',
-          getFilePath(getTypedFilename(scope.id, 'scope'), true),
+          getFilePath(getTypedFilename(scope.name, 'scope'), true),
           includeMeta
         );
         run.recordSuccess();
       } catch (error) {
         printError(error);
-        run.recordFailure(scope.id, error);
+        run.recordFailure(scope.name, error);
       }
     }
     return run.finish();

@@ -376,28 +376,25 @@ describe('the preview of a delete (-d)', () => {
 });
 
 describe('export of all scopes to separate files (-A)', () => {
-  test('names each file after the id of its scope, so that scopes with the same name stay apart', async () => {
-    const twin = { id: 'twin-id', name: A.name };
+  test('names each file after the name of its scope (scope names are unique)', async () => {
     scope.exportScopes.mockResolvedValue({
-      scope: { [A.id]: A, [twin.id]: twin, [B.id]: B },
+      scope: { [A.id]: A, [B.id]: B },
     });
 
     expect(await ops.exportScopesToFiles(true, false)).toBe(true);
 
     expect(utils.saveToFile.mock.calls.map(([, , , file]) => file)).toEqual([
-      `${A.id}.scope.json`,
-      `${twin.id}.scope.json`,
-      `${B.id}.scope.json`,
+      `${A.name}.scope.json`,
+      `${B.name}.scope.json`,
     ]);
     expect(utils.getTypedFilename.mock.calls.map(([name]) => name)).toEqual([
-      A.id,
-      twin.id,
-      B.id,
+      A.name,
+      B.name,
     ]);
     // the scope itself is what is saved, with its id as the identifier
     expect(utils.saveToFile.mock.calls[1].slice(0, 3)).toEqual([
       'scope',
-      twin,
+      B,
       'id',
     ]);
     expect(printError).not.toHaveBeenCalled();
@@ -415,7 +412,7 @@ describe('export of all scopes to separate files (-A)', () => {
     expect(utils.saveToFile).toHaveBeenCalledTimes(2);
     expect(printError).toHaveBeenCalledTimes(1);
     expect(summary()).toBe(
-      `1 of 2 scopes failed:\n  - ${A.id}: Cannot write the file`
+      `1 of 2 scopes failed:\n  - ${A.name}: Cannot write the file`
     );
     expect(printMessage.mock.calls[0][1]).toBe('error');
   });

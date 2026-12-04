@@ -80,7 +80,7 @@ export default function setup() {
         c.command(
           `  $ frodo iga scope import -a -f ${s.allScopesFile} ${s.connId}\n`
         ) +
-        `  Import all scopes from the separate files <scope-id>.scope.json of a directory:\n` +
+        `  Import all scopes from the separate files *.scope.json of a directory:\n` +
         c.command(
           `  $ frodo iga scope import -A -D ${s.scopesDirectory} ${s.connId}\n`
         )

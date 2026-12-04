@@ -41,7 +41,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-f, --file [file]',
-        'Name of the export file. Cannot be used with -A. Defaults to <scope-id>.scope.json with -i, to a file named after the scope with -n, and to allScopes.scope.json with -a.'
+        'Name of the export file. Cannot be used with -A. Defaults to <scope-id>.scope.json with -i, <scope-name>.scope.json with -n, and allScopes.scope.json with -a.'
       ).conflicts(['allSeparate'])
     )
     .addOption(
@@ -53,7 +53,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all scopes as separate files <scope-id>.scope.json. Cannot be used with -i, -n, -f or -a.'
+        'Export all scopes as separate files <scope-name>.scope.json. Cannot be used with -i, -n, -f or -a.'
       ).conflicts(['scopeId', 'scopeName', 'file', 'all'])
     )
     .addOption(
@@ -81,7 +81,7 @@ export default function setup() {
         c.command(
           `  $ frodo iga scope export -a -f ${s.allScopesFile} -N ${s.connId}\n`
         ) +
-        `  Export all scopes as separate files <scope-id>.scope.json into a directory:\n` +
+        `  Export all scopes as separate files <scope-name>.scope.json into a directory:\n` +
         c.command(
           `  $ frodo iga scope export -A -D ${s.scopesDirectory} ${s.connId}\n`
         )

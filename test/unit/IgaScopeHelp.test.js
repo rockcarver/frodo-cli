@@ -112,14 +112,16 @@ describe('the file options', () => {
   it('export names the default file of each form', () => {
     const file = optionOf('export', '--file');
 
-    expect(file.description).toContain('<scope-id>.scope.json');
-    expect(file.description).toContain('allScopes.scope.json');
+    // with -i the id as typed, with -n the name of the scope, with -a one file for all
+    expect(file.description).toContain('<scope-id>.scope.json with -i');
+    expect(file.description).toContain('<scope-name>.scope.json with -n');
+    expect(file.description).toContain('allScopes.scope.json with -a');
   });
 
-  it('the -A of export names the files after the scope id, and the -A of import reads *.scope.json', () => {
-    expect(optionOf('export', '--all-separate').description).toContain(
-      '<scope-id>.scope.json'
-    );
+  it('the -A of export names the files after the scope name (names are unique), and the -A of import reads *.scope.json', () => {
+    const named = optionOf('export', '--all-separate').description;
+    expect(named).toContain('<scope-name>.scope.json');
+    expect(named).not.toContain('<scope-id>');
     expect(optionOf('import', '--all-separate').description).toContain(
       '*.scope.json'
     );
