@@ -840,6 +840,141 @@ describe('a holder whose delete failed and was forgiven still names its journey,
 });
 
 /**
+ * An object that a step SPARES because the run logs in as it (an OAuth2 client
+ * or an AI agent) is still there, and it may name a journey: the journey is
+ * kept (exit 1, which `--allow-failures` does not forgive), and `--force` does
+ * not clear the identity of the run, so the journey stays kept also with it. A
+ * SAML provider is never spared, so it is not a case here.
+ */
+describe('a journey that the identity of the run names', () => {
+  const identityClient = () => ({
+    ...clientNaming('Login'),
+    _id: 'idmAdminClient',
+  });
+  const identityAiAgent = (journey) => ({
+    ...aiAgentNaming(journey),
+    _id: 'test-account',
+  });
+  const cases = [
+    [
+      'the OAuth2 client that the run logs in through',
+      () => tenantData({ clients: [identityClient(), { _id: 'rp-a' }] }),
+      /\/agents\/OAuth2Client\/idmAdminClient/,
+      "Keeping OAuth2 client 'idmAdminClient'",
+    ],
+    [
+      'the AI agent of the service account that logs in',
+      () => tenantData({ aiAgents: [identityAiAgent('Login')] }),
+      /\/agents\/AIAgent\/test-account/,
+      "Keeping AI agent 'test-account'",
+    ],
+  ];
+  describe.each(cases)('%s names Login', (_what, data, touched, keeping) => {
+    const tenant = useTenant(() => data());
+    const loginDeleted = () =>
+      tenant
+        .writes()
+        .some((write) =>
+          /^DELETE .*\/realms\/alpha\/.*\/trees\/Login$/.test(write)
+        );
+    const holderWritten = () =>
+      tenant.writes().filter((write) => touched.test(write));
+
+    test.each([
+      ['-y', 'config delete --all -y'],
+      ['-y --allow-failures', 'config delete --all -y --allow-failures'],
+      ['-y --force', 'config delete --all -y --force'],
+      [
+        '-y --force --allow-failures',
+        'config delete --all -y --force --allow-failures',
+      ],
+    ])(
+      '%s: Login is kept, exit 1, nothing is sent for it and nothing is cleared in the identity, the other journeys go on',
+      (_flags, line) => {
+        const result = tenant.run(line);
+
+        expect(result.status).toBe(1);
+        expect(result.output).toContain(keeping);
+        expect(result.output).toContain(
+          "Kept: journey 'Login' in realm 'alpha'"
+        );
+        expect(result.output).toContain('the identity this run uses');
+        expect(loginDeleted()).toBe(false);
+        // the identity is neither deleted nor cleared (a clear is a PUT)
+        expect(holderWritten()).toEqual([]);
+        expect(
+          tenant
+            .writes()
+            .some((write) => /\/trees\/(Checkout|Payment)$/.test(write))
+        ).toBe(true);
+        if (line.includes('--force')) {
+          expect(result.output).toContain('also with --force');
+        }
+      }
+    );
+
+    test.each([
+      ['-d', 'config delete --all -d'],
+      ['-d --force', 'config delete --all -d --force'],
+    ])(
+      '%s: the plan keeps it too and exits 1, as the run does, and sends nothing',
+      (_flags, line) => {
+        const result = tenant.run(line);
+
+        expect(result.status).toBe(1);
+        expect(result.output).toContain(
+          "Kept: journey 'Login' in realm 'alpha'"
+        );
+        expect(result.output).not.toContain(
+          "Dry run: would delete journey 'Login'"
+        );
+        expect(tenant.writes()).toEqual([]);
+      }
+    );
+  });
+
+  describe('next to an ordinary holder that names another journey', () => {
+    const tenant = useTenant(() =>
+      tenantData({
+        aiAgents: [
+          identityAiAgent('Login'),
+          { ...aiAgentNaming('Payment'), _id: 'ai-other' },
+        ],
+      })
+    );
+
+    test('only the journey of the identity is kept: the other holder is deleted first, so its journey goes', () => {
+      const result = tenant.run('config delete --all -y');
+
+      expect(result.status).toBe(1);
+      const trees = tenant
+        .writes()
+        .filter((write) => /\/trees\/[^/]+$/.test(write))
+        .map((write) => write.split('/').pop());
+      expect(trees).toContain('Payment');
+      expect(trees).toContain('Checkout');
+      expect(trees).not.toContain('Login');
+      expect(
+        tenant.writes().filter((write) => write.includes('/AIAgent/ai-other'))
+      ).toHaveLength(1);
+    });
+  });
+
+  describe('the control: a client that is not the identity, with --force', () => {
+    const tenant = useTenant(() =>
+      tenantData({ clients: [{ ...clientNaming('Login'), _id: 'rp-a' }] })
+    );
+
+    test('is deleted before the journey it names, as before: exit 0, nothing kept', () => {
+      const result = tenant.run('config delete --all -y --force');
+
+      expect(result.status).toBe(0);
+      expect(result.output).not.toContain('Kept:');
+    });
+  });
+});
+
+/**
  * A realm whose server does not offer the agent type `AIAgent` has no AI
  * agents: the library reads a type list that is not served (404) as no types,
  * and the step says so in one line instead of failing in every realm.

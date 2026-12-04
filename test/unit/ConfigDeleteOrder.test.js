@@ -12,11 +12,25 @@ import { loadDeploymentMapAll } from '../utils/LoadDeploymentMapAll.js';
 const deploymentMapAll = await loadDeploymentMapAll(jest);
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: { authn: { journey: {} } },
+  state: {},
+}));
+// the runner prints; the order is read from what it called
+jest.unstable_mockModule('../../src/utils/Console', () => ({
+  printMessage: () => undefined,
+  printError: () => undefined,
+}));
+jest.unstable_mockModule('../../src/utils/interactive/NavigationMenu', () => ({
+  renderFramedBox: () => '',
+}));
+jest.unstable_mockModule('../../src/utils/interactive/TerminalWidth', () => ({
+  terminalFrameWidth: () => 80,
 }));
 const { DELETE_REFERENCES, HOLDER_STEP } =
   await import('../../src/ops/ConfigDeleteReferences.ts');
-const { DELETE_STEPS, deploymentMapDelete } =
+const { DELETE_STEPS, deploymentMapDelete, stepsFor } =
   await import('../../src/ops/ConfigDeleteSteps.ts');
+const { runConfigDelete } = await import('../../src/ops/ConfigDeleteOps.ts');
+const { scopeOf } = await import('../../src/ops/ConfigDeleteScope.ts');
 
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
 
@@ -112,6 +126,101 @@ describe('holders before targets', () => {
     }
     expect(checked).toBeGreaterThanOrEqual(6);
   });
+});
+
+/**
+ * The order of the table is read above. This is the order that the RUNNER
+ * follows: it is what a person gets, and the table can be right while the runner
+ * walks it the wrong way.
+ */
+describe('the runner runs the steps in the order of the table', () => {
+  /** The calls of a run with every step replaced by one that records where it ran. */
+  async function calls(deployment, realms) {
+    const log = [];
+    let realm = '/';
+    const steps = stepsFor(deployment, scopeOf({}));
+    const runs = Object.fromEntries(
+      steps.map((step) => [
+        step.name,
+        async () => {
+          log.push(
+            step.phase === 'realm' ? `${step.name}@${realm}` : step.name
+          );
+          return true;
+        },
+      ])
+    );
+    await runConfigDelete(
+      {
+        deployment,
+        host: 'openam-matrix.example.com',
+        scope: scopeOf({}),
+        realms,
+        skippedRealms: [],
+        self: [{ category: 'service account', id: 'sa-1' }],
+        dryRun: false,
+        allowFailures: false,
+        force: false,
+      },
+      {
+        runs,
+        setRealm: (name) => {
+          realm = name;
+        },
+        getRealm: () => realm,
+        now: () => new Date('2026-12-01T00:00:00Z'),
+      }
+    );
+    return { log, steps };
+  }
+
+  test.each(DEPLOYMENTS)(
+    'on %s each realm gets the realm steps in the order of the table, one realm after the other, and then the steps of the tenant in the order of the table, once',
+    async (deployment) => {
+      const { log, steps } = await calls(deployment, ['alpha', 'bravo']);
+
+      const realmNames = steps
+        .filter((step) => step.phase === 'realm')
+        .map((step) => step.name);
+      const globalNames = steps
+        .filter((step) => step.phase !== 'realm')
+        .map((step) => step.name);
+      expect(log).toEqual([
+        ...realmNames.map((name) => `${name}@alpha`),
+        ...realmNames.map((name) => `${name}@bravo`),
+        ...globalNames,
+      ]);
+    }
+  );
+
+  test.each(DEPLOYMENTS)(
+    'on %s every edge of the table has its holder run before its target, in every realm',
+    async (deployment) => {
+      const { log } = await calls(deployment, ['alpha', 'bravo']);
+
+      const position = (name) => log.indexOf(name);
+      const names = new Set(log.map((entry) => entry.split('@')[0]));
+      const edges = DELETE_REFERENCES.filter(
+        ({ holder, target }) => names.has(holder) && names.has(target)
+      );
+      expect(edges.length).toBeGreaterThan(5);
+      for (const { holder, target } of edges) {
+        for (const realm of ['alpha', 'bravo']) {
+          const first = position(`${holder}@${realm}`);
+          const second = position(`${target}@${realm}`);
+          // a step of the tenant has no realm: it runs once, after every realm
+          const holderAt = first >= 0 ? first : position(holder);
+          const targetAt = second >= 0 ? second : position(target);
+          expect([holder, target, realm, holderAt < targetAt]).toEqual([
+            holder,
+            target,
+            realm,
+            true,
+          ]);
+        }
+      }
+    }
+  );
 });
 
 describe('the phases and the end of the order', () => {

@@ -103,6 +103,20 @@ describe.each([
   });
 });
 
+describe('the step journeys', () => {
+  test('is told what ran before it, whether --force is set, and who the run is, so that it never clears the identity of the run', async () => {
+    const before = new Set(['oauth-clients']);
+
+    await STEP_RUNS.journeys(context({ force: true, dryRun: true, before }));
+
+    expect(spies.deleteJourneysOfRealm).toHaveBeenCalledTimes(1);
+    const call = spies.deleteJourneysOfRealm.mock.calls[0][0];
+    expect(call).toMatchObject({ realm: 'alpha', dryRun: true, force: true });
+    expect(call.before).toBe(before);
+    expect(call.self).toBe(self);
+  });
+});
+
 describe.each([
   ['iga-workflows', 'deleteIgaWorkflows'],
   ['remote-proxies', 'deleteRemoteProxiesOfTenant'],

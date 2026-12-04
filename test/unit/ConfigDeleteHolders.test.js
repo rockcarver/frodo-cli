@@ -670,6 +670,72 @@ describe('a holder that was left behind is counted, whatever --allow-failures sa
   });
 });
 
+describe('the identity of the run that a step spares is still there, and counts as left', () => {
+  // an object that the step keeps because the run logs in as it may name a journey, so the journey must stay
+  test('an OAuth2 client of the run is counted, in a run and in a plan, and a client that is deleted is not', async () => {
+    tenant.clients = [{ _id: 'rp-1' }, { _id: 'service-account' }];
+
+    const run1 = await run(deleteOAuth2ClientsOfRealm);
+    const plan = await run(deleteOAuth2ClientsOfRealm, { dryRun: true });
+
+    expect(run1).toEqual({ ok: true, kept: [], left: 1 });
+    expect(plan).toEqual({ ok: true, kept: [], left: 1 });
+    expect(deletes()).toEqual(['delete client rp-1']);
+  });
+
+  test('an AI agent of the run is counted, whatever else the step does', async () => {
+    tenant.aiAgents = [{ _id: 'ai-1' }, { _id: 'sa-1' }];
+
+    const outcome = await run(deleteAgentsOfRealm);
+
+    expect(outcome.left).toBe(1);
+    expect(deletes()).toContain('delete ai agent ai-1');
+    expect(deletes()).not.toContain('delete ai agent sa-1');
+  });
+
+  test('an AI agent of the run counts next to one that failed to delete', async () => {
+    tenant.aiAgents = [{ _id: 'ai-1' }, { _id: 'sa-1' }];
+    tenant.fail.add('ai-1');
+
+    const outcome = await run(deleteAgentsOfRealm, { allowFailures: true });
+
+    expect(outcome).toEqual({ ok: true, kept: [], left: 2 });
+  });
+
+  test('an agent of another type that is the identity, and a software publisher, name no journey and are not counted', async () => {
+    tenant.agents = [
+      { _id: 'web-1', _type: { _id: 'WebAgent' } },
+      { _id: 'sa-1', _type: { _id: 'WebAgent' } },
+      { _id: 'pub-1', _type: { _id: 'SoftwarePublisher' } },
+    ];
+
+    const outcome = await run(deleteAgentsOfRealm);
+
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
+    expect(text()).toContain("Keeping agent 'sa-1'");
+    expect(text()).toContain("Keeping agent 'pub-1'");
+  });
+
+  test('a SAML provider is never spared, so no provider is counted whatever its entity id', async () => {
+    tenant.providers = [{ entityId: 'sa-1' }, { entityId: 'urn:sp:a' }];
+
+    const outcome = await run(deleteSamlProvidersOfRealm);
+
+    expect(outcome.left).toBe(0);
+    expect(deletes().filter((call) => call.includes('provider'))).toEqual([
+      'delete provider sa-1',
+      'delete provider urn:sp:a',
+    ]);
+  });
+
+  test('a realm without the AI agent type counts none', async () => {
+    tenant.agentTypes = ['WebAgent'];
+    tenant.aiAgents = [{ _id: 'sa-1' }];
+
+    expect((await run(deleteAgentsOfRealm)).left).toBe(0);
+  });
+});
+
 describe('a realm that does not offer the AI agent type', () => {
   test('has no AI agents: one plain line, the AI agents are not read, and it is no failure', async () => {
     tenant.agentTypes = ['WebAgent', 'SoftwarePublisher'];

@@ -60,6 +60,7 @@ describe('a delete', () => {
       left: 0,
       leftIds: [],
       unread: false,
+      keptIds: ['me'],
     });
     expect(text()).toContain("Deleted OAuth2 client 'one' in realm 'alpha'.");
     expect(text()).toContain("Deleted OAuth2 client 'two' in realm 'alpha'.");
@@ -82,6 +83,51 @@ describe('a delete', () => {
     );
     expect(text()).toContain("Dry run: would delete OAuth2 client 'two' in realm 'alpha'.");
     expect(text()).toContain("Deleted OAuth2 client 'two' in realm 'alpha'.");
+  });
+
+  test('names the ids that it kept, in a plan and in a run, also when nothing is left to delete', async () => {
+    const list = async () => [
+      { id: 'me', keep: 'it is the identity this run uses' },
+      { id: 'pub', keep: 'another step deletes it' },
+    ];
+
+    const run = await selectPlanDelete(step({ list }).options);
+    const plan = await selectPlanDelete(step({ list, dryRun: true }).options);
+
+    expect(run.keptIds).toEqual(['me', 'pub']);
+    expect(plan.keptIds).toEqual(['me', 'pub']);
+    expect(run.selected).toBe(0);
+  });
+
+  test('the summary of failed circles of trust says "circles of trust", not "circle of trusts"', async () => {
+    const { options } = step({
+      noun: 'circle of trust',
+      nouns: 'circles of trust',
+      list: async () => [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+      remove: async ({ id }) => {
+        if (id !== 'c') throw new Error('refused');
+      },
+    });
+
+    await selectPlanDelete(options);
+
+    expect(text()).toMatch(/2 of 3 circles of trust failed/);
+    expect(text()).not.toContain('circle of trusts');
+  });
+
+  test('a single failed circle of trust is not pluralised', async () => {
+    const { options } = step({
+      noun: 'circle of trust',
+      nouns: 'circles of trust',
+      list: async () => [{ id: 'a' }],
+      remove: async () => {
+        throw new Error('refused');
+      },
+    });
+
+    await selectPlanDelete(options);
+
+    expect(text()).toMatch(/1 of 1 circle of trust failed/);
   });
 
   test('names what it keeps and why, and never sends a delete for it', async () => {
@@ -112,6 +158,7 @@ describe('a delete', () => {
       left: 1,
       leftIds: ['one'],
       unread: false,
+      keptIds: ['me'],
     });
     expect(text()).toContain("OAuth2 client 'one' in realm 'alpha'");
     expect(text()).toMatch(/1 of 2 OAuth2 clients failed/);
@@ -135,6 +182,7 @@ describe('a delete', () => {
       left: 1,
       leftIds: ['one'],
       unread: false,
+      keptIds: ['me'],
     });
     expect(text()).toContain('--allow-failures');
   });
@@ -171,6 +219,7 @@ describe('a delete', () => {
       left: 0,
       leftIds: [],
       unread: false,
+      keptIds: [],
     });
     expect(removed).toEqual([]);
     expect(text()).toContain(
@@ -265,6 +314,7 @@ describe('a plan', () => {
       left: 0,
       leftIds: [],
       unread: false,
+      keptIds: ['me'],
     });
     expect(text()).toContain(
       "Dry run: would delete OAuth2 client 'one' in realm 'alpha'."
