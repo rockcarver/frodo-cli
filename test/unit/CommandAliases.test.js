@@ -536,8 +536,9 @@ describe('the old words of the planned renames (cli#1264)', () => {
       const page = renderHelp(config).replace(/\n {10,}(?=\S)/g, ' ');
       expect(page).toContain('Usage: config [options] [command]');
       expect(page).not.toContain('Usage: config-manager');
-      // the list of the group names the verbs under their one name
+      // the list of the group names the verbs under their one name (delete is hidden from the page, not from the tree)
       expect(config.commands.map((c) => c.name()).sort()).toEqual([
+        'delete',
         'export',
         'import',
         'migrate',

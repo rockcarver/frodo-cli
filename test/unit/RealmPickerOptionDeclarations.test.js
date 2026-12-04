@@ -12,9 +12,13 @@ import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
  * post-auth realm picker may then open only with that option. `frodo config
  * export` is the one such command: the realm limits the export with `-r`,
  * `--realm-only` (a boolean flag; the realm itself is the positional after the
- * host) and changes nothing without it.
+ * host) and changes nothing without it. `frodo config delete` is the other one:
+ * a realm limits the delete only with `--realm-only`, and without it the realm
+ * after the host is refused.
  */
 const DECLARING = {
+  // the delete of the whole configuration: a realm after the host limits it only with --realm-only (a flag without a letter)
+  'frodo config delete': { attribute: 'realmOnly', flags: '--realm-only' },
   'frodo config export': { attribute: 'realmOnly', flags: '-r, --realm-only' },
 };
 
