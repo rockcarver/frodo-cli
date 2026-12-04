@@ -106,12 +106,34 @@ describe('isPlainName', () => {
     ['a\u200bb', 'a zero width space'],
     ['a\u2060b', 'a word joiner'],
     ['\ufeffa', 'a byte order mark'],
+    [' a', 'a blank at the start'],
+    ['a ', 'a blank at the end'],
+    ['\u00a0a', 'a no-break space at the start'],
+    ['a\u3000', 'an ideographic space at the end'],
+    ['a\n', 'a line feed at the end'],
+    ['a\ud800b', 'a lone high surrogate'],
+    ['a\udc00b', 'a lone low surrogate'],
+    ['\ud83d', 'a high surrogate at the end'],
+    ['\udc68\ud83d', 'a pair in the wrong order'],
   ])('%j (%s) is not a plain name', (name) => {
     expect(isPlainName(name)).toBe(false);
   });
 
+  // a blank inside a name is part of a name (a journey is called 'Login with Email'); a pair of surrogates is one
+  // character beyond U+FFFF (an emoji), which a name may hold
+  test.each([
+    ['a b', 'a blank inside'],
+    ['Login with Email', 'blanks inside'],
+    ['a\ud83d\udc68b', 'a surrogate pair inside'],
+    ['\ud83d\udc68', 'a surrogate pair alone'],
+  ])('%j (%s) is a plain name', (name) => {
+    expect(isPlainName(name)).toBe(true);
+  });
+
   test('the rule says what it refuses, in the words of a message', () => {
     expect(PLAIN_NAME_RULE).toContain('a plain name is not blank');
+    expect(PLAIN_NAME_RULE).toContain('does not start or end with a blank');
+    expect(PLAIN_NAME_RULE).toContain('lone surrogate');
     expect(PLAIN_NAME_RULE).toContain('..');
     // the semicolon sits with the other characters of a path: `?, #, %, ;`
     expect(PLAIN_NAME_RULE).toContain('?, #, %, ;, ..');

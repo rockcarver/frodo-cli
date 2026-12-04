@@ -4,14 +4,14 @@
  * slash, a `..` segment, a `?` or a `#` in it names another object than the one that was listed, whatever
  * the tenant lists; so does an id with a `;`, because a server may read what follows a `;` as a path
  * parameter and not as part of the name (`a;b` may address `a`). A command that deletes by an id that the
- * tenant listed never sends one that is not a plain name
+ * tenant listed never sends one that is not a plain name, and a selector that is an id is one too
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md,
  * a selector is an id or a name, never a path).
  */
 
 /** What a plain name is, in the words of a message about an id that is not one. */
 export const PLAIN_NAME_RULE =
-  'a plain name is not blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character, text direction control or invisible separator';
+  'a plain name is not blank, does not start or end with a blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character, lone surrogate, text direction control or invisible separator';
 
 /**
  * The format characters that make a name look like another one or hide in it, which no name holds: the text
@@ -24,19 +24,23 @@ export const PLAIN_NAME_RULE =
 const SPOOFING_CHARACTER = /[\u202A-\u202E\u2066-\u2069\u200B\u2060\uFEFF]/u;
 
 /**
- * Whether a listed id is a plain name. The library puts the id into the path of the request as it is given,
+ * Whether an id is a plain name. The library puts the id into the path of the request as it is given,
  * so an id with a slash, a `..` segment, a `?`, a `#` or a `;` in it would name another object than the one that
- * was listed, whatever the tenant lists. A delete never puts such an id into its request. An id with a text direction
- * control or an invisible separator is not deleted either: what is shown for it would not be what it is.
- * @param {string} name the listed id, without any type prefix
+ * was listed or typed, whatever the tenant lists. A command never puts such an id into its request. An id with a
+ * text direction control or an invisible separator is not sent either: what is shown for it would not be what it
+ * is. A blank at the start or the end is trimmed by a server, so the id would name another object, and a lone
+ * surrogate is no text a request can carry; the library refused both per function before its request layer did
+ * one check for every request.
+ * @param {string} name the id, without any type prefix
  * @returns {boolean} true if the name is safe to put into a path and to show
  */
 export function isPlainName(name: string): boolean {
   return (
     name.trim() !== '' &&
+    name === name.trim() &&
     name !== '.' &&
     !name.includes('..') &&
-    !/[/\\?#%;\p{Cc}]/u.test(name) &&
+    !/[/\\?#%;\p{Cc}\p{Cs}]/u.test(name) &&
     !SPOOFING_CHARACTER.test(name)
   );
 }

@@ -1216,7 +1216,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
 
     const SEMICOLON_RULE =
-      'is listed with an id that is not a plain name (a plain name is not blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character';
+      'is listed with an id that is not a plain name (a plain name is not blank, does not start or end with a blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character';
     const withSemicolon = () => ({
       'provisioner.openicf/a;b': connector('a;b'),
       'provisioner.openicf/a': connector('a'),
