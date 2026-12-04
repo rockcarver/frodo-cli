@@ -455,6 +455,9 @@ export type CircleOfTrustDeleteSelector = { all: true } | { cotId: string };
 const PROVIDERS_NOTE =
   'Deleting a circle of trust does not delete the providers it lists. Without the circle there is no federation between them through it.';
 
+/** The ending of what a circle lists for a SAML 2.0 entity provider: `<entity id>|saml2`. */
+const SAML2_ENDING = '|saml2';
+
 /**
  * The providers that a circle of trust lists, or undefined when the circle does
  * not say (no list, or a list that is not a list of texts): nobody can tell
@@ -471,65 +474,112 @@ function listedProviders(cot: CircleOfTrust): string[] | undefined {
 }
 
 /**
- * The providers that a circle of trust lists, as the entity ids a person knows
- * them by: the tenant lists each as `<entity id>|saml2`, and a trailing `|saml2`
- * goes away while any other ending stays. `saml cot list -l` cuts each provider
- * at its first `|` instead; the two differ only for an entity id that holds a
- * `|` and for a protocol other than SAML 2.0, and this command keeps the text
- * that the cut would lose because the ending says which protocol a provider
- * speaks and an id may hold a `|`.
- * @param {CircleOfTrust} cot the circle of trust
- * @returns {string[]} the entity ids, written so that none can change what a terminal shows
+ * What a circle of trust lists, told apart by whether the provider is there:
+ * the providers that still exist, and the entries that name a SAML entity
+ * provider that the realm does not have any more. Only the first count: a circle
+ * that lists none of them is deleted without `force`.
  */
-function trustedProviderIds(cot: CircleOfTrust): string[] {
-  return (listedProviders(cot) ?? []).map((provider) =>
-    printable(provider.replace(/\|saml2$/, ''))
-  );
-}
+type Listing = { existing: string[]; dangling: string[] };
 
-/** The part of a line that names the providers that a circle lists: empty when it lists none. */
-function providersOf(cot: CircleOfTrust): string {
-  const providers = trustedProviderIds(cot);
-  return providers.length > 0
-    ? ` (trusted providers: ${providers.join(', ')})`
-    : '';
+/**
+ * Sorts what a circle of trust lists into the providers that exist and the
+ * entries that do not. An entry `<entity id>|saml2` names a SAML 2.0 entity
+ * provider and is dangling when the realm has no entity provider with that
+ * entity id. An entry with any other ending (or none) names something that this
+ * command cannot look up, so it counts as a provider that exists. Each is
+ * written as the entity id a person knows it by: a trailing `|saml2` goes away
+ * while any other ending stays. `saml cot list -l` cuts each provider at its
+ * first `|` instead; the two differ only for an entity id that holds a `|` and
+ * for a protocol other than SAML 2.0, and this command keeps the text that the
+ * cut would lose because the ending says which protocol a provider speaks and
+ * an id may hold a `|`.
+ * @param {string[]} entries what the circle lists, as the tenant lists it
+ * @param {ReadonlySet<string>} entityIds the entity ids of the SAML entity providers of the realm
+ * @returns {Listing} the providers that exist and the entries that do not, written so that none can change what a terminal shows
+ */
+function sortListing(
+  entries: string[],
+  entityIds: ReadonlySet<string>
+): Listing {
+  const listing: Listing = { existing: [], dangling: [] };
+  for (const entry of entries) {
+    const saml2 = entry.endsWith(SAML2_ENDING);
+    const id = saml2 ? entry.slice(0, -SAML2_ENDING.length) : entry;
+    (saml2 && !entityIds.has(id) ? listing.dangling : listing.existing).push(
+      printable(id)
+    );
+  }
+  return listing;
 }
 
 /**
- * The line that says a circle of trust is, or would be, deleted: its id and the
- * providers it lists. The plan of the question, the dry run and the delete say
- * it with this one function, so that a preview describes what a delete does.
- * @param {CircleOfTrust} cot the circle of trust
+ * The part of a line that names what a circle lists: the providers that exist
+ * and the entries that name a provider that does not exist any more; empty when
+ * it lists nothing.
+ * @param {Listing | undefined} listing what the circle lists
+ * @returns {string} the part of the line, with its leading blank
+ */
+function describeListing(listing: Listing | undefined): string {
+  const parts: string[] = [];
+  if (listing && listing.existing.length > 0) {
+    parts.push(`trusted providers: ${listing.existing.join(', ')}`);
+  }
+  if (listing && listing.dangling.length > 0) {
+    parts.push(
+      `trusted providers that do not exist: ${listing.dangling.join(', ')}`
+    );
+  }
+  return parts.length > 0 ? ` (${parts.join('; ')})` : '';
+}
+
+/** A circle of trust and what it lists; the listing is undefined when the circle does not say. */
+type Judged = { cot: CircleOfTrust; listing: Listing | undefined };
+
+/**
+ * The line that says a circle of trust is, or would be, deleted: its id and what
+ * it lists. The plan of the question, the dry run and the delete say it with this
+ * one function, so that a preview describes what a delete does.
+ * @param {Judged} judged the circle of trust and what it lists
  * @param {boolean} dryRun true for a line of the plan or of a dry run
  * @returns {string} the line
  */
-function deleteLine(cot: CircleOfTrust, dryRun: boolean): string {
-  return `${dryRun ? 'Dry run: ' : ''}Deleting circle of trust: ${printable(cot._id)}${providersOf(cot)}`;
+function deleteLine({ cot, listing }: Judged, dryRun: boolean): string {
+  return `${dryRun ? 'Dry run: ' : ''}Deleting circle of trust: ${printable(cot._id)}${describeListing(listing)}`;
 }
 
-/** Why a circle of trust is not deleted: it lists providers and `force` was not given, or its providers cannot be read. */
-type KeptCircle = { cot: CircleOfTrust; reason: 'lists' | 'unreadable' };
+/** Why a circle of trust is not deleted: it lists providers that exist and `force` was not given, or its providers cannot be read. */
+type KeptCircle = Judged & { reason: 'lists' | 'unreadable' };
 
 /**
  * Splits the selected circles into the ones that are deleted and the ones that
- * are kept. A circle that lists providers is kept unless `force` was given, and
- * a circle whose providers cannot be read is kept whatever `force` says.
+ * are kept. A circle that lists a provider that exists is kept unless `force` was
+ * given, a circle that lists only entries for providers that do not exist is
+ * deleted, and a circle whose providers cannot be read is kept whatever `force`
+ * says.
  * @param {CircleOfTrust[]} selected the circles of trust that were selected
- * @param {boolean} force true to delete a circle that lists providers
- * @returns {{ toDelete: CircleOfTrust[]; kept: KeptCircle[] }} what is deleted and what is kept, in the order of `selected`
+ * @param {boolean} force true to delete a circle that lists providers that exist
+ * @param {ReadonlySet<string>} entityIds the entity ids of the SAML entity providers of the realm
+ * @returns {{ toDelete: Judged[]; kept: KeptCircle[] }} what is deleted and what is kept, in the order of `selected`
  */
 function sortOut(
   selected: CircleOfTrust[],
-  force: boolean
-): { toDelete: CircleOfTrust[]; kept: KeptCircle[] } {
-  const toDelete: CircleOfTrust[] = [];
+  force: boolean,
+  entityIds: ReadonlySet<string>
+): { toDelete: Judged[]; kept: KeptCircle[] } {
+  const toDelete: Judged[] = [];
   const kept: KeptCircle[] = [];
   for (const cot of selected) {
-    const providers = listedProviders(cot);
-    if (providers === undefined) kept.push({ cot, reason: 'unreadable' });
-    else if (providers.length > 0 && !force)
-      kept.push({ cot, reason: 'lists' });
-    else toDelete.push(cot);
+    const entries = listedProviders(cot);
+    if (entries === undefined) {
+      kept.push({ cot, listing: undefined, reason: 'unreadable' });
+      continue;
+    }
+    const listing = sortListing(entries, entityIds);
+    if (listing.existing.length > 0 && !force) {
+      kept.push({ cot, listing, reason: 'lists' });
+    } else {
+      toDelete.push({ cot, listing });
+    }
   }
   return { toDelete, kept };
 }
@@ -542,12 +592,14 @@ type DeleteResult = { planned: boolean; succeeded: boolean };
 
 /**
  * The work of `deleteCirclesOfTrust` and `printCirclesOfTrustDeletePlan`: read
- * the circles once, select, sort out what is deleted and what is kept, and
- * delete one by one (or show, in a dry run).
+ * the circles once, select, read the SAML entity providers when a selected
+ * circle lists anything (one request more, to know which of the listed
+ * providers exist), sort out what is deleted and what is kept, and delete one
+ * by one (or show, in a dry run).
  * @param {CircleOfTrustDeleteSelector} selector all circles, or the one with this exact id
  * @param {boolean} dryRun true to delete none
  * @param {boolean} allowFailures true to succeed although some deletes failed
- * @param {boolean} force true to delete a circle that lists providers
+ * @param {boolean} force true to delete a circle that lists providers that exist
  * @returns {Promise<DeleteResult>} whether a plan could be made and whether the run succeeded
  */
 async function deleteOrPlan(
@@ -584,15 +636,35 @@ async function deleteOrPlan(
     printMessage('No circles of trust found to delete.');
     return { planned: true, succeeded: true };
   }
-  const { toDelete, kept } = sortOut(selected, force);
+  // which of the listed providers exist: only those count. It is read when a
+  // selected circle lists anything, also with `force`, and when it cannot be
+  // read no circle is touched, because nobody knows which providers are there.
+  let entityIds = new Set<string>();
+  if (selected.some((cot) => (listedProviders(cot) ?? []).length > 0)) {
+    try {
+      entityIds = new Set(
+        (await frodo.saml2.entityProvider.readSaml2ProviderStubs()).map(
+          (stub) => stub.entityId
+        )
+      );
+    } catch (error) {
+      printError(error, 'Error reading SAML entity providers');
+      printMessage(
+        'No circle of trust is deleted: it is not known which of the providers that the circles list exist.',
+        'error'
+      );
+      return { planned: false, succeeded: false };
+    }
+  }
+  const { toDelete, kept } = sortOut(selected, force, entityIds);
   if (typed !== undefined && kept.length > 0) {
     // a named circle that is kept is a refusal, which no option but --force
     // (and never for providers that cannot be read) turns into a delete
-    const [{ cot, reason }] = kept;
+    const [{ cot, listing, reason }] = kept;
     const name = printable(cot._id);
     const refusal =
       reason === 'lists'
-        ? `Circle of trust '${name}' lists providers (${trustedProviderIds(cot).join(', ')}), so it is not deleted. --force deletes it anyway: the providers are not deleted, and without the circle there is no federation between them through it.`
+        ? `Circle of trust '${name}' lists providers (${listing?.existing.join(', ')}), so it is not deleted. --force deletes it anyway: the providers are not deleted, and without the circle there is no federation between them through it.`
         : `Circle of trust '${name}' is not deleted: the providers it lists cannot be read, so it is not known whether it lists any. --force does not change that.`;
     printMessage(
       `${dryRun ? 'Dry run: the delete would be refused. ' : ''}${refusal}`,
@@ -601,11 +673,11 @@ async function deleteOrPlan(
     return { planned: true, succeeded: false };
   }
   // what the delete leaves alone is said, so that nobody wonders
-  for (const { cot, reason } of kept) {
+  for (const { cot, listing, reason } of kept) {
     printMessage(
       `${dryRun ? 'Dry run: ' : ''}Keeping circle of trust: ${printable(cot._id)}${
         reason === 'lists'
-          ? providersOf(cot)
+          ? describeListing(listing)
           : ' (its providers cannot be read)'
       }`
     );
@@ -616,28 +688,31 @@ async function deleteOrPlan(
     allowFailures: allowFailures && kept.length === 0,
   });
   let deletedWithProviders = 0;
-  for (const cot of toDelete) {
+  for (const judged of toDelete) {
     if (dryRun) {
-      printMessage(deleteLine(cot, true));
+      printMessage(deleteLine(judged, true));
       continue;
     }
     try {
       // the id the circle was listed with, never the text that was typed
-      await frodo.saml2.circlesOfTrust.deleteCircleOfTrust(cot._id);
-      printMessage(deleteLine(cot, false));
+      await frodo.saml2.circlesOfTrust.deleteCircleOfTrust(judged.cot._id);
+      printMessage(deleteLine(judged, false));
       run.recordSuccess();
-      if (trustedProviderIds(cot).length > 0) deletedWithProviders++;
+      if ((judged.listing?.existing.length ?? 0) > 0) deletedWithProviders++;
     } catch (error) {
       // the error of the library names the id: the line names the circle
-      printError(error, `Error deleting circle of trust ${printable(cot._id)}`);
-      run.recordFailure(printable(cot._id), causeOf(error));
+      printError(
+        error,
+        `Error deleting circle of trust ${printable(judged.cot._id)}`
+      );
+      run.recordFailure(printable(judged.cot._id), causeOf(error));
     }
   }
   debugMessage(`cli.CirclesOfTrustOps.deleteCirclesOfTrust: end`);
   // said once, after the lines of the circles that it is about
   if (
     dryRun
-      ? toDelete.some((cot) => trustedProviderIds(cot).length > 0)
+      ? toDelete.some(({ listing }) => (listing?.existing.length ?? 0) > 0)
       : deletedWithProviders > 0
   ) {
     printMessage(PROVIDERS_NOTE);
@@ -646,7 +721,7 @@ async function deleteOrPlan(
     // what --force would do, said once after the lines of the circles that it is about
     if (kept.some(({ reason }) => reason === 'lists')) {
       printMessage(
-        'A circle of trust that lists providers is kept. --force deletes one of them, named with -i, and the providers stay.'
+        'A circle of trust that lists providers that exist is kept. --force deletes one of them, named with -i, and the providers stay.'
       );
     }
     return { planned: true, succeeded: kept.length === 0 };
@@ -662,7 +737,9 @@ async function deleteOrPlan(
     for (const [ids, why] of [
       [
         listing,
-        listing.length === 1 ? 'it lists providers' : 'they list providers',
+        listing.length === 1
+          ? 'it lists providers that exist'
+          : 'they list providers that exist',
       ],
       [
         unreadable,
@@ -679,7 +756,7 @@ async function deleteOrPlan(
     }
     if (listing.length > 0) {
       printMessage(
-        '-i with --force deletes a circle of trust that lists providers, and the providers stay.',
+        '-i with --force deletes a circle of trust that lists providers that exist, and the providers stay.',
         'error'
       );
     }
@@ -697,13 +774,20 @@ async function deleteOrPlan(
  * function does the plan, the dry run and the delete (the dry run is the same
  * code with nothing sent), so what a preview shows is what a delete does.
  *
- * A circle of trust that lists providers is not deleted unless `force` is
- * given: a named one is refused, and one of a delete of all of them is kept and
- * named, which makes the run fail (and no option forgives it). With `force` the
- * circle is deleted and the providers it lists stay. A circle whose providers
- * cannot be read (it has no list of them) is kept whatever `force` says. Each
- * line says which providers the circle lists, and a plan, a dry run and a
- * delete of a circle that lists providers say once what that means.
+ * A circle of trust that lists a provider that exists is not deleted unless
+ * `force` is given: a named one is refused, and one of a delete of all of them
+ * is kept and named, which makes the run fail (and no option forgives it). A
+ * listed provider counts only if the realm has a SAML entity provider with that
+ * entity id (an entry for one that was deleted is dangling and does not count,
+ * and an entry that is not for a SAML 2.0 entity provider counts, because it
+ * cannot be looked up), so a circle that lists only dangling entries is deleted
+ * without `force`. The entity providers are read once, when a selected circle
+ * lists anything, which is one request more; when they cannot be read no circle
+ * is touched, with or without `force`. With `force` the circle is deleted and the
+ * providers it lists stay. A circle whose providers cannot be read (it has no
+ * list of them) is kept whatever `force` says. Each line says which providers the
+ * circle lists, and a plan, a dry run and a delete of a circle that lists
+ * providers that exist say once what that means.
  *
  * The circles are read once and deleted one by one, each by the id the tenant
  * listed for it and never by the text that was typed, so that the result of
@@ -720,8 +804,8 @@ async function deleteOrPlan(
  * @param {CircleOfTrustDeleteSelector} selector all circles, or the one with this exact id
  * @param {boolean} dryRun true to show which circles would be deleted and delete none. Default: false
  * @param {boolean} allowFailures true to succeed although some circles could not be deleted (the failures are still summarised). Default: false
- * @param {boolean} force true to delete a circle that lists providers; its providers are not deleted. Default: false
- * @returns {Promise<boolean>} false, after printing why, if the id is empty or not found, the circles cannot be read, a circle was kept or refused (it lists providers and `force` was not given, or its providers cannot be read), or a delete failed (unless failures are allowed); true otherwise, also when there is nothing to delete and no circle was named
+ * @param {boolean} force true to delete a circle that lists providers that exist; its providers are not deleted. Default: false
+ * @returns {Promise<boolean>} false, after printing why, if the id is empty or not found, the circles or the entity providers cannot be read, a circle was kept or refused (it lists providers that exist and `force` was not given, or its providers cannot be read), or a delete failed (unless failures are allowed); true otherwise, also when there is nothing to delete and no circle was named
  */
 export async function deleteCirclesOfTrust(
   selector: CircleOfTrustDeleteSelector,
@@ -734,11 +818,11 @@ export async function deleteCirclesOfTrust(
 
 /**
  * Print the plan of a delete of all circles of trust, which a question shows
- * before it asks: what is deleted, what is kept (a circle that lists providers,
- * or whose providers cannot be read) and what that means. It is the dry run of
- * `deleteCirclesOfTrust`, except for its answer: a circle that is kept does not
- * make the plan fail, because the question is about what is deleted and the run
- * that follows says what was kept.
+ * before it asks: what is deleted, what is kept (a circle that lists providers
+ * that exist, or whose providers cannot be read) and what that means. It is the
+ * dry run of `deleteCirclesOfTrust`, except for its answer: a circle that is kept
+ * does not make the plan fail, because the question is about what is deleted and
+ * the run that follows says what was kept.
  * @returns {Promise<boolean>} true if the plan could be made, false after printing why (the question is not asked then)
  */
 export async function printCirclesOfTrustDeletePlan(): Promise<boolean> {

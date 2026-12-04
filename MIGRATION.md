@@ -953,29 +953,37 @@ and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
 **New command: `frodo saml cot delete`** deletes one SAML circle of trust, or all
-of them that list no providers, in the realm of the connection. Before, nothing
-in frodo deleted a circle of trust: `frodo saml cot` had `export`, `import` and
-`list`, and `frodo saml delete` deletes entity providers only. `-i, --cot-id
-<cot-id>` names one circle, matched exactly and case-sensitively against the
-circles of the realm; one that is not there exits with code 1, also with `-d`
-and with `--allow-failures`. **A circle of trust that lists providers is not
-deleted without `--force`**: `-i` exits with code 1 and names the providers it
-lists (`Circle of trust 'matrix-circle' lists providers (matrix-idp, zion-sp),
-so it is not deleted. --force deletes it anyway ...`), and `-a` keeps such a
-circle, names it, deletes the others and exits with code 1 at the end, one
-request each, sorted by id. `-y` does not change that and `--allow-failures`
-never forgives it; only `--force`, with `-i` (not with `-a`), deletes the
-circle. With `--force` the circle is deleted and nothing else: the providers it
-lists stay, and without the circle there is no federation between them through
-it, so every plan, dry run and delete line names the providers the circle lists
-(`Deleting circle of trust: matrix-circle (trusted providers: matrix-idp,
-zion-sp)`) and says once, after the lines, what that means. A circle whose
-providers the tenant does not say (it has no list of them) is never deleted,
-also with `--force`. `-d` shows what it would delete, what it would keep and
-what `--force` would do, and deletes nothing; `-a` shows that plan before it
-asks (on a terminal, with the answer defaulting to no), and without a terminal
-`-a` is refused before the login and exits with code 1 unless you pass `-y`:
-`Pass -y/--yes to delete without asking, or --dry-run to only show what would be
+of them that list no existing provider, in the realm of the connection. Before,
+nothing in frodo deleted a circle of trust: `frodo saml cot` had `export`,
+`import` and `list`, and `frodo saml delete` deletes entity providers only. `-i,
+--cot-id <cot-id>` names one circle, matched exactly and case-sensitively
+against the circles of the realm; one that is not there exits with code 1, also
+with `-d` and with `--allow-failures`. **A provider that a circle lists counts
+only if it exists**: the command reads the SAML entity providers of the realm,
+one request more (only when a circle that it selects lists anything), and an
+entry `<entity id>|saml2` for a provider that is not there any more does not
+count, so a circle that lists only such entries is deleted without `--force`
+(an entry with another ending cannot be looked up and counts). **A circle of
+trust that lists a provider that exists is not deleted without `--force`**:
+`-i` exits with code 1 and names the providers that exist (`Circle of trust
+'matrix-circle' lists providers (matrix-idp, zion-sp), so it is not deleted.
+--force deletes it anyway ...`), and `-a` keeps such a circle, names it, deletes
+the others and exits with code 1 at the end, one request each, sorted by id. `-y`
+does not change that and `--allow-failures` never forgives it; only `--force`,
+with `-i` (not with `-a`), deletes the circle. With `--force` the circle is
+deleted and nothing else: the providers it lists stay, and without the circle
+there is no federation between them through it, so every plan, dry run and
+delete line names the providers the circle lists and the entries for providers
+that do not exist (`Deleting circle of trust: matrix-circle (trusted providers:
+matrix-idp, zion-sp; trusted providers that do not exist: old-sp)`) and says
+once, after the lines, what that means. **No circle is deleted when the entity
+providers cannot be read**, also with `--force`, and a circle whose providers the
+tenant does not say (it has no list of them) is never deleted, also with
+`--force`. `-d` shows what it would delete, what it would keep and what
+`--force` would do, and deletes nothing; `-a` shows that plan before it asks (on
+a terminal, with the answer defaulting to no), and without a terminal `-a` is
+refused before the login and exits with code 1 unless you pass `-y`: `Pass
+-y/--yes to delete without asking, or --dry-run to only show what would be
 deleted.` `-i --force` asks the same way, on a terminal, and is refused without
 one unless you pass `-y` or `-d`; `-i` without `--force` never asks. The
 question names the host and the realm. The command runs every delete, prints one
