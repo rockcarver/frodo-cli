@@ -601,51 +601,60 @@ function sortOut(
 /**
  * An entity id that no provider has, for the one question that tells an empty
  * list of entity providers that the realm gave from one that the library made
- * up (see `confirmNoEntityProviders`).
+ * up (see `confirmNoEntityProviders`). Only lower case letters, digits and
+ * hyphens, so that nothing in it is read as part of the filter.
  */
 const NO_SUCH_ENTITY_ID =
   'frodo-no-such-entity-provider-7d3f1e0a-5b2c-4c1a-9a1e-3f6b8d2c4a10';
 
-/**
- * Whether an error is the answer of the library that the realm holds no entity
- * provider with the asked entity id: a `FrodoError` that wraps one `FrodoError`
- * that wraps nothing. Any other error (the realm refused, did not answer, or
- * answered with something else) is not that answer.
- * @param {unknown} error what `readSaml2ProviderStub` threw
- * @returns {boolean} true if the realm answered that it holds no such provider
- */
-function isNoSuchProvider(error: unknown): boolean {
-  if (!(error instanceof FrodoError) || error.isHttpError) return false;
-  const [inner, ...more] = error.originalErrors;
-  return (
-    more.length === 0 &&
-    inner instanceof FrodoError &&
-    !inner.isHttpError &&
-    inner.originalErrors.length === 0
-  );
-}
+/** The version of the API that the library asks the entity providers with. */
+const ENTITY_PROVIDER_API_VERSION = 'protocol=2.1,resource=1.0';
 
 /**
  * Tells an empty list of entity providers that the realm gave from an empty
  * list that the library made up. `readSaml2ProviderStubs` answers `[]` when the
- * realm says that SAML is not available (a `403` with the text of the platform)
- * instead of failing, so `[]` alone does not say that no provider exists, and
- * a circle that lists providers that exist would be judged to list only
- * providers that do not. Asking the realm for one provider that cannot exist
- * does not hide that answer: when the realm says it holds no such provider the
- * list was true; any other outcome (it refuses, does not answer, or finds one)
- * means that nobody knows which providers exist.
- * @throws {Error} when the realm does not answer that it holds no such provider
+ * realm says that SAML is not available (a `403` with the text of the
+ * platform) instead of failing, so `[]` alone does not say that no provider
+ * exists, and a circle that lists providers that exist would be judged to list
+ * only providers that do not. The library's `readSaml2ProviderStub` does not
+ * hide that answer, but it throws the same error for an answer that is not an
+ * empty page (an empty body, a page without `result`, a page of other
+ * providers), so it cannot be used to be sure. This asks the realm one question
+ * of its own, for one entity provider that cannot exist, and believes one
+ * answer only: HTTP 200 and a page of the realm with no result (`result` an
+ * empty list and `resultCount` 0). Anything else, whatever it is, is not
+ * believed.
+ * @throws {Error} when the realm does not answer with an empty page
  */
 async function confirmNoEntityProviders(): Promise<void> {
+  const api = frodo.factory.generateAmApi({
+    apiVersion: ENTITY_PROVIDER_API_VERSION,
+  });
+  const filter = encodeURIComponent(`entityId eq '${NO_SUCH_ENTITY_ID}'`);
+  const url = `${state.getHost()}/json${frodo.utils.getCurrentRealmPath()}/realm-config/saml2?_queryFilter=${filter}&_fields=*`;
+  let response: { status: number; data?: unknown };
   try {
-    await frodo.saml2.entityProvider.readSaml2ProviderStub(NO_SUCH_ENTITY_ID);
+    response = await api.get(url, { withCredentials: true });
   } catch (error) {
-    if (isNoSuchProvider(error)) return;
-    throw error;
+    throw new FrodoError(
+      'Error asking the realm for an entity provider that cannot exist',
+      error as Error
+    );
+  }
+  const page = response.data as
+    { result?: unknown; resultCount?: unknown } | null | undefined;
+  if (
+    response.status === 200 &&
+    typeof page === 'object' &&
+    page !== null &&
+    Array.isArray(page.result) &&
+    page.result.length === 0 &&
+    page.resultCount === 0
+  ) {
+    return;
   }
   throw new Error(
-    'The realm lists no entity provider, but it found one that cannot exist.'
+    `The realm did not answer with an empty page of entity providers when asked for one that cannot exist (HTTP ${response.status}).`
   );
 }
 
@@ -865,8 +874,14 @@ async function deleteOrPlan(
  * and an entry that is not for a SAML 2.0 entity provider counts, because it
  * cannot be looked up), so a circle that lists only dangling entries is deleted
  * without `force`. The entity providers are read once, when a selected circle
- * lists anything, which is one request more; when they cannot be read no circle
- * is touched, with or without `force`. With `force` the circle is deleted and the
+ * lists anything, which is one request more (a circle that lists nothing needs
+ * no read, and is deleted also when it would fail). When the list is empty and a
+ * selected circle lists an entry for a SAML 2.0 provider, the realm is asked one
+ * more question, for a provider that cannot exist, because the library also
+ * answers an empty list when the realm says that SAML is not available: the list
+ * is believed only if the realm answers with an empty page. When the entity
+ * providers cannot be read, or that answer is anything else, no circle is
+ * touched, with or without `force`. With `force` the circle is deleted and the
  * providers it lists stay. A circle whose providers cannot be read (it has no
  * list of them) is kept whatever `force` says. Each line says which providers the
  * circle lists, and a plan, a dry run and a delete of a circle that lists
