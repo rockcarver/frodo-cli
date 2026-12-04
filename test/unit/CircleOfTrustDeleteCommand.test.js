@@ -20,9 +20,9 @@ import { Command, Option } from 'commander';
  */
 const COMMAND = 'saml/saml-cot-delete';
 const OPS = '../../src/ops/CirclesOfTrustOps';
-const WHAT = 'all circles of trust that list no providers';
+const WHAT = 'all circles of trust that list no existing provider';
 const FORCED = (id) =>
-  `delete circle of trust '${id}' although it may list providers`;
+  `delete circle of trust '${id}' although it may list providers that exist`;
 
 const getTokens = jest.fn();
 const printMessage = jest.fn();
@@ -164,7 +164,7 @@ describe('frodo saml cot delete', () => {
     await run({ all: true });
     expect(confirmBulkDelete.mock.calls[0][0].warning).toBeUndefined();
     expect(confirmBulkDelete.mock.calls[0][0].what).toBe(
-      'all circles of trust that list no providers'
+      'all circles of trust that list no existing provider'
     );
   });
 

@@ -71,6 +71,11 @@ const EMPTY = circle('empty-circle', []);
 const MATRIX = circle('matrix-circle', ['matrix-idp|saml2', 'zion-sp|saml2']);
 const ZION = circle('zion-circle', ['zion-sp|saml2']);
 const CIRCLES = [MATRIX, ZION, EMPTY];
+/** The SAML entity providers that the circles list: both exist. */
+const PROVIDERS = [
+  { location: 'hosted', entityId: 'matrix-idp', config: { identityProvider: {} } },
+  { location: 'remote', entityId: 'zion-sp', config: { serviceProvider: {} } },
+];
 const url = (one) =>
   `DELETE /am/json/realms/root/realms/alpha/realm-config/federation/circlesoftrust/${one._id}`;
 
@@ -96,6 +101,7 @@ suite('saml cot delete on a terminal', () => {
       recordPath,
       journey: 'service-account',
       circlesOfTrust: { alpha: CIRCLES.map((one) => ({ ...one })) },
+      samlProviders: PROVIDERS,
     });
   });
 
@@ -138,9 +144,9 @@ suite('saml cot delete on a terminal', () => {
     'Dry run: Keeping circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)',
     'Dry run: Keeping circle of trust: zion-circle (trusted providers: zion-sp)',
     'Dry run: Deleting circle of trust: empty-circle',
-    'A circle of trust that lists providers is kept. --force deletes one of them, named with -i, and the providers stay.',
+    'A circle of trust that lists providers that exist is kept. --force deletes one of them, named with -i, and the providers stay.',
   ];
-  const QUESTION = 'Delete all circles of trust that list no providers?';
+  const QUESTION = 'Delete all circles of trust that list no existing provider?';
   const NOTE =
     'Deleting a circle of trust does not delete the providers it lists. Without the circle there is no federation between them through it.';
 
@@ -158,7 +164,7 @@ suite('saml cot delete on a terminal', () => {
       expect(plain.indexOf(PLAN[0])).toBeLessThan(plain.indexOf(PLAN[1]));
       // the question names the host and the realm: a circle belongs to a realm
       expect(plain).toContain(
-        `This permanently deletes all circles of trust that list no providers from http://127.0.0.1:${fakeAm.port}/am (realm alpha).`
+        `This permanently deletes all circles of trust that list no existing provider from http://127.0.0.1:${fakeAm.port}/am (realm alpha).`
       );
       expect(plain).toContain('Delete aborted.');
       expect(writes()).toEqual([]);
@@ -173,7 +179,7 @@ suite('saml cot delete on a terminal', () => {
       expect(result.exitCode).toBe(1);
       expect(writes()).toEqual([url(EMPTY)]);
       expect(result.plainOutput).toContain(
-        '2 circles of trust were kept because they list providers: matrix-circle, zion-circle.'
+        '2 circles of trust were kept because they list providers that exist: matrix-circle, zion-circle.'
       );
     },
     TIMEOUT
@@ -209,7 +215,7 @@ suite('saml cot delete on a terminal', () => {
         expect(plain.indexOf(line)).toBeLessThan(plain.indexOf('Continue?'));
       }
       expect(plain).toContain(
-        "Delete circle of trust 'matrix-circle' although it may list providers?"
+        "Delete circle of trust 'matrix-circle' although it may list providers that exist?"
       );
       expect(writes()).toEqual([]);
     },
@@ -325,6 +331,7 @@ suite('saml cot delete on a terminal', () => {
         fakeAm = await startFakeAm({
           recordPath,
           journey: 'service-account',
+          samlProviders: PROVIDERS,
           circlesOfTrust: {
             alpha: [
               circle(
