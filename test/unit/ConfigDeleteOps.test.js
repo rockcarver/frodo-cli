@@ -268,6 +268,58 @@ describe('a failed step and a kept object', () => {
     expect(outcome.ok).toBe(true);
   });
 
+  test('a step that spared an object still counts as having run, and the later steps are told which object is still there', async () => {
+    const { contexts, deps } = recorder({
+      'oauth-clients@alpha': { ok: true, kept: [], left: 0, spared: ['idm'] },
+      'agents@alpha': { ok: true, kept: [], left: 0, spared: ['bot', 'bot2'] },
+    });
+
+    await runConfigDelete(request({ realms: ['alpha', 'bravo'] }), deps);
+
+    const alpha = contexts.find(
+      (c) => c.name === 'journeys' && c.realm === 'alpha'
+    );
+    expect(alpha.before.has('oauth-clients')).toBe(true);
+    expect(alpha.before.has('agents')).toBe(true);
+    expect([...alpha.stillThere].sort()).toEqual([
+      'agents:bot',
+      'agents:bot2',
+      'oauth-clients:idm',
+    ]);
+    // what one realm spared is not what the next realm still has
+    const bravo = contexts.find(
+      (c) => c.name === 'journeys' && c.realm === 'bravo'
+    );
+    expect(bravo.stillThere.size).toBe(0);
+    expect(
+      contexts
+        .filter((c) => c.name === 'oauth-clients')
+        .every((c) => c.stillThere.size === 0)
+    ).toBe(true);
+  });
+
+  test('a step that spared an object and also left one is not counted as having run, and its spared objects are not named (the run reads the tenant as it is)', async () => {
+    const { contexts, deps } = recorder({
+      'oauth-clients@alpha': { ok: true, kept: [], left: 1, spared: ['idm'] },
+    });
+
+    await runConfigDelete(request({ realms: ['alpha'] }), deps);
+
+    const journeys = contexts.find((c) => c.name === 'journeys');
+    expect(journeys.before.has('oauth-clients')).toBe(false);
+    expect(journeys.stillThere.size).toBe(0);
+  });
+
+  test('what a step spares does not make it fail', async () => {
+    const { deps } = recorder({
+      'oauth-clients@alpha': { ok: true, kept: [], left: 0, spared: ['idm'] },
+    });
+
+    expect(
+      (await runConfigDelete(request({ realms: ['alpha'] }), deps)).ok
+    ).toBe(true);
+  });
+
   test('a left object does not make the step a failure, and a kept object still does', async () => {
     const { deps } = recorder({
       'agents@alpha': { ok: true, kept: [], left: 1 },

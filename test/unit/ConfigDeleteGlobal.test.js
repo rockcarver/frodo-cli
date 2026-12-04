@@ -100,7 +100,7 @@ describe('the IGA workflows', () => {
 
     const outcome = await run(deleteIgaWorkflows);
 
-    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0, spared: [] });
     expect(tenant.calls).toEqual([]);
     expect(text()).toBe(
       'Skipped: this tenant has no IGA, so it has no workflows.'
@@ -118,7 +118,7 @@ describe('the IGA workflows', () => {
   test('deletes the draft and the published version of a workflow, each as what it is, never forced, and keeps a read-only one', async () => {
     const outcome = await run(deleteIgaWorkflows);
 
-    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0, spared: [] });
     expect(deletes()).toEqual([
       'delete draft wf-1 force=false',
       'delete published wf-1 force=false',
@@ -185,7 +185,7 @@ describe('the remote proxies', () => {
   test('deletes every remote proxy by its name, in the order of the names', async () => {
     const outcome = await run(deleteRemoteProxiesOfTenant);
 
-    expect(outcome).toEqual({ ok: true, kept: [], left: 0 });
+    expect(outcome).toEqual({ ok: true, kept: [], left: 0, spared: [] });
     expect(deletes()).toEqual(['delete proxy alpha', 'delete proxy beta']);
   });
 
@@ -194,7 +194,7 @@ describe('the remote proxies', () => {
 
     const outcome = await run(deleteRemoteProxiesOfTenant);
 
-    expect(outcome).toEqual({ ok: false, kept: [], left: 1 });
+    expect(outcome).toEqual({ ok: false, kept: [], left: 1, spared: [] });
     expect(deletes()).toEqual(['delete proxy alpha', 'delete proxy beta']);
     expect(text()).toContain('Remote proxy name "a;b" is not allowed');
     expect(text()).not.toContain("Keeping remote proxy 'a;b'");
@@ -205,7 +205,7 @@ describe('the remote proxies', () => {
       allowFailures: true,
     });
 
-    expect(forgiven).toEqual({ ok: true, kept: [], left: 1 });
+    expect(forgiven).toEqual({ ok: true, kept: [], left: 1, spared: [] });
     expect(deletes()).toEqual(['delete proxy alpha', 'delete proxy beta']);
   });
 

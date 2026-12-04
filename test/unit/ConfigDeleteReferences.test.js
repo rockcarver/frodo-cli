@@ -136,6 +136,33 @@ describe('keepingReferences: which holders keep a journey', () => {
     ).toEqual([aiAgent]);
   });
 
+  test('a holder that the step spared is still there: it keeps the journey that it names, and the holders that the step deleted do not', () => {
+    const ran = new Set(['oauth-clients', 'agents', 'saml']);
+    const spared = new Set(['oauth-clients:rp', 'agents:bot']);
+
+    expect(keepingReferences([client, aiAgent, saml], ran, spared)).toEqual([
+      client,
+      aiAgent,
+    ]);
+    // another client of the same step, which was deleted, keeps nothing
+    expect(
+      keepingReferences([{ ...client, id: 'other' }], ran, spared)
+    ).toEqual([]);
+    // the same ids under the wrong step are no sparing
+    expect(keepingReferences([client], ran, new Set(['agents:rp']))).toEqual(
+      []
+    );
+  });
+
+  test('a spared holder of a step that did not run keeps the journey anyway, and a setting is not a holder to spare', () => {
+    expect(
+      keepingReferences([client], new Set(), new Set(['oauth-clients:rp']))
+    ).toEqual([client]);
+    expect(
+      keepingReferences([setting], new Set(['x']), new Set(['x:undefined']))
+    ).toEqual([]);
+  });
+
   test('every sort of holder that a journey can have is mapped to the step that deletes it, or to none', () => {
     expect(HOLDER_STEP['oauth2-client']).toBe('oauth-clients');
     expect(HOLDER_STEP['ai-agent']).toBe('agents');
@@ -163,7 +190,7 @@ describe('keptJourneys reads what names each journey', () => {
     ]);
   });
 
-  test('names the holders that are the identity of the run, by their id, whatever their kind', async () => {
+  test('names the holders that are the identity of the run, by their id, whatever their type', async () => {
     found.Login = [{ ...client, id: 'service-account' }];
     found.Payment = [aiAgent, client];
     found.Checkout = [{ ...saml, id: 'sa-1' }];
@@ -184,6 +211,20 @@ describe('keptJourneys reads what names each journey', () => {
       ['Checkout', 1],
     ]);
     expect(kept[0].identity[0]).toContain("OAuth2 client 'service-account'");
+  });
+
+  test('reads what the steps spared: the journey that a spared holder names is kept, the journey of a deleted one is not', async () => {
+    found.Login = [{ ...client, id: 'idmAdminClient' }];
+    found.Payment = [client];
+
+    const kept = await keptJourneys(
+      ['Login', 'Payment'],
+      new Set(['oauth-clients']),
+      [],
+      new Set(['oauth-clients:idmAdminClient'])
+    );
+
+    expect(kept.map(({ id }) => id)).toEqual(['Login']);
   });
 
   test('without the identities of the run no holder is one', async () => {
@@ -347,6 +388,34 @@ describe('the journeys step', () => {
       expect(regular).toEqual([]);
       expect(run1.kept).toEqual(["journey 'Login' in realm 'alpha'"]);
       expect(run2.kept).toEqual(["journey 'Login' in realm 'alpha'"]);
+    });
+
+    test('the plan and the run agree on a spared identity that names nothing next to an ordinary holder that names Payment: Payment goes', async () => {
+      found.Login = [];
+      found.Payment = [client];
+      const before = new Set(['oauth-clients']);
+      // the step spared idmAdminClient, which names nothing; rp is deleted before the journeys
+      const stillThere = new Set(['oauth-clients:idmAdminClient']);
+
+      const planned = await run({ self, before, stillThere, dryRun: true });
+      const real = await run({ self, before, stillThere });
+
+      expect(planned.kept).toEqual([]);
+      expect(real.kept).toEqual([]);
+    });
+
+    test('a spared identity that names Login keeps Login in the plan and in the run, and Payment, named by an ordinary holder that the step deletes, goes', async () => {
+      found.Login = [identityClient];
+      found.Payment = [client];
+      const before = new Set(['oauth-clients']);
+      const stillThere = new Set(['oauth-clients:idmAdminClient']);
+
+      const planned = await run({ self, before, stillThere, dryRun: true });
+      const real = await run({ self, before, stillThere });
+
+      expect(planned.kept).toEqual(["journey 'Login' in realm 'alpha'"]);
+      expect(real.kept).toEqual(["journey 'Login' in realm 'alpha'"]);
+      expect(deleted).toEqual(['Payment']);
     });
 
     test('without the identities handed to the step the same holder is cleared by --force (the control)', async () => {

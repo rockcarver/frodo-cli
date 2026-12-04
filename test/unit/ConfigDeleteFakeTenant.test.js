@@ -975,6 +975,233 @@ describe('a journey that the identity of the run names', () => {
 });
 
 /**
+ * The plan is as exact as the run about an identity that the run spares: only
+ * the journeys that the identity itself names are kept. An identity that names
+ * nothing keeps nothing, and the journey of an ordinary holder that the run
+ * deletes first goes, in the plan as in the run.
+ */
+describe('a spared identity next to an ordinary holder: the plan and the run agree', () => {
+  const cases = [
+    [
+      'an OAuth2 client of the run that names nothing, and a client that names Payment',
+      () =>
+        tenantData({
+          clients: [{ _id: 'idmAdminClient' }, clientNaming('Payment')],
+        }),
+    ],
+    [
+      'an AI agent of the run that names nothing, and an AI agent that names Payment',
+      () =>
+        tenantData({
+          aiAgents: [
+            {
+              _id: 'test-account',
+              _type: { _id: 'AIAgent', name: 'AIAgent', collection: true },
+            },
+            { ...aiAgentNaming('Payment'), _id: 'ai-other' },
+          ],
+        }),
+    ],
+  ];
+  describe.each(cases)('%s', (_what, data) => {
+    const tenant = useTenant(() => data());
+    const trees = () =>
+      tenant
+        .writes()
+        .filter((write) => /\/trees\/[^/]+$/.test(write))
+        .map((write) => write.split('/').pop());
+
+    test.each([
+      ['-d', 'config delete --all -d'],
+      ['-d --force', 'config delete --all -d --force'],
+      ['-y', 'config delete --all -y'],
+      ['-y --allow-failures', 'config delete --all -y --allow-failures'],
+    ])('%s: exit 0, nothing is kept, Payment goes', (flags, line) => {
+      const result = tenant.run(line);
+
+      expect(result.status).toBe(0);
+      expect(result.output).not.toContain('Kept:');
+      expect(result.output).toContain('Keeping');
+      if (flags.startsWith('-y')) {
+        expect(trees()).toEqual(
+          expect.arrayContaining(['Login', 'Checkout', 'Payment'])
+        );
+      } else {
+        expect(tenant.writes()).toEqual([]);
+      }
+    });
+
+    test('the plan names the same journeys as the run deletes', () => {
+      const plan = tenant.run('config delete --all -d');
+      const run = tenant.run('config delete --all -y');
+
+      expect(plan.status).toBe(run.status);
+      for (const journey of ['Login', 'Checkout', 'Payment']) {
+        expect(plan.output).toContain(journey);
+      }
+    });
+  });
+
+  describe('an identity that names Login next to an ordinary holder that names Payment', () => {
+    const tenant = useTenant(() =>
+      tenantData({
+        clients: [
+          { ...clientNaming('Login'), _id: 'idmAdminClient' },
+          { ...clientNaming('Payment'), _id: 'rp-b' },
+        ],
+      })
+    );
+
+    test.each([
+      ['-d', 'config delete --all -d'],
+      ['-y', 'config delete --all -y'],
+    ])(
+      '%s: exit 1, only Login is kept, and Payment, named by a client that the run deletes first, is not',
+      (flags, line) => {
+        const result = tenant.run(line);
+
+        expect(result.status).toBe(1);
+        expect(result.output).toContain(
+          "Kept: journey 'Login' in realm 'alpha'"
+        );
+        expect(result.output).not.toContain(
+          "Kept: journey 'Payment' in realm 'alpha'"
+        );
+        if (flags === '-y') {
+          expect(
+            tenant
+              .writes()
+              .some((write) => /\/trees\/Payment$/.test(write))
+          ).toBe(true);
+        }
+      }
+    );
+  });
+});
+
+/**
+ * A circle of trust can list a provider that this command cannot look up: only
+ * SAML 2.0 providers are read and deleted, so an entry such as
+ * `<id>|wsfed` (or one with no ending) counts as a provider that exists. The
+ * circle is kept (exit 1, which `--allow-failures` does not forgive) and only
+ * `--force` deletes it, in a plan and in a run.
+ */
+describe('a circle of trust that lists a provider that is not SAML 2.0', () => {
+  const tenant = useTenant(() => ({
+    ...tenantData({
+      circlesOfTrust: {
+        alpha: [
+          { _id: 'wsfed-only', trustedProviders: ['urn:wsfed:rp|wsfed'] },
+          {
+            _id: 'wsfed-dangling',
+            trustedProviders: ['urn:wsfed:rp|wsfed', 'urn:gone|saml2'],
+          },
+          {
+            _id: 'wsfed-existing',
+            trustedProviders: ['urn:wsfed:rp|wsfed', 'urn:zion:sp|saml2'],
+          },
+          { _id: 'bare', trustedProviders: ['urn:bare'] },
+          { _id: 'saml-dangling', trustedProviders: ['urn:gone|saml2'] },
+          { _id: 'none', trustedProviders: [] },
+        ],
+      },
+    }),
+    samlProviders: [REMOTE_SAML],
+  }));
+  const circleDeletes = () =>
+    tenant
+      .writes()
+      .filter((write) => write.includes('/circlesoftrust/'))
+      .map((write) => write.split('/').pop());
+  const KEPT = ['wsfed-only', 'wsfed-dangling', 'wsfed-existing', 'bare'];
+
+  test.each([
+    ['-y', 'config delete --all -y'],
+    ['-y --allow-failures', 'config delete --all -y --allow-failures'],
+  ])(
+    '%s: the four circles are kept, the two that list nothing that exists are deleted, exit 1',
+    (_flags, line) => {
+      const result = tenant.run(line);
+
+      expect(result.status).toBe(1);
+      expect(circleDeletes()).toEqual(['saml-dangling', 'none']);
+      for (const kept of KEPT) {
+        expect(result.output).toContain(
+          `Keeping circle of trust '${kept}' in realm 'alpha': it still lists`
+        );
+      }
+      expect(result.output).toContain(
+        "the provider 'urn:wsfed:rp|wsfed', which is not SAML 2.0 and cannot be looked up, so it counts as one that exists. Use --force to delete it anyway, the provider stays."
+      );
+      expect(result.output).toContain("the provider 'urn:bare'");
+    }
+  );
+
+  test('-d: the plan keeps the same four and exits 1, and sends nothing', () => {
+    const result = tenant.run('config delete --all -d');
+
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([]);
+    for (const kept of KEPT) {
+      expect(result.output).toContain(
+        `Keeping circle of trust '${kept}' in realm 'alpha'`
+      );
+    }
+    expect(result.output).toContain(
+      "Dry run: would delete circle of trust 'saml-dangling' in realm 'alpha'"
+    );
+    expect(result.output).not.toContain(
+      "would delete circle of trust 'wsfed-only'"
+    );
+  });
+
+  test('the plan and the run keep the same circles', () => {
+    const plan = tenant.run('config delete --all -d');
+    const run = tenant.run('config delete --all -y');
+
+    const keptLines = (output) =>
+      output
+        .split('\n')
+        .filter((line) => line.startsWith('Keeping circle of trust'));
+    expect(keptLines(plan.output)).toEqual(keptLines(run.output));
+    expect(keptLines(run.output)).toHaveLength(4);
+  });
+
+  test('-y --force: every circle is deleted, the providers stay, the lines name them and say why, exit 0', () => {
+    const result = tenant.run('config delete --all -y --force');
+
+    expect(result.status).toBe(0);
+    expect(circleDeletes()).toEqual([
+      'wsfed-only',
+      'wsfed-dangling',
+      'wsfed-existing',
+      'bare',
+      'saml-dangling',
+      'none',
+    ]);
+    expect(result.output).toContain(
+      "Deleted circle of trust 'wsfed-only' in realm 'alpha' (trusted providers: urn:wsfed:rp|wsfed; it still lists the provider 'urn:wsfed:rp|wsfed', which is not SAML 2.0 and cannot be looked up, so it counts as one that exists, and --force deletes it anyway)."
+    );
+    expect(result.output).toContain(
+      "Deleted circle of trust 'wsfed-existing' in realm 'alpha' (trusted providers: urn:wsfed:rp|wsfed, urn:zion:sp;"
+    );
+    expect(result.output).not.toContain('Keeping circle of trust');
+  });
+
+  test('-d --force: nothing is sent, every circle is planned, exit 0', () => {
+    const result = tenant.run('config delete --all -d --force');
+
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([]);
+    for (const circle of [...KEPT, 'saml-dangling', 'none']) {
+      expect(result.output).toContain(
+        `Dry run: would delete circle of trust '${circle}' in realm 'alpha'`
+      );
+    }
+  });
+});
+
+/**
  * A realm whose server does not offer the agent type `AIAgent` has no AI
  * agents: the library reads a type list that is not served (404) as no types,
  * and the step says so in one line instead of failing in every realm.
