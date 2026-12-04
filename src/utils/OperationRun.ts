@@ -127,9 +127,9 @@ export function withoutBuiltInRoleRefusals(error: unknown): {
 /**
  * Says once that built-in internal roles of an import file were skipped: frodo-lib no longer imports
  * them, and an export that was made before that holds them. Nothing is printed when none were.
- * @param {string[]} refused the id of every skipped role, as often as it was skipped
+ * @param {readonly string[]} refused the id of every skipped role, as often as it was skipped
  */
-export function printSkippedBuiltInRoles(refused: string[]): void {
+export function printSkippedBuiltInRoles(refused: readonly string[]): void {
   // a role that two files hold, or that a file holds in two spellings, is one role in the note
   const ids = [...new Set(refused)];
   if (ids.length === 0) return;
@@ -215,6 +215,7 @@ export class OperationRun {
   private total = 0;
   private readonly failures: Failure[] = [];
   private readonly notAttempted: string[] = [];
+  private readonly builtInRolesSkipped: string[] = [];
   private stopped = false;
 
   constructor({
@@ -337,9 +338,12 @@ export class OperationRun {
   /**
    * The result callback of a full import of an export file that may be older than the library: it
    * is {@link resultCallback}, except that the built-in internal roles that the library refuses
-   * (see {@link withoutBuiltInRoleRefusals}) are not failures. It prints one note for them and
-   * counts what is left: the section of the roles is one item that succeeded when they were all that
-   * failed in it, and one that failed, without them in its error, when something else did.
+   * (see {@link withoutBuiltInRoleRefusals}) are not failures. It prints nothing for them: it keeps
+   * their ids in {@link skippedBuiltInRoles}, and the caller prints ONE note when the import is over
+   * ({@link printSkippedBuiltInRoles}), because the library reports each role as an item of its own
+   * (a note for each report would be a note for each role). What is left is counted: an item succeeded
+   * when the built-in roles were all that failed in it, and failed, without them in its error, when
+   * something else did.
    * @returns the callback to hand to the library
    */
   resultCallbackSkippingBuiltInRoles<R>(): (
@@ -351,7 +355,7 @@ export class OperationRun {
       if (!error) return record(error, result);
       const { refused, remaining } = withoutBuiltInRoleRefusals(error);
       if (refused.length === 0) return record(error, result);
-      printSkippedBuiltInRoles(refused);
+      this.builtInRolesSkipped.push(...refused);
       if (remaining === undefined) return this.recordSuccess();
       record(remaining as FrodoError, result);
     };
@@ -393,6 +397,16 @@ export class OperationRun {
       const described = describeFailure(item);
       this.recordFailure(itemName?.(item) ?? described.name, described.reason);
     }
+  }
+
+  /**
+   * The id of every built-in internal role that {@link resultCallbackSkippingBuiltInRoles} skipped, in
+   * the order the library reported them and as often as it reported each (a copy: it cannot be used to
+   * change the run). Skipped roles are no failures: the caller says that they were skipped, once, with
+   * {@link printSkippedBuiltInRoles}.
+   */
+  get skippedBuiltInRoles(): readonly string[] {
+    return [...this.builtInRolesSkipped];
   }
 
   /** True if any operation failed or was not attempted. */
