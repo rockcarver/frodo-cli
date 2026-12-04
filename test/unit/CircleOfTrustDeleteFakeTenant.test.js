@@ -37,8 +37,12 @@ const circle = (_id, trustedProviders, status = 'active') => ({
 const MATRIX = circle('matrix-circle', ['matrix-idp|saml2', 'zion-sp|saml2']);
 const ZION = circle('zion-circle', ['zion-sp|saml2']);
 const EMPTY = circle('empty-circle', [], 'inactive');
-const OTHER_REALM = circle('bravo-circle', ['bravo-idp|saml2']);
+const OTHER_REALM = circle('bravo-circle', []);
 const ALL = [MATRIX, ZION, EMPTY];
+/** Circles that list no provider: a delete of all of them deletes all of them. */
+const FREE = [circle('alpha-circle', []), circle('beta-circle', []), EMPTY];
+/** A circle whose providers the tenant does not say: nobody can tell whether it lists any. */
+const UNREADABLE = { _id: 'bare-circle', status: 'active' };
 /** What a tenant holds: realm alpha, which the command works in, and realm bravo, which it must leave alone. */
 const held = (alpha = ALL) => ({
   alpha: alpha.map((one) => ({ ...one })),
@@ -140,38 +144,53 @@ function useTenant(options) {
 const lines = (output) => output.split('\n').map((line) => line.trim());
 const sorted = (list) => [...list].sort();
 
-describe('saml cot delete -a', () => {
+/** What a plan, a dry run and a delete of a circle that lists providers say once about what that means. */
+const NOTE =
+  'Deleting a circle of trust does not delete the providers it lists. Without the circle there is no federation between them through it.';
+const HINT =
+  'A circle of trust that lists providers is kept. --force deletes one of them, named with -i, and the providers stay.';
+const MATRIX_LINE =
+  'circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)';
+
+describe('saml cot delete -a, in a realm where circles list providers', () => {
   const tenant = useTenant(() => ({ circlesOfTrust: held() }));
 
-  test('-a -d: names every circle and the providers it lists, says what that means, and sends no write', () => {
+  test('-a -d: names what would be deleted and what would be kept with the providers each lists, says what --force would do, sends no write, exit 1 because circles would be kept', () => {
     const result = tenant.run('saml cot delete -a -d');
-    expect(result.status).toBe(0);
+    expect(result.status).toBe(1);
     expect(lines(result.output)).toEqual(
       expect.arrayContaining([
+        'Dry run: Keeping ' + MATRIX_LINE,
+        'Dry run: Keeping circle of trust: zion-circle (trusted providers: zion-sp)',
         'Dry run: Deleting circle of trust: empty-circle',
-        'Dry run: Deleting circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)',
-        'Dry run: Deleting circle of trust: zion-circle (trusted providers: zion-sp)',
-        'Deleting a circle of trust does not delete the providers it lists. Without the circle there is no federation between them through it.',
+        HINT,
       ])
     );
+    expect(result.output).not.toContain('Dry run: Deleting ' + MATRIX_LINE);
     expect(tenant.writes()).toEqual([]);
     expect(tenant.providerRequests()).toEqual([]);
   });
 
-  test('-a -y: deletes exactly the circles of the realm, each by its id, and no provider', () => {
+  test('-a -y: deletes the circle that lists no provider, keeps and names the others, exit 1 at the end, and -y does not override the guard', () => {
     const result = tenant.run('saml cot delete -a -y');
-    expect(result.status).toBe(0);
-    expect(sorted(tenant.writes())).toEqual(
-      sorted(ALL.map((one) => url(one._id)))
-    );
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([url('empty-circle')]);
     expect(lines(result.output)).toEqual(
       expect.arrayContaining([
+        'Keeping ' + MATRIX_LINE,
+        'Keeping circle of trust: zion-circle (trusted providers: zion-sp)',
         'Deleting circle of trust: empty-circle',
-        'Deleting circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)',
-        'Deleting circle of trust: zion-circle (trusted providers: zion-sp)',
+        '2 circles of trust were kept because they list providers: matrix-circle, zion-circle.',
+        '--allow-failures does not apply to a circle that was kept.',
       ])
     );
     expect(tenant.providerRequests()).toEqual([]);
+  });
+
+  test('-a -y --allow-failures: the same, exit 1: --allow-failures does not forgive a circle that was kept', () => {
+    const result = tenant.run('saml cot delete -a -y --allow-failures');
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([url('empty-circle')]);
   });
 
   test('-a -y leaves the circles of another realm alone and reads the circles once', () => {
@@ -184,15 +203,11 @@ describe('saml cot delete -a', () => {
     ).toHaveLength(1);
   });
 
-  test('-a -d with --allow-failures and -a --dry-run behave the same', () => {
-    expect(tenant.run('saml cot delete -a --dry-run --allow-failures').status).toBe(0);
-    expect(tenant.writes()).toEqual([]);
-  });
-
-  test('no terminal and -a without -y or -d: refused before the login, exit 1, nothing requested', () => {
+  test('no terminal and -a without -y or -d: refused before the login, exit 1, nothing requested, the question names what would be deleted', () => {
     const result = tenant.run('saml cot delete -a');
     expect(result.status).toBe(1);
     expect(result.output).toContain(REFUSED);
+    expect(result.output).toContain('all circles of trust that list no providers');
     expect(result.output).toContain('-y/--yes');
     expect(result.output).toContain('--dry-run');
     expect(tenant.requests()).toEqual([]);
@@ -205,6 +220,42 @@ describe('saml cot delete -a', () => {
     expect(tenant.requests()).toEqual([]);
   });
 
+  test('-a and --force together are refused while the command line is parsed', () => {
+    const result = tenant.run('saml cot delete -a --force -y');
+    expect(result.status).toBe(1);
+    expect(tenant.requests()).toEqual([]);
+  });
+});
+
+describe('saml cot delete -a, in a realm where no circle lists a provider', () => {
+  const tenant = useTenant(() => ({ circlesOfTrust: held(FREE) }));
+
+  test('-a -d lists every circle, sends no write, exit 0, and says nothing about providers', () => {
+    const result = tenant.run('saml cot delete -a -d');
+    expect(result.status).toBe(0);
+    expect(lines(result.output)).toEqual(
+      expect.arrayContaining([
+        'Dry run: Deleting circle of trust: alpha-circle',
+        'Dry run: Deleting circle of trust: beta-circle',
+        'Dry run: Deleting circle of trust: empty-circle',
+      ])
+    );
+    expect(result.output).not.toContain(NOTE);
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-a -d with --allow-failures and -a --dry-run behave the same', () => {
+    expect(tenant.run('saml cot delete -a --dry-run --allow-failures').status).toBe(0);
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-a -y deletes exactly the circles of the realm, each by its id, exit 0', () => {
+    const result = tenant.run('saml cot delete -a -y');
+    expect(result.status).toBe(0);
+    expect(sorted(tenant.writes())).toEqual(sorted(FREE.map((one) => url(one._id))));
+    expect(result.output).not.toContain('kept');
+  });
+
   test('the realm of the connection is the realm that is deleted from', () => {
     const result = tenant.run('saml cot delete -a -y', { FRODO_REALM: 'bravo' });
     expect(result.status).toBe(0);
@@ -215,34 +266,83 @@ describe('saml cot delete -a', () => {
 describe('saml cot delete -i', () => {
   const tenant = useTenant(() => ({ circlesOfTrust: held() }));
 
-  test('deletes that circle and no other, by the id it was listed with, and says which providers it lists', () => {
-    const result = tenant.run('saml cot delete -i matrix-circle');
-    expect(result.status).toBe(0);
-    expect(tenant.writes()).toEqual([url('matrix-circle')]);
-    expect(result.output).toContain(
-      'Deleting circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)'
-    );
-    expect(tenant.providerRequests()).toEqual([]);
-  });
-
-  test('a circle that lists no provider is deleted without a bracket', () => {
+  test('a circle that lists no provider is deleted by the id it was listed with, without a bracket', () => {
     const result = tenant.run('saml cot delete -i empty-circle');
     expect(result.status).toBe(0);
     expect(tenant.writes()).toEqual([url('empty-circle')]);
     expect(lines(result.output)).toContain('Deleting circle of trust: empty-circle');
   });
 
-  test('-i -d: shows the circle and the providers, sends no write, exit 0', () => {
+  test('a circle that lists providers is refused: exit 1, nothing deleted, the providers named and --force named; the same with -y and with --allow-failures', () => {
+    for (const extra of ['', ' -y', ' --allow-failures', ' -y --allow-failures']) {
+      const result = tenant.run('saml cot delete -i matrix-circle' + extra);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(
+        "Circle of trust 'matrix-circle' lists providers (matrix-idp, zion-sp), so it is not deleted. --force deletes it anyway"
+      );
+    }
+    expect(tenant.writes()).toEqual([]);
+    expect(tenant.providerRequests()).toEqual([]);
+  });
+
+  test('-i -d of a circle that lists providers: says that the delete would be refused and what --force would do, exit 1, no write', () => {
     const result = tenant.run('saml cot delete -i matrix-circle -d');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('Dry run: the delete would be refused.');
+    expect(result.output).toContain('--force deletes it anyway');
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-i --force -y: deletes that circle and no other, names the providers it lists, says once what that means; no provider is requested', () => {
+    const result = tenant.run('saml cot delete -i matrix-circle --force -y');
     expect(result.status).toBe(0);
-    expect(result.output).toContain(
-      'Dry run: Deleting circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)'
+    expect(tenant.writes()).toEqual([url('matrix-circle')]);
+    expect(lines(result.output)).toEqual(
+      expect.arrayContaining(['Deleting ' + MATRIX_LINE, NOTE])
+    );
+    expect(tenant.providerRequests()).toEqual([]);
+  });
+
+  test('-i --force -d: shows what --force would do (the circle deleted, the providers named, the note), sends no write, exit 0', () => {
+    const result = tenant.run('saml cot delete -i matrix-circle --force -d');
+    expect(result.status).toBe(0);
+    expect(lines(result.output)).toEqual(
+      expect.arrayContaining(['Dry run: Deleting ' + MATRIX_LINE, NOTE])
     );
     expect(tenant.writes()).toEqual([]);
   });
 
-  test('a circle that is not there: exit 1, named, no write; also with -d and with --allow-failures', () => {
-    for (const extra of ['', ' -d', ' --allow-failures', ' -d --allow-failures']) {
+  test('--force without a terminal and without -y or -d is refused before the login: exit 1, nothing requested', () => {
+    const result = tenant.run('saml cot delete -i matrix-circle --force');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(REFUSED);
+    expect(result.output).toContain("circle of trust 'matrix-circle' although it may list providers");
+    expect(result.output).toContain('-y/--yes');
+    expect(result.output).toContain('--dry-run');
+    expect(tenant.requests()).toEqual([]);
+  });
+
+  test('--force of a circle that lists no provider deletes it all the same', () => {
+    const result = tenant.run('saml cot delete -i empty-circle --force -y');
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([url('empty-circle')]);
+  });
+
+  test('-i -d of a circle that lists no provider shows it as deleted, sends no write, exit 0', () => {
+    const result = tenant.run('saml cot delete -i empty-circle -d');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('Dry run: Deleting circle of trust: empty-circle');
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('a circle that is not there: exit 1, named, no write; also with -d, --allow-failures and --force', () => {
+    for (const extra of [
+      '',
+      ' -d',
+      ' --allow-failures',
+      ' -d --allow-failures',
+      ' --force -y',
+    ]) {
       const result = tenant.run(`saml cot delete -i nope${extra}`);
       expect(result.status).toBe(1);
       expect(result.output).toContain("Circle of trust 'nope' not found.");
@@ -252,7 +352,7 @@ describe('saml cot delete -i', () => {
 
   test('the id is matched exactly: another case or a part of an id deletes nothing', () => {
     for (const typed of ['MATRIX-CIRCLE', 'matrix', 'matrix-circle%2F']) {
-      expect(tenant.run(['saml', 'cot', 'delete', '-i', typed]).status).toBe(1);
+      expect(tenant.run(['saml', 'cot', 'delete', '-i', typed, '--force', '-y']).status).toBe(1);
     }
     expect(tenant.writes()).toEqual([]);
   });
@@ -286,8 +386,40 @@ describe('saml cot delete -i', () => {
   });
 });
 
+describe('saml cot delete of a circle whose providers the tenant does not say', () => {
+  const tenant = useTenant(() => ({ circlesOfTrust: held([UNREADABLE, EMPTY]) }));
+
+  test.each([
+    ['saml cot delete -i bare-circle'],
+    ['saml cot delete -i bare-circle -y'],
+    ['saml cot delete -i bare-circle --force -y'],
+    ['saml cot delete -i bare-circle --force -d'],
+    ['saml cot delete -i bare-circle -d'],
+    ['saml cot delete -i bare-circle --force -y --allow-failures'],
+  ])('%s: refused, exit 1, nothing deleted, and --force does not change that', (line) => {
+    const result = tenant.run(line);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      "Circle of trust 'bare-circle' is not deleted: the providers it lists cannot be read, so it is not known whether it lists any. --force does not change that."
+    );
+    expect(tenant.writes()).toEqual([]);
+  });
+
+  test('-a -y deletes the circle that lists no provider, keeps the one whose providers cannot be read, names it, exit 1', () => {
+    const result = tenant.run('saml cot delete -a -y');
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([url('empty-circle')]);
+    expect(lines(result.output)).toEqual(
+      expect.arrayContaining([
+        'Keeping circle of trust: bare-circle (its providers cannot be read)',
+        '1 circle of trust was kept because the providers it lists cannot be read: bare-circle.',
+      ])
+    );
+  });
+});
+
 describe('saml cot delete of a circle whose id has capital letters', () => {
-  const MIXED = circle('Zion-Circle-Of-TRUST', ['zion-sp|saml2']);
+  const MIXED = circle('Zion-Circle-Of-TRUST', []);
   const tenant = useTenant(() => ({ circlesOfTrust: held([MIXED]) }));
 
   test('-i deletes it by the id the tenant listed, in its letter case', () => {
@@ -303,19 +435,17 @@ describe('saml cot delete of a circle whose id has capital letters', () => {
 
 describe('saml cot delete when a delete fails', () => {
   const tenant = useTenant(() => ({
-    circlesOfTrust: held(),
-    failRequests: [{ method: 'DELETE', path: `${CIRCLES}/matrix-circle` }],
+    circlesOfTrust: held(FREE),
+    failRequests: [{ method: 'DELETE', path: `${CIRCLES}/beta-circle` }],
   }));
 
   test('-a: the other circles are deleted, the summary names the one that failed, exit 1', () => {
     const result = tenant.run('saml cot delete -a -y');
     expect(result.status).toBe(1);
-    expect(sorted(tenant.writes())).toEqual(
-      sorted(ALL.map((one) => url(one._id)))
-    );
+    expect(sorted(tenant.writes())).toEqual(sorted(FREE.map((one) => url(one._id))));
     expect(result.output).toContain('1 of 3 circles of trust failed');
-    expect(result.output).toContain('matrix-circle');
-    expect(result.output).toContain('Deleting circle of trust: zion-circle');
+    expect(result.output).toContain('beta-circle');
+    expect(result.output).toContain('Deleting circle of trust: alpha-circle');
     expect(result.output).toContain('Deleting circle of trust: empty-circle');
   });
 
@@ -327,8 +457,8 @@ describe('saml cot delete when a delete fails', () => {
   });
 
   test('-i of the failing circle: exit 1, and 0 with --allow-failures', () => {
-    expect(tenant.run('saml cot delete -i matrix-circle').status).toBe(1);
-    expect(tenant.run('saml cot delete -i matrix-circle --allow-failures').status).toBe(0);
+    expect(tenant.run('saml cot delete -i beta-circle').status).toBe(1);
+    expect(tenant.run('saml cot delete -i beta-circle --allow-failures').status).toBe(0);
   });
 });
 
@@ -343,7 +473,8 @@ describe('saml cot delete when the circles cannot be read', () => {
     [['saml', 'cot', 'delete', '-a', '-y', '--allow-failures']],
     [['saml', 'cot', 'delete', '-a', '-d']],
     [['saml', 'cot', 'delete', '-i', 'matrix-circle']],
-  ])('%j: exit 1, nothing deleted, whatever --allow-failures says', (words) => {
+    [['saml', 'cot', 'delete', '-i', 'matrix-circle', '--force', '-y']],
+  ])('%j: exit 1, nothing deleted, whatever --allow-failures and --force say', (words) => {
     const result = tenant.run(words);
     expect(result.status).toBe(1);
     expect(result.output).toContain('Error reading circles of trust');
@@ -360,16 +491,6 @@ describe('saml cot delete -a on a realm without circles of trust', () => {
       expect(result.status).toBe(0);
       expect(result.output).toContain('No circles of trust found to delete.');
     }
-    expect(tenant.writes()).toEqual([]);
-  });
-});
-
-describe('the usage examples of saml cot delete', () => {
-  const tenant = useTenant(() => ({ circlesOfTrust: held() }));
-
-  test('the dry run of -a, as the help writes it, runs and deletes nothing', () => {
-    const result = tenant.run('saml cot delete -a -d');
-    expect(result.status).toBe(0);
     expect(tenant.writes()).toEqual([]);
   });
 });

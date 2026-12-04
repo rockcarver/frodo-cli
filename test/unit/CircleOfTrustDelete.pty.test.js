@@ -135,15 +135,17 @@ suite('saml cot delete on a terminal', () => {
   /** The plan lines that the question of a delete of all of them follows. */
   const PLAN = [
     'Plan (nothing is deleted yet):',
+    'Dry run: Keeping circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)',
+    'Dry run: Keeping circle of trust: zion-circle (trusted providers: zion-sp)',
     'Dry run: Deleting circle of trust: empty-circle',
-    'Dry run: Deleting circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)',
-    'Dry run: Deleting circle of trust: zion-circle (trusted providers: zion-sp)',
-    'Deleting a circle of trust does not delete the providers it lists. Without the circle there is no federation between them through it.',
+    'A circle of trust that lists providers is kept. --force deletes one of them, named with -i, and the providers stay.',
   ];
-  const QUESTION = 'Delete all circles of trust?';
+  const QUESTION = 'Delete all circles of trust that list no providers?';
+  const NOTE =
+    'Deleting a circle of trust does not delete the providers it lists. Without the circle there is no federation between them through it.';
 
   test(
-    '-a: the plan with the providers each circle lists is shown, then the question; n deletes nothing and exits 1',
+    '-a: the plan with what is kept and the providers each circle lists is shown, then the question; n deletes nothing and exits 1',
     () => {
       const result = run(['-a'], answer('n'));
       const plain = result.plainOutput;
@@ -156,7 +158,7 @@ suite('saml cot delete on a terminal', () => {
       expect(plain.indexOf(PLAN[0])).toBeLessThan(plain.indexOf(PLAN[1]));
       // the question names the host and the realm: a circle belongs to a realm
       expect(plain).toContain(
-        `This permanently deletes all circles of trust from http://127.0.0.1:${fakeAm.port}/am (realm alpha).`
+        `This permanently deletes all circles of trust that list no providers from http://127.0.0.1:${fakeAm.port}/am (realm alpha).`
       );
       expect(plain).toContain('Delete aborted.');
       expect(writes()).toEqual([]);
@@ -165,11 +167,61 @@ suite('saml cot delete on a terminal', () => {
   );
 
   test(
-    '-a: y deletes exactly the circles of the realm, and no provider',
+    '-a: y deletes the circle that lists no provider, keeps the others and names them, and exits 1 because circles were kept',
     () => {
       const result = run(['-a'], answer('y'));
+      expect(result.exitCode).toBe(1);
+      expect(writes()).toEqual([url(EMPTY)]);
+      expect(result.plainOutput).toContain(
+        '2 circles of trust were kept because they list providers: matrix-circle, zion-circle.'
+      );
+    },
+    TIMEOUT
+  );
+
+  test(
+    '-a -d: the plan is the whole output, no question, no write, exit 1 because circles would be kept',
+    () => {
+      const result = run(['-a', '-d'], finish);
+      expect(result.exitCode).toBe(1);
+      for (const line of PLAN.slice(1)) {
+        expect(result.plainOutput).toContain(line);
+      }
+      expect(result.plainOutput).not.toContain('Continue?');
+      expect(writes()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    '-i --force: the plan with the providers is shown, then the question; n deletes nothing and exits 1',
+    () => {
+      const result = run(['-i', 'matrix-circle', '--force'], answer('n'));
+      const plain = result.plainOutput;
+      expect(result.exitCode).toBe(1);
+      for (const line of [
+        'Plan (nothing is deleted yet):',
+        'Dry run: Deleting circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)',
+        NOTE,
+        "Circle of trust 'matrix-circle' is deleted, and nothing else is changed: the providers it lists stay. This cannot be undone.",
+      ]) {
+        expect(plain).toContain(line);
+        expect(plain.indexOf(line)).toBeLessThan(plain.indexOf('Continue?'));
+      }
+      expect(plain).toContain(
+        "Delete circle of trust 'matrix-circle' although it may list providers?"
+      );
+      expect(writes()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  test(
+    '-i --force: y deletes that circle and the providers stay',
+    () => {
+      const result = run(['-i', 'matrix-circle', '--force'], answer('y'));
       expect(result.exitCode).toBe(0);
-      expect([...writes()].sort()).toEqual(CIRCLES.map(url).sort());
+      expect(writes()).toEqual([url(MATRIX)]);
       expect(result.plainOutput).toContain(
         'Deleting circle of trust: matrix-circle (trusted providers: matrix-idp, zion-sp)'
       );
@@ -178,14 +230,14 @@ suite('saml cot delete on a terminal', () => {
   );
 
   test(
-    '-a -d: the plan is the whole output, no question, no write',
+    '-i of a circle that lists providers asks nothing and is refused: exit 1, nothing deleted',
     () => {
-      const result = run(['-a', '-d'], finish);
-      expect(result.exitCode).toBe(0);
-      for (const line of PLAN.slice(1)) {
-        expect(result.plainOutput).toContain(line);
-      }
+      const result = run(['-i', 'matrix-circle'], finish);
+      expect(result.exitCode).toBe(1);
       expect(result.plainOutput).not.toContain('Continue?');
+      expect(result.plainOutput).toContain(
+        "Circle of trust 'matrix-circle' lists providers (matrix-idp, zion-sp), so it is not deleted."
+      );
       expect(writes()).toEqual([]);
     },
     TIMEOUT
@@ -210,29 +262,44 @@ suite('saml cot delete on a terminal', () => {
   ];
 
   test(
-    'the pick of -i offers the circles by id, and the one chosen is deleted by its id',
+    'the pick of -i offers the circles by id, and the one chosen, which lists no provider, is deleted by its id',
     () => {
       // the rows are sorted by id: empty-circle, matrix-circle, zion-circle
-      const result = run([], pick(1));
+      const result = run([], pick(0));
       const picker = lastFrame(result.captures.picker.plain);
       for (const one of CIRCLES) expect(picker).toContain(one._id);
       expect(footer(lastFrame(result.captures.ready.plain))).toContain(
-        '--cot-id matrix-circle'
+        '--cot-id empty-circle'
       );
       expect(result.exitCode).toBe(0);
-      expect(writes()).toEqual([url(MATRIX)]);
+      expect(writes()).toEqual([url(EMPTY)]);
     },
     TIMEOUT
   );
 
   test(
-    'with -d the pick shows the circle and its providers and deletes nothing',
+    'the pick of a circle that lists providers is refused like a typed one, and with --force it is deleted',
+    () => {
+      const refused = run([], pick(1));
+      expect(refused.exitCode).toBe(1);
+      expect(writes()).toEqual([]);
+      const forced = run(['--force', '-y'], pick(1));
+      expect(footer(lastFrame(forced.captures.ready.plain))).toContain(
+        '--cot-id matrix-circle'
+      );
+      expect(forced.exitCode).toBe(0);
+      expect(writes()).toEqual([url(MATRIX)]);
+    },
+    TIMEOUT * 2
+  );
+
+  test(
+    'with -d the pick shows the circle that lists providers as refused and what --force would do, and deletes nothing',
     () => {
       const result = run(['-d'], pick(2));
-      expect(result.plainOutput).toContain(
-        'Dry run: Deleting circle of trust: zion-circle (trusted providers: zion-sp)'
-      );
-      expect(result.exitCode).toBe(0);
+      expect(result.plainOutput).toContain('Dry run: the delete would be refused.');
+      expect(result.plainOutput).toContain('--force deletes it anyway');
+      expect(result.exitCode).toBe(1);
       expect(writes()).toEqual([]);
     },
     TIMEOUT
@@ -250,15 +317,21 @@ suite('saml cot delete on a terminal', () => {
       const examples = extractExamples(help.stdout).filter((line) =>
         line.endsWith(' matrix')
       );
-      expect(examples).toHaveLength(4);
+      expect(examples).toHaveLength(5);
       for (const example of examples) {
-        // a circle of the sample id, so that every example finds what it names
+        // a circle of the sample id, so that every example finds what it names; it lists a provider
+        // only where the example says --force, because a circle that lists one is refused without it
         fakeAm.stop();
         fakeAm = await startFakeAm({
           recordPath,
           journey: 'service-account',
           circlesOfTrust: {
-            alpha: [circle('zion-circle-of-trust', ['zion-sp|saml2'])],
+            alpha: [
+              circle(
+                'zion-circle-of-trust',
+                example.includes('--force') ? ['zion-sp|saml2'] : []
+              ),
+            ],
           },
         });
         // `frodo saml cot delete <options> matrix`: the connection profile is the fake tenant here
@@ -281,6 +354,6 @@ suite('saml cot delete on a terminal', () => {
         }
       }
     },
-    TIMEOUT * 2
+    TIMEOUT * 3
   );
 });
