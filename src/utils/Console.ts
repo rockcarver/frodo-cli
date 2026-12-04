@@ -763,3 +763,57 @@ export function getTableRowsFromArray(
     table.push(['', array[i]]);
   }
 }
+
+/**
+ * Helper that builds an IGA condition filter into a tree for better readability
+ * @param {any} filter the filter
+ * @returns {string[]} the tree representation string
+ */
+export function buildConditionFilterTreeOutput(
+  filter: string | object,
+  prefix = '',
+  isFirst = true,
+  isLast = false
+): string[] {
+  if (typeof filter !== 'object' || filter === null) return [String(filter)];
+  const op = Object.keys(filter)[0];
+  if (!op) return [];
+  if (Array.isArray(filter)) {
+    return Object.values(filter).flatMap((v, i, arr) => {
+      return [
+        ...buildConditionFilterTreeOutput(
+          v,
+          prefix,
+          false,
+          i === arr.length - 1
+        ),
+      ];
+    });
+  }
+  if (op === 'and' || op === 'or') {
+    return Object.entries(filter).flatMap(([k, v]) => {
+      return [
+        ...[isFirst ? k : prefix + (isLast ? '└── ' : '├── ') + k],
+        ...buildConditionFilterTreeOutput(
+          v,
+          isFirst ? '' : prefix + (isLast ? '    ' : '│   '),
+          false
+        ),
+      ];
+    });
+  }
+  return Object.values(filter).map((v) => {
+    const left = getConditionFilterValue(v.left || v.value || v.in_string);
+    const right = getConditionFilterValue(
+      v.right || v.prefix || v.suffix || v.search_string
+    );
+    return (
+      prefix + (isLast ? '└── ' : '├── ') + String(`${left} ${op} ${right}`)
+    );
+  });
+}
+
+function getConditionFilterValue(val: string | { literal: string }) {
+  if (typeof val === 'object') return val.literal || '';
+  return val;
+}
