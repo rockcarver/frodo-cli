@@ -165,13 +165,14 @@ describe('esv secret delete', () => {
     expect(tenant.urls('GET')).not.toContain('/environment/secrets');
   });
 
-  test("-i of blanks is refused and says that -a deletes all: it is never 'all', and nothing is written", () => {
+  test("-i of blanks is refused by the check of the selectors of every command, before the login: it is never 'all', and nothing is written", () => {
     const result = tenant.run(['esv', 'secret', 'delete', '-i', '  ', '-d']);
     expect(result.status).toBe(1);
     expect(result.output).toContain(
-      'The secret id (-i) must not be empty. To delete all secrets, use -a.'
+      "error: option '-i, --secret-id <secret-id>' argument is invalid."
     );
     expect(tenant.writes()).toEqual([]);
+    expect(tenant.requests()).toEqual([]);
   });
 
   test("-i '' is refused while the command line is parsed, with a message that says why", () => {

@@ -645,6 +645,46 @@ ptySuite('a selector that is not a plain name, on a terminal', () => {
     expect(run.exitCode).toBe(1);
   }, 120000);
 
+  it('a typed value that is refused is refused before the questions: nothing is asked for what the command line lacks', async () => {
+    const serviceAccount = {
+      FRODO_SA_ID: 'test-account',
+      FRODO_SA_JWK: JSON.stringify(
+        generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({
+          format: 'jwk',
+        })
+      ),
+    };
+    const run = await scenario(
+      { journey: 'service-account', variables: [] },
+      serviceAccount,
+      [
+        'esv',
+        'variable',
+        'create',
+        '-i',
+        'a?b',
+        'HOST',
+        'alpha',
+        '--type',
+        'cloud',
+      ],
+      [
+        { type: 'wait_exit', timeoutMs: 60000 },
+        { type: 'sleep', ms: 300 },
+        { type: 'capture', label: 'after' },
+      ]
+    );
+
+    // --value is missing, so the pass would ask for it: it does not get to
+    const { plain } = run.captures.after;
+    expect(plain).toContain(
+      "error: option '-i, --variable-id <variable-id>' argument is invalid."
+    );
+    expect(plain).not.toContain('Enter a value for --value');
+    expect(requests()).toEqual([]);
+    expect(run.exitCode).toBe(1);
+  }, 120000);
+
   it('a value that a picker returns is refused after the pass, and nothing is read or sent for it', async () => {
     const run = await scenario(
       { journey: 'password', trees },

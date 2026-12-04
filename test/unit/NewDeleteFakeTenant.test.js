@@ -643,7 +643,8 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
     test('-i of blanks is refused before the login', () => {
       const result = tenant.run([...command.words.split(' '), '-i', '  ']);
       expect(result.status).toBe(1);
-      expect(result.output).toContain('must not be empty');
+      // the check of the selectors of every command refuses a blank id before the login
+      expect(result.output).toContain('argument is invalid');
       expect(tenant.requests()).toEqual([]);
     });
 
