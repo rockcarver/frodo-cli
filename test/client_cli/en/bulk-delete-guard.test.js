@@ -24,6 +24,7 @@ const COMMANDS = [
   ['authz policy delete', '-a', '-i x'],
   ['authz set delete', '-a', '-i x'],
   ['authz type delete', '-a', '-i x'],
+  ['config delete', '--all', undefined],
   ['connector delete', '-a', '-i x'],
   ['connector server delete', '-a', '-i x'],
   ['email template delete', '-a', '-i x'],
@@ -65,6 +66,7 @@ const COMMANDS = [
 // https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md):
 // their refusal names --dry-run, and a dry run is not refused
 const WITH_DRY_RUN = [
+  'config delete',
   'service delete',
   'secretstore mapping delete',
   'script delete',
