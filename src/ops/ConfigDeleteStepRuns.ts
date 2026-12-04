@@ -61,6 +61,8 @@ export type StepContext = {
   force: boolean;
   /** The steps this run runs before this one: what they delete no longer names anything. */
   before: ReadonlySet<string>;
+  /** What those steps left standing although they ran: `<step>:<id>` of an object that a step spared (the identity of the run), which still names what it names. */
+  stillThere: ReadonlySet<string>;
   /** The identities that the run logs in as: a step that lists the objects that can be one leaves them alone. */
   self: SelfIdentity[];
 };
@@ -70,10 +72,13 @@ export type StepContext = {
  * object on purpose, what it kept. A kept object is a refusal and never
  * forgiven. `left` is how many objects the step found and could not delete
  * (forgiven or not; absent means none): such a step has not deleted what it
- * names, so what those objects name is still named.
+ * names, so what those objects name is still named. `spared` is the ids of the
+ * objects that the step kept on purpose and that may name something (the
+ * identity of the run): the step counts as having run, and only what those
+ * objects name stays named.
  */
 export type StepResult =
-  boolean | { ok: boolean; kept: string[]; left?: number };
+  boolean | { ok: boolean; kept: string[]; left?: number; spared?: string[] };
 
 export type StepRun = (context: StepContext) => Promise<StepResult>;
 
@@ -119,13 +124,22 @@ export const STEP_RUNS: Record<string, StepRun> = {
     dryRun
       ? previewServiceDelete(undefined, false)
       : deleteRealmServices(undefined, allowFailures),
-  journeys: ({ realm, dryRun, allowFailures, force, before, self }) =>
+  journeys: ({
+    realm,
+    dryRun,
+    allowFailures,
+    force,
+    before,
+    stillThere,
+    self,
+  }) =>
     deleteJourneysOfRealm({
       realm: realm as string,
       dryRun,
       allowFailures,
       force,
       before,
+      stillThere,
       self,
     }),
   scripts: ({ dryRun, allowFailures }) =>

@@ -47,18 +47,25 @@ export type SelectOutcome = {
 };
 
 /**
- * What a step answers to the runner: whether it went well, what it kept
- * because something it names is still there, and how many objects of its type
- * are still there although the step meant them to stay or tried to delete them:
- * a delete that failed, and the identity of the run, which a step spares. A
- * kept object is a refusal, the exit code is 1, and `--allow-failures` never
- * forgives it. A failed delete that `--allow-failures` forgave is not a
- * refusal, and a spared identity is not a failure, but both leave the object on
- * the tenant, so the step has not deleted what it names: the runner does not
- * count the step among the steps that ran before, and a journey that such an
- * object names is kept by the journeys step.
+ * What a step answers to the runner: whether it went well, what it kept because
+ * something it names is still there, how many objects of its type are still
+ * there because their delete failed, and which objects it spared. A kept object
+ * is a refusal, the exit code is 1, and `--allow-failures` never forgives it. A
+ * failed delete that `--allow-failures` forgave is not a refusal, but it left
+ * the object on the tenant, so the step has not deleted what it names: the
+ * runner does not count the step among the steps that ran before, and a journey
+ * that the left object names is kept by the journeys step. A spared object is
+ * the identity of the run, which no step deletes: the step still counts as
+ * having run, and `spared` names the ids that are still there, so that the
+ * journeys step keeps the journeys that these objects name and no other (in a
+ * plan, which deletes nothing, as in a run).
  */
-export type StepOutcome = { ok: boolean; kept: string[]; left: number };
+export type StepOutcome = {
+  ok: boolean;
+  kept: string[];
+  left: number;
+  spared: string[];
+};
 
 /**
  * Lists the objects of one type, keeps the ones that have a reason to be kept,

@@ -123,7 +123,7 @@ export async function deleteAuthzOfRealm({
       const rest = operations
         .slice(index + 1)
         .map((operation) => operation.nouns);
-      if (rest.length === 0) return { ok, kept: [], left };
+      if (rest.length === 0) return { ok, kept: [], left, spared: [] };
       printMessage(
         `Not deleting the ${rest.join(' and ')} of realm '${realm}': ${nouns} that name them are still there.`,
         'error'
@@ -132,8 +132,9 @@ export async function deleteAuthzOfRealm({
         ok,
         kept: [`${rest.join(' and ')} of realm '${realm}'`],
         left,
+        spared: [],
       };
     }
   }
-  return { ok, kept: [], left };
+  return { ok, kept: [], left, spared: [] };
 }

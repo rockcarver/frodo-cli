@@ -205,17 +205,19 @@ function framedWarning(lines: string[]): string {
 
 /**
  * What a step answered, as what the runner works with: whether it went well,
- * what it kept, and how many objects its failed deletes left on the tenant (a
- * step that answers a boolean, or does not count them, left none that it knows).
+ * what it kept, how many objects its failed deletes left on the tenant, and
+ * which objects it spared (a step that answers a boolean, or does not count
+ * them, left and spared none that it knows).
  */
 function resultOf(result: StepResult): {
   ok: boolean;
   kept: string[];
   left: number;
+  spared: string[];
 } {
   return typeof result === 'boolean'
-    ? { ok: result, kept: [], left: 0 }
-    : { left: 0, ...result };
+    ? { ok: result, kept: [], left: 0, spared: [] }
+    : { left: 0, spared: [], ...result };
 }
 
 /**
@@ -301,6 +303,7 @@ export async function runConfigDelete(
     step: DeleteStep,
     index: number,
     ran: Set<string>,
+    stillThere: Set<string>,
     realm?: string
   ) => {
     const where = realm !== undefined ? ` (realm ${realm})` : '';
@@ -343,6 +346,7 @@ export async function runConfigDelete(
           allowFailures: request.allowFailures,
           force: request.force,
           before: new Set(ran),
+          stillThere: new Set(stillThere),
           self: request.self,
         })
       );
@@ -354,9 +358,13 @@ export async function runConfigDelete(
       // names: a failed delete that --allow-failures forgave left its object on
       // the tenant, so what that object names (the journey of an AI agent, an
       // OAuth2 client or a SAML provider) is still named and is kept by the
-      // journeys step; the failure is forgiven, the kept journey is not
+      // journeys step; the failure is forgiven, the kept journey is not. An
+      // object that the step spared (the identity of the run) is still there
+      // too, but the step did delete the others, so it counts as having run and
+      // names the spared objects: only the journeys that they name are kept
       if (result.ok && result.kept.length === 0 && result.left === 0) {
         ran.add(step.name);
+        for (const id of result.spared) stillThere.add(`${step.name}:${id}`);
       }
     } catch (error) {
       printError(error);
@@ -369,15 +377,17 @@ export async function runConfigDelete(
     for (const realm of request.realms) {
       // what was deleted before a step is what this realm's steps deleted
       const ran = new Set<string>();
+      const stillThere = new Set<string>();
       for (const step of realmSteps) {
-        await runStep(step, steps.indexOf(step), ran, realm);
+        await runStep(step, steps.indexOf(step), ran, stillThere, realm);
       }
     }
     const ranGlobal = new Set<string>();
+    const stillThereGlobal = new Set<string>();
     for (const step of steps.filter(
       (candidate) => candidate.phase === 'global'
     )) {
-      await runStep(step, steps.indexOf(step), ranGlobal);
+      await runStep(step, steps.indexOf(step), ranGlobal, stillThereGlobal);
     }
   } finally {
     if (realmBefore !== undefined) deps.setRealm(realmBefore);

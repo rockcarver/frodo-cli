@@ -131,6 +131,7 @@ async function deleteSparing(
  * @param {boolean} run.allowFailures true to succeed although a delete failed
  * @param {boolean} run.force true to clear the holders of a kept journey and delete it
  * @param {ReadonlySet<string>} run.before the steps this run has run before the journeys
+ * @param {ReadonlySet<string>} [run.stillThere] what those steps left standing, as `<step>:<id>`: the holders that a step spared
  * @param {SelfIdentity[]} [run.self] the identities of the run: a journey that one of them names is kept also with `--force`
  * @returns {Promise<JourneysOutcome>} the outcome
  */
@@ -140,6 +141,7 @@ export async function deleteJourneysOfRealm({
   allowFailures,
   force,
   before,
+  stillThere = new Set(),
   self = [],
 }: {
   realm: string;
@@ -147,6 +149,7 @@ export async function deleteJourneysOfRealm({
   allowFailures: boolean;
   force: boolean;
   before: ReadonlySet<string>;
+  stillThere?: ReadonlySet<string>;
   self?: SelfIdentity[];
 }): Promise<JourneysOutcome> {
   let journeys: TreeSkeleton[];
@@ -159,7 +162,8 @@ export async function deleteJourneysOfRealm({
   const kept = await keptJourneys(
     journeys.map((journey) => journey._id as string),
     before,
-    self
+    self,
+    stillThere
   );
   if (kept.length === 0) {
     const ok = await configManagerDeleteJourneys(

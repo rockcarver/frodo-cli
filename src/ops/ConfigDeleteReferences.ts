@@ -236,16 +236,20 @@ export const HOLDER_STEP: Record<
  * regular delete of all journeys does not look at them either.
  * @param {JourneyReference[]} references what names the journey
  * @param {ReadonlySet<string>} deletedBefore the steps that this run has run before the journeys
+ * @param {ReadonlySet<string>} stillThere the holders that those steps spared, as `<step>:<id>`: they are still there, so they keep the journey that they name
  * @returns {JourneyReference[]} the references that keep the journey
  */
 export function keepingReferences(
   references: JourneyReference[],
-  deletedBefore: ReadonlySet<string>
+  deletedBefore: ReadonlySet<string>,
+  stillThere: ReadonlySet<string> = new Set()
 ): JourneyReference[] {
   return references.filter((reference) => {
     if (HOLDER_RULES[reference.source].action !== 'clear') return false;
     const step = HOLDER_STEP[reference.source];
-    return step === undefined || !deletedBefore.has(step);
+    if (step === undefined || !deletedBefore.has(step)) return true;
+    // the step ran, but it spared this holder: it is still there and still names the journey
+    return 'id' in reference && stillThere.has(`${step}:${reference.id}`);
   });
 }
 
@@ -276,18 +280,20 @@ export type KeptJourney = {
  * @param {string[]} journeyIds the journeys of the realm
  * @param {ReadonlySet<string>} deletedBefore the steps this run has run before the journeys
  * @param {SelfIdentity[]} self the identities of the run: a holder that is one of them is named in `identity`
+ * @param {ReadonlySet<string>} stillThere the holders that the steps before the journeys spared, as `<step>:<id>`
  * @returns {Promise<KeptJourney[]>} the journeys that are kept, in the order of the list
  */
 export async function keptJourneys(
   journeyIds: string[],
   deletedBefore: ReadonlySet<string>,
-  self: SelfIdentity[] = []
+  self: SelfIdentity[] = [],
+  stillThere: ReadonlySet<string> = new Set()
 ): Promise<KeptJourney[]> {
   const kept: KeptJourney[] = [];
   for (const id of journeyIds) {
     try {
       const references = await frodo.authn.journey.findJourneyReferences(id);
-      const keeping = keepingReferences(references, deletedBefore);
+      const keeping = keepingReferences(references, deletedBefore, stillThere);
       if (keeping.length > 0) {
         kept.push({
           id,

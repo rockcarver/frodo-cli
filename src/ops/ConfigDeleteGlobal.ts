@@ -56,7 +56,7 @@ export async function deleteIgaWorkflows({
 }): Promise<StepOutcome> {
   if (!state.getIsIGA()) {
     printMessage('Skipped: this tenant has no IGA, so it has no workflows.');
-    return { ok: true, kept: [], left: 0 };
+    return { ok: true, kept: [], left: 0, spared: [] };
   }
   const outcome = await selectPlanDelete<WorkflowItem>({
     noun: 'workflow',
@@ -75,7 +75,7 @@ export async function deleteIgaWorkflows({
     dryRun,
     allowFailures,
   });
-  return { ok: outcome.ok, kept: [], left: outcome.left };
+  return { ok: outcome.ok, kept: [], left: outcome.left, spared: [] };
 }
 
 /**
@@ -131,5 +131,5 @@ export async function deleteRemoteProxiesOfTenant({
     dryRun,
     allowFailures,
   });
-  return { ok: outcome.ok, kept: [], left: outcome.left };
+  return { ok: outcome.ok, kept: [], left: outcome.left, spared: [] };
 }
