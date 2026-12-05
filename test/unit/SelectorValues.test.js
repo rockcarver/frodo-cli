@@ -147,7 +147,8 @@ describe('an id selector is a plain name', () => {
     ['a\u2066b', 'a left-to-right isolate'],
     ['a\u200bb', 'a zero width space'],
     ['a\u2060b', 'a word joiner'],
-    ['\ufeffa', 'a byte order mark'],
+    ['\ufeffa', 'a byte order mark at the start'],
+    ['a\ufeffb', 'a byte order mark inside'],
   ])('refuses %j (%s)', (value) => {
     const said = refusal(PATH, FLAGS, value);
 

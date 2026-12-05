@@ -163,6 +163,56 @@ describe('selectorOption', () => {
     }
   });
 
+  describe('with the path of the command made of its parents', () => {
+    // the option is added to the leaf before the leaf is added to its parents, as src/app.ts builds the tree, so the
+    // parser has to read the path of the command when it runs
+    const chain = (names) => {
+      let child = strict(new FrodoCommand(names[names.length - 1]));
+      child.addOption(selectorOption('-i, --journey-id <id>', 'Journey id.'));
+      child.action(() => {});
+      const leaf = child;
+      for (const name of names.slice(0, -1).reverse()) {
+        const parent = strict(new Command(name));
+        parent.addCommand(child);
+        child = parent;
+      }
+      return { root: child, leaf };
+    };
+
+    it.each(['pull', 'push', 'promote', 'migrate'])(
+      'refuses an empty value under config %s, with the older text of the parser',
+      (verb) => {
+        const { root } = chain(['frodo', 'config', verb, 'journeys']);
+
+        expect(() =>
+          root.parse(['config', verb, 'journeys', '-i', ''], { from: 'user' })
+        ).toThrow(
+          /An empty value never selects all objects: leave the option out/
+        );
+      }
+    );
+
+    it.each([
+      ['frodo journey delete', ['frodo', 'journey', 'delete']],
+      [
+        'frodo config export journeys',
+        ['frodo', 'config', 'export', 'journeys'],
+      ],
+      ['frodo test pull journeys', ['frodo', 'test', 'pull', 'journeys']],
+    ])(
+      'passes an empty value under %s on to the check of the selectors, which says the one message',
+      (label, names) => {
+        const { root } = chain(names);
+
+        expect(() =>
+          root.parse([...names.slice(1), '-i', ''], { from: 'user' })
+        ).toThrow(
+          "error: option '-i, --journey-id <id>' argument is invalid. The value must not be empty or blank."
+        );
+      }
+    );
+  });
+
   it('takes a value that is not empty, in every spelling', () => {
     for (const args of [
       ['-i', 'x'],
