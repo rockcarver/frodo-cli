@@ -333,21 +333,24 @@ suite(
             plainLogin
           );
 
-          for (const args of [
-            ['script', 'delete', '-n', ' ', host(), 'alpha'],
-            ['script', 'delete', '-n', '\t', host(), 'alpha'],
-            ['script', 'describe', '-n', 'a\nb', host(), 'alpha'],
-            ['app', 'export', '-n', ' ', host(), 'alpha'],
-            ['realm', 'export', '-n', '\u00a0', host(), 'alpha'],
+          const blank =
+            'argument is invalid. The value must not be empty or blank: an empty value never selects all objects, so leave the option out to select all.';
+          const control =
+            'argument is invalid. A name is text that is not blank and holds no control character.';
+
+          for (const [args, message] of [
+            [['script', 'delete', '-n', ' ', host(), 'alpha'], blank],
+            [['script', 'delete', '-n', '\t', host(), 'alpha'], blank],
+            [['script', 'describe', '-n', 'a\nb', host(), 'alpha'], control],
+            [['app', 'export', '-n', ' ', host(), 'alpha'], blank],
+            [['realm', 'export', '-n', '\u00a0', host(), 'alpha'], blank],
           ]) {
             forget();
 
             const { code, output } = await run(args);
 
             expect([args, requests()]).toEqual([args, []]);
-            expect(output).toContain(
-              'argument is invalid. A name is text that is not blank and holds no control character.'
-            );
+            expect(output).toContain(message);
             expect(code).toBe(1);
           }
         },
