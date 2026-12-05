@@ -729,27 +729,37 @@ suite('service delete (fake tenant)', () => {
       TIMEOUT
     );
 
+    // the second column: the id of a service is one plain name, or two for a global service (`federation/common`),
+    // so the check of the selectors of every command refuses a value that is not that before the login, with no request
+    // at all; a plain name that the realm does not hold is not found
     test.each([
-      ['NOPE'],
-      ['Email'],
-      [' email'],
-      ['email/'],
-      ['../realms/root'],
-      ['a#b'],
-      ['x/y'],
-      ['ema'],
-      ['%65mail'],
+      ['NOPE', false],
+      ['Email', false],
+      [' email', true],
+      ['email/', true],
+      ['../realms/root', true],
+      ['a#b', true],
+      ['x/y', false],
+      ['ema', false],
+      ['%65mail', true],
     ])(
       '%j is not a service of the realm: nothing is deleted, the command exits 1, and the typed text never reaches the tenant',
-      async (typed) => {
+      async (typed, refusedFirst) => {
         await startTenant();
 
         const { code, output } = await runCli(['-i', typed]);
 
         expect(code).toBe(1);
-        expect(output).toContain(
-          `Service '${typed}' not found in realm 'alpha'.`
-        );
+        if (refusedFirst) {
+          expect(output).toContain(
+            "error: option '-i, --id <id>' argument is invalid."
+          );
+          expect(requests()).toEqual([]);
+        } else {
+          expect(output).toContain(
+            `Service '${typed}' not found in realm 'alpha'.`
+          );
+        }
         expect(deletes()).toEqual([]);
         expect(changes()).toEqual([]);
         // not one request, read or write, carries the typed text, in any of its spellings (unless it is a part of an id that the realm lists, which the reads name)
@@ -959,8 +969,9 @@ suite('service delete (fake tenant)', () => {
         const { code, output } = await runCli(['-i', blank, '-y']);
 
         expect(code).toBe(1);
+        // the check of the selectors of every command refuses a blank value, and says so
         expect(output).toContain(
-          'The service id (-i) must not be empty. To delete all services, use -a.'
+          "error: option '-i, --id <id>' argument is invalid. The value must not be empty or blank"
         );
         expect(serviceRequests()).toEqual([]);
         expect(changes()).toEqual([]);

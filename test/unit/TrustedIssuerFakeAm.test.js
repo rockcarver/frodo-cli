@@ -806,14 +806,14 @@ suite('frodo oauth issuer, through the CLI against a fake tenant', () => {
     );
 
     it(
-      'a blank -i is refused and says that -a deletes all: it is never "all", and no DELETE is sent',
+      'a blank -i is refused by the check of the selectors and says that the value must not be empty: it is never "all", and no DELETE is sent',
       async () => {
         await startTenant();
 
         const { status, output } = run(['delete', '-i', '  ', '-d']);
 
         expect(output).toContain(
-          'The trusted JWT issuer id (-i) must not be empty. To delete all trusted JWT issuers, use -a.'
+          "error: option '-i, --issuer-id <issuer-id>' argument is invalid. The value must not be empty or blank"
         );
         expect(status).toBe(1);
         expect(deletes()).toEqual([]);
