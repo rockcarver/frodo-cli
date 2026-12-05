@@ -146,7 +146,7 @@ describe('selectorOption', () => {
     }
     for (const name of [
       'frodo journey delete',
-      'frodo config delete journeys',
+      'frodo journey import',
       'frodo config export journeys',
       'frodo test pull journeys',
     ]) {
