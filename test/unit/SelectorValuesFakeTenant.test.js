@@ -116,7 +116,7 @@ suite(
     }
 
     const plainLogin = {
-      FRODO_USERNAME: 'someone@example.com',
+      FRODO_USERNAME: 'someone',
       FRODO_PASSWORD: 'secret',
     };
     const serviceAccount = {
@@ -338,7 +338,7 @@ suite(
             ['script', 'delete', '-n', '\t', host(), 'alpha'],
             ['script', 'describe', '-n', 'a\nb', host(), 'alpha'],
             ['app', 'export', '-n', ' ', host(), 'alpha'],
-            ['realm', 'export', '-n', ' ', host(), 'alpha'],
+            ['realm', 'export', '-n', '\u00a0', host(), 'alpha'],
           ]) {
             forget();
 
@@ -542,7 +542,7 @@ suite(
           const run = await tenant(
             { journey: 'password', journeys: {} },
             {
-              FRODO_USERNAME: 'someone@example.com',
+              FRODO_USERNAME: 'someone',
               FRODO_PASSWORD: 'p?ss/w#rd;',
             }
           );
