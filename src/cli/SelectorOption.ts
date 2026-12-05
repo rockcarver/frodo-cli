@@ -277,11 +277,9 @@ const NUMBER_WORDS: Readonly<Record<number, string>> = {
   4: 'four',
 };
 
-/** Text that is not blank and holds no control character. */
+/** Text that holds no control character; an empty or blank value has been refused before this is asked. */
 function isUsableText(value: unknown): boolean {
-  return (
-    typeof value === 'string' && value.trim() !== '' && !/\p{Cc}/u.test(value)
-  );
+  return typeof value === 'string' && !/\p{Cc}/u.test(value);
 }
 
 /**
