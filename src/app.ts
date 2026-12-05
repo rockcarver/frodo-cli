@@ -57,6 +57,7 @@ import { applyAirGapSwitchToState } from './ops/AirGapOps';
 import { ENGINE_WORKER_ENV, startsAsEngine } from './ops/ShellWebServerOps';
 import { enableTemplateCatalogCache } from './utils/ApplicationTemplateSource';
 import {
+  cleanupProgressIndicators,
   debugMessage,
   printError,
   printMessage,
@@ -177,6 +178,10 @@ process.argv = normalizeExpandedHelpArgv(process.argv);
     // most or all frodo commands use async action handlers
     await program.parseAsync();
   } catch (e) {
+    // An action that throws never reaches the postAction hook of FrodoCommand
+    // (commander skips it), so an indicator the action left open would stay on
+    // the screen and keep the render loop, and with it the process, alive.
+    cleanupProgressIndicators();
     // The double-ESC exit-all unwind (docs/INTERACTIVE-COMMANDS.md): the
     // gesture's consumers throw EXIT_ALL_SIGNAL from any nesting depth;
     // reaching this handler IS the unwind -- the session simply ends
