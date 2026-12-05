@@ -296,6 +296,11 @@ function problemOf(
   value: unknown,
   row: number | 'url' | undefined
 ): string | undefined {
+  // an empty or blank value has a rule of its own, so that the message says plainly what is wrong: a script
+  // that passes `-i "$ID"` with an empty variable must not turn the selection of one object into all
+  if (typeof value === 'string' && value.trim() === '') {
+    return 'The value must not be empty or blank: an empty value never selects all objects, so leave the option out to select all.';
+  }
   if (form === 'name') {
     return isUsableText(value)
       ? undefined

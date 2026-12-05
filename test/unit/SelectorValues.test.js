@@ -86,6 +86,11 @@ const ID_REFUSAL =
   "error: option '-s, --secret-id <secret-id>' argument is invalid. An id is put into the path of a request as it is, so it must be a plain name: a plain name is not blank, does not start or end with a blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character, lone surrogate, text direction control or invisible separator.";
 const NAME_REFUSAL =
   "error: option '-n, --script-name <name>' argument is invalid. A name is text that is not blank and holds no control character.";
+// an empty or blank value has a rule of its own, for every selector: it says plainly that the value must not be empty
+const EMPTY_TEXT =
+  'The value must not be empty or blank: an empty value never selects all objects, so leave the option out to select all.';
+const emptyRefusal = (flags) =>
+  `error: option '${flags}' argument is invalid. ${EMPTY_TEXT}`;
 
 describe('an id selector is a plain name', () => {
   const FLAGS = '-s, --secret-id <secret-id>';
@@ -101,9 +106,9 @@ describe('an id selector is a plain name', () => {
     ['a+b', 'a plus'],
     ['a:b', 'a colon'],
     ['a@b', 'an at sign'],
-    ['café', 'a letter with a mark'],
+    ['caf\u00e9', 'a letter with a mark'],
     ['\u{1F468}', 'an emoji, a pair of surrogates'],
-    ['a‍b', 'a joiner, which a name may hold'],
+    ['a\u200db', 'a joiner, which a name may hold'],
     ['0', 'a number written as text'],
   ])('lets %j pass (%s)', (value) => {
     accepted(PATH, FLAGS, value);
@@ -125,12 +130,9 @@ describe('an id selector is a plain name', () => {
     ['.', 'a dot'],
     ['a..b', 'a double dot inside'],
     ['../ESV', 'a path up'],
-    ['', 'nothing'],
-    [' ', 'a blank'],
-    ['\t', 'a tab'],
     [' a', 'a blank at the start'],
     ['a ', 'a blank at the end'],
-    ['a ', 'a no-break space at the end'],
+    ['a\u00a0', 'a no-break space at the end'],
     ['a\u0000b', 'NUL'],
     ['a\nb', 'a line feed'],
     ['a\u001bb', 'ESC'],
@@ -138,15 +140,31 @@ describe('an id selector is a plain name', () => {
     ['a\u0085b', 'a control character of the second block'],
     ['a\ud800b', 'a lone high surrogate'],
     ['a\udc00', 'a lone low surrogate'],
-    ['a‮b', 'a right-to-left override'],
-    ['a⁦b', 'a left-to-right isolate'],
-    ['a​b', 'a zero width space'],
-    ['a⁠b', 'a word joiner'],
-    ['﻿a', 'a byte order mark'],
+    ['a\u202eb', 'a right-to-left override'],
+    ['a\u2066b', 'a left-to-right isolate'],
+    ['a\u200bb', 'a zero width space'],
+    ['a\u2060b', 'a word joiner'],
+    ['\ufeffa', 'a byte order mark'],
   ])('refuses %j (%s)', (value) => {
     const said = refusal(PATH, FLAGS, value);
 
     expect(said.message).toBe(ID_REFUSAL);
+    expect(said.code).toBe('commander.invalidArgument');
+    expect(said.exitCode).toBe(1);
+  });
+
+  it.each([
+    ['', 'nothing'],
+    [' ', 'a blank'],
+    ['   ', 'blanks'],
+    ['\t', 'a tab'],
+    ['\u00a0', 'a no-break space'],
+    ['\n', 'a line feed'],
+  ])('refuses %j (%s) and says that the value must not be empty', (value) => {
+    const said = refusal(PATH, FLAGS, value);
+
+    expect(said.message).toBe(emptyRefusal(FLAGS));
+    expect(said.message).toContain('must not be empty');
     expect(said.code).toBe('commander.invalidArgument');
     expect(said.exitCode).toBe(1);
   });
@@ -232,8 +250,6 @@ describe('an id that holds a slash by design is a plain name or a few of them', 
     ['a\\b', 'a backslash'],
     ['a/ b', 'a blank at the start of a name'],
     ['a /b', 'a blank at the end of a name'],
-    ['', 'nothing'],
-    [' ', 'a blank'],
     ['a/\u0000', 'NUL'],
   ])('refuses %j where two names are allowed (%s)', (value) => {
     expect(refusal('idm export', '-i, --entity-id <id>', value).message).toBe(
@@ -242,6 +258,15 @@ describe('an id that holds a slash by design is a plain name or a few of them', 
         '.'
     );
   });
+
+  it.each([[''], [' '], ['\t']])(
+    'refuses %j where two names are allowed, and says that the value must not be empty',
+    (value) => {
+      expect(refusal('idm export', '-i, --entity-id <id>', value).message).toBe(
+        emptyRefusal('-i, --entity-id <id>')
+      );
+    }
+  );
 
   it('allows up to four names for a feature, and says so', () => {
     accepted(
@@ -296,9 +321,17 @@ describe('an id that is a URL gets the check of a name', () => {
     accepted('oauth cimd describe', '-i, --profile-id <profile-id>', value);
   });
 
+  it.each([[''], [' '], ['\t']])(
+    'refuses %j and says that the value must not be empty',
+    (value) => {
+      expect(
+        refusal('saml describe', '-i, --entity-id <entity-id>', value).message
+      ).toBe(emptyRefusal('-i, --entity-id <entity-id>'));
+      refused('oauth cimd describe', '-i, --profile-id <profile-id>', value);
+    }
+  );
+
   it.each([
-    ['', 'nothing'],
-    [' ', 'a blank'],
     ['https://a/\u0000', 'NUL'],
     ['https://a/\nb', 'a line feed'],
     [true, 'a flag without a value'],
@@ -341,8 +374,8 @@ describe('a name selector is text that is not blank and holds no control charact
     ['..', 'two dots: a name is looked up, never put into a path'],
     [' padded ', 'blanks at both ends'],
     ['a\\b', 'a backslash'],
-    ['café', 'a letter with a mark'],
-    ['a‮b', 'a text direction control: only an id must not hold one'],
+    ['caf\u00e9', 'a letter with a mark'],
+    ['a\u202eb', 'a text direction control: only an id must not hold one'],
     ['a\ud800b', 'a lone surrogate: only an id must not hold one'],
   ])('lets %j pass (%s)', (value) => {
     accepted(PATH, FLAGS, value);
@@ -353,8 +386,18 @@ describe('a name selector is text that is not blank and holds no control charact
     [' ', 'a blank'],
     ['   ', 'blanks'],
     ['\t', 'a tab'],
-    [' ', 'a no-break space'],
-    ['　', 'an ideographic space'],
+    ['\u00a0', 'a no-break space'],
+    ['\u3000', 'an ideographic space'],
+  ])('refuses %j (%s) and says that the value must not be empty', (value) => {
+    const said = refusal(PATH, FLAGS, value);
+
+    expect(said.message).toBe(emptyRefusal(FLAGS));
+    expect(said.message).toContain('must not be empty');
+    expect(said.code).toBe('commander.invalidArgument');
+    expect(said.exitCode).toBe(1);
+  });
+
+  it.each([
     ['a\u0000b', 'NUL'],
     ['a\nb', 'a line feed'],
     ['a\u001bb', 'ESC'],
