@@ -175,10 +175,12 @@ describe('esv secret delete', () => {
     expect(tenant.requests()).toEqual([]);
   });
 
-  test("-i '' is refused while the command line is parsed, with a message that says why", () => {
+  test("-i '' is refused before the login, with the one message that says why and names -a", () => {
     const result = tenant.run(['esv', 'secret', 'delete', '-i', '']);
     expect(result.status).toBe(1);
-    expect(result.output).toContain('An empty value never selects all objects');
+    expect(result.output).toContain(
+      'The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
+    );
     expect(tenant.requests()).toEqual([]);
   });
 });
@@ -900,11 +902,11 @@ describe('the root realm is skipped on a Cloud tenant only, and only the root re
 });
 
 /**
- * An empty value of a selector never selects all objects: it is refused while
- * the command line is parsed, with its own message, before any request. (The
- * rule that one of -i or -a is required refuses an empty value too, but with a
- * message that does not say why; the message below is what the parse-time
- * refusal prints.)
+ * An empty value of a selector never selects all objects: it is refused before
+ * the login, with its own message that names -a, before any request. (The rule
+ * that one of -i or -a is required refuses an empty value too, but with a
+ * message that does not say why; the message below is what the check of the
+ * selectors prints, the same for every command that is checked.)
  */
 const EMPTY_SELECTOR = [
   [['esv', 'secret', 'delete', '-i', ''], undefined],
@@ -930,7 +932,9 @@ describe('an empty selector is refused before the login', () => {
   test.each(EMPTY_SELECTOR)('frodo %j', (words, realm) => {
     const result = (realm ? tenantWithRealm : tenant).run(words);
     expect(result.status).toBe(1);
-    expect(result.output).toContain('An empty value never selects all objects');
+    expect(result.output).toContain(
+      'The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
+    );
     expect((realm ? tenantWithRealm : tenant).requests()).toEqual([]);
   });
 });

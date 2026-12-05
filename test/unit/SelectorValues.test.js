@@ -20,8 +20,9 @@ jest.unstable_mockModule('../../src/cli/ResolveInteractiveInputs', () => ({
 const { FrodoCommand } = await import('../../src/cli/FrodoCommand.ts');
 
 /**
- * The value of a selector is checked by one function before any command runs (record
- * an-id-selector-is-a-plain-name-in-every-command, which extends
+ * The value of a selector is checked by one function before any command runs
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+ * an id selector is a plain name in every command, which extends
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md,
  * a selector is an id or a name, never a path). The library refuses a path that leaves its route in its request
  * layer, and leaves open what only a command line knows is an id: a `?` or a `;` in it, an empty one, a value that
@@ -86,11 +87,13 @@ const ID_REFUSAL =
   "error: option '-s, --secret-id <secret-id>' argument is invalid. An id is put into the path of a request as it is, so it must be a plain name: a plain name is not blank, does not start or end with a blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character, lone surrogate, text direction control or invisible separator.";
 const NAME_REFUSAL =
   "error: option '-n, --script-name <name>' argument is invalid. A name is text that is not blank and holds no control character.";
-// an empty or blank value has a rule of its own, for every selector: it says plainly that the value must not be empty
-const EMPTY_TEXT =
-  'The value must not be empty or blank: an empty value never selects all objects, so leave the option out to select all.';
-const emptyRefusal = (flags) =>
-  `error: option '${flags}' argument is invalid. ${EMPTY_TEXT}`;
+// an empty or blank value has a rule of its own, for every selector: it says plainly that the value must not be empty,
+// and where the command has an option that selects all objects it names that option
+const EMPTY_TEXT = 'The value must not be empty or blank.';
+const emptyTextWith = (flag) =>
+  `The value must not be empty or blank: an empty value never selects all objects, so use ${flag} to select all.`;
+const emptyRefusal = (flags, flag) =>
+  `error: option '${flags}' argument is invalid. ${flag ? emptyTextWith(flag) : EMPTY_TEXT}`;
 
 describe('an id selector is a plain name', () => {
   const FLAGS = '-s, --secret-id <secret-id>';
@@ -167,6 +170,29 @@ describe('an id selector is a plain name', () => {
     expect(said.message).toContain('must not be empty');
     expect(said.code).toBe('commander.invalidArgument');
     expect(said.exitCode).toBe(1);
+  });
+
+  it.each([
+    ['\u200b', 'a zero width space'],
+    ['\u2060', 'a word joiner'],
+    ['\ufeff', 'a byte order mark'],
+    ['\u200b\u2060\ufeff', 'invisible characters only'],
+    ['\u200d', 'a zero width joiner alone'],
+    ['\u202e', 'a right-to-left override alone'],
+    [' \u200b ', 'invisible characters and blanks'],
+    ['\u2028', 'a line separator'],
+  ])(
+    'refuses %j (%s) as an empty value: nothing of it can be seen',
+    (value) => {
+      expect(refusal(PATH, FLAGS, value).message).toBe(emptyRefusal(FLAGS));
+    }
+  );
+
+  it.each([
+    ['a\u2028b', 'a line separator'],
+    ['a\u2029b', 'a paragraph separator'],
+  ])('refuses %j (%s) as an id with a control character', (value) => {
+    expect(refusal(PATH, FLAGS, value).message).toBe(ID_REFUSAL);
   });
 
   it.each([
@@ -415,12 +441,273 @@ describe('a name selector is text that is not blank and holds no control charact
     expect(said.exitCode).toBe(1);
   });
 
+  it.each([
+    ['\u200b', 'a zero width space'],
+    ['\u2060', 'a word joiner'],
+    ['\ufeff', 'a byte order mark'],
+    ['\u200b\u2060\ufeff', 'invisible characters only'],
+    ['\u200c\u200d', 'joiners only'],
+    ['\u2028', 'a line separator'],
+    ['\u2029', 'a paragraph separator'],
+  ])(
+    'refuses %j (%s) as an empty value: nothing of it can be seen',
+    (value) => {
+      expect(refusal(PATH, FLAGS, value).message).toBe(emptyRefusal(FLAGS));
+    }
+  );
+
+  it.each([
+    ['a\u2028b', 'a line separator'],
+    ['a\u2029b', 'a paragraph separator'],
+  ])('refuses %j (%s) as a name with a control character', (value) => {
+    expect(refusal(PATH, FLAGS, value).message).toBe(NAME_REFUSAL);
+  });
+
+  it.each([
+    ['a\u200bb', 'a zero width space inside'],
+    ['\u200ba', 'a zero width space at the start: a name that shows something'],
+    ['\u{1F468}\u200D\u{1F469}', 'an emoji sequence with a joiner'],
+  ])('lets %j pass (%s): a name that shows something', (value) => {
+    accepted(PATH, FLAGS, value);
+  });
+
   it('knows a name by `-n`, by `--name` and by a long flag that ends in -name', () => {
     refused('script describe', '-n, --thing <x>', ' ');
     refused('log key create', '--name <name>', ' ');
     refused('realm export', '--realm-name <name>', ' ');
     accepted('script describe', '-N, --nickname <x>', ' ');
     accepted('script describe', '--names <x>', ' ');
+  });
+});
+
+describe('the message for an empty or blank value names the option that selects all objects, where the command has one', () => {
+  const FLAGS = '-i, --journey-id <id>';
+  const REFUSE = 'journey delete';
+
+  it('names -a where the command has `-a, --all`', () => {
+    expect(refusal(REFUSE, FLAGS, '', [['-a, --all', undefined]]).message).toBe(
+      emptyRefusal(FLAGS, '-a')
+    );
+    expect(
+      refusal(REFUSE, '-n, --journey-name <name>', ' ', [
+        ['-a, --all', undefined],
+      ]).message
+    ).toBe(emptyRefusal('-n, --journey-name <name>', '-a'));
+  });
+
+  it('names --all where the command has `--all` without a short flag', () => {
+    expect(refusal(REFUSE, FLAGS, ' ', [['--all', undefined]]).message).toBe(
+      emptyRefusal(FLAGS, '--all')
+    );
+  });
+
+  it('says only that the value must not be empty or blank where the command has no option that selects all', () => {
+    expect(refusal(REFUSE, FLAGS, '').message).toBe(emptyRefusal(FLAGS));
+    expect(refusal(REFUSE, FLAGS, '').message).not.toContain('select');
+    // an option that is called --all and takes a value does not select all objects
+    expect(
+      refusal(REFUSE, FLAGS, '', [['--all <what>', undefined]]).message
+    ).toBe(emptyRefusal(FLAGS));
+    // `-A, --all-separate` is another option
+    expect(
+      refusal(REFUSE, FLAGS, '', [['-A, --all-separate', undefined]]).message
+    ).toBe(emptyRefusal(FLAGS));
+  });
+
+  it('says the same for an id, a name, a URL, an id with a slash and an option of the third table', () => {
+    const withAll = [['-a, --all', undefined]];
+    for (const [path, flags] of [
+      ['secretstore mapping delete', '-s, --secret-id <secret-id>'],
+      ['script delete', '-n, --script-name <name>'],
+      ['saml delete', '-i, --entity-id <entity-id>'],
+      ['idm delete', '-i, --id <id>'],
+      ['idm schema property delete', '-o, --managed-object <type>'],
+      ['realm add-custom-domain', '-d, --domain <name>'],
+    ]) {
+      expect(refusal(path, flags, '', withAll).message).toBe(
+        emptyRefusal(flags, '-a')
+      );
+      expect(refusal(path, flags, ' ').message).toBe(emptyRefusal(flags));
+    }
+  });
+});
+
+describe('an option that names an object and has no letters of a selector is checked as the third table says', () => {
+  it.each([
+    ['idm count', '-o, --managed-object <type>', 'alpha_user'],
+    ['idm schema object describe', '-o, --managed-object <type>', 'user'],
+    ['idm schema property list', '-o, --managed-object <type>', 'alpha_role'],
+    ['idm schema property describe', '-p, --property <name>', 'crewMembers'],
+    ['idm schema property describe', '-p, --property <name>', 'custom_cabin'],
+    ['idm schema property describe', '--sub-property <path>', 'seatCount'],
+    ['idm schema property describe', '--sub-property <path>', 'outer.inner'],
+    ['idm schema relationship create', '--target-object <type>', 'alpha_user'],
+    ['idm schema relationship create', '--reverse-property <name>', 'pilot'],
+    [
+      'secretstore describe',
+      '-t, --secretstore-type <secretstore-type>',
+      'GoogleSecretManagerSecretStoreProvider',
+    ],
+    [
+      'secretstore describe',
+      '-t, --secretstore-type <secretstore-type>',
+      'ESV',
+    ],
+    ['esv secret version delete', '-v, --version <version>', '3'],
+    [
+      'script type describe',
+      '-c, --context <context>',
+      'SCRIPTED_DECISION_NODE',
+    ],
+    [
+      'node type describe',
+      '-t, --node-type <node-type>',
+      'PasswordCollectorNode',
+    ],
+    [
+      'node type describe',
+      '-v, --node-type-version <node-type-version>',
+      '1.0',
+    ],
+    [
+      'admin create-oauth2-client-with-admin-privileges',
+      '--llt-esv <esv>',
+      'esv-admin-token',
+    ],
+    [
+      'admin grant-oauth2-client-admin-privileges',
+      '-t, --target <target name or id>',
+      'my-client',
+    ],
+  ])('lets %s %s = %j pass as an id', (path, flags, value) => {
+    accepted(path, flags, value);
+  });
+
+  it.each([
+    ['idm count', '-o, --managed-object <type>'],
+    ['idm schema property describe', '-p, --property <name>'],
+    ['idm schema property describe', '--sub-property <path>'],
+    ['idm schema relationship update', '--target-object <type>'],
+    ['idm schema relationship create', '--reverse-property <name>'],
+    ['secretstore describe', '-t, --secretstore-type <secretstore-type>'],
+    ['esv secret version activate', '-v, --version <version>'],
+    ['script type describe', '-c, --context <context>'],
+    ['node type describe', '-t, --node-type <node-type>'],
+    ['node type describe', '-v, --node-type-version <node-type-version>'],
+    ['admin create-oauth2-client-with-admin-privileges', '--llt-esv <esv>'],
+    [
+      'admin revoke-oauth2-client-admin-privileges',
+      '-t, --target <target name or id>',
+    ],
+  ])('refuses what is not a plain name on %s %s', (path, flags) => {
+    for (const value of [
+      'a/b',
+      'managed/alpha_user',
+      '../x',
+      'a?b',
+      'a#b',
+      'a;b',
+      'a\\b',
+      'a%2Fb',
+      ' a',
+      'a\u0000b',
+      'a\u2028b',
+      true,
+    ]) {
+      expect([value, refusal(path, flags, value)?.message]).toEqual([
+        value,
+        expect.stringContaining(
+          'An id is put into the path of a request as it is'
+        ),
+      ]);
+    }
+    for (const value of ['', ' ', '\u200b']) {
+      expect(refusal(path, flags, value).message).toBe(emptyRefusal(flags));
+    }
+  });
+
+  it.each([
+    ['realm add-custom-domain', '-d, --domain <name>', 'login.example.com'],
+    [
+      'secretstore mapping alias create',
+      '-a, --alias <alias>',
+      'am.services.esv',
+    ],
+    ['secretstore mapping create', '-a, --aliases <aliases>', 'a,b'],
+    ['script export', '-s, --script <script>', 'My Script / v2?'],
+    ['app template describe', '-v, --template-version <version>', '3.1'],
+    [
+      'server export',
+      '-u, --server-url <server-url>',
+      'https://a.example.com/path?x=1',
+    ],
+  ])(
+    'lets %s %s = %j pass as a name, which is looked up',
+    (path, flags, value) => {
+      accepted(path, flags, value);
+    }
+  );
+
+  it.each([
+    ['realm add-custom-domain', '-d, --domain <name>'],
+    ['script export', '-s, --script <script>'],
+    ['app template describe', '-v, --template-version <version>'],
+    ['server export', '-u, --server-url <server-url>'],
+  ])(
+    'refuses what is blank or holds a control character on %s %s',
+    (path, flags) => {
+      for (const value of ['', ' ', '\t', '\u200b\u2060']) {
+        expect(refusal(path, flags, value).message).toBe(emptyRefusal(flags));
+      }
+      for (const value of ['a\nb', 'a\u2028b', 'a\u0000b', true]) {
+        expect(refusal(path, flags, value).message).toBe(
+          `error: option '${flags}' argument is invalid. A name is text that is not blank and holds no control character.`
+        );
+      }
+    }
+  );
+
+  it('checks a realm as the realm of the command is checked', () => {
+    const flags = '--target-realm <realm>';
+    for (const value of ['alpha', '/', '/alpha', '/alpha/beta', 'my realm']) {
+      accepted('idm remote-proxy setup', flags, value);
+    }
+    for (const value of [
+      '..',
+      '/alpha/..',
+      '.',
+      'a\\b',
+      'a?b',
+      'a#b',
+      'a%2e',
+      'a\nb',
+      'a\u2028b',
+      true,
+    ]) {
+      expect([
+        value,
+        refusal('idm remote-proxy setup', flags, value)?.message,
+      ]).toEqual([
+        value,
+        "error: option '--target-realm <realm>' argument is invalid. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.",
+      ]);
+    }
+    expect(refusal('idm remote-proxy setup', flags, ' ').message).toBe(
+      emptyRefusal(flags)
+    );
+  });
+
+  it('leaves the same flags alone on a command that has no row for them: the row is for one command and one attribute', () => {
+    accepted('journey list', '-o, --managed-object <type>', 'a/b');
+    accepted('journey list', '-p, --property <name>', 'a/b');
+    accepted('journey list', '-d, --domain <name>', ' ');
+    accepted('mcp server skills', '--domain <domain>', 'a/b');
+    accepted('script list', '--context <context>', 'a/b');
+    accepted('mapping delete', '-t, --managed-object-type <type>', 'a/b');
+  });
+
+  it('leaves a closed set to its choices: the option with a choice has no row', () => {
+    accepted('log exporter delete', '-c, --category <category>', 'otlp');
   });
 });
 
@@ -501,7 +788,7 @@ describe('an option that names no object is left alone', () => {
   });
 });
 
-describe('the commands under frodo config pull, push, promote and migrate are left to record 0059', () => {
+describe('the commands under frodo config pull, push, promote and migrate are left to the record on a selector that is an id or a name, never a path', () => {
   it.each(['pull', 'push', 'promote', 'migrate'])(
     'lets %s take the selector that it takes today',
     (verb) => {

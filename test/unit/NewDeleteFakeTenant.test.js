@@ -631,11 +631,11 @@ describe.each(COMMANDS)('$name against a tenant', (command) => {
       expect(tenant.requests()).toEqual([]);
     });
 
-    test("-i '' is refused while the command line is parsed, with a message that says why", () => {
+    test("-i '' is refused before the login, with the one message that says why and names -a", () => {
       const result = tenant.run([...command.words.split(' '), '-i', '']);
       expect(result.status).toBe(1);
       expect(result.output).toContain(
-        'An empty value never selects all objects'
+        'argument is invalid. The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
       );
       expect(tenant.requests()).toEqual([]);
     });

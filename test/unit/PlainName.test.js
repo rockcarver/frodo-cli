@@ -1,5 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import {
+  holdsControlCharacter,
+  isBlankText,
   isPlainName,
   PLAIN_NAME_RULE,
   printable,
@@ -111,6 +113,12 @@ describe('isPlainName', () => {
     ['\u00a0a', 'a no-break space at the start'],
     ['a\u3000', 'an ideographic space at the end'],
     ['a\n', 'a line feed at the end'],
+    ['a\u2028b', 'a line separator'],
+    ['a\u2029b', 'a paragraph separator'],
+    ['\u200b', 'a zero width space alone'],
+    ['\u2060\ufeff', 'a word joiner and a byte order mark alone'],
+    ['\u200d', 'a zero width joiner alone'],
+    ['\u200c\u200b ', 'invisible characters and a blank alone'],
     ['a\ud800b', 'a lone high surrogate'],
     ['a\udc00b', 'a lone low surrogate'],
     ['\ud83d', 'a high surrogate at the end'],
@@ -142,6 +150,66 @@ describe('isPlainName', () => {
     expect(PLAIN_NAME_RULE).toContain('invisible separator');
     // a joiner, a mark or a tag character is not refused, so the rule does not say "format character"
     expect(PLAIN_NAME_RULE).not.toContain('format character');
+  });
+});
+
+describe('isBlankText', () => {
+  test.each([
+    [''],
+    [' '],
+    ['\t\n'],
+    ['\u00a0'],
+    ['\u3000'],
+    ['\u2028'],
+    ['\u200b'],
+    ['\u2060'],
+    ['\ufeff'],
+    ['\u200d'],
+    ['\u202e'],
+    ['\u200b \u2060\ufeff'],
+  ])('%j shows nothing', (text) => {
+    expect(isBlankText(text)).toBe(true);
+  });
+
+  test.each([
+    ['a'],
+    [' a '],
+    ['\u200ba\u200b'],
+    ['\u0000'],
+    ['.'],
+    ['\u{1F468}\u200D\u{1F469}'],
+    ['\u2764\ufe0f'],
+  ])('%j shows something', (text) => {
+    expect(isBlankText(text)).toBe(false);
+  });
+});
+
+describe('holdsControlCharacter', () => {
+  test.each([
+    ['a\u0000b'],
+    ['a\u0001b'],
+    ['a\tb'],
+    ['a\nb'],
+    ['a\u001bb'],
+    ['a\u007fb'],
+    ['a\u0085b'],
+    ['a\u009fb'],
+    ['a\u2028b'],
+    ['a\u2029b'],
+  ])('%j holds one', (text) => {
+    expect(holdsControlCharacter(text)).toBe(true);
+  });
+
+  test.each([
+    [''],
+    ['a b'],
+    ['a\u00a0b'],
+    ['a\u200bb'],
+    ['caf\u00e9'],
+    ['a\u3000b'],
+    ['\u{1F468}\u200D\u{1F469}'],
+  ])('%j holds none', (text) => {
+    expect(holdsControlCharacter(text)).toBe(false);
   });
 });
 

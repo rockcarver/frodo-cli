@@ -11,13 +11,9 @@ import {
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { countItems, importItemsOfFile } from '../utils/ImportItems';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
-import {
-  isPlainName,
-  PLAIN_NAME_RULE,
-  printable,
-  shownIdInSingleQuotes,
-} from '../utils/PlainName';
+import { printable } from '../utils/PlainName';
 
 const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
   frodo.utils;
@@ -314,15 +310,15 @@ export async function configManagerDeleteEmailTemplates(
     for (const template of templates) {
       const templateName = template._id.split('/')[1];
       // the id after `emailTemplate/` is one name: `emailTemplate/a/b` would be read as `a` here
-      if (!isPlainName(template._id.slice('emailTemplate/'.length))) {
-        printMessage(
-          `Email template ${shownIdInSingleQuotes(template._id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
-          'error'
-        );
-        run.recordFailure(
-          `email template ${printable(template._id.slice('emailTemplate/'.length))}`,
-          'its id is not a plain name'
-        );
+      if (
+        refuseListedId({
+          run,
+          subject: 'Email template',
+          listedId: template._id,
+          pathId: template._id.slice('emailTemplate/'.length),
+          label: `email template ${printable(template._id.slice('emailTemplate/'.length))}`,
+        })
+      ) {
         continue;
       }
       if (!dryRun) {

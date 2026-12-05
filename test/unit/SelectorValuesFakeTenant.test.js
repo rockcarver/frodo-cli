@@ -20,8 +20,9 @@ const {
 } = require('../e2e/utils/FrodoBinary.cjs');
 
 /**
- * The value of a selector is checked by the command line before anything is sent (record
- * an-id-selector-is-a-plain-name-in-every-command, which extends
+ * The value of a selector is checked by the command line before anything is sent
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+ * an id selector is a plain name in every command, which extends
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md,
  * a selector is an id or a name, never a path). The library puts an id into the path of a request as it is, and the
  * request layer of frodo-lib 5.0.0-66 does not refuse a `?` in it (the id `a?b=c` addresses the object `a`), so
@@ -33,7 +34,7 @@ const {
  * - a refused value sends NO request at all, not even the login: the check runs before the command logs in;
  * - the commands of the table of the ids that hold a slash by design still send them;
  * - a name may hold what an id may not (`?`, `/`, blanks inside) and is sent as it is;
- * - the commands under `frodo config pull|push|promote|migrate` are left to record 0059;
+ * - the commands under `frodo config pull|push|promote|migrate` are left to the record on a selector that is an id or a name, never a path;
  * - on a terminal, a typed value that is refused opens no picker, and a value that a picker or a free-text prompt sets
  *   is refused after the pass, before the command sends anything for it (skipped where there is no pty).
  *
@@ -334,7 +335,7 @@ suite(
           );
 
           const blank =
-            'argument is invalid. The value must not be empty or blank: an empty value never selects all objects, so leave the option out to select all.';
+            'argument is invalid. The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.';
           const control =
             'argument is invalid. A name is text that is not blank and holds no control character.';
 
@@ -511,7 +512,7 @@ suite(
 
     describe('frodo config pull, push, promote and migrate', () => {
       it(
-        'are left to record 0059: config pull journeys -i a?b is not refused by this check, and the command logs in',
+        'are left to the record on a selector that is an id or a name, never a path: config pull journeys -i a?b is not refused by this check, and the command logs in',
         async () => {
           const run = await tenant(
             {

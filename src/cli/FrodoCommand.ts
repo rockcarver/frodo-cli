@@ -68,7 +68,11 @@ import {
   setActiveActionCommand,
   type OptionRequirementSpec,
 } from './ResolveInteractiveInputs.js';
-import { refuseInvalidSelectors } from './SelectorOption.js';
+import {
+  emptySelectorParserOf,
+  refuseEmptySelector,
+  refuseInvalidSelectors,
+} from './SelectorOption.js';
 
 // The command families that have a registered entity picker (record 0038)
 registerEntityPickFamilies();
@@ -4111,6 +4115,13 @@ export class FrodoCommand extends FrodoStubCommand {
 
     if (!commandOption.helpGroupHeading) {
       commandOption.helpGroup(COMMAND_OPTIONS_HEADING);
+    }
+
+    // a selector that is declared to refuse an empty value while the command line is parsed leaves it to the
+    // check of the selectors where that check covers the command, so that one message says it (see
+    // `emptySelectorParserOf`)
+    if (commandOption.parseArg === refuseEmptySelector) {
+      commandOption.argParser(emptySelectorParserOf(this));
     }
 
     return super.addOption(commandOption);

@@ -7,10 +7,10 @@ import {
 import { configManagerDeleteJourneys } from '../configManagerOps/FrConfigJourneysOps';
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import {
   isPlainName,
-  PLAIN_NAME_RULE,
   printable,
   shownIdInSingleQuotes,
 } from '../utils/PlainName';
@@ -67,16 +67,15 @@ async function deleteSparing(
   const run = new OperationRun({ unit: 'deletion', allowFailures });
   for (const journey of journeys) {
     const id = journey._id as string;
-    if (!isPlainName(id)) {
-      // the plan says so as well as the run: nothing is sent for this id in either
-      printMessage(
-        `Journey ${shownIdInSingleQuotes(id)} is listed in realm '${printable(realm)}' with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
-        'error'
-      );
-      run.recordFailure(
-        `journey ${shownIdInSingleQuotes(id)} in realm '${printable(realm)}'`,
-        'its id is not a plain name'
-      );
+    if (
+      refuseListedId({
+        run,
+        subject: 'Journey',
+        listedId: id,
+        label: `journey ${shownIdInSingleQuotes(id)} in realm '${printable(realm)}'`,
+        where: ` in realm '${printable(realm)}'`,
+      })
+    ) {
       continue;
     }
     if (dryRun) {

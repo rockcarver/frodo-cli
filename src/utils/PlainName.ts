@@ -24,6 +24,29 @@ export const PLAIN_NAME_RULE =
 const SPOOFING_CHARACTER = /[\u202A-\u202E\u2066-\u2069\u200B\u2060\uFEFF]/u;
 
 /**
+ * Whether a text shows nothing: it is empty, or holds only blanks, line and paragraph separators and format
+ * characters (a zero width space, a word joiner, a byte order mark, a text direction control, a joiner). A name
+ * that is made of those looks like no name at all, so it is blank in the sense of a selector, and `trim()` alone
+ * does not see it (it does not strip a zero width space or a word joiner).
+ * @param {string} text the text
+ * @returns {boolean} true if nothing of the text can be seen
+ */
+export function isBlankText(text: string): boolean {
+  return text.replace(/[\s\p{Cf}]/gu, '') === '';
+}
+
+/**
+ * Whether a text holds a control character: one of the C0 and C1 controls, or the line separator (U+2028) or the
+ * paragraph separator (U+2029), which end a line in a log or a terminal as a line feed does and are no control
+ * character of Unicode, so that `\p{Cc}` alone does not see them.
+ * @param {string} text the text
+ * @returns {boolean} true if the text holds a control character
+ */
+export function holdsControlCharacter(text: string): boolean {
+  return /[\p{Cc}\u2028\u2029]/u.test(text);
+}
+
+/**
  * Whether an id is a plain name. The library puts the id into the path of the request as it is given,
  * so an id with a slash, a `..` segment, a `?`, a `#` or a `;` in it would name another object than the one that
  * was listed or typed, whatever the tenant lists. A command never puts such an id into its request. An id with a
@@ -36,11 +59,12 @@ const SPOOFING_CHARACTER = /[\u202A-\u202E\u2066-\u2069\u200B\u2060\uFEFF]/u;
  */
 export function isPlainName(name: string): boolean {
   return (
-    name.trim() !== '' &&
+    !isBlankText(name) &&
     name === name.trim() &&
     name !== '.' &&
     !name.includes('..') &&
-    !/[/\\?#%;\p{Cc}\p{Cs}]/u.test(name) &&
+    !/[/\\?#%;\p{Cs}]/u.test(name) &&
+    !holdsControlCharacter(name) &&
     !SPOOFING_CHARACTER.test(name)
   );
 }

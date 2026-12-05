@@ -425,11 +425,13 @@ describe('role delete -i and -n of a role that is not a system role', () => {
   });
 
   test.each([['-i'], ['-n']])(
-    '%s with an empty value: exit 1 while the command line is parsed, nothing requested',
+    '%s with an empty value: exit 1 before the login with the one message that names -a, nothing requested',
     (option) => {
       const result = tenant.run(['role', 'delete', option, '']);
       expect(result.status).toBe(1);
-      expect(result.output).toContain('An empty value never selects all objects');
+      expect(result.output).toContain(
+        'argument is invalid. The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
+      );
       expect(tenant.requests()).toEqual([]);
     }
   );

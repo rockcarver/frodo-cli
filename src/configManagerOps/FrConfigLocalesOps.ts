@@ -9,13 +9,9 @@ import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
-import {
-  isPlainName,
-  PLAIN_NAME_RULE,
-  printable,
-  shownIdInSingleQuotes,
-} from '../utils/PlainName';
+import { printable } from '../utils/PlainName';
 
 const { readConfigEntitiesByType, deleteConfigEntity } = frodo.idm.config;
 
@@ -261,15 +257,15 @@ export async function configManagerDeleteLocales(
     }
     for (const locale of selectedLocales) {
       const name = locale._id.slice(LOCALE_ID_PREFIX.length);
-      if (!isPlainName(name)) {
-        printMessage(
-          `Locale ${shownIdInSingleQuotes(locale._id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
-          'error'
-        );
-        run.recordFailure(
-          `uilocale ${printable(name)}`,
-          'its id is not a plain name'
-        );
+      if (
+        refuseListedId({
+          run,
+          subject: 'Locale',
+          listedId: locale._id,
+          pathId: name,
+          label: `uilocale ${printable(name)}`,
+        })
+      ) {
         continue;
       }
       if (dryRun) {

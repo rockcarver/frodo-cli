@@ -17,13 +17,9 @@ import {
   stopProgressIndicator,
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
-import {
-  isPlainName,
-  PLAIN_NAME_RULE,
-  printable,
-  shownIdInSingleQuotes,
-} from '../utils/PlainName';
+import { printable } from '../utils/PlainName';
 
 const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
 const { exportTelemetry, importTelemetry, readTelemetry, deleteTelemetry } =
@@ -284,12 +280,14 @@ export async function configManagerDeleteTelemetry(
       continue;
     }
     const label = `${exporterCategory}/${printable(id)}`;
-    if (!isPlainName(id)) {
-      printMessage(
-        `Telemetry exporter ${shownIdInSingleQuotes(id)} is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
-        'error'
-      );
-      run.recordFailure(label, 'its id is not a plain name');
+    if (
+      refuseListedId({
+        run,
+        subject: 'Telemetry exporter',
+        listedId: id,
+        label,
+      })
+    ) {
       continue;
     }
     if (dryRun) {

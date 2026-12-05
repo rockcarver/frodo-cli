@@ -980,14 +980,16 @@ suite('service delete (fake tenant)', () => {
     );
 
     test(
-      'an empty id is refused while the command line is parsed, even with -y: no request',
+      'an empty id is refused before the login, even with -y: no request, and the message names -a',
       async () => {
         await startTenant();
 
         for (const args of [['-i', ''], ['--id', ''], ['--id=']]) {
           const { code, output } = await runCli([...args, '-y']);
           expect([args.join(' '), code]).toEqual([args.join(' '), 1]);
-          expect(output).toContain('An empty value never selects all objects');
+          expect(output).toContain(
+            'The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
+          );
         }
         expect(requests()).toEqual([]);
       },

@@ -3,31 +3,41 @@ import { leafCommands, loadCommandTree } from '../utils/CommandExamples.js';
 
 const { FrodoStubCommand } = await import('../../src/cli/FrodoCommand.ts');
 const {
+  OPTIONS_THAT_NAME_AN_OBJECT,
   OPTIONS_THAT_NAME_NO_OBJECT,
   refuseInvalidSelectors,
   SELECTORS_THAT_HOLD_A_SLASH,
 } = await import('../../src/cli/SelectorOption.ts');
 
 /**
- * Every option of every command of the real tree that has the letters of a selector, and the answer that
- * refuseInvalidSelectors (src/cli/SelectorOption.ts) gives for it. The function recognises a selector by the letters
- * of its option, because most declarations are a plain `new Option(...)` and a check in each would be a check that a
- * new declaration forgets (record an-id-selector-is-a-plain-name-in-every-command). Record 0038 rejected matching by
- * the letters for a picker, where a false match is silent. Here a false match is a refusal, and this test is the
- * decider the record named: it pins
+ * Every option of every command of the real tree that takes a value, and the answer that refuseInvalidSelectors
+ * (src/cli/SelectorOption.ts) gives for it. The function recognises a selector by the letters of its option, because
+ * most declarations are a plain `new Option(...)` and a check in each would be a check that a new declaration forgets
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+ * an id selector is a plain name in every command). The record
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0038-an-entity-named-by-i-or-n-gets-its-picker-from-the-framework.md
+ * (an entity named by -i or -n gets its picker from the framework) rejected matching by the letters for a picker,
+ * where a false match is silent. Here a false match is a refusal, and this test is the decider that the record on
+ * an id selector in every command named. It pins
  *
- * - every distinct selector option of the commands that are checked (SIGNATURES), so that a new option with the
- *   letters of a selector fails here until somebody has looked at it, and says whether it is an id or a name;
- * - every option that takes a value, has no such letters and looks like a selector (LOOKALIKES), so that a selector
- *   that the letters miss does not slip by;
- * - both tables, as a copy that a change to the tables must repeat on purpose (PINNED_SLASH_ROWS,
- *   PINNED_NO_OBJECT_ROWS);
+ * - every distinct selector option that has the letters, outside the commands left to the record on a selector that is an id or a name, never a path (SIGNATURES), so
+ *   that a new option with the letters of a selector fails here until somebody has looked at it, and says whether it
+ *   is an id or a name;
+ * - every option that names an object and has no such letters (PINNED_OBJECT_ROWS: a managed object type, a property,
+ *   the type of a secret store, the version of a secret ...), the third table of the function;
+ * - every other option that takes a value, one by one: it is a closed set (argChoices), or it is in the third table,
+ *   or it is on the list of the options that name no object (NOT_AN_OBJECT), each with the reason. A new option of
+ *   any spelling that is none of the three fails the test, so that an option that names an object and has other
+ *   letters (`-o`, `-t`, `--property`) is looked at when it is added;
+ * - the tables, as a copy that a change to them must repeat on purpose (PINNED_SLASH_ROWS, PINNED_NO_OBJECT_ROWS,
+ *   PINNED_OBJECT_ROWS);
  * - the behaviour of the function on every option of the tree, with a value that it must refuse and one that it must
  *   let pass, for the class that the pins give the option.
  *
- * The commands under `frodo config pull|push|promote|migrate` are left out of the check on purpose (record 0059).
- * The tree is built as src/app.ts builds it, under one root called `frodo`, so that the path of a command is the one
- * that the tables use.
+ * The commands under `frodo config pull|push|promote|migrate` are left out of the check on purpose
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md,
+ * a selector is an id or a name, never a path). The tree is built as src/app.ts builds it, under one root called
+ * `frodo`, so that the path of a command is the one that the tables use.
  */
 
 const HOW_TO_FIX_A_NEW_OPTION =
@@ -37,6 +47,14 @@ const HOW_TO_FIX_A_NEW_OPTION =
   'add a row to OPTIONS_THAT_NAME_NO_OBJECT in src/cli/SelectorOption.ts with the reason, and to ' +
   'PINNED_NO_OBJECT_ROWS here. An id that holds a slash on purpose: a row in SELECTORS_THAT_HOLD_A_SLASH, with ' +
   'its evidence, and in PINNED_SLASH_ROWS here.';
+
+const HOW_TO_CLASSIFY_A_NEW_VALUE_OPTION =
+  'A new option takes a value and has none of the letters of a selector. Decide what it is. An option that names an ' +
+  'object (an id that is put into a path, a name that is looked up, a realm): add a row to ' +
+  'OPTIONS_THAT_NAME_AN_OBJECT in src/cli/SelectorOption.ts, with the legal values in its comment, and to ' +
+  'PINNED_OBJECT_ROWS here. An option that names no object (a file, a number, a credential, a URL, a filter, free ' +
+  'text): add its flags and the reason to NOT_AN_OBJECT here. A closed set of values is declared with `choices`, and ' +
+  'needs nothing.';
 
 /** The reviewed set of selector options outside `frodo config pull|push|promote|migrate`: `<id or name> <flags> -> <attribute>`. */
 const SIGNATURES = [
@@ -104,29 +122,202 @@ const SIGNATURES = [
 ];
 
 /**
- * The options that take a value, have no letters of a selector and have the words of one in their flags or their
- * attribute, each reviewed as not a selector: what it is is said beside it. A selector that is added with other
- * letters (`--uuid`, `-k --key`) fails the test until it is read.
+ * The options that take a value, have no letters of a selector, are not a closed set and name no object, each with
+ * the reason, keyed by their flags. An option of the tree that is none of these, a closed set or a row of
+ * PINNED_OBJECT_ROWS fails the test, so that an option that names an object and has other letters is looked at.
  */
-const LOOKALIKES = {
+const NOT_AN_OBJECT = {
   '--alias <name>': 'the alias of a connection profile in the local file',
+  '--allowed-hosts <host...>':
+    'host header values of the server that is started, a setting of that server',
   '--auth-service <name>':
-    'the name of an authentication service that a diagnosis uses, not an object that is addressed',
+    'the authentication service that a repair creates or completes, written into a body, never put into a path',
+  '--authentication-header-overrides <headers>':
+    'a JSON map of headers of a connection profile',
+  '--authentication-service <service>':
+    'the name of the authentication service or tree to log in with, kept in the local profile',
+  '--backup-dir <dir>': 'a folder',
+  '--basic-password [secret]': 'a credential',
+  '--bind-host <host>': 'a host of the server that is started',
+  '--claims-config <file>': 'a file',
+  '--clear <command-path>':
+    'a command path that names saved defaults in the local file',
+  '--client-secret [secret]': 'a credential',
+  '--configuration-header-overrides <headers>':
+    'a JSON map of headers of a connection profile',
+  '--context <context>':
+    'a filter on the scripts that are listed or exported, matched in memory against what the tenant lists',
+  '--default <value>':
+    'a default value, parsed as JSON and written into a body',
+  '--derive-fields <csv>': 'a list of fields, written into a body',
   '--derive-from-relationship <name>':
-    'a property of the schema, a key of a JSON object',
+    'a property of the schema, a key of a JSON object written into a body',
+  '--description <description>': 'free text',
+  '--description <text>': 'free text',
+  '--domain <domain>':
+    'a filter on the domains of the skills that the server lists',
+  '--enum <csv>': 'a list of values, written into a body',
+  '--enum-titles <csv>': 'a list of labels, written into a body',
+  '--env-file <file>': 'a file',
+  '--evaluator-version <version>':
+    'a filter on the scripts that are listed or exported, matched in memory',
+  '--exclude-domains <domain...>':
+    'a filter on the skill domains of the server that is started',
+  '--external-idp-audience <audience>':
+    'a claim that tokens are validated against',
+  '--external-idp-issuer <url>': 'a URL of a third-party provider',
+  '--icon <icon>': 'free text, written into a body',
+  '--idm-host <idm-host>': 'a URL',
+  '--include-domains <domain...>':
+    'a filter on the skill domains of the server that is started',
+  '--instance-url <url>': 'a URL',
+  '--iss <issuer>': 'a claim of a token that is generated, typically a URL',
+  '--jwk-file <file>': 'a file',
+  '--label <text>': 'free text, written into a body',
+  '--limit <n>': 'a number',
+  '--llt-scope <scope>':
+    'the scopes that a token is requested with, sent in the body of the token request',
+  '--llt-ttl <ttl>': 'a number of seconds',
   '--log-api-key <key>': 'a credential',
+  '--log-api-secret [secret]': 'a credential',
+  '--login-redirect-uri <redirect-uri>': 'a URL',
+  '--login-scope <scope>':
+    'the scopes of the OAuth2 login, sent in the body of the request',
+  '--max-body-size <bytes>': 'a number',
+  '--max-concurrent-requests <n>': 'a number',
+  '--mcp-auth-token <secret>': 'a credential',
+  '--oauth-forward-resource [uri]': 'a URI that the server forwards',
+  '--oauth-scope <scope...>': 'scopes that the server advertises',
+  '--object-type <type>': 'a filter on the skills that the server lists',
+  '--on-retrieve-script <file>': 'a file',
+  '--on-store-script <file>': 'a file',
+  '--passphrase <passphrase>': 'a credential',
+  '--password [password]': 'a credential',
+  '--port <port>': 'a number',
   '--private-key <file>': 'a file',
-  '--reverse-property <name>':
-    'a property of the schema, a key of a JSON object',
+  '--public-url <url>': 'a URL',
+  '--query-fields <csv>': 'a list of fields, written into a body',
+  '--query-filter <filter>':
+    'a query filter that is written into the schema of a relationship, never put into a path',
+  '--reverse-description <text>': 'free text',
+  '--reverse-query-fields <csv>': 'a list of fields, written into a body',
+  '--reverse-title <text>': 'free text',
+  '--sa-jwk-file <file>': 'a file',
+  '--scope <scope>': 'a scope claim of a token that is generated',
+  '--scope <scopes>': 'scopes of the proxy authentication, written into a body',
   '--sort-keys <csv>': 'the keys of a JSON object',
+  '--source <host url>': 'a URL',
+  '--sub <subject>': 'the subject claim of a token that is generated',
+  '--target <host url>': 'a URL',
+  '--templates <file>': 'a file',
+  '--timeout <seconds>': 'a number of seconds',
+  '--title <text>': 'free text',
+  '--token-endpoint <url>': 'a URL',
+  '--username <username>': 'a credential',
+  '--value <value>': 'the value of a secret or a variable, written into a body',
+  '--variable-type <variable-type>':
+    'the type of a variable, written into a body',
+  '-D, --directory <directory>': 'a folder',
   '-E, --env <key=value>': 'an environment value, not an object',
-  '-P, --promoter <name>':
-    'a promoter of a configuration promotion (frodo config promote: left to record 0059)',
-  '-d, --domain <name>': 'a custom domain, sent in a body',
-  '-p, --property <name>':
-    'a property of a managed object, a key of a JSON object',
-  '-t, --target <target name or id>':
-    'the identity that a privilege is granted to, looked up by name or id',
+  '-O, --output-file <file>': 'a file',
+  '-b, --begin-timestamp <beginTs>': 'a time',
+  '-c, --sources <sources>':
+    'a filter on the log sources, sent as a query parameter of the log request',
+  '-e, --end-timestamp <endTs>': 'a time',
+  '-e, --entities-file <entities-file>': 'a file',
+  '-f, --file <file>': 'a file',
+  '-f, --file [file]': 'a file',
+  '-f, --query-filter <filter exp>': 'a query expression for the log request',
+  '-l, --level <level>': 'a log level filter',
+  '-o, --override-version <version>':
+    'a version of the deployment that overrides the detected one',
+  '-p, --prefix <prefix>':
+    'a filter on the names of the scripts that are listed, matched in memory',
+  '-s, --client-secret [secret]': 'a credential',
+  '-s, --search-string <ss>': 'a filter for the log request',
+  '-t, --managed-object-type <managed-object-type>':
+    'a filter on the mappings, matched in memory against what the tenant lists',
+};
+
+/**
+ * The options that name an object and have no letters of a selector, as the third table must have them, with what
+ * each is: an `id` (a plain name), a `name` (text that is not blank and has no control character) or a `realm`. The
+ * legal values of each are in the comment of OPTIONS_THAT_NAME_AN_OBJECT.
+ */
+const PINNED_OBJECT_ROWS = {
+  'frodo admin create-oauth2-client-with-admin-privileges::lltEsv': 'id',
+  'frodo admin grant-oauth2-client-admin-privileges::target': 'id',
+  'frodo admin revoke-oauth2-client-admin-privileges::target': 'id',
+  'frodo app template describe::templateVersion': 'name',
+  'frodo esv secret version activate::version': 'id',
+  'frodo esv secret version deactivate::version': 'id',
+  'frodo esv secret version delete::version': 'id',
+  'frodo idm count::managedObject': 'id',
+  'frodo idm remote-proxy setup::targetRealm': 'realm',
+  'frodo idm schema object create::managedObject': 'id',
+  'frodo idm schema object delete::managedObject': 'id',
+  'frodo idm schema object describe::managedObject': 'id',
+  'frodo idm schema object export::managedObject': 'id',
+  'frodo idm schema object update::managedObject': 'id',
+  'frodo idm schema property create::managedObject': 'id',
+  'frodo idm schema property create::property': 'id',
+  'frodo idm schema property create::subProperty': 'id',
+  'frodo idm schema property delete::managedObject': 'id',
+  'frodo idm schema property delete::property': 'id',
+  'frodo idm schema property delete::subProperty': 'id',
+  'frodo idm schema property describe::managedObject': 'id',
+  'frodo idm schema property describe::property': 'id',
+  'frodo idm schema property describe::subProperty': 'id',
+  'frodo idm schema property export::managedObject': 'id',
+  'frodo idm schema property export::property': 'id',
+  'frodo idm schema property import::managedObject': 'id',
+  'frodo idm schema property import::property': 'id',
+  'frodo idm schema property list::managedObject': 'id',
+  'frodo idm schema property list::property': 'id',
+  'frodo idm schema property list::subProperty': 'id',
+  'frodo idm schema property update::managedObject': 'id',
+  'frodo idm schema property update::property': 'id',
+  'frodo idm schema property update::subProperty': 'id',
+  'frodo idm schema relationship create::managedObject': 'id',
+  'frodo idm schema relationship create::property': 'id',
+  'frodo idm schema relationship create::reverseProperty': 'id',
+  'frodo idm schema relationship create::targetObject': 'id',
+  'frodo idm schema relationship delete::managedObject': 'id',
+  'frodo idm schema relationship delete::property': 'id',
+  'frodo idm schema relationship describe::managedObject': 'id',
+  'frodo idm schema relationship describe::property': 'id',
+  'frodo idm schema relationship export::managedObject': 'id',
+  'frodo idm schema relationship export::property': 'id',
+  'frodo idm schema relationship import::managedObject': 'id',
+  'frodo idm schema relationship import::property': 'id',
+  'frodo idm schema relationship list::managedObject': 'id',
+  'frodo idm schema relationship update::managedObject': 'id',
+  'frodo idm schema relationship update::property': 'id',
+  'frodo idm schema relationship update::targetObject': 'id',
+  'frodo node type describe::nodeType': 'id',
+  'frodo node type describe::nodeTypeVersion': 'id',
+  'frodo realm add-custom-domain::domain': 'name',
+  'frodo realm remove-custom-domain::domain': 'name',
+  'frodo script export::script': 'name',
+  'frodo script import::script': 'name',
+  'frodo script type describe::context': 'id',
+  'frodo secretstore delete::secretstoreType': 'id',
+  'frodo secretstore describe::secretstoreType': 'id',
+  'frodo secretstore export::secretstoreType': 'id',
+  'frodo secretstore import::secretstoreType': 'id',
+  'frodo secretstore mapping alias activate::alias': 'name',
+  'frodo secretstore mapping alias activate::secretstoreType': 'id',
+  'frodo secretstore mapping alias create::alias': 'name',
+  'frodo secretstore mapping alias create::secretstoreType': 'id',
+  'frodo secretstore mapping alias delete::alias': 'name',
+  'frodo secretstore mapping alias delete::secretstoreType': 'id',
+  'frodo secretstore mapping alias list::secretstoreType': 'id',
+  'frodo secretstore mapping create::aliases': 'name',
+  'frodo secretstore mapping create::secretstoreType': 'id',
+  'frodo secretstore mapping delete::secretstoreType': 'id',
+  'frodo secretstore mapping list::secretstoreType': 'id',
+  'frodo server export::serverUrl': 'name',
+  'frodo server import::serverUrl': 'name',
 };
 
 /** The ids that hold a slash by design, as the table must have them. */
@@ -161,6 +352,7 @@ const PINNED_NO_OBJECT_ROWS = {
   '*::saId': undefined,
   'frodo admin execute-rfc7523-authz-grant-flow::clientId': undefined,
   'frodo admin get-access-token::clientId': undefined,
+  'frodo admin remove-static-user-mapping::subId': undefined,
   'frodo conn service-account add::name': undefined,
   'frodo conn service-account describe::name': undefined,
   'frodo conn service-account remove::name': undefined,
@@ -207,12 +399,35 @@ const isConfigCommand = (path) =>
 let leaves = [];
 /** Every option with the letters of a selector: { leaf, path, option, key, config } */
 let selectors = [];
+/** Every option that takes a value, has no letters of a selector and is no negation, outside config pull|push|promote|migrate. */
+let otherValueOptions = [];
 
 beforeAll(async () => {
   const { groups } = await loadCommandTree();
   const root = new FrodoStubCommand('frodo');
   for (const group of groups) root.addCommand(group);
   leaves = leafCommands(root);
+  otherValueOptions = leaves.flatMap((leaf) =>
+    leaf.options
+      .filter(
+        (option) =>
+          !formOf(option) &&
+          !option.negate &&
+          (option.required || option.optional) &&
+          !isConfigCommand(pathOf(leaf))
+      )
+      .map((option) => {
+        const path = pathOf(leaf);
+        return {
+          leaf,
+          path,
+          option,
+          form: PINNED_OBJECT_ROWS[`${path}::${option.attributeName()}`],
+          key: `${path}::${option.attributeName()}`,
+          config: false,
+        };
+      })
+  );
   selectors = leaves.flatMap((leaf) =>
     leaf.options
       .filter((option) => formOf(option))
@@ -242,6 +457,7 @@ function classOf({ key, option, form, config }) {
       ? 'filter while another option is set'
       : 'no object';
   }
+  if (key in PINNED_OBJECT_ROWS) return `object ${PINNED_OBJECT_ROWS[key]}`;
   if (key in PINNED_SLASH_ROWS) {
     return PINNED_SLASH_ROWS[key] === 'url'
       ? 'url'
@@ -313,31 +529,69 @@ describe('the selector options of the command tree', () => {
     expect(new Set(SIGNATURES).size).toBe(SIGNATURES.length);
   });
 
-  it('has no option that takes a value, has no letters of a selector and looks like one, except the reviewed ones', () => {
-    const looks = (option) =>
-      /\b(id|ids|uuid|name|names|key|keys|user|users|email)\b/i.test(
-        option.flags
-      ) || /(Id|Ids|Uuid|Name|Names|Key|Keys)$/.test(option.attributeName());
-    const found = new Set(
-      leaves.flatMap((leaf) =>
-        leaf.options
-          .filter(
-            (option) =>
-              !formOf(option) &&
-              (option.required || option.optional) &&
-              !option.negate &&
-              looks(option)
-          )
-          .map((option) => option.flags)
+  it('has every other option that takes a value in the third table, among the closed sets or on the list of the options that name no object', () => {
+    const unclassified = otherValueOptions
+      .filter(
+        (o) =>
+          !(o.key in PINNED_OBJECT_ROWS) &&
+          !(o.option.argChoices?.length > 0) &&
+          !(o.option.flags in NOT_AN_OBJECT)
       )
+      .map((o) => `${o.key}   (${o.option.flags})`);
+    if (unclassified.length > 0) {
+      throw new Error(
+        `Not classified yet:\n  ${[...new Set(unclassified)].sort().join('\n  ')}\n\n${HOW_TO_CLASSIFY_A_NEW_VALUE_OPTION}\n`
+      );
+    }
+    expect(unclassified).toEqual([]);
+  });
+
+  it('puts an option in one place only: the third table, a closed set or the list of the options that name no object', () => {
+    for (const o of otherValueOptions) {
+      const places = [
+        o.key in PINNED_OBJECT_ROWS,
+        o.option.argChoices?.length > 0,
+        o.option.flags in NOT_AN_OBJECT,
+      ].filter(Boolean).length;
+      expect([o.key, places]).toEqual([o.key, 1]);
+    }
+  });
+
+  it('has no stale entry on the list of the options that name no object, and keeps it sorted', () => {
+    const present = new Set(otherValueOptions.map((o) => o.option.flags));
+    for (const flags of Object.keys(NOT_AN_OBJECT)) {
+      expect([flags, present.has(flags)]).toEqual([flags, true]);
+      expect([flags, NOT_AN_OBJECT[flags].length > 3]).toEqual([flags, true]);
+    }
+    expect(Object.keys(NOT_AN_OBJECT)).toEqual(
+      [...Object.keys(NOT_AN_OBJECT)].sort()
     );
-    expect([...found].sort()).toEqual(Object.keys(LOOKALIKES).sort());
+  });
+
+  it('counts the options of the tree that are in each place, so that a branch of the test above is not dead', () => {
+    const inTable = otherValueOptions.filter(
+      (o) => o.key in PINNED_OBJECT_ROWS
+    );
+    const closed = otherValueOptions.filter(
+      (o) => o.option.argChoices?.length > 0
+    );
+    const named = otherValueOptions.filter(
+      (o) => o.option.flags in NOT_AN_OBJECT
+    );
+    expect(inTable.length).toBe(Object.keys(PINNED_OBJECT_ROWS).length);
+    expect(closed.length).toBeGreaterThan(300);
+    expect(named.length).toBeGreaterThan(500);
+    expect(new Set(inTable.map((o) => o.option.flags)).size).toBe(19);
+    expect(new Set(named.map((o) => o.option.flags)).size).toBe(
+      Object.keys(NOT_AN_OBJECT).length
+    );
   });
 });
 
 describe('the tables', () => {
   it('are the pinned ones: a row is added or taken away on purpose, in both places', () => {
     expect(SELECTORS_THAT_HOLD_A_SLASH).toEqual(PINNED_SLASH_ROWS);
+    expect(OPTIONS_THAT_NAME_AN_OBJECT).toEqual(PINNED_OBJECT_ROWS);
     expect(
       Object.fromEntries(
         Object.entries(OPTIONS_THAT_NAME_NO_OBJECT).map(([key, row]) => [
@@ -359,6 +613,23 @@ describe('the tables', () => {
         : outside.filter((s) => s.key === key);
       expect([key, hits.length > 0]).toEqual([key, true]);
     }
+    for (const key of Object.keys(PINNED_OBJECT_ROWS)) {
+      expect([key, otherValueOptions.some((o) => o.key === key)]).toEqual([
+        key,
+        true,
+      ]);
+    }
+  });
+
+  it('give the third table only to an option that has no letters of a selector, is no closed set and is on no other table', () => {
+    for (const key of Object.keys(PINNED_OBJECT_ROWS)) {
+      expect([key, selectors.some((s) => s.key === key)]).toEqual([key, false]);
+      expect([key, key in PINNED_SLASH_ROWS]).toEqual([key, false]);
+      const option = otherValueOptions.find((o) => o.key === key).option;
+      expect([key, option.argChoices?.length > 0]).toEqual([key, false]);
+      expect([key, option.flags in NOT_AN_OBJECT]).toEqual([key, false]);
+      expect(['id', 'name', 'realm']).toContain(PINNED_OBJECT_ROWS[key]);
+    }
   });
 
   it('give a slash only to an id, and name an option that a command has for the one that makes a filter', () => {
@@ -377,40 +648,62 @@ describe('the tables', () => {
     }
   });
 
+  it('cover every option that leaves its empty value to the check: a selector that is made with selectorOption is an id, a name, an id with a slash or a row of the third table', () => {
+    // FrodoCommand.addOption gives such an option a parser that lets an empty value through on a command that is
+    // checked (see emptySelectorParserOf); an option of that kind that no table or letters make a selector would
+    // let an empty variable through
+    const left = [...selectors, ...otherValueOptions].filter(
+      (s) =>
+        !s.config && s.option.parseArg?.name === 'emptyValueIsLeftToTheCheck'
+    );
+    expect(left.length).toBeGreaterThan(20);
+    for (const s of left) {
+      const klass = classOf(s);
+      expect([s.key, klass === 'no object' || klass === 'config']).toEqual([
+        s.key,
+        false,
+      ]);
+      expect([s.key, refuses(s, ' ')]).toEqual([s.key, true]);
+    }
+  });
+
   it('keep the options of a command that is a filter on one command and an id on another apart', () => {
     // --client-id: a credential of the proxy and the client of a token request are left alone, the client that a
     // command creates or changes is an id that is put into a path
-    const kind = (path, flags) =>
+    const classOfOptionOf = (path, flags) =>
       classOf(
         selectors.find(
           (s) => s.path === path && s.option.flags.startsWith(flags)
         )
       );
-    expect(kind('frodo admin get-access-token', '-i, --client-id')).toBe(
-      'no object'
-    );
     expect(
-      kind(
+      classOfOptionOf('frodo admin get-access-token', '-i, --client-id')
+    ).toBe('no object');
+    expect(
+      classOfOptionOf(
         'frodo admin grant-oauth2-client-admin-privileges',
         '-i, --client-id'
       )
     ).toBe('id');
     expect(
-      kind(
+      classOfOptionOf(
         'frodo admin create-oauth2-client-with-admin-privileges',
         '--client-id'
       )
     ).toBe('id');
-    expect(kind('frodo idm remote-proxy create', '--client-id')).toBe(
-      'no object'
-    );
+    expect(
+      classOfOptionOf('frodo idm remote-proxy create', '--client-id')
+    ).toBe('no object');
   });
 });
 
 describe('the answer of refuseInvalidSelectors for every option of the tree', () => {
-  it('is what the pins say, for an id, an id with a slash, a URL, a name, a filter and a command left to record 0059', () => {
+  it('is what the pins say, for an id, an id with a slash, a URL, a name, a filter and a command left to the record on a selector that is an id or a name, never a path', () => {
     const classes = new Map();
-    for (const selector of selectors) {
+    for (const selector of [
+      ...selectors,
+      ...otherValueOptions.filter((o) => o.key in PINNED_OBJECT_ROWS),
+    ]) {
       const klass = classOf(selector);
       classes.set(klass, (classes.get(klass) ?? 0) + 1);
       const at = (verdict) => [selector.key, klass, verdict];
@@ -445,6 +738,7 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
           ).toEqual(at([false, false, true, true, true]));
           break;
         case 'id':
+        case 'object id':
           expect(
             at([
               outcome('plain-id'),
@@ -463,15 +757,49 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
           );
           break;
         case 'name':
+        case 'object name':
           expect(
             at([
               outcome('a name? with/odd #chars;'),
               outcome('/'),
               outcome(' '),
               outcome('a\nb'),
+              outcome('a\u2028b'),
+              outcome('\u200b\u2060'),
               outcome(true),
             ])
-          ).toEqual(at([false, false, true, true, true]));
+          ).toEqual(at([false, false, true, true, true, true, true]));
+          break;
+        case 'object realm':
+          expect(
+            at([
+              outcome('alpha'),
+              outcome('/'),
+              outcome('/alpha/beta'),
+              outcome('..'),
+              outcome('/alpha/../root'),
+              outcome('a\\b'),
+              outcome('a?b'),
+              outcome('a\nb'),
+              outcome(' '),
+              outcome(''),
+              outcome(true),
+            ])
+          ).toEqual(
+            at([
+              false,
+              false,
+              false,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+            ])
+          );
           break;
         default: {
           // `<n> names`
@@ -499,28 +827,56 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
       'id',
       'name',
       'no object',
+      'object id',
+      'object name',
+      'object realm',
       'url',
     ]);
   });
 
   it('knows by name a few options of the real commands, as an anchor', () => {
-    const kind = (key) => classOf(selectors.find((s) => s.key === key));
-    expect(kind('frodo journey delete::journeyId')).toBe('id');
-    expect(kind('frodo secretstore mapping delete::secretId')).toBe('id');
-    expect(kind('frodo esv secret create::secretId')).toBe('id');
-    expect(kind('frodo script delete::scriptName')).toBe('name');
-    expect(kind('frodo realm export::realmName')).toBe('name');
-    expect(kind('frodo log key create::name')).toBe('name');
-    expect(kind('frodo idm export::entityId')).toBe('2 names');
-    expect(kind('frodo feature describe::featureId')).toBe('4 names');
-    expect(kind('frodo saml describe::entityId')).toBe('url');
-    expect(kind('frodo log fetch::transactionId')).toBe('no object');
-    expect(kind('frodo log key delete::keyId')).toBe(
+    const classOfKey = (key) =>
+      classOf([...selectors, ...otherValueOptions].find((s) => s.key === key));
+    expect(classOfKey('frodo journey delete::journeyId')).toBe('id');
+    expect(classOfKey('frodo secretstore mapping delete::secretId')).toBe('id');
+    expect(classOfKey('frodo esv secret create::secretId')).toBe('id');
+    expect(classOfKey('frodo script delete::scriptName')).toBe('name');
+    expect(classOfKey('frodo realm export::realmName')).toBe('name');
+    expect(classOfKey('frodo log key create::name')).toBe('name');
+    expect(classOfKey('frodo idm export::entityId')).toBe('2 names');
+    expect(classOfKey('frodo feature describe::featureId')).toBe('4 names');
+    expect(classOfKey('frodo saml describe::entityId')).toBe('url');
+    expect(classOfKey('frodo log fetch::transactionId')).toBe('no object');
+    expect(classOfKey('frodo admin remove-static-user-mapping::subId')).toBe(
+      'no object'
+    );
+    expect(classOfKey('frodo idm schema property list::managedObject')).toBe(
+      'object id'
+    );
+    expect(
+      classOfKey('frodo idm schema relationship create::targetObject')
+    ).toBe('object id');
+    expect(classOfKey('frodo idm schema property describe::subProperty')).toBe(
+      'object id'
+    );
+    expect(classOfKey('frodo secretstore describe::secretstoreType')).toBe(
+      'object id'
+    );
+    expect(classOfKey('frodo esv secret version delete::version')).toBe(
+      'object id'
+    );
+    expect(classOfKey('frodo realm add-custom-domain::domain')).toBe(
+      'object name'
+    );
+    expect(classOfKey('frodo idm remote-proxy setup::targetRealm')).toBe(
+      'object realm'
+    );
+    expect(classOfKey('frodo log key delete::keyId')).toBe(
       'filter while another option is set'
     );
-    expect(kind('frodo config pull journeys::journeyId')).toBe('config');
-    expect(kind('frodo config push csp::name')).toBe('config');
-    expect(kind('frodo config promote unlock::id')).toBe('config');
+    expect(classOfKey('frodo config pull journeys::journeyId')).toBe('config');
+    expect(classOfKey('frodo config push csp::name')).toBe('config');
+    expect(classOfKey('frodo config promote unlock::id')).toBe('config');
   });
 
   it('checks what the commands that are not under config pull, push, promote and migrate have, and nothing under them', () => {

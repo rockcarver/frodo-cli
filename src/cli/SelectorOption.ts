@@ -1,5 +1,11 @@
 import { InvalidArgumentError, Option, type Command } from 'commander';
-import { isPlainName, PLAIN_NAME_RULE } from '../utils/PlainName.js';
+import { realmFolderOf } from '../utils/ConfigTreePath.js';
+import {
+  holdsControlCharacter,
+  isBlankText,
+  isPlainName,
+  PLAIN_NAME_RULE,
+} from '../utils/PlainName.js';
 import { withOptionAlias } from './OptionAlias.js';
 
 /**
@@ -11,10 +17,13 @@ import { withOptionAlias } from './OptionAlias.js';
  *
  * An empty value never selects all objects: a script that passes `-i
  * "$ID"` with an empty variable must not pull, push or delete everything. The
- * value is refused while the command line is parsed, so before the command
- * connects to anything and for every spelling of the option (`-i ""`,
- * `--journey-id=`, the alias `--name ""`); commander names the option in its
- * message and the exit code is 1.
+ * value is refused before the command connects to anything and for every
+ * spelling of the option (`-i ""`, `--journey-id=`, the alias `--name ""`),
+ * and the exit code is 1. On the commands under `frodo config pull`, `push`,
+ * `promote` and `migrate` the parser of the option refuses it while the command
+ * line is parsed, and commander names the option in its message. On every other
+ * command the parser lets the value through and the check of the selectors below
+ * refuses it, with the one message that every empty or blank value has.
  */
 
 /**
@@ -50,8 +59,9 @@ export function selectorOption(
 }
 
 /**
- * The check of the value of every selector, for every command, before the command runs (record
- * `an-id-selector-is-a-plain-name-in-every-command`, which extends
+ * The check of the value of every selector, for every command, before the command runs (the record
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+ * an id selector is a plain name in every command, which extends
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md,
  * a selector is an id or a name, never a path).
  *
@@ -67,22 +77,31 @@ export function selectorOption(
  * `frodo config` are a plain `new Option(...)` and a check in each would be a check that a new declaration
  * forgets: an option is an ID selector when its short flag is `-i` or its long flag is `--id` or ends in `-id`,
  * and a NAME selector when its short flag is `-n` or its long flag is `--name` or ends in `-name`, and it takes a
- * value. Record 0038 (an entity named by -i or -n gets its picker from the framework) rejected matching by the
- * letters for a picker, where a false match is silent. Here a false match is a refusal that a test names:
+ * value. The record
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0038-an-entity-named-by-i-or-n-gets-its-picker-from-the-framework.md
+ * (an entity named by -i or -n gets its picker from the framework) rejected matching by the letters for a
+ * picker, where a false match is silent. Here a false match is a refusal that a test names:
  * `test/unit/SelectorOptionsOfTheTree.test.js` pins the class of every option of the command tree, so a new
- * option that has the letters and names no object needs a row in {@link OPTIONS_THAT_NAME_NO_OBJECT}, and a
- * selector that the letters miss is listed there too.
+ * option that has the letters and names no object needs a row in {@link OPTIONS_THAT_NAME_NO_OBJECT}.
+ *
+ * A few options name an object and do not have the letters (`-o --managed-object`, `-t --secretstore-type`,
+ * `-v --version` of a secret, `-p --property`): they are the rows of {@link OPTIONS_THAT_NAME_AN_OBJECT}, and the
+ * same test pins every other option that takes a value, each with the reason that it names no object, so that
+ * a new option is looked at and a selector that the letters miss does not slip by.
  *
  * - An ID selector must be a plain name (`isPlainName`, which the commands that delete a listed id use): no
  *   `/`, `\`, `?`, `#`, `%`, `;`, `..`, no blank at its start or end, no control character, lone surrogate, text
  *   direction control or invisible separator. The ids of a few routes hold a slash by design: they are listed in
  *   {@link SELECTORS_THAT_HOLD_A_SLASH}, each part is a plain name and there are at most as many parts as the
  *   route has names.
- * - A NAME selector is text that is not blank and holds no control character, and nothing else: a name may
- *   hold a `?`, a `/` (the root realm is called `/`), and blanks. A selector that is a URL, which a command
- *   looks up or encodes into one segment and never puts into a path as it is, gets the same check.
- * - The commands under `frodo config pull|push|promote|migrate` are not checked: record 0059 governs them (it
- *   found the file of a selector by its derived name), and it rejected refusing a selector there.
+ * - A NAME selector is text that is not blank (a text of invisible characters is blank) and holds no control
+ *   character (a line or paragraph separator is one), and nothing else: a name may hold a `?`, a `/` (the root
+ *   realm is called `/`), and blanks. A selector that is a URL, which a command looks up or encodes into one
+ *   segment and never puts into a path as it is, gets the same check.
+ * - A REALM selector is a realm as the realm of the command is: `/`, a name or a path of names.
+ * - The commands under `frodo config pull|push|promote|migrate` are not checked: the record
+ *   https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md
+ *   governs them (it found the file of a selector by its derived name), and it rejected refusing a selector there.
  *
  * It reads the value that the action will get, so it runs twice in the `preAction` hooks of `FrodoCommand`: for
  * what was typed (before anything prompts or logs in: a typed value that is refused never opens a picker) and
@@ -90,8 +109,8 @@ export function selectorOption(
  * off.
  */
 
-/** Whether a selector is an id or a name. */
-type SelectorForm = 'id' | 'name';
+/** What a selector is: an id, a name, or a realm. */
+type SelectorForm = 'id' | 'name' | 'realm';
 
 /**
  * The ids that hold a slash by design, each with how many names it may have (names joined by `/`), or `'url'`
@@ -114,8 +133,8 @@ type SelectorForm = 'id' | 'name';
  * - `saml` entity ids are URLs (`https://sts.windows.net/<uuid>/`): the library finds the provider by a query
  *   filter on its `entityId` and puts the base64 `_id` of the provider into the path, so the id typed is never a
  *   path segment, and a URL holds `?`, `#` and `;`.
- * - `oauth cimd` profile ids are URLs that the library encodes into one segment and checks itself
- *   (`checkCIMDProfileId`, and a row of its request layer for the escaped slash).
+ * - `oauth cimd` profile ids are URLs that the library encodes into one segment before it sends them, and it
+ *   checks them as well, with a row of its request layer for the escaped slash.
  *
  * No other command reaches a route that holds more names: `connector -i` is one name (the connector
  * configuration without its `provisioner.openicf/` prefix), and no selector of this command line addresses an
@@ -177,6 +196,9 @@ export const OPTIONS_THAT_NAME_NO_OBJECT: Readonly<
   'frodo admin get-access-token::clientId': {
     why: 'the client id of a token request, sent in the body and never in a path; it may be a URL',
   },
+  'frodo admin remove-static-user-mapping::subId': {
+    why: 'a subject that is compared with the static user mappings of the authentication configuration, never put into a path; a subject may be a URL or hold a slash',
+  },
   'frodo conn service-account add::name': {
     why: 'the name of a service account profile in the local connection file, never sent to a tenant',
   },
@@ -234,7 +256,126 @@ export const OPTIONS_THAT_NAME_NO_OBJECT: Readonly<
   },
 };
 
-/** The commands of `frodo config` that the check leaves alone: record 0059 governs their selectors. */
+/**
+ * The options that name an object and do not have the letters of a selector, so that the check applies to them
+ * as to a selector. The key is `<command path>::<option attribute>`, as in the two other tables. The value says
+ * what the option is: an `'id'` is put into the path of a request, so it is a plain name; a `'name'` is looked up
+ * or written into a body, so it is text that is not blank and holds no control character; a `'realm'` is a
+ * realm. An option that has the letters of a selector is checked without a row, and the ids of such an option
+ * that hold a slash are in {@link SELECTORS_THAT_HOLD_A_SLASH}, which has no row for an option of this table: none
+ * of the values below holds a slash.
+ *
+ * A row is added when what the command does with the value is read in its code and the legal values are known:
+ *
+ * - `-o --managed-object` of `idm count` and of the `idm schema object|property|relationship` commands: the
+ *   managed object type is one name (`alpha_user`, `user`, `alpha_role`) that the library puts into
+ *   `/openidm/managed/<type>` and `/openidm/schema/managed/<type>`, and it refuses a type that is not one name
+ *   on its side as well; a type `managed/alpha_user` would address `/managed/managed/alpha_user`.
+ * - `--target-object` of `idm schema relationship create|update`: the managed object type that a relationship
+ *   points to, one name; the library writes it as `managed/<type>`, and reads the reverse property under it.
+ * - `-p --property` and `--sub-property` of `idm schema property|relationship`, and `--reverse-property` of
+ *   `relationship create`: a property of a managed object, put into `/openidm/schema/managed/<type>/properties/<name>`;
+ *   a nested property is written `outer.inner`, which is a plain name.
+ * - `-t --secretstore-type` of `secretstore`: the type of a secret store (`ESV`,
+ *   `GoogleSecretManagerSecretStoreProvider`), a segment of `secrets/stores/<type>/<id>`.
+ * - `-v --version` of `esv secret version activate|deactivate|delete`: the number of a version, a segment of
+ *   `/environment/secrets/<id>/versions/<version>`.
+ * - `-c --context` of `script type describe`: a scripting context (`SCRIPTED_DECISION_NODE`), the segment of
+ *   `/contexts/<context>`.
+ * - `-t --node-type` and `-v --node-type-version` of `node type describe`: the type and the version of a standard
+ *   node (`PasswordCollectorNode`, `1.0`), segments of `nodes/<type>/<version>`.
+ * - `--llt-esv` of `admin create-oauth2-client-with-admin-privileges`: the id of the secret that the token is
+ *   stored in, a segment of `/environment/secrets/<id>`.
+ * - `-t --target` of `admin grant|revoke-oauth2-client-admin-privileges`: a hidden spelling of `-i --client-id`
+ *   (`options.clientId || options.target` is the client the command acts on).
+ * - `-a --alias` and `-a --aliases` of `secretstore mapping`, `-d --domain` of `realm add|remove-custom-domain`,
+ *   `-s --script` of `script export|import` (the deprecated spelling of `-n --script-name`), `-v --template-version`
+ *   of `app template describe` and `-u --server-url` of `server export|import`: names that the command writes
+ *   into a body or looks up in what the tenant or the catalog lists, never a segment of a path.
+ * - `--target-realm` of `idm remote-proxy setup`: the realm of the OAuth2 client on the receiving tenant.
+ *
+ * What the command does with the value of every option that is in no table is in
+ * `test/unit/SelectorOptionsOfTheTree.test.js`, next to the reason that the option names no object.
+ */
+export const OPTIONS_THAT_NAME_AN_OBJECT: Readonly<
+  Record<string, SelectorForm>
+> = {
+  'frodo admin create-oauth2-client-with-admin-privileges::lltEsv': 'id',
+  'frodo admin grant-oauth2-client-admin-privileges::target': 'id',
+  'frodo admin revoke-oauth2-client-admin-privileges::target': 'id',
+  'frodo app template describe::templateVersion': 'name',
+  'frodo esv secret version activate::version': 'id',
+  'frodo esv secret version deactivate::version': 'id',
+  'frodo esv secret version delete::version': 'id',
+  'frodo idm count::managedObject': 'id',
+  'frodo idm remote-proxy setup::targetRealm': 'realm',
+  'frodo idm schema object create::managedObject': 'id',
+  'frodo idm schema object delete::managedObject': 'id',
+  'frodo idm schema object describe::managedObject': 'id',
+  'frodo idm schema object export::managedObject': 'id',
+  'frodo idm schema object update::managedObject': 'id',
+  'frodo idm schema property create::managedObject': 'id',
+  'frodo idm schema property create::property': 'id',
+  'frodo idm schema property create::subProperty': 'id',
+  'frodo idm schema property delete::managedObject': 'id',
+  'frodo idm schema property delete::property': 'id',
+  'frodo idm schema property delete::subProperty': 'id',
+  'frodo idm schema property describe::managedObject': 'id',
+  'frodo idm schema property describe::property': 'id',
+  'frodo idm schema property describe::subProperty': 'id',
+  'frodo idm schema property export::managedObject': 'id',
+  'frodo idm schema property export::property': 'id',
+  'frodo idm schema property import::managedObject': 'id',
+  'frodo idm schema property import::property': 'id',
+  'frodo idm schema property list::managedObject': 'id',
+  'frodo idm schema property list::property': 'id',
+  'frodo idm schema property list::subProperty': 'id',
+  'frodo idm schema property update::managedObject': 'id',
+  'frodo idm schema property update::property': 'id',
+  'frodo idm schema property update::subProperty': 'id',
+  'frodo idm schema relationship create::managedObject': 'id',
+  'frodo idm schema relationship create::property': 'id',
+  'frodo idm schema relationship create::reverseProperty': 'id',
+  'frodo idm schema relationship create::targetObject': 'id',
+  'frodo idm schema relationship delete::managedObject': 'id',
+  'frodo idm schema relationship delete::property': 'id',
+  'frodo idm schema relationship describe::managedObject': 'id',
+  'frodo idm schema relationship describe::property': 'id',
+  'frodo idm schema relationship export::managedObject': 'id',
+  'frodo idm schema relationship export::property': 'id',
+  'frodo idm schema relationship import::managedObject': 'id',
+  'frodo idm schema relationship import::property': 'id',
+  'frodo idm schema relationship list::managedObject': 'id',
+  'frodo idm schema relationship update::managedObject': 'id',
+  'frodo idm schema relationship update::property': 'id',
+  'frodo idm schema relationship update::targetObject': 'id',
+  'frodo node type describe::nodeType': 'id',
+  'frodo node type describe::nodeTypeVersion': 'id',
+  'frodo realm add-custom-domain::domain': 'name',
+  'frodo realm remove-custom-domain::domain': 'name',
+  'frodo script export::script': 'name',
+  'frodo script import::script': 'name',
+  'frodo script type describe::context': 'id',
+  'frodo secretstore delete::secretstoreType': 'id',
+  'frodo secretstore describe::secretstoreType': 'id',
+  'frodo secretstore export::secretstoreType': 'id',
+  'frodo secretstore import::secretstoreType': 'id',
+  'frodo secretstore mapping alias activate::alias': 'name',
+  'frodo secretstore mapping alias activate::secretstoreType': 'id',
+  'frodo secretstore mapping alias create::alias': 'name',
+  'frodo secretstore mapping alias create::secretstoreType': 'id',
+  'frodo secretstore mapping alias delete::alias': 'name',
+  'frodo secretstore mapping alias delete::secretstoreType': 'id',
+  'frodo secretstore mapping alias list::secretstoreType': 'id',
+  'frodo secretstore mapping create::aliases': 'name',
+  'frodo secretstore mapping create::secretstoreType': 'id',
+  'frodo secretstore mapping delete::secretstoreType': 'id',
+  'frodo secretstore mapping list::secretstoreType': 'id',
+  'frodo server export::serverUrl': 'name',
+  'frodo server import::serverUrl': 'name',
+};
+
+/** The commands of `frodo config` that the check leaves alone, whose selectors the record on a selector that is an id or a name, never a path, governs. */
 const CONFIG_COMMANDS_OUT_OF_THE_CHECK = ['pull', 'push', 'promote', 'migrate'];
 
 /** The names of a command and its ancestors, the root first. */
@@ -248,13 +389,38 @@ function namesOf(command: Command): string[] {
   return names;
 }
 
-/** Whether the command is one of `frodo config pull|push|promote|migrate`, whose selectors record 0059 governs. */
+/**
+ * Whether the command is one of `frodo config pull|push|promote|migrate`, whose selectors the record
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md
+ * governs. A command that is built on its own is named with its whole path (`frodo config pull agents`), so the
+ * path is read as one text.
+ */
 function isConfigManagerCommand(names: string[]): boolean {
-  return names.some(
-    (name, index) =>
-      name === 'config' &&
-      CONFIG_COMMANDS_OUT_OF_THE_CHECK.includes(names[index + 1])
-  );
+  return new RegExp(
+    `(?:^|\\s)config (?:${CONFIG_COMMANDS_OUT_OF_THE_CHECK.join('|')})(?:\\s|$)`
+  ).test(names.join(' '));
+}
+
+/**
+ * The parser that `FrodoCommand` gives an option declared with {@link selectorOption} (or with
+ * {@link refuseEmptySelector} as its parser) when it registers it on a command. A command that the check of the
+ * selectors covers leaves an empty value to that check, which refuses it before the command runs with the one
+ * message that every refusal of an empty or blank value has, and names the flag that selects all objects where
+ * the command has one; a parser cannot know that flag. The commands under `frodo config pull|push|promote|migrate`
+ * are not checked, so their option keeps refusing an empty value while the command line is parsed. The function
+ * that it returns is named, so that `test/unit/SelectorOptionsOfTheTree.test.js` finds every option that depends on
+ * the check for an empty value and sees that the check covers it.
+ * @param command The command that the option is registered on.
+ * @returns The parser of the option.
+ */
+export function emptySelectorParserOf(
+  command: Command
+): (value: string) => string {
+  return function emptyValueIsLeftToTheCheck(value) {
+    return isConfigManagerCommand(namesOf(command))
+      ? refuseEmptySelector(value)
+      : value;
+  };
 }
 
 /**
@@ -279,30 +445,52 @@ const NUMBER_WORDS: Readonly<Record<number, string>> = {
 
 /** Text that holds no control character; an empty or blank value has been refused before this is asked. */
 function isUsableText(value: unknown): boolean {
-  return typeof value === 'string' && !/\p{Cc}/u.test(value);
+  return typeof value === 'string' && !holdsControlCharacter(value);
+}
+
+/**
+ * The flag that selects all objects on a command, when it has one: `-a` of `-a, --all`.
+ * @param command The command that runs.
+ * @returns The short flag of `--all` or, without one, its long flag; undefined when the command has no `--all`.
+ */
+function selectAllFlagOf(command: Command): string | undefined {
+  const all = command.options.find(
+    (option) => option.long === '--all' && !(option.required || option.optional)
+  );
+  return all ? (all.short ?? all.long) : undefined;
 }
 
 /**
  * What is wrong with the value of a selector.
- * @param form Whether the option is an id or a name.
+ * @param form Whether the option is an id, a name or a realm.
  * @param value What the command will get.
  * @param row The row of the table of the ids that hold a slash, when the option has one.
+ * @param selectAll The flag of the command that selects all objects, when it has one.
  * @returns The sentence that says the rule, or undefined when the value is fine.
  */
 function problemOf(
   form: SelectorForm,
   value: unknown,
-  row: number | 'url' | undefined
+  row: number | 'url' | undefined,
+  selectAll: string | undefined
 ): string | undefined {
   // an empty or blank value has a rule of its own, so that the message says plainly what is wrong: a script
-  // that passes `-i "$ID"` with an empty variable must not turn the selection of one object into all
-  if (typeof value === 'string' && value.trim() === '') {
-    return 'The value must not be empty or blank: an empty value never selects all objects, so leave the option out to select all.';
+  // that passes `-i "$ID"` with an empty variable must not turn the selection of one object into all. A text
+  // of invisible characters shows nothing and is blank as well.
+  if (typeof value === 'string' && isBlankText(value)) {
+    return selectAll
+      ? `The value must not be empty or blank: an empty value never selects all objects, so use ${selectAll} to select all.`
+      : 'The value must not be empty or blank.';
   }
   if (form === 'name') {
     return isUsableText(value)
       ? undefined
       : 'A name is text that is not blank and holds no control character.';
+  }
+  if (form === 'realm') {
+    return typeof value === 'string' && isRealm(value)
+      ? undefined
+      : "A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.";
   }
   if (row === 'url') {
     return isUsableText(value)
@@ -321,6 +509,16 @@ function problemOf(
     : `${put} a plain name, or at most ${NUMBER_WORDS[row] ?? row} plain names written name/name: ${PLAIN_NAME_RULE}.`;
 }
 
+/** Whether a text is a realm as the realm of a command is: `/`, a name or a path of names. */
+function isRealm(value: string): boolean {
+  try {
+    realmFolderOf(value);
+    return !holdsControlCharacter(value);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Refuses the command, with exit code 1, when the value of one of its selectors is not what the selector may
  * be (see the comment above for the rules). Nothing is sent, the command does not log in and does not
@@ -332,13 +530,15 @@ export function refuseInvalidSelectors(actionCommand: Command): void {
   const names = namesOf(actionCommand);
   if (isConfigManagerCommand(names)) return;
   const path = names.join(' ');
+  const selectAll = selectAllFlagOf(actionCommand);
   for (const option of actionCommand.options) {
-    const form = formOf(option);
-    if (!form) continue;
+    if (option.negate || !(option.required || option.optional)) continue;
     const attribute = option.attributeName();
+    const key = `${path}::${attribute}`;
+    const form = formOf(option) ?? OPTIONS_THAT_NAME_AN_OBJECT[key];
+    if (!form) continue;
     const value = actionCommand.getOptionValue(attribute);
     if (value === undefined) continue;
-    const key = `${path}::${attribute}`;
     const noObject =
       OPTIONS_THAT_NAME_NO_OBJECT[key] ??
       OPTIONS_THAT_NAME_NO_OBJECT[`*::${attribute}`];
@@ -348,7 +548,12 @@ export function refuseInvalidSelectors(actionCommand: Command): void {
     ) {
       continue;
     }
-    const problem = problemOf(form, value, SELECTORS_THAT_HOLD_A_SLASH[key]);
+    const problem = problemOf(
+      form,
+      value,
+      SELECTORS_THAT_HOLD_A_SLASH[key],
+      selectAll
+    );
     if (problem) {
       actionCommand.error(
         `error: option '${option.flags}' argument is invalid. ${problem}`,
