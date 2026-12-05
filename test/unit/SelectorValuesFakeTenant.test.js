@@ -325,6 +325,55 @@ suite(
       );
     });
 
+    describe('the negation of an option that takes a value: --no-llt-esv', () => {
+      // commander sets the attribute of --llt-esv to false when --no-llt-esv is typed: no typed value, so the check
+      // lets it pass and the command logs in (the token is output instead of stored)
+      const create = (run, ...extra) =>
+        run([
+          'admin',
+          'create-oauth2-client-with-admin-privileges',
+          '--llt',
+          ...extra,
+          host(),
+          'alpha',
+        ]);
+
+      it(
+        '--llt --no-llt-esv reaches the command: it is not refused, and the tenant receives the login',
+        async () => {
+          const run = await tenant({ journey: 'password' }, plainLogin);
+
+          const { output } = await create(run, '--no-llt-esv');
+
+          expect(output).not.toContain('argument is invalid');
+          expect(requests().length).toBeGreaterThan(0);
+        },
+        TIMEOUT
+      );
+
+      it(
+        '--llt-esv with a plain name still reaches the command, and a typed value that is not a plain name is refused before the login',
+        async () => {
+          const run = await tenant({ journey: 'password' }, plainLogin);
+
+          const plain = await create(run, '--llt-esv', 'esv-my-token');
+          expect(plain.output).not.toContain('argument is invalid');
+          expect(requests().length).toBeGreaterThan(0);
+
+          forget();
+          for (const value of ['a?b', 'a/b', 'a;b', ' ']) {
+            const refused = await create(run, '--llt-esv', value);
+            expect([value, refused.code]).toEqual([value, 1]);
+            expect(refused.output).toContain(
+              "error: option '--llt-esv <esv>' argument is invalid."
+            );
+          }
+          expect(requests()).toEqual([]);
+        },
+        TIMEOUT * 2
+      );
+    });
+
     describe('a name', () => {
       it(
         'that is blank is refused before the login: script delete -n and app export -n',

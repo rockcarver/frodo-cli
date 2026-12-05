@@ -120,6 +120,13 @@ describe('isPlainName', () => {
     ['\u2060\ufeff', 'a word joiner and a byte order mark alone'],
     ['\u200d', 'a zero width joiner alone'],
     ['\u200c\u200b ', 'invisible characters and a blank alone'],
+    ['\u3164', 'a Hangul filler alone'],
+    ['\uffa0', 'a halfwidth Hangul filler alone'],
+    ['\u2800', 'a braille blank alone'],
+    [
+      '\u034f\u2800\u3164',
+      'a grapheme joiner, a braille blank and a Hangul filler',
+    ],
     ['a\ud800b', 'a lone high surrogate'],
     ['a\udc00b', 'a lone low surrogate'],
     ['\ud83d', 'a high surrogate at the end'],
@@ -135,6 +142,9 @@ describe('isPlainName', () => {
     ['Login with Email', 'blanks inside'],
     ['a\ud83d\udc68b', 'a surrogate pair inside'],
     ['\ud83d\udc68', 'a surrogate pair alone'],
+    ['a\u3164b', 'a Hangul filler inside a longer name'],
+    ['\ud55c\u3164\uad6d', 'a Hangul filler between two syllables'],
+    ['a\u2800', 'a braille blank after a letter'],
   ])('%j (%s) is a plain name', (name) => {
     expect(isPlainName(name)).toBe(true);
   });
@@ -168,6 +178,16 @@ describe('isBlankText', () => {
     ['\u200d'],
     ['\u202e'],
     ['\u200b \u2060\ufeff'],
+    ['\u3164'],
+    ['\uffa0'],
+    ['\u115f\u1160'],
+    ['\u2800'],
+    ['\u034f'],
+    ['\u17b4\u17b5'],
+    ['\ufe0f'],
+    ['\u180b'],
+    ['\u{e0020}'],
+    [' \u3164\u2800\u200b '],
   ])('%j shows nothing', (text) => {
     expect(isBlankText(text)).toBe(true);
   });
@@ -180,6 +200,11 @@ describe('isBlankText', () => {
     ['.'],
     ['\u{1F468}\u200D\u{1F469}'],
     ['\u2764\ufe0f'],
+    ['a\u3164b'],
+    ['\u3164a'],
+    ['a\u2800'],
+    ['\u2800\u2800a'],
+    ['\ud55c\u3164\uad6d'],
   ])('%j shows something', (text) => {
     expect(isBlankText(text)).toBe(false);
   });

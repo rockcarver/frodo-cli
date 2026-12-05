@@ -274,8 +274,11 @@ export const OPTIONS_THAT_NAME_NO_OBJECT: Readonly<
  * - `--target-object` of `idm schema relationship create|update`: the managed object type that a relationship
  *   points to, one name; the library writes it as `managed/<type>`, and reads the reverse property under it.
  * - `-p --property` and `--sub-property` of `idm schema property|relationship`, and `--reverse-property` of
- *   `relationship create`: a property of a managed object, put into `/openidm/schema/managed/<type>/properties/<name>`;
- *   a nested property is written `outer.inner`, which is a plain name.
+ *   `relationship create`: a property of a managed object. The relationship commands put it into
+ *   `/openidm/schema/managed/<type>/properties/<name>`; the flat property commands navigate the JSON of
+ *   `config/managed` by that key, which the platform does not constrain, so a `%`, a `;` or a blank at the edge
+ *   would be a legal key and is refused all the same: one option has one rule on every command, and no property
+ *   name of the recordings is refused. A nested property is written `outer.inner`, which is a plain name.
  * - `-t --secretstore-type` of `secretstore`: the type of a secret store (`ESV`,
  *   `GoogleSecretManagerSecretStoreProvider`), a segment of `secrets/stores/<type>/<id>`.
  * - `-v --version` of `esv secret version activate|deactivate|delete`: the number of a version, a segment of
@@ -285,7 +288,11 @@ export const OPTIONS_THAT_NAME_NO_OBJECT: Readonly<
  * - `-t --node-type` and `-v --node-type-version` of `node type describe`: the type and the version of a standard
  *   node (`PasswordCollectorNode`, `1.0`), segments of `nodes/<type>/<version>`.
  * - `--llt-esv` of `admin create-oauth2-client-with-admin-privileges`: the id of the secret that the token is
- *   stored in, a segment of `/environment/secrets/<id>`.
+ *   stored in, a segment of `/environment/secrets/<id>`. Its negation `--no-llt-esv` sets the value to `false`,
+ *   which is not a typed value (see {@link refuseInvalidSelectors}).
+ * - `--auth-service` of `feature validate`: the name of an authentication tree (a journey, `Login`). The library
+ *   reads it with `getTree({ id })`, so it is a segment of `.../authenticationtrees/trees/<id>`, and writes it as
+ *   the password grant authentication service of the OAuth 2.0 provider that the repair creates.
  * - `-t --target` of `admin grant|revoke-oauth2-client-admin-privileges`: a hidden spelling of `-i --client-id`
  *   (`options.clientId || options.target` is the client the command acts on).
  * - `-a --alias` and `-a --aliases` of `secretstore mapping`, `-d --domain` of `realm add|remove-custom-domain`,
@@ -307,6 +314,7 @@ export const OPTIONS_THAT_NAME_AN_OBJECT: Readonly<
   'frodo esv secret version activate::version': 'id',
   'frodo esv secret version deactivate::version': 'id',
   'frodo esv secret version delete::version': 'id',
+  'frodo feature validate::authService': 'id',
   'frodo idm count::managedObject': 'id',
   'frodo idm remote-proxy setup::targetRealm': 'realm',
   'frodo idm schema object create::managedObject': 'id',
@@ -520,10 +528,27 @@ function isRealm(value: string): boolean {
 }
 
 /**
+ * Whether the command has the negation `--no-<name>` of the option with this attribute. Commander gives the
+ * attribute the value `false` when the negation is typed, and that is not a typed value: the command is asking
+ * for the thing that the option sets to be left out (`--no-llt-esv`: output the token instead of storing it).
+ * The partner is found in the options of the command that runs, so a new negation needs no row anywhere.
+ * @param command The command that runs.
+ * @param attribute The attribute of the option, as `attributeName()` gives it.
+ * @returns True if the command has a negated option for the attribute.
+ */
+function hasNegation(command: Command, attribute: string): boolean {
+  return command.options.some(
+    (option) => option.negate && option.attributeName() === attribute
+  );
+}
+
+/**
  * Refuses the command, with exit code 1, when the value of one of its selectors is not what the selector may
  * be (see the comment above for the rules). Nothing is sent, the command does not log in and does not
  * prompt for it. The message names the option and the rule and never holds the value: a value can hold a
- * control character, or be a secret that was typed in the wrong place.
+ * control character, or be a secret that was typed in the wrong place. A value of `false` is refused like any
+ * value that is not text, except where the command has the negation `--no-<name>` of the option: there commander
+ * has set it, and it is no value that was typed.
  * @param actionCommand The concrete command that runs.
  */
 export function refuseInvalidSelectors(actionCommand: Command): void {
@@ -539,6 +564,8 @@ export function refuseInvalidSelectors(actionCommand: Command): void {
     if (!form) continue;
     const value = actionCommand.getOptionValue(attribute);
     if (value === undefined) continue;
+    // `--no-<name>` sets the attribute to false: the negation of the option, not a value that was typed
+    if (value === false && hasNegation(actionCommand, attribute)) continue;
     const noObject =
       OPTIONS_THAT_NAME_NO_OBJECT[key] ??
       OPTIONS_THAT_NAME_NO_OBJECT[`*::${attribute}`];

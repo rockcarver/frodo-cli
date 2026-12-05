@@ -130,8 +130,6 @@ const NOT_AN_OBJECT = {
   '--alias <name>': 'the alias of a connection profile in the local file',
   '--allowed-hosts <host...>':
     'host header values of the server that is started, a setting of that server',
-  '--auth-service <name>':
-    'the authentication service that a repair creates or completes, written into a body, never put into a path',
   '--authentication-header-overrides <headers>':
     'a JSON map of headers of a connection profile',
   '--authentication-service <service>':
@@ -252,6 +250,7 @@ const PINNED_OBJECT_ROWS = {
   'frodo esv secret version activate::version': 'id',
   'frodo esv secret version deactivate::version': 'id',
   'frodo esv secret version delete::version': 'id',
+  'frodo feature validate::authService': 'id',
   'frodo idm count::managedObject': 'id',
   'frodo idm remote-proxy setup::targetRealm': 'realm',
   'frodo idm schema object create::managedObject': 'id',
@@ -581,7 +580,7 @@ describe('the selector options of the command tree', () => {
     expect(inTable.length).toBe(Object.keys(PINNED_OBJECT_ROWS).length);
     expect(closed.length).toBeGreaterThan(300);
     expect(named.length).toBeGreaterThan(500);
-    expect(new Set(inTable.map((o) => o.option.flags)).size).toBe(19);
+    expect(new Set(inTable.map((o) => o.option.flags)).size).toBe(20);
     expect(new Set(named.map((o) => o.option.flags)).size).toBe(
       Object.keys(NOT_AN_OBJECT).length
     );
@@ -865,6 +864,7 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
     expect(classOfKey('frodo esv secret version delete::version')).toBe(
       'object id'
     );
+    expect(classOfKey('frodo feature validate::authService')).toBe('object id');
     expect(classOfKey('frodo realm add-custom-domain::domain')).toBe(
       'object name'
     );
@@ -888,5 +888,74 @@ describe('the answer of refuseInvalidSelectors for every option of the tree', ()
         .filter((s) => !s.config)
         .every((s) => /^frodo config (delete|export|import)/.test(s.path))
     ).toBe(true);
+  });
+});
+
+describe('the negation of an option that takes a value, `--no-<name>`', () => {
+  // commander sets the attribute of the option to false when the negation is typed (`--llt --no-llt-esv`: output the
+  // token instead of storing it). That is no value that was typed, so the function lets it pass; a false anywhere else
+  // is a value that is not text and is refused. The function finds the negation among the options of the command that
+  // runs, so a new negation needs no row: this test finds every one in the tree and says that each is handled.
+  const REVIEWED_NEGATIONS_OF_OPTIONS_WITH_A_VALUE = [
+    'frodo admin create-oauth2-client-with-admin-privileges::lltEsv',
+  ];
+
+  const negationOf = (leaf, option) =>
+    leaf.options.some(
+      (other) =>
+        other.negate && other.attributeName() === option.attributeName()
+    );
+
+  const checked = () =>
+    [
+      ...selectors,
+      ...otherValueOptions.filter((o) => o.key in PINNED_OBJECT_ROWS),
+    ].filter((s) => !s.config && classOf(s) !== 'no object');
+
+  it('has exactly the reviewed options that take a value and have a negation, in the whole tree', () => {
+    const found = leaves
+      .flatMap((leaf) =>
+        leaf.options
+          .filter(
+            (option) =>
+              !option.negate &&
+              (option.required || option.optional) &&
+              negationOf(leaf, option)
+          )
+          .map((option) => `${pathOf(leaf)}::${option.attributeName()}`)
+      )
+      .sort();
+
+    if (
+      found.join('\n') !== REVIEWED_NEGATIONS_OF_OPTIONS_WITH_A_VALUE.join('\n')
+    ) {
+      throw new Error(
+        `The options of the tree that take a value and have a --no-<name> are not the reviewed ones.\nFound:\n  ${found.join('\n  ')}\nThe function lets false pass for such an option on its own (hasNegation in src/cli/SelectorOption.ts); decide that a new one is right and add it to the list in this test.\n`
+      );
+    }
+    expect(found).toEqual(REVIEWED_NEGATIONS_OF_OPTIONS_WITH_A_VALUE);
+  });
+
+  it('lets false pass for every checked option that has a negation, and refuses what was typed and what is not text', () => {
+    const withNegation = checked().filter((s) => negationOf(s.leaf, s.option));
+    expect(withNegation.map((s) => s.key)).toEqual(
+      REVIEWED_NEGATIONS_OF_OPTIONS_WITH_A_VALUE
+    );
+    for (const s of withNegation) {
+      expect([s.key, refuses(s, false)]).toEqual([s.key, false]);
+      expect([s.key, refuses(s, 'esv-admin-token')]).toEqual([s.key, false]);
+      expect([s.key, refuses(s, 'a?b')]).toEqual([s.key, true]);
+      expect([s.key, refuses(s, ' ')]).toEqual([s.key, true]);
+      expect([s.key, refuses(s, true)]).toEqual([s.key, true]);
+    }
+  });
+
+  it('refuses false for every checked option that has no negation', () => {
+    const without = checked().filter((s) => !negationOf(s.leaf, s.option));
+    expect(without.length).toBeGreaterThan(250);
+    const lets = without
+      .filter((s) => !refuses(s, false))
+      .map((s) => `${s.key} (${classOf(s)})`);
+    expect(lets).toEqual([]);
   });
 });

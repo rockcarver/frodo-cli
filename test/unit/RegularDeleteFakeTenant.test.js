@@ -185,6 +185,94 @@ describe('esv secret delete', () => {
   });
 });
 
+// the ids that the tenant lists are put into the path of a delete as they are, so a listed id that is not a plain name is
+// a failed item of the run: named, counted, not sent, while the plain ids are deleted (the same in the plan and in the run)
+describe.each([
+  [
+    'esv secret delete',
+    'secret',
+    'Secret',
+    'secrets',
+    '/environment/secrets/',
+    'secrets',
+  ],
+  [
+    'esv variable delete',
+    'variable',
+    'Variable',
+    'variables',
+    '/environment/variables/',
+    'variables',
+  ],
+])(
+  '%s -a, when the tenant lists an id that is not a plain name',
+  (command, noun, subject, plural, route, listed) => {
+    const tenant = useTenant({
+      [listed]: ['esv-a', 'esv-a?b', 'esv-a;c', 'esv-b'],
+    });
+
+    test('the plan names the id and fails, sends no delete, and plans the plain ids', () => {
+      const plan = tenant.run(`${command} -a -d`);
+
+      expect(plan.status).toBe(1);
+      expect(plan.output).toContain(
+        `${subject} 'esv-a?b' is listed with an id that is not a plain name`
+      );
+      expect(plan.output).toContain(
+        `${subject} 'esv-a;c' is listed with an id that is not a plain name`
+      );
+      expect(plan.output).toContain(`Dry run: Deleting ${noun}: esv-a`);
+      expect(plan.output).toContain(`Dry run: Deleting ${noun}: esv-b`);
+      expect(plan.output).not.toContain(`Dry run: Deleting ${noun}: esv-a?b`);
+      expect(plan.output).not.toContain(`Dry run: Deleting ${noun}: esv-a;c`);
+      expect(plan.output).toMatch(new RegExp(`2 of \\d+ ${plural} failed`));
+      expect(plan.output).toContain(
+        `  - ${noun} esv-a?b: its id is not a plain name`
+      );
+      expect(plan.output).toContain(
+        `  - ${noun} esv-a;c: its id is not a plain name`
+      );
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test('the run names the same ids, exits 1, deletes the plain ids and sends nothing for the others', () => {
+      const run = tenant.run(`${command} -a -y`);
+
+      expect(run.status).toBe(1);
+      expect(run.output).toContain(
+        `${subject} 'esv-a?b' is listed with an id that is not a plain name`
+      );
+      expect(run.output).toContain(
+        `${subject} 'esv-a;c' is listed with an id that is not a plain name`
+      );
+      expect(run.output).toContain(
+        `  - ${noun} esv-a?b: its id is not a plain name`
+      );
+      expect(run.output).toContain(
+        `  - ${noun} esv-a;c: its id is not a plain name`
+      );
+      expect(run.output).toMatch(new RegExp(`2 of 4 ${plural} failed`));
+      expect(tenant.writes()).toEqual([
+        `DELETE ${route}esv-a`,
+        `DELETE ${route}esv-b`,
+      ]);
+    });
+
+    test('--allow-failures reports the ids and exits 0, with the same deletes', () => {
+      const run = tenant.run(`${command} -a -y --allow-failures`);
+
+      expect(run.status).toBe(0);
+      expect(run.output).toContain(
+        `${subject} 'esv-a?b' is listed with an id that is not a plain name`
+      );
+      expect(tenant.writes()).toEqual([
+        `DELETE ${route}esv-a`,
+        `DELETE ${route}esv-b`,
+      ]);
+    });
+  }
+);
+
 describe('email template delete', () => {
   const entity = (id) => ({ _id: `emailTemplate/${id}`, enabled: true });
   const tenant = useTenant(

@@ -112,6 +112,7 @@ describe('an id selector is a plain name', () => {
     ['caf\u00e9', 'a letter with a mark'],
     ['\u{1F468}', 'an emoji, a pair of surrogates'],
     ['a\u200db', 'a joiner, which a name may hold'],
+    ['a\u3164b', 'a Hangul filler inside a longer id'],
     ['0', 'a number written as text'],
   ])('lets %j pass (%s)', (value) => {
     accepted(PATH, FLAGS, value);
@@ -182,6 +183,14 @@ describe('an id selector is a plain name', () => {
     ['\u202e', 'a right-to-left override alone'],
     [' \u200b ', 'invisible characters and blanks'],
     ['\u2028', 'a line separator'],
+    ['\u3164', 'a Hangul filler'],
+    ['\uffa0', 'a halfwidth Hangul filler'],
+    ['\u2800', 'a braille blank'],
+    ['\u034f', 'a combining grapheme joiner'],
+    ['\u115f\u1160', 'Hangul choseong and jungseong fillers'],
+    ['\u17b4', 'a Khmer inherent vowel'],
+    ['\ufe0f', 'a variation selector alone'],
+    ['\u3164\u2800 \u200b', 'characters that show nothing, of every kind'],
   ])(
     'refuses %j (%s) as an empty value: nothing of it can be seen',
     (value) => {
@@ -386,6 +395,66 @@ describe('an id that is a URL gets the check of a name', () => {
   });
 });
 
+describe('an option that has a negation, `--no-<name>`', () => {
+  // commander sets the attribute of the option to false when the negation is typed: it is no value that was typed
+  // (`admin create-oauth2-client-with-admin-privileges --llt --no-llt-esv` outputs the token instead of storing it)
+  const PATH = 'admin create-oauth2-client-with-admin-privileges';
+  const FLAGS = '--llt-esv <esv>';
+  const NEGATION = ['--no-llt-esv', undefined];
+  const REFUSAL = `error: option '${FLAGS}' argument is invalid. An id is put into the path of a request as it is, so it must be a plain name: a plain name is not blank, does not start or end with a blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character, lone surrogate, text direction control or invisible separator.`;
+
+  it('lets false pass where the command has the negation of the option', () => {
+    accepted(PATH, FLAGS, false, [NEGATION]);
+  });
+
+  it.each([['esv-admin-token'], ['esv-x'], ['false']])(
+    'still lets %j pass, a value that was typed',
+    (value) => {
+      accepted(PATH, FLAGS, value, [NEGATION]);
+    }
+  );
+
+  it.each([['a?b'], ['a/b'], ['a;b'], ['..'], [' '], ['']])(
+    'still refuses %j next to the negation',
+    (value) => {
+      refused(PATH, FLAGS, value, [NEGATION]);
+    }
+  );
+
+  it.each([
+    [true, 'a flag that was given without a value'],
+    [7, 'a number'],
+    [null, 'null'],
+    [['a'], 'a list'],
+  ])(
+    'still refuses %j (%s) next to the negation: only false is the negation',
+    (value) => {
+      expect(refusal(PATH, FLAGS, value, [NEGATION]).message).toBe(REFUSAL);
+    }
+  );
+
+  it('refuses false where the command has no negation of the option, because it is not text', () => {
+    expect(refusal(PATH, FLAGS, false).message).toBe(REFUSAL);
+  });
+
+  it('refuses false for an option whose negation is the negation of another option', () => {
+    // --no-llt-esv excuses the attribute lltEsv only, not every option of the command
+    const said = refusal(PATH, FLAGS, 'esv-x', [
+      NEGATION,
+      ['-i, --client-id <id>', false],
+    ]);
+
+    expect(said.message).toContain("option '-i, --client-id <id>'");
+  });
+
+  it('finds the negation among the options of the command that runs, whatever its name', () => {
+    accepted('a b', '--cache-name <name>', false, [
+      ['--no-cache-name', undefined],
+    ]);
+    refused('a b', '--cache-name <name>', false, [['--no-cache', undefined]]);
+  });
+});
+
 describe('a name selector is text that is not blank and holds no control character', () => {
   const FLAGS = '-n, --script-name <name>';
   const PATH = 'script describe';
@@ -450,6 +519,11 @@ describe('a name selector is text that is not blank and holds no control charact
     ['\u200c\u200d', 'joiners only'],
     ['\u2028', 'a line separator'],
     ['\u2029', 'a paragraph separator'],
+    ['\u3164', 'a Hangul filler'],
+    ['\uffa0', 'a halfwidth Hangul filler'],
+    ['\u2800', 'a braille blank'],
+    ['\u034f', 'a combining grapheme joiner'],
+    ['\u3164\u2800 \u200b', 'characters that show nothing, of every kind'],
   ])(
     'refuses %j (%s) as an empty value: nothing of it can be seen',
     (value) => {
@@ -468,6 +542,9 @@ describe('a name selector is text that is not blank and holds no control charact
     ['a\u200bb', 'a zero width space inside'],
     ['\u200ba', 'a zero width space at the start: a name that shows something'],
     ['\u{1F468}\u200D\u{1F469}', 'an emoji sequence with a joiner'],
+    ['a\u3164b', 'a Hangul filler inside a longer name'],
+    ['\ud55c\u3164\uad6d', 'a Hangul filler between two syllables'],
+    ['a\u2800', 'a braille blank after a letter'],
   ])('lets %j pass (%s): a name that shows something', (value) => {
     accepted(PATH, FLAGS, value);
   });

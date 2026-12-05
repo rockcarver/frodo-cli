@@ -24,15 +24,24 @@ export const PLAIN_NAME_RULE =
 const SPOOFING_CHARACTER = /[\u202A-\u202E\u2066-\u2069\u200B\u2060\uFEFF]/u;
 
 /**
- * Whether a text shows nothing: it is empty, or holds only blanks, line and paragraph separators and format
- * characters (a zero width space, a word joiner, a byte order mark, a text direction control, a joiner). A name
- * that is made of those looks like no name at all, so it is blank in the sense of a selector, and `trim()` alone
- * does not see it (it does not strip a zero width space or a word joiner).
+ * What shows nothing: the blanks (`\s`), the format characters (`\p{Cf}`), the Unicode default-ignorable code
+ * points that are neither (the Hangul fillers U+115F, U+1160, U+3164 and U+FFA0, the combining grapheme joiner
+ * U+034F, the Khmer inherent vowels U+17B4 and U+17B5, the variation selectors) and the braille pattern blank
+ * (U+2800), a symbol that draws no dot.
+ */
+const SHOWS_NOTHING = /[\s\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu;
+
+/**
+ * Whether a text shows nothing: it is empty, or made only of characters that show nothing (blanks, line and
+ * paragraph separators, a zero width space, a word joiner, a byte order mark, a joiner, a Hangul filler, a braille
+ * blank). A name that is made of those looks like no name at all, so it is blank in the sense of a selector, and
+ * `trim()` alone does not see it (it does not strip a zero width space or a word joiner). A name that merely holds
+ * one of them among other characters is not blank.
  * @param {string} text the text
  * @returns {boolean} true if nothing of the text can be seen
  */
 export function isBlankText(text: string): boolean {
-  return text.replace(/[\s\p{Cf}]/gu, '') === '';
+  return text.replace(SHOWS_NOTHING, '') === '';
 }
 
 /**
