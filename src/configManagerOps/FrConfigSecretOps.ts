@@ -18,7 +18,9 @@ import {
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { csvEscape, esvToEnv, friendlyTimestamp } from '../utils/FrConfig';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
 const {
@@ -511,6 +513,16 @@ export async function configManagerDeleteSecrets(
   }
   const run = new OperationRun({ unit: 'secret', allowFailures });
   for (const secret of selectedSecrets) {
+    if (
+      refuseListedId({
+        run,
+        subject: 'Secret',
+        listedId: secret._id,
+        label: `secret ${printable(secret._id)}`,
+      })
+    ) {
+      continue;
+    }
     if (dryRun) {
       printMessage(`Dry run: Deleting secret: ${secret._id}`);
       continue;

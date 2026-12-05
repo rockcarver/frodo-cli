@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
  * The real import graph of the ops modules pulls in all of frodo-lib, whose
  * bundled ESM cannot load under jest's ESM runtime, so the library is a deep
  * stub and every relative import of the modules under test is a set of spies
- * (OperationRun and the modules themselves stay real).
+ * (OperationRun, PlainName and the modules themselves stay real).
  */
 
 const root = path.resolve(
@@ -108,7 +108,7 @@ const CASES = [
 ];
 
 // every relative import of the modules under test becomes spies, except the
-// run tracker and the modules under test themselves
+// run tracker, the rule for a plain name (pure) and the modules under test themselves
 const modulesUnderTest = new Set(
   CASES.map((c) => path.resolve(root, c.file).replace(/\.ts$/, ''))
 );
@@ -122,7 +122,8 @@ for (const { file } of CASES) {
     const target = path.resolve(importer, from).replace(/\.(js|ts)$/, '');
     if (
       modulesUnderTest.has(target) ||
-      target.endsWith('/utils/OperationRun')
+      target.endsWith('/utils/OperationRun') ||
+      target.endsWith('/utils/PlainName')
     ) {
       continue;
     }

@@ -425,11 +425,13 @@ describe('role delete -i and -n of a role that is not a system role', () => {
   });
 
   test.each([['-i'], ['-n']])(
-    '%s with an empty value: exit 1 while the command line is parsed, nothing requested',
+    '%s with an empty value: exit 1 before the login with the one message that names -a, nothing requested',
     (option) => {
       const result = tenant.run(['role', 'delete', option, '']);
       expect(result.status).toBe(1);
-      expect(result.output).toContain('An empty value never selects all objects');
+      expect(result.output).toContain(
+        'argument is invalid. The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
+      );
       expect(tenant.requests()).toEqual([]);
     }
   );
@@ -437,8 +439,9 @@ describe('role delete -i and -n of a role that is not a system role', () => {
   test('-i with a value of blanks: exit 1, nothing deleted', () => {
     const result = tenant.run(['role', 'delete', '-i', '   ']);
     expect(result.status).toBe(1);
+    // the check of the selectors of every command refuses a blank value before the login, and says so
     expect(result.output).toContain(
-      'The internal role id (-i) must not be empty. To delete all internal roles, use -a.'
+      "error: option '-i, --role-id <role-id>' argument is invalid. The value must not be empty or blank"
     );
     expect(tenant.requests()).toEqual([]);
   });
@@ -694,21 +697,30 @@ describe('role delete when a role has an id that only looks like the id of a sys
     expect(result.output).not.toContain('The exit code stays 0');
   });
 
-  test('-i of the id that reads as a system id: refused, exit 1, also with --allow-failures, no request for it', () => {
+  // an id with a `;` or a blank at its end is not a plain name, so the check of the selectors of every command refuses it
+  // when it is typed, before the login and before the library's own refusal: exit 1, also with --allow-failures
+  // (a refusal of the command line is no failed item), and no request at all. The same ids when the tenant lists them
+  // are the two tests of `-a -y` above, which the command itself refuses as a system id or as a failed item
+  test('-i of the id that reads as a system id (a semicolon): refused by the command line, exit 1, also with --allow-failures, no request at all', () => {
     for (const extra of [[], ['--allow-failures']]) {
       const result = tenant.run(['role', 'delete', '-i', 'openidm-admin;x', ...extra]);
       expect(result.status).toBe(1);
-      expect(result.output).toContain('counts as an internal system role because of its id');
+      expect(result.output).toContain(
+        "error: option '-i, --role-id <role-id>' argument is invalid."
+      );
     }
-    expect(deletes()).toEqual([]);
+    expect(tenant.requests()).toEqual([]);
   });
 
-  test('-i of the id with a blank at the end: it fails as an item, exit 1, and 0 with --allow-failures; no request for it', () => {
-    expect(tenant.run(['role', 'delete', '-i', 'openidm-reg ']).status).toBe(1);
-    const forgiven = tenant.run(['role', 'delete', '-i', 'openidm-reg ', '--allow-failures']);
-    expect(forgiven.status).toBe(0);
-    expect(forgiven.output).toContain('1 of 1 internal role failed');
-    expect(deletes()).toEqual([]);
+  test('-i of the id with a blank at the end: refused by the command line, exit 1, also with --allow-failures, no request at all', () => {
+    for (const extra of [[], ['--allow-failures']]) {
+      const result = tenant.run(['role', 'delete', '-i', 'openidm-reg ', ...extra]);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(
+        "error: option '-i, --role-id <role-id>' argument is invalid."
+      );
+    }
+    expect(tenant.requests()).toEqual([]);
   });
 });
 
