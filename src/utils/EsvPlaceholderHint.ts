@@ -21,6 +21,10 @@ export const ESV_PLACEHOLDER_UNRESOLVED_CODE = 'ESV_PLACEHOLDER_UNRESOLVED';
 /** The code of a placeholder that could not be checked because the ESVs could not be read. */
 export const ESV_PLACEHOLDER_UNVERIFIED_CODE = 'ESV_PLACEHOLDER_UNVERIFIED';
 
+/** The guide for a script text that names an ESV placeholder, and for a 503 after an import. */
+export const ESV_PLACEHOLDER_RECOVERY_DOC =
+  'https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md';
+
 /** How deep to look through the errors that wrap errors. */
 const MAX_DEPTH = 8;
 
@@ -29,10 +33,10 @@ const OVERRIDE_SENTENCE =
   "a person can write the text anyway with --allow-unresolved-esv (on 'frodo mcp server start' for the tools of an MCP server; no tool call can set it).";
 
 /** The advice for a placeholder that names an ESV that does not exist. */
-export const ESV_PLACEHOLDER_UNRESOLVED_HINT = `The script text was not written: it names an ESV that does not exist in this tenant, and a placeholder like that can stop AM from starting. Create the ESV first, or take the placeholder out of the text, comments included. If you know the ESV will exist when AM next starts, ${OVERRIDE_SENTENCE}`;
+export const ESV_PLACEHOLDER_UNRESOLVED_HINT = `The script text was not written: it names an ESV that does not exist in this tenant, and a placeholder like that can stop AM from starting. Create the ESV first, or take the placeholder out of the text, comments included. If you know the ESV will exist when AM next starts, ${OVERRIDE_SENTENCE} See ${ESV_PLACEHOLDER_RECOVERY_DOC}`;
 
 /** The advice for a placeholder that could not be checked. */
-export const ESV_PLACEHOLDER_UNVERIFIED_HINT = `The script text was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV the text names exists, ${OVERRIDE_SENTENCE}`;
+export const ESV_PLACEHOLDER_UNVERIFIED_HINT = `The script text was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV the text names exists, ${OVERRIDE_SENTENCE} See ${ESV_PLACEHOLDER_RECOVERY_DOC}`;
 
 /**
  * The advice for a refusal of the ESV placeholder guard.

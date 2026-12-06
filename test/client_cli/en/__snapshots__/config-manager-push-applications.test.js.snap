@@ -15,7 +15,13 @@ an application whose variable is not set is not imported. A key set that a pull
 replaced by \${APP_<NAME>_JWKSET} is filled from that variable, which holds the
 key set as JSON text. Members, owners and roles of an application, and the
 glossary values and request forms of Identity Governance tenants, are never
-changed. (formerly: applications)
+changed.
+
+Script text must not name an ESV placeholder (\`&{esv.<name>}\`) of an ESV that
+does not exist, comments included: it can stop AM from starting. The command
+refuses such text as a failed item; --allow-unresolved-esv writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: applications)
 
 Arguments:
   host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To

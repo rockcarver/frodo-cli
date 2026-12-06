@@ -61,6 +61,7 @@ import {
 import {
   ALLOW_UNRESOLVED_ESV_ATTRIBUTE,
   allowFailuresHelpWithEsv,
+  ESV_PLACEHOLDER_HELP_PARAGRAPH,
   unresolvedEsvOption,
 } from '../utils/UnresolvedEsvOption.js';
 import { assertAliasesFree, copyOptionAliases } from './OptionAlias.js';
@@ -4264,6 +4265,18 @@ export class FrodoCommand extends FrodoStubCommand {
       (option) => option.attributeName() === 'allowFailures'
     );
     if (allowFailures) allowFailures.description = allowFailuresHelpWithEsv();
+    // The guard is said once, as the last paragraph of the description. The text the command had stays the one
+    // line of the list of its group (`summary()` wins over the description there), and the first line of the
+    // description, which the menus of a group show.
+    const described = this.description();
+    if (!described.includes(ESV_PLACEHOLDER_HELP_PARAGRAPH)) {
+      if (described) {
+        if (!this.summary()) this.summary(described);
+        this.description(`${described}\n\n${ESV_PLACEHOLDER_HELP_PARAGRAPH}`);
+      } else {
+        this.description(ESV_PLACEHOLDER_HELP_PARAGRAPH);
+      }
+    }
     return this;
   }
 

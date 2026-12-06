@@ -1,4 +1,5 @@
 import { Option } from 'commander';
+import { ESV_PLACEHOLDER_RECOVERY_DOC } from './EsvPlaceholderHint.js';
 import { markNeverSaved } from './interactive/DefaultsStore.js';
 import { ALLOW_FAILURES_HELP } from './OperationRun.js';
 
@@ -30,6 +31,13 @@ export const ALLOW_UNRESOLVED_ESV_HELP =
 /** The help text of the option on `frodo mcp server start`. */
 export const ALLOW_UNRESOLVED_ESV_SERVER_HELP =
   'Let the tools of this server write script text that names an ESV placeholder (`&{esv.<name>}`) for an ESV that the tenant does not hold, or that could not be checked when the ESVs of the tenant could not be read. Without it the tools refuse such script text. A placeholder like that can stop AM from starting, and then nothing can log in to repair it, so use this option only if you know the ESV will exist. Only the person who starts the server can set it: no tool call can. Never saved as a default.';
+
+/**
+ * The second paragraph of the description of a command that writes script text: what the guard refuses, what it
+ * does to the run, the option that writes the text anyway, and the guide. The first paragraph (the text the command
+ * had) stays the one line of the list of its group, through `summary()`.
+ */
+export const ESV_PLACEHOLDER_HELP_PARAGRAPH = `Script text must not name an ESV placeholder (\`&{esv.<name>}\`) of an ESV that does not exist, comments included: it can stop AM from starting. The command refuses such text as a failed item; ${ALLOW_UNRESOLVED_ESV_OPTION} writes it anyway. See ${ESV_PLACEHOLDER_RECOVERY_DOC}`;
 
 /** The sentence that `--allow-failures` says on a command that has the other option, so that neither is taken for the other. */
 export const ALLOW_FAILURES_ESV_SENTENCE =

@@ -3,7 +3,13 @@
 exports[`CLI help interface for 'config push nodes' should be expected english 1`] = `
 "Usage: frodo config push nodes [options] [host] [realm] [username] [password]
 
-[Experimental] Import custom nodes. (formerly: custom-nodes)
+[Experimental] Import custom nodes.
+
+Script text must not name an ESV placeholder (\`&{esv.<name>}\`) of an ESV that
+does not exist, comments included: it can stop AM from starting. The command
+refuses such text as a failed item; --allow-unresolved-esv writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: custom-nodes)
 
 Arguments:
   host                                AM base URL, e.g.:

@@ -7,6 +7,7 @@ import {
   errorHintFor,
 } from '../../src/utils/ErrorCodeHints.ts';
 import {
+  ESV_PLACEHOLDER_RECOVERY_DOC,
   ESV_PLACEHOLDER_UNRESOLVED_HINT,
   ESV_PLACEHOLDER_UNVERIFIED_HINT,
   esvPlaceholderHintFor,
@@ -115,6 +116,21 @@ describe('what the advice says', () => {
     expect(hint).toContain('--allow-unresolved-esv');
     expect(hint).toContain('If you know that every ESV');
     expect(hint).not.toMatch(/\bbecause\b/i);
+  });
+
+  test('7b: both end with a link to the recovery guide, which exists in this repository', async () => {
+    const fs = await import('node:fs');
+    for (const hint of [
+      ESV_PLACEHOLDER_UNRESOLVED_HINT,
+      ESV_PLACEHOLDER_UNVERIFIED_HINT,
+    ]) {
+      expect(hint.endsWith(` See ${ESV_PLACEHOLDER_RECOVERY_DOC}`)).toBe(true);
+    }
+    const file = ESV_PLACEHOLDER_RECOVERY_DOC.replace(
+      'https://github.com/rockcarver/frodo-cli/blob/main/',
+      ''
+    );
+    expect(fs.existsSync(new URL(`../../${file}`, import.meta.url))).toBe(true);
   });
 
   test('8: neither piece of advice is written as a placeholder that frodo could import', () => {

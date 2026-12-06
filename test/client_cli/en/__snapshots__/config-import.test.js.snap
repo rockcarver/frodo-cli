@@ -5,6 +5,11 @@ exports[`CLI help interface for 'config import' should be expected english 1`] =
 
 Import the full configuration from JSON.
 
+Script text must not name an ESV placeholder (\`&{esv.<name>}\`) of an ESV that
+does not exist, comments included: it can stop AM from starting. The command
+refuses such text as a failed item; --allow-unresolved-esv writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+
 Arguments:
   host                     AM base URL, e.g.: https://cdk.iam.example.com/am. To
                            use a connection profile, just specify a unique

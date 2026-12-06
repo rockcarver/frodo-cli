@@ -3,14 +3,20 @@ import path from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from '@jest/globals';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { FrodoCommand } from '../../src/cli/FrodoCommand.ts';
+import { ESV_PLACEHOLDER_RECOVERY_DOC } from '../../src/utils/EsvPlaceholderHint.ts';
 import { isNeverSavedOption } from '../../src/utils/interactive/DefaultsStore.ts';
 import { ALLOW_FAILURES_HELP } from '../../src/utils/OperationRun.ts';
 import {
   ALLOW_FAILURES_ESV_SENTENCE,
   ALLOW_UNRESOLVED_ESV_HELP,
   ALLOW_UNRESOLVED_ESV_SERVER_HELP,
+  ESV_PLACEHOLDER_HELP_PARAGRAPH,
 } from '../../src/utils/UnresolvedEsvOption.ts';
-import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
+import {
+  fullName,
+  loadCommandTree,
+  loadLeafCommands,
+} from '../utils/CommandExamples.js';
 
 /**
  * `--allow-unresolved-esv` (core 0030, frodo-cli#1625): frodo-lib refuses to write a script text that names an
@@ -220,6 +226,164 @@ describe('writesScriptText on a command built here', () => {
     const command = build(['multiOp']);
     expect(allowFailures(command).description).toBe(ALLOW_FAILURES_HELP);
     expect(optionsOf(command)).not.toContain(OPTION);
+  });
+});
+
+/**
+ * What each command listed itself as before it got the paragraph about ESV placeholders: its one-line text in the
+ * list of its group. The paragraph goes into the description (the page of the command); the list keeps the old text.
+ */
+const LISTED_AS = {
+  'frodo app import': 'Import applications.',
+  'frodo authz policy import': 'Import authorization policies.',
+  'frodo authz set import': 'Import authorization policy sets.',
+  'frodo config import': 'Import the full configuration from JSON.',
+  'frodo config push all-static': 'Import all static configuration.',
+  'frodo config push apps':
+    'Import applications, one folder per application with the objects it owns.',
+  'frodo config push authz-policies': 'Import authorization policies.',
+  'frodo config push journeys': 'Import journeys.',
+  'frodo config push nodes': 'Import custom nodes.',
+  'frodo config push saml': 'Import saml configuration.',
+  'frodo config push scripts': 'Import scripts.',
+  'frodo idp import': 'Import (social) identity providers.',
+  'frodo journey import': 'Import journey/tree.',
+  'frodo node import': 'Import custom nodes.',
+  'frodo oauth client import': 'Import OAuth2 clients.',
+  'frodo saml import': 'Import SAML entity providers.',
+  'frodo script import': 'Import scripts.',
+};
+
+describe('the paragraph about ESV placeholders in the help of a command that writes script text', () => {
+  it('every command that has the option says it in a second paragraph of its description', () => {
+    for (const name of COMMANDS_WITH_THE_OPTION) {
+      const description = byName.get(name).description();
+      const paragraphs = description.split('\n\n');
+      expect({ name, last: paragraphs[paragraphs.length - 1] }).toEqual({
+        name,
+        last: ESV_PLACEHOLDER_HELP_PARAGRAPH,
+      });
+      expect(paragraphs.length).toBeGreaterThan(1);
+    }
+  });
+
+  it('the list of the group keeps the old one-line text of each command', () => {
+    expect(Object.keys(LISTED_AS).sort()).toEqual(
+      [...COMMANDS_WITH_THE_OPTION].sort()
+    );
+    for (const [name, listed] of Object.entries(LISTED_AS)) {
+      const leaf = byName.get(name);
+      expect({ name, summary: leaf.summary() }).toEqual({
+        name,
+        summary: listed,
+      });
+      // what the list of its group prints, as commander renders it
+      const group = leaf.parent ?? { createHelp: () => leaf.createHelp() };
+      // the experimental commands of `config push` carry a label in front of the text, and a renamed one a note
+      // of its old name behind it
+      const listing = group
+        .createHelp()
+        .subcommandDescription(leaf)
+        .replace(/^\[Experimental\] /, '');
+      expect({ name, listing: listing.slice(0, listed.length) }).toEqual({
+        name,
+        listing: listed,
+      });
+      expect({ name, rest: listing.slice(listed.length) }).toEqual({
+        name,
+        rest: expect.stringMatching(/^( \((alias(es)?|formerly): [^)]+\))?$/),
+      });
+    }
+  });
+
+  it('the first line of the description is the old text, so that the menu of a group does not change', () => {
+    for (const [name, listed] of Object.entries(LISTED_AS)) {
+      const first = byName.get(name).description().split('\n')[0];
+      // the long description of `config push apps` starts with its own text; the others are the listed text
+      if (name !== 'frodo config push apps') {
+        expect({ name, first }).toEqual({ name, first: listed });
+      }
+    }
+  });
+
+  it('says what is refused, that the item fails, the option that writes it anyway, and links the guide', () => {
+    const text = ESV_PLACEHOLDER_HELP_PARAGRAPH;
+    expect(text).toContain(
+      'Script text must not name an ESV placeholder (`&{esv.<name>}`)'
+    );
+    expect(text).toContain('of an ESV that does not exist');
+    expect(text).toContain('comments included');
+    expect(text).toContain('it can stop AM from starting');
+    expect(text).toContain('as a failed item');
+    expect(text).toContain('--allow-unresolved-esv writes it anyway');
+    expect(text).toContain(ESV_PLACEHOLDER_RECOVERY_DOC);
+    expect(text).not.toMatch(/\bbecause\b/i);
+    // a placeholder only as the form that names none
+    expect(text.match(/&\{esv\.[^}\s]*\}?/g)).toEqual(['&{esv.<name>}']);
+  });
+
+  it('the guide that it links exists in this repository', () => {
+    const file = ESV_PLACEHOLDER_RECOVERY_DOC.replace(
+      'https://github.com/rockcarver/frodo-cli/blob/main/',
+      ''
+    );
+    expect(
+      fs.existsSync(path.resolve(import.meta.dirname, '../..', file))
+    ).toBe(true);
+  });
+
+  it('is added once, whatever the order of the calls and however often it is asked for', () => {
+    for (const order of [
+      ['multiOp', 'writesScriptText'],
+      ['writesScriptText', 'multiOp'],
+      ['multiOp', 'writesScriptText', 'writesScriptText'],
+    ]) {
+      const command = new FrodoCommand('frodo group leaf', [], undefined, {
+        local: true,
+      }).description('Import things.');
+      for (const step of order) command[step]();
+      expect({ order, description: command.description() }).toEqual({
+        order,
+        description: `Import things.\n\n${ESV_PLACEHOLDER_HELP_PARAGRAPH}`,
+      });
+      expect({ order, summary: command.summary() }).toEqual({
+        order,
+        summary: 'Import things.',
+      });
+    }
+  });
+
+  it('keeps a summary that the command has, and a command without a description is not given an empty first paragraph', () => {
+    const summarised = new FrodoCommand('frodo group leaf', [], undefined, {
+      local: true,
+    })
+      .summary('Short.')
+      .description('Long text.')
+      .writesScriptText();
+    expect(summarised.summary()).toBe('Short.');
+    expect(summarised.description()).toBe(
+      `Long text.\n\n${ESV_PLACEHOLDER_HELP_PARAGRAPH}`
+    );
+
+    const bare = new FrodoCommand('frodo group leaf', [], undefined, {
+      local: true,
+    }).writesScriptText();
+    expect(bare.description().startsWith('\n')).toBe(false);
+    expect(bare.description()).toContain(ESV_PLACEHOLDER_HELP_PARAGRAPH);
+  });
+
+  it('frodo esv links the guide, and the root list keeps its one-line text', async () => {
+    const { groups } = await loadCommandTree();
+    const esv = groups.find((group) => group.name() === 'esv');
+    expect(esv.summary()).toBe(
+      'Manage environment secrets and variables (ESVs).'
+    );
+    expect(esv.description()).toContain(
+      'Manage environment secrets and variables (ESVs).\n\n'
+    );
+    expect(esv.description()).toContain(ESV_PLACEHOLDER_RECOVERY_DOC);
+    expect(esv.description()).toContain('can stop AM from starting');
+    expect(esv.description()).not.toMatch(/\bbecause\b/i);
   });
 });
 
