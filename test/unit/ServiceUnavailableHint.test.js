@@ -7,9 +7,9 @@ import path from 'path';
 import { FrodoError } from '@rockcarver/frodo-lib';
 import {
   ERROR_CODE_HINTS,
-  SERVICE_UNAVAILABLE_HINT,
   errorHintFor,
   isServiceUnavailable,
+  SERVICE_UNAVAILABLE_HINT,
 } from '../../src/utils/ErrorCodeHints.ts';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
@@ -75,9 +75,9 @@ describe('isServiceUnavailable', () => {
   });
 
   test('6: finds it however deep the library wraps it', () => {
-    expect(
-      isServiceUnavailable(new FrodoError('outer', axiosError(503)))
-    ).toBe(true);
+    expect(isServiceUnavailable(new FrodoError('outer', axiosError(503)))).toBe(
+      true
+    );
     expect(
       isServiceUnavailable(
         new FrodoError(
@@ -95,9 +95,10 @@ describe('isServiceUnavailable', () => {
 
   test('7: is false for any other status, and for an error without one', () => {
     for (const status of [200, 400, 401, 403, 404, 500, 502, 504]) {
-      expect({ status, hint: isServiceUnavailable(axiosError(status)) }).toEqual(
-        { status, hint: false }
-      );
+      expect({
+        status,
+        hint: isServiceUnavailable(axiosError(status)),
+      }).toEqual({ status, hint: false });
       expect(
         isServiceUnavailable(new FrodoError('outer', axiosError(status)))
       ).toBe(false);
@@ -132,9 +133,9 @@ describe('isServiceUnavailable', () => {
 
 describe('errorHintFor with a 503', () => {
   test('10: gives the hint for a 503, and none for any other status or a plain error', () => {
-    expect(errorHintFor(new FrodoError('Error getting tokens', axiosError(503)))).toBe(
-      SERVICE_UNAVAILABLE_HINT
-    );
+    expect(
+      errorHintFor(new FrodoError('Error getting tokens', axiosError(503)))
+    ).toBe(SERVICE_UNAVAILABLE_HINT);
     expect(
       errorHintFor(new FrodoError('Error getting tokens', axiosError(500)))
     ).toBeUndefined();
@@ -232,11 +233,15 @@ suite('a login that AM answers with a status, against a fake tenant', () => {
     expect(output).toContain(SERVICE_UNAVAILABLE_HINT);
   }, 120000);
 
-  test.each([500, 401])('13: a %s prints no such hint', async (status) => {
-    const { code, output } = await run(status);
+  test.each([500, 401])(
+    '13: a %s prints no such hint',
+    async (status) => {
+      const { code, output } = await run(status);
 
-    expect(code).not.toBe(0);
-    expect(output).not.toContain('ESV_PLACEHOLDER_RECOVERY');
-    expect(output).not.toContain('can stop AM from starting');
-  }, 120000);
+      expect(code).not.toBe(0);
+      expect(output).not.toContain('ESV_PLACEHOLDER_RECOVERY');
+      expect(output).not.toContain('can stop AM from starting');
+    },
+    120000
+  );
 });
