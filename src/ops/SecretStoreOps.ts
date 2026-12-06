@@ -16,7 +16,9 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../utils/Console';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const {
   readSecretStore,
@@ -861,7 +863,32 @@ export async function deleteSecretStoreMapping(
 }
 
 /**
- * Delete secret store mappings
+ * Refuse a listed secret store mapping whose id is not a plain name (cli record 0067), before any request is sent for
+ * it: the id is put into the path of the delete as the tenant listed it, and the library does not look at it when it
+ * deletes.
+ * @param {OperationRun} run the run that counts the failed item
+ * @param {SecretStoreMappingSkeleton} mapping the listed mapping
+ * @param {string} secretStoreId the secret store the mapping was listed in
+ * @returns {boolean} true when the mapping was refused (it is a failed item of the run and the caller skips it)
+ */
+function refuseListedMapping(
+  run: OperationRun,
+  mapping: SecretStoreMappingSkeleton,
+  secretStoreId: string
+): boolean {
+  return refuseListedId({
+    run,
+    subject: 'Secret store mapping',
+    listedId: mapping._id,
+    label: `mapping ${printable(mapping.secretId ?? mapping._id)} (${printable(mapping._id)})`,
+    where: ` in secret store '${printable(secretStoreId)}'`,
+  });
+}
+
+/**
+ * Delete secret store mappings. The mappings are read first and deleted one by one, as the library deletes all of
+ * them: a mapping whose id is not a plain name is refused and no request is sent for it, a mapping that cannot be
+ * deleted does not stop the others, and one summary names the ones that failed.
  * @param {string} secretStoreId the secret store id
  * @param {string | undefined} secretStoreTypeId the secret store type id (optional)
  * @param {boolean} global true to delete from global secret stores, false otherwise
@@ -881,12 +908,31 @@ export async function deleteSecretStoreMappings(
   );
   const run = new OperationRun({ unit: 'mapping', allowFailures });
   try {
-    await frodo.secretStore.deleteSecretStoreMappings(
+    // the type is found once, as the library finds it once for all of the mappings
+    const typeId =
+      secretStoreTypeId ??
+      (await readSecretStore(secretStoreId, undefined, global))._type._id;
+    const report = run.resultCallback<SecretStoreMappingSkeleton>();
+    for (const mapping of await readSecretStoreMappings(
       secretStoreId,
-      secretStoreTypeId,
-      global,
-      run.resultCallback()
-    );
+      typeId,
+      global
+    )) {
+      if (refuseListedMapping(run, mapping, secretStoreId)) continue;
+      try {
+        report(
+          undefined,
+          await frodo.secretStore.deleteSecretStoreMapping(
+            secretStoreId,
+            typeId,
+            mapping._id,
+            global
+          )
+        );
+      } catch (error) {
+        report(error as FrodoError);
+      }
+    }
     stopProgressIndicator(
       spinnerId,
       run.hasFailures
@@ -896,7 +942,7 @@ export async function deleteSecretStoreMappings(
     );
     return run.finish();
   } catch (error) {
-    // not an item failure: the library could not even read what to delete
+    // not an item failure: the mappings could not even be read
     stopProgressIndicator(spinnerId, `Error: ${error.message}`, 'fail');
     printError(error);
     if (run.hasFailures) run.finish();
@@ -944,7 +990,16 @@ export async function printSecretStoreMappingDeletePlan(
       );
       return true;
     }
+    const run = new OperationRun({ unit: 'mapping' });
     for (const mapping of selected) {
+      // the one mapping that was named is deleted by the label that was typed, not by an id the tenant listed
+      if (
+        secretId === undefined &&
+        refuseListedMapping(run, mapping, secretStoreId)
+      ) {
+        continue;
+      }
+      run.recordSuccess();
       printMessage(
         `Dry run: Deleting secret store mapping '${mapping.secretId}' from secret store '${secretStoreId}'`
       );
@@ -954,7 +1009,7 @@ export async function printSecretStoreMappingDeletePlan(
         `${selected.length} ${selected.length === 1 ? 'mapping' : 'mappings'} would be deleted.`
       );
     }
-    return true;
+    return run.finish();
   } catch (error) {
     printError(error);
   }

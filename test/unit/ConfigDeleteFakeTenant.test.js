@@ -2,6 +2,7 @@ import cp from 'child_process';
 import { generateKeyPairSync } from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { shownIdInSingleQuotes } from '../../src/utils/PlainName.ts';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
 import {
   clientNaming,
@@ -720,6 +721,240 @@ describe.each([
     });
   }
 );
+
+/**
+ * The steps whose delete the library does in one call (scripts, custom nodes, secret store mappings, OAuth2 trusted JWT
+ * issuers, and the orphaned nodes that the journeys step removes). The CLI reads the list and deletes each id with a
+ * request of its own, so that an id that the tenant lists and that is not a plain name (cli record 0067,
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+ * an id selector is a plain name in every command) is refused before any request is sent for it: the library puts a
+ * listed id into the path as it is, and 5.0.0-66 and later no longer check it in every function. The ten forms are
+ * the ones of the review of the selector guard: the characters that end or change a path, the percent-encoded slash,
+ * a backslash, a blank at either end, a control character and a dot segment.
+ *
+ * The tenant lists all ten next to a plain id. The plan and the run name every one of them as a failed item, no
+ * request that holds any of them is sent (all ten end in a request path that contains `qa`, which nothing else the
+ * tenant holds does), the plain id is deleted by the run, the exit code is 1, and 0 with --allow-failures.
+ */
+const HOSTILE_IDS = [
+  'qa?b',
+  'qa#b',
+  'qa;b',
+  'qa/b',
+  'qa%2Fb',
+  'qa\\b',
+  ' qa',
+  'qa ',
+  'qa\u0001b',
+  'qa/../b',
+];
+const customNodeList = (ids) => ({
+  result: ids.map((id, index) => ({
+    _id: id,
+    displayName: `Custom ${index}`,
+  })),
+  resultCount: ids.length,
+  pagedResultsCookie: null,
+  totalPagedResultsPolicy: 'NONE',
+  remainingPagedResults: -1,
+});
+
+describe.each([
+  [
+    'scripts',
+    '--static',
+    () => ({
+      scriptStore: [
+        { name: 'Mine', _id: 's-1' },
+        { name: 'Built In', default: true, _id: 'd-1' },
+        ...HOSTILE_IDS.map((id, index) => ({
+          name: `Hostile${index}`,
+          _id: id,
+        })),
+      ],
+    }),
+    (shown) => `Script ${shown} is listed in realm 'alpha' with an id`,
+    'script',
+    /\/scripts\/s-1$/,
+  ],
+  [
+    'secretstore-mappings',
+    '--static',
+    () => ({
+      secretStores: {
+        stores: [
+          { _id: 'ESV', type: 'GoogleSecretManagerSecretStoreProvider' },
+        ],
+        mappings: {
+          ESV: [
+            { secretId: 'am.a', aliases: ['a1'] },
+            ...HOSTILE_IDS.map((id) => ({ secretId: id, aliases: ['x1'] })),
+          ],
+        },
+      },
+    }),
+    (shown) =>
+      `Secret store mapping ${shown} is listed in secret store 'ESV' with an id`,
+    'mapping',
+    /\/mappings\/am\.a$/,
+  ],
+  [
+    'oauth-issuers',
+    '--dynamic',
+    () => ({ oauthIssuers: ['iss-a', ...HOSTILE_IDS] }),
+    (shown) =>
+      `The trusted JWT issuer ${shown} is listed in realm 'alpha' with an id`,
+    'issuer',
+    /\/TrustedJwtIssuer\/iss-a$/,
+  ],
+  [
+    'nodes',
+    '--static',
+    () => ({
+      answerRequests: [
+        {
+          method: 'GET',
+          path: '/node-designer/node-type',
+          body: customNodeList(['cn-plain', ...HOSTILE_IDS]),
+        },
+        {
+          method: 'DELETE',
+          path: '/node-designer/node-type/cn-plain-1',
+          body: {},
+        },
+      ],
+    }),
+    (shown) => `Custom node ${shown} is listed with an id`,
+    'custom node',
+    /\/node-designer\/node-type\/cn-plain-1$/,
+  ],
+  [
+    'journeys (the orphaned nodes)',
+    '--static',
+    () => ({
+      nodes: {
+        orphan1: 'PasswordCollectorNode',
+        ...Object.fromEntries(
+          HOSTILE_IDS.map((id) => [id, 'PasswordCollectorNode'])
+        ),
+      },
+    }),
+    (shown) =>
+      `The orphaned node ${shown} is listed in realm 'alpha' with an id`,
+    'deletion',
+    /\/nodes\/PasswordCollectorNode\/orphan1$/,
+  ],
+])(
+  'the step %s, when the tenant lists ten ids that are not plain names',
+  (step, scope, change, line, unit, plainDeleted) => {
+    const tenant = useTenant(() => ({ ...tenantData(), ...change() }));
+    const reachedAHostileId = () =>
+      tenant.requests().filter((request) => /qa/.test(request.url));
+
+    test('the plan and the run name every one of them as a failed item, send no request that holds one, and exit 1', () => {
+      const plan = tenant.run(`config delete --all ${scope} -d`);
+      const real = tenant.run(`config delete --all ${scope} -y`);
+
+      expect([step, plan.status, real.status]).toEqual([step, 1, 1]);
+      for (const [what, run] of [
+        ['plan', plan],
+        ['run', real],
+      ]) {
+        for (const id of HOSTILE_IDS) {
+          expect([
+            step,
+            what,
+            id,
+            run.output.includes(line(shownIdInSingleQuotes(id))),
+          ]).toEqual([step, what, id, true]);
+        }
+        expect([
+          step,
+          what,
+          new RegExp(`\\b10 of \\d+ ${unit}s failed`).test(run.output),
+        ]).toEqual([step, what, true]);
+        expect(run.output).toContain('its id is not a plain name');
+        expect(run.output).toContain('no request was sent for it');
+      }
+      // nothing that holds a hostile id was sent, in the plan or in the run: not even a read
+      expect([step, reachedAHostileId()]).toEqual([step, []]);
+      // the plain id of the step is deleted by the run
+      expect([
+        step,
+        tenant
+          .writes()
+          .some(
+            (write) =>
+              write.startsWith('DELETE') &&
+              plainDeleted.test(write.split(' ')[1].split('?')[0])
+          ),
+      ]).toEqual([step, true]);
+    });
+
+    test('--allow-failures reports the same ten ids and exits 0, with no request that holds one', () => {
+      const real = tenant.run(
+        `config delete --all ${scope} -y --allow-failures`
+      );
+
+      expect([step, real.status]).toEqual([step, 0]);
+      for (const id of HOSTILE_IDS) {
+        expect([
+          step,
+          id,
+          real.output.includes(line(shownIdInSingleQuotes(id))),
+        ]).toEqual([step, id, true]);
+      }
+      expect([step, reachedAHostileId()]).toEqual([step, []]);
+    });
+  }
+);
+
+describe('the orphaned nodes, when the tenant lists ten ids that are not plain names, next to a journey that is kept', () => {
+  // a journey that an OAuth2 client names is kept, so the step deletes the journeys one by one and then the orphaned
+  // nodes, which is another code path than the regular delete of all journeys: it refuses the ten ids too
+  const tenant = useTenant(() => ({
+    ...tenantData({ clients: [clientNaming('Login')] }),
+    nodes: {
+      orphan1: 'PasswordCollectorNode',
+      ...Object.fromEntries(
+        HOSTILE_IDS.map((id) => [id, 'PasswordCollectorNode'])
+      ),
+    },
+  }));
+
+  test('the plan and the run name every one of them, send no request that holds one, and exit 1', () => {
+    const plan = tenant.run('config delete --all --static -d');
+    const real = tenant.run('config delete --all --static -y');
+
+    expect([plan.status, real.status]).toEqual([1, 1]);
+    for (const [what, run] of [
+      ['plan', plan],
+      ['run', real],
+    ]) {
+      expect([what, run.output]).toEqual([
+        what,
+        expect.stringContaining("Kept: journey 'Login' in realm 'alpha'"),
+      ]);
+      for (const id of HOSTILE_IDS) {
+        expect([
+          what,
+          id,
+          run.output.includes(
+            `The orphaned node ${shownIdInSingleQuotes(id)} is listed in realm 'alpha' with an id`
+          ),
+        ]).toEqual([what, id, true]);
+      }
+    }
+    expect(
+      tenant.requests().filter((request) => /qa/.test(request.url))
+    ).toEqual([]);
+    expect(
+      tenant
+        .writes()
+        .some((write) => /\/nodes\/PasswordCollectorNode\/orphan1$/.test(write))
+    ).toBe(true);
+  });
+});
 
 describe('a journey that a SAML provider names', () => {
   const tenant = useTenant(() => ({

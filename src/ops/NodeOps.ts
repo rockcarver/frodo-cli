@@ -25,7 +25,9 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
 } from '../utils/Console';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import { isScriptExtracted } from './ScriptOps';
 import wordwrap from './utils/Wordwrap';
 
@@ -37,7 +39,6 @@ const {
   exportCustomNodes,
   importCustomNodes,
   deleteCustomNode: _deleteCustomNode,
-  deleteCustomNodes: _deleteCustomNodes,
   readNodeTypes,
   readNodeSchema,
 } = frodo.authn.node;
@@ -759,7 +760,9 @@ export async function deleteCustomNode(
 }
 
 /**
- * Delete custom nodes
+ * Delete custom nodes. The custom nodes are read first and deleted one by one, as the library deletes all of them: a
+ * custom node whose id is not a plain name (cli record 0067) is refused and no request is sent for it, one that cannot
+ * be deleted does not stop the others, and one summary names the ones that failed.
  * @param {boolean} allowFailures true to report custom nodes that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
@@ -773,7 +776,30 @@ export async function deleteCustomNodes(
   );
   const run = new OperationRun({ unit: 'custom node', allowFailures });
   try {
-    await _deleteCustomNodes(run.resultCallback());
+    const report = run.resultCallback<CustomNodeSkeleton>();
+    for (const node of await readCustomNodes()) {
+      if (
+        refuseListedId({
+          run,
+          subject: 'Custom node',
+          listedId: node._id,
+          label: `custom node ${printable(node.displayName)} (${printable(node._id)})`,
+        })
+      ) {
+        continue;
+      }
+      try {
+        report(undefined, await _deleteCustomNode(node._id, node.displayName));
+      } catch (error) {
+        // as the library names the failed item of its own delete of all of them
+        report(
+          new FrodoError(
+            `Error deleting custom node ${node.displayName}`,
+            error
+          )
+        );
+      }
+    }
     stopProgressIndicator(
       spinnerId,
       run.hasFailures
@@ -783,7 +809,7 @@ export async function deleteCustomNodes(
     );
     return run.finish();
   } catch (error) {
-    // not an item failure: the library could not even read what to delete
+    // not an item failure: the custom nodes could not even be read
     stopProgressIndicator(spinnerId, `Error: ${error.message}`, 'fail');
     printError(error);
     if (run.hasFailures) run.finish();

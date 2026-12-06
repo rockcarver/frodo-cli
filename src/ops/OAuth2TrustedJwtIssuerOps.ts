@@ -20,7 +20,9 @@ import {
   succeedSpinner,
   updateProgressIndicator,
 } from '../utils/Console';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import { showTrustedJwtIssuerDeletePlan } from './OAuth2TrustedJwtIssuerConfigOps';
 import { unwrapInheritedSettings } from './utils/InheritedSettings';
 import { valueOf } from './utils/InheritedValue';
@@ -633,6 +635,26 @@ export async function previewTrustedIssuerDelete(
 }
 
 /**
+ * Refuse a listed trusted JWT issuer whose id is not a plain name (cli record 0067), before any request is sent for it:
+ * the id is put into the path of the delete as the tenant listed it, and the library does not look at it when it deletes.
+ * @param {OperationRun} run the run that counts the failed item
+ * @param {OAuth2TrustedJwtIssuerSkeleton} issuer the listed issuer
+ * @returns {boolean} true when the issuer was refused (it is a failed item of the run and the caller skips it)
+ */
+function refuseListedIssuer(
+  run: OperationRun,
+  issuer: OAuth2TrustedJwtIssuerSkeleton
+): boolean {
+  return refuseListedId({
+    run,
+    subject: 'The trusted JWT issuer',
+    listedId: issuer._id,
+    label: `issuer ${printable(issuer._id)}`,
+    where: ` in realm '${printable(state.getRealm())}'`,
+  });
+}
+
+/**
  * Print the trusted JWT issuers a delete of all of them would remove, with what makes each of them matter: the issuer
  * value its assertions carry and the subjects it may name (`any user` when it has none). It is the plan of the
  * confirmation and the output of `--dry-run`.
@@ -648,14 +670,17 @@ export async function printTrustedIssuerPlan(): Promise<boolean> {
       return true;
     }
     printMessage('The following trusted JWT issuers would be deleted:', 'info');
+    const run = new OperationRun({ unit: 'issuer' });
     for (const issuer of issuers) {
+      if (refuseListedIssuer(run, issuer)) continue;
+      run.recordSuccess();
       const subjects = allowedSubjectsOf(issuer).split('\n').join(', ');
       printMessage(
         `  ${issuer._id}: issuer ${cellOf(valueOf<string>(issuer.issuer))}, allowed subjects: ${subjects}`,
         'data'
       );
     }
-    return true;
+    return run.finish();
   } catch (error) {
     printError(error, 'Error reading the trusted JWT issuers');
   }
@@ -664,8 +689,9 @@ export async function printTrustedIssuerPlan(): Promise<boolean> {
 
 /**
  * Delete all trusted JWT issuers
- * Every issuer is one operation of an {@link OperationRun}: the library tries every issuer and reports each to the
- * result callback, so one that cannot be deleted is named in one summary and the others are still deleted. A failure
+ * Every issuer is one operation of an {@link OperationRun}: the issuers are read first and deleted one by one, as the
+ * library deletes all of them, so one that cannot be deleted is named in one summary and the others are still deleted,
+ * and one whose id is not a plain name (cli record 0067) is refused, with no request sent for it. A failure
  * to read the issuers ends the command whatever `--allow-failures` says. A realm without issuers is nothing to delete,
  * not a failure (cli record 0041). With `dryRun` nothing is deleted: the plan is printed.
  * @param {boolean} allowFailures true to report issuers that could not be deleted but still succeed. Default: false
@@ -683,11 +709,21 @@ export async function deleteOAuth2TrustedJwtIssuers(
   // left running it stays on the screen of a command that goes on to do other
   // things
   const spinner = showSpinner('Deleting all trusted JWT issuers...');
-  let deleted: OAuth2TrustedJwtIssuerSkeleton[];
+  const deleted: OAuth2TrustedJwtIssuerSkeleton[] = [];
   try {
-    deleted = await frodo.oauth2oidc.issuer.deleteOAuth2TrustedJwtIssuers(
-      run.resultCallback<OAuth2TrustedJwtIssuerSkeleton>(issuerNameOf)
-    );
+    // read first and delete one by one, as the library deletes all of them: an issuer that is not a plain name is refused
+    const report =
+      run.resultCallback<OAuth2TrustedJwtIssuerSkeleton>(issuerNameOf);
+    for (const issuer of await frodo.oauth2oidc.issuer.readOAuth2TrustedJwtIssuers()) {
+      if (refuseListedIssuer(run, issuer)) continue;
+      try {
+        await frodo.oauth2oidc.issuer.deleteOAuth2TrustedJwtIssuer(issuer._id);
+        deleted.push(issuer);
+        report(undefined, issuer);
+      } catch (error) {
+        report(error as FrodoError);
+      }
+    }
   } catch (error) {
     // not an item failure: the issuers could not be read
     stopProgressIndicator(spinner);

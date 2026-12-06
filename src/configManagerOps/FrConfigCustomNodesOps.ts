@@ -12,7 +12,9 @@ import {
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { fileFilter } from '../utils/FrConfig';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const {
   saveJsonToFile,
@@ -266,6 +268,19 @@ export async function configManagerDeleteCustomNodes(
         ? [await readCustomNode(undefined, name)]
         : await readCustomNodes();
       for (const node of nodes) {
+        // all of them: the ids are the ones the tenant lists, and the delete refuses what is not a plain name
+        if (
+          !name &&
+          refuseListedId({
+            run,
+            subject: 'Custom node',
+            listedId: node._id,
+            label: `custom node ${printable(node.displayName)} (${printable(node._id)})`,
+          })
+        ) {
+          continue;
+        }
+        run.recordSuccess();
         printMessage(
           `Dry run: Deleting node with displayName ${node.displayName}`
         );

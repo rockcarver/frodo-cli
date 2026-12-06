@@ -14,8 +14,9 @@ import {
  * Decision record 0040 for the bulk deletes whose items the CLI cannot see from
  * a single library call: `app delete -a`, `idm remote-proxy delete -a`,
  * `log key delete -a` and `oauth client delete -a` (the ops function reads the
- * items and deletes them one by one), and `node delete -a`,
- * `secretstore delete -a`, `secretstore mapping delete -a` and
+ * items and deletes them one by one, `listed`: and an error of the library that names the item is what the summary
+ * shows), `node delete -a` and `secretstore mapping delete -a` (they do the same, because an id that is not a plain name
+ * is refused before any request is sent for it, cli record 0067), and `secretstore delete -a` and
  * `iga workflow delete -a` (the library calls a result callback per item).
  * When one delete fails, the others still run, one summary names the failed one,
  * and the command fails, unless --allow-failures was given. A failure to read
@@ -49,7 +50,11 @@ class FrodoError extends Error {
   constructor(message, originalErrors) {
     super(message);
     this.name = 'FrodoError';
-    this.originalErrors = originalErrors;
+    this.originalErrors = Array.isArray(originalErrors)
+      ? originalErrors
+      : originalErrors
+        ? [originalErrors]
+        : [];
   }
 }
 const frodo = deepStub();
@@ -126,9 +131,17 @@ const CASES = [
     file: 'src/ops/NodeOps.ts',
     fn: 'deleteCustomNodes',
     args: [],
-    way: 'callback',
+    way: 'listed',
     facade: () => frodo.authn.node,
-    del: 'deleteCustomNodes',
+    read: 'readCustomNodes',
+    del: 'deleteCustomNode',
+    items: IDS.map((id) => ({
+      _id: `node-${id}-1`,
+      displayName: `Node ${id}`,
+    })),
+    argOf: (item) => item._id,
+    // the library names the failed custom node in its own error, the CLI keeps that name
+    failedName: 'Error deleting custom node Node b',
     unit: 'custom nodes',
   },
   {
@@ -146,9 +159,20 @@ const CASES = [
     file: 'src/ops/SecretStoreOps.ts',
     fn: 'deleteSecretStoreMappings',
     args: ['store-1', undefined, false],
-    way: 'callback',
+    way: 'listed',
+    setup: () => {
+      // the type of the store is found once, when the command does not give it
+      frodo.secretStore.readSecretStore
+        .mockReset()
+        .mockResolvedValue({ _type: { _id: 'KeyStoreSecretStore' } });
+    },
     facade: () => frodo.secretStore,
-    del: 'deleteSecretStoreMappings',
+    read: 'readSecretStoreMappings',
+    del: 'deleteSecretStoreMapping',
+    items: IDS.map((id) => ({ _id: `am.${id}`, secretId: `am.${id}` })),
+    // deleteSecretStoreMapping(secretStoreId, secretStoreTypeId, secretId, global)
+    deletedArg: (...args) => args[2],
+    argOf: (item) => item._id,
     unit: 'mappings',
   },
   {
@@ -225,7 +249,8 @@ describe.each(CASES)('$name', (c) => {
   let readMock;
   let attempted;
   let exitCodeBefore;
-  const failing = c.way === 'loop' ? c.items[1] : undefined;
+  const reads = c.way === 'loop' || c.way === 'listed';
+  const failing = reads ? c.items[1] : undefined;
 
   /** The library calls the result callback once per item; the item `b` failed. */
   const callbackWith = (failures) =>
@@ -251,12 +276,19 @@ describe.each(CASES)('$name', (c) => {
     attempted = [];
     c.setup?.();
     deleteMock = c.facade()[c.del];
-    if (c.way === 'loop') {
+    if (reads) {
       readMock = c.facade()[c.read];
       readMock.mockReset().mockResolvedValue(c.items);
-      deleteMock.mockReset().mockImplementation(async (arg) => {
+      deleteMock.mockReset().mockImplementation(async (...args) => {
+        const arg = c.deletedArg ? c.deletedArg(...args) : args[0];
         attempted.push(arg);
-        if (arg === c.argOf(failing)) throw new Error('could not delete b');
+        if (arg !== c.argOf(failing)) return;
+        // a library function that names the item in its error, and the cause under it, or a bare error
+        throw c.way === 'listed'
+          ? new FrodoError('Error deleting item b', [
+              new Error('could not delete b'),
+            ])
+          : new Error('could not delete b');
       });
     } else {
       deleteMock.mockReset().mockImplementation(callbackWith(['b']));
@@ -273,7 +305,7 @@ describe.each(CASES)('$name', (c) => {
   test('handles every item after one failed, names it in one summary and fails', async () => {
     expect(await run()).toBe(false);
 
-    if (c.way === 'loop') {
+    if (reads) {
       expect(attempted).toEqual(c.items.map(c.argOf));
     }
     // the failure itself is shown too, not only counted
@@ -281,7 +313,9 @@ describe.each(CASES)('$name', (c) => {
     expect(printMessage).toHaveBeenCalledTimes(1);
     expect(level()).toBe('error');
     const failedName =
-      c.way === 'loop' ? c.nameOf(failing) : 'Error deleting item b';
+      c.way === 'loop'
+        ? c.nameOf(failing)
+        : (c.failedName ?? 'Error deleting item b');
     expect(summary()).toBe(
       `1 of 4 ${c.unit} failed:\n  - ${failedName}: could not delete b`
     );
@@ -301,7 +335,7 @@ describe.each(CASES)('$name', (c) => {
   });
 
   test('prints no summary when nothing failed', async () => {
-    if (c.way === 'loop') {
+    if (reads) {
       deleteMock.mockReset().mockResolvedValue(undefined);
     } else {
       deleteMock.mockReset().mockImplementation(callbackWith([]));
@@ -313,14 +347,14 @@ describe.each(CASES)('$name', (c) => {
   });
 
   test('fails whatever --allow-failures says when it cannot read what there is to delete', async () => {
-    if (c.way === 'loop') {
+    if (reads) {
       readMock.mockReset().mockRejectedValue(new Error('read failed'));
     } else {
       deleteMock.mockReset().mockRejectedValue(new Error('read failed'));
     }
 
     expect(await run(true)).toBe(false);
-    if (c.way === 'loop') expect(deleteMock.mock.calls).toHaveLength(0);
+    if (reads) expect(deleteMock.mock.calls).toHaveLength(0);
     expect(printError).toHaveBeenCalled();
     expect(printMessage).not.toHaveBeenCalled(); // the error is shown once, no summary
   });
