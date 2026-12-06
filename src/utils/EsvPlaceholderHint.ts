@@ -32,8 +32,12 @@ const MAX_DEPTH = 8;
 const OVERRIDE_SENTENCE =
   "a person can write the text anyway with --allow-unresolved-esv (on 'frodo mcp server start' for the tools of an MCP server; no tool call can set it).";
 
-/** The advice for a placeholder that names an ESV that does not exist. */
-export const ESV_PLACEHOLDER_UNRESOLVED_HINT = `The script text was not written: it names an ESV that does not exist in this tenant, and a placeholder like that can stop AM from starting. Create the ESV first, or take the placeholder out of the text, comments included. If you know the ESV will exist when AM next starts, ${OVERRIDE_SENTENCE} See ${ESV_PLACEHOLDER_RECOVERY_DOC}`;
+/**
+ * The advice for a placeholder that the library refused as unresolved. The message of the refusal says which of three
+ * cases it is (the ESV does not exist, the name has a '-' in it, which is not the documented form, or the ESV is a
+ * secret that placeholders may not name), so the advice is true in each of them and uses "if" and "when".
+ */
+export const ESV_PLACEHOLDER_UNRESOLVED_HINT = `The script text was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the text, comments included. If you know the ESV will exist when AM next starts, ${OVERRIDE_SENTENCE} See ${ESV_PLACEHOLDER_RECOVERY_DOC}`;
 
 /** The advice for a placeholder that could not be checked. */
 export const ESV_PLACEHOLDER_UNVERIFIED_HINT = `The script text was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV the text names exists, ${OVERRIDE_SENTENCE} See ${ESV_PLACEHOLDER_RECOVERY_DOC}`;
@@ -70,4 +74,30 @@ export function esvPlaceholderHintFor(error: unknown): string | undefined {
     return undefined;
   };
   return look(error, 0);
+}
+
+/** The advice that this run has printed already, so that a run prints each piece of advice once. */
+const adviceGiven = new Set<string>();
+
+/**
+ * Starts a run that gives the advice again. A process is one run of one command, so the advice is given once for
+ * it, also for the watcher of `frodo script import -w`, which runs until it is stopped: the message of each refusal
+ * names the placeholder, and the way out is the same each time. Only a test starts another run in the same process.
+ */
+export function startHintRun(): void {
+  adviceGiven.clear();
+}
+
+/**
+ * The advice for a refusal of the ESV placeholder guard, once for a run. The advice is about the whole run, not about
+ * one script: a run that refuses ten scripts prints the message of each refusal, which names the placeholder, and the
+ * way out once, so that the summary does not drown under the same paragraph.
+ * @param error the error that an operation raised
+ * @returns the advice the first time this run sees it for such an error, undefined later and for any other error
+ */
+export function esvPlaceholderHintOnce(error: unknown): string | undefined {
+  const hint = esvPlaceholderHintFor(error);
+  if (!hint || adviceGiven.has(hint)) return undefined;
+  adviceGiven.add(hint);
+  return hint;
 }

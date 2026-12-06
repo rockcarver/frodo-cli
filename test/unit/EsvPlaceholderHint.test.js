@@ -11,6 +11,8 @@ import {
   ESV_PLACEHOLDER_UNRESOLVED_HINT,
   ESV_PLACEHOLDER_UNVERIFIED_HINT,
   esvPlaceholderHintFor,
+  esvPlaceholderHintOnce,
+  startHintRun,
 } from '../../src/utils/EsvPlaceholderHint.ts';
 
 // frodo-lib refuses to write a script text that names an ESV placeholder for an
@@ -58,6 +60,25 @@ describe('recognising a refusal of the ESV placeholder guard', () => {
     ).toBe(ESV_PLACEHOLDER_UNRESOLVED_HINT);
   });
 
+  test('1b: the refusal in the SECOND of several wrapped errors is found too (a run that wraps the failures of several items)', () => {
+    const aggregate = new FrodoError('Error importing scripts', [
+      new Error('Request failed with status code 500'),
+      new FrodoError('Error updating alpha realm script', unresolved()),
+    ]);
+    expect(esvPlaceholderHintFor(aggregate)).toBe(
+      ESV_PLACEHOLDER_UNRESOLVED_HINT
+    );
+    // and the one of the first wrapped error that has a refusal wins when both have one
+    expect(
+      esvPlaceholderHintFor(
+        new FrodoError('Error importing scripts', [
+          new FrodoError('first', unverified()),
+          new FrodoError('second', unresolved()),
+        ])
+      )
+    ).toBe(ESV_PLACEHOLDER_UNVERIFIED_HINT);
+  });
+
   test('2: the two codes have two different pieces of advice', () => {
     expect(ESV_PLACEHOLDER_UNRESOLVED_HINT).not.toBe(
       ESV_PLACEHOLDER_UNVERIFIED_HINT
@@ -100,14 +121,32 @@ describe('recognising a refusal of the ESV placeholder guard', () => {
 describe('what the advice says', () => {
   test('6: the advice for a missing ESV names the ways out: create the ESV, take the placeholder out, or the override of a person', () => {
     const hint = ESV_PLACEHOLDER_UNRESOLVED_HINT;
-    expect(hint).toContain('Create the ESV first, or take the placeholder');
-    expect(hint).toContain('out of the text, comments included');
+    expect(hint).toContain('Create the ESV first if it does not exist');
+    expect(hint).toContain(
+      'take the placeholder out of the text, comments included'
+    );
     expect(hint).toContain('--allow-unresolved-esv');
     expect(hint).toContain("'frodo mcp server start'");
     expect(hint).toContain('no tool call can set it');
     // "if", never "because"
     expect(hint).toContain('If you know the ESV will exist');
     expect(hint).not.toMatch(/\bbecause\b/i);
+  });
+
+  test('6b: the advice for an unresolved placeholder is true in each of the three cases of the refusal: the ESV does not exist, the typed name has a - in it, the ESV is a secret that placeholders may not name', () => {
+    const hint = ESV_PLACEHOLDER_UNRESOLVED_HINT;
+    // it does not say that the ESV does not exist: that is the message above it, and not true in the other two cases
+    expect(hint).not.toMatch(/ESV that does not exist/);
+    // the case of a missing ESV is said with "if"
+    expect(hint).toContain('if it does not exist');
+    // the case of a typed - is said with "if", and names the documented form
+    expect(hint).toContain(
+      "if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name)"
+    );
+    // the case of a secret: it is still an ESV frodo could not match to one that a placeholder may name
+    expect(hint).toContain('that a placeholder may name');
+    // it points at the message above, which says which of the cases it is
+    expect(hint).toContain('The message above says which placeholder');
   });
 
   test('7: the advice for a list that could not be read names the scope and the override, and says "if"', () => {
@@ -146,6 +185,7 @@ describe('what the advice says', () => {
 describe('printError', () => {
   let lines;
   beforeEach(() => {
+    startHintRun();
     lines = [];
     jest.spyOn(console, 'error').mockImplementation((...args) => {
       lines.push(args.map(String).join(' '));
@@ -177,10 +217,64 @@ describe('printError', () => {
     expect(lines.join('\n')).not.toContain(ESV_PLACEHOLDER_UNRESOLVED_HINT);
   });
 
+  test('10b: the advice is printed once for a run that refuses several scripts, and the message of every refusal is printed', () => {
+    for (const name of ['one', 'two', 'three']) {
+      printError(
+        new FrodoError(
+          `Error updating alpha realm script ${name}`,
+          unresolved()
+        )
+      );
+    }
+    expect(
+      lines.filter((l) => l.includes('Error updating alpha realm script'))
+    ).toHaveLength(3);
+    expect(
+      lines.filter((l) => l.includes(ESV_PLACEHOLDER_UNRESOLVED_HINT))
+    ).toHaveLength(1);
+    // the advice for the other code is a different piece of advice: it is printed once as well
+    printError(new FrodoError('Error updating script', unverified()));
+    printError(new FrodoError('Error updating script', unverified()));
+    expect(
+      lines.filter((l) => l.includes(ESV_PLACEHOLDER_UNVERIFIED_HINT))
+    ).toHaveLength(1);
+    expect(
+      lines.filter((l) => l.includes(ESV_PLACEHOLDER_UNRESOLVED_HINT))
+    ).toHaveLength(1);
+  });
+
+  test('10c: a new run prints the advice again', () => {
+    printError(new FrodoError('Error updating script', unresolved()));
+    startHintRun();
+    printError(new FrodoError('Error updating script', unresolved()));
+    expect(
+      lines.filter((l) => l.includes(ESV_PLACEHOLDER_UNRESOLVED_HINT))
+    ).toHaveLength(2);
+  });
+
   test('11: another FrodoError and a plain error get no advice of the guard', () => {
     printError(new FrodoError('Error reading something'));
     printError(new Error('plain'));
     expect(lines.join('\n')).not.toContain('--allow-unresolved-esv');
+  });
+});
+
+describe('esvPlaceholderHintOnce', () => {
+  beforeEach(() => startHintRun());
+
+  test('10d: gives the advice the first time, nothing the next time, and nothing for an error that is not a refusal', () => {
+    expect(esvPlaceholderHintOnce(new Error('plain'))).toBeUndefined();
+    expect(esvPlaceholderHintOnce(unresolved())).toBe(
+      ESV_PLACEHOLDER_UNRESOLVED_HINT
+    );
+    expect(esvPlaceholderHintOnce(unresolved())).toBeUndefined();
+    expect(esvPlaceholderHintOnce(unverified())).toBe(
+      ESV_PLACEHOLDER_UNVERIFIED_HINT
+    );
+    startHintRun();
+    expect(esvPlaceholderHintOnce(unresolved())).toBe(
+      ESV_PLACEHOLDER_UNRESOLVED_HINT
+    );
   });
 });
 

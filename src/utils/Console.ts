@@ -13,7 +13,7 @@ import { stderr as logUpdateStderr } from 'log-update';
 import { accessAdviceFor } from './AccessErrorAdvice';
 import { airGappedHintFor } from './AirGapHint';
 import c from './ColorTheme';
-import { esvPlaceholderHintFor } from './EsvPlaceholderHint';
+import { esvPlaceholderHintOnce } from './EsvPlaceholderHint';
 import { clearTransientFrame } from './interactive/TransientFrame';
 
 const arcSpinner = {
@@ -317,7 +317,7 @@ export function printError(error: Error, message?: string) {
       // not hold, or that could not be checked, was not written (core 0030): the
       // library states the facts, the way out is ours.
       {
-        const hint = esvPlaceholderHintFor(error);
+        const hint = esvPlaceholderHintOnce(error);
         if (hint) printMessage(hint, 'info');
       }
       // An interactive login that lacks the reach for the command: name the
