@@ -7,7 +7,13 @@ import {
 import { configManagerDeleteJourneys } from '../configManagerOps/FrConfigJourneysOps';
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import {
+  isPlainName,
+  printable,
+  shownIdInSingleQuotes,
+} from '../utils/PlainName';
 import { keptJourneys, type KeptJourney } from './ConfigDeleteReferences';
 
 /**
@@ -26,7 +32,11 @@ import { keptJourneys, type KeptJourney } from './ConfigDeleteReferences';
  * a journey that could not be checked is not deleted unseen.
  *
  * When nothing is kept the regular delete of all journeys runs as it is, so what
- * it sends is what that command sends.
+ * it sends is what that command sends. A journey that the tenant lists with an id
+ * that is not a plain name (a slash, a `?`, a `;`, a `..`) is never deleted by id:
+ * the library puts the id into the path as it is, so it would name another
+ * journey than the one that was listed. It is a failed item of the run, in the plan
+ * as in the run, and the other journeys are deleted one by one, as when one is kept.
  */
 
 /** The outcome of the step: whether it went well, and the journeys that were kept. */
@@ -57,6 +67,17 @@ async function deleteSparing(
   const run = new OperationRun({ unit: 'deletion', allowFailures });
   for (const journey of journeys) {
     const id = journey._id as string;
+    if (
+      refuseListedId({
+        run,
+        subject: 'Journey',
+        listedId: id,
+        label: `journey ${shownIdInSingleQuotes(id)} in realm '${printable(realm)}'`,
+        where: ` in realm '${printable(realm)}'`,
+      })
+    ) {
+      continue;
+    }
     if (dryRun) {
       printMessage(
         `Dry run: would delete journey '${id}' in realm '${realm}'.`
@@ -149,7 +170,12 @@ export async function deleteJourneysOfRealm({
     journeys.map((journey) => journey._id as string),
     before
   );
-  if (kept.length === 0) {
+  // the regular delete of all journeys deletes inside the library, where the CLI cannot refuse an id: a
+  // journey whose id is not a plain name sends the run through the one-by-one delete, which can
+  const unsafe = journeys.some(
+    (journey) => !isPlainName(journey._id as string)
+  );
+  if (kept.length === 0 && !unsafe) {
     const ok = await configManagerDeleteJourneys(
       undefined,
       realm,

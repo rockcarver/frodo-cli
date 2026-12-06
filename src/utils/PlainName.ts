@@ -4,14 +4,14 @@
  * slash, a `..` segment, a `?` or a `#` in it names another object than the one that was listed, whatever
  * the tenant lists; so does an id with a `;`, because a server may read what follows a `;` as a path
  * parameter and not as part of the name (`a;b` may address `a`). A command that deletes by an id that the
- * tenant listed never sends one that is not a plain name
+ * tenant listed never sends one that is not a plain name, and a selector that is an id is one too
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0059-a-selector-is-an-id-or-a-name-never-a-path.md,
  * a selector is an id or a name, never a path).
  */
 
 /** What a plain name is, in the words of a message about an id that is not one. */
 export const PLAIN_NAME_RULE =
-  'a plain name is not blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character, text direction control or invisible separator';
+  'a plain name is not blank, does not start or end with a blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character, lone surrogate, text direction control or invisible separator';
 
 /**
  * The format characters that make a name look like another one or hide in it, which no name holds: the text
@@ -24,19 +24,56 @@ export const PLAIN_NAME_RULE =
 const SPOOFING_CHARACTER = /[\u202A-\u202E\u2066-\u2069\u200B\u2060\uFEFF]/u;
 
 /**
- * Whether a listed id is a plain name. The library puts the id into the path of the request as it is given,
+ * What shows nothing: the blanks (`\s`), the format characters (`\p{Cf}`), the Unicode default-ignorable code
+ * points that are neither (the Hangul fillers U+115F, U+1160, U+3164 and U+FFA0, the combining grapheme joiner
+ * U+034F, the Khmer inherent vowels U+17B4 and U+17B5, the variation selectors) and the braille pattern blank
+ * (U+2800), a symbol that draws no dot.
+ */
+const SHOWS_NOTHING = /[\s\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu;
+
+/**
+ * Whether a text shows nothing: it is empty, or made only of characters that show nothing (blanks, line and
+ * paragraph separators, a zero width space, a word joiner, a byte order mark, a joiner, a Hangul filler, a braille
+ * blank). A name that is made of those looks like no name at all, so it is blank in the sense of a selector, and
+ * `trim()` alone does not see it (it does not strip a zero width space or a word joiner). A name that merely holds
+ * one of them among other characters is not blank.
+ * @param {string} text the text
+ * @returns {boolean} true if nothing of the text can be seen
+ */
+export function isBlankText(text: string): boolean {
+  return text.replace(SHOWS_NOTHING, '') === '';
+}
+
+/**
+ * Whether a text holds a control character: one of the C0 and C1 controls, or the line separator (U+2028) or the
+ * paragraph separator (U+2029), which end a line in a log or a terminal as a line feed does and are no control
+ * character of Unicode, so that `\p{Cc}` alone does not see them.
+ * @param {string} text the text
+ * @returns {boolean} true if the text holds a control character
+ */
+export function holdsControlCharacter(text: string): boolean {
+  return /[\p{Cc}\u2028\u2029]/u.test(text);
+}
+
+/**
+ * Whether an id is a plain name. The library puts the id into the path of the request as it is given,
  * so an id with a slash, a `..` segment, a `?`, a `#` or a `;` in it would name another object than the one that
- * was listed, whatever the tenant lists. A delete never puts such an id into its request. An id with a text direction
- * control or an invisible separator is not deleted either: what is shown for it would not be what it is.
- * @param {string} name the listed id, without any type prefix
+ * was listed or typed, whatever the tenant lists. A command never puts such an id into its request. An id with a
+ * text direction control or an invisible separator is not sent either: what is shown for it would not be what it
+ * is. A blank at the start or the end is trimmed by a server, so the id would name another object, and a lone
+ * surrogate is no text a request can carry; the library refused both per function before its request layer did
+ * one check for every request.
+ * @param {string} name the id, without any type prefix
  * @returns {boolean} true if the name is safe to put into a path and to show
  */
 export function isPlainName(name: string): boolean {
   return (
-    name.trim() !== '' &&
+    !isBlankText(name) &&
+    name === name.trim() &&
     name !== '.' &&
     !name.includes('..') &&
-    !/[/\\?#%;\p{Cc}]/u.test(name) &&
+    !/[/\\?#%;\p{Cs}]/u.test(name) &&
+    !holdsControlCharacter(name) &&
     !SPOOFING_CHARACTER.test(name)
   );
 }

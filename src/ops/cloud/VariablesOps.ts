@@ -25,7 +25,9 @@ import {
   warnSpinner,
 } from '../../utils/Console';
 import { countItems, recordImportOfFile } from '../../utils/ImportItems';
+import { refuseListedId } from '../../utils/ListedId';
 import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
 import wordwrap from '../utils/Wordwrap';
 
 const {
@@ -291,6 +293,20 @@ export async function deleteVariables(allowFailures = false): Promise<boolean> {
     );
     const run = new OperationRun({ unit: 'variable', allowFailures });
     for (const variable of variables) {
+      if (
+        refuseListedId({
+          run,
+          subject: 'Variable',
+          listedId: variable._id,
+          label: `variable ${printable(variable._id)}`,
+        })
+      ) {
+        updateProgressIndicator(
+          indicatorId,
+          `Not deleted: ${printable(variable._id)}`
+        );
+        continue;
+      }
       await run.run(variable._id, async () => {
         await deleteVariable(variable._id);
         updateProgressIndicator(

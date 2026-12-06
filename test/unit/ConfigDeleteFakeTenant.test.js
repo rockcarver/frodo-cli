@@ -397,12 +397,10 @@ const aiAgentNaming = (journey) => ({
   aiAgentIdentityAttributes: { inherited: false, value: { a: 1 } },
 });
 
-describe('an id that the library refuses, next to a journey that is kept', () => {
-  // the library refuses an id that is not one name (here a slash) before it sends
-  // a request. Its plan cannot say so: the library has no call that asks, and the
-  // delete commands of the types print "would delete" for such an id. What this
-  // command can promise is the exit code, and for the journeys step that is
-  // fixed by the kept journey: the plan and the run both end in 1
+describe('an id that is not a plain name, next to a journey that is kept', () => {
+  // the tenant lists the journey `a/b`. The library puts an id into the path as it is, so the CLI never sends one that
+  // is not a plain name (isPlainName): the plan and the run both say so, it is a failed item of the run, and the exit
+  // code is 1 in both, with the kept journey as well
   const tenant = useTenant(() => {
     const data = tenantData({ clients: [clientNaming('Login')] });
     return {
@@ -414,19 +412,314 @@ describe('an id that the library refuses, next to a journey that is kept', () =>
     };
   });
 
-  test('the plan and the run give the same exit code, and the run names the id it could not delete', () => {
+  test('the plan and the run give the same exit code and say that the id is not a plain name, and no request is sent for it', () => {
     const plan = tenant.run('config delete --all --static -d');
     const real = tenant.run('config delete --all --static -y');
 
     expect(real.status).toBe(1);
     expect(plan.status).toBe(real.status);
-    expect(real.output).toContain("journey 'a/b'");
-    expect(real.output).toContain('is not one name');
-    expect(tenant.writes().some((write) => write.includes('/trees/a/b'))).toBe(
+    for (const run of [plan, real]) {
+      expect(run.output).toContain(
+        "Journey 'a/b' is listed in realm 'alpha' with an id that is not a plain name (a plain name is not blank"
+      );
+      expect(run.output).toContain('no request was sent for it');
+      // the plan does not plan it and the run does not say that it deleted it
+      expect(run.output).not.toContain("would delete journey 'a/b'");
+    }
+    expect(real.output).toContain("journey 'a/b' in realm 'alpha'");
+    expect(real.output).toContain('its id is not a plain name');
+    expect(tenant.writes().some((write) => write.includes('/trees/a'))).toBe(
       false
     );
   });
 });
+
+describe('a journey that the tenant lists with an id that is not a plain name, and nothing is kept', () => {
+  // nothing is kept, so the regular delete of all journeys would run, inside the library, where the CLI cannot refuse
+  // an id: a listed id that is not a plain name sends the step through the one-by-one delete instead, which can
+  const tenant = useTenant(() => {
+    const data = tenantData();
+    return {
+      ...data,
+      journeys: { ...data.journeys, 'a/b': { n9: 'ScriptedDecisionNode' } },
+    };
+  });
+
+  test('the plan and the run name the id, exit 1, and the other journeys are deleted by the run', () => {
+    const plan = tenant.run('config delete --all --static -d');
+    const real = tenant.run('config delete --all --static -y');
+
+    expect([plan.status, real.status]).toEqual([1, 1]);
+    for (const run of [plan, real]) {
+      expect(run.output).toContain(
+        "Journey 'a/b' is listed in realm 'alpha' with an id that is not a plain name"
+      );
+      expect(run.output).not.toContain("would delete journey 'a/b'");
+    }
+    const deleted = tenant
+      .writes()
+      .filter((write) => write.includes('/authenticationtrees/'));
+    expect(deleted.some((write) => write.includes('/trees/Login'))).toBe(true);
+    expect(deleted.some((write) => write.includes('/trees/a'))).toBe(false);
+  });
+});
+
+describe('a journey with an id that is not a plain name, which an OAuth2 client names, with --force', () => {
+  // --force clears what names a kept journey and deletes it: the delete of one named journey, with the id that the
+  // tenant lists. That id is not sent either
+  const tenant = useTenant(() => {
+    const data = tenantData({ clients: [clientNaming('a/b')] });
+    return {
+      ...data,
+      journeys: { ...data.journeys, 'a/b': { n9: 'ScriptedDecisionNode' } },
+    };
+  });
+
+  test('the run names the id, sends no request for it, and exits 1', () => {
+    const real = tenant.run('config delete --all --static --force -y');
+
+    expect(real.status).toBe(1);
+    expect(real.output).toContain(
+      "Journey 'a/b' is listed in realm 'alpha' with an id that is not a plain name"
+    );
+    expect(
+      tenant.requests().some((request) => request.url.includes('/trees/a'))
+    ).toBe(false);
+  });
+});
+
+/**
+ * The steps that read a list and delete each id that the tenant lists with a request of its own put the id into the
+ * path as it is. The library refuses a path that leaves its route and leaves open a `?` or a `;` in an id and a slash
+ * on a route that has no row, so a listed id that is not a plain name is a failed item of the step (see
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md,
+ * a command that runs many operations runs them all, then fails if any failed), in the plan as in the run: it is named,
+ * no request is sent for it, the other objects of the step are deleted, the exit code is 1. The id is what the tenant
+ * lists: `endpoint/a/b` would be read as the endpoint `a` and deleted as `a/b`.
+ *
+ * What the text of the plan and of the run say is what proves it on any library: a library that refuses the path of
+ * the request itself (the pin, 5.0.0-65, does so for some of them, and 5.0.0-66 for others) sends no request for the
+ * id whether or not the command checks it, so the absence of a request cannot tell. The plan has no `Dry run: Deleting`
+ * line for the id and one for the object that is kept in the list, and both texts end in the summary of the failed
+ * items with the name of the id and the count of one.
+ */
+describe.each([
+  [
+    'schedules',
+    (data) => ({
+      idmEntities: {
+        ...data.idmEntities,
+        'schedule/a?b': { _id: 'schedule/a?b' },
+      },
+    }),
+    "Schedule 'schedule/a?b' is listed",
+    'DELETE',
+    /\/openidm\/config\/schedule\/s1$/,
+    /\/openidm\/config\/schedule\/a/,
+    {
+      notPlanned: /Dry run: Deleting schedule: a/,
+      planned: 'Dry run: Deleting schedule: s1',
+      failed: 'schedule a?b',
+      unit: 'schedule',
+    },
+  ],
+  [
+    'locales',
+    (data) => ({
+      idmEntities: {
+        ...data.idmEntities,
+        'uilocale/a;b': { _id: 'uilocale/a;b' },
+      },
+    }),
+    "Locale 'uilocale/a;b' is listed",
+    'DELETE',
+    /\/openidm\/config\/uilocale\/fr$/,
+    /\/openidm\/config\/uilocale\/a/,
+    {
+      notPlanned: /Dry run: Deleting uilocale: a/,
+      planned: 'Dry run: Deleting uilocale: fr',
+      failed: 'uilocale a;b',
+      unit: 'locale',
+    },
+  ],
+  [
+    'endpoints',
+    (data) => ({
+      idmEntities: {
+        ...data.idmEntities,
+        'endpoint/a/b': {
+          _id: 'endpoint/a/b',
+          context: 'endpoint/a/b',
+          type: 'text/javascript',
+          source: 'x',
+        },
+      },
+    }),
+    "Endpoint 'endpoint/a/b' is listed",
+    'DELETE',
+    /\/openidm\/config\/endpoint\/e1$/,
+    /\/openidm\/config\/endpoint\/a/,
+    {
+      notPlanned: /Dry run: Deleting endpoint: a/,
+      planned: 'Dry run: Deleting endpoint: e1',
+      failed: 'endpoint a/b',
+      unit: 'endpoint',
+    },
+  ],
+  [
+    'email-templates',
+    (data) => ({
+      idmEntities: {
+        ...data.idmEntities,
+        'emailTemplate/a/b': { _id: 'emailTemplate/a/b', enabled: true },
+      },
+    }),
+    "Email template 'emailTemplate/a/b' is listed",
+    'DELETE',
+    /\/openidm\/config\/emailTemplate\/welcome$/,
+    /\/openidm\/config\/emailTemplate\/a/,
+    {
+      notPlanned: /Dry run: Deleting emailTemplate: a/,
+      planned: 'Dry run: Deleting emailTemplate: welcome',
+      failed: 'email template a/b',
+      unit: 'email template',
+    },
+  ],
+  [
+    'variables',
+    () => ({ variables: ['var-a', 'a?b'] }),
+    "Variable 'a?b' is listed",
+    'DELETE',
+    /\/environment\/variables\/var-a$/,
+    /\/environment\/variables\/a/,
+    {
+      notPlanned: /Dry run: Deleting variable: a/,
+      planned: 'Dry run: Deleting variable: var-a',
+      failed: 'variable a?b',
+      unit: 'variable',
+    },
+  ],
+  [
+    'secrets',
+    () => ({ secrets: ['esv-a', 'esv-b', 'a#b'] }),
+    "Secret 'a#b' is listed",
+    'DELETE',
+    /\/environment\/secrets\/esv-a$/,
+    /\/environment\/secrets\/a/,
+    {
+      notPlanned: /Dry run: Deleting secret: a/,
+      planned: 'Dry run: Deleting secret: esv-a',
+      failed: 'secret a#b',
+      unit: 'secret',
+    },
+  ],
+  [
+    'telemetry',
+    () => ({ telemetry: { otlp: [{ id: 'o1' }, { id: 'a?b' }], splunk: [] } }),
+    "Telemetry exporter 'a?b' is listed",
+    'DELETE',
+    /\/telemetry\/.*o1$/,
+    /\/telemetry\/.*\/a/,
+    {
+      notPlanned: /Dry run: Deleting telemetry exporter: otlp\/a/,
+      planned: 'Dry run: Deleting telemetry exporter: otlp/o1',
+      failed: 'otlp/a?b',
+      unit: 'telemetry exporter',
+    },
+  ],
+  [
+    'oauth-software-publishers',
+    () => ({
+      agents: {
+        alpha: {
+          SoftwarePublisher: [{ _id: 'pub-a' }, { _id: 'a?b' }],
+          OAuth2Client: [],
+        },
+        bravo: { SoftwarePublisher: [{ _id: 'pub-b' }] },
+      },
+    }),
+    "The software publisher 'a?b' is listed in realm 'alpha'",
+    'DELETE',
+    /\/SoftwarePublisher\/pub-a$/,
+    /\/SoftwarePublisher\/a/,
+    {
+      notPlanned: /Dry run: Deleting software publisher: alpha\/a/,
+      planned: 'Dry run: Deleting software publisher: alpha/pub-a',
+      failed: 'software publisher alpha/a?b',
+      unit: 'software publisher',
+    },
+  ],
+])(
+  'the step %s, when the tenant lists an id that is not a plain name',
+  (step, change, line, method, deletedOne, neverSent, proof) => {
+    const tenant = useTenant(() => {
+      const data = tenantData();
+      return { ...data, ...change(data) };
+    });
+
+    test('the plan and the run name it as a failed item and exit 1, nothing is sent for it, and the other objects of the step are deleted by the run', () => {
+      const plan = tenant.run('config delete --all -d');
+      const real = tenant.run('config delete --all -y');
+
+      expect([step, plan.status]).toEqual([step, 1]);
+      expect([step, real.status]).toEqual([step, 1]);
+      for (const run of [plan, real]) {
+        expect(run.output).toContain(line);
+        expect(run.output).toContain(
+          'with an id that is not a plain name (a plain name is not blank'
+        );
+        expect(run.output).toContain('no request was sent for it');
+      }
+      const sent = tenant
+        .requests()
+        .map((request) => `${request.method} ${request.url.split('?')[0]}`);
+      expect([
+        step,
+        sent.some((request) => neverSent.test(request.split(' ')[1])),
+      ]).toEqual([step, false]);
+      expect([
+        step,
+        sent.some(
+          (request) =>
+            request.startsWith(method) && deletedOne.test(request.split(' ')[1])
+        ),
+      ]).toEqual([step, true]);
+      expect(real.output).toContain('its id is not a plain name');
+    });
+
+    test('the plan and the run say it in their own words, whatever the library refuses on its side: no line that would delete the id, a line for the object that is kept, and one failed item of its name', () => {
+      const plan = tenant.run('config delete --all -d');
+      const real = tenant.run('config delete --all -y');
+
+      for (const [what, run] of [
+        ['plan', plan],
+        ['run', real],
+      ]) {
+        // the id is never planned, and is never said to be deleted
+        expect([step, what, proof.notPlanned.test(run.output)]).toEqual([
+          step,
+          what,
+          false,
+        ]);
+        // the failed item is named, as it is in the summary of the step, and counted: one
+        expect([
+          step,
+          what,
+          run.output.includes(
+            `  - ${proof.failed}: its id is not a plain name`
+          ),
+        ]).toEqual([step, what, true]);
+        expect([
+          step,
+          what,
+          new RegExp(`\\b1 of \\d+ ${proof.unit}s? failed`).test(run.output),
+        ]).toEqual([step, what, true]);
+      }
+      // the plan plans what is kept in the list: the plain id of the same step
+      expect([step, plan.output.includes(proof.planned)]).toEqual([step, true]);
+    });
+  }
+);
 
 describe('a journey that a SAML provider names', () => {
   const tenant = useTenant(() => ({

@@ -24,7 +24,9 @@ import {
 import { printError, printMessage, verboseMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import { leftOutMessage, plainOverrides, toPlainShape } from './AgentFileShape';
 import {
   readAgentFile,
@@ -964,6 +966,17 @@ export async function deleteAgentKind(
       state.setRealm(currentRealm);
       for (const id of ids) {
         found++;
+        if (
+          refuseListedId({
+            run,
+            subject: `The ${kind.label}`,
+            listedId: id,
+            label: `${kind.label} ${printable(realmDir)}/${printable(id)}`,
+            where: ` in realm '${printable(realmDir)}'`,
+          })
+        ) {
+          continue;
+        }
         if (dryRun) {
           printMessage(`Dry run: Deleting ${kind.label}: ${realmDir}/${id}`);
           continue;

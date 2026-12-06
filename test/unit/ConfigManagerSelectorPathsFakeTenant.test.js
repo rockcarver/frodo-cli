@@ -21,7 +21,9 @@ const {
  *
  * - `secretstore mapping delete -s <id> -d` reads the list of the mappings and deletes nothing: the
  *   id is checked against the list of the store, not used as typed, so an id that is not a mapping
- *   (`..`, `a#b`, `am.zion`) is not found and sends no delete;
+ *   (`am.zion`, `AM.ZION.TWO`) is not found and sends no delete; an id that is not a plain name
+ *   (`..`, `a#b`, `a?b=c`) is refused by the command line before the login, so the tenant receives nothing
+ *   (SelectorValuesFakeTenant.test.js);
  * - `push oauth-issuers -i ../x` does not read a file one level above the folder of the type,
  *   so nothing is sent for it;
  * - a realm that is not a name or a path of names (`../../alpha`) is refused before the command
@@ -193,13 +195,9 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
           serviceAccount
         );
 
+        // an id that is not a plain name never gets this far: the command line refuses it before the login
+        // (the last test of this block, and SelectorValuesFakeTenant.test.js)
         for (const id of [
-          '..',
-          '.',
-          '%2e%2e',
-          'a#b',
-          'a?b=c',
-          '../ESV',
           'AM.ZION.TWO',
           // strict prefixes of listed ids (am.zion.one, am.zion.two): an id is matched whole
           'am.zion',
@@ -224,7 +222,7 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
     );
 
     it(
-      'an id that is not a path segment is refused before any request for the mapping: no delete is sent, exit 1',
+      'an id that is not a plain name is refused by the command line before the login: the tenant receives no request at all, also with --dry-run, exit 1',
       async () => {
         const run = await tenant(
           { journey: 'service-account', secretStores: SECRET_STORES },
@@ -232,15 +230,20 @@ suite('a selector is an id or a name, never a path (fake tenant)', () => {
         );
 
         for (const id of ['..', '.', '%2e%2e', 'a#b', 'a?b=c', '../ESV']) {
-          forget();
+          for (const extra of [[], ['--dry-run']]) {
+            forget();
 
-          const { code } = await deleteMapping(run, id);
+            const { code, output } = await deleteMapping(run, id, ...extra);
 
-          expect([id, deletesSent()]).toEqual([id, []]);
-          expect([id, code]).toEqual([id, 1]);
+            expect([id, extra, requests()]).toEqual([id, extra, []]);
+            expect(output).toContain(
+              "error: option '-s, --secret-id <secret-id>' argument is invalid."
+            );
+            expect([id, extra, code]).toEqual([id, extra, 1]);
+          }
         }
       },
-      TIMEOUT * 2
+      TIMEOUT * 4
     );
   });
 

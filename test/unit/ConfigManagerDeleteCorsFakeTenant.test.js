@@ -478,19 +478,22 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       TIMEOUT
     );
 
+    // the second column: the check of the selectors of every command refuses a value that is not a plain name (a
+    // blank at its end, a slash, a hash) before the login, with no request at all; a plain name that is not listed is
+    // not found
     test.each([
-      ['NOPE', false],
-      ['TEST', false],
-      ['Test', false],
-      [' test', false],
-      ['test ', false],
-      ['te', false],
-      ['../realms/root', true],
-      ['a/b', true],
-      ['a#b', true],
+      ['NOPE', false, false],
+      ['TEST', false, false],
+      ['Test', false, false],
+      [' test', false, true],
+      ['test ', false, true],
+      ['te', false, false],
+      ['../realms/root', true, true],
+      ['a/b', true, true],
+      ['a#b', true, true],
     ])(
       'the typed text %j is not a listed id: nothing is deleted, the exit is 1, also with -d and --allow-failures, and a path never reaches a request',
-      async (typed, path) => {
+      async (typed, path, refusedFirst) => {
         for (const extra of [
           [],
           ['-d'],
@@ -502,7 +505,14 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           const { code, output } = await runCli(['-i', typed, ...extra]);
 
           expect(code).toBe(1);
-          expect(output).toContain('not found.');
+          if (refusedFirst) {
+            expect(output).toContain(
+              "error: option '-i, --cors-id <cors-id>' argument is invalid."
+            );
+            expect(requests()).toEqual([]);
+          } else {
+            expect(output).toContain('not found.');
+          }
           expect(deletes()).toEqual([]);
           if (path) {
             expect(
@@ -517,15 +527,25 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
 
     test.each([['a#b'], ['a;b']])(
-      'a listed id %j that is not a plain name is not deleted even when it is typed exactly: exit 1, no request for it',
+      'a listed id %j that is not a plain name is refused when it is typed exactly, before the login: exit 1, no request at all; a delete of all does not send it either',
       async (id) => {
         await startTenant({ service: SERVICE(['cors', id]) });
 
-        const { code, output } = await runCli(['-i', id]);
+        const typed = await runCli(['-i', id]);
 
-        expect(code).toBe(1);
-        expect(output).toContain('is not a plain name');
-        expect(deletes()).toEqual([]);
+        expect(typed.code).toBe(1);
+        expect(typed.output).toContain(
+          "error: option '-i, --cors-id <cors-id>' argument is invalid."
+        );
+        expect(requests()).toEqual([]);
+
+        const all = await runCli(['-a', '-y']);
+
+        expect(all.code).toBe(1);
+        expect(all.output).toContain('is not a plain name');
+        expect(deletes()).toEqual([
+          'DELETE /json/global-config/services/CorsService/configuration/cors',
+        ]);
       },
       TIMEOUT
     );

@@ -328,22 +328,31 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       TIMEOUT
     );
 
+    // the second column: the check of the selectors of every command refuses a value that is not a plain name before
+    // the login, so that no request is sent at all; a plain name that the list does not hold is not found
     test.each([
-      ['../scheduler/Azure'],
-      ['a/b'],
-      ['%2e%2e%2f'],
-      ['%2e%2e%2fscheduler%2fAzure'],
-      ['..'],
-      ['Azure '],
-      ['azure'],
-      ['provisioner.openicf/Azure'],
+      ['../scheduler/Azure', true],
+      ['a/b', true],
+      ['%2e%2e%2f', true],
+      ['%2e%2e%2fscheduler%2fAzure', true],
+      ['..', true],
+      ['Azure ', true],
+      ['azure', false],
+      ['provisioner.openicf/Azure', true],
     ])(
       'a selector that is not exactly an id of the list (%j) deletes nothing and exits 1, and the typed path never reaches a request',
-      async (typed) => {
+      async (typed, refusedFirst) => {
         const { code, output } = await deleteConnectors(['-i', typed]);
 
         expect(code).toBe(1);
-        expect(output).toContain(`Connector definition '${typed}' not found.`);
+        if (refusedFirst) {
+          expect(output).toContain(
+            "error: option '-i, --connector-id <id>' argument is invalid."
+          );
+          expect(requestCount()).toBe(0);
+        } else {
+          expect(output).toContain(`Connector definition '${typed}' not found.`);
+        }
         expect(changes()).toEqual([]);
         // no request carries the typed text as a path: the configuration object that has it as an id is never read
         for (const { url } of requests()) {
@@ -371,14 +380,15 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     test(
       'an empty id is refused while the command line is parsed, even with -y: no request at all, exit 1',
       async () => {
-        // the command answers an empty -i as a missing one, before any request
         const emptyIds = [['-i', '', '-y']];
         for (const args of emptyIds) {
           const { code, output } = await deleteConnectors(args);
 
           expect([args, code]).toEqual([args, 1]);
-          // the framework answers an empty -i as a missing one
-          expect(output).toContain('is required to choose what to delete');
+          // the check of the selectors of every command refuses an empty -i, and says so
+          expect(output).toContain(
+            "error: option '-i, --connector-id <id>' argument is invalid. The value must not be empty or blank"
+          );
           expect(requestCount()).toBe(0);
         }
         expect(await held('provisioner.openicf/Azure')).toBeDefined();
@@ -1141,7 +1151,7 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       ['a%2Fb'],
       ['a\u0001b'],
     ])(
-      'a named delete of %j sends no DELETE, exits 1, also with --force -y, and the connector definition and the configuration that a path would have reached are still there',
+      'a named delete of %j (a listed id that is not a plain name) is refused by the check of the selectors before the login: no request at all, exit 1, also with --force -y, and the connector definition and the configuration that a path would have reached are still there',
       async (typed) => {
         for (const extra of [[], ['--force', '-y'], ['--allow-failures']]) {
           const { code, output } = await deleteConnectors(['-i', typed, ...extra], {
@@ -1149,10 +1159,10 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           });
 
           expect([extra, code]).toEqual([extra, 1]);
-          expect(output).toContain('is listed with an id that is not a plain name');
-          expect(requests().filter(({ method }) => method === 'DELETE')).toEqual(
-            []
+          expect(output).toContain(
+            "error: option '-i, --connector-id <id>' argument is invalid."
           );
+          expect(requests()).toEqual([]);
           expect(await held('managed')).toBeDefined();
           expect(await held('provisioner.openicf/a')).toBeDefined();
         }
@@ -1216,25 +1226,27 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     );
 
     const SEMICOLON_RULE =
-      'is listed with an id that is not a plain name (a plain name is not blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character';
+      'is listed with an id that is not a plain name (a plain name is not blank, does not start or end with a blank, is not just a dot, and has no /, \\, ?, #, %, ;, .., control character';
     const withSemicolon = () => ({
       'provisioner.openicf/a;b': connector('a;b'),
       'provisioner.openicf/a': connector('a'),
     });
 
     test(
-      'a named delete of an id with a semicolon is refused: the message gives the rule with the semicolon, exit 1, no request at all for it, and the connector definition a, which a raw a;b could address, is still there',
+      'a named delete of an id with a semicolon is refused before the login: the message gives the rule with the semicolon, exit 1, no request at all, and the connector definition a, which a raw a;b could address, is still there',
       async () => {
         const { code, output } = await deleteConnectors(['-i', 'a;b'], {
           tenant: { store: withSemicolon() },
         });
 
         expect(code).toBe(1);
-        expect(output).toContain(SEMICOLON_RULE);
-        expect(
-          requests().filter(({ method }) => method === 'DELETE')
-        ).toEqual([]);
-        expect(requests().filter(({ url }) => /;|%3B/i.test(url))).toEqual([]);
+        expect(output).toContain(
+          "error: option '-i, --connector-id <id>' argument is invalid."
+        );
+        expect(output).toContain(
+          'a plain name is not blank, does not start or end with a blank, is not just a dot, and has no /, \\, ?, #, %, ;'
+        );
+        expect(requests()).toEqual([]);
         expect(await held('provisioner.openicf/a;b')).toBeDefined();
         expect(await held('provisioner.openicf/a')).toBeDefined();
       },
