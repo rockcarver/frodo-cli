@@ -748,10 +748,10 @@ const HOSTILE_IDS = [
   'qa\u0001b',
   'qa/../b',
 ];
-const customNodeList = (ids) => ({
+const customNodeList = (ids, displayNameOf = (index) => `Custom ${index}`) => ({
   result: ids.map((id, index) => ({
     _id: id,
-    displayName: `Custom ${index}`,
+    displayName: displayNameOf(index),
   })),
   resultCount: ids.length,
   pagedResultsCookie: null,
@@ -865,8 +865,10 @@ describe.each([
             step,
             what,
             id,
-            run.output.includes(line(shownIdInSingleQuotes(id))),
-          ]).toEqual([step, what, id, true]);
+            // on the error stream, and not on stdout
+            run.stderr.includes(line(shownIdInSingleQuotes(id))),
+            run.stdout.includes(line(shownIdInSingleQuotes(id))),
+          ]).toEqual([step, what, id, true, false]);
         }
         expect([
           step,
@@ -901,8 +903,9 @@ describe.each([
         expect([
           step,
           id,
-          real.output.includes(line(shownIdInSingleQuotes(id))),
-        ]).toEqual([step, id, true]);
+          real.stderr.includes(line(shownIdInSingleQuotes(id))),
+          real.stdout.includes(line(shownIdInSingleQuotes(id))),
+        ]).toEqual([step, id, true, false]);
       }
       expect([step, reachedAHostileId()]).toEqual([step, []]);
     });
@@ -939,7 +942,7 @@ describe('the orphaned nodes, when the tenant lists ten ids that are not plain n
         expect([
           what,
           id,
-          run.output.includes(
+          run.stderr.includes(
             `The orphaned node ${shownIdInSingleQuotes(id)} is listed in realm 'alpha' with an id`
           ),
         ]).toEqual([what, id, true]);
@@ -953,6 +956,277 @@ describe('the orphaned nodes, when the tenant lists ten ids that are not plain n
         .writes()
         .some((write) => /\/nodes\/PasswordCollectorNode\/orphan1$/.test(write))
     ).toBe(true);
+  });
+});
+
+describe('script delete -a with a prefix or a filter, when the tenant lists ten ids that are not plain names', () => {
+  // the delete of all scripts that match is one code path with filters and another without (the filter changes which
+  // scripts are read, not how they are deleted): the ten ids are refused on both, in the plan and in the run
+  const tenant = useTenant(() => ({
+    scriptStore: [
+      { name: 'HostileOk', _id: 's-1' },
+      { name: 'Other', language: 'GROOVY', _id: 'o-1' },
+      { name: 'Built In', default: true, _id: 'd-1' },
+      ...HOSTILE_IDS.map((id, index) => ({
+        name: `Hostile${index}`,
+        _id: id,
+      })),
+    ],
+  }));
+
+  describe.each([
+    ['a prefix', '-p Hostile'],
+    ['a language', '--language javascript'],
+  ])('selected with %s', (what, options) => {
+    test('the plan and the run name every one of them as a failed item, send no request that holds one, delete the plain script and exit 1', () => {
+      const plan = tenant.run(`script delete -a ${options} -d`, {
+        realm: 'alpha',
+      });
+      const real = tenant.run(`script delete -a ${options} -y`, {
+        realm: 'alpha',
+      });
+
+      expect([what, plan.status, real.status]).toEqual([what, 1, 1]);
+      for (const [mode, run] of [
+        ['plan', plan],
+        ['run', real],
+      ]) {
+        for (const id of HOSTILE_IDS) {
+          expect([
+            what,
+            mode,
+            id,
+            run.stderr.includes(
+              `Script ${shownIdInSingleQuotes(id)} is listed in realm 'alpha' with an id`
+            ),
+          ]).toEqual([what, mode, id, true]);
+        }
+        expect(run.output).toMatch(/\b10 of 11 scripts failed/);
+      }
+      // the plan names the one script that the run deletes, and counts only that one
+      expect(plan.output).toContain('Dry run: Deleting script HostileOk (s-1)');
+      expect(plan.output).toMatch(/SOCIAL_IDP_PROFILE_TRANSFORMATION: 1$/m);
+      expect([
+        what,
+        tenant.requests().filter((request) => /qa/.test(request.url)),
+      ]).toEqual([what, []]);
+      const writes = tenant.writes();
+      expect(writes.filter((write) => /\/scripts\/s-1$/.test(write))).toEqual([
+        expect.stringMatching(/^DELETE /),
+      ]);
+      // not the script that does not match, and not the default one
+      expect(writes.some((write) => /\/scripts\/(o-1|d-1)$/.test(write))).toBe(
+        false
+      );
+    });
+
+    test('--allow-failures reports the same ten ids and exits 0, with no request that holds one', () => {
+      const real = tenant.run(
+        `script delete -a ${options} -y --allow-failures`,
+        {
+          realm: 'alpha',
+        }
+      );
+
+      expect([what, real.status]).toEqual([what, 0]);
+      expect(real.output).toMatch(/\b10 of 11 scripts failed/);
+      expect([
+        what,
+        tenant.requests().filter((request) => /qa/.test(request.url)),
+      ]).toEqual([what, []]);
+    });
+  });
+});
+
+describe('the orphaned nodes, when every one that the tenant lists is not a plain name', () => {
+  // the nodes of no journey, none of them a plain name: nothing is deleted, every one is named, the step does not say
+  // that there is no orphaned node, and the counts say that none would be (or was) deleted
+  const orphans = (plain = []) =>
+    Object.fromEntries(
+      [...plain, ...HOSTILE_IDS].map((id) => [id, 'PasswordCollectorNode'])
+    );
+  const named = (run, id) =>
+    run.stderr.includes(
+      `The orphaned node ${shownIdInSingleQuotes(id)} is listed in realm 'alpha' with an id`
+    );
+
+  describe.each([
+    [
+      'config delete, the journeys deleted together',
+      'config delete --all --static',
+      false,
+    ],
+    [
+      'config delete, a journey that is kept',
+      'config delete --all --static',
+      true,
+    ],
+    ['journey delete -a', 'journey delete -a', false],
+  ])('%s', (what, command, keptJourney) => {
+    const tenant = useTenant(() => ({
+      ...tenantData(keptJourney ? { clients: [clientNaming('Login')] } : {}),
+      nodes: orphans(),
+    }));
+
+    test('the plan and the run name all ten, never say that no orphaned node was found, send no request that holds one, and exit 1', () => {
+      const plan = tenant.run(`${command} -d`);
+      const real = tenant.run(`${command} -y`);
+
+      expect([what, plan.status, real.status]).toEqual([what, 1, 1]);
+      for (const [mode, run] of [
+        ['plan', plan],
+        ['run', real],
+      ]) {
+        for (const id of HOSTILE_IDS) {
+          expect([what, mode, id, named(run, id)]).toEqual([
+            what,
+            mode,
+            id,
+            true,
+          ]);
+        }
+        expect([what, mode, run.output]).not.toEqual([
+          what,
+          mode,
+          expect.stringContaining('No orphaned nodes found'),
+        ]);
+        expect(run.output).not.toContain('No orphaned nodes found');
+      }
+      expect([
+        what,
+        tenant.requests().filter((request) => /qa/.test(request.url)),
+      ]).toEqual([what, []]);
+    });
+  });
+
+  describe('journey delete -a, next to one plain orphaned node', () => {
+    const tenant = useTenant(() => ({
+      ...tenantData(),
+      nodes: orphans(['orphan1']),
+    }));
+
+    test('the plan counts the one that would be deleted and the run the one that was, not the ten that are refused', () => {
+      const plan = tenant.run('journey delete -a -d');
+      const real = tenant.run('journey delete -a -y');
+
+      expect([plan.status, real.status]).toEqual([1, 1]);
+      expect(plan.output).toContain(
+        'Orphaned nodes that would be deleted: 1 ('
+      );
+      expect(real.output).toContain('Orphaned nodes deleted: 1\n');
+      expect(
+        tenant
+          .writes()
+          .filter((write) => /\/nodes\/PasswordCollectorNode\//.test(write))
+      ).toEqual([expect.stringMatching(/\/orphan1$/)]);
+    });
+  });
+});
+
+describe('secretstore mapping delete -a, when the tenant lists a mapping whose id is not a plain name', () => {
+  // the id of a mapping is what goes into the path of its delete; its label (the secret id) is what the plan shows.
+  // The tenant lists the mapping `fine` with the id `qa/x`: the id is checked, not the label.
+  const mappings = [
+    { secretId: 'am.a', aliases: ['a1'] },
+    { _id: 'qa/x', secretId: 'fine', aliases: ['x1'] },
+  ];
+  const tenant = useTenant(() => ({
+    secretStores: {
+      stores: [{ _id: 'ESV', type: 'GoogleSecretManagerSecretStoreProvider' }],
+      mappings: { ESV: mappings },
+    },
+  }));
+  const store = 'GoogleSecretManagerSecretStoreProvider';
+
+  test('the plan names the mapping by its id, counts only the one that would be deleted, and exits 1; the run deletes the other one', () => {
+    const plan = tenant.run(`secretstore mapping delete -i ESV -a -d`, {
+      realm: 'alpha',
+    });
+    const real = tenant.run(`secretstore mapping delete -i ESV -a -y`, {
+      realm: 'alpha',
+    });
+
+    expect([plan.status, real.status]).toEqual([1, 1]);
+    for (const run of [plan, real]) {
+      expect(run.stderr).toContain(
+        "Secret store mapping 'qa/x' is listed in secret store 'ESV' with an id"
+      );
+      expect(run.output).toContain('mapping fine (qa/x)');
+    }
+    expect(plan.output).toContain('1 mapping would be deleted.');
+    expect(
+      tenant.requests().filter((request) => /qa/.test(request.url))
+    ).toEqual([]);
+    expect(tenant.writes()).toEqual([
+      expect.stringMatching(/^DELETE .*\/mappings\/am\.a$/),
+    ]);
+  });
+
+  const storeLookups = () =>
+    tenant.urls().filter((url) => /\/secrets\/stores\/[^/]+\/ESV$/.test(url));
+
+  test('a type that was given is the type of the requests: the store is not looked up to find its type', () => {
+    const typed = tenant.run(
+      `secretstore mapping delete -i ESV -t ${store} -a -y --allow-failures`,
+      { realm: 'alpha' }
+    );
+
+    expect(typed.status).toBe(0);
+    expect(storeLookups()).toEqual([]);
+    expect(
+      tenant.urls().some((url) => url.includes(`/stores/${store}/ESV/mappings`))
+    ).toBe(true);
+  });
+
+  test('without a type the store is looked up once, to find its type (the control of the test above)', () => {
+    const untyped = tenant.run(
+      `secretstore mapping delete -i ESV -a -y --allow-failures`,
+      { realm: 'alpha' }
+    );
+
+    expect(untyped.status).toBe(0);
+    expect(storeLookups()).toHaveLength(1);
+  });
+});
+
+describe('a display name or a script name that holds a text direction control', () => {
+  // a name is shown and never put into a path, so a right-to-left override in it is no reason to refuse; but it would
+  // reorder the line that a terminal shows, so every message that shows the name writes the character out
+  const RLO = '‮';
+  const tenant = useTenant(() => ({
+    scriptStore: [{ name: `bidi${RLO}txt`, _id: 's-1' }],
+    answerRequests: [
+      {
+        method: 'GET',
+        path: '/node-designer/node-type',
+        body: customNodeList(['plainnode'], () => `bidi${RLO}txt`),
+      },
+    ],
+  }));
+  const rawTextDirectionControl = /[‪-‮⁦-⁩]/;
+
+  test('the failure of a custom node delete (the tenant does not answer it) names the node with the character written out, in the message and in the summary', () => {
+    const run = tenant.run('node delete -a -y');
+
+    expect(run.status).toBe(1);
+    expect(run.output).toContain('Error deleting custom node bidi\\u202etxt');
+    expect(run.output).toMatch(/1 of 1 custom nodes? failed/);
+    expect(run.output).not.toMatch(rawTextDirectionControl);
+  });
+
+  test('the plan of a delete of all custom nodes and the plan of a delete of all scripts write the character out', () => {
+    const nodes = tenant.run('node delete -a -d');
+    const scripts = tenant.run('script delete -a -d', { realm: 'alpha' });
+
+    expect(nodes.status).toBe(0);
+    expect(nodes.output).toContain(
+      'Dry run: Deleting node with displayName bidi\\u202etxt'
+    );
+    expect(scripts.status).toBe(0);
+    expect(scripts.output).toContain(
+      'Dry run: Deleting script bidi\\u202etxt (s-1)'
+    );
+    expect(nodes.output + scripts.output).not.toMatch(rawTextDirectionControl);
   });
 });
 
