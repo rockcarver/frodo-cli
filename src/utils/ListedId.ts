@@ -28,12 +28,16 @@ export interface ListedId {
  * an id selector is a plain name in every command): an id that is not a plain name
  * (`isPlainName`) would name another object than the one that was listed, so nothing is sent for it, the message says
  * so on the error stream, and the item counts as one failed item of the run (exit code 1, forgiven by
- * `--allow-failures`) while the other items go on. The plan (`--dry-run`) says the same as the run.
+ * `--allow-failures`) while the other items go on. An id that is not text (a number, null) is refused the same way.
+ * The plan (`--dry-run`) says the same as the run.
  * @param listed The listed id, with what the message and the summary call it.
  * @returns true when the id was refused and the caller skips it, false when it is a plain name.
  */
 export function refuseListedId(listed: ListedId): boolean {
-  if (isPlainName(listed.pathId ?? listed.listedId)) return false;
+  // a listing can hold an id that is no text (a number, null): it is no plain name, and refusing it is one failed item
+  // of the run, not an error that ends the step
+  const pathId = listed.pathId ?? listed.listedId;
+  if (typeof pathId === 'string' && isPlainName(pathId)) return false;
   printMessage(
     `${listed.subject} ${shownIdInSingleQuotes(listed.listedId)} is listed${listed.where ?? ''} with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
     'error'

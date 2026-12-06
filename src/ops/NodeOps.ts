@@ -761,7 +761,7 @@ export async function deleteCustomNode(
 
 /**
  * Delete custom nodes. The custom nodes are read first and deleted one by one, as the library deletes all of them: a
- * custom node whose id is not a plain name (cli record 0067) is refused and no request is sent for it, one that cannot
+ * custom node whose id is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md, an id selector is a plain name in every command) is refused and no request is sent for it, one that cannot
  * be deleted does not stop the others, and one summary names the ones that failed.
  * @param {boolean} allowFailures true to report custom nodes that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
@@ -789,12 +789,17 @@ export async function deleteCustomNodes(
         continue;
       }
       try {
-        report(undefined, await _deleteCustomNode(node._id, node.displayName));
+        // the id decides which node is deleted; the name only goes into the message of the library's error, so it is
+        // given with its control and format characters written out
+        report(
+          undefined,
+          await _deleteCustomNode(node._id, printable(node.displayName))
+        );
       } catch (error) {
         // as the library names the failed item of its own delete of all of them
         report(
           new FrodoError(
-            `Error deleting custom node ${node.displayName}`,
+            `Error deleting custom node ${printable(node.displayName)}`,
             error
           )
         );
@@ -832,7 +837,9 @@ export async function previewCustomNodeDelete(
 ): Promise<boolean> {
   try {
     const node = await readCustomNode(nodeId, nodeName);
-    printMessage(`Dry run: Deleting node with displayName ${node.displayName}`);
+    printMessage(
+      `Dry run: Deleting node with displayName ${printable(node.displayName)}`
+    );
     return true;
   } catch (error) {
     printError(error);

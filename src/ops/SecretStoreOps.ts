@@ -863,7 +863,7 @@ export async function deleteSecretStoreMapping(
 }
 
 /**
- * Refuse a listed secret store mapping whose id is not a plain name (cli record 0067), before any request is sent for
+ * Refuse a listed secret store mapping whose id is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md, an id selector is a plain name in every command), before any request is sent for
  * it: the id is put into the path of the delete as the tenant listed it, and the library does not look at it when it
  * deletes.
  * @param {OperationRun} run the run that counts the failed item
@@ -991,6 +991,7 @@ export async function printSecretStoreMappingDeletePlan(
       return true;
     }
     const run = new OperationRun({ unit: 'mapping' });
+    let planned = 0;
     for (const mapping of selected) {
       // the one mapping that was named is deleted by the label that was typed, not by an id the tenant listed
       if (
@@ -1000,13 +1001,15 @@ export async function printSecretStoreMappingDeletePlan(
         continue;
       }
       run.recordSuccess();
+      planned++;
       printMessage(
-        `Dry run: Deleting secret store mapping '${mapping.secretId}' from secret store '${secretStoreId}'`
+        `Dry run: Deleting secret store mapping '${printable(mapping.secretId)}' from secret store '${secretStoreId}'`
       );
     }
     if (secretId === undefined) {
+      // the mappings that the delete would send a request for: a refused one is a failed item, not a mapping to delete
       printMessage(
-        `${selected.length} ${selected.length === 1 ? 'mapping' : 'mappings'} would be deleted.`
+        `${planned} ${planned === 1 ? 'mapping' : 'mappings'} would be deleted.`
       );
     }
     return run.finish();
