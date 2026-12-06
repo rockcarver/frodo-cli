@@ -58,6 +58,11 @@ import {
   ALLOW_FAILURES_HELP,
   ALLOW_FAILURES_OPTION,
 } from '../utils/OperationRun.js';
+import {
+  ALLOW_UNRESOLVED_ESV_ATTRIBUTE,
+  allowFailuresHelpWithEsv,
+  unresolvedEsvOption,
+} from '../utils/UnresolvedEsvOption.js';
 import { assertAliasesFree, copyOptionAliases } from './OptionAlias.js';
 import {
   deferMissingMandatoryOption,
@@ -3961,6 +3966,12 @@ export class FrodoCommand extends FrodoStubCommand {
   private placeholdersFromProcessEnvironment = false;
 
   /**
+   * Whether this command can write script text (see `writesScriptText`). It
+   * decides which help text `--allow-failures` has on the command.
+   */
+  private writesScriptTextFlag = false;
+
+  /**
    * Deferred mandatory handling (see FrodoStubCommand's implementation
    * for the verbatim-commander default): record the violation instead of
    * throwing, so the preAction resolution pass can prompt for the value
@@ -4218,8 +4229,41 @@ export class FrodoCommand extends FrodoStubCommand {
    */
   multiOp(): this {
     if (!this.hasDefaultOption('allowFailures')) {
-      this.addOption(new Option(ALLOW_FAILURES_OPTION, ALLOW_FAILURES_HELP));
+      this.addOption(
+        new Option(
+          ALLOW_FAILURES_OPTION,
+          this.writesScriptTextFlag
+            ? allowFailuresHelpWithEsv()
+            : ALLOW_FAILURES_HELP
+        )
+      );
     }
+    return this;
+  }
+
+  /**
+   * Marks the command as one that can write script text (an AM script, a
+   * custom node script, or anything that holds them) and adds the shared
+   * `--allow-unresolved-esv` option (core 0030). frodo-lib refuses a script
+   * text that names an ESV placeholder for an ESV that the tenant does not
+   * hold, because it can stop AM from starting; the option lets a person write
+   * it anyway. It is not `--allow-failures`, which only changes the exit code:
+   * on a command that has both, the help of each says so. A command never
+   * declares the option itself, so its flag and help text exist once, and
+   * `handleDefaultArgsAndOpts` is the one place that sets the library's switch
+   * from it. A refused script is a failed item of the run (record 0040), so a
+   * command that writes script text is also a `multiOp()` command.
+   * @returns This command for chaining.
+   */
+  writesScriptText(): this {
+    this.writesScriptTextFlag = true;
+    if (!this.hasDefaultOption(ALLOW_UNRESOLVED_ESV_ATTRIBUTE)) {
+      this.addOption(unresolvedEsvOption());
+    }
+    const allowFailures = this.options.find(
+      (option) => option.attributeName() === 'allowFailures'
+    );
+    if (allowFailures) allowFailures.description = allowFailuresHelpWithEsv();
     return this;
   }
 
@@ -4366,6 +4410,17 @@ export class FrodoCommand extends FrodoStubCommand {
     // the same process (tests do that).
     state.setUseProcessEnvironmentForPlaceholders(
       command.readsProcessEnvironmentForPlaceholders?.() === true
+    );
+
+    // The library refuses a script text that names an ESV placeholder for an ESV
+    // that the tenant does not hold (core 0030). `--allow-unresolved-esv` is the
+    // only way to switch that off, here and for the MCP server (whose
+    // request-scoped instances take it from this state). It is set on every
+    // call, so that a command never inherits the switch of another one that ran
+    // before it in the same process, and never from anything but the option:
+    // not from the environment, a profile or a saved default.
+    state.setAllowUnresolvedEsvPlaceholders(
+      options?.[ALLOW_UNRESOLVED_ESV_ATTRIBUTE] === true
     );
 
     // FRODO_CURLIRIZE_SECRETS does what --curlirize-secrets does, for the

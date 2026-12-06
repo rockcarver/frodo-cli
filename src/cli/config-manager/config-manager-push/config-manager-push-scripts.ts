@@ -31,7 +31,7 @@ export default function setup() {
       )
     );
 
-  program.multiOp();
+  program.multiOp().writesScriptText();
 
   program.usesRealm();
 

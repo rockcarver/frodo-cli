@@ -22,6 +22,10 @@
 import type { FrodoError } from '@rockcarver/frodo-lib';
 import { AIR_GAPPED_HINT } from './AirGapHint';
 import { printMessage } from './Console';
+import {
+  ESV_PLACEHOLDER_UNRESOLVED_HINT,
+  ESV_PLACEHOLDER_UNVERIFIED_HINT,
+} from './EsvPlaceholderHint';
 
 /** The identity of an error condition, as frodo-lib names it (`FrodoError.code`). */
 export type FrodoErrorCode = NonNullable<FrodoError['code']>;
@@ -61,8 +65,8 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   AIR_GAPPED: AIR_GAPPED_HINT,
   REQUEST_PATH_REFUSED: `A value that was given (an id, a name or a path) would have made a request leave its route: the request was not sent. Give an id or a name as the tenant lists it, without a . or .. part, a slash, a backslash, a ? or a #.`,
   OPERATION_NOT_AVAILABLE: `PingOne Advanced Identity Cloud does not offer this operation in this realm, for example SAML2 providers, agents or OAuth2 clients in the root realm. The realm is not empty and your credential is not at fault: choose another realm, or leave this type out.`,
-  ESV_PLACEHOLDER_UNRESOLVED: `The script text was not written: it names an ESV that does not exist in this tenant, and a placeholder like that can stop AM from starting. Create the ESV first, or take the placeholder out of the text, comments included.`,
-  ESV_PLACEHOLDER_UNVERIFIED: `The script text was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again.`,
+  ESV_PLACEHOLDER_UNRESOLVED: ESV_PLACEHOLDER_UNRESOLVED_HINT,
+  ESV_PLACEHOLDER_UNVERIFIED: ESV_PLACEHOLDER_UNVERIFIED_HINT,
 };
 
 /** How deep to look through the errors that wrap errors. */

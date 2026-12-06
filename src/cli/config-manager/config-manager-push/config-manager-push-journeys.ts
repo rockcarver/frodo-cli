@@ -28,6 +28,7 @@ export default function setup() {
       new Option('--no-validate', 'Do not validate journeys before import.')
     )
     .multiOp()
+    .writesScriptText()
     .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(

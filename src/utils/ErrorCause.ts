@@ -1,3 +1,8 @@
+import {
+  ESV_PLACEHOLDER_UNRESOLVED_CODE,
+  ESV_PLACEHOLDER_UNVERIFIED_CODE,
+} from './EsvPlaceholderHint';
+
 /**
  * What went wrong, in one line, for the reason of a failure in a summary (see
  * `OperationRun`). A FrodoError of the library wraps the error that caused it,
@@ -12,11 +17,21 @@ export function causeOf(error: unknown): string {
   type Link = {
     message?: string;
     httpMessage?: string;
+    code?: unknown;
     originalErrors?: unknown[];
   };
   let link = error as Link;
   let httpMessage = '';
   for (;;) {
+    // The refusal of the ESV placeholder guard says which placeholder it is about; the errors under it
+    // (the reads of the ESVs that failed) say why it could not check, and are not the line worth showing.
+    if (
+      link?.code === ESV_PLACEHOLDER_UNRESOLVED_CODE ||
+      link?.code === ESV_PLACEHOLDER_UNVERIFIED_CODE
+    ) {
+      httpMessage = '';
+      break;
+    }
     if (typeof link?.httpMessage === 'string' && link.httpMessage) {
       httpMessage = link.httpMessage;
     }

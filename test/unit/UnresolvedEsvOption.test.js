@@ -1,0 +1,454 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, beforeAll, describe, expect, it } from '@jest/globals';
+import { frodo, state } from '@rockcarver/frodo-lib';
+import { FrodoCommand } from '../../src/cli/FrodoCommand.ts';
+import { isNeverSavedOption } from '../../src/utils/interactive/DefaultsStore.ts';
+import { ALLOW_FAILURES_HELP } from '../../src/utils/OperationRun.ts';
+import {
+  ALLOW_FAILURES_ESV_SENTENCE,
+  ALLOW_UNRESOLVED_ESV_HELP,
+  ALLOW_UNRESOLVED_ESV_SERVER_HELP,
+} from '../../src/utils/UnresolvedEsvOption.ts';
+import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
+
+/**
+ * `--allow-unresolved-esv` (core 0030, frodo-cli#1625): frodo-lib refuses to write a script text that names an
+ * ESV placeholder for an ESV the tenant does not hold, and this one shared option lets a person write it anyway.
+ *
+ * This test checks what shows in the command tree and how the option reaches the library:
+ * - exactly which commands have it (every command that can reach a library function that writes script text),
+ *   and that no other command has it;
+ * - that it is one flag with one help text, never saved as a default, and never `--allow-failures`;
+ * - that `handleDefaultArgsAndOpts` is the one place that sets the library's switch, from the option and from
+ *   nothing else;
+ * - that no source file calls a library function that writes script text unless this test knows it.
+ * What the commands do with it is in UnresolvedEsvFakeTenant.test.js (the real CLI against a fake tenant) and
+ * what the MCP server does with it in UnresolvedEsvMcp.test.js.
+ */
+
+/** The commands that can write script text through the library, by their full names. */
+const COMMANDS_WITH_THE_OPTION = [
+  'frodo app import',
+  'frodo authz policy import',
+  'frodo authz set import',
+  'frodo config import',
+  'frodo config push all-static',
+  'frodo config push apps',
+  'frodo config push authz-policies',
+  'frodo config push journeys',
+  'frodo config push nodes',
+  'frodo config push saml',
+  'frodo config push scripts',
+  'frodo idp import',
+  'frodo journey import',
+  'frodo node import',
+  'frodo oauth client import',
+  'frodo saml import',
+  'frodo script import',
+];
+
+/** The command that has the option for the person who starts it. */
+const SERVER = 'frodo mcp server start';
+
+const OPTION = '--allow-unresolved-esv';
+
+let leaves = [];
+let byName = new Map();
+
+beforeAll(async () => {
+  leaves = await loadLeafCommands();
+  byName = new Map(leaves.map((leaf) => [fullName(leaf), leaf]));
+});
+
+const optionOf = (leaf) => leaf.options.find((o) => o.long === OPTION);
+
+describe('which commands have --allow-unresolved-esv', () => {
+  it('the commands that can write script text have it, and the MCP server has it for the person who starts it', () => {
+    const have = leaves.filter(optionOf).map(fullName).sort();
+    expect(have).toEqual([...COMMANDS_WITH_THE_OPTION, SERVER].sort());
+  });
+
+  it('no other command has it', () => {
+    const extra = leaves
+      .filter((leaf) => optionOf(leaf))
+      .map(fullName)
+      .filter((name) => ![...COMMANDS_WITH_THE_OPTION, SERVER].includes(name));
+    expect(extra).toEqual([]);
+  });
+
+  it('is on a command with --allow-failures: a refused script is a failed item of a run (record 0040)', () => {
+    for (const name of COMMANDS_WITH_THE_OPTION) {
+      const leaf = byName.get(name);
+      expect({
+        name,
+        allowFailures: leaf.options.some((o) => o.long === '--allow-failures'),
+      }).toEqual({ name, allowFailures: true });
+    }
+  });
+});
+
+describe('how --allow-unresolved-esv is declared', () => {
+  it('is a plain switch: one flag, no value, no default, no environment variable', () => {
+    for (const leaf of leaves.filter(optionOf)) {
+      const option = optionOf(leaf);
+      expect({ name: fullName(leaf), flags: option.flags }).toEqual({
+        name: fullName(leaf),
+        flags: OPTION,
+      });
+      expect(option.required).toBe(false);
+      expect(option.optional).toBe(false);
+      expect(option.defaultValue).toBeUndefined();
+      expect(option.envVar).toBeUndefined();
+      expect(option.attributeName()).toBe('allowUnresolvedEsv');
+    }
+  });
+
+  it('is never saved as a default: it is a decision for one run', () => {
+    for (const leaf of leaves.filter(optionOf)) {
+      expect({
+        name: fullName(leaf),
+        neverSaved: isNeverSavedOption(optionOf(leaf)),
+      }).toEqual({ name: fullName(leaf), neverSaved: true });
+    }
+  });
+
+  it('has one help text on the commands that write script text, and another on the MCP server', () => {
+    for (const name of COMMANDS_WITH_THE_OPTION) {
+      expect(optionOf(byName.get(name)).description).toBe(
+        ALLOW_UNRESOLVED_ESV_HELP
+      );
+    }
+    expect(optionOf(byName.get(SERVER)).description).toBe(
+      ALLOW_UNRESOLVED_ESV_SERVER_HELP
+    );
+  });
+
+  it('the help says what the option writes, what happens without it, and that it is not --allow-failures', () => {
+    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain(
+      'an ESV that the tenant does not hold'
+    );
+    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain('failed item');
+    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain('exits with code 1');
+    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain('can stop AM from starting');
+    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain(
+      'It is not --allow-failures, which only changes the exit code'
+    );
+    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain('Never saved as a default');
+  });
+
+  it('the help of the MCP server option says that only the person who starts the server can set it', () => {
+    expect(ALLOW_UNRESOLVED_ESV_SERVER_HELP).toContain(
+      'Only the person who starts the server can set it: no tool call can'
+    );
+  });
+
+  it('the help of --allow-failures says in one sentence that it is not the other, on the commands that have both', () => {
+    for (const name of COMMANDS_WITH_THE_OPTION) {
+      const allowFailures = byName
+        .get(name)
+        .options.find((o) => o.long === '--allow-failures');
+      expect(allowFailures.description).toBe(
+        `${ALLOW_FAILURES_HELP} ${ALLOW_FAILURES_ESV_SENTENCE}`
+      );
+    }
+    expect(ALLOW_FAILURES_ESV_SENTENCE).toContain('--allow-unresolved-esv');
+    expect(ALLOW_FAILURES_ESV_SENTENCE).not.toContain('\n');
+  });
+
+  it('the help of --allow-failures is untouched on the commands that cannot write script text', () => {
+    const others = leaves.filter(
+      (leaf) =>
+        leaf.options.some((o) => o.long === '--allow-failures') &&
+        !optionOf(leaf)
+    );
+    expect(others.length).toBeGreaterThan(100);
+    for (const leaf of others) {
+      expect(
+        leaf.options.find((o) => o.long === '--allow-failures').description
+      ).toBe(ALLOW_FAILURES_HELP);
+    }
+  });
+
+  it('neither help text holds a placeholder that frodo could import, or the word "because"', () => {
+    for (const text of [
+      ALLOW_UNRESOLVED_ESV_HELP,
+      ALLOW_UNRESOLVED_ESV_SERVER_HELP,
+      ALLOW_FAILURES_ESV_SENTENCE,
+    ]) {
+      expect(text).not.toMatch(/&\{esv\.[A-Za-z0-9_.-]/);
+      expect(text).not.toMatch(/\bbecause\b/i);
+    }
+  });
+});
+
+describe('writesScriptText on a command built here', () => {
+  const build = (order) => {
+    const command = new FrodoCommand('frodo group leaf', [], undefined, {
+      local: true,
+    });
+    for (const step of order) command[step]();
+    return command;
+  };
+  const optionsOf = (command) => command.options.map((o) => o.long);
+  const allowFailures = (command) =>
+    command.options.find((o) => o.long === '--allow-failures');
+
+  it('adds the override and tells the two options apart, in either order', () => {
+    for (const order of [
+      ['multiOp', 'writesScriptText'],
+      ['writesScriptText', 'multiOp'],
+    ]) {
+      const command = build(order);
+      expect({ order, options: optionsOf(command) }).toEqual({
+        order,
+        options: expect.arrayContaining(['--allow-failures', OPTION]),
+      });
+      expect({ order, help: allowFailures(command).description }).toEqual({
+        order,
+        help: `${ALLOW_FAILURES_HELP} ${ALLOW_FAILURES_ESV_SENTENCE}`,
+      });
+    }
+  });
+
+  it('is idempotent: a second call adds nothing', () => {
+    const command = build(['multiOp', 'writesScriptText', 'writesScriptText']);
+    expect(optionsOf(command).filter((o) => o === OPTION)).toHaveLength(1);
+  });
+
+  it('a command that only has multiOp keeps the plain help and has no override', () => {
+    const command = build(['multiOp']);
+    expect(allowFailures(command).description).toBe(ALLOW_FAILURES_HELP);
+    expect(optionsOf(command)).not.toContain(OPTION);
+  });
+});
+
+describe('how the option reaches the library', () => {
+  afterEach(() => {
+    state.setAllowUnresolvedEsvPlaceholders(false);
+  });
+
+  /** Runs the shared handling of the default options of a command, as its action does. */
+  const handle = (name, options) => {
+    const command = byName.get(name);
+    command.handleDefaultArgsAndOpts(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      options,
+      command
+    );
+  };
+
+  it('the library refuses by default', () => {
+    expect(state.getAllowUnresolvedEsvPlaceholders()).toBe(false);
+  });
+
+  it('the option switches the library on, on every command that has it', () => {
+    for (const name of [...COMMANDS_WITH_THE_OPTION, SERVER]) {
+      state.setAllowUnresolvedEsvPlaceholders(false);
+      handle(name, { allowUnresolvedEsv: true });
+      expect({ name, on: state.getAllowUnresolvedEsvPlaceholders() }).toEqual({
+        name,
+        on: true,
+      });
+    }
+  });
+
+  it('without the option the library stays off', () => {
+    for (const name of [...COMMANDS_WITH_THE_OPTION, SERVER]) {
+      state.setAllowUnresolvedEsvPlaceholders(false);
+      handle(name, {});
+      expect({ name, on: state.getAllowUnresolvedEsvPlaceholders() }).toEqual({
+        name,
+        on: false,
+      });
+    }
+  });
+
+  it('--allow-failures alone never switches it on', () => {
+    handle('frodo script import', { allowFailures: true });
+    expect(state.getAllowUnresolvedEsvPlaceholders()).toBe(false);
+  });
+
+  it('only a switch that is given counts: not a string, not a number, not another option', () => {
+    for (const value of ['true', 'yes', 1, {}, [], null, undefined, false]) {
+      handle('frodo script import', { allowUnresolvedEsv: value });
+      expect({
+        value,
+        on: state.getAllowUnresolvedEsvPlaceholders(),
+      }).toEqual({ value, on: false });
+    }
+    handle('frodo script import', { allowUnresolvedEsvPlaceholders: true });
+    expect(state.getAllowUnresolvedEsvPlaceholders()).toBe(false);
+  });
+
+  it('the process environment never switches it on', () => {
+    const saved = { ...process.env };
+    try {
+      for (const name of [
+        'FRODO_ALLOW_UNRESOLVED_ESV',
+        'FRODO_MCP_ALLOW_UNRESOLVED_ESV',
+        'FRODO_ALLOW_UNRESOLVED_ESV_PLACEHOLDERS',
+      ]) {
+        process.env[name] = 'true';
+      }
+      handle('frodo script import', {});
+      handle(SERVER, {});
+      expect(state.getAllowUnresolvedEsvPlaceholders()).toBe(false);
+    } finally {
+      process.env = saved;
+    }
+  });
+
+  it('a command never inherits the switch of the one that ran before it in the same process', () => {
+    handle('frodo script import', { allowUnresolvedEsv: true });
+    expect(state.getAllowUnresolvedEsvPlaceholders()).toBe(true);
+    handle('frodo node import', {});
+    expect(state.getAllowUnresolvedEsvPlaceholders()).toBe(false);
+  });
+
+  it('the instance of the library that the CLI builds sees the same state', () => {
+    handle('frodo script import', { allowUnresolvedEsv: true });
+    expect(frodo.state.getAllowUnresolvedEsvPlaceholders()).toBe(true);
+  });
+});
+
+/**
+ * Every source file that names a function of the library that writes script text, directly or by importing
+ * a document that holds it (a journey, an application, a policy, a SAML provider, a social identity provider,
+ * an OAuth2 client, the full configuration). The commands that reach them have the option (the list above);
+ * a new file in this list means a new route to the tenant: give the commands above it the option and add the file.
+ */
+const WRITERS = [
+  'createScript',
+  'updateScript',
+  'updateScriptSource',
+  'importScripts',
+  'updateCustomNode',
+  'importCustomNodes',
+  'importFullConfiguration',
+  'importJourney',
+  'importJourneys',
+  'importSocialIdentityProvider',
+  'importSocialIdentityProviders',
+  'importFirstSocialIdentityProvider',
+  'importOAuth2Client',
+  'importOAuth2Clients',
+  'importFirstOAuth2Client',
+  'importPolicy',
+  'importPolicies',
+  'importFirstPolicy',
+  'importPolicySet',
+  'importPolicySets',
+  'importFirstPolicySet',
+  'importSaml2Provider',
+  'importSaml2Providers',
+  'importApplication',
+  'importApplications',
+  'importFirstApplication',
+  'importApplicationByName',
+];
+
+/** The files that call a writer, each with the commands that reach it (a command that reaches it through another file is not listed). */
+const WRITER_FILES = {
+  'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': [
+    'frodo config push authz-policies',
+  ],
+  'src/configManagerOps/FrConfigCustomNodesOps.ts': ['frodo config push nodes'],
+  'src/configManagerOps/FrConfigJourneysOps.ts': ['frodo config push journeys'],
+  'src/configManagerOps/FrConfigSamlOps.ts': ['frodo config push saml'],
+  'src/configManagerOps/FrConfigScriptOps.ts': [
+    'frodo config push scripts',
+    'frodo config push apps',
+  ],
+  'src/ops/ApplicationConfigOps.ts': ['frodo config push apps'],
+  'src/ops/ApplicationOps.ts': ['frodo app import'],
+  'src/ops/ConfigOps.ts': ['frodo config import'],
+  'src/ops/IdpOps.ts': ['frodo idp import'],
+  'src/ops/JourneyOps.ts': ['frodo journey import'],
+  'src/ops/NodeOps.ts': ['frodo node import'],
+  'src/ops/OAuth2ClientOps.ts': ['frodo oauth client import'],
+  'src/ops/PolicyOps.ts': ['frodo authz policy import'],
+  'src/ops/PolicySetOps.ts': ['frodo authz set import'],
+  'src/ops/Saml2Ops.ts': ['frodo saml import'],
+  'src/ops/ScriptOps.ts': ['frodo script import'],
+};
+
+/**
+ * Files that name a writer and are not routes for the text of a user: the script that `frodo login setup`
+ * creates is generated by frodo from a template, and a comment of the shell completion names a facade path.
+ */
+const NOT_A_ROUTE = {
+  'src/ops/LoginSetupOps.ts':
+    'writes the session-capture script that frodo generates from a template',
+  'src/ops/ShellAutoCompleteOps.ts': 'names a facade path in a comment',
+};
+
+describe('the routes to the library functions that write script text', () => {
+  const root = path.resolve(import.meta.dirname, '../..');
+  const sources = () => {
+    const found = [];
+    const walk = (directory) => {
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const full = path.join(directory, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.ts')) found.push(full);
+      }
+    };
+    walk(path.join(root, 'src'));
+    return found;
+  };
+  const named = new RegExp(`\\b(${WRITERS.join('|')})\\b`);
+  const HOW_TO_FIX =
+    'A source file that calls a function of the library that writes script text is a route to a tenant: ' +
+    'the commands that reach it need `.writesScriptText()` (it adds --allow-unresolved-esv; core 0030). ' +
+    'Give them the option, add them to COMMANDS_WITH_THE_OPTION and the file to WRITER_FILES in test/unit/UnresolvedEsvOption.test.js. ' +
+    'A file that is not a route of a user text goes to NOT_A_ROUTE with the reason.';
+
+  it('finds the files, so that the check has something to check', () => {
+    expect(sources().length).toBeGreaterThan(300);
+  });
+
+  it(`every file that names a writer is known; ${HOW_TO_FIX}`, () => {
+    const found = sources()
+      .filter((file) => named.test(fs.readFileSync(file, 'utf8')))
+      .map((file) => path.relative(root, file))
+      .sort();
+    expect(found).toEqual(
+      [...Object.keys(WRITER_FILES), ...Object.keys(NOT_A_ROUTE)].sort()
+    );
+  });
+
+  it('every command that a route is listed for has the option', () => {
+    for (const name of Object.values(WRITER_FILES).flat()) {
+      expect({ name, has: COMMANDS_WITH_THE_OPTION.includes(name) }).toEqual({
+        name,
+        has: true,
+      });
+    }
+  });
+
+  it('every function in the list is still a function of the library facade', () => {
+    const names = new Set();
+    const collect = (value, depth) => {
+      if (!value || typeof value !== 'object' || depth > 3) return;
+      for (const [key, inner] of Object.entries(value)) {
+        names.add(key);
+        collect(inner, depth + 1);
+      }
+    };
+    collect(frodo, 0);
+    const facade = [...names];
+    // a name that the library no longer has would let the scan above look for nothing
+    const missing = WRITERS.filter((name) => !facade.includes(name));
+    expect(missing).toEqual([]);
+  });
+
+  it('the files that are not a route each have a reason', () => {
+    for (const reason of Object.values(NOT_A_ROUTE)) {
+      expect(reason.length).toBeGreaterThan(10);
+    }
+  });
+});

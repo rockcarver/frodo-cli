@@ -30,6 +30,7 @@ export default function setup() {
       )
     )
     .multiOp()
+    .writesScriptText()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

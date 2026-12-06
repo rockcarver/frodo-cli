@@ -78,6 +78,7 @@ export default function setup() {
         c.command(`  $ frodo journey import -A ${s.connId} ${s.realm}\n`)
     )
     .multiOp()
+    .writesScriptText()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

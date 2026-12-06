@@ -5,7 +5,10 @@ import { FrodoCommand } from '../../FrodoCommand';
 
 export default function setup() {
   const program = new FrodoCommand('frodo config push authz-policies');
-  program.description('Import authorization policies.').multiOp();
+  program
+    .description('Import authorization policies.')
+    .multiOp()
+    .writesScriptText();
 
   program.action(async (host, realm, user, password, options, command) => {
     command.handleDefaultArgsAndOpts(

@@ -6,27 +6,42 @@ exports[`CLI help interface for 'config push authz-policies' should be expected 
 [Experimental] Import authorization policies.
 
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
 
 Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.
+  --allow-failures        Report operations that fail, but still exit with code
+                          0. Without this option the command runs every
+                          operation, prints a summary of what failed and exits
+                          with code 1. It does not write script text that names
+                          an ESV that does not exist: that is what
+                          --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write script text that names an ESV placeholder
+                          (\`&{esv.<name>}\`) for an ESV that the tenant does not
+                          hold, or that could not be checked when the ESVs of
+                          the tenant could not be read. Without it such a script
+                          is refused: it counts as a failed item, the other
+                          items still run, and the command exits with code 1. A
+                          placeholder like that can stop AM from starting, so
+                          use this option only if you know the ESV will exist.
+                          It is not --allow-failures, which only changes the
+                          exit code and never writes a refused script. Never
+                          saved as a default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.
 "
 `;

@@ -13,6 +13,7 @@ import { stderr as logUpdateStderr } from 'log-update';
 import { accessAdviceFor } from './AccessErrorAdvice';
 import { airGappedHintFor } from './AirGapHint';
 import c from './ColorTheme';
+import { esvPlaceholderHintFor } from './EsvPlaceholderHint';
 import { clearTransientFrame } from './interactive/TransientFrame';
 
 const arcSpinner = {
@@ -310,6 +311,13 @@ export function printError(error: Error, message?: string) {
       // option of this command line: the advice is ours (cli#1307).
       {
         const hint = airGappedHintFor(error);
+        if (hint) printMessage(hint, 'info');
+      }
+      // A script text that names an ESV placeholder for an ESV the tenant does
+      // not hold, or that could not be checked, was not written (core 0030): the
+      // library states the facts, the way out is ours.
+      {
+        const hint = esvPlaceholderHintFor(error);
         if (hint) printMessage(hint, 'info');
       }
       // An interactive login that lacks the reach for the command: name the

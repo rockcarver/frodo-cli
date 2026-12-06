@@ -91,6 +91,7 @@ export default function setup() {
       purpose: 'what to import',
     })
     .multiOp()
+    .writesScriptText()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {
