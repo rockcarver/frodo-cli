@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-11-10
+status: accepted
+date: 2026-12-05
 decision-makers:
   - maintainers
 applies-to:
@@ -9,6 +9,7 @@ applies-to:
   - src/utils/interactive/**
 issues:
   - rockcarver/frodo-cli#1207
+seal: sha256-g1:96234660982515fea5026e68d46f305e30dbc7bc0d3ce7ce4572ef273debef9e
 ---
 
 # The realm is a row of the connection page
