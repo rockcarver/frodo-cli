@@ -521,3 +521,53 @@ describe('the hint for a request that the library refused before it was sent', (
     ).toBeUndefined();
   });
 });
+
+// PingOne Advanced Identity Cloud answers 403 "This operation is not available
+// in PingOne Advanced Identity Cloud." for a thing that the deployment does not
+// offer (frodo-lib 5.0.0-67): a read of the library throws it with the code
+// OPERATION_NOT_AVAILABLE instead of answering an empty list. The library
+// states the fact; which realm to choose, and what to leave out, is advice of
+// this command line.
+describe('the hint for an operation that the deployment does not offer', () => {
+  test('31: the library has the code, and it has a hint of one line that says it is not an empty realm and names no option', () => {
+    expect(FrodoError.codes).toContain('OPERATION_NOT_AVAILABLE');
+    const hint = ERROR_CODE_HINTS.OPERATION_NOT_AVAILABLE;
+    expect(hint).toMatch(/^[^\n]+$/);
+    expect(hint).toContain('does not offer this operation in this realm');
+    expect(hint).toContain('The realm is not empty');
+    expect(hint).toContain('choose another realm');
+    expect(hint).not.toMatch(/--[a-z]/);
+    expect(hint).not.toMatch(/'frodo /);
+    // it is the advice of this code only
+    const others = Object.entries(ERROR_CODE_HINTS)
+      .filter(([code]) => code !== 'OPERATION_NOT_AVAILABLE')
+      .map(([, line]) => line);
+    expect(others).not.toContain(hint);
+  });
+
+  test('32: the hint is found through the wrappers that an ops function and a login put around the error', () => {
+    const answer = new FrodoError(
+      'This operation is not available in PingOne Advanced Identity Cloud.',
+      undefined,
+      'OPERATION_NOT_AVAILABLE'
+    );
+    const wrapped = new FrodoError(
+      'Error getting tokens',
+      new FrodoError('Error reading SAML2 providers', answer)
+    );
+    expect(wrapped.code).toBeUndefined();
+    expect(errorCodeOf(wrapped)).toBe('OPERATION_NOT_AVAILABLE');
+    expect(errorHintFor(wrapped)).toBe(
+      ERROR_CODE_HINTS.OPERATION_NOT_AVAILABLE
+    );
+    // a 403 that carries no code is not this answer
+    expect(
+      errorHintFor(
+        new FrodoError(
+          'Error reading SAML2 providers',
+          new Error('Request failed with status code 403')
+        )
+      )
+    ).toBeUndefined();
+  });
+});
