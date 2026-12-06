@@ -1,6 +1,6 @@
 # Issue Concierge pin. issue-concierge-updater rewrites version and sha; change channel by hand
 # (stable | prerelease). Do not edit the other lines.
 source: gearsnlevers/issue-concierge
-version: v2.5.0
-sha: dbfac8c9497013df43f075076d1e39b3fb6c77a9
+version: v2.6.0
+sha: 5fb57fb00f9104779d67d99b96ccfddb499ed4e8
 channel: stable

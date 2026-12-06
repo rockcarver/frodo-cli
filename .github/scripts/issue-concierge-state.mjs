@@ -236,6 +236,28 @@ export function runHealth(runs, { now, days = 7 }) {
   return { lastGood: [...lastGood.values()].sort((a, b) => shortGateName(a.name).localeCompare(shortGateName(b.name))), failures };
 }
 
+/**
+ * Runs of the event `pull_request_target` that ended `startup_failure` in the last `days` days, in any workflow: GitHub did not
+ * start them. In a public repository the usual cause is its default policy for that event, which an Actions event policy lifts
+ * (docs/deployment.md). Unlike runHealth this is not limited to the Concierge's workflows: the Record Keeper's check, or a workflow
+ * of the repository's own, is refused the same way. A refused run of another event is not counted, nor is a failure of one that started.
+ * runs: [{ name, event, conclusion, created_at }], the newest 300 at most (the listing of status-issue.mjs reads three pages of 100), so in a
+ * repository that starts more runs than that the older part of the seven days is not seen and the count is a lower bound.
+ * Returns { count, workflows: [{ name, count }] }, the workflow with most runs first.
+ */
+export function policyBlocked(runs, { now, days = 7 }) {
+  const counts = new Map();
+  let count = 0;
+  for (const r of runs) {
+    if (r.event !== 'pull_request_target' || r.conclusion !== 'startup_failure' || Date.parse(r.created_at) < now - days * 86400000) continue;
+    count += 1;
+    const name = String(r.name || '');
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  const workflows = [...counts].map(([name, n]) => ({ name, count: n })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return { count, workflows };
+}
+
 /** The pin file's source, version and channel. */
 export function readPin(text) {
   const value = (key) => new RegExp(`^${key}:\\s*(\\S+)`, 'm').exec(String(text || ''))?.[1];
