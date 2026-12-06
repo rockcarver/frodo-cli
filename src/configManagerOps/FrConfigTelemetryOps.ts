@@ -17,7 +17,9 @@ import {
   stopProgressIndicator,
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
 const { exportTelemetry, importTelemetry, readTelemetry, deleteTelemetry } =
@@ -277,7 +279,17 @@ export async function configManagerDeleteTelemetry(
       run.recordFailure(label, 'the exporter has no id');
       continue;
     }
-    const label = `${exporterCategory}/${id}`;
+    const label = `${exporterCategory}/${printable(id)}`;
+    if (
+      refuseListedId({
+        run,
+        subject: 'Telemetry exporter',
+        listedId: id,
+        label,
+      })
+    ) {
+      continue;
+    }
     if (dryRun) {
       printMessage(`Dry run: Deleting telemetry exporter: ${label}`);
       continue;
