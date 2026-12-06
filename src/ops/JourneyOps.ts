@@ -23,8 +23,7 @@ import {
   updateProgressIndicator,
   verboseMessage,
 } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { esvPlaceholderHintOnce } from '../utils/EsvPlaceholderHint';
+import { causeOf, esvPlaceholderHintOnce } from '../utils/ErrorCause';
 import { refuseListedId } from '../utils/ListedId';
 import { describeFailure, OperationRun } from '../utils/OperationRun';
 import { printable, shownIdInSingleQuotes } from '../utils/PlainName';

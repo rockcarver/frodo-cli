@@ -4,6 +4,13 @@ import {
 } from './EsvPlaceholderHint';
 
 /**
+ * The way out of a refusal of the ESV placeholder guard, once for a run (see `EsvPlaceholderHint`). It is exported
+ * here too, so that an ops file that prints what went wrong takes the cause and the advice from one module: the
+ * unit tests of those files load this module as it is and replace the others.
+ */
+export { esvPlaceholderHintOnce } from './EsvPlaceholderHint';
+
+/**
  * What went wrong, in one line, for the reason of a failure in a summary (see
  * `OperationRun`). A FrodoError of the library wraps the error that caused it,
  * and its own message only says what was being done ("Error deleting alpha realm
