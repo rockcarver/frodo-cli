@@ -43,7 +43,12 @@ import {
   missingNodesReason,
 } from '../utils/JourneyExportErrors';
 import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+import {
+  isPlainName,
+  PLAIN_NAME_RULE,
+  printable,
+  shownIdInSingleQuotes,
+} from '../utils/PlainName';
 import {
   unreadableSources,
   type ClearingError,
@@ -915,6 +920,15 @@ async function deleteNamedJourney(
   }
   // the listed id is what is deleted, never the text that was typed
   const target = journey._id as string;
+  if (!isPlainName(target)) {
+    // the tenant lists an id that cannot be put into a path as it is: it would name another journey
+    // than the one that was listed
+    printMessage(
+      `Journey ${shownIdInSingleQuotes(target)} is listed in realm '${printable(realm)}' with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
+      'error'
+    );
+    return false;
+  }
 
   if (unreadable) {
     printMessage(

@@ -1,5 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import {
+  holdsControlCharacter,
+  isBlankText,
   isPlainName,
   PLAIN_NAME_RULE,
   printable,
@@ -105,13 +107,52 @@ describe('isPlainName', () => {
     ['a\u2069b', 'a pop of an isolate'],
     ['a\u200bb', 'a zero width space'],
     ['a\u2060b', 'a word joiner'],
-    ['\ufeffa', 'a byte order mark'],
+    ['\ufeffa', 'a byte order mark at the start'],
+    ['a\ufeffb', 'a byte order mark inside'],
+    [' a', 'a blank at the start'],
+    ['a ', 'a blank at the end'],
+    ['\u00a0a', 'a no-break space at the start'],
+    ['a\u3000', 'an ideographic space at the end'],
+    ['a\n', 'a line feed at the end'],
+    ['a\u2028b', 'a line separator'],
+    ['a\u2029b', 'a paragraph separator'],
+    ['\u200b', 'a zero width space alone'],
+    ['\u2060\ufeff', 'a word joiner and a byte order mark alone'],
+    ['\u200d', 'a zero width joiner alone'],
+    ['\u200c\u200b ', 'invisible characters and a blank alone'],
+    ['\u3164', 'a Hangul filler alone'],
+    ['\uffa0', 'a halfwidth Hangul filler alone'],
+    ['\u2800', 'a braille blank alone'],
+    [
+      '\u034f\u2800\u3164',
+      'a grapheme joiner, a braille blank and a Hangul filler',
+    ],
+    ['a\ud800b', 'a lone high surrogate'],
+    ['a\udc00b', 'a lone low surrogate'],
+    ['\ud83d', 'a high surrogate at the end'],
+    ['\udc68\ud83d', 'a pair in the wrong order'],
   ])('%j (%s) is not a plain name', (name) => {
     expect(isPlainName(name)).toBe(false);
   });
 
+  // a blank inside a name is part of a name (a journey is called 'Login with Email'); a pair of surrogates is one
+  // character beyond U+FFFF (an emoji), which a name may hold
+  test.each([
+    ['a b', 'a blank inside'],
+    ['Login with Email', 'blanks inside'],
+    ['a\ud83d\udc68b', 'a surrogate pair inside'],
+    ['\ud83d\udc68', 'a surrogate pair alone'],
+    ['a\u3164b', 'a Hangul filler inside a longer name'],
+    ['\ud55c\u3164\uad6d', 'a Hangul filler between two syllables'],
+    ['a\u2800', 'a braille blank after a letter'],
+  ])('%j (%s) is a plain name', (name) => {
+    expect(isPlainName(name)).toBe(true);
+  });
+
   test('the rule says what it refuses, in the words of a message', () => {
     expect(PLAIN_NAME_RULE).toContain('a plain name is not blank');
+    expect(PLAIN_NAME_RULE).toContain('does not start or end with a blank');
+    expect(PLAIN_NAME_RULE).toContain('lone surrogate');
     expect(PLAIN_NAME_RULE).toContain('..');
     // the semicolon sits with the other characters of a path: `?, #, %, ;`
     expect(PLAIN_NAME_RULE).toContain('?, #, %, ;, ..');
@@ -120,6 +161,81 @@ describe('isPlainName', () => {
     expect(PLAIN_NAME_RULE).toContain('invisible separator');
     // a joiner, a mark or a tag character is not refused, so the rule does not say "format character"
     expect(PLAIN_NAME_RULE).not.toContain('format character');
+  });
+});
+
+describe('isBlankText', () => {
+  test.each([
+    [''],
+    [' '],
+    ['\t\n'],
+    ['\u00a0'],
+    ['\u3000'],
+    ['\u2028'],
+    ['\u200b'],
+    ['\u2060'],
+    ['\ufeff'],
+    ['\u200d'],
+    ['\u202e'],
+    ['\u200b \u2060\ufeff'],
+    ['\u3164'],
+    ['\uffa0'],
+    ['\u115f\u1160'],
+    ['\u2800'],
+    ['\u034f'],
+    ['\u17b4\u17b5'],
+    ['\ufe0f'],
+    ['\u180b'],
+    ['\u{e0020}'],
+    [' \u3164\u2800\u200b '],
+  ])('%j shows nothing', (text) => {
+    expect(isBlankText(text)).toBe(true);
+  });
+
+  test.each([
+    ['a'],
+    [' a '],
+    ['\u200ba\u200b'],
+    ['\u0000'],
+    ['.'],
+    ['\u{1F468}\u200D\u{1F469}'],
+    ['\u2764\ufe0f'],
+    ['a\u3164b'],
+    ['\u3164a'],
+    ['a\u2800'],
+    ['\u2800\u2800a'],
+    ['\ud55c\u3164\uad6d'],
+  ])('%j shows something', (text) => {
+    expect(isBlankText(text)).toBe(false);
+  });
+});
+
+describe('holdsControlCharacter', () => {
+  test.each([
+    ['a\u0000b'],
+    ['a\u0001b'],
+    ['a\tb'],
+    ['a\nb'],
+    ['a\u001bb'],
+    ['a\u007fb'],
+    ['a\u0085b'],
+    ['a\u009fb'],
+    ['a\u2028b'],
+    ['a\u2029b'],
+  ])('%j holds one', (text) => {
+    expect(holdsControlCharacter(text)).toBe(true);
+  });
+
+  test.each([
+    [''],
+    ['a b'],
+    ['a\u00a0b'],
+    ['a\u200bb'],
+    ['caf\u00e9'],
+    ['a\u3000b'],
+    ['\u{1F468}\u200D\u{1F469}'],
+  ])('%j holds none', (text) => {
+    expect(holdsControlCharacter(text)).toBe(false);
   });
 });
 
