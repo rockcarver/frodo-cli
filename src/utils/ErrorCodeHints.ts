@@ -22,6 +22,11 @@
 import type { FrodoError } from '@rockcarver/frodo-lib';
 import { AIR_GAPPED_HINT } from './AirGapHint';
 import { printMessage } from './Console';
+import {
+  ESV_PLACEHOLDER_RECOVERY_DOC,
+  ESV_PLACEHOLDER_UNRESOLVED_HINT,
+  ESV_PLACEHOLDER_UNVERIFIED_HINT,
+} from './EsvPlaceholderHint';
 
 /** The identity of an error condition, as frodo-lib names it (`FrodoError.code`). */
 export type FrodoErrorCode = NonNullable<FrodoError['code']>;
@@ -61,6 +66,8 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   AIR_GAPPED: AIR_GAPPED_HINT,
   REQUEST_PATH_REFUSED: `A value that was given (an id, a name or a path) would have made a request leave its route: the request was not sent. Give an id or a name as the tenant lists it, without a . or .. part, a slash, a backslash, a ? or a #.`,
   OPERATION_NOT_AVAILABLE: `PingOne Advanced Identity Cloud does not offer this operation in this realm, for example SAML2 providers, agents or OAuth2 clients in the root realm. The realm is not empty and your credential is not at fault: choose another realm, or leave this type out.`,
+  ESV_PLACEHOLDER_UNRESOLVED: ESV_PLACEHOLDER_UNRESOLVED_HINT,
+  ESV_PLACEHOLDER_UNVERIFIED: ESV_PLACEHOLDER_UNVERIFIED_HINT,
 };
 
 /** How deep to look through the errors that wrap errors. */
@@ -129,13 +136,51 @@ export function errorCodeOf(error: unknown): FrodoErrorCode | undefined {
 }
 
 /**
- * The advice for a failed login.
+ * The advice for an answer of 503 (core 0030). When AM answers 503 soon after an import, a script that names an ESV
+ * that does not exist can be the reason (one report; the documentation names a reference to an ESV that does not
+ * exist as a cause of system errors), and then nothing can log in to repair it. The command line does not know that
+ * this is the reason, so the advice says "if", and links the recovery guide. It is the CLI's: the library words the
+ * facts and never names a guide.
+ */
+export const SERVICE_UNAVAILABLE_HINT = `If you changed configuration just before, an unresolved ESV placeholder in a script can stop AM from starting: see ${ESV_PLACEHOLDER_RECOVERY_DOC}`;
+
+/**
+ * Whether an error is an answer of 503 (Service Unavailable), or wraps one. The status is read from what the error
+ * says it is: an HTTP error that carries a response, or the `httpStatus` of a `FrodoError` that wraps one directly.
+ * The wording of a message is not read.
+ * @param error the error that an operation raised
+ * @returns true if the error, or an error that it wraps, answers with the status 503
+ */
+export function isServiceUnavailable(error: unknown): boolean {
+  const look = (candidate: unknown, depth: number): boolean => {
+    if (!candidate || typeof candidate !== 'object' || depth > MAX_DEPTH) {
+      return false;
+    }
+    const { httpStatus, response, originalErrors } = candidate as {
+      httpStatus?: unknown;
+      response?: { status?: unknown } | null;
+      originalErrors?: unknown;
+    };
+    if (httpStatus === 503 || response?.status === 503) return true;
+    return (
+      Array.isArray(originalErrors) &&
+      originalErrors.some((inner) => look(inner, depth + 1))
+    );
+  };
+  return look(error, 0);
+}
+
+/**
+ * The advice for a failed login, or for a tool of the MCP server that failed.
+ * The hint for a code of the library comes first; an answer of 503 gets the
+ * advice for it when no code has one.
  * @param error the error that a login raised
- * @returns one line of advice, or undefined if the error carries no code that has a hint
+ * @returns one line of advice, or undefined if the error carries no code that has a hint and is no answer of 503
  */
 export function errorHintFor(error: unknown): string | undefined {
   const code = errorCodeOf(error);
-  return code ? ERROR_CODE_HINTS[code] : undefined;
+  if (code) return ERROR_CODE_HINTS[code];
+  return isServiceUnavailable(error) ? SERVICE_UNAVAILABLE_HINT : undefined;
 }
 
 /**

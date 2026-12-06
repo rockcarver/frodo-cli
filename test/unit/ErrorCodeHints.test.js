@@ -571,3 +571,89 @@ describe('the hint for an operation that the deployment does not offer', () => {
     ).toBeUndefined();
   });
 });
+
+// A script text that names an ESV placeholder for an ESV the tenant does not
+// hold is refused before it is written (frodo-lib 5.0.0-68): the library says
+// which placeholder and which ESV id, with the code ESV_PLACEHOLDER_UNRESOLVED,
+// or says that it could not check because the ESVs of a Cloud tenant cannot be
+// read, with ESV_PLACEHOLDER_UNVERIFIED. What to do next is advice of this
+// command line.
+describe('the hints for a script text that names an ESV placeholder', () => {
+  const ESV_CODES = [
+    'ESV_PLACEHOLDER_UNRESOLVED',
+    'ESV_PLACEHOLDER_UNVERIFIED',
+  ];
+
+  test('33: the library has both codes, and each has a hint of one line of its own', () => {
+    expect(FrodoError.codes).toEqual(expect.arrayContaining(ESV_CODES));
+    for (const code of ESV_CODES) {
+      expect(ERROR_CODE_HINTS[code]).toMatch(/^[^\n]+$/);
+    }
+    expect(ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNRESOLVED).not.toBe(
+      ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNVERIFIED
+    );
+  });
+
+  test('34: the hint of a missing ESV says the text was not written, and names the two ways out: create the ESV, or take the placeholder out', () => {
+    const hint = ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNRESOLVED;
+    expect(hint).toContain('was not written');
+    expect(hint).toContain('can stop AM from starting');
+    expect(hint).toContain('Create the ESV');
+    expect(hint).toContain('take the placeholder out of the text');
+    expect(hint).toContain('comments included');
+  });
+
+  test('35: the hint of an unverified placeholder says the ESVs could not be read, and names the scope that reads them', () => {
+    const hint = ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNVERIFIED;
+    expect(hint).toContain('was not written');
+    expect(hint).toContain('could not be read');
+    expect(hint).toContain('fr:idc:esv:read');
+  });
+
+  test('36: neither hint claims a cause: AM can be stopped by it, and the hint says "if" or "can", never "because"', () => {
+    for (const code of ESV_CODES) {
+      expect(ERROR_CODE_HINTS[code]).not.toMatch(/\bbecause\b/i);
+    }
+  });
+
+  test('37: neither hint holds a placeholder that frodo could import, a tenant name or a value', () => {
+    for (const code of ESV_CODES) {
+      const hint = ERROR_CODE_HINTS[code];
+      expect(hint).not.toContain('&{');
+      expect(hint).not.toMatch(/https?:\/\/(?!github\.com\/rockcarver\/)/);
+    }
+  });
+
+  test('38: each hint is found through the wrappers that an ops function and an import put around the error', () => {
+    for (const code of ESV_CODES) {
+      const refusal = new FrodoError(
+        'Script text names an ESV that does not exist in this tenant.',
+        undefined,
+        code
+      );
+      const wrapped = new FrodoError(
+        'Error importing scripts',
+        new FrodoError('Error updating script', refusal)
+      );
+      expect(wrapped.code).toBeUndefined();
+      expect(errorCodeOf(wrapped)).toBe(code);
+      expect(errorHintFor(wrapped)).toBe(ERROR_CODE_HINTS[code]);
+    }
+  });
+
+  test('39: the hint of a missing ESV is not given to the other code, and not to an error without a code', () => {
+    const unverified = new FrodoError(
+      'x',
+      undefined,
+      'ESV_PLACEHOLDER_UNVERIFIED'
+    );
+    expect(errorHintFor(unverified)).not.toBe(
+      ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNRESOLVED
+    );
+    expect(
+      errorHintFor(
+        new FrodoError('Script text names an ESV that does not exist')
+      )
+    ).toBeUndefined();
+  });
+});

@@ -1,10 +1,12 @@
 import { state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   importScriptsFromFile,
   importScriptsFromFiles,
 } from '../../ops/ScriptOps';
+import c from '../../utils/ColorTheme';
 import { printError, verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -67,7 +69,18 @@ export default function setup() {
       options: ['allSeparate', 'file'],
       purpose: 'what to import',
     })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Import all scripts from separate files (*.script.json) in the current directory using a connection profile:\n` +
+        c.command(`  $ frodo script import -A ${s.connId} ${s.realm}\n`) +
+        `  Import scripts that name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the import refuses such a script):\n` +
+        c.command(
+          `  $ frodo script import -A --allow-unresolved-esv ${s.connId} ${s.realm}\n`
+        )
+    )
     .multiOp()
+    .writesScriptText()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

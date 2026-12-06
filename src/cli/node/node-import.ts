@@ -54,6 +54,7 @@ export default function setup() {
       purpose: 'what to import',
     })
     .multiOp()
+    .writesScriptText()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
