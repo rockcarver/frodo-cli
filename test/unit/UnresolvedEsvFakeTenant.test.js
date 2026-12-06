@@ -176,6 +176,89 @@ suite('the ESV placeholder guard against a fake tenant', () => {
   describe('script import', () => {
     const NONE = { esvs: { variables: [], secrets: [] } };
 
+    const MORE_ID = 'cccccccc-0000-0000-0000-000000000003';
+    /** An export file with two refused scripts and one that names no ESV. */
+    const twoRefusedScripts = () =>
+      write({
+        'm.script.json': {
+          script: {
+            [REFUSED_ID]: exported(
+              REFUSED_ID,
+              'refused one',
+              `// uses ${MISSING}\nvar a = 1;`
+            ),
+            [MORE_ID]: exported(
+              MORE_ID,
+              'refused two',
+              `// uses ${MISSING}\nvar c = 3;`
+            ),
+            [FINE_ID]: exported(FINE_ID, 'fine one', 'var b = 2;'),
+          },
+        },
+      });
+
+    it(
+      'prints the ways out once for the run, however many scripts it refuses, and the message of each refusal',
+      async () => {
+        twoRefusedScripts();
+
+        const { code, output } = await run(
+          ['script', 'import', '-f', 'm.script.json'],
+          NONE
+        );
+
+        expect(code).toBe(1);
+        expect(output).toMatch(/2 of 3 scripts failed/);
+        // each refusal names its script and the placeholder
+        expect(
+          output.split(`(id ${MISSING_ID})`).length - 1
+        ).toBeGreaterThanOrEqual(2);
+        // the way out is printed once for the whole run
+        expect(output.split('The script text was not written').length - 1).toBe(
+          1
+        );
+        expect(output.split('--allow-unresolved-esv').length - 1).toBe(1);
+      },
+      TIMEOUT
+    );
+
+    it(
+      'a placeholder with a - in the name is refused although the ESV exists, and the advice does not say that the ESV does not exist',
+      async () => {
+        write({
+          'h.script.json': {
+            script: {
+              [REFUSED_ID]: exported(
+                REFUSED_ID,
+                'typed with a hyphen',
+                `// uses ${placeholder('example-name')}\nvar a = 1;`
+              ),
+              [FINE_ID]: exported(FINE_ID, 'fine one', 'var b = 2;'),
+            },
+          },
+        });
+
+        const { code, output } = await run(
+          ['script', 'import', '-f', 'h.script.json'],
+          { esvs: { variables: [MISSING_ID], secrets: [] } }
+        );
+
+        expect(code).toBe(1);
+        expect(wrote('PUT', `${ALPHA}/scripts/${REFUSED_ID}`)).toBe(false);
+        expect(wrote('PUT', `${ALPHA}/scripts/${FINE_ID}`)).toBe(true);
+        // the message says which case this is: the form, not a missing ESV
+        expect(output).toContain("with a '-' in the name");
+        expect(output).not.toContain('does not exist in this tenant');
+        // the advice offers the correction of the name and does not claim that the ESV is missing
+        expect(output).toContain('The script text was not written');
+        expect(output).toContain(
+          "correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name)"
+        );
+        expect(output).not.toContain('names an ESV that does not exist');
+      },
+      TIMEOUT
+    );
+
     it(
       'refuses a script that names an ESV the tenant does not hold, writes the other, names the placeholder and the id, and exits with 1',
       async () => {
@@ -201,6 +284,31 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         // the advice of this command line names the ways out and the guide-free override
         expect(output).toContain('Create the ESV first');
         expect(output).toContain('--allow-unresolved-esv');
+      },
+      TIMEOUT
+    );
+
+    it(
+      'the examples of the help run as written: -A reads the *.script.json files of the directory, refuses without the option and writes with it, and opens no prompt',
+      async () => {
+        twoScripts();
+
+        const refused = await run(['script', 'import', '-A'], NONE);
+
+        expect(refused.code).toBe(1);
+        expect(wrote('PUT', `${ALPHA}/scripts/${REFUSED_ID}`)).toBe(false);
+        expect(wrote('PUT', `${ALPHA}/scripts/${FINE_ID}`)).toBe(true);
+        fakeAm.stop();
+        fs.rmSync(record, { force: true });
+
+        const allowed = await run(
+          ['script', 'import', '-A', '--allow-unresolved-esv'],
+          NONE
+        );
+
+        expect(allowed.code).toBe(0);
+        expect(wrote('PUT', `${ALPHA}/scripts/${REFUSED_ID}`)).toBe(true);
+        expect(wrote('PUT', `${ALPHA}/scripts/${FINE_ID}`)).toBe(true);
       },
       TIMEOUT
     );
@@ -475,6 +583,87 @@ suite('the ESV placeholder guard against a fake tenant', () => {
 
         expect(allowed.code).toBe(0);
         expect(wrote('POST', '/am/json/node-designer/node-type')).toBe(true);
+      },
+      TIMEOUT
+    );
+  });
+
+  describe('journey import of one journey (-i)', () => {
+    const NONE = { esvs: { variables: [], secrets: [] } };
+
+    /** The journey FrodoTest of the repository's own export, with the placeholder put into the text of one of its scripts. */
+    const journeyFile = () => {
+      const exportFile = JSON.parse(
+        fs.readFileSync(
+          path.resolve(
+            import.meta.dirname,
+            '../e2e/exports/all/allAlphaJourneys.journey.json'
+          ),
+          'utf8'
+        )
+      );
+      const tree = exportFile.trees.FrodoTest;
+      const first = Object.keys(tree.scripts)[0];
+      tree.scripts[first].script = Buffer.from(
+        `// uses ${MISSING}\n${tree.scripts[first].script}`
+      ).toString('base64');
+      tree.themes = {};
+      write({
+        'j.journey.json': {
+          meta: exportFile.meta,
+          trees: { FrodoTest: tree },
+        },
+      });
+      return first;
+    };
+
+    it(
+      'refuses the journey, exits with 1 and prints the ways out, as the other commands do; the override imports it',
+      async () => {
+        const scriptId = journeyFile();
+
+        const refused = await run(
+          [
+            'journey',
+            'import',
+            '--no-validate',
+            '-i',
+            'FrodoTest',
+            '-f',
+            'j.journey.json',
+          ],
+          NONE
+        );
+
+        expect(refused.code).toBe(1);
+        expect(wrote('PUT', `${ALPHA}/scripts/${scriptId}`)).toBe(false);
+        expect(refused.output).toContain(`(id ${MISSING_ID})`);
+        // the same advice as the commands that print the error themselves, once
+        expect(
+          refused.output.split('The script text was not written').length - 1
+        ).toBe(1);
+        expect(refused.output).toContain('Create the ESV first');
+        expect(refused.output).toContain('--allow-unresolved-esv');
+        fakeAm.stop();
+        fs.rmSync(record, { force: true });
+
+        const allowed = await run(
+          [
+            'journey',
+            'import',
+            '--no-validate',
+            '-i',
+            'FrodoTest',
+            '-f',
+            'j.journey.json',
+            '--allow-unresolved-esv',
+          ],
+          NONE
+        );
+
+        expect(allowed.code).toBe(0);
+        expect(wrote('PUT', `${ALPHA}/scripts/${scriptId}`)).toBe(true);
+        expect(allowed.output).not.toContain('The script text was not written');
       },
       TIMEOUT
     );

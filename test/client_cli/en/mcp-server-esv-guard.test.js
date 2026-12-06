@@ -261,7 +261,9 @@ describe('what the log of the server says about the guard', () => {
     while (!stderr.join('').includes(WARNING) && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
-    expect(stderr.join('')).toContain(`[frodo-mcp] warning: startup: ${WARNING}`);
+    expect(stderr.join('')).toContain(
+      `[frodo-mcp] warning: startup: ${WARNING}`
+    );
   }, 120000);
 
   test('and nothing about it by default', async () => {
@@ -302,5 +304,42 @@ describe('mcp server start --dry-run', () => {
 
   test('says nothing about it by default, so the summary stays as it was', () => {
     expect(dryRun()).not.toHaveProperty('allowUnresolvedEsv');
+  });
+
+  /** The text of the startup summary that a person reads: the dry run without --json. */
+  const dryRunText = (...extra) => {
+    const out = cp.spawnSync(
+      process.execPath,
+      [
+        cliPath,
+        'mcp',
+        'server',
+        'start',
+        '--policy',
+        'read-only',
+        '--profile',
+        'authentication',
+        ...extra,
+        '--dry-run',
+      ],
+      { encoding: 'utf8', cwd: testDirectory, env: environment() }
+    );
+    // the messages of a command go to the error stream
+    return `${out.stdout}${out.stderr}`;
+  };
+
+  test('the text of the summary says that the guard is OFF, and what that lets the tools do, when the option is given', () => {
+    const text = dryRunText('--allow-unresolved-esv');
+    expect(text).toContain(
+      'ESV placeholder guard: OFF (--allow-unresolved-esv). The tools can write script text that names an ESV that does not exist, which can stop AM from starting.'
+    );
+    // one line of the summary, indented like the others
+    expect(
+      text.split('\n').filter((line) => line.includes('ESV placeholder guard'))
+    ).toHaveLength(1);
+  });
+
+  test('the text of the summary says nothing about the guard by default', () => {
+    expect(dryRunText()).not.toContain('ESV placeholder guard');
   });
 });

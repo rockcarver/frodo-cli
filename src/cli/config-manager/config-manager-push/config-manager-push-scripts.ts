@@ -1,6 +1,8 @@
 import { Option } from 'commander';
 import { configManagerImportScripts } from '../../../configManagerOps/FrConfigScriptOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -30,6 +32,19 @@ export default function setup() {
         'Filename Filter (combine multiples using comma, use ~ prefix on entry for wildcard match)'
       )
     );
+
+  program.addHelpText(
+    'after',
+    `Usage Examples:\n` +
+      `  Push the scripts of the folder ./config using a connection profile:\n` +
+      c.command(
+        `  $ frodo config push scripts -D ./config ${s.connId} ${s.realm}\n`
+      ) +
+      `  Push scripts that name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the push refuses such a script):\n` +
+      c.command(
+        `  $ frodo config push scripts -D ./config --allow-unresolved-esv ${s.connId} ${s.realm}\n`
+      )
+  );
 
   program.multiOp().writesScriptText();
 

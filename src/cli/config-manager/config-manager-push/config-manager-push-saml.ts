@@ -19,7 +19,6 @@ export default function setup() {
     )
     .addHelpText('after', ownedObjectsPushHelp('SAML providers'))
     .multiOp()
-    .writesScriptText()
     .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(

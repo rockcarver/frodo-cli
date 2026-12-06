@@ -41,10 +41,8 @@ const COMMANDS_WITH_THE_OPTION = [
   'frodo config import',
   'frodo config push all-static',
   'frodo config push apps',
-  'frodo config push authz-policies',
   'frodo config push journeys',
   'frodo config push nodes',
-  'frodo config push saml',
   'frodo config push scripts',
   'frodo idp import',
   'frodo journey import',
@@ -83,7 +81,27 @@ describe('which commands have --allow-unresolved-esv', () => {
     expect(extra).toEqual([]);
   });
 
-  it('is on a command with --allow-failures: a refused script is a failed item of a run (record 0040)', () => {
+  it('is not on config push saml and config push authz-policies: they call the library with the dependencies off and no scripts, so the guard cannot fire there', () => {
+    for (const name of [
+      'frodo config push saml',
+      'frodo config push authz-policies',
+    ]) {
+      const leaf = byName.get(name);
+      expect({ name, option: optionOf(leaf) }).toEqual({
+        name,
+        option: undefined,
+      });
+      expect({
+        name,
+        text: leaf.description().includes('ESV placeholder'),
+      }).toEqual({ name, text: false });
+      expect(
+        leaf.options.find((o) => o.long === '--allow-failures').description
+      ).toBe(ALLOW_FAILURES_HELP);
+    }
+  });
+
+  it('is on a command with --allow-failures: a refused script is a failed item of a run', () => {
     for (const name of COMMANDS_WITH_THE_OPTION) {
       const leaf = byName.get(name);
       expect({
@@ -241,10 +259,8 @@ const LISTED_AS = {
   'frodo config push all-static': 'Import all static configuration.',
   'frodo config push apps':
     'Import applications, one folder per application with the objects it owns.',
-  'frodo config push authz-policies': 'Import authorization policies.',
   'frodo config push journeys': 'Import journeys.',
   'frodo config push nodes': 'Import custom nodes.',
-  'frodo config push saml': 'Import saml configuration.',
   'frodo config push scripts': 'Import scripts.',
   'frodo idp import': 'Import (social) identity providers.',
   'frodo journey import': 'Import journey/tree.',
@@ -448,23 +464,26 @@ describe('how the option reaches the library', () => {
     expect(state.getAllowUnresolvedEsvPlaceholders()).toBe(false);
   });
 
-  it('the process environment never switches it on', () => {
-    const saved = { ...process.env };
-    try {
-      for (const name of [
-        'FRODO_ALLOW_UNRESOLVED_ESV',
-        'FRODO_MCP_ALLOW_UNRESOLVED_ESV',
-        'FRODO_ALLOW_UNRESOLVED_ESV_PLACEHOLDERS',
-      ]) {
-        process.env[name] = 'true';
+  it.each(['1', 'true', 'yes'])(
+    'the process environment never switches it on (value %s)',
+    (value) => {
+      const saved = { ...process.env };
+      try {
+        for (const name of [
+          'FRODO_ALLOW_UNRESOLVED_ESV',
+          'FRODO_MCP_ALLOW_UNRESOLVED_ESV',
+          'FRODO_ALLOW_UNRESOLVED_ESV_PLACEHOLDERS',
+        ]) {
+          process.env[name] = value;
+        }
+        handle('frodo script import', {});
+        handle(SERVER, {});
+        expect(state.getAllowUnresolvedEsvPlaceholders()).toBe(false);
+      } finally {
+        process.env = saved;
       }
-      handle('frodo script import', {});
-      handle(SERVER, {});
-      expect(state.getAllowUnresolvedEsvPlaceholders()).toBe(false);
-    } finally {
-      process.env = saved;
     }
-  });
+  );
 
   it('a command never inherits the switch of the one that ran before it in the same process', () => {
     handle('frodo script import', { allowUnresolvedEsv: true });
@@ -476,6 +495,106 @@ describe('how the option reaches the library', () => {
   it('the instance of the library that the CLI builds sees the same state', () => {
     handle('frodo script import', { allowUnresolvedEsv: true });
     expect(frodo.state.getAllowUnresolvedEsvPlaceholders()).toBe(true);
+  });
+});
+
+describe('the MIGRATION.md entry for the option', () => {
+  const migration = fs.readFileSync(
+    new URL('../../MIGRATION.md', import.meta.url),
+    'utf8'
+  );
+  const start = migration.indexOf(
+    '**Added: script text that names an ESV that does not exist is refused'
+  );
+  const entry = () => {
+    expect(start).toBeGreaterThan(-1);
+    const rest = migration.slice(start);
+    // the entry ends at the next entry of the list or the next heading
+    const end = rest.search(/\n\*\*(?!Added: script text)|\n## /);
+    return end === -1 ? rest : rest.slice(0, end);
+  };
+  const bullet = (begin) => {
+    const line = entry()
+      .split('\n')
+      .find((candidate) => candidate.startsWith(begin));
+    expect({ begin, found: line !== undefined }).toEqual({
+      begin,
+      found: true,
+    });
+    return line;
+  };
+
+  it('lists the commands that have the option, all of them and no other, and says how many they are', () => {
+    const line = bullet(
+      '- **`--allow-unresolved-esv`** writes the text anyway.'
+    );
+    const list = line.slice(line.indexOf('It is on '), line.indexOf(': the '));
+    const names = [...list.matchAll(/`([^`]+)`/g)].map(([, name]) => name);
+    // `frodo script import`, `node import`, ...: a name without `frodo` belongs to the group of the last one that has it
+    const listed = [];
+    let prefix = 'frodo ';
+    for (const name of names) {
+      if (name.startsWith('frodo ')) {
+        listed.push(name);
+        prefix = name.startsWith('frodo config push ')
+          ? 'frodo config push '
+          : 'frodo ';
+      } else {
+        listed.push(`${prefix}${name}`);
+      }
+    }
+    expect(listed.sort()).toEqual([...COMMANDS_WITH_THE_OPTION].sort());
+    expect(line).toContain(
+      `the ${COMMANDS_WITH_THE_OPTION.length} commands that can write script text`
+    );
+  });
+
+  it('says that config push saml and config push authz-policies do not have it, as they never write script text', () => {
+    const line = bullet(
+      '- **`--allow-unresolved-esv`** writes the text anyway.'
+    );
+    expect(line).toContain(
+      'It is not on `config push saml` and `config push authz-policies`, which never write script text.'
+    );
+    expect(byName.get('frodo config push saml')).toBeDefined();
+    expect(optionOf(byName.get('frodo config push saml'))).toBeUndefined();
+    expect(
+      optionOf(byName.get('frodo config push authz-policies'))
+    ).toBeUndefined();
+  });
+
+  it('says that it is never saved as a default and never read from the environment', () => {
+    expect(
+      bullet('- **`--allow-unresolved-esv`** writes the text anyway.')
+    ).toContain(
+      'It is never saved as a default and never read from the environment.'
+    );
+  });
+
+  it('says that it is not --allow-failures, which only keeps the exit code at 0 and never writes a refused script', () => {
+    expect(bullet('- **It is not `--allow-failures`**')).toContain(
+      '`--allow-failures` only keeps the exit code at 0 and never writes a refused script'
+    );
+  });
+
+  it('names the decision by a link of its words and the full address, not by a number or a path of this repository', () => {
+    const text = entry();
+    expect(text).toContain(
+      '[a script that names an ESV placeholder is written only when the tenant holds that ESV](https://github.com/rockcarver/frodo-lib/blob/main/decisions/core/0030-a-script-that-names-an-esv-placeholder-is-written-only-when-the-tenant-holds-that-esv.md)'
+    );
+    expect(text).not.toMatch(/\bcore 00\d\d\b|\brecord 00\d\d\b/);
+    expect(text).not.toContain('(docs/decisions/core/');
+  });
+
+  it('links the recovery guide, which exists', () => {
+    expect(entry()).toContain(
+      '[the recovery guide](docs/ESV_PLACEHOLDER_RECOVERY.md)'
+    );
+    expect(
+      fs.existsSync(
+        new URL('../../docs/ESV_PLACEHOLDER_RECOVERY.md', import.meta.url)
+      )
+    ).toBe(true);
   });
 });
 
@@ -517,12 +636,8 @@ const WRITERS = [
 
 /** The files that call a writer, each with the commands that reach it (a command that reaches it through another file is not listed). */
 const WRITER_FILES = {
-  'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': [
-    'frodo config push authz-policies',
-  ],
   'src/configManagerOps/FrConfigCustomNodesOps.ts': ['frodo config push nodes'],
   'src/configManagerOps/FrConfigJourneysOps.ts': ['frodo config push journeys'],
-  'src/configManagerOps/FrConfigSamlOps.ts': ['frodo config push saml'],
   'src/configManagerOps/FrConfigScriptOps.ts': [
     'frodo config push scripts',
     'frodo config push apps',
@@ -542,9 +657,15 @@ const WRITER_FILES = {
 
 /**
  * Files that name a writer and are not routes for the text of a user: the script that `frodo login setup`
- * creates is generated by frodo from a template, and a comment of the shell completion names a facade path.
+ * creates is generated by frodo from a template, a comment of the shell completion names a facade path, and the
+ * two `config push` commands for SAML providers and authorization policies call the library with the dependencies off
+ * and no scripts, so the guard cannot fire in them (the option is only where it can).
  */
 const NOT_A_ROUTE = {
+  'src/configManagerOps/FrConfigAuthzPoliciesOps.ts':
+    'imports policies and policy sets with deps and prereqs off and no scripts, so no script text is written',
+  'src/configManagerOps/FrConfigSamlOps.ts':
+    'imports SAML providers with deps off and no scripts, so no script text is written',
   'src/ops/LoginSetupOps.ts':
     'writes the session-capture script that frodo generates from a template',
   'src/ops/ShellAutoCompleteOps.ts': 'names a facade path in a comment',
