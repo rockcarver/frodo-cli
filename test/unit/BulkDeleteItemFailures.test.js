@@ -16,7 +16,7 @@ import {
  * `log key delete -a` and `oauth client delete -a` (the ops function reads the
  * items and deletes them one by one, `listed`: and an error of the library that names the item is what the summary
  * shows), `node delete -a` and `secretstore mapping delete -a` (they do the same, because an id that is not a plain name
- * is refused before any request is sent for it, cli record 0067), and `secretstore delete -a` and
+ * is refused before any request is sent for it, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md, an id selector is a plain name in every command), and `secretstore delete -a` and
  * `iga workflow delete -a` (the library calls a result callback per item).
  * When one delete fails, the others still run, one summary names the failed one,
  * and the command fails, unless --allow-failures was given. A failure to read
@@ -204,7 +204,9 @@ for (const { file } of CASES) {
     if (
       modulesUnderTest.has(target) ||
       target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/ErrorCause')
+      target.endsWith('/utils/ErrorCause') ||
+      // pure text functions (`printable` writes a name out for a message): the message holds what they return
+      target.endsWith('/utils/PlainName')
     ) {
       continue;
     }

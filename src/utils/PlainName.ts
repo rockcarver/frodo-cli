@@ -79,16 +79,18 @@ export function isPlainName(name: string): boolean {
 }
 
 /**
- * Text that the tenant gave, as a message shows it: every control character and every format character
- * (a right-to-left override, a zero width space, a joiner, a mark, a tag character) written out as `\uXXXX`
- * (`\u{XXXXX}` beyond U+FFFF), so that it cannot change what the terminal shows or hide in a name. This is for
- * the display only: a name that holds a joiner is a plain name and is sent as it is. The text of a value that
- * is not text, which a listing can hold, is written out the same way instead of failing.
+ * Text that the tenant gave, as a message shows it: every control character (the line separator U+2028 and the
+ * paragraph separator U+2029 are two, as in {@link holdsControlCharacter}) and every format character (a
+ * right-to-left override and the other text direction controls, a zero width space, a joiner, a mark, a tag
+ * character) written out as `\uXXXX` (`\u{XXXXX}` beyond U+FFFF), so that it cannot change what the terminal
+ * shows or hide in a name. This is for the display only: a name that holds a joiner is a plain name and is sent
+ * as it is. The text of a value that is not text, which a listing can hold, is written out the same way instead
+ * of failing.
  * @param {string} text the text
  * @returns {string} the text without a raw control or format character
  */
 export function printable(text: string): string {
-  return String(text).replace(/[\p{Cc}\p{Cf}]/gu, (character) => {
+  return String(text).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, (character) => {
     const code = character.codePointAt(0) as number;
     const hex = code.toString(16);
     return code > 0xffff ? `\\u{${hex}}` : `\\u${hex.padStart(4, '0')}`;

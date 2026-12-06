@@ -635,7 +635,7 @@ export async function previewTrustedIssuerDelete(
 }
 
 /**
- * Refuse a listed trusted JWT issuer whose id is not a plain name (cli record 0067), before any request is sent for it:
+ * Refuse a listed trusted JWT issuer whose id is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md, an id selector is a plain name in every command), before any request is sent for it:
  * the id is put into the path of the delete as the tenant listed it, and the library does not look at it when it deletes.
  * @param {OperationRun} run the run that counts the failed item
  * @param {OAuth2TrustedJwtIssuerSkeleton} issuer the listed issuer
@@ -691,7 +691,7 @@ export async function printTrustedIssuerPlan(): Promise<boolean> {
  * Delete all trusted JWT issuers
  * Every issuer is one operation of an {@link OperationRun}: the issuers are read first and deleted one by one, as the
  * library deletes all of them, so one that cannot be deleted is named in one summary and the others are still deleted,
- * and one whose id is not a plain name (cli record 0067) is refused, with no request sent for it. A failure
+ * and one whose id is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md, an id selector is a plain name in every command) is refused, with no request sent for it. A failure
  * to read the issuers ends the command whatever `--allow-failures` says. A realm without issuers is nothing to delete,
  * not a failure (cli record 0041). With `dryRun` nothing is deleted: the plan is printed.
  * @param {boolean} allowFailures true to report issuers that could not be deleted but still succeed. Default: false

@@ -1094,7 +1094,7 @@ function scriptNameOf(error: FrodoError): string | undefined {
 }
 
 /**
- * Refuse a listed script whose id is not a plain name (cli record 0067), before any request is sent for it: the id is
+ * Refuse a listed script whose id is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md, an id selector is a plain name in every command), before any request is sent for it: the id is
  * put into the path of the delete as the tenant listed it, and the library does not look at it when it deletes.
  * @param {OperationRun} run the run that counts the failed item
  * @param {ScriptLike} script the listed script
@@ -1219,7 +1219,7 @@ export async function printScriptDeletePlan(
       if (refuseListedScript(run, script)) continue;
       run.recordSuccess();
       printMessage(
-        `Dry run: Deleting script ${script.name} (${script._id}) in realm ${state.getRealm()}`
+        `Dry run: Deleting script ${printable(script.name)} (${script._id}) in realm ${state.getRealm()}`
       );
       countsByContext.set(
         script.context,

@@ -279,6 +279,36 @@ describe('printable', () => {
     expect(printable('\ufeffa')).toBe('\\ufeffa');
   });
 
+  test('writes the line separator and the paragraph separator out: they end a line in a log or a terminal as a line feed does, and are controls for holdsControlCharacter', () => {
+    expect(printable('a\u2028b')).toBe('a\\u2028b');
+    expect(printable('a\u2029b')).toBe('a\\u2029b');
+    expect(printable('\u2028\u2029')).toBe('\\u2028\\u2029');
+    // every text that holdsControlCharacter holds one that printable writes out, so that a refused id never shows one raw
+    for (const text of [
+      'a\u0001b',
+      'a\u007fb',
+      'a\u0085b',
+      'a\u2028b',
+      'a\u2029b',
+    ]) {
+      expect(holdsControlCharacter(text)).toBe(true);
+      expect(printable(text)).not.toMatch(
+        /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
+      );
+    }
+  });
+
+  test.each(
+    [
+      0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069,
+    ].map((code) => [code.toString(16), code])
+  )(
+    'writes the text direction control U+%s out, so that a name cannot reorder the line that shows it',
+    (hex, code) => {
+      expect(printable(`a${String.fromCodePoint(code)}b`)).toBe(`a\\u${hex}b`);
+    }
+  );
+
   test('writes every format character out in a message, also the ones that a name may hold: a joiner, a non-joiner, a mark, a soft hyphen', () => {
     expect(printable('a\u200cb')).toBe('a\\u200cb');
     expect(printable('a\u200db')).toBe('a\\u200db');
