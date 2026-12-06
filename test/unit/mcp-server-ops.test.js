@@ -4083,7 +4083,9 @@ describe('McpServerLockfile helpers', () => {
     );
     try {
       // the process is known to the system's process list a moment after it was started
-      await pollUntil(() => lock.verifyMcpProcessIdentity(sleeper.pid).verified);
+      await pollUntil(
+        () => lock.verifyMcpProcessIdentity(sleeper.pid).verified
+      );
       const identity = lock.verifyMcpProcessIdentity(sleeper.pid);
       expect(identity.verified).toBe(true);
       expect(identity.looksLikeFrodo).toBe(false);
@@ -5729,10 +5731,13 @@ describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told about ESV pla
     );
   });
 
-  test('says how to read an ESV in a script instead', () => {
+  test('says how to read an ESV in a script instead, and that the ESV of that form must exist as well although frodo does not check it', () => {
     expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
-      'Read an ESV in a script with `systemEnv.getProperty("esv.my.variable")`.'
+      'Read an ESV in a script with `systemEnv.getProperty("esv.my.variable")`; that ESV must exist as well, and frodo does not check this form.'
     );
+    expect(
+      MCP_SERVER_DISCOVERY_INSTRUCTIONS.endsWith('does not check this form.')
+    ).toBe(true);
   });
 
   test('names a placeholder only as the form `&{esv.<name>}`, never one that frodo could import', () => {

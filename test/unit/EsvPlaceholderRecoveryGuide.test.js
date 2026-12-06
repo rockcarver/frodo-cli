@@ -103,13 +103,73 @@ describe('the recovery guide for ESV placeholders in script text', () => {
     );
   });
 
-  test('6: labels what is documented, what was seen once and what was not tried', () => {
+  test('6: labels what is documented, what was reported once and what was not tried', () => {
     const text = guide();
-    expect(text).toContain('**DOCS**');
-    expect(text).toContain('**INCIDENT**');
+    expect(text).toContain('**DOCUMENTED**');
+    expect(text).toContain('**REPORTED**');
     expect(text).toContain('**UNVERIFIED**');
+    // the three words are the whole scheme: the labels of an earlier draft are gone
+    expect(text).not.toMatch(/\*\*(DOCS|INCIDENT)\*\*/);
     // the claim that nothing proves is not stated as a fact
     expect(text).toContain('The exact trigger is **UNVERIFIED**');
+  });
+
+  test('6b: a claim of the platform carries the label that fits it: the placeholder form is REPORTED, the cached token and the login are UNVERIFIED, and the unsourced sentence of route 3 is gone', () => {
+    const text = guide();
+    const sentences = text.split(/(?<=\.)\s+/);
+    const labelOf = (start) => {
+      const found = sentences.find((sentence) => sentence.startsWith(start));
+      expect({ start, found: found !== undefined }).toEqual({
+        start,
+        found: true,
+      });
+      return found;
+    };
+    // that AM resolves the placeholder, and stops answering without the ESV, was seen in one report
+    expect(
+      labelOf('That AM resolves such a placeholder when it starts')
+    ).toContain('**REPORTED**');
+    // the token that was cached before the failure: not tried
+    expect(
+      labelOf('Whether a token that was cached before the failure')
+    ).toContain('**UNVERIFIED**');
+    // the login: expected from how frodo logs in, not tried against a tenant
+    expect(labelOf('This is **UNVERIFIED** against a tenant')).toContain(
+      'was not tried'
+    );
+    // route 3 has no source for "it does not depend on frodo or on AM answering": it is labelled, and says that frodo cannot do it
+    expect(text).not.toContain('does not depend on frodo');
+    expect(text).toMatch(
+      /names this route\. \*\*UNVERIFIED\*\*: frodo cannot do it, and whether and how Ping Identity support offers it was not checked/
+    );
+  });
+
+  test('6c: every DOCUMENTED claim cites the page that documents it, or says that it is the same page', () => {
+    const lines = guide()
+      .split('\n')
+      .filter((line) => /\*\*DOCUMENTED:?\*\*/.test(line))
+      // the line that explains the labels names all three words and documents nothing
+      .filter((line) => !line.includes('carries a label'));
+    expect(lines.length).toBeGreaterThanOrEqual(4);
+    for (const line of lines) {
+      expect({
+        line,
+        cites:
+          /\]\(https:\/\/(docs\.pingidentity\.com|www\.rfc-editor\.org)\//.test(
+            line
+          ) || /\bsame page\b/.test(line),
+      }).toEqual({ line, cites: true });
+    }
+  });
+
+  test('6d: says that the documented form for reading an ESV needs its ESV to exist too, and that frodo does not check it', () => {
+    const text = guide();
+    expect(text).toContain(
+      '**frodo does not check the form that Ping documents** for reading an ESV in an AM script, `systemEnv.getProperty("esv.my.variable")`, either. That ESV must exist as well'
+    );
+    expect(text).toContain(
+      'that ESV must exist as well, and frodo does not check this form.'
+    );
   });
 
   test('7: says "can" and "if" about the cause of a 503, never "because"', () => {
