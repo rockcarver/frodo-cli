@@ -23,7 +23,7 @@ import {
   updateProgressIndicator,
   verboseMessage,
 } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
+import { causeOf, esvPlaceholderHintOnce } from '../utils/ErrorCause';
 import { refuseListedId } from '../utils/ListedId';
 import { describeFailure, OperationRun } from '../utils/OperationRun';
 import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
@@ -348,6 +348,9 @@ export async function importJourneyFromFile(
               `Importing ${journeyId}...`
             );
           stopProgressIndicator(indicatorId2, `${importError}`, 'fail');
+          // the library states the facts of a refused script; the way out is ours
+          const hint = esvPlaceholderHintOnce(importError);
+          if (hint) printMessage(hint, 'info');
         }
       } else {
         stopProgressIndicator(indicatorId1, `Unresolved dependencies:`, 'fail');
