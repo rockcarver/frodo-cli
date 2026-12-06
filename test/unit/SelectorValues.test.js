@@ -190,6 +190,9 @@ describe('an id selector is a plain name', () => {
     ['\u115f\u1160', 'Hangul choseong and jungseong fillers'],
     ['\u17b4', 'a Khmer inherent vowel'],
     ['\ufe0f', 'a variation selector alone'],
+    // a format character that the Unicode default-ignorable set does not hold: it shows nothing too
+    ['\u0600', 'an Arabic number sign'],
+    ['\u06dd\u070f', 'an Arabic end of ayah and a Syriac abbreviation mark'],
     ['\u3164\u2800 \u200b', 'characters that show nothing, of every kind'],
   ])(
     'refuses %j (%s) as an empty value: nothing of it can be seen',
@@ -523,6 +526,9 @@ describe('a name selector is text that is not blank and holds no control charact
     ['\uffa0', 'a halfwidth Hangul filler'],
     ['\u2800', 'a braille blank'],
     ['\u034f', 'a combining grapheme joiner'],
+    // a format character that the Unicode default-ignorable set does not hold: it shows nothing too
+    ['\u0600', 'an Arabic number sign'],
+    ['\ufff9\ufffa\ufffb', 'interlinear annotation characters'],
     ['\u3164\u2800 \u200b', 'characters that show nothing, of every kind'],
   ])(
     'refuses %j (%s) as an empty value: nothing of it can be seen',
