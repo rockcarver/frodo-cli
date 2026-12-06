@@ -68,11 +68,17 @@ describe('config import of an old export through the real library', () => {
     await expect(importEverythingFromFile(file)).resolves.toBe(true);
 
     expect(printError).not.toHaveBeenCalled();
-    const text = printMessage.mock.calls.map(([message]) => message).join('\n');
-    expect(text).toContain(
-      'Skipped the built-in internal roles (7): they are not imported.'
+    // the library (5.0.0-66) reports each refused role as an item of its own: still ONE note for all seven
+    const notes = printMessage.mock.calls.filter(([message]) =>
+      message.startsWith('Skipped the built-in internal roles')
     );
-    expect(text).toContain(BUILT_IN.join(', '));
+    expect(notes).toEqual([
+      [
+        `Skipped the built-in internal roles (7): they are not imported.\n  ${BUILT_IN.join(', ')}`,
+        'warn',
+      ],
+    ]);
+    const text = printMessage.mock.calls.map(([message]) => message).join('\n');
     expect(text).not.toContain('failed');
   });
 

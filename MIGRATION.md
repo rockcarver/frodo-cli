@@ -277,6 +277,43 @@ exchange for each call. A credential that has expired and cannot be renewed ends
 the call with a longer message that starts as before (`Cached bearer token has
 expired and cannot be silently refreshed`), and nothing is sent.
 
+**A request path that leaves its route is refused before it is sent: `config pull
+raw --path` and the console's `$` in `frodo shell`**: frodo-lib 5.0.0-66 and later
+([5.0.0-66](https://github.com/rockcarver/frodo-lib/releases/tag/v5.0.0-66) is the
+release where it began; this release uses [5.0.0-67](https://github.com/rockcarver/frodo-lib/releases/tag/v5.0.0-67))
+refuses a request whose path holds a `.` or `..` segment (also written `%2e`,
+`..;x` or with blanks around it), a backslash (also `%5c`) or a slash written as
+`%2f` inside a segment, or whose URL holds a fragment (`#`), and sends nothing. The
+text of the refusal is fixed and never holds the value (`The request was not
+sent: a segment of its path is "." or ".." ...`), and its error has the code
+`REQUEST_PATH_REFUSED`. What a script can notice:
+
+- **`frodo config pull raw --path`** with such a path fails with exit code 1 and
+  that text, with or without `--stdout`; nothing is printed or written. A path
+  that goes up in the middle, such as `/openidm/config/ok1/../ok2`, used to be
+  normalised by the URL layer and read as `/openidm/config/ok2` (exit 0, the
+  object printed or written); it is refused now, so write the path that is meant.
+  A path that goes up behind its first folder or holds a backslash was refused
+  before too, with the text of the command; it is the library's text now. A path
+  that starts with `..`, with a folder that is not one of the tenant's, or with a
+  drive (`C:`) still gets the text of the command.
+- **`$` in `frodo shell`** (terminal and web console) rejects such a URL, and the
+  rejection is the error of the library (`error.code` is `REQUEST_PATH_REFUSED`,
+  `error.message` the text), not a `ShellRestError`, because no response exists.
+  A call with `%2f` in its path, or with a `#` in its URL, was sent to the tenant
+  before and is not sent now.
+
+**`frodo config import --all` counts one item fewer on a Cloud tenant that refuses a
+read**: the summary of an import that has failures (`4 of 62 items failed:`) says
+`4 of 61 items failed:` for the same import. A Cloud tenant answers the read of
+the SAML2 providers of the root realm with 403 `This operation is not available in
+PingOne Advanced Identity Cloud.`; frodo-lib 5.0.0-65 returned an empty list for
+it and the import counted that list as one item, and since frodo-lib 5.0.0-67
+([frodo-lib#1247](https://github.com/rockcarver/frodo-lib/pull/1247)) the read
+throws an error with the code `OPERATION_NOT_AVAILABLE` and the import skips it. The failures
+and every other line of the output are unchanged; a script that matches the count
+has to match the new one.
+
 **The update notice takes its colour from the colour theme and honours
 `NO_COLOR`**: the notice that a newer version of `frodo` is available (at the
 start of a command and in `frodo -v`) was always green, whatever the
@@ -3222,7 +3259,7 @@ in its case, or where one id is the beginning of another:
 - **A name** (`-n`, `--name`, `--<x>-name`) is refused only when it is not text, is blank (a text of characters that show nothing is blank) or holds a control character: a name may hold `?`, `/` (the root realm is `/`), `#`, `;` and blanks, and is looked up, never put into a path.
 - **An option that names an object without those letters is checked the same way**, in a table of its own that is keyed by the command and the option: as an id, the managed object type (`-o, --managed-object` of `frodo idm count` and `frodo idm schema object|property|relationship`) and `--target-object`, the properties (`-p, --property`, `--sub-property`, `--reverse-property` of `frodo idm schema property|relationship`), `-t, --secretstore-type` of `frodo secretstore`, `-v, --version` of `frodo esv secret version`, `-c, --context` of `frodo script type describe`, `-t, --node-type` and `-v, --node-type-version` of `frodo node type describe`, `--llt-esv` (its negation `--no-llt-esv` is no typed value and passes) and `-t, --target` of `frodo admin`, `--auth-service` of `frodo feature validate`; as a name, `-a, --alias|--aliases` of `frodo secretstore mapping`, `-d, --domain` of `frodo realm add-custom-domain|remove-custom-domain`, `-s, --script` of `frodo script export|import`, `-v, --template-version` of `frodo app template describe` and `-u, --server-url` of `frodo server export|import`; as a realm, `--target-realm` of `frodo idm remote-proxy setup` (the same rule as the realm of a command).
 - **Left alone**: the options that have the letters of a selector and name no object (the filters `frodo log fetch|tail -t`, `frodo debug journey -i|-u` and `frodo mapping delete|export -c`, the log key regular expression of `frodo log key delete -i` with `-a`, the credentials of `frodo idm remote-proxy`, the client id of a token request of `frodo admin get-access-token` and `execute-rfc7523-authz-grant-flow`, the subject of `frodo admin remove-static-user-mapping -i`, which is compared with the mappings and never put into a path, `--login-client-id` and `--sa-id`), and every selector of `frodo config pull`, `push`, `promote` and `migrate`, which find a file by the derived name of the selector.
-- **A listed id is not sent either**: `frodo config delete`, and the delete commands that read a list and delete each id that the tenant lists with a request of their own (`frodo idm schedule|endpoint|locale delete`, `frodo email template delete`, `frodo esv secret|variable delete`, `frodo log exporter delete`, `frodo oauth publisher delete`, and the journeys that `frodo config delete` deletes one by one), name an id that is not a plain name as a failed item, in the plan as in the run: no request is sent for it, the other items are deleted, and the exit code is 1 unless `--allow-failures` is given. The rule for the id of a listed connector definition, CORS configuration or service now also refuses a blank at the start or the end, a lone surrogate, the line and paragraph separators and a text of invisible characters only. What a library function deletes inside one call (`frodo journey delete -a`, the bulk deletes of themes, scripts without a filter, issuers, CIMD profiles, nodes, mappings and secret store mappings), the applications, terms and conditions versions and connector servers of `frodo config delete`, and the other delete commands that loop over a list (`frodo role delete`, `frodo agent delete`, `frodo authz policy|set|type delete`, `frodo log key delete`, `frodo idm remote-proxy delete`), are not covered yet.
+- **A listed id is not sent either**: `frodo config delete`, and the delete commands that read a list and delete each id that the tenant lists with a request of their own (`frodo idm schedule|endpoint|locale delete`, `frodo email template delete`, `frodo esv secret|variable delete`, `frodo log exporter delete`, `frodo oauth publisher delete`, `frodo script delete -a` (with or without filters), `frodo node delete -a`, `frodo secretstore mapping delete -a`, `frodo oauth issuer delete -a`, and the journeys that `frodo config delete` deletes one by one), name an id that is not a plain name as a failed item, in the plan as in the run: no request is sent for it, the other items are deleted, and the exit code is 1 unless `--allow-failures` is given. The rule for the id of a listed connector definition, CORS configuration or service now also refuses a blank at the start or the end, a lone surrogate, the line and paragraph separators and a text of invisible characters only. The orphaned nodes that `frodo journey delete -a`, `frodo journey prune` and `frodo config delete` remove are checked the same way: an orphaned node whose id is not a plain name is a failed item, and the library is given the others. These commands read the list first and delete each id with a request of its own, as the library does when it deletes all of them, so what they send for the plain ids is what they sent before. What a library function deletes inside one call (the journeys that `frodo journey delete -a` deletes, the bulk deletes of themes and CIMD profiles), the applications, terms and conditions versions, connector servers and connector mappings of `frodo config delete`, and the other delete commands that loop over a list (`frodo role delete`, `frodo agent delete`, `frodo authz policy|set|type delete`, `frodo log key delete`, `frodo idm remote-proxy delete`, and also `frodo oauth client delete -a`, `frodo app delete -a` and `frodo mapping delete -a`) are not covered. Of these, `frodo oauth client delete -a`, `frodo app delete -a`, `frodo mapping delete -a` and the connector mappings step of `frodo config delete` send each id that the tenant lists as it is listed, and only what the request layer of the library refuses (a `.` or `..` segment, `%2f`, a backslash, `#`) is held back; for the two mapping commands (one code path) the library also refuses a slash, while an id with a `?`, a `;` or a blank at its start is sent. `frodo script delete -n` and `frodo node delete -n` look the name up and delete by the id that the tenant lists for it: that id is sent as listed, and only what the request layer of the library refuses (a `.` or `..` segment, `%2f`, a backslash, `#`) is held back; an id with a slash, a `?`, a `;` or a blank at its start is not refused by the command, so these two are not covered either. Up to frodo-lib 5.0.0-65 the library refused ids of that kind function by function (for example `deleteScript`, `deleteCustomNode`, `deleteOAuth2Client`, `deleteApplication` and `deleteMapping` checked that the id is one name before they sent anything, and so refused a slash, a `?`, a `%`, a control character and a blank at either end); frodo-lib 5.0.0-66 and later check the path of every request in one place instead and no longer do that function by function, so with this release the commands that this entry lists as checked are covered by the CLI, and for the commands that it lists as not covered the missing check is a known limit that a follow-up change is to close.
 - **What to change**: a script that passes an id with one of these characters has to pass the plain name that the tenant lists. There is no option and no environment variable that turns the check off.
 
 ### Node.js version matrix changes in 5.x

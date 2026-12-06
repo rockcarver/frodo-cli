@@ -65,7 +65,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 const FILE = 'src/ops/JourneyOps.ts';
 
 // every relative import of the module under test becomes spies, except the run
-// tracker and the module that reads causes
+// tracker, the module that reads causes and the rule of a plain name that refuses an id
 const mocked = new Map();
 {
   const source = fs.readFileSync(path.resolve(root, FILE), 'utf8');
@@ -76,7 +76,9 @@ const mocked = new Map();
     const target = path.resolve(importer, from).replace(/\.(js|ts)$/, '');
     if (
       target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/ErrorCause')
+      target.endsWith('/utils/ErrorCause') ||
+      target.endsWith('/utils/ListedId') ||
+      target.endsWith('/utils/PlainName')
     )
       continue;
     const names = mocked.get(target) ?? new Set();
@@ -198,6 +200,55 @@ describe('journey prune', () => {
     expect(summary()).toContain('2 of 3 nodes failed:');
     expect(summary()).toContain('The exit code stays 0');
     expect(printMessage.mock.calls[0][1]).toBe('warn');
+  });
+
+  test('an orphaned node whose id is not a plain name is refused before any request: a failed item, and the library is given the others', async () => {
+    findOrphanedNodes.mockResolvedValue([
+      node('n1'),
+      node('a?b'),
+      node('n3'),
+      node('a/b'),
+    ]);
+    removeOrphanedNodes.mockResolvedValue([]);
+
+    expect(await pruneOrphanedNodes(ask)).toBe(false);
+
+    expect(removeOrphanedNodes.mock.calls).toHaveLength(1);
+    expect(removeOrphanedNodes.mock.calls[0][0].map((n) => n._id)).toEqual([
+      'n1',
+      'n3',
+    ]);
+    expect(summary()).toContain(
+      "The orphaned node 'a?b' is listed with an id that is not a plain name"
+    );
+    expect(summary()).toContain(
+      "The orphaned node 'a/b' is listed with an id that is not a plain name"
+    );
+    expect(summary()).toContain('2 of 4 nodes failed:');
+    expect(summary()).toContain(
+      "  - orphaned node 'a?b' (ScriptedDecisionNode): its id is not a plain name"
+    );
+  });
+
+  test('--allow-failures reports the refused ids and succeeds', async () => {
+    findOrphanedNodes.mockResolvedValue([node('n1'), node('a;b')]);
+    removeOrphanedNodes.mockResolvedValue([]);
+
+    expect(await pruneOrphanedNodes(ask, true)).toBe(true);
+
+    expect(removeOrphanedNodes.mock.calls[0][0].map((n) => n._id)).toEqual([
+      'n1',
+    ]);
+    expect(summary()).toContain('1 of 2 nodes failed:');
+    expect(summary()).toContain('The exit code stays 0');
+  });
+
+  test('when every orphaned node is refused the library is not called', async () => {
+    findOrphanedNodes.mockResolvedValue([node('a?b')]);
+
+    expect(await pruneOrphanedNodes(ask)).toBe(false);
+
+    expect(removeOrphanedNodes.mock.calls).toHaveLength(0);
   });
 
   test('a node the library reports twice is one node', async () => {

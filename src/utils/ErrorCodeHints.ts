@@ -59,16 +59,41 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   CIMD_PROFILES_NOT_AVAILABLE: `This deployment does not offer CIMD profiles: its AM does not list the CIMDProfile agent type. PingOne Advanced Identity Cloud tenants on a current version do; a self-hosted deployment needs a PingAM version that includes them.`,
   LOG_API_RATE_LIMITED: `The Log API allows 60 requests per minute for each environment, shared with everything else that reads its logs. Wait a minute and run the command again. 'frodo log tail' waits out the limit by itself, and its --keep-trying option keeps a tail following through longer outages.`,
   AIR_GAPPED: AIR_GAPPED_HINT,
+  REQUEST_PATH_REFUSED: `A value that was given (an id, a name or a path) would have made a request leave its route: the request was not sent. Give an id or a name as the tenant lists it, without a . or .. part, a slash, a backslash, a ? or a #.`,
+  OPERATION_NOT_AVAILABLE: `PingOne Advanced Identity Cloud does not offer this operation in this realm, for example SAML2 providers, agents or OAuth2 clients in the root realm. The realm is not empty and your credential is not at fault: choose another realm, or leave this type out.`,
 };
 
 /** How deep to look through the errors that wrap errors. */
 const MAX_DEPTH = 8;
 
 /**
+ * True for an error of a class that extends `FrodoError`. A class of the
+ * library that does names itself (the refusal of a request path is a
+ * `RequestPathRefusedError`), so the name alone does not tell an error of the
+ * library. The class is looked for by its name along the prototype chain, as
+ * the name is looked for in the error: nothing of the library is imported at run
+ * time.
+ */
+function extendsFrodoError(candidate: object): boolean {
+  for (
+    let prototype: unknown = Object.getPrototypeOf(candidate);
+    prototype;
+    prototype = Object.getPrototypeOf(prototype)
+  ) {
+    const constructor = Object.hasOwn(prototype as object, 'constructor')
+      ? (prototype as { constructor?: { name?: unknown } }).constructor
+      : undefined;
+    if (constructor?.name === 'FrodoError') return true;
+  }
+  return false;
+}
+
+/**
  * The code of the condition an error reports: its own, or that of an error it
  * wraps (frodo-lib wraps a login failure as "Error getting tokens").
  * Only a code that has a hint counts. Transport errors have a `code` of their
- * own (`ECONNREFUSED`); only a `FrodoError` is asked.
+ * own (`ECONNREFUSED`); only a `FrodoError` (or an error of a class that extends
+ * it) is asked.
  * @param error the error that a login raised
  * @returns the code, or undefined if the error carries none that has a hint
  */
@@ -86,7 +111,7 @@ export function errorCodeOf(error: unknown): FrodoErrorCode | undefined {
       originalErrors?: unknown;
     };
     if (
-      name === 'FrodoError' &&
+      (name === 'FrodoError' || extendsFrodoError(candidate)) &&
       typeof code === 'string' &&
       Object.hasOwn(ERROR_CODE_HINTS, code)
     ) {

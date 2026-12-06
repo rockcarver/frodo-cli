@@ -24,7 +24,9 @@ import {
   verboseMessage,
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
+import { refuseListedId } from '../utils/ListedId';
 import { describeFailure, OperationRun } from '../utils/OperationRun';
+import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
 import * as CirclesOfTrust from './CirclesOfTrustOps';
 import * as EmailTemplate from './EmailTemplateOps';
 import * as Idp from './IdpOps';
@@ -1215,15 +1217,26 @@ export async function pruneOrphanedNodesInRun(
   quietWhenNone: boolean = false
 ): Promise<boolean> {
   try {
-    const orphanedNodes = await findOrphanedNodes();
-    if (orphanedNodes.length === 0) {
+    const listed = await findOrphanedNodes();
+    if (listed.length === 0) {
       if (quietWhenNone) verboseMessage('No orphaned nodes found.');
       else printMessage('No orphaned nodes found.');
       return true;
     }
     if (ask && !(await ask())) return true;
+    // the library puts the id of a node into the path of the delete as it is: a node whose id is not a plain name is refused
+    const orphanedNodes = listed.filter(
+      (node) =>
+        !refuseListedId({
+          run,
+          subject: 'The orphaned node',
+          listedId: node._id,
+          label: `orphaned node ${shownIdInSingleQuotes(node._id)} (${printable(node._type._id)})`,
+        })
+    );
     // the library prints the error of every node it cannot delete and returns those nodes
-    const failedNodes = await removeOrphanedNodes(orphanedNodes);
+    const failedNodes =
+      orphanedNodes.length > 0 ? await removeOrphanedNodes(orphanedNodes) : [];
     const failedIds = new Set(failedNodes.map((node) => node._id));
     const nodeIds = new Set(orphanedNodes.map((node) => node._id));
     for (const nodeId of nodeIds) {

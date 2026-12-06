@@ -12,7 +12,9 @@ import {
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { fileFilter } from '../utils/FrConfig';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const {
   saveJsonToFile,
@@ -253,7 +255,7 @@ export async function configManagerDeleteCustomNodes(
       }
       if (dryRun) {
         printMessage(
-          `Dry run: Deleting node with displayName ${node.displayName}`
+          `Dry run: Deleting node with displayName ${printable(node.displayName)}`
         );
       } else {
         await run.run(id, async () => {
@@ -266,8 +268,21 @@ export async function configManagerDeleteCustomNodes(
         ? [await readCustomNode(undefined, name)]
         : await readCustomNodes();
       for (const node of nodes) {
+        // all of them: the ids are the ones the tenant lists, and the delete refuses what is not a plain name
+        if (
+          !name &&
+          refuseListedId({
+            run,
+            subject: 'Custom node',
+            listedId: node._id,
+            label: `custom node ${printable(node.displayName)} (${printable(node._id)})`,
+          })
+        ) {
+          continue;
+        }
+        run.recordSuccess();
         printMessage(
-          `Dry run: Deleting node with displayName ${node.displayName}`
+          `Dry run: Deleting node with displayName ${printable(node.displayName)}`
         );
       }
     } else if (name) {
@@ -276,6 +291,10 @@ export async function configManagerDeleteCustomNodes(
         printMessage(`Deleting node with displayName: ${name}`);
       });
     } else {
+      // No command reaches this branch: the delete of all custom nodes is `deleteCustomNodes` of ops/NodeOps.ts, which
+      // reads the list and refuses an id that is not a plain name before it sends a request, and the plan of that
+      // command is the dry run above. The library deletes every listed id as it is, so a caller that wants a real
+      // delete of all of them here has to read the list and refuse such an id first, as NodeOps does.
       const deletedNodes = await deleteCustomNodes(
         run.resultCallback(nodeNameOf)
       );
