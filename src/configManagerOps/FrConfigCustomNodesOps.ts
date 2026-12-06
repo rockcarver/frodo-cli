@@ -255,7 +255,7 @@ export async function configManagerDeleteCustomNodes(
       }
       if (dryRun) {
         printMessage(
-          `Dry run: Deleting node with displayName ${node.displayName}`
+          `Dry run: Deleting node with displayName ${printable(node.displayName)}`
         );
       } else {
         await run.run(id, async () => {

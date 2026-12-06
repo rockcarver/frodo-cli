@@ -1003,7 +1003,7 @@ export async function printSecretStoreMappingDeletePlan(
       run.recordSuccess();
       planned++;
       printMessage(
-        `Dry run: Deleting secret store mapping '${mapping.secretId}' from secret store '${secretStoreId}'`
+        `Dry run: Deleting secret store mapping '${printable(mapping.secretId)}' from secret store '${secretStoreId}'`
       );
     }
     if (secretId === undefined) {

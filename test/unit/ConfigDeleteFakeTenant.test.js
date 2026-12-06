@@ -2,7 +2,7 @@ import cp from 'child_process';
 import { generateKeyPairSync } from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { shownIdInSingleQuotes } from '../../src/utils/PlainName.ts';
+import { printable, shownIdInSingleQuotes } from '../../src/utils/PlainName.ts';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
 import {
   clientNaming,
@@ -776,6 +776,7 @@ describe.each([
     (shown) => `Script ${shown} is listed in realm 'alpha' with an id`,
     'script',
     /\/scripts\/s-1$/,
+    (shown, index) => `script Hostile${index} (${shown})`,
   ],
   [
     'secretstore-mappings',
@@ -797,6 +798,7 @@ describe.each([
       `Secret store mapping ${shown} is listed in secret store 'ESV' with an id`,
     'mapping',
     /\/mappings\/am\.a$/,
+    (shown) => `mapping ${shown} (${shown})`,
   ],
   [
     'oauth-issuers',
@@ -806,6 +808,7 @@ describe.each([
       `The trusted JWT issuer ${shown} is listed in realm 'alpha' with an id`,
     'issuer',
     /\/TrustedJwtIssuer\/iss-a$/,
+    (shown) => `issuer ${shown}`,
   ],
   [
     'nodes',
@@ -827,6 +830,8 @@ describe.each([
     (shown) => `Custom node ${shown} is listed with an id`,
     'custom node',
     /\/node-designer\/node-type\/cn-plain-1$/,
+    // the plain node is the first of the list, so the display name of the n-th hostile id is `Custom n + 1`
+    (shown, index) => `custom node Custom ${index + 1} (${shown})`,
   ],
   [
     'journeys (the orphaned nodes)',
@@ -843,10 +848,12 @@ describe.each([
       `The orphaned node ${shown} is listed in realm 'alpha' with an id`,
     'deletion',
     /\/nodes\/PasswordCollectorNode\/orphan1$/,
+    (shown) =>
+      `orphaned node '${shown}' (PasswordCollectorNode) in realm 'alpha'`,
   ],
 ])(
   'the step %s, when the tenant lists ten ids that are not plain names',
-  (step, scope, change, line, unit, plainDeleted) => {
+  (step, scope, change, line, unit, plainDeleted, summaryLabel) => {
     const tenant = useTenant(() => ({ ...tenantData(), ...change() }));
     const reachedAHostileId = () =>
       tenant.requests().filter((request) => /qa/.test(request.url));
@@ -877,6 +884,19 @@ describe.each([
         ]).toEqual([step, what, true]);
         expect(run.output).toContain('its id is not a plain name');
         expect(run.output).toContain('no request was sent for it');
+        // the summary of the failed items names each one, with the id written out (a control character in the id is
+        // shown as `\u0001`, not sent to the terminal)
+        HOSTILE_IDS.forEach((id, index) => {
+          expect([
+            step,
+            what,
+            id,
+            run.output.includes(
+              `  - ${summaryLabel(printable(id), index)}: its id is not a plain name`
+            ),
+          ]).toEqual([step, what, id, true]);
+        });
+        expect(run.output).not.toContain('\u0001');
       }
       // nothing that holds a hostile id was sent, in the plan or in the run: not even a read
       expect([step, reachedAHostileId()]).toEqual([step, []]);
@@ -944,6 +964,14 @@ describe('the orphaned nodes, when the tenant lists ten ids that are not plain n
           id,
           run.stderr.includes(
             `The orphaned node ${shownIdInSingleQuotes(id)} is listed in realm 'alpha' with an id`
+          ),
+        ]).toEqual([what, id, true]);
+        // and the summary of the failed items names it with the id written out
+        expect([
+          what,
+          id,
+          run.output.includes(
+            `  - orphaned node ${shownIdInSingleQuotes(id)} (PasswordCollectorNode) in realm 'alpha': its id is not a plain name`
           ),
         ]).toEqual([what, id, true]);
       }
@@ -1114,6 +1142,17 @@ describe('the orphaned nodes, when every one that the tenant lists is not a plai
         'Orphaned nodes that would be deleted: 1 ('
       );
       expect(real.output).toContain('Orphaned nodes deleted: 1\n');
+      // the summary of the failed items names each refused node with its id written out
+      for (const id of HOSTILE_IDS) {
+        for (const run of [plan, real]) {
+          expect([
+            id,
+            run.output.includes(
+              `  - orphaned node ${shownIdInSingleQuotes(id)} (PasswordCollectorNode) in realm 'alpha': its id is not a plain name`
+            ),
+          ]).toEqual([id, true]);
+        }
+      }
       expect(
         tenant
           .writes()
@@ -1192,10 +1231,22 @@ describe('secretstore mapping delete -a, when the tenant lists a mapping whose i
 describe('a display name or a script name that holds a text direction control', () => {
   // a name is shown and never put into a path, so a right-to-left override in it is no reason to refuse; but it would
   // reorder the line that a terminal shows, so every message that shows the name writes the character out
-  const RLO = '‮';
+  const RLO = '\u202e';
   const tenant = useTenant(() => ({
     scriptStore: [{ name: `bidi${RLO}txt`, _id: 's-1' }],
+    secretStores: {
+      stores: [{ _id: 'ESV', type: 'GoogleSecretManagerSecretStoreProvider' }],
+      // the id of this mapping is a plain name, its label (the secret id) is not
+      mappings: {
+        ESV: [{ _id: 'plainmap', secretId: `bidi${RLO}x`, aliases: ['a1'] }],
+      },
+    },
     answerRequests: [
+      {
+        method: 'GET',
+        path: '/node-designer/node-type/plainnode-1',
+        body: { _id: 'plainnode-1', displayName: `bidi${RLO}txt` },
+      },
       {
         method: 'GET',
         path: '/node-designer/node-type',
@@ -1203,7 +1254,7 @@ describe('a display name or a script name that holds a text direction control', 
       },
     ],
   }));
-  const rawTextDirectionControl = /[‪-‮⁦-⁩]/;
+  const rawTextDirectionControl = /[\u202a-\u202e\u2066-\u2069]/;
 
   test('the failure of a custom node delete (the tenant does not answer it) names the node with the character written out, in the message and in the summary', () => {
     const run = tenant.run('node delete -a -y');
@@ -1228,7 +1279,190 @@ describe('a display name or a script name that holds a text direction control', 
     );
     expect(nodes.output + scripts.output).not.toMatch(rawTextDirectionControl);
   });
+
+  test('the dry run of one custom node, by its id and by its display name, writes the character out', () => {
+    const byId = tenant.run('node delete -i plainnode -d');
+    const byName = tenant.run(['node', 'delete', '-n', `bidi${RLO}txt`, '-d']);
+
+    for (const run of [byId, byName]) {
+      expect(run.status).toBe(0);
+      expect(run.output).toContain(
+        'Dry run: Deleting node with displayName bidi\\u202etxt'
+      );
+      expect(run.output).not.toMatch(rawTextDirectionControl);
+    }
+  });
+
+  test('the plan of a delete of all secret store mappings writes the character of the label out', () => {
+    const plan = tenant.run('secretstore mapping delete -i ESV -a -d', {
+      realm: 'alpha',
+    });
+
+    expect(plan.status).toBe(0);
+    expect(plan.output).toContain(
+      "Dry run: Deleting secret store mapping 'bidi\\u202ex' from secret store 'ESV'"
+    );
+    expect(plan.output).toContain('1 mapping would be deleted.');
+    expect(plan.output).not.toMatch(rawTextDirectionControl);
+  });
 });
+
+describe('script delete -a, when the names of the scripts hold a text direction control or a line separator', () => {
+  // the summary of the failed scripts names each one: a script that the tenant did not delete (a 500) by its name, a
+  // script that was refused by its name and id. Every name is written out, so that no line is reordered or broken.
+  const tenant = useTenant(() => ({
+    scriptStore: [
+      { name: 'bidi\u202etxt', _id: 's-1' },
+      { name: 'ls\u2028sep', _id: 's-2' },
+      { name: 'ok', _id: 's-3' },
+      { name: 'refused\u202ename', _id: 'qa/x' },
+    ],
+    answerRequests: ['s-1', 's-2'].map((id) => ({
+      method: 'DELETE',
+      path: `/scripts/${id}`,
+      status: 500,
+      body: { code: 500, message: 'boom' },
+    })),
+  }));
+  const rawControl = /[\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+
+  test.each([
+    ['all of them', '', 'Deleted 1 non-default scripts.'],
+    [
+      'the ones that a filter selects',
+      ' --language javascript',
+      'Deleted 1 of 4 matching non-default scripts.',
+    ],
+  ])(
+    '%s: the summary names each failed script with the characters written out',
+    (what, options, deleted) => {
+      const run = tenant.run(`script delete -a -y${options}`, {
+        realm: 'alpha',
+      });
+
+      expect([what, run.status]).toEqual([what, 1]);
+      expect(run.output).toMatch(/\b3 of 4 scripts failed/);
+      expect(run.output).toContain('  - bidi\\u202etxt: boom');
+      expect(run.output).toContain('  - ls\\u2028sep: boom');
+      expect(run.output).toContain(
+        '  - script refused\\u202ename (qa/x): its id is not a plain name'
+      );
+      // the one script that was deleted is counted
+      expect([what, run.output.includes(deleted)]).toEqual([what, true]);
+      expect([what, rawControl.test(run.output)]).toEqual([what, false]);
+      expect(
+        tenant.writes().filter((write) => /\/scripts\/s-3$/.test(write))
+      ).toHaveLength(1);
+      expect(tenant.requests().filter((r) => /qa/.test(r.url))).toEqual([]);
+    }
+  );
+
+  test('--allow-failures names the same scripts and exits 0', () => {
+    const run = tenant.run('script delete -a -y --allow-failures', {
+      realm: 'alpha',
+    });
+
+    expect(run.status).toBe(0);
+    expect(run.output).toContain('  - bidi\\u202etxt: boom');
+    expect(run.output).toContain(
+      '  - script refused\\u202ename (qa/x): its id is not a plain name'
+    );
+    expect(run.output).not.toMatch(rawControl);
+  });
+
+  test('the plan names the script that was refused with the characters written out, and counts only the ones that would be deleted', () => {
+    const plan = tenant.run('script delete -a -d', { realm: 'alpha' });
+
+    expect(plan.status).toBe(1);
+    expect(plan.output).toContain(
+      '  - script refused\\u202ename (qa/x): its id is not a plain name'
+    );
+    expect(plan.output).toContain(
+      'Dry run: Deleting script bidi\\u202etxt (s-1)'
+    );
+    expect(plan.output).not.toMatch(rawControl);
+  });
+});
+
+describe('script delete -a -d, when every script that the tenant lists is refused', () => {
+  const tenant = useTenant(() => ({
+    scriptStore: [
+      { name: 'First', _id: 'qa/x' },
+      { name: 'Second', _id: 'qa?y' },
+    ],
+  }));
+
+  test('the plan names both, says nothing is deleted and prints no summary of what would be deleted', () => {
+    const plan = tenant.run('script delete -a -d', { realm: 'alpha' });
+
+    expect(plan.status).toBe(1);
+    expect(plan.output).toMatch(/\b2 of 2 scripts failed/);
+    expect(plan.output).toContain(
+      '  - script First (qa/x): its id is not a plain name'
+    );
+    expect(plan.output).not.toContain('Dry run: Deleting script');
+    // a header with no row under it would say that something is planned
+    expect(plan.output).not.toContain('Scripts Deletion Summary by Type');
+    expect(tenant.writes()).toEqual([]);
+  });
+});
+
+describe.each([
+  ['a number', '123', '123'],
+  ['an object', '{"a":1}', '[object Object]'],
+  ['an array', '[1]', '1'],
+  ['true', 'true', 'true'],
+])(
+  'the trusted JWT issuers, when the tenant lists one whose id is %s',
+  (what, json, shown) => {
+    // a listing that is not text is no plain name and is one failed item, in the plan as in the run (the plan sorts the
+    // issuers by id first, which must not throw for it)
+    const tenant = useTenant(() => ({
+      ...tenantData(),
+      trustedIssuers: [
+        { _id: 'good', issuer: null, allowedSubjects: null },
+        { _id: JSON.parse(json), issuer: null, allowedSubjects: null },
+      ],
+    }));
+
+    test.each([
+      ['oauth issuer delete -a', 'alpha'],
+      ['config delete --all --dynamic', undefined],
+    ])(
+      '%s: the plan and the run name it as the one failed item, exit 1, no error text, the other one is deleted by the run',
+      (command, realm) => {
+        const plan = tenant.run(`${command} -d`, { realm });
+        const real = tenant.run(`${command} -y`, { realm });
+
+        expect([what, command, plan.status, real.status]).toEqual([
+          what,
+          command,
+          1,
+          1,
+        ]);
+        for (const run of [plan, real]) {
+          expect(run.output).toContain(
+            `The trusted JWT issuer '${shown}' is listed in realm 'alpha' with an id that is not a plain name`
+          );
+          expect(run.output).toContain(
+            `  - issuer ${shown}: its id is not a plain name`
+          );
+          expect(run.output).toMatch(/\b1 of 2 issuers failed/);
+          expect(run.output).not.toMatch(/localeCompare|TypeError/);
+          expect(run.output).not.toContain(
+            'Error reading the trusted JWT issuers'
+          );
+        }
+        const deletes = tenant
+          .writes()
+          .filter((write) => /\/TrustedJwtIssuer\//.test(write));
+        expect(deletes).toEqual([
+          expect.stringMatching(/\/TrustedJwtIssuer\/good$/),
+        ]);
+      }
+    );
+  }
+);
 
 describe('a journey that a SAML provider names', () => {
   const tenant = useTenant(() => ({

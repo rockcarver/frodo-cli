@@ -837,7 +837,9 @@ export async function previewCustomNodeDelete(
 ): Promise<boolean> {
   try {
     const node = await readCustomNode(nodeId, nodeName);
-    printMessage(`Dry run: Deleting node with displayName ${node.displayName}`);
+    printMessage(
+      `Dry run: Deleting node with displayName ${printable(node.displayName)}`
+    );
     return true;
   } catch (error) {
     printError(error);

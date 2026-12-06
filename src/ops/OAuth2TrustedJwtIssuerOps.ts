@@ -55,14 +55,18 @@ const ISSUER_IMPORT_SUFFIXES = [
 const ANY_USER = 'any user';
 
 /**
- * The issuers by id, in order (the library does not sort them).
+ * The issuers by id, in order (the library does not sort them). An id that is no text (a listing can hold a number
+ * or an object) is compared by its text, so that it is sorted and then refused as one failed item, as the delete does,
+ * and does not end the plan in a TypeError.
  * @param {OAuth2TrustedJwtIssuerSkeleton[]} issuers what the library read
  * @returns {OAuth2TrustedJwtIssuerSkeleton[]} a sorted copy
  */
 function sortedById(
   issuers: OAuth2TrustedJwtIssuerSkeleton[]
 ): OAuth2TrustedJwtIssuerSkeleton[] {
-  return [...issuers].sort((a, b) => (a._id ?? '').localeCompare(b._id ?? ''));
+  return [...issuers].sort((a, b) =>
+    String(a._id ?? '').localeCompare(String(b._id ?? ''))
+  );
 }
 
 /**

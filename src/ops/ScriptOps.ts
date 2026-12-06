@@ -1146,7 +1146,7 @@ export async function deleteAllScripts(
         run.recordSuccess();
       } catch (error) {
         printError(error);
-        run.recordFailure(script.name, causeOf(error));
+        run.recordFailure(printable(script.name), causeOf(error));
       }
     }
     if (filtered) {
