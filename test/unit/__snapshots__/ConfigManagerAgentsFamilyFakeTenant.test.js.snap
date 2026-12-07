@@ -709,6 +709,54 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant agents push: a file that is a link to a file inside the tree: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+✔ Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a file that is a link to a file inside the tree: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-in {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-in"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-ok {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-ok"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/zion-link.json",
+    "realms/alpha/realm-config/agents/WebAgent/zion-ok.json",
+    "stock/zion-in.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a file that is a link to a file outside the tree: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/zion-link.json
+  Error reading file realms/alpha/realm-config/agents/WebAgent/zion-link.json
+    The link 'realms/alpha/realm-config/agents/WebAgent/zion-link.json' leads out of the folder of the file set.
+✖ Agents import completed with errors.
+1 of 2 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/zion-link.json: The link 'realms/alpha/realm-config/agents/WebAgent/zion-link.json' leads out of the folder of the file set."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a file that is a link to a file outside the tree: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-ok {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-ok"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/zion-link.json",
+    "realms/alpha/realm-config/agents/WebAgent/zion-ok.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant agents push: a file whose _id is not a plain name, one without a _type, and one with another _id than its name: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
 Error importing agents
@@ -806,6 +854,74 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json",
     "realms/alpha/realm-config/agents/WebAgent/web-filled.json",
     "realms/alpha/realm-config/agents/WebAgent/web-missing.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a type folder that is a link to a folder inside the tree: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+✔ Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a type folder that is a link to a folder inside the tree: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-in {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-in"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent",
+    "stock/zion-in.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a type folder that is a link to a folder outside the tree: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent
+  Error reading the folder realms/alpha/realm-config/agents/WebAgent
+    Error listing the folder realms/alpha/realm-config/agents/WebAgent
+      The link 'realms/alpha/realm-config/agents/WebAgent' leads out of the folder of the file set.
+✖ Agents import completed with errors.
+1 of 1 agent failed:
+  - realms/alpha/realm-config/agents/WebAgent: The link 'realms/alpha/realm-config/agents/WebAgent' leads out of the folder of the file set."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a type folder that is a link to a folder outside the tree: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a type folder that is a link to a folder that is not there: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent
+  Error reading the folder realms/alpha/realm-config/agents/WebAgent
+    Error listing the folder realms/alpha/realm-config/agents/WebAgent
+      The link 'realms/alpha/realm-config/agents/WebAgent' leads nowhere.
+✖ Agents import completed with errors.
+1 of 1 agent failed:
+  - realms/alpha/realm-config/agents/WebAgent: The link 'realms/alpha/realm-config/agents/WebAgent' leads nowhere."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a type folder that is a link to a folder that is not there: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent",
   ],
   "written": {},
 }
@@ -5580,6 +5696,54 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a file that is a link to a file inside the tree: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+✔ Oauth2 Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a file that is a link to a file inside the tree: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-in {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-in"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-ok {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-ok"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/zion-link.json",
+    "realms/alpha/realm-config/agents/WebAgent/zion-ok.json",
+    "stock/zion-in.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a file that is a link to a file outside the tree: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/zion-link.json
+  Error reading file realms/alpha/realm-config/agents/WebAgent/zion-link.json
+    The link 'realms/alpha/realm-config/agents/WebAgent/zion-link.json' leads out of the folder of the file set.
+✖ Oauth2 Agents import completed with errors.
+1 of 2 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/zion-link.json: The link 'realms/alpha/realm-config/agents/WebAgent/zion-link.json' leads out of the folder of the file set."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a file that is a link to a file outside the tree: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-ok {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-ok"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/zion-link.json",
+    "realms/alpha/realm-config/agents/WebAgent/zion-ok.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a file whose _id is not a plain name, one without a _type, and one with another _id than its name: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
 Error importing agents
@@ -5677,6 +5841,74 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json",
     "realms/alpha/realm-config/agents/WebAgent/web-filled.json",
     "realms/alpha/realm-config/agents/WebAgent/web-missing.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a type folder that is a link to a folder inside the tree: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+✔ Oauth2 Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a type folder that is a link to a folder inside the tree: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-in {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-in"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent",
+    "stock/zion-in.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a type folder that is a link to a folder outside the tree: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent
+  Error reading the folder realms/alpha/realm-config/agents/WebAgent
+    Error listing the folder realms/alpha/realm-config/agents/WebAgent
+      The link 'realms/alpha/realm-config/agents/WebAgent' leads out of the folder of the file set.
+✖ Oauth2 Agents import completed with errors.
+1 of 1 agent failed:
+  - realms/alpha/realm-config/agents/WebAgent: The link 'realms/alpha/realm-config/agents/WebAgent' leads out of the folder of the file set."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a type folder that is a link to a folder outside the tree: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a type folder that is a link to a folder that is not there: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent
+  Error reading the folder realms/alpha/realm-config/agents/WebAgent
+    Error listing the folder realms/alpha/realm-config/agents/WebAgent
+      The link 'realms/alpha/realm-config/agents/WebAgent' leads nowhere.
+✖ Oauth2 Agents import completed with errors.
+1 of 1 agent failed:
+  - realms/alpha/realm-config/agents/WebAgent: The link 'realms/alpha/realm-config/agents/WebAgent' leads nowhere."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a type folder that is a link to a folder that is not there: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent",
   ],
   "written": {},
 }
@@ -5843,3 +6075,4 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "written": {},
 }
 `;
+

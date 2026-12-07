@@ -4,6 +4,7 @@ import {
   frodo,
   state,
   type AgentType,
+  type FileSetReader,
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
 import {
@@ -53,6 +54,7 @@ import {
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
+import { isLinkThatCannotBeFollowed } from '../utils/FsFileSetReader';
 import { OperationRun } from '../utils/OperationRun';
 import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
 
@@ -686,6 +688,41 @@ function countJsonFiles(folder: string): number {
   }
 }
 
+/** The folder of the agent types of a realm in a file set. */
+const AGENTS_FOLDER = /^realms\/[^/]+\/realm-config\/agents$/;
+
+/**
+ * The reader of a push of the agents, with one difference: in the folder of the agent types of a realm, a link that cannot be
+ * followed (it leaves the folder of the file set, leads nowhere or loops) is listed as a folder. The reader lists such a link as
+ * a name that is not a directory, and the library takes a name that is not a directory for a file that is not its own and leaves
+ * it alone, so a type folder that is a link out would be skipped, with exit code 0 and nothing pushed. Listed as a folder, the
+ * library lists it, the reader rejects with the words of the link, and the folder is one failed result that names it, as it is for
+ * the types that have a command of their own.
+ * @param {FileSetReader} reader the reader of the file set
+ * @param {string} root the folder that holds the file set
+ * @returns {FileSetReader} the reader to hand to the library
+ */
+function namingLinkedTypeFolders(
+  reader: FileSetReader,
+  root: string
+): FileSetReader {
+  return {
+    async listDirectory(setPath) {
+      const entries = await reader.listDirectory(setPath);
+      if (entries === undefined || !AGENTS_FOLDER.test(setPath)) return entries;
+      return Promise.all(
+        entries.map(async (entry) =>
+          !entry.isDirectory &&
+          (await isLinkThatCannotBeFollowed(root, `${setPath}/${entry.name}`))
+            ? { ...entry, isDirectory: true }
+            : entry
+        )
+      );
+    },
+    readFile: (setPath) => reader.readFile(setPath),
+  };
+}
+
 /**
  * Import all agent configurations.
  *
@@ -770,7 +807,10 @@ export async function configManagerImportAgents(
     let pushThrew = false;
     if (family !== 'oauth-clients') {
       const done = await pushIntoFolder(
-        (reader) => frodo.agent.pushAgentsConfig(reader),
+        (reader) =>
+          frodo.agent.pushAgentsConfig(
+            namingLinkedTypeFolders(reader, getWorkingDirectory())
+          ),
         'agents',
         run
       );

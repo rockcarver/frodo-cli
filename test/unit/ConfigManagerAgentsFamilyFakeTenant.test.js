@@ -835,6 +835,55 @@ for (const word of ['agents', 'oauth2-agents']) {
   );
 }
 
+// links in the tree of a push of the agents. A link that cannot be followed is a failed folder or file
+// that the run names, as for the types that have a command of their own; a link that leads to something inside the tree is followed.
+// A scenario names the files that lie outside the working directory (`outside`) and the links (`links`: where the link is, what it
+// points to, with `<outside>` and `<work>` for the two folders).
+const WEB_A = (id) => json(plain(agent(id, 'WebAgent')));
+for (const word of ['agents', 'oauth2-agents']) {
+  const folder = dir('alpha', 'WebAgent');
+  SCENARIOS.push(
+    {
+      id: `${word} push: a type folder that is a link to a folder outside the tree`,
+      args: ['push', word],
+      realm: 'alpha',
+      outside: { 'dir/zion-out.json': WEB_A('zion-out') },
+      links: { [folder]: '<outside>/dir' },
+    },
+    {
+      id: `${word} push: a type folder that is a link to a folder that is not there`,
+      args: ['push', word],
+      realm: 'alpha',
+      links: { [folder]: '<outside>/none' },
+    },
+    {
+      id: `${word} push: a type folder that is a link to a folder inside the tree`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: { 'stock/zion-in.json': WEB_A('zion-in') },
+      links: { [folder]: '<work>/stock' },
+    },
+    {
+      id: `${word} push: a file that is a link to a file outside the tree`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: { [`${folder}/zion-ok.json`]: WEB_A('zion-ok') },
+      outside: { 'zion-out.json': WEB_A('zion-out') },
+      links: { [`${folder}/zion-link.json`]: '<outside>/zion-out.json' },
+    },
+    {
+      id: `${word} push: a file that is a link to a file inside the tree`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: {
+        [`${folder}/zion-ok.json`]: WEB_A('zion-ok'),
+        'stock/zion-in.json': WEB_A('zion-in'),
+      },
+      links: { [`${folder}/zion-link.json`]: '<work>/stock/zion-in.json' },
+    }
+  );
+}
+
 // the AI agents have a command of their own: what the commands of the agent supertype (`agents`, `oauth2-agents`) do with the type (before, they pulled and pushed it)
 const AI_AGENT_ENTRY = {
   alpha: { AIAgent: [{ id: 'ai-a', overrides: { description: '${AI_A_TEXT}' } }] },
@@ -901,7 +950,8 @@ function treeOf(root) {
     if (!fs.existsSync(current)) return;
     for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
       const full = path.join(current, entry.name);
-      if (entry.isDirectory()) walk(full);
+      if (entry.isSymbolicLink()) result[path.relative(root, full)] = '<link>';
+      else if (entry.isDirectory()) walk(full);
       else result[path.relative(root, full)] = fs.readFileSync(full, 'utf8');
     }
   };
@@ -929,6 +979,7 @@ function emptyFoldersOf(root) {
 suite('the agents family of config-manager against a fake tenant', () => {
   let home;
   let work;
+  let outside;
   let fakeAm;
 
   beforeAll(() => {
@@ -938,6 +989,8 @@ suite('the agents family of config-manager against a fake tenant', () => {
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-family-home-'));
     work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-family-work-'));
+    // a folder beside the working directory, for the files that a link leads out to
+    outside = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-family-outside-'));
   });
 
   afterEach(() => {
@@ -945,6 +998,7 @@ suite('the agents family of config-manager against a fake tenant', () => {
     fakeAm = undefined;
     fs.rmSync(home, { recursive: true, force: true });
     fs.rmSync(work, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
   });
 
   /** Runs one scenario and answers what it did, in a form that does not depend on the machine. */
@@ -961,6 +1015,17 @@ suite('the agents family of config-manager against a fake tenant', () => {
     for (const [file, text] of Object.entries(scenario.files ?? {})) {
       fs.mkdirSync(path.dirname(path.join(work, file)), { recursive: true });
       fs.writeFileSync(path.join(work, file), text);
+    }
+    for (const [file, text] of Object.entries(scenario.outside ?? {})) {
+      fs.mkdirSync(path.dirname(path.join(outside, file)), { recursive: true });
+      fs.writeFileSync(path.join(outside, file), text);
+    }
+    for (const [link, target] of Object.entries(scenario.links ?? {})) {
+      fs.mkdirSync(path.dirname(path.join(work, link)), { recursive: true });
+      fs.symlinkSync(
+        target.replace('<outside>', outside).replace('<work>', work),
+        path.join(work, link)
+      );
     }
     const before = treeOf(work);
     const foldersBefore = emptyFoldersOf(work);
@@ -1023,6 +1088,8 @@ suite('the agents family of config-manager against a fake tenant', () => {
       text
         .split(work)
         .join('<work>')
+        .split(outside)
+        .join('<outside>')
         .split(String(fakeAm.port))
         .join('<port>')
         .split(os.tmpdir())
