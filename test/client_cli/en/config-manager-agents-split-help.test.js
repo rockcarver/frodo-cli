@@ -24,7 +24,12 @@ const EIGHT = [
 ];
 /** Listed in the help although the example config has no entry for them: they exist only on some deployments. */
 const NOT_IN_EXAMPLE = ['SoapSTSAgent', 'OAuth2Thing'];
-const DEDICATED = ['CIMDProfile', 'TrustedJwtIssuer', 'SoftwarePublisher'];
+const DEDICATED = [
+  'CIMDProfile',
+  'TrustedJwtIssuer',
+  'SoftwarePublisher',
+  'AIAgent',
+];
 
 /** The help of a command, whitespace collapsed, and as it is printed. */
 async function helpOf(verb, word) {
@@ -73,10 +78,10 @@ describe.each(['pull', 'push'])("'config %s agents' full help", (verb) => {
     expect(stdout.replace(/\s+/g, ' ')).not.toContain('oauth2-agents"');
   });
 
-  test('names the three agent types that have a command of their own and the command of each', () => {
+  test('names the four agent types that have a command of their own and the command of each', () => {
     expect(text).toContain(
-      `The agent types CIMDProfile, TrustedJwtIssuer and SoftwarePublisher have a command of their own: ` +
-        `"frodo config ${verb} oauth-cimd-profiles", "frodo config ${verb} oauth-issuers" and "frodo config ${verb} oauth-software-publishers".`
+      `The agent types CIMDProfile, TrustedJwtIssuer, SoftwarePublisher and AIAgent have a command of their own: ` +
+        `"frodo config ${verb} oauth-cimd-profiles", "frodo config ${verb} oauth-issuers", "frodo config ${verb} oauth-software-publishers" and "frodo config ${verb} aiagents".`
     );
     expect(text).toContain('skipped here with a warning');
   });
@@ -147,13 +152,13 @@ describe.each(['pull', 'push'])(
     });
 
     if (verb === 'push') {
-      test('says that it does not read the folders of the agents, and which command pushes them, and that the folders of the three types with a command of their own are skipped with a warning', () => {
+      test('says that it does not read the folders of the agents, and which command pushes them, and that the folders of the four types with a command of their own are skipped with a warning', () => {
         expect(text).toContain(
           'The folders of the agent types that "push agents" handles are not read here: "push agents" pushes them.'
         );
         expect(text).toContain(
-          'The agent types CIMDProfile, TrustedJwtIssuer and SoftwarePublisher have a command of their own: ' +
-            '"frodo config push oauth-cimd-profiles", "frodo config push oauth-issuers" and "frodo config push oauth-software-publishers". ' +
+          'The agent types CIMDProfile, TrustedJwtIssuer, SoftwarePublisher and AIAgent have a command of their own: ' +
+            '"frodo config push oauth-cimd-profiles", "frodo config push oauth-issuers", "frodo config push oauth-software-publishers" and "frodo config push aiagents". ' +
             'The folders of those types are skipped here with a warning; no file in them is read or changed.'
         );
       });

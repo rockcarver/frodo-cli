@@ -38,7 +38,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
     "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
@@ -47,16 +46,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
-  "_id": "ai-a",
-  "_type": {
-    "_id": "AIAgent",
-    "collection": true,
-    "name": "AIAgent"
-  },
-  "description": "the object ai-a"
-}
-",
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
   "_id": "gateway-a",
   "_type": {
@@ -109,6 +98,23 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 }
 ",
   },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file entry of the type AIAgent: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+Skipping 1 AIAgent entry of realm 'alpha' (ai-a): AI agents are pulled by "frodo config pull aiagents". Its overrides are not applied here: move them to the overrides file of that command (--config-file)."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file entry of the type AIAgent: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
 }
 `;
 
@@ -207,7 +213,7 @@ Error reading alpha realm agent web-a of type WebAgent
     Code: ERR_BAD_RESPONSE
     Reason: Internal Server Error
     Message: fake tenant operation failed
-1 of 6 agents failed:
+1 of 5 agents failed:
   - alpha/WebAgent/web-a: Error reading alpha realm agent web-a of type WebAgent
 The exit code stays 0 because --allow-failures was given."
 `;
@@ -228,7 +234,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
     "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
@@ -237,16 +242,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
-  "_id": "ai-a",
-  "_type": {
-    "_id": "AIAgent",
-    "collection": true,
-    "name": "AIAgent"
-  },
-  "description": "the object ai-a"
-}
-",
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
   "_id": "gateway-a",
   "_type": {
@@ -294,7 +289,7 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 
 exports[`the agents family of config-manager against a fake tenant agents pull: an agent that no type holds (-i): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
-Agent 'no-such-agent' not found in realm 'alpha'. The agent types that have a command of their own (oauth-cimd-profiles, oauth-issuers, oauth-software-publishers) are not looked up here."
+Agent 'no-such-agent' not found in realm 'alpha'. The agent types that have a command of their own (oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, aiagents) are not looked up here."
 `;
 
 exports[`the agents family of config-manager against a fake tenant agents pull: an agent that no type holds (-i): what the tenant and the tree saw 1`] = `
@@ -335,7 +330,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
     "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
@@ -344,16 +338,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
-  "_id": "ai-a",
-  "_type": {
-    "_id": "AIAgent",
-    "collection": true,
-    "name": "AIAgent"
-  },
-  "description": "the object ai-a"
-}
-",
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
   "_id": "gateway-a",
   "_type": {
@@ -406,6 +390,28 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 }
 ",
   },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: one AI agent by its id (-i): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+Agent 'ai-a' not found in realm 'alpha'. The agent types that have a command of their own (oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, aiagents) are not looked up here."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: one AI agent by its id (-i): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
 }
 `;
 
@@ -456,23 +462,12 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
-  "_id": "ai-a",
-  "_type": {
-    "_id": "AIAgent",
-    "collection": true,
-    "name": "AIAgent"
-  },
-  "description": "the object ai-a"
-}
-",
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
   "_id": "gateway-a",
   "_type": {
@@ -539,8 +534,27 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant agents push: a folder that holds only AI agent files: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
+✔ Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a folder that holds only AI agent files: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant agents push: a write is refused and failures are allowed: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
 Error importing alpha realm agent web-new
   Network error:
@@ -550,7 +564,7 @@ Error importing alpha realm agent web-new
     Reason: Internal Server Error
     Message: fake tenant operation failed
 ✖ Agents import completed with errors.
-1 of 5 agents failed:
+1 of 4 agents failed:
   - alpha/WebAgent/web-new.json: Error importing alpha realm agent web-new
 The exit code stays 0 because --allow-failures was given."
 `;
@@ -560,7 +574,6 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object ai-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
@@ -581,6 +594,7 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
 
 exports[`the agents family of config-manager against a fake tenant agents push: the tree of agents, one realm: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
 ✔ Agents import completed."
 `;
@@ -590,7 +604,6 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object ai-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
@@ -611,6 +624,7 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
 
 exports[`the agents family of config-manager against a fake tenant agents push: the tree of agents: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
 ✔ Agents import completed."
 `;
@@ -620,7 +634,6 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object ai-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
@@ -651,6 +664,890 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: -i without a realm needs a single one: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+Error: for a named AI agent, specify a single realm"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: -i without a realm needs a single one: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: a deployment that does not have the type, one object (-i): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'alpha/ai-a': its realm does not offer this type of object
+1 of 1 AI agent failed:
+  - alpha/ai-a: its realm does not offer this type of object"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: a deployment that does not have the type, one object (-i): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: a deployment that does not have the type: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'alpha': the realm does not offer this type of object
+AI agents 'bravo': the realm does not offer this type of object"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: a deployment that does not have the type: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an empty realm says so: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+No AI agents found."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an empty realm says so: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [
+    "realms/bravo/realm-config/agents/AIAgent",
+  ],
+  "requests": [
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/AIAgent?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an id of another case is found by -i: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'alpha/AI-A': it could not be read from the tenant (HTTP 404)
+1 of 1 AI agent failed:
+  - alpha/AI-A: it could not be read from the tenant (HTTP 404)"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an id of another case is found by -i: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/AI-A",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an object that does not exist (-i): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'alpha/no-such-object': it could not be read from the tenant (HTTP 404)
+1 of 1 AI agent failed:
+  - alpha/no-such-object: it could not be read from the tenant (HTTP 404)"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an object that does not exist (-i): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/no-such-object",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an overrides file of the wrong shape: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+The overrides file for AI agents (overrides.json) has no list for the realm 'alpha'. Expected: { "<realm>": [ { "id": "<id>", "overrides": { ... } } ] }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an overrides file of the wrong shape: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "overrides.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an overrides file that is not JSON: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+Error parsing JSON from overrides.json
+  Unexpected token 'o', "not json" is not valid JSON"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: an overrides file that is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "overrides.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: every realm of a Cloud tenant: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'bravo': the realm does not offer this type of object"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: every realm of a Cloud tenant: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
+  "_id": "ai-a",
+  "_type": {
+    "_id": "AIAgent",
+    "collection": true,
+    "name": "AIAgent"
+  },
+  "description": "the object ai-a"
+}
+",
+  },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: every realm: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'bravo': the realm does not offer this type of object"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: every realm: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
+  "_id": "ai-a",
+  "_type": {
+    "_id": "AIAgent",
+    "collection": true,
+    "name": "AIAgent"
+  },
+  "description": "the object ai-a"
+}
+",
+  },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+AI agents 'alpha/collide': another object has the same file name (the name is kept by 'alpha/Collide')
+2 of 5 AI agents failed:
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  - alpha/collide: another object has the same file name"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/Collide",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/collide",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/with space",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/realm-config/agents/AIAgent/Collide.json": "{
+  "_id": "Collide",
+  "_type": {
+    "_id": "AIAgent",
+    "collection": true,
+    "name": "AIAgent"
+  },
+  "description": "the object Collide"
+}
+",
+    "realms/alpha/realm-config/agents/AIAgent/with space.json": "{
+  "_id": "with space",
+  "_type": {
+    "_id": "AIAgent",
+    "collection": true,
+    "name": "AIAgent"
+  },
+  "description": "the object with space"
+}
+",
+    "realms/alpha/realm-config/agents/AIAgent/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx~99d9bd78.json": "{
+  "_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "_type": {
+    "_id": "AIAgent",
+    "collection": true,
+    "name": "AIAgent"
+  },
+  "description": "the object xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
+",
+  },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: one object (-n, the old name of -i), written in a folder that has a stray file: what the command printed 1`] = `"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: one object (-n, the old name of -i), written in a folder that has a stray file: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/stray.json",
+  ],
+  "written": {
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
+  "_id": "ai-a",
+  "_type": {
+    "_id": "AIAgent",
+    "collection": true,
+    "name": "AIAgent"
+  },
+  "description": "the object ai-a"
+}
+",
+  },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: one object cannot be read: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'alpha': the realm could not be read (HTTP 500)
+AI agents 'bravo': the realm does not offer this type of object
+1 of 1 AI agent failed:
+  - alpha: the realm could not be read (HTTP 500)"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: one object cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: one object of one realm (-i): what the command printed 1`] = `"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: one object of one realm (-i): what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
+  "_id": "ai-a",
+  "_type": {
+    "_id": "AIAgent",
+    "collection": true,
+    "name": "AIAgent"
+  },
+  "description": "the object ai-a"
+}
+",
+  },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: one realm: what the command printed 1`] = `"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: one realm: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
+  "_id": "ai-a",
+  "_type": {
+    "_id": "AIAgent",
+    "collection": true,
+    "name": "AIAgent"
+  },
+  "description": "the object ai-a"
+}
+",
+  },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: the overrides file (one entry matches, one matches nothing): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'bravo': the realm does not offer this type of object
+AI agents 'alpha/nobody': this entry of the overrides matched no object, so its overrides were not applied"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: the overrides file (one entry matches, one matches nothing): what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+  ],
+  "untouched": [
+    "overrides.json",
+  ],
+  "written": {
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
+  "_id": "ai-a",
+  "_type": {
+    "_id": "AIAgent",
+    "collection": true,
+    "name": "AIAgent"
+  },
+  "description": "\${AI_A_DESCRIPTION}"
+}
+",
+  },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: the realm list cannot be read: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+AI agents 'realms': the list of realms could not be read (HTTP 500)
+1 of 1 AI agent failed:
+  - realms: the list of realms could not be read (HTTP 500)"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: the realm list cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: the root realm of a Cloud tenant has none: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull aiagents'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no AI agents."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents pull: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: -i without a realm needs a single one: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+Error: for a named AI agent, specify a single realm"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: -i without a realm needs a single one: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+    "realms/bravo/realm-config/agents/AIAgent/fresh-three.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a deployment that does not have the type, one file (-i): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+Error importing AI agents
+AI agents are not available in realm 'alpha' of this deployment, so 'fresh-one' cannot be pushed.
+1 of 1 AI agent failed:
+  - alpha: AI agents are not available in realm 'alpha' of this deployment, so 'fresh-one' cannot be pushed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a deployment that does not have the type, one file (-i): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a deployment that does not have the type: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+AI agents 'alpha': the realm does not offer this type of object"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a deployment that does not have the type: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file of another _type is refused, the others are pushed: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+Error importing AI agents
+Error processing alpha/zion-foreign
+  The _type of the file is not the agent type AIAgent.
+1 of 2 AI agents failed:
+  - alpha/zion-foreign: The _type of the file is not the agent type AIAgent."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file of another _type is refused, the others are pushed: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-one"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/foreign.json",
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file that is not there (-i): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+No AI agent file 'fresh-nine.json' in realms/alpha/realm-config/agents/AIAgent."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file that is not there (-i): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file whose _id is not one name: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+Error importing AI agents
+Error processing realms/alpha/realm-config/agents/AIAgent/escape.json
+  The file realms/alpha/realm-config/agents/AIAgent/escape.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+1 of 2 AI agents failed:
+  - realms/alpha/realm-config/agents/AIAgent/escape.json: The file realms/alpha/realm-config/agents/AIAgent/escape.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file whose _id is not one name: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-one"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/escape.json",
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file without a _type is accepted: what the command printed 1`] = `"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file without a _type is accepted: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one {"description":"the object fresh-one","_type":{"_id":"AIAgent"}}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file without an _id and a file that is not JSON: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+Error importing AI agents
+Error processing realms/alpha/realm-config/agents/AIAgent/broken.json
+  Error parsing JSON from realms/alpha/realm-config/agents/AIAgent/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing AI agents
+Error processing realms/alpha/realm-config/agents/AIAgent/no-id.json
+  The file realms/alpha/realm-config/agents/AIAgent/no-id.json holds no _id.
+2 of 3 AI agents failed:
+  - realms/alpha/realm-config/agents/AIAgent/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - realms/alpha/realm-config/agents/AIAgent/no-id.json: The file realms/alpha/realm-config/agents/AIAgent/no-id.json holds no _id."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a file without an _id and a file that is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-one"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/broken.json",
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+    "realms/alpha/realm-config/agents/AIAgent/no-id.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a placeholder is filled from -E: what the command printed 1`] = `"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a placeholder is filled from -E: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"filled"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a placeholder without a value: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+Error importing AI agents
+Error processing realms/alpha/realm-config/agents/AIAgent/fresh-one.json
+  No value found for placeholder "ZION_MISSING"
+1 of 1 AI agent failed:
+  - realms/alpha/realm-config/agents/AIAgent/fresh-one.json: No value found for placeholder "ZION_MISSING""
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a placeholder without a value: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+Error importing AI agents
+Error processing alpha/fresh-one
+  Error updating alpha realm AI agent fresh-one
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+1 of 2 AI agents failed:
+  - alpha/fresh-one: fake tenant operation failed
+The exit code stays 0 because --allow-failures was given."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a write is refused by the tenant and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-one"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-two {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-two"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+    "realms/alpha/realm-config/agents/AIAgent/fresh-two.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a write is refused by the tenant: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+Error importing AI agents
+Error processing alpha/fresh-one
+  Error updating alpha realm AI agent fresh-one
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+1 of 2 AI agents failed:
+  - alpha/fresh-one: fake tenant operation failed"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: a write is refused by the tenant: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-one"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-two {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-two"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+    "realms/alpha/realm-config/agents/AIAgent/fresh-two.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: an id with a space, a bracket or a pipe: what the command printed 1`] = `"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: an id with a space, a bracket or a pipe: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/with space [and] a|pipe {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object with space [and] a|pipe"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/with space [and] a|pipe.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: one existing and one new object: what the command printed 1`] = `"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: one existing and one new object: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object ai-a"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"a new one"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: one file (-i) of a folder that holds two: what the command printed 1`] = `"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: one file (-i) of a folder that holds two: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-two {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-two"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+    "realms/alpha/realm-config/agents/AIAgent/fresh-two.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: the realm has no folder of the type: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+No AI agent files found in 'realms'."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: the realm has no folder of the type: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/.keep",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: the root realm of a Cloud tenant has none: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+The root realm of an Identity Cloud tenant has no AI agents."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: there is no realms folder: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+There is no 'realms' folder in '.', so there are no AI agents to push."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: there is no realms folder: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: two files for ids that differ in case: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+Error importing AI agents
+Error processing realms/alpha/realm-config/agents/AIAgent/b-two.json
+  The file realms/alpha/realm-config/agents/AIAgent/b-two.json holds an _id that differs from the _id of the file realms/alpha/realm-config/agents/AIAgent/a-one.json only in case, which the server takes for one object: the file is not pushed.
+1 of 2 AI agents failed:
+  - realms/alpha/realm-config/agents/AIAgent/b-two.json: The file realms/alpha/realm-config/agents/AIAgent/b-two.json holds an _id that differs from the _id of the file realms/alpha/realm-config/agents/AIAgent/a-one.json only in case, which the server takes for one object: the file is not pushed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: two files for ids that differ in case: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/Fresh-Case {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object Fresh-Case"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/a-one.json",
+    "realms/alpha/realm-config/agents/AIAgent/b-two.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: two new objects and a second realm: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push aiagents'. This feature may change without notice.
+AI agents 'bravo': the realm does not offer this type of object"
+`;
+
+exports[`the agents family of config-manager against a fake tenant aiagents push: two new objects and a second realm: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-one {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-one"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/fresh-two {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object fresh-two"}",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/fresh-one.json",
+    "realms/alpha/realm-config/agents/AIAgent/fresh-two.json",
+    "realms/bravo/realm-config/agents/AIAgent/fresh-three.json",
+  ],
   "written": {},
 }
 `;
@@ -1732,6 +2629,27 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
     "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
   ],
   "untouched": [
+    "realms/alpha/realm-config/agents/OAuth2Client/zion-client.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: the tree of agents with an AI agent folder and a client: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
+Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
+✔ OAuth2 clients import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: the tree of agents with an AI agent folder and a client: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
     "realms/alpha/realm-config/agents/OAuth2Client/zion-client.json",
   ],
   "written": {},
@@ -3655,7 +4573,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
@@ -3666,16 +4583,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
-  "_id": "ai-a",
-  "_type": {
-    "_id": "AIAgent",
-    "collection": true,
-    "name": "AIAgent"
-  },
-  "description": "the object ai-a"
-}
-",
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
   "_id": "gateway-a",
   "_type": {
@@ -3748,6 +4655,23 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 ",
   },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file entry of the type AIAgent: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+Skipping 1 AIAgent entry of realm 'alpha' (ai-a): AI agents are pulled by "frodo config pull aiagents". Its overrides are not applied here: move them to the overrides file of that command (--config-file)."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file entry of the type AIAgent: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
 }
 `;
 
@@ -3856,7 +4780,7 @@ Error reading alpha realm agent web-a of type WebAgent
     Code: ERR_BAD_RESPONSE
     Reason: Internal Server Error
     Message: fake tenant operation failed
-1 of 8 agents failed:
+1 of 7 agents failed:
   - alpha/WebAgent/web-a: Error reading alpha realm agent web-a of type WebAgent
 The exit code stays 0 because --allow-failures was given."
 `;
@@ -3879,7 +4803,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
@@ -3890,16 +4813,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
-  "_id": "ai-a",
-  "_type": {
-    "_id": "AIAgent",
-    "collection": true,
-    "name": "AIAgent"
-  },
-  "description": "the object ai-a"
-}
-",
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
   "_id": "gateway-a",
   "_type": {
@@ -3988,7 +4901,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
@@ -3999,16 +4911,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
-  "_id": "ai-a",
-  "_type": {
-    "_id": "AIAgent",
-    "collection": true,
-    "name": "AIAgent"
-  },
-  "description": "the object ai-a"
-}
-",
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
   "_id": "gateway-a",
   "_type": {
@@ -4101,7 +5003,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
@@ -4109,16 +5010,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/AIAgent/ai-a.json": "{
-  "_id": "ai-a",
-  "_type": {
-    "_id": "AIAgent",
-    "collection": true,
-    "name": "AIAgent"
-  },
-  "description": "the object ai-a"
-}
-",
     "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
   "_id": "gateway-a",
   "_type": {
@@ -4195,8 +5086,27 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a folder that holds only AI agent files: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
+✔ Oauth2 Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a folder that holds only AI agent files: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a write is refused and failures are allowed: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
 Error importing alpha realm agent web-new
   Network error:
@@ -4206,7 +5116,7 @@ Error importing alpha realm agent web-new
     Reason: Internal Server Error
     Message: fake tenant operation failed
 ✖ Oauth2 Agents import completed with errors.
-1 of 6 agents failed:
+1 of 5 agents failed:
   - alpha/WebAgent/web-new.json: Error importing alpha realm agent web-new
 The exit code stays 0 because --allow-failures was given."
 `;
@@ -4216,7 +5126,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object ai-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
@@ -4238,6 +5147,7 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the tree of agents, one realm: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
 ✔ Oauth2 Agents import completed."
 `;
@@ -4247,7 +5157,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object ai-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
@@ -4269,6 +5178,7 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the tree of agents: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
 ✔ Oauth2 Agents import completed."
 `;
@@ -4278,7 +5188,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/AIAgent/ai-a {"_type":{"_id":"AIAgent","name":"AIAgent","collection":true},"description":"the object ai-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",

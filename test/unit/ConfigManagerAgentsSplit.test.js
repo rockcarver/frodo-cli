@@ -5,7 +5,7 @@ import { describe, expect, it } from '@jest/globals';
  * and `agents` (every other agent type that has no command of its own): the table that says which
  * of the two handles an agent type. The table is pure and imports nothing but the table of the
  * types that have a command of their own, so that this test keeps it honest: the two families and
- * the three dedicated types partition every type name, and the two families together are what the
+ * the four dedicated types partition every type name, and the two families together are what the
  * old command handled. That each family has a `pull` and a `push` command is checked in
  * DedicatedAgentKinds.test.js, next to the table of the types that have a command of their own.
  */
@@ -31,7 +31,12 @@ const EIGHT = [
   'SoapSTSAgent',
   'OAuth2Thing',
 ];
-const DEDICATED = ['CIMDProfile', 'TrustedJwtIssuer', 'SoftwarePublisher'];
+const DEDICATED = [
+  'CIMDProfile',
+  'TrustedJwtIssuer',
+  'SoftwarePublisher',
+  'AIAgent',
+];
 
 describe('the family of an agent type', () => {
   it('puts the OAuth2 client, and only it, in oauth-clients', () => {
@@ -53,7 +58,7 @@ describe('the family of an agent type', () => {
     }
   );
 
-  it.each(['AIAgent', 'SomeFutureAgent', '', '../x', 'a/b', '..'])(
+  it.each(['SomeFutureAgent', '', '../x', 'a/b', '..'])(
     'puts the other type name %p in agents, as the old command handled it',
     (agentType) => {
       expect(familyOfAgentType(agentType)).toBe('agents');
@@ -90,7 +95,7 @@ describe('what each choice handles', () => {
     expect(NINE.filter((t) => handlesAgentType('agents', t))).toEqual(EIGHT);
   });
 
-  it('both is what the old oauth2-agents command handled: every type but the three that have a command of their own', () => {
+  it('both is what the old oauth2-agents command handled: every type but the four that have a command of their own', () => {
     expect(NINE.filter((t) => handlesAgentType('both', t))).toEqual(NINE);
     for (const agentType of [...DEDICATED, ...NINE, 'AIAgent', '']) {
       expect(handlesAgentType('both', agentType)).toBe(

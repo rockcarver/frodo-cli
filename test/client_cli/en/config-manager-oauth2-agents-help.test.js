@@ -5,8 +5,8 @@ const exec = promisify(cp.exec);
 
 /**
  * The generic `config pull|push oauth2-agents` say, in their full help
- * (-hhh), which agent types they handle and which three they leave to a kind of
- * their own (frodo-cli#1249, frodo-cli#1259, frodo-cli#1343). A user who finds an entry or a
+ * (-hhh), which agent types they handle and which four they leave to a kind of
+ * their own (frodo-cli#1249, frodo-cli#1259, frodo-cli#1343, and the AI agents). A user who finds an entry or a
  * folder skipped, or who wonders why a type is missing, reads it here.
  */
 /**
@@ -32,8 +32,13 @@ const HANDLED_IN_EXAMPLE = ACCEPTED.filter(
   (agentType) => !NOT_IN_EXAMPLE.includes(agentType)
 );
 
-/** The three types that have a kind of their own: named as such and never in the sentence that lists the types. */
-const DEDICATED = ['CIMDProfile', 'TrustedJwtIssuer', 'SoftwarePublisher'];
+/** The four types that have a kind of their own: named as such and never in the sentence that lists the types. */
+const DEDICATED = [
+  'CIMDProfile',
+  'TrustedJwtIssuer',
+  'SoftwarePublisher',
+  'AIAgent',
+];
 const DEDICATED_SENTENCE_START = `The agent types ${DEDICATED.slice(0, -1).join(', ')} and ${DEDICATED.at(-1)} have a kind of their own`;
 
 /** What starts the sentence of each help that lists the types (the whitespace of the help is collapsed). */
@@ -46,7 +51,7 @@ describe.each(['pull', 'push'])(
   "'config %s oauth2-agents' full help",
   (verb) => {
     let text;
-    // the sentence that lists the types: from its first words to the sentence about the three
+    // the sentence that lists the types: from its first words to the sentence about the four
     // types that have a kind of their own (a type named only in an example or in another
     // sentence of the help does not count)
     let list;
@@ -93,10 +98,10 @@ describe.each(['pull', 'push'])(
       expect(text).toContain('The kind for CIMD profiles is different');
     });
 
-    test('names the three types that have a kind of their own and the command of each', () => {
+    test('names the four types that have a kind of their own and the command of each', () => {
       expect(text).toContain(
         `${DEDICATED_SENTENCE_START}: ` +
-          `"frodo config ${verb} oauth-cimd-profiles", "frodo config ${verb} oauth-issuers" and "frodo config ${verb} oauth-software-publishers".`
+          `"frodo config ${verb} oauth-cimd-profiles", "frodo config ${verb} oauth-issuers", "frodo config ${verb} oauth-software-publishers" and "frodo config ${verb} aiagents".`
       );
       expect(text).toContain('skipped here with a warning');
     });
@@ -108,7 +113,7 @@ test("'config pull oauth2-agents' full help lists an entry for every type it han
   for (const agentType of HANDLED_IN_EXAMPLE) {
     expect(stdout).toContain(`"${agentType}": [`);
   }
-  // the three types with a kind of their own are not in the example config
+  // the four types with a kind of their own are not in the example config
   for (const agentType of DEDICATED) {
     expect(stdout).not.toContain(`"${agentType}": [`);
   }

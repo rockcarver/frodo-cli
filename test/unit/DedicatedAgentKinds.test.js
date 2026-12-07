@@ -29,12 +29,15 @@ const {
   OAUTH_SOFTWARE_PUBLISHERS_KIND,
   SOFTWARE_PUBLISHER_KIND,
 } = await import('../../src/ops/SoftwarePublisherConfigOps.ts');
+const { AI_AGENT_AGENT_TYPE, AI_AGENTS_KIND, AI_AGENT_KIND } =
+  await import('../../src/ops/AiAgentConfigOps.ts');
 
 const commandNames = new Set(leaves.map(fullName));
 
 describe('the table of agent types with a kind of their own', () => {
-  it('has the three types that have a kind today, and no other', () => {
+  it('has the four types that have a kind today, and no other', () => {
     expect(Object.keys(DEDICATED_AGENT_KINDS).sort()).toEqual([
+      'AIAgent',
       'CIMDProfile',
       'SoftwarePublisher',
       'TrustedJwtIssuer',
@@ -68,6 +71,12 @@ describe('the table of agent types with a kind of their own', () => {
     expect(DEDICATED_AGENT_KINDS[SOFTWARE_PUBLISHER_AGENT_TYPE].plural).toBe(
       SOFTWARE_PUBLISHER_KIND.plural
     );
+    expect(DEDICATED_AGENT_KINDS[AI_AGENT_AGENT_TYPE].kind).toBe(
+      AI_AGENTS_KIND
+    );
+    expect(DEDICATED_AGENT_KINDS[AI_AGENT_AGENT_TYPE].plural).toBe(
+      AI_AGENT_KIND.plural
+    );
   });
 
   it('is not a table of prototype members: toString and constructor have no kind', () => {
@@ -84,7 +93,6 @@ describe('the table of agent types with a kind of their own', () => {
     '2.2_Agent',
     'SharedAgent',
     'RemoteConsentAgent',
-    'AIAgent',
     '',
   ])('leaves %p to the generic kind', (agentType) => {
     expect(skippedForDedicatedKind(agentType)).toBeUndefined();
@@ -96,6 +104,7 @@ describe('the table of agent types with a kind of their own', () => {
     expect(skippedForDedicatedKind('SoftwarePublisher')).toBe(
       'oauth-software-publishers'
     );
+    expect(skippedForDedicatedKind('AIAgent')).toBe('aiagents');
   });
 });
 
@@ -154,6 +163,19 @@ describe('the messages', () => {
     expect(skippedFilesMessage('bravo', 'SoftwarePublisher', 2)).toBe(
       `Skipping the 2 SoftwarePublisher file(s) of realm 'bravo': ` +
         `they are pushed by "frodo config push oauth-software-publishers".`
+    );
+  });
+
+  it('names the AI agents and their pull and push commands', () => {
+    expect(
+      skippedEntriesMessage('alpha', 'AIAgent', [{ id: 'oracle-assistant' }])
+    ).toBe(
+      `Skipping 1 AIAgent entry of realm 'alpha' (oracle-assistant): ` +
+        `AI agents are pulled by "frodo config pull aiagents".`
+    );
+    expect(skippedFilesMessage('alpha', 'AIAgent', 2)).toBe(
+      `Skipping the 2 AIAgent file(s) of realm 'alpha': ` +
+        `they are pushed by "frodo config push aiagents".`
     );
   });
 

@@ -13,7 +13,7 @@ import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 
 /**
  * What the commands of the agent kinds that run on the library's file-set functions (`oauth-cimd-profiles`,
- * `oauth-issuers`, `oauth-software-publishers`) do with the command line, as the generic runners
+ * `oauth-issuers`, `oauth-software-publishers`, `aiagents`) do with the command line, as the generic runners
  * `pullAgentKindFileSet` and `pushAgentKindFileSet` (src/ops/ConfigManagerAgentKind.ts) and the wrappers of the kinds
  * see it. The library is the real facade with the pull and the push of the kind replaced by stubs that record what they are
  * asked, and the realm list of the tenant is a stub too; the runners, `pullToFolder`, `pushFromFolder`,
@@ -66,6 +66,9 @@ const {
   configManagerExportSoftwarePublishers,
   configManagerImportSoftwarePublishers,
 } = await import('../../src/ops/SoftwarePublisherConfigOps.ts');
+
+const { configManagerExportAiAgents, configManagerImportAiAgents } =
+  await import('../../src/ops/AiAgentConfigOps.ts');
 
 const { cimd } = frodo.oauth2oidc;
 const AGENTS = 'realms/alpha/realm-config/agents/CIMDProfile';
@@ -592,6 +595,17 @@ describe.each([
     pushName: 'pushSoftwarePublishersConfig',
     exportKind: configManagerExportSoftwarePublishers,
     importKind: configManagerImportSoftwarePublishers,
+  },
+  {
+    word: 'aiagents',
+    agentType: 'AIAgent',
+    label: 'AI agent',
+    plural: 'AI agents',
+    facade: () => frodo.agent,
+    pullName: 'pullAiAgentsConfig',
+    pushName: 'pushAiAgentsConfig',
+    exportKind: configManagerExportAiAgents,
+    importKind: configManagerImportAiAgents,
   },
 ])('the kind $word', (kind) => {
   const folder = `realms/alpha/realm-config/agents/${kind.agentType}`;

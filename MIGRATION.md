@@ -13,6 +13,14 @@ listed here, is decided by
 
 ### From 4.x
 
+**Added: `frodo config pull aiagents` and `frodo config push aiagents`, and a step `aiagents` of `config pull all`: AI agents have one command of their own, and `pull agents` and `pull oauth2-agents` no longer write them**: the files are `realms/<realm>/realm-config/agents/AIAgent/<id>.json`, one for each AI agent. On Identity Cloud and ForgeOps a file also holds the owners and the privileges of the identity of the AI agent (the member `_aiAgentIdentity`), with users and applications written by name, so that the file makes sense on another tenant; on a deployment without those identities a file holds the object of Access Management alone, as the files of `pull agents` did.
+
+- **The new commands**: `config pull aiagents` takes the realm argument, `-i, --ai-agent-id` (with the permanent alias `-n, --name`; it needs a single realm), `--config-file` for an overrides file and `--allow-failures`. `config push aiagents` takes the realm argument, `-i, --ai-agent-id` (alias `-n, --name`) and `--allow-failures`. Both are listed in the two tables of the selectors further down; for these two commands the column `Still works` means that the alias is there from the first release. A key set that holds a private or secret key is never written: the file has `${<ID>_JWKSET}` in its place, as for the other agent types.
+- **`pull agents` and `pull oauth2-agents` leave `AIAgent` out**: they used to write `agents/AIAgent/<id>.json` with the other agent types. An entry of that type in their config file is skipped with a warning that names `frodo config pull aiagents`. The files that they wrote before hold the object of Access Management only; a push of one still works with the new command.
+- **`push agents`, `push oauth2-agents` and `push oauth-clients` skip an `AIAgent` folder** with a warning that names `frodo config push aiagents`; no file in it is read or changed. Push those files with `config push aiagents`.
+- **`pull all` has a step `aiagents`**, directly before `apps` on Identity Cloud and ForgeOps and last on a classic deployment: 40, 34 and 14 steps now. The step says nothing where a realm does not offer AI agents. An optional `aiagents.json` in the config folder is the overrides file of the step, as `oauth-issuers.json` is for `oauth-issuers`. `pull all-static` does not have the step: AI agents are dynamic configuration.
+- **What to change**: nothing, unless a script relied on `pull agents` or `pull oauth2-agents` to write the AI agent files, or on `push agents` to push them: add `config pull aiagents` or `config push aiagents`. `frodo agent list`, `describe`, `export` and `delete` and `frodo aiagent` are not changed by this.
+
 **Added: script text that names an ESV that does not exist is refused, and `--allow-unresolved-esv` writes it anyway**: a script, or the script of a custom node, that names an ESV with a placeholder (`&{esv.<name>}`) for an ESV that the tenant does not hold can stop AM from starting, and then nothing can log in to repair it ([a script that names an ESV placeholder is written only when the tenant holds that ESV](https://github.com/rockcarver/frodo-lib/blob/main/decisions/core/0030-a-script-that-names-an-esv-placeholder-is-written-only-when-the-tenant-holds-that-esv.md), a proposed decision). frodo-lib now checks the text before it writes it, and the commands that write script text take one shared option for a person who knows better. Nothing that was removed or renamed.
 
 - **Refused by default, as a failed item**: the command runs every other item, prints one summary that names the placeholder and the ESV id it looked for, and exits with 1. A name with a `-` in it (not the documented form) and a secret that placeholders may not use are refused the same way. A Cloud tenant whose ESVs cannot be read refuses as well (the scope `fr:idc:esv:read`): the text could not be checked; a tenant that is not Advanced Identity Cloud only gets a notice. Scripts that name no ESV, a default (`&{esv.<name>|default}`) or a bare `esv.<name>` are not checked and make no request.
@@ -1455,6 +1463,7 @@ the new option.
 | `pull telemetry`                 | `-i, --exporter-id`                        | `-n`, `--name`   |
 | `pull oauth-issuers`             | `-i, --issuer-id`                          | `-n`, `--name`   |
 | `pull oauth-software-publishers` | `-i, --software-publisher-id`              | `-n`, `--name`   |
+| `pull aiagents`                  | `-i, --ai-agent-id`                        | `-n`, `--name`   |
 | `pull variables`                 | `-i, --variable-id`                        | new              |
 | `pull iga-workflows`             | `-i, --workflow-id`, `-n, --workflow-name` | `--name`         |
 | `pull saml`                      | `-i, --entity-id`                          | new              |
@@ -1510,6 +1519,7 @@ and no other spelling.
 | `push oauth-cimd-profiles`       | `-i, --profile-id`                         | `-n`, `--name` |
 | `push oauth-issuers`             | `-i, --issuer-id`                          | `-n`, `--name` |
 | `push oauth-software-publishers` | `-i, --software-publisher-id`              | `-n`, `--name` |
+| `push aiagents`                  | `-i, --ai-agent-id`                        | `-n`, `--name` |
 | `push org-privileges`            | `-i, --org-privileges-id`                  | `-n`, `--name` |
 | `push remote-proxies`            | `-i, --proxy-id`                           | `-n`, `--name` |
 | `push saml`                      | `-i, --entity-id`                          | `-n`, `--name` |

@@ -44,6 +44,7 @@ const USES_REALM = [
   'frodo config pull themes',
   'frodo config pull oauth-issuers',
   'frodo config pull oauth-software-publishers',
+  'frodo config pull aiagents',
   'frodo config pull saml',
   'frodo config pull authz-policies',
   'frodo config pull oauth2-agents',
@@ -62,6 +63,7 @@ const USES_REALM = [
   'frodo config push themes',
   'frodo config push oauth-issuers',
   'frodo config push oauth-software-publishers',
+  'frodo config push aiagents',
 ];
 
 /** The commands that also cover configuration of the tenant, which no realm limits. */

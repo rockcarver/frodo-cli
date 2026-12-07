@@ -118,6 +118,13 @@ const oldWorld = () => {
   return w;
 };
 
+/** The same world without the AI agents. */
+const worldWithoutAiAgents = () => {
+  const w = world();
+  for (const realm of Object.keys(w)) delete w[realm].AIAgent;
+  return w;
+};
+
 const dir = (realm, agentType) =>
   `realms/${realm}/realm-config/agents/${agentType}`;
 
@@ -158,6 +165,15 @@ const OVERRIDES_FOR = {
       { id: 'nobody', overrides: { issuer: 'x' } },
     ],
   },
+  aiagents: {
+    alpha: [
+      {
+        id: 'ai-a',
+        overrides: { description: '${AI_A_DESCRIPTION}' },
+      },
+      { id: 'nobody', overrides: { description: 'x' } },
+    ],
+  },
 };
 
 /** The kinds: command word, agent type, the objects of alpha that the world holds, a made-up new one. */
@@ -189,6 +205,16 @@ const KINDS = [
     make: publisher,
     foreign: issuer('zion-foreign'),
     absent: oldWorld,
+  },
+  // new with the command that is named here: there is nothing of it on main to compare with
+  {
+    word: 'aiagents',
+    agentType: 'AIAgent',
+    ids: ['ai-a'],
+    other: undefined,
+    make: (id, extra) => agent(id, 'AIAgent', extra),
+    foreign: issuer('zion-foreign'),
+    absent: worldWithoutAiAgents,
   },
 ];
 
@@ -677,6 +703,51 @@ for (const word of ['agents', 'oauth2-agents']) {
     }
   );
 }
+
+// the AI agents have a command of their own: what the generic commands do with the type (before, they pulled and pushed it)
+const AI_AGENT_ENTRY = {
+  alpha: { AIAgent: [{ id: 'ai-a', overrides: { description: '${AI_A_TEXT}' } }] },
+};
+for (const word of ['agents', 'oauth2-agents']) {
+  SCENARIOS.push(
+    {
+      id: `${word} pull: a config file entry of the type AIAgent`,
+      args: ['pull', word, '--config-file', 'agents.json'],
+      files: { 'agents.json': json(AI_AGENT_ENTRY) },
+    },
+    {
+      id: `${word} push: a folder that holds only AI agent files`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: tree([
+        `${dir('alpha', 'AIAgent')}/ai-a.json`,
+        plain(agent('ai-a', 'AIAgent')),
+      ]),
+    }
+  );
+}
+SCENARIOS.push(
+  {
+    id: 'agents pull: one AI agent by its id (-i)',
+    args: ['pull', 'agents', '-i', 'ai-a'],
+    realm: 'alpha',
+  },
+  {
+    id: 'oauth-clients push: the tree of agents with an AI agent folder and a client',
+    args: ['push', 'oauth-clients'],
+    realm: 'alpha',
+    files: tree(
+      [
+        `${dir('alpha', 'AIAgent')}/ai-a.json`,
+        plain(agent('ai-a', 'AIAgent')),
+      ],
+      [
+        `${dir('alpha', 'OAuth2Client')}/zion-client.json`,
+        plain(agent('zion-client', 'OAuth2Client')),
+      ]
+    ),
+  }
+);
 
 // the OAuth2 clients are not part of this move: pinned so that the composition leaves them as they are
 SCENARIOS.push(

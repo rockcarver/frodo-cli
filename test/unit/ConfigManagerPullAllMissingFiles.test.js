@@ -290,7 +290,7 @@ describe.each(['cloud', 'forgeops', 'classic'])(
 );
 
 /**
- * The overrides files of the steps `oauth-cimd-profiles`, `oauth-issuers` and `oauth-software-publishers` are optional input to steps that
+ * The overrides files of the steps `oauth-cimd-profiles`, `oauth-issuers`, `oauth-software-publishers` and `aiagents` are optional input to steps that
  * need none: they are not file steps, so a config folder without them is not warned about, and a config
  * folder that has one hands its path to the exporter (frodo-cli#1250 and #1257).
  */
@@ -312,6 +312,11 @@ describe.each(['cloud', 'forgeops', 'classic'])(
         file: 'oauth-software-publishers.json',
         module: 'src/ops/SoftwarePublisherConfigOps',
         name: 'configManagerExportSoftwarePublishers',
+      },
+      {
+        file: 'aiagents.json',
+        module: 'src/ops/AiAgentConfigOps',
+        name: 'configManagerExportAiAgents',
       },
     ];
     const exporterOf = ({ module, name }) =>
@@ -338,7 +343,7 @@ describe.each(['cloud', 'forgeops', 'classic'])(
           null
         );
         expect(warnings().join('\n')).not.toMatch(
-          /cimd|oauth-issuers|oauth-software-publishers|trusted JWT|software publisher/i
+          /cimd|oauth-issuers|oauth-software-publishers|aiagents|trusted JWT|software publisher|AI agent/i
         );
         expect(errors()).toEqual([]);
       }

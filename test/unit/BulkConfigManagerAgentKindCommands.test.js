@@ -3,7 +3,7 @@ import { Command, Option } from 'commander';
 
 /**
  * The `pull` and `push` commands of the kinds `oauth-cimd-profiles`,
- * `oauth-issuers` and `oauth-software-publishers` as record 0040 asks of a command that runs several
+ * `oauth-issuers`, `oauth-software-publishers` and `aiagents` as record 0040 asks of a command that runs several
  * operations: each one adds the shared `--allow-failures` option (`.multiOp()`),
  * hands its value on to its ops function, and exits 1 when the ops function
  * reports a failure or when the login fails. The commands name no deployment type:
@@ -13,6 +13,10 @@ import { Command, Option } from 'commander';
  */
 
 const OPS = {
+  AiAgentConfigOps: [
+    'configManagerExportAiAgents',
+    'configManagerImportAiAgents',
+  ],
   CIMDProfileConfigOps: [
     'configManagerExportCIMDProfiles',
     'configManagerImportCIMDProfiles',
@@ -155,6 +159,27 @@ const COMMANDS = [
     fn: 'configManagerImportSoftwarePublishers',
     options: { softwarePublisherId: 'zion-publisher' },
     args: (allowFailures) => ['zion-publisher', 'alpha', allowFailures],
+  },
+  {
+    name: 'config pull aiagents',
+    file: 'config-manager-pull/config-manager-pull-aiagents',
+    fn: 'configManagerExportAiAgents',
+    options: { aiAgentId: 'oracle-assistant', configFile: 'aiagents.json' },
+    overridesFile: true,
+    args: (allowFailures) => [
+      'oracle-assistant',
+      'alpha',
+      false,
+      allowFailures,
+      'aiagents.json',
+    ],
+  },
+  {
+    name: 'config push aiagents',
+    file: 'config-manager-push/config-manager-push-aiagents',
+    fn: 'configManagerImportAiAgents',
+    options: { aiAgentId: 'oracle-assistant' },
+    args: (allowFailures) => ['oracle-assistant', 'alpha', allowFailures],
   },
 ];
 
