@@ -227,6 +227,78 @@ describe('a pull', () => {
     expect(messages().at(-1)[1]).toBe('error');
   });
 
+  test.each([
+    ['an entry without an id', { alpha: [{ overrides: {} }] }, 'without an id'],
+    ['an entry that is not an object', { alpha: ['zion'] }, 'without an id'],
+    ['an entry that is null', { alpha: [null] }, 'without an id'],
+    [
+      'an entry whose id is not a string',
+      { alpha: [{ id: 1 }] },
+      'without an id',
+    ],
+    ['an entry with an empty id', { alpha: [{ id: '' }] }, 'without an id'],
+    [
+      'overrides that are a string',
+      { alpha: [{ id: 'zion', overrides: 'x' }] },
+      'whose overrides are not an object',
+    ],
+    [
+      'overrides that are a list',
+      { alpha: [{ id: 'zion', overrides: ['x'] }] },
+      'whose overrides are not an object',
+    ],
+    [
+      'overrides that are a number',
+      { alpha: [{ id: 'zion', overrides: 5 }] },
+      'whose overrides are not an object',
+    ],
+    [
+      'a realm that holds a string',
+      { alpha: 'zion' },
+      "has no list for the realm 'alpha'",
+    ],
+    ['a file that is a list', [], 'is not a JSON object'],
+    ['a file that is a number', 5, 'is not a JSON object'],
+    ['a file that is a string', 'zion', 'is not a JSON object'],
+    ['a file that is null', null, 'is not a JSON object'],
+  ])(
+    'with an overrides file that holds %s fails whatever --allow-failures says, names the file and the problem, and costs no request',
+    async (_what, content, reason) => {
+      put('overrides.json', JSON.stringify(content));
+
+      expect(
+        await configManagerExportCIMDProfiles(
+          undefined,
+          undefined,
+          false,
+          true,
+          at('overrides.json')
+        )
+      ).toBe(false);
+      expect(pull).not.toHaveBeenCalled();
+      expect(realmList).not.toHaveBeenCalled();
+      const text = texts().join('\n');
+      expect(text).toContain(reason);
+      expect(text).toContain('overrides.json');
+    }
+  );
+
+  test('with an overrides file that holds an entry with an id and overrides that are an object is read', async () => {
+    const entries = { alpha: [{ id: 'zion', overrides: {} }, { id: 'neo' }] };
+    put('overrides.json', JSON.stringify(entries));
+
+    expect(
+      await configManagerExportCIMDProfiles(
+        undefined,
+        undefined,
+        false,
+        false,
+        at('overrides.json')
+      )
+    ).toBe(true);
+    expect(pull.mock.calls).toEqual([[undefined, undefined, entries]]);
+  });
+
   test('of a name that does not exist fails whatever --allow-failures says, and the finding is the whole answer', async () => {
     pull.mockImplementation(async () => ({
       fileSet: { files: [], ownedFolders: [] },
