@@ -18,6 +18,7 @@
  */
 import { frodo } from '@rockcarver/frodo-lib';
 import { printMessage } from '../utils/Console';
+import { shownIdInSingleQuotes } from '../utils/PlainName';
 import {
   agentKindFilePath,
   pullAgentKindFileSet,
@@ -106,7 +107,7 @@ function warnAboutUnusualId(realm: string, file: string, text: string): void {
   }
   if (typeof id === 'string' && UNUSUAL_ID_CHARACTERS.test(id)) {
     printMessage(
-      `CIMD profile '${id}' (${file}) of realm '${realm}' has a space, a bracket or a pipe character in its id. The server accepts it, but the console may not manage the profile.`,
+      `CIMD profile ${shownIdInSingleQuotes(id)} (${file}) of realm '${realm}' has a space, a bracket or a pipe character in its id. The server accepts it, but the console may not manage the profile.`,
       'warn'
     );
   }

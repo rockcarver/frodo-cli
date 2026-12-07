@@ -614,6 +614,25 @@ describe('a push', () => {
     expect(all).not.toContain('No CIMD profile file');
   });
 
+  test('writes out a control character of the id in the warning about an unusual id, so that none reaches the terminal', async () => {
+    put(
+      `${AGENTS}/x.json`,
+      JSON.stringify({ _id: 'bad id\u001b[31mRED\u001b[0m' })
+    );
+    listing({}, [{ id: 'alpha/bad id' }]);
+
+    expect(await configManagerImportCIMDProfiles(undefined, 'alpha')).toBe(
+      true
+    );
+    expect(messages()).toEqual([
+      [
+        "CIMD profile 'bad id\\u001b[31mRED\\u001b[0m' (x.json) of realm 'alpha' has a space, a bracket or a pipe character in its id. The server accepts it, but the console may not manage the profile.",
+        'warn',
+      ],
+    ]);
+    expect(texts().join('')).not.toContain('\u001b');
+  });
+
   test('warns about an id with a space, a bracket or a pipe in a file that the library reads, says nothing for another id or a file that is not JSON, and changes no answer', async () => {
     put(`${AGENTS}/a-space.json`, '{"_id":"with space"}');
     put(`${AGENTS}/b-open.json`, '{"_id":"with[bracket"}');
