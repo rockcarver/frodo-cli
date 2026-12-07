@@ -92,7 +92,7 @@ describe.each(DEPLOYMENTS)('pull all on a %s deployment', (deployment) => {
     deploymentType = deployment;
   });
 
-  test('runs the step aiagents once, quietly, without a name and without the allow-failures flag of the exporter', async () => {
+  test('runs the step aiagents once, quietly, without a name, without the allow-failures flag of the exporter and without an overrides file', async () => {
     expect(await configManagerExportAllWithConfigFolder({})).toBe(true);
 
     expect(spies.configManagerExportAiAgents).toHaveBeenCalledTimes(1);
@@ -100,12 +100,11 @@ describe.each(DEPLOYMENTS)('pull all on a %s deployment', (deployment) => {
       undefined,
       undefined,
       true,
-      false,
-      null
+      false
     );
   });
 
-  test('hands the optional overrides file of the config folder to the step when the file is there', async () => {
+  test('reads no file of the config folder: an aiagents.json that is there is neither looked for nor handed on', async () => {
     expect(
       await configManagerExportAllWithConfigFolder({ configFolder: '/cfg' })
     ).toBe(true);
@@ -114,23 +113,13 @@ describe.each(DEPLOYMENTS)('pull all on a %s deployment', (deployment) => {
       undefined,
       undefined,
       true,
-      false,
-      '/cfg/aiagents.json'
+      false
     );
-  });
-
-  test('hands null when the config folder has no such file', async () => {
-    await configManagerExportAllWithConfigFolder({
-      configFolder: '/without-file',
-    });
-
-    expect(spies.configManagerExportAiAgents).toHaveBeenCalledWith(
-      undefined,
-      undefined,
-      true,
-      false,
-      null
-    );
+    expect(
+      spies.existingConfigFile.mock.calls.filter(
+        ([, file]) => file === 'aiagents.json'
+      )
+    ).toEqual([]);
   });
 
   test('hands the realm that was given on', async () => {
@@ -140,8 +129,7 @@ describe.each(DEPLOYMENTS)('pull all on a %s deployment', (deployment) => {
       undefined,
       'alpha',
       true,
-      false,
-      null
+      false
     );
   });
 

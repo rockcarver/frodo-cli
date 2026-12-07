@@ -398,18 +398,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
         )
       )
     ),
-    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed: the
-    // step discovers the AI agents of every realm (or of the realm that was given) and says nothing where the deployment or the
-    // realm does not offer them. `aiagents.json` in the config folder is optional. It runs before `apps`, the last step, which
-    // writes the marker of a new tree.
+    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed and no
+    // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given) and says
+    // nothing where the deployment or the realm does not offer them. It runs before `apps`, the last step, which writes the marker
+    // of a new tree.
     step('aiagents', (options) =>
-      configManagerExportAiAgents(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(options.configFolder, 'aiagents.json')
-      )
+      configManagerExportAiAgents(undefined, options.realm, true, false)
     ),
     // The last step: it writes the marker of a new tree.
     step('apps', (options) =>
@@ -609,18 +603,12 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
         )
       )
     ),
-    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed: the
-    // step discovers the AI agents of every realm (or of the realm that was given) and says nothing where the deployment or the
-    // realm does not offer them. `aiagents.json` in the config folder is optional. It runs before `apps`, the last step, which
-    // writes the marker of a new tree.
+    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed and no
+    // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given) and says
+    // nothing where the deployment or the realm does not offer them. It runs before `apps`, the last step, which writes the marker
+    // of a new tree.
     step('aiagents', (options) =>
-      configManagerExportAiAgents(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(options.configFolder, 'aiagents.json')
-      )
+      configManagerExportAiAgents(undefined, options.realm, true, false)
     ),
     // The last step: it writes the marker of a new tree.
     step('apps', (options) =>
@@ -725,17 +713,11 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
         )
       )
     ),
-    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed: the
-    // step discovers the AI agents of every realm (or of the realm that was given) and says nothing where the deployment or the
-    // realm does not offer them. `aiagents.json` in the config folder is optional.
+    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed and no
+    // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given) and says
+    // nothing where the deployment or the realm does not offer them.
     step('aiagents', (options) =>
-      configManagerExportAiAgents(
-        undefined,
-        options.realm,
-        true,
-        false,
-        existingConfigFile(options.configFolder, 'aiagents.json')
-      )
+      configManagerExportAiAgents(undefined, options.realm, true, false)
     ),
   ],
 };
