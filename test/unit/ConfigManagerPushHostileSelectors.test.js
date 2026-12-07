@@ -67,6 +67,7 @@ const lib = {
     getFilePath: (file, mkdirs = false) =>
       realLib.frodo.utils.getFilePath(file, mkdirs),
     getWorkingDirectory: () => realLib.frodo.utils.getWorkingDirectory(),
+    assertFileSetPath: (file) => realLib.frodo.utils.assertFileSetPath(file),
     readJsonFile: (file) => realLib.frodo.utils.readJsonFile(file),
     saveJsonToFile: (data, file) => {
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -75,6 +76,28 @@ const lib = {
     escapePlaceholders: (content) => content,
     json: { mergeDeep: (a, b) => ({ ...a, ...b }) },
   },
+  // the push of the CIMD profiles is the library's: this stand-in lists the folder of the type through the reader that it is
+  // given, as the library does, and reads every file that is listed, and writes nothing
+  oauth2oidc: deep(
+    {
+      cimd: deep(
+        {
+          pushCimdProfilesConfig: recorded(
+            'frodo.oauth2oidc.cimd.pushCimdProfilesConfig',
+            async (reader, realm) => {
+              const folder = `realms/${realm}/realm-config/agents/CIMDProfile`;
+              for (const entry of (await reader.listDirectory(folder)) ?? []) {
+                await reader.readFile(`${folder}/${entry.name}`);
+              }
+              return [];
+            }
+          ),
+        },
+        'frodo.oauth2oidc.cimd'
+      ),
+    },
+    'frodo.oauth2oidc'
+  ),
   // the members that a command is asked to send something through; any other member is a deep fake
   authn: deep(
     {

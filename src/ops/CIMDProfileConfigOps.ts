@@ -4,35 +4,27 @@
  * with a Client ID Metadata Document) as files of the fr-config-manager tree,
  * `realms/<realm>/realm-config/agents/CIMDProfile/<id>.json`.
  *
- * This module is in `src/ops` and not in the deprecated `src/configManagerOps/` layer (decision
- * records 0023, 0024 and 0042; see {@link ./ConfigManagerAgentKind}). The rules that every kind of
- * the family follows are in that module; what is specific to CIMD profiles is here:
- * - the type exists on Cloud today and on self-hosted deployments with PingAM 9.0, so every
- *   deployment advertises it in its agent type list and a realm without it is a non-event, not a
- *   failure;
- * - a profile holds no secret: the file is the profile in the plain shape (record 0054, rule 6: a
- *   property that is set on the object as its value; nothing for one that is unset, inherited or
- *   null), without `_rev`, like every file under `realms/<realm>/realm-config/agents/**`. The
- *   library's list answers plain values and `null` for what is not set, and the writer
- *   (`toPlainShape`) leaves those out, which gives the file that the read of one profile by its id
- *   gives (checked on the library's recordings): the one list request of a realm is all a pull needs.
+ * The pull and the push are the library's file-set functions (`pullCimdProfilesConfig`, `pushCimdProfilesConfig`),
+ * run through the generic runners of {@link ./ConfigManagerAgentKind}, which hold what every kind of the family does with a
+ * command line (the realm, a name, the root realm of a Cloud tenant, `--allow-failures`). What is specific to CIMD
+ * profiles is here, and in the library:
+ * - the type exists on Cloud today and on self-hosted deployments with PingAM 9.0, so a realm without it is a notice of
+ *   the pull and a skipped outcome of the push, not a failure;
+ * - a profile holds no secret: the file is the profile in the plain shape (a property that is set on the object as its
+ *   value; nothing for one that is unset, inherited or null), without `_rev`, like every file under
+ *   `realms/<realm>/realm-config/agents/**`: the one list request of a realm is all a pull needs;
+ * - the server accepts a space, a bracket and a pipe character in an id although the documentation calls them
+ *   invalid, so the push warns about such an id.
  */
-import {
-  frodo,
-  type CIMDProfileExportInterface,
-  type CIMDProfileSkeleton,
-  type FrodoError,
-} from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
+import { frodo } from '@rockcarver/frodo-lib';
+import { printMessage } from '../utils/Console';
 import {
   agentKindFilePath,
-  pullAgentKind,
-  pushAgentKind,
+  pullAgentKindFileSet,
+  pushAgentKindFileSet,
   showAgentKindDeletePlan,
   type AgentKindSpec,
   type DeleteHooks,
-  type PulledItem,
 } from './ConfigManagerAgentKind';
 
 const { cimd } = frodo.oauth2oidc;
@@ -61,13 +53,13 @@ export const cimdProfileFilePath = (realm: string, fileName: string): string =>
 
 /**
  * Export the CIMD profiles of every realm (or one realm, or one profile) as one file per profile.
- * The profiles are listed once per realm, also for a named one, so that a pull with and without
+ * The library lists the profiles once per realm, also for a named one, so that a pull with and without
  * `-i` writes the same bytes and an id the server holds ignoring case (or with a character outside
  * the basic multilingual plane) is found; the stored id names the file. The list item is the
  * profile: one request per realm, and no request by id.
  *
  * A realm or a deployment that does not offer CIMD profiles has nothing to export: it is
- * success, no profile is requested, and (unless `quiet`) one line says so. With a name it fails.
+ * success, no profile is requested, and (unless `quiet`) the library says so. With a name it fails.
  * Every profile is one operation of an {@link OperationRun}: a profile whose file cannot be
  * written, and a realm whose profiles cannot be read, are named in one summary and the others are
  * still pulled. A named profile that does not exist, a name without a single realm and an
@@ -86,42 +78,39 @@ export async function configManagerExportCIMDProfiles(
   allowFailures: boolean = false,
   overridesFile?: string | null
 ): Promise<boolean> {
-  return pullAgentKind(
+  return pullAgentKindFileSet(
     CIMD_PROFILE_KIND,
-    {
-      isAvailable: () => cimd.isCIMDProfileAvailable(),
-      items: async (wanted?: string): Promise<PulledItem[]> => {
-        const profiles = await cimd.readCIMDProfiles();
-        const selected = wanted
-          ? profiles.filter((p) => p._id.toLowerCase() === wanted.toLowerCase())
-          : profiles;
-        return selected.map((profile) => ({
-          id: profile._id,
-          read: async () => profile as unknown as Record<string, unknown>,
-        }));
-      },
-    },
+    ({ realm: one, select, overrides }) =>
+      cimd.pullCimdProfilesConfig(one, select, overrides),
     { name, realm, quiet, allowFailures, overridesFile }
   );
 }
 
-/**
- * Why a profile could not be imported, for the summary: the cause at the bottom of the error chain.
- * A profile that the server created but that could not be written a second time (the server
- * completes a created profile with its defaults, and the library writes the file's version over
- * it) exists with the server's defaults, which the summary says.
- * @param {unknown} error the error the library reported for the profile
- * @returns {string} the reason
- */
-function importFailureReason(error: unknown): string {
-  const reason = causeOf(error);
-  return (error as Error)?.message?.includes('created, but not restored')
-    ? `created, but not restored to the file's state: ${reason}`
-    : reason;
-}
-
 /** Characters in an id that the server accepts although the documentation calls them invalid. */
 const UNUSUAL_ID_CHARACTERS = /[ [\]|]/;
+
+/**
+ * Warns about the id of a file that the push reads: the server accepts a space, a bracket or a pipe character in an id,
+ * but the console may not manage the profile.
+ * @param {string} realm the realm of the file
+ * @param {string} file the file name with its extension
+ * @param {string} text the text of the file
+ */
+function warnAboutUnusualId(realm: string, file: string, text: string): void {
+  let id: unknown;
+  try {
+    id = (JSON.parse(text) as { _id?: unknown } | null)?._id;
+  } catch {
+    // a file that is not JSON is the library's to fail
+    return;
+  }
+  if (typeof id === 'string' && UNUSUAL_ID_CHARACTERS.test(id)) {
+    printMessage(
+      `CIMD profile '${id}' (${file}) of realm '${realm}' has a space, a bracket or a pipe character in its id. The server accepts it, but the console may not manage the profile.`,
+      'warn'
+    );
+  }
+}
 
 /**
  * Import the CIMD profiles of the files `realms/<realm>/realm-config/agents/CIMDProfile/<name>.json`
@@ -133,9 +122,9 @@ const UNUSUAL_ID_CHARACTERS = /[ [\]|]/;
  * library refuses an id the server cannot hold and a file of another `_type`, and writes a created
  * profile a second time when the server completed it with its defaults, so that it equals the file.
  *
- * A realm or a deployment that does not offer CIMD profiles is skipped with one warning that counts
- * the files, which is not a failure. The scripts and journeys that a profile names must exist
- * already: push them first. See {@link pushAgentKind} for how files, failures and the name work.
+ * A realm or a deployment that does not offer CIMD profiles is skipped with one warning, which is not a failure. The
+ * scripts and journeys that a profile names must exist already: push them first. See {@link pushAgentKindFileSet} for
+ * how files, failures and the name work.
  * @param {string} name optional name: push only the file of that profile (needs a single realm)
  * @param {string} realm optional realm: push only that realm. Default: every realm folder of the tree (the root realm of a Cloud tenant has no CIMD profiles)
  * @param {boolean} allowFailures true to report profiles that could not be pushed but still succeed. Default: false
@@ -146,42 +135,10 @@ export async function configManagerImportCIMDProfiles(
   realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  return pushAgentKind(
+  return pushAgentKindFileSet(
     CIMD_PROFILE_KIND,
-    {
-      isAvailable: () => cimd.isCIMDProfileAvailable(),
-      inspect: (currentRealm, { id, file }) => {
-        // the server accepts these, the documentation calls them invalid: the console may not manage the profile
-        if (UNUSUAL_ID_CHARACTERS.test(id)) {
-          printMessage(
-            `CIMD profile '${id}' (${file}) of realm '${currentRealm}' has a space, a bracket or a pipe character in its id. The server accepts it, but the console may not manage the profile.`,
-            'warn'
-          );
-        }
-      },
-      importRealm: async (items, { realmDir, run }) => {
-        const importData: CIMDProfileExportInterface = { cimdProfile: {} };
-        for (const { id, body } of items) {
-          importData.cimdProfile[id] = body as CIMDProfileSkeleton;
-        }
-        // the library reports the profiles in the order of the keys, which is not always the order of the files
-        const ids = Object.keys(importData.cimdProfile);
-        let position = 0;
-        await cimd.importCIMDProfiles(
-          importData,
-          (error?: FrodoError): void => {
-            const label = `${realmDir}/${ids[position++]}`;
-            if (error) {
-              printError(error);
-              run.recordFailure(label, importFailureReason(error));
-            } else {
-              run.recordSuccess();
-            }
-          }
-        );
-      },
-    },
-    { name, realm, allowFailures }
+    (reader, one) => cimd.pushCimdProfilesConfig(reader, one),
+    { name, realm, allowFailures, inspectFile: warnAboutUnusualId }
   );
 }
 

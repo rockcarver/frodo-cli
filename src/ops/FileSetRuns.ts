@@ -40,7 +40,7 @@ import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
 
 /**
  * Prints one finding of a pull as one line: the type, the id as a quoted text that cannot change what a terminal
- * shows, and the message of the library. A notice (`not-of-type`) is a warning, everything else an error.
+ * shows, and the message of the library. A notice (`not-of-type` or `notice`) is a warning, everything else an error.
  * @param {PullFinding} finding what the pull found and left out of the file set
  * @param {string} what the type, as a message names it
  */
@@ -55,20 +55,31 @@ function printFinding(finding: PullFinding, what: string): void {
       : '';
   printMessage(
     `${subject}: ${finding.message}${keptBy}`,
-    finding.kind === 'not-of-type' ? 'warn' : 'error'
+    isNotice(finding) ? 'warn' : 'error'
   );
 }
 
 /**
- * Whether a finding fails the run. An entry that could not be read, or could not be written to a file, is a failure; an
- * entry that is not an object of the type is a notice, because "not applicable" is not a failure
+ * Whether a finding is a notice: an entry that is not an object of the type (`not-of-type`), or something that the caller
+ * should be told and that is no failure (`notice`: a realm that does not offer the type, the root realm of a Cloud
+ * tenant, an entry of the overrides that matched nothing, a key set that was replaced by a variable).
+ * @param {PullFinding} finding what the pull found
+ * @returns {boolean} true for a notice
+ */
+function isNotice(finding: PullFinding): boolean {
+  return finding.kind === 'not-of-type' || finding.kind === 'notice';
+}
+
+/**
+ * Whether a finding fails the run. An entry that could not be read, or could not be written to a file, is a failure; a
+ * notice is not, because "not applicable" is not a failure
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md,
  * what a failure is).
  * @param {PullFinding} finding what the pull found
  * @returns {boolean} true if the run fails for it
  */
 function failsTheRun(finding: PullFinding): boolean {
-  return finding.kind !== 'not-of-type';
+  return !isNotice(finding);
 }
 
 /**
@@ -176,7 +187,9 @@ export async function pullToFolder(
  * Runs a push of the library with the working directory as the place that it reads its files from.
  *
  * The push says what it did for every object in its outcomes: an outcome with an error is printed (the message and its
- * causes) and fails the run, and the other outcomes are not hidden by it. Success prints nothing.
+ * causes) and fails the run, and the other outcomes are not hidden by it. An outcome that was skipped (a realm that does not
+ * offer the type) is a warning with the reason that the library gave: it is no failure, and no operation of the run is
+ * counted for it. Success prints nothing.
  * @param {(reader: FileSetReader) => Promise<PushOutcome[]>} push the push of the type, for example `(reader) => frodo.idm.config.pushKbaConfig(reader)`
  * @param {string} what the type, as a message names it (`KBA`)
  * @param {OperationRunOptions} options only for a type with a list of objects: count each outcome as one operation, print the summary of the failed ones, and let `--allow-failures` keep the answer true; a push that throws fails whatever it says
@@ -205,6 +218,11 @@ export async function pushFromFolder(
         printable(causeOf(outcome.error))
       );
       succeeded = false;
+    } else if (outcome.skipped !== undefined) {
+      printMessage(
+        `${what} ${shownIdInSingleQuotes(outcome.id)}: ${outcome.skipped}`,
+        'warn'
+      );
     } else {
       run?.recordSuccess();
     }

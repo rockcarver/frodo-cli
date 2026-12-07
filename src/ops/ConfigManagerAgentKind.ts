@@ -14,7 +14,15 @@
  */
 import fs from 'fs';
 import { basename } from 'path';
-import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
+import {
+  frodo,
+  FrodoError,
+  state,
+  type FileSetReader,
+  type PullFinding,
+  type PullResult,
+  type PushOutcome,
+} from '@rockcarver/frodo-lib';
 import {
   fileNameOf,
   objectFilePath,
@@ -24,6 +32,7 @@ import {
 import { printError, printMessage, verboseMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
+import { fsFileSetReader } from '../utils/FsFileSetReader';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
@@ -33,6 +42,7 @@ import {
   redactedKeySetMessage,
   redactKeySets,
 } from './AgentKeySets';
+import { pullToFolder, pushFromFolder } from './FileSetRuns';
 
 /**
  * The function that every writer of agent files uses: a property that is set on the object is
@@ -565,6 +575,8 @@ export interface PushSettings {
   name?: string;
   realm?: string;
   allowFailures?: boolean;
+  /** Only for {@link pushAgentKindFileSet}: called with the text of each file that the push reads, to warn about its id or content. A warning changes no exit code. */
+  inspectFile?: (realm: string, file: string, text: string) => void;
 }
 
 /** Whether a path is an existing directory. */
@@ -789,6 +801,299 @@ export async function pushAgentKind(
   } catch (error) {
     printError(error, `Error pushing ${kind.plural}`);
     if (run.hasFailures) run.finish();
+    return false;
+  }
+}
+
+/**
+ * The pull of the library for one type, as a kind gives it to {@link pullAgentKindFileSet}: `pullCimdProfilesConfig` of the
+ * library, say, with the arguments in one object.
+ */
+export type KindPull = (arguments_: {
+  /** The one realm to pull; every realm of the deployment when it is left out. */
+  realm?: string;
+  /** The ids to read, for each realm; nothing else is read. */
+  select?: Record<string, string[]>;
+  /** The overrides, for each realm. */
+  overrides?: KindOverrides;
+}) => Promise<PullResult>;
+
+/** The push of the library for one type, as a kind gives it to {@link pushAgentKindFileSet}. */
+export type KindPush = (
+  reader: FileSetReader,
+  realm?: string
+) => Promise<PushOutcome[]>;
+
+/**
+ * Whether a finding is about a realm as a whole: a realm that does not offer the type, the root realm of a Cloud tenant.
+ * The id of such a finding is the folder of the realm (or `root`), and the id of a finding about an object is
+ * `<realm folder>/<id>`; the folder of a sub-realm holds a slash too, so a notice about one of those is told too,
+ * which is never less than it was.
+ * @param {PullFinding} finding what the pull found
+ * @returns {boolean} true for a notice about a realm
+ */
+function isRealmNotice(finding: PullFinding): boolean {
+  return finding.kind === 'notice' && !(finding.id ?? '').includes('/');
+}
+
+/**
+ * Export the objects of one agent type of every realm (or one realm, or one object) into the
+ * tree, one file per object, through the library's pull of the type and `pullToFolder`: the library
+ * reads the realms, names the files and says what it left out, this function says it and writes the files.
+ *
+ * Every object is one operation of an {@link OperationRun}: an object that cannot be read or
+ * written, and a realm whose list cannot be read, are named in one summary and the others are
+ * still pulled. A named object that does not exist, a name that needs a realm, and an overrides
+ * file that cannot be read fail the command whatever `--allow-failures` says. A realm or a
+ * deployment that does not offer the type has nothing to export, which is a notice and not a failure.
+ * @param {AgentKindSpec} kind what the kind is called
+ * @param {KindPull} pull the pull of the library for the type
+ * @param {PullSettings} settings the command line
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function pullAgentKindFileSet(
+  kind: AgentKindSpec,
+  pull: KindPull,
+  {
+    name,
+    realm,
+    quiet = false,
+    allowFailures = false,
+    overridesFile,
+  }: PullSettings
+): Promise<boolean> {
+  try {
+    if (isCloudRootRealm(realm)) {
+      if (name) {
+        printMessage(rootRealmMessage(kind), 'error');
+        return false;
+      }
+      if (!quiet) printMessage(rootRealmMessage(kind), 'info');
+      return true;
+    }
+    // a name is looked for in one realm: the one that was given, or the only one that the deployment has
+    let oneRealm = realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+    if (name && oneRealm === undefined) {
+      const realms = await realmsToVisit(realm);
+      if (realms.length !== 1) {
+        printMessage(singleRealmMessage(kind), 'error');
+        return false;
+      }
+      oneRealm = realms[0];
+    }
+    let overrides: KindOverrides | undefined;
+    if (overridesFile) {
+      try {
+        overrides = readOverridesFile(overridesFile, kind);
+      } catch (error) {
+        // the file is named on the command line: nothing for --allow-failures to allow
+        printError(error);
+        return false;
+      }
+    }
+    let nothingFound = false;
+    const succeeded = await pullToFolder(
+      async () => {
+        const pulled = await pull({
+          realm: oneRealm ?? realm,
+          select: name && oneRealm ? { [oneRealm]: [name] } : undefined,
+          overrides,
+        });
+        nothingFound =
+          pulled.fileSet.files.length === 0 && pulled.findings.length === 0;
+        return quiet
+          ? {
+              ...pulled,
+              findings: pulled.findings.filter(
+                (finding) => !isRealmNotice(finding)
+              ),
+            }
+          : pulled;
+      },
+      kind.plural,
+      // the one object that was asked for must be there: nothing for the flag to allow
+      { unit: kind.label, allowFailures: name ? false : allowFailures }
+    );
+    if (succeeded && nothingFound && !quiet) {
+      printMessage(`No ${kind.plural} found.`, 'info');
+    }
+    return succeeded;
+  } catch (error) {
+    printError(error, `Error pulling ${kind.plural}`);
+    return false;
+  }
+}
+
+/** What the reader of a push saw of the folders of the type. */
+interface SeenByPush {
+  /** The file that was named was listed. */
+  found: boolean;
+  /** The push gave its outcomes, and how many. */
+  outcomes: number;
+  /** The push threw: its error is the whole answer, and nothing is "not found". */
+  threw: boolean;
+}
+
+/**
+ * The reader that a push is given: the reader of the folder, with the folder of the type narrowed to the one file that was
+ * named (the file name of that id: a name is an id, never a path: `a/b` is the file `a%2Fb.json`; an id that does not fit in
+ * a file name is its shortened name), and each file that is read told to `inspectFile`.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {AgentKindSpec} kind what the kind is called, which names the folder
+ * @param {string | undefined} name the object that was named, or undefined for all
+ * @param {SeenByPush} seen where the reader tells what it met
+ * @param {PushSettings['inspectFile']} inspectFile what to tell about each file
+ * @returns {FileSetReader} the reader for the library
+ */
+function readerOfKind(
+  reader: FileSetReader,
+  kind: AgentKindSpec,
+  name: string | undefined,
+  seen: SeenByPush,
+  inspectFile: PushSettings['inspectFile']
+): FileSetReader {
+  const wanted = name === undefined ? undefined : `${fileNameOf(name)}.json`;
+  const folderOfType = new RegExp(
+    `^realms/(.+)/realm-config/agents/${kind.agentType.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
+  );
+  return {
+    readFile: async (filePath) => {
+      const text = await reader.readFile(filePath);
+      if (inspectFile && text !== undefined) {
+        const slash = filePath.lastIndexOf('/');
+        const folder = folderOfType.exec(filePath.slice(0, Math.max(slash, 0)));
+        if (folder) {
+          inspectFile(realmOfDir(folder[1]), filePath.slice(slash + 1), text);
+        }
+      }
+      return text;
+    },
+    listDirectory: async (folder) => {
+      const entries = await reader.listDirectory(folder);
+      if (!folderOfType.test(folder)) return entries;
+      if (entries === undefined) {
+        verboseMessage(`No ${kind.plural} in ${getFilePath(folder)}.`);
+        return entries;
+      }
+      if (wanted === undefined) return entries;
+      const kept = entries.filter(
+        (entry) => !entry.isDirectory && entry.name === wanted
+      );
+      if (kept.length > 0) seen.found = true;
+      return kept;
+    },
+  };
+}
+
+/**
+ * Import the objects of one agent type from the files of the tree, in every realm folder (or one
+ * realm, or one file), through the library's push of the type and `pushFromFolder`: the library reads
+ * the files, fills the placeholders, refuses what it cannot write and writes the rest, this function says it.
+ *
+ * Every file is one operation of an {@link OperationRun}: a file that cannot be read or parsed
+ * (an unresolved placeholder included), a file that holds no `_id` (the id of an object is the id that
+ * its file holds, never read from the name of the file), a second file for an id that an earlier one has (ids are
+ * compared ignoring case, because the server holds one object for ids that differ only in case),
+ * and an object the library refuses or cannot import are named in one summary, and the
+ * other files are still pushed. A realm or a deployment that does not offer the type is skipped
+ * with a warning. A missing `realms` folder, a named file that is missing or cannot be read, a
+ * name without a single realm and a named realm that does not offer the type fail the command
+ * whatever `--allow-failures` says. Nothing is ever deleted.
+ * @param {AgentKindSpec} kind what the kind is called
+ * @param {KindPush} push the push of the library for the type
+ * @param {PushSettings} settings the command line
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+export async function pushAgentKindFileSet(
+  kind: AgentKindSpec,
+  push: KindPush,
+  { name, realm, allowFailures = false, inspectFile }: PushSettings
+): Promise<boolean> {
+  try {
+    if (isCloudRootRealm(realm)) {
+      if (name) {
+        printMessage(rootRealmMessage(kind), 'error');
+        return false;
+      }
+      printMessage(rootRealmMessage(kind), 'info');
+      return true;
+    }
+    const tree = await fsFileSetReader(getWorkingDirectory()).listDirectory(
+      'realms'
+    );
+    if (tree === undefined) {
+      printMessage(
+        `There is no 'realms' folder in '${getWorkingDirectory()}', so there are no ${kind.plural} to push.`,
+        'error'
+      );
+      return false;
+    }
+    const realmsInTree =
+      realm && realm !== DEFAULT_REALM_KEY
+        ? [realm]
+        : tree
+            .filter((entry) => entry.isDirectory)
+            .map((entry) => realmOfDir(entry.name))
+            .sort();
+    const realms =
+      state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
+        ? realmsInTree.filter((r) => r !== '/')
+        : realmsInTree;
+    if (name && realms.length !== 1) {
+      printMessage(singleRealmMessage(kind), 'error');
+      return false;
+    }
+
+    const seen: SeenByPush = { found: false, outcomes: 0, threw: false };
+    const succeeded = await pushFromFolder(
+      async (reader) => {
+        try {
+          const outcomes = await push(
+            readerOfKind(reader, kind, name, seen, inspectFile),
+            name ? realms[0] : realm
+          );
+          seen.outcomes = outcomes.length;
+          // the one file that was named must be pushed: a realm that does not offer the type cannot receive it
+          return name
+            ? outcomes.map((outcome) =>
+                outcome.skipped === undefined
+                  ? outcome
+                  : {
+                      id: outcome.id,
+                      error: new FrodoError(
+                        `${kind.plural.charAt(0).toUpperCase()}${kind.plural.slice(1)} are not available in realm '${realms[0]}' of this deployment, so '${name}' cannot be pushed.`
+                      ),
+                    }
+              )
+            : outcomes;
+        } catch (error) {
+          seen.threw = true;
+          throw error;
+        }
+      },
+      kind.plural,
+      // the one file that was asked for must be pushed: nothing for the flag to allow
+      { unit: kind.label, allowFailures: name ? false : allowFailures }
+    );
+    if (seen.threw) return false;
+    if (name && !seen.found) {
+      printMessage(
+        `No ${kind.label} file '${fileNameOf(name)}.json' in ${getFilePath(
+          `realms/${realmFolderOf(realms[0])}/realm-config/agents/${kind.agentType}`
+        )}.`,
+        'error'
+      );
+      return false;
+    }
+    if (!name && seen.outcomes === 0) {
+      printMessage(
+        `No ${kind.label} files found in '${getFilePath('realms')}'.`,
+        'info'
+      );
+    }
+    return succeeded;
+  } catch (error) {
+    printError(error, `Error pushing ${kind.plural}`);
     return false;
   }
 }

@@ -659,7 +659,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: a deployment that does not have the type, one object (-i): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-cimd-profiles'. This feature may change without notice.
-CIMD profiles are not available in realm 'alpha' of this deployment, so 'zion-agents' cannot be pulled."
+CIMD profiles 'alpha/zion-agents': its realm does not offer this type of object
+1 of 1 CIMD profile failed:
+  - alpha/zion-agents: its realm does not offer this type of object"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: a deployment that does not have the type, one object (-i): what the tenant and the tree saw 1`] = `
@@ -675,8 +677,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: a deployment that does not have the type: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-cimd-profiles'. This feature may change without notice.
-CIMD profiles are not available in realm 'alpha' of this deployment.
-CIMD profiles are not available in realm 'bravo' of this deployment."
+CIMD profiles 'alpha': the realm does not offer this type of object
+CIMD profiles 'bravo': the realm does not offer this type of object"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: a deployment that does not have the type: what the tenant and the tree saw 1`] = `
@@ -741,7 +743,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: an object that does not exist (-i): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-cimd-profiles'. This feature may change without notice.
-CIMD profile 'no-such-object' not found in realm 'alpha'."
+CIMD profiles 'alpha/no-such-object': it does not exist in the realm
+1 of 1 CIMD profile failed:
+  - alpha/no-such-object: it does not exist in the realm"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: an object that does not exist (-i): what the tenant and the tree saw 1`] = `
@@ -764,9 +768,7 @@ The overrides file for CIMD profiles (overrides.json) has no list for the realm 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: an overrides file of the wrong shape: what the tenant and the tree saw 1`] = `
 {
   "code": 1,
-  "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-  ],
+  "requests": [],
   "untouched": [
     "overrides.json",
   ],
@@ -783,9 +785,7 @@ Error parsing JSON from overrides.json
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: an overrides file that is not JSON: what the tenant and the tree saw 1`] = `
 {
   "code": 1,
-  "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-  ],
+  "requests": [],
   "untouched": [
     "overrides.json",
   ],
@@ -921,9 +921,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-cimd-profiles'. This feature may change without notice.
-The file name of CIMD profile 'Collide' of realm 'alpha' would be the one of 'collide'.
-1 of 5 CIMD profiles failed:
-  - alpha/Collide: its file name collides with 'collide'"
+CIMD profiles 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+CIMD profiles 'alpha/collide': another object has the same file name (the name is kept by 'alpha/Collide')
+2 of 5 CIMD profiles failed:
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  - alpha/collide: another object has the same file name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the tenant and the tree saw 1`] = `
@@ -935,8 +937,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/CIMDProfile/a%2Fb.json": "{
-  "_id": "a/b",
+    "realms/alpha/realm-config/agents/CIMDProfile/Collide.json": "{
+  "_id": "Collide",
   "_type": {
     "_id": "CIMDProfile",
     "collection": true,
@@ -944,22 +946,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
   },
   "cimdConfig": {
     "cimdClientIdUrlPatterns": [
-      "https://a/b.example.com/*"
-    ],
-    "cimdSsrfProtectionEnabled": true
-  }
-}
-",
-    "realms/alpha/realm-config/agents/CIMDProfile/collide.json": "{
-  "_id": "collide",
-  "_type": {
-    "_id": "CIMDProfile",
-    "collection": true,
-    "name": "CIMDProfile"
-  },
-  "cimdConfig": {
-    "cimdClientIdUrlPatterns": [
-      "https://collide.example.com/*"
+      "https://Collide.example.com/*"
     ],
     "cimdSsrfProtectionEnabled": true
   }
@@ -1033,25 +1020,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: one object cannot be read: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-cimd-profiles'. This feature may change without notice.
-Error reading the CIMD profiles of realm 'alpha'
-Error reading alpha realm CIMD profiles
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/CIMDProfile?_queryFilter=true
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-Error reading the CIMD profiles of realm 'bravo'
-Error reading bravo realm CIMD profiles
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/bravo/realm-config/agents/CIMDProfile?_queryFilter=true
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+CIMD profiles 'alpha': the realm could not be read (HTTP 500)
+CIMD profiles 'bravo': the realm could not be read (HTTP 500)
 2 of 2 CIMD profiles failed:
-  - realm alpha: fake tenant operation failed
-  - realm bravo: fake tenant operation failed"
+  - alpha: the realm could not be read (HTTP 500)
+  - bravo: the realm could not be read (HTTP 500)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: one object cannot be read: what the tenant and the tree saw 1`] = `
@@ -1146,7 +1119,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: the overrides file (one entry matches, one matches nothing): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-cimd-profiles'. This feature may change without notice.
-The overrides file names CIMD profile 'nobody' in realm 'alpha', which does not exist; its overrides were not applied."
+CIMD profiles 'alpha/nobody': this entry of the overrides matched no object, so its overrides were not applied"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: the overrides file (one entry matches, one matches nothing): what the tenant and the tree saw 1`] = `
@@ -1214,11 +1187,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: the realm list cannot be read: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-cimd-profiles'. This feature may change without notice.
-Error pulling CIMD profiles
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed"
+CIMD profiles 'realms': the list of realms could not be read (HTTP 500)
+1 of 1 CIMD profile failed:
+  - realms: the list of realms could not be read (HTTP 500)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles pull: the realm list cannot be read: what the tenant and the tree saw 1`] = `
@@ -1265,7 +1236,10 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a deployment that does not have the type, one file (-i): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-CIMD profiles are not available in realm 'alpha' of this deployment, so 'fresh-one' cannot be pushed."
+Error importing CIMD profiles
+CIMD profiles are not available in realm 'alpha' of this deployment, so 'fresh-one' cannot be pushed.
+1 of 1 CIMD profile failed:
+  - alpha: CIMD profiles are not available in realm 'alpha' of this deployment, so 'fresh-one' cannot be pushed."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a deployment that does not have the type, one file (-i): what the tenant and the tree saw 1`] = `
@@ -1283,7 +1257,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a deployment that does not have the type: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-Realm 'alpha' does not offer CIMD profiles on this deployment: 1 file in realms/alpha/realm-config/agents/CIMDProfile was not pushed."
+CIMD profiles 'alpha': the realm does not offer this type of object"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a deployment that does not have the type: what the tenant and the tree saw 1`] = `
@@ -1301,8 +1275,10 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a file of another _type is refused, the others are pushed: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-Error importing alpha realm CIMD profile zion-foreign
-  Wrong agent type! Expected 'CIMDProfile' but got 'TrustedJwtIssuer'.
+Error importing CIMD profiles
+Error processing alpha/zion-foreign
+  Error importing alpha realm CIMD profile zion-foreign
+    Wrong agent type! Expected 'CIMDProfile' but got 'TrustedJwtIssuer'.
 1 of 2 CIMD profiles failed:
   - alpha/zion-foreign: Wrong agent type! Expected 'CIMDProfile' but got 'TrustedJwtIssuer'."
 `;
@@ -1340,10 +1316,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a file whose _id is not one name: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-Error importing alpha realm CIMD profile ../escape
-  The CIMD profile id '../escape' contains the character '/', which a deployment refuses in an id.
+Error importing CIMD profiles
+Error processing realms/alpha/realm-config/agents/CIMDProfile/escape.json
+  The file realms/alpha/realm-config/agents/CIMDProfile/escape.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 1 of 2 CIMD profiles failed:
-  - alpha/../escape: The CIMD profile id '../escape' contains the character '/', which a deployment refuses in an id."
+  - realms/alpha/realm-config/agents/CIMDProfile/escape.json: The file realms/alpha/realm-config/agents/CIMDProfile/escape.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a file whose _id is not one name: what the tenant and the tree saw 1`] = `
@@ -1379,12 +1356,16 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a file without an _id and a file that is not JSON: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-Error parsing JSON from realms/alpha/realm-config/agents/CIMDProfile/broken.json
-  Expected property name or '}' in JSON at position 2 (line 1 column 3)
-CIMD profile file no-id.json: it has no '_id': the id of an object is the id that its file holds, not the name of the file
+Error importing CIMD profiles
+Error processing realms/alpha/realm-config/agents/CIMDProfile/broken.json
+  Error parsing JSON from realms/alpha/realm-config/agents/CIMDProfile/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing CIMD profiles
+Error processing realms/alpha/realm-config/agents/CIMDProfile/no-id.json
+  The file realms/alpha/realm-config/agents/CIMDProfile/no-id.json holds no _id.
 2 of 3 CIMD profiles failed:
-  - alpha/broken.json: Expected property name or '}' in JSON at position 2 (line 1 column 3)
-  - alpha/no-id.json: it has no '_id': the id of an object is the id that its file holds, not the name of the file"
+  - realms/alpha/realm-config/agents/CIMDProfile/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - realms/alpha/realm-config/agents/CIMDProfile/no-id.json: The file realms/alpha/realm-config/agents/CIMDProfile/no-id.json holds no _id."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a file without an _id and a file that is not JSON: what the tenant and the tree saw 1`] = `
@@ -1421,9 +1402,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a placeholder without a value: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-No value found for placeholder "ZION_MISSING"
+Error importing CIMD profiles
+Error processing realms/alpha/realm-config/agents/CIMDProfile/fresh-one.json
+  No value found for placeholder "ZION_MISSING"
 1 of 1 CIMD profile failed:
-  - alpha/fresh-one.json: No value found for placeholder "ZION_MISSING""
+  - realms/alpha/realm-config/agents/CIMDProfile/fresh-one.json: No value found for placeholder "ZION_MISSING""
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a placeholder without a value: what the tenant and the tree saw 1`] = `
@@ -1439,13 +1422,15 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-Error importing alpha realm CIMD profile fresh-one
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/CIMDProfile/fresh-one
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+Error importing CIMD profiles
+Error processing alpha/fresh-one
+  Error importing alpha realm CIMD profile fresh-one
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/CIMDProfile/fresh-one
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 1 of 2 CIMD profiles failed:
   - alpha/fresh-one: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given."
@@ -1469,13 +1454,15 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: a write is refused by the tenant: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-Error importing alpha realm CIMD profile fresh-one
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/CIMDProfile/fresh-one
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+Error importing CIMD profiles
+Error processing alpha/fresh-one
+  Error importing alpha realm CIMD profile fresh-one
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/CIMDProfile/fresh-one
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 1 of 2 CIMD profiles failed:
   - alpha/fresh-one: fake tenant operation failed"
 `;
@@ -1596,9 +1583,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-cimd-pr
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: two files for ids that differ in case: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-cimd-profiles'. This feature may change without notice.
-two files for CIMD profile 'fresh-case' in realm 'alpha': b-two.json is ignored (a-one.json was read first)
+Error importing CIMD profiles
+Error processing realms/alpha/realm-config/agents/CIMDProfile/b-two.json
+  The file realms/alpha/realm-config/agents/CIMDProfile/b-two.json holds an _id that differs from the _id of the file realms/alpha/realm-config/agents/CIMDProfile/a-one.json only in case, which the server takes for one object: the file is not pushed.
 1 of 2 CIMD profiles failed:
-  - alpha/b-two.json: two files for CIMD profile 'fresh-case' in realm 'alpha': b-two.json is ignored (a-one.json was read first)"
+  - realms/alpha/realm-config/agents/CIMDProfile/b-two.json: The file realms/alpha/realm-config/agents/CIMDProfile/b-two.json holds an _id that differs from the _id of the file realms/alpha/realm-config/agents/CIMDProfile/a-one.json only in case, which the server takes for one object: the file is not pushed."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-cimd-profiles push: two files for ids that differ in case: what the tenant and the tree saw 1`] = `
