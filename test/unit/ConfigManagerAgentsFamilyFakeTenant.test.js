@@ -899,6 +899,34 @@ for (const word of ['agents', 'oauth2-agents']) {
       realm: 'alpha',
       files: { [`${folder}/real.json`]: WEB_A('zion-real') },
       links: { [`${folder}/zion-link.json`]: 'real.json' },
+    },
+    // an entry of the agents folder itself that is a link: the library reads every entry of that folder as the folder of an agent
+    // type, so one that cannot be followed is named as a failed folder (as on `main`, which failed on it too), and a link to a
+    // file inside the tree is a file and is left alone
+    {
+      id: `${word} push: an entry of the agents folder that is a link to a file that is not there`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: { [`${folder}/zion-ok.json`]: WEB_A('zion-ok') },
+      links: { 'realms/alpha/realm-config/agents/notes.json': '<outside>/none.json' },
+    },
+    {
+      id: `${word} push: an entry of the agents folder that is a link to a file outside the tree`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: { [`${folder}/zion-ok.json`]: WEB_A('zion-ok') },
+      outside: { 'notes.json': '{}\n' },
+      links: { 'realms/alpha/realm-config/agents/notes.json': '<outside>/notes.json' },
+    },
+    {
+      id: `${word} push: an entry of the agents folder that is a link to a file inside the tree`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: {
+        [`${folder}/zion-ok.json`]: WEB_A('zion-ok'),
+        'stock/notes.json': '{}\n',
+      },
+      links: { 'realms/alpha/realm-config/agents/notes.json': '<work>/stock/notes.json' },
     }
   );
 }
@@ -935,6 +963,27 @@ for (const word of ['oauth-clients', 'oauth2-agents']) {
       args: ['push', word],
       realm: 'alpha',
       files: { 'realms/alpha/stray.txt': 'stray' },
+    }
+  );
+}
+
+// the working directory of a push (-D) is the folder that the files and the links are looked at in
+for (const word of ['agents', 'oauth2-agents']) {
+  const folder = `deep/${dir('alpha', 'WebAgent')}`;
+  SCENARIOS.push(
+    {
+      id: `${word} push: a type folder that is a link to a folder outside the working directory (-D)`,
+      args: ['push', word, '-D', 'deep'],
+      realm: 'alpha',
+      outside: { 'dir/zion-out.json': WEB_A('zion-out') },
+      links: { [folder]: '<outside>/dir' },
+    },
+    {
+      id: `${word} push: a type folder that is a link to a folder inside the working directory (-D)`,
+      args: ['push', word, '-D', 'deep'],
+      realm: 'alpha',
+      files: { 'deep/stock/zion-in.json': WEB_A('zion-in') },
+      links: { [folder]: '<work>/deep/stock' },
     }
   );
 }
