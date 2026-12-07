@@ -4,35 +4,26 @@
  * anchor) as files of the fr-config-manager tree,
  * `realms/<realm>/realm-config/agents/TrustedJwtIssuer/<id>.json`.
  *
- * This module is in `src/ops` and not in the deprecated `src/configManagerOps/` layer (decision
- * records 0023, 0024 and 0042; see {@link ./ConfigManagerAgentKind}). The rules that every kind of
- * the family follows are in that module; what is specific to issuers is here:
- * - the type exists on every deployment, so there is no availability check: a realm that cannot be
- *   read is a failed realm;
- * - the file is the single read of the issuer in the plain shape (record 0054, rule 6: a property
- *   that is set on the object as its value; nothing for one that is unset or inherited), the same
- *   shape of file that `pull agents` writes for the types it handles;
- * - an issuer is a trust anchor: a `jwkSet` that holds private or secret key material is not
- *   written (record 0055): the file has `${<ID>_JWKSET}` in its place, a warning says so and never
- *   prints the key, and a push fills the variable and says what it replaces and never deletes.
+ * The pull and the push are the library's file-set functions (`pullTrustedJwtIssuersConfig`,
+ * `pushTrustedJwtIssuersConfig`), run through the generic runners of {@link ./ConfigManagerAgentKind}, which hold what
+ * every kind of the family does with a command line (the realm, a name, the root realm of a Cloud tenant,
+ * `--allow-failures`). What is specific to issuers is here, and in the library:
+ * - the type exists on every deployment, so there is no check of availability: a realm that cannot be read is a failed
+ *   realm;
+ * - the file is the single read of the issuer in the plain shape (a property that is set on the object as its value;
+ *   nothing for one that is unset or inherited), the same shape of file that `pull agents` writes for the types it handles;
+ * - an issuer is a trust anchor: a `jwkSet` that holds private or secret key material is not written: the file has
+ *   `${<ID>_JWKSET}` in its place, a notice says so and never prints the key, and a push fills the variable and never
+ *   deletes.
  */
-import {
-  frodo,
-  type FrodoError,
-  type OAuth2TrustedJwtIssuerExportInterface,
-  type OAuth2TrustedJwtIssuerLeftOutAttributesCallback,
-  type OAuth2TrustedJwtIssuerSkeleton,
-} from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
+import { frodo } from '@rockcarver/frodo-lib';
 import {
   agentKindFilePath,
-  pullAgentKind,
-  pushAgentKind,
+  pullAgentKindFileSet,
+  pushAgentKindFileSet,
   showAgentKindDeletePlan,
   type AgentKindSpec,
   type DeleteHooks,
-  type PulledItem,
 } from './ConfigManagerAgentKind';
 
 const { issuer } = frodo.oauth2oidc;
@@ -63,17 +54,16 @@ export const trustedJwtIssuerFilePath = (
 
 /**
  * Export the trusted JWT issuers of every realm (or one realm, or one issuer) as one file per
- * issuer. The content is the single read of the issuer, the object that `pull oauth2-agents`
- * writes, so that a tree that has issuers does not change; the issuers are listed once per realm
- * and read one by one (there are few). With a name the list is not read: the issuer is read by its
- * name (the name of the object, not its `iss` URL), and an issuer that does not exist fails.
+ * issuer. The library lists the issuers of a realm and reads them one by one (there are few); with a name
+ * the list is not read: the issuer is read by its name (the name of the object, not its `iss` URL), and an
+ * issuer that does not exist fails.
  *
  * Every issuer is one operation of an {@link OperationRun}: an issuer that cannot be read or
  * written, and a realm whose issuers cannot be listed, are named in one summary and the others are
  * still pulled. A named issuer that does not exist, a name without a single realm and an
  * overrides file that cannot be read fail the command whatever `--allow-failures` says. A `jwkSet`
- * with private or secret key material is replaced by a placeholder and a warning, not a failure,
- * and the key is never printed (record 0055).
+ * with private or secret key material is replaced by a placeholder and a notice, not a failure,
+ * and the key is never printed.
  * @param {string} name optional name: pull only that issuer (needs a single realm)
  * @param {string} realm optional realm: pull only from that realm. Default: every realm (the root realm of a Cloud tenant has no trusted JWT issuers)
  * @param {boolean} quiet true for the step of `pull all`: say nothing when there is nothing to export
@@ -88,25 +78,10 @@ export async function configManagerExportTrustedJwtIssuers(
   allowFailures: boolean = false,
   overridesFile?: string | null
 ): Promise<boolean> {
-  return pullAgentKind(
+  return pullAgentKindFileSet(
     TRUSTED_JWT_ISSUER_KIND,
-    {
-      items: async (wanted?: string): Promise<PulledItem[]> => {
-        const ids = wanted
-          ? [wanted]
-          : (await issuer.readOAuth2TrustedJwtIssuers()).map(
-              (item) => item._id
-            );
-        return ids.map((id) => ({
-          id,
-          read: async () =>
-            (await issuer.readOAuth2TrustedJwtIssuer(id)) as unknown as Record<
-              string,
-              unknown
-            >,
-        }));
-      },
-    },
+    ({ realm: one, select, overrides }) =>
+      issuer.pullTrustedJwtIssuersConfig(one, select, overrides),
     { name, realm, quiet, allowFailures, overridesFile }
   );
 }
@@ -121,18 +96,14 @@ export async function configManagerExportTrustedJwtIssuers(
  * the name of a file); `${NAME}` is filled from
  * `-E/--env`, else from `--env-file`, else from the environment variable of the process (see
  * `src/utils/PlaceholderValues.ts`); a file of another `_type` is refused before anything is sent
- * for it, and a file
- * without `_type` is accepted.
+ * for it, and a file without `_type` is accepted.
  *
  * The server completes an object it creates with its defaults, so an issuer that did not exist is
- * written a second time to make the tenant equal to the file (the library does this for CIMD
- * profiles itself, not yet for issuers); if that second write fails the issuer is a failure that
- * says it was created. The library retries a write that the server refuses for an unknown
- * attribute without that attribute, prints a warning of its own when it does, and no longer
- * changes the object it was given; it tells the caller which attributes it left out, and the push
- * prints them and counts the issuer as a failure (the issuer stays stored, without them) unless
- * failures are allowed (cli#1338). The type exists on every deployment, so there is no check of
- * availability. See {@link pushAgentKind} for how files, failures and the name work.
+ * written a second time to make the tenant equal to the file; if that second write fails the issuer is a failure
+ * that says it was created. An attribute that the server refuses is left out by the library, which tells the caller;
+ * the issuer stays stored without it, and counts as a failure unless failures are allowed (cli#1338). The type
+ * exists on every deployment, so there is no check of availability. See {@link pushAgentKindFileSet} for how files,
+ * failures and the name work.
  * @param {string} name optional name: push only the file of that issuer (needs a single realm)
  * @param {string} realm optional realm: push only that realm. Default: every realm folder of the tree (the root realm of a Cloud tenant has no trusted JWT issuers)
  * @param {boolean} allowFailures true to report issuers that could not be pushed but still succeed. Default: false
@@ -143,108 +114,9 @@ export async function configManagerImportTrustedJwtIssuers(
   realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  return pushAgentKind(
+  return pushAgentKindFileSet(
     TRUSTED_JWT_ISSUER_KIND,
-    {
-      refuse: ({ body }) => {
-        const type = (body._type as { _id?: unknown } | undefined)?._id;
-        return type !== undefined && type !== TRUSTED_JWT_ISSUER_AGENT_TYPE
-          ? `its _type is '${String(type)}', not '${TRUSTED_JWT_ISSUER_AGENT_TYPE}'`
-          : undefined;
-      },
-      importRealm: async (items, { realmDir, run }) => {
-        // the server completes what it creates, so the ones that do not exist yet are written twice
-        const existing = new Set(
-          (await issuer.readOAuth2TrustedJwtIssuers()).map((item) =>
-            item._id.toLowerCase()
-          )
-        );
-        const importData: OAuth2TrustedJwtIssuerExportInterface = {
-          trustedJwtIssuer: {},
-        };
-        const bodies = new Map<string, Record<string, unknown>>();
-        for (const { id, body } of items) {
-          importData.trustedJwtIssuer[id] =
-            body as unknown as OAuth2TrustedJwtIssuerSkeleton;
-          bodies.set(id, body);
-        }
-        // An attribute that the server does not know is left out of the body by the library (it
-        // stores the issuer without it and tells the caller which attributes, once the second
-        // request has succeeded). An issuer that is stored with less than its file says is a
-        // failure of the run, unless the user allows failures: the push may not "succeed" and
-        // silently store less than the file holds (cli#1338, the first step of cli#1256).
-        const leftOut = new Map<string, string[]>();
-        const noteLeftOut: OAuth2TrustedJwtIssuerLeftOutAttributesCallback = (
-          id,
-          attributes
-        ) => {
-          const known = leftOut.get(id) ?? [];
-          leftOut.set(id, [
-            ...known,
-            ...attributes.filter((attribute) => !known.includes(attribute)),
-          ]);
-        };
-        const finish = (id: string): void => {
-          const attributes = leftOut.get(id);
-          if (!attributes?.length) {
-            run.recordSuccess();
-            return;
-          }
-          const list = attributes.join(', ');
-          printMessage(
-            `Trusted JWT issuer '${id}' of realm '${realmDir}': the server refused the attributes ${list}; they were not stored.`,
-            'warn'
-          );
-          run.recordFailure(
-            `${realmDir}/${id}`,
-            `the server refused the attributes ${list}; the issuer is stored without them`
-          );
-        };
-        // the library reports the issuers in the order of the keys, which is not always the order of the files
-        const ids = Object.keys(importData.trustedJwtIssuer);
-        let position = 0;
-        const created: string[] = [];
-        await issuer.importOAuth2TrustedJwtIssuers(
-          importData,
-          undefined,
-          (error?: FrodoError): void => {
-            const id = ids[position++];
-            if (error) {
-              printError(error);
-              run.recordFailure(`${realmDir}/${id}`, causeOf(error));
-            } else if (existing.has(id.toLowerCase())) {
-              finish(id);
-            } else {
-              created.push(id);
-            }
-          },
-          noteLeftOut
-        );
-        for (const id of created) {
-          const label = `${realmDir}/${id}`;
-          try {
-            const body = structuredClone(bodies.get(id)) as Record<
-              string,
-              unknown
-            >;
-            delete body._provider;
-            delete body._rev;
-            await issuer.updateOAuth2TrustedJwtIssuer(
-              id,
-              body as unknown as OAuth2TrustedJwtIssuerSkeleton,
-              noteLeftOut
-            );
-            finish(id);
-          } catch (error) {
-            printError(error);
-            run.recordFailure(
-              label,
-              `created, but the second write that makes it equal to the file failed: ${causeOf(error)}`
-            );
-          }
-        }
-      },
-    },
+    (reader, one) => issuer.pushTrustedJwtIssuersConfig(reader, one),
     { name, realm, allowFailures }
   );
 }

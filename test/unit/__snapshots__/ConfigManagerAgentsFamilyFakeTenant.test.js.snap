@@ -1757,7 +1757,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: a key set with a private member is a variable: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-issuers'. This feature may change without notice.
-Trusted JWT issuer 'zion-issuer' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${ZION_ISSUER_JWKSET} in its place; set that variable to the key set when you push."
+trusted JWT issuers 'alpha/zion-issuer': jwkSet holds private or secret key material, so it is not written: the file has \${ZION_ISSUER_JWKSET} in its place, and a push fills it from the variable of that name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: a key set with a private member is a variable: what the tenant and the tree saw 1`] = `
@@ -1796,7 +1796,9 @@ No trusted JWT issuers found."
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: an empty realm says so: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "realms/bravo/realm-config/agents/TrustedJwtIssuer",
+  ],
   "requests": [
     "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
   ],
@@ -1807,15 +1809,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: an id of another case is found by -i: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-issuers'. This feature may change without notice.
-Error reading alpha realm trusted issuer MATRIX-ISSUER
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/MATRIX-ISSUER
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+trusted JWT issuers 'alpha/MATRIX-ISSUER': it could not be read from the tenant (HTTP 404)
 1 of 1 trusted JWT issuer failed:
-  - alpha/MATRIX-ISSUER: Not Found"
+  - alpha/MATRIX-ISSUER: it could not be read from the tenant (HTTP 404)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: an id of another case is found by -i: what the tenant and the tree saw 1`] = `
@@ -1832,15 +1828,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: an object that does not exist (-i): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-issuers'. This feature may change without notice.
-Error reading alpha realm trusted issuer no-such-object
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/no-such-object
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+trusted JWT issuers 'alpha/no-such-object': it could not be read from the tenant (HTTP 404)
 1 of 1 trusted JWT issuer failed:
-  - alpha/no-such-object: Not Found"
+  - alpha/no-such-object: it could not be read from the tenant (HTTP 404)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: an object that does not exist (-i): what the tenant and the tree saw 1`] = `
@@ -1864,9 +1854,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 {
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-  ],
+  "requests": [],
   "untouched": [
     "overrides.json",
   ],
@@ -1884,9 +1872,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 {
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-  ],
+  "requests": [],
   "untouched": [
     "overrides.json",
   ],
@@ -1903,8 +1889,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/matrix-issuer",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/zion-issuer",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/matrix-issuer",
     "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer/bravo-issuer",
   ],
@@ -1962,8 +1948,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/matrix-issuer",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/zion-issuer",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/matrix-issuer",
     "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer/bravo-issuer",
   ],
@@ -2014,15 +2000,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-issuers'. This feature may change without notice.
-The file name of trusted JWT issuer 'Collide' of realm 'alpha' would be the one of 'collide'.
-Error reading alpha realm trusted issuer a/b
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/a/b
-    Status: 404
-    Code: ERR_BAD_REQUEST
+trusted JWT issuers 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+trusted JWT issuers 'alpha/collide': another object has the same file name (the name is kept by 'alpha/Collide')
 2 of 5 trusted JWT issuers failed:
-  - alpha/Collide: its file name collides with 'collide'
-  - alpha/a/b: Request failed with status code 404"
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  - alpha/collide: another object has the same file name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the tenant and the tree saw 1`] = `
@@ -2031,24 +2013,24 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/a/b",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/Collide",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/collide",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/with space",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/TrustedJwtIssuer/collide.json": "{
-  "_id": "collide",
+    "realms/alpha/realm-config/agents/TrustedJwtIssuer/Collide.json": "{
+  "_id": "Collide",
   "_type": {
     "_id": "TrustedJwtIssuer",
     "collection": true,
     "name": "TrustedJwtIssuer"
   },
   "allowedSubjects": [
-    "collide-subject"
+    "Collide-subject"
   ],
-  "issuer": "https://collide.example.com"
+  "issuer": "https://Collide.example.com"
 }
 ",
     "realms/alpha/realm-config/agents/TrustedJwtIssuer/with space.json": "{
@@ -2113,25 +2095,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: one object cannot be read: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-issuers'. This feature may change without notice.
-Error reading the trusted JWT issuers of realm 'alpha'
-Error reading alpha realm trusted issuers
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-Error reading the trusted JWT issuers of realm 'bravo'
-Error reading bravo realm trusted issuers
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+trusted JWT issuers 'alpha': the realm could not be read (HTTP 500)
+trusted JWT issuers 'bravo': the realm could not be read (HTTP 500)
 2 of 2 trusted JWT issuers failed:
-  - realm alpha: fake tenant operation failed
-  - realm bravo: fake tenant operation failed"
+  - alpha: the realm could not be read (HTTP 500)
+  - bravo: the realm could not be read (HTTP 500)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: one object cannot be read: what the tenant and the tree saw 1`] = `
@@ -2184,8 +2152,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/matrix-issuer",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/zion-issuer",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/matrix-issuer",
   ],
   "untouched": [],
   "written": {
@@ -2221,7 +2189,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: the overrides file (one entry matches, one matches nothing): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-issuers'. This feature may change without notice.
-The overrides file names trusted JWT issuer 'nobody' in realm 'alpha', which does not exist; its overrides were not applied."
+trusted JWT issuers 'alpha/nobody': this entry of the overrides matched no object, so its overrides were not applied"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: the overrides file (one entry matches, one matches nothing): what the tenant and the tree saw 1`] = `
@@ -2231,8 +2199,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/matrix-issuer",
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/zion-issuer",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/matrix-issuer",
     "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer/bravo-issuer",
   ],
@@ -2285,11 +2253,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: the realm list cannot be read: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-issuers'. This feature may change without notice.
-Error pulling trusted JWT issuers
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed"
+trusted JWT issuers 'realms': the list of realms could not be read (HTTP 500)
+1 of 1 trusted JWT issuer failed:
+  - realms: the list of realms could not be read (HTTP 500)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers pull: the realm list cannot be read: what the tenant and the tree saw 1`] = `
@@ -2339,9 +2305,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a file of another _type is refused, the others are pushed: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-issuers'. This feature may change without notice.
-Trusted JWT issuer file foreign.json: its _type is 'CIMDProfile', not 'TrustedJwtIssuer'
+Error importing trusted JWT issuers
+Error processing alpha/zion-foreign
+  The _type of the file is not the agent type TrustedJwtIssuer.
 1 of 2 trusted JWT issuers failed:
-  - alpha/foreign.json: its _type is 'CIMDProfile', not 'TrustedJwtIssuer'"
+  - alpha/zion-foreign: The _type of the file is not the agent type TrustedJwtIssuer."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a file of another _type is refused, the others are pushed: what the tenant and the tree saw 1`] = `
@@ -2380,11 +2348,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a file whose _id is not one name: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-issuers'. This feature may change without notice.
-Error importing alpha realm trusted issuer ../escape
-  Error updating alpha realm trusted issuer ../escape
-    The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+Error importing trusted JWT issuers
+Error processing realms/alpha/realm-config/agents/TrustedJwtIssuer/escape.json
+  The file realms/alpha/realm-config/agents/TrustedJwtIssuer/escape.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 1 of 2 trusted JWT issuers failed:
-  - alpha/../escape: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it)."
+  - realms/alpha/realm-config/agents/TrustedJwtIssuer/escape.json: The file realms/alpha/realm-config/agents/TrustedJwtIssuer/escape.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a file whose _id is not one name: what the tenant and the tree saw 1`] = `
@@ -2424,12 +2392,16 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a file without an _id and a file that is not JSON: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-issuers'. This feature may change without notice.
-Error parsing JSON from realms/alpha/realm-config/agents/TrustedJwtIssuer/broken.json
-  Expected property name or '}' in JSON at position 2 (line 1 column 3)
-Trusted JWT issuer file no-id.json: it has no '_id': the id of an object is the id that its file holds, not the name of the file
+Error importing trusted JWT issuers
+Error processing realms/alpha/realm-config/agents/TrustedJwtIssuer/broken.json
+  Error parsing JSON from realms/alpha/realm-config/agents/TrustedJwtIssuer/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing trusted JWT issuers
+Error processing realms/alpha/realm-config/agents/TrustedJwtIssuer/no-id.json
+  The file realms/alpha/realm-config/agents/TrustedJwtIssuer/no-id.json holds no _id.
 2 of 3 trusted JWT issuers failed:
-  - alpha/broken.json: Expected property name or '}' in JSON at position 2 (line 1 column 3)
-  - alpha/no-id.json: it has no '_id': the id of an object is the id that its file holds, not the name of the file"
+  - realms/alpha/realm-config/agents/TrustedJwtIssuer/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - realms/alpha/realm-config/agents/TrustedJwtIssuer/no-id.json: The file realms/alpha/realm-config/agents/TrustedJwtIssuer/no-id.json holds no _id."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a file without an _id and a file that is not JSON: what the tenant and the tree saw 1`] = `
@@ -2470,9 +2442,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a placeholder without a value: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-issuers'. This feature may change without notice.
-No value found for placeholder "ZION_MISSING"
+Error importing trusted JWT issuers
+Error processing realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-one.json
+  No value found for placeholder "ZION_MISSING"
 1 of 1 trusted JWT issuer failed:
-  - alpha/fresh-one.json: No value found for placeholder "ZION_MISSING""
+  - realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-one.json: No value found for placeholder "ZION_MISSING""
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a placeholder without a value: what the tenant and the tree saw 1`] = `
@@ -2506,7 +2480,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-issuers'. This feature may change without notice.
-Error importing alpha realm trusted issuer fresh-one
+Error importing trusted JWT issuers
+Error processing alpha/fresh-one
   Error updating alpha realm trusted issuer fresh-one
     Network error:
       URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-one
@@ -2539,7 +2514,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: a write is refused by the tenant: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-issuers'. This feature may change without notice.
-Error importing alpha realm trusted issuer fresh-one
+Error importing trusted JWT issuers
+Error processing alpha/fresh-one
   Error updating alpha realm trusted issuer fresh-one
     Network error:
       URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-one
@@ -2596,8 +2572,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-one {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://fresh-one.example.com","allowedSubjects":["fresh-one-subject"],"description":"a new one"}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/zion-issuer {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://zion-issuer.example.com","allowedSubjects":["zion-issuer-subject"]}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-one {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://fresh-one.example.com","allowedSubjects":["fresh-one-subject"],"description":"a new one"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/zion-issuer {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://zion-issuer.example.com","allowedSubjects":["zion-issuer-subject"]}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-one.json",
@@ -2675,9 +2651,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: two files for ids that differ in case: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-issuers'. This feature may change without notice.
-two files for trusted JWT issuer 'fresh-case' in realm 'alpha': b-two.json is ignored (a-one.json was read first)
+Error importing trusted JWT issuers
+Error processing realms/alpha/realm-config/agents/TrustedJwtIssuer/b-two.json
+  The file realms/alpha/realm-config/agents/TrustedJwtIssuer/b-two.json holds an _id that differs from the _id of the file realms/alpha/realm-config/agents/TrustedJwtIssuer/a-one.json only in case, which the server takes for one object: the file is not pushed.
 1 of 2 trusted JWT issuers failed:
-  - alpha/b-two.json: two files for trusted JWT issuer 'fresh-case' in realm 'alpha': b-two.json is ignored (a-one.json was read first)"
+  - realms/alpha/realm-config/agents/TrustedJwtIssuer/b-two.json: The file realms/alpha/realm-config/agents/TrustedJwtIssuer/b-two.json holds an _id that differs from the _id of the file realms/alpha/realm-config/agents/TrustedJwtIssuer/a-one.json only in case, which the server takes for one object: the file is not pushed."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-issuers push: two files for ids that differ in case: what the tenant and the tree saw 1`] = `
@@ -2706,8 +2684,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-issuers
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-one {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://fresh-one.example.com","allowedSubjects":["fresh-one-subject"]}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-two {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://fresh-two.example.com","allowedSubjects":["fresh-two-subject"]}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-one {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://fresh-one.example.com","allowedSubjects":["fresh-one-subject"]}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-two {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://fresh-two.example.com","allowedSubjects":["fresh-two-subject"]}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/fresh-two {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://fresh-two.example.com","allowedSubjects":["fresh-two-subject"]}",
     "GET /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer?_queryFilter=true",
     "PUT /json/realms/root/realms/bravo/realm-config/agents/TrustedJwtIssuer/fresh-three {"_type":{"_id":"TrustedJwtIssuer","name":"TrustedJwtIssuer","collection":true},"issuer":"https://fresh-three.example.com","allowedSubjects":["fresh-three-subject"]}",

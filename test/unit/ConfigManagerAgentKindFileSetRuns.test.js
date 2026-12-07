@@ -58,6 +58,10 @@ const { realmList } = await import('../../src/utils/FrConfig.ts');
 
 const { configManagerExportCIMDProfiles, configManagerImportCIMDProfiles } =
   await import('../../src/ops/CIMDProfileConfigOps.ts');
+const {
+  configManagerExportTrustedJwtIssuers,
+  configManagerImportTrustedJwtIssuers,
+} = await import('../../src/ops/OAuth2TrustedJwtIssuerConfigOps.ts');
 
 const { cimd } = frodo.oauth2oidc;
 const AGENTS = 'realms/alpha/realm-config/agents/CIMDProfile';
@@ -553,6 +557,144 @@ describe('a push', () => {
       warning('with[bracket', 'b-open.json'),
       warning('with]bracket', 'c-close.json'),
       warning('with|pipe', 'd-pipe.json'),
+    ]);
+  });
+});
+
+/**
+ * The other kinds of the family are the same two runners with the library's functions of their own type: what each of them
+ * hands the library and which folder it reads is pinned here, with the words of its messages. The rules of the runners are
+ * pinned above, once.
+ */
+describe.each([
+  {
+    word: 'oauth-issuers',
+    agentType: 'TrustedJwtIssuer',
+    label: 'trusted JWT issuer',
+    plural: 'trusted JWT issuers',
+    facade: () => frodo.oauth2oidc.issuer,
+    pullName: 'pullTrustedJwtIssuersConfig',
+    pushName: 'pushTrustedJwtIssuersConfig',
+    exportKind: configManagerExportTrustedJwtIssuers,
+    importKind: configManagerImportTrustedJwtIssuers,
+  },
+])('the kind $word', (kind) => {
+  const folder = `realms/alpha/realm-config/agents/${kind.agentType}`;
+  let kindPull;
+  let kindPush;
+
+  beforeEach(() => {
+    kindPull = jest
+      .spyOn(kind.facade(), kind.pullName)
+      .mockImplementation(async () => ({
+        fileSet: {
+          files: [{ path: `${folder}/zion.json`, content: '{"_id":"zion"}\n' }],
+          ownedFolders: [],
+        },
+        findings: [],
+      }));
+    kindPush = jest
+      .spyOn(kind.facade(), kind.pushName)
+      .mockImplementation(async () => []);
+  });
+
+  test('a pull hands the library the realm, the selection of a name and the overrides, and writes the files that it gives', async () => {
+    expect(await kind.exportKind()).toBe(true);
+    expect(await kind.exportKind('zion', 'alpha')).toBe(true);
+    const entries = { alpha: [{ id: 'zion', overrides: { a: 'b' } }] };
+    put('overrides.json', JSON.stringify(entries));
+    expect(
+      await kind.exportKind(
+        undefined,
+        'alpha',
+        false,
+        false,
+        at('overrides.json')
+      )
+    ).toBe(true);
+
+    expect(kindPull.mock.calls).toEqual([
+      [undefined, undefined, undefined],
+      ['alpha', { alpha: ['zion'] }, undefined],
+      ['alpha', undefined, entries],
+    ]);
+    expect(fs.existsSync(at(`${folder}/zion.json`))).toBe(true);
+    expect(pull).not.toHaveBeenCalled();
+  });
+
+  test('a push hands the library the reader of the folder of the type and the realm, and only the file of a name', async () => {
+    put(`${folder}/zion-a.json`, '{"_id":"zion-a"}');
+    put(`${folder}/zion-b.json`, '{"_id":"zion-b"}');
+    const seen = [];
+    kindPush.mockImplementation(async (reader, realm) => {
+      seen.push([
+        realm,
+        (await reader.listDirectory(folder)).map((entry) => entry.name),
+      ]);
+      return [];
+    });
+
+    expect(await kind.importKind(undefined, 'alpha')).toBe(true);
+    expect(await kind.importKind('zion-b', 'alpha')).toBe(true);
+
+    expect(seen).toEqual([
+      ['alpha', ['zion-a.json', 'zion-b.json']],
+      ['alpha', ['zion-b.json']],
+    ]);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  test('a pull in the step of pull all (quiet) says nothing where there is nothing, and --allow-failures reaches the run', async () => {
+    kindPull.mockImplementation(async () => ({
+      fileSet: { files: [], ownedFolders: [] },
+      findings: [],
+    }));
+    expect(await kind.exportKind(undefined, undefined, true)).toBe(true);
+    expect(messages()).toEqual([]);
+    expect(await kind.exportKind()).toBe(true);
+    expect(messages()).toEqual([[`No ${kind.plural} found.`, 'info']]);
+
+    kindPull.mockImplementation(async () => ({
+      fileSet: SET('alpha', 'zion'),
+      findings: [NOT_FOUND],
+    }));
+    expect(await kind.exportKind(undefined, 'alpha', false, true)).toBe(true);
+    expect(await kind.exportKind(undefined, 'alpha', false, false)).toBe(false);
+  });
+
+  test('a push with --allow-failures succeeds although a file failed, and without it fails', async () => {
+    put(`${folder}/zion-a.json`, '{"_id":"zion-a"}');
+    kindPush.mockImplementation(async () => [
+      { id: 'alpha/zion-a', error: new FrodoError('the tenant refused it') },
+    ]);
+
+    expect(await kind.importKind(undefined, 'alpha', true)).toBe(true);
+    expect(await kind.importKind(undefined, 'alpha', false)).toBe(false);
+    expect(texts().join('\n')).toContain(`1 of 1 ${kind.label} failed`);
+  });
+
+  test('the messages use the words of the kind: the root realm of a Cloud tenant, a name that needs a realm, a realm that cannot receive the files', async () => {
+    state.setDeploymentType('cloud');
+    expect(await kind.exportKind(undefined, '/')).toBe(true);
+    state.setDeploymentType('classic');
+    realmNames = ['alpha', 'bravo'];
+    expect(await kind.exportKind('zion')).toBe(false);
+    put(`${folder}/zion-a.json`, '{"_id":"zion-a"}');
+    kindPush.mockImplementation(async () => [
+      { id: 'alpha', skipped: 'the realm does not offer this type of object' },
+    ]);
+    expect(await kind.importKind(undefined, 'alpha')).toBe(true);
+
+    expect(messages()).toEqual([
+      [
+        `The root realm of an Identity Cloud tenant has no ${kind.plural}.`,
+        'info',
+      ],
+      [`Error: for a named ${kind.label}, specify a single realm`, 'error'],
+      [
+        `${kind.plural} 'alpha': the realm does not offer this type of object`,
+        'warn',
+      ],
     ]);
   });
 });

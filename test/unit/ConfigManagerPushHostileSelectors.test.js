@@ -52,6 +52,15 @@ const recorded =
     return impl(...args);
   };
 
+/** A push of the library that lists the folder of an agent type through the reader, reads what is listed and writes nothing. */
+const listsTheFolder = (agentType) => async (reader, realm) => {
+  const folder = `realms/${realm}/realm-config/agents/${agentType}`;
+  for (const entry of (await reader.listDirectory(folder)) ?? []) {
+    await reader.readFile(`${folder}/${entry.name}`);
+  }
+  return [];
+};
+
 /** The working directory, which is `<root>/tree`. */
 let tree;
 let root;
@@ -76,24 +85,27 @@ const lib = {
     escapePlaceholders: (content) => content,
     json: { mergeDeep: (a, b) => ({ ...a, ...b }) },
   },
-  // the push of the CIMD profiles is the library's: this stand-in lists the folder of the type through the reader that it is
-  // given, as the library does, and reads every file that is listed, and writes nothing
+  // the push of the CIMD profiles and of the trusted JWT issuers is the library's: these stand-ins list the folder of the type
+  // through the reader that they are given, as the library does, read every file that is listed, and write nothing
   oauth2oidc: deep(
     {
       cimd: deep(
         {
           pushCimdProfilesConfig: recorded(
             'frodo.oauth2oidc.cimd.pushCimdProfilesConfig',
-            async (reader, realm) => {
-              const folder = `realms/${realm}/realm-config/agents/CIMDProfile`;
-              for (const entry of (await reader.listDirectory(folder)) ?? []) {
-                await reader.readFile(`${folder}/${entry.name}`);
-              }
-              return [];
-            }
+            listsTheFolder('CIMDProfile')
           ),
         },
         'frodo.oauth2oidc.cimd'
+      ),
+      issuer: deep(
+        {
+          pushTrustedJwtIssuersConfig: recorded(
+            'frodo.oauth2oidc.issuer.pushTrustedJwtIssuersConfig',
+            listsTheFolder('TrustedJwtIssuer')
+          ),
+        },
+        'frodo.oauth2oidc.issuer'
       ),
     },
     'frodo.oauth2oidc'
