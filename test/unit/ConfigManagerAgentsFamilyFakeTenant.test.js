@@ -677,6 +677,12 @@ for (const word of ['agents', 'oauth2-agents']) {
         'agents.json': json({ alpha: { OAuth2Client: 'zion-client' } }),
       },
     },
+    // an empty id is not a wrong shape: it is an id that is not one name, which is refused as any such id is
+    ...['WebAgent', 'OAuth2Client'].map((agentType) => ({
+      id: `${word} pull: a config file entry of the type ${agentType} with an empty id`,
+      args: ['pull', word, '--config-file', 'agents.json'],
+      files: { 'agents.json': json({ alpha: { [agentType]: [{ id: '' }] } }) },
+    })),
     {
       id: `${word} pull: an agent cannot be read and failures are allowed`,
       args: ['pull', word, '--allow-failures'],

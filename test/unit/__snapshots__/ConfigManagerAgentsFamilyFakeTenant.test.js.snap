@@ -115,6 +115,42 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file entry of the type OAuth2Client with an empty id: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+Skipping 1 OAuth2Client entry of realm 'alpha' (): OAuth2 clients are pulled by "frodo config pull oauth-clients"."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file entry of the type OAuth2Client with an empty id: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file entry of the type WebAgent with an empty id: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+agents 'alpha/': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 1 agent failed:
+  - alpha/: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)"
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file entry of the type WebAgent with an empty id: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant agents pull: a config file in which the type OAuth2Client holds a string: what the command printed 1`] = `"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice."`;
 
 exports[`the agents family of config-manager against a fake tenant agents pull: a config file in which the type OAuth2Client holds a string: what the tenant and the tree saw 1`] = `
@@ -4929,6 +4965,44 @@ Skipping 1 AIAgent entry of realm 'alpha' (ai-a): AI agents are pulled by "frodo
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file entry of the type AIAgent: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file entry of the type OAuth2Client with an empty id: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+'' does not name an object: an id or a name is not a path
+1 of 1 agent failed:
+  - alpha/OAuth2Client/: '' does not name an object: an id or a name is not a path"
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file entry of the type OAuth2Client with an empty id: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file entry of the type WebAgent with an empty id: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+agents 'alpha/': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 1 agent failed:
+  - alpha/: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)"
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file entry of the type WebAgent with an empty id: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
   "emptyFolders": [],
   "requests": [],
   "untouched": [

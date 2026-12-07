@@ -335,8 +335,7 @@ function configFileProblem(
           typeof entry !== 'object' ||
           entry === null ||
           Array.isArray(entry) ||
-          typeof entry.id !== 'string' ||
-          entry.id === ''
+          typeof entry.id !== 'string'
         ) {
           return wrong(
             `has an entry of the agent type '${agentType}' in the realm '${realm}' without an id`
