@@ -19,7 +19,7 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 
 exports[`the agents family of config-manager against a fake tenant agents pull: a Cloud tenant: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push."
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant agents pull: a Cloud tenant: what the tenant and the tree saw 1`] = `
@@ -29,20 +29,17 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
-    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/policy-b",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/policy-b",
   ],
   "untouched": [],
   "written": {
@@ -120,19 +117,13 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 
 exports[`the agents family of config-manager against a fake tenant agents pull: a config file names types and ids, with overrides: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push.
 Skipping 1 CIMDProfile entry of realm 'alpha' (zion-agents): CIMD profiles are pulled by "frodo config pull oauth-cimd-profiles".
 Skipping 1 SoftwarePublisher entry of realm 'alpha' (zion-publisher): software publishers are pulled by "frodo config pull oauth-software-publishers".
 Skipping 1 OAuth2Client entry of realm 'alpha' (zion-client): OAuth2 clients are pulled by "frodo config pull oauth-clients".
-Error reading bravo realm agent nobody-here of type 2.2_Agent
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/nobody-here
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name
+agents 'bravo/nobody-here': it could not be read from the tenant (HTTP 404)
 1 of 4 agents failed:
-  - bravo/2.2_Agent/nobody-here: Error reading bravo realm agent nobody-here of type 2.2_Agent"
+  - bravo/nobody-here: it could not be read from the tenant (HTTP 404)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant agents pull: a config file names types and ids, with overrides: what the tenant and the tree saw 1`] = `
@@ -205,40 +196,33 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 
 exports[`the agents family of config-manager against a fake tenant agents pull: an agent cannot be read and failures are allowed: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push.
-Error reading alpha realm agent web-a of type WebAgent
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+agents 'alpha/web-a': it could not be read from the tenant (HTTP 500)
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name
 1 of 5 agents failed:
-  - alpha/WebAgent/web-a: Error reading alpha realm agent web-a of type WebAgent
+  - alpha/web-a: it could not be read from the tenant (HTTP 500)
 The exit code stays 0 because --allow-failures was given."
 `;
 
 exports[`the agents family of config-manager against a fake tenant agents pull: an agent cannot be read and failures are allowed: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "realms/alpha/realm-config/agents/WebAgent",
+  ],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
-    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/policy-b",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/policy-b",
   ],
   "untouched": [],
   "written": {
@@ -311,7 +295,7 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 
 exports[`the agents family of config-manager against a fake tenant agents pull: every agent of every realm: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push."
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant agents pull: every agent of every realm: what the tenant and the tree saw 1`] = `
@@ -321,20 +305,17 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
-    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/policy-b",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/policy-b",
   ],
   "untouched": [],
   "written": {
@@ -387,6 +368,89 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
     "name": "SharedAgent"
   },
   "description": "the object shared-b"
+}
+",
+  },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+agents 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+agents 'alpha/collide': another object has the same file name (the name is kept by 'alpha/Collide')
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name
+2 of 7 agents failed:
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  - alpha/collide: another object has the same file name"
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/Collide",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/collide",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/with space",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
+  "_id": "gateway-a",
+  "_type": {
+    "_id": "IdentityGatewayAgent",
+    "collection": true,
+    "name": "IdentityGatewayAgent"
+  },
+  "description": "the object gateway-a"
+}
+",
+    "realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a.json": "{
+  "_id": "consent-a",
+  "_type": {
+    "_id": "RemoteConsentAgent",
+    "collection": true,
+    "name": "RemoteConsentAgent"
+  },
+  "description": "the object consent-a",
+  "jwkSet": "\${CONSENT_A_JWKSET}"
+}
+",
+    "realms/alpha/realm-config/agents/WebAgent/Collide.json": "{
+  "_id": "Collide",
+  "_type": {
+    "_id": "WebAgent",
+    "collection": true,
+    "name": "WebAgent"
+  },
+  "description": "the object Collide"
+}
+",
+    "realms/alpha/realm-config/agents/WebAgent/with space.json": "{
+  "_id": "with space",
+  "_type": {
+    "_id": "WebAgent",
+    "collection": true,
+    "name": "WebAgent"
+  },
+  "description": "the object with space"
+}
+",
+    "realms/alpha/realm-config/agents/WebAgent/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx~99d9bd78.json": "{
+  "_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "_type": {
+    "_id": "WebAgent",
+    "collection": true,
+    "name": "WebAgent"
+  },
+  "description": "the object xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 }
 ",
   },
@@ -448,7 +512,7 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 
 exports[`the agents family of config-manager against a fake tenant agents pull: one realm: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push."
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant agents pull: one realm: what the tenant and the tree saw 1`] = `
@@ -457,14 +521,12 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
   ],
   "untouched": [],
   "written": {
@@ -503,18 +565,57 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant agents pull: the root realm of a Cloud tenant has none: what the command printed 1`] = `"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a file whose _id is not a plain name, one without a _type, and one with another _id than its name: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/odd-id.json
+  The file realms/alpha/realm-config/agents/WebAgent/odd-id.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+✖ Agents import completed with errors.
+1 of 3 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/odd-id.json: The file realms/alpha/realm-config/agents/WebAgent/odd-id.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a file whose _id is not a plain name, one without a _type, and one with another _id than its name: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/named-inside {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object named-inside"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/no-type {"description":"no type","_type":{"_id":"WebAgent"}}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/no-type.json",
+    "realms/alpha/realm-config/agents/WebAgent/odd-id.json",
+    "realms/alpha/realm-config/agents/WebAgent/other-name.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant agents push: a file whose _type is another type, and one without an _id: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
-it has no '_id': the id of an object is the id that its file holds, not the name of the file
-Error importing alpha realm agent wrong-type
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SharedAgent/wrong-type
-    Status: 404
-    Code: ERR_BAD_REQUEST
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/no-id.json
+  The file realms/alpha/realm-config/agents/WebAgent/no-id.json holds no _id.
+Error importing agents
+Error processing alpha/wrong-type
+  The _type of the file is not the agent type of its folder.
 ✖ Agents import completed with errors.
 2 of 3 agents failed:
-  - alpha/WebAgent/no-id.json: it has no '_id': the id of an object is the id that its file holds, not the name of the file
-  - alpha/WebAgent/wrong-type.json: Error importing alpha realm agent wrong-type"
+  - realms/alpha/realm-config/agents/WebAgent/no-id.json: The file realms/alpha/realm-config/agents/WebAgent/no-id.json holds no _id.
+  - alpha/wrong-type: The _type of the file is not the agent type of its folder."
 `;
 
 exports[`the agents family of config-manager against a fake tenant agents push: a file whose _type is another type, and one without an _id: what the tenant and the tree saw 1`] = `
@@ -523,7 +624,6 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-a"}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/SharedAgent/wrong-type {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object wrong-type"}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/WebAgent/no-id.json",
@@ -552,20 +652,49 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant agents push: a placeholder is filled from the environment, and one without a value fails that file: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/web-missing.json
+  No value found for placeholder "WEB_NOT_SET_ANYWHERE"
+✖ Agents import completed with errors.
+1 of 3 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/web-missing.json: No value found for placeholder "WEB_NOT_SET_ANYWHERE""
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a placeholder is filled from the environment, and one without a value fails that file: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-filled {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"filled from the environment"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json",
+    "realms/alpha/realm-config/agents/WebAgent/web-filled.json",
+    "realms/alpha/realm-config/agents/WebAgent/web-missing.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant agents push: a write is refused and failures are allowed: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
 Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
-Error importing alpha realm agent web-new
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+Error importing agents
+Error processing alpha/web-new
+  Error importing alpha realm agent web-new
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 ✖ Agents import completed with errors.
 1 of 4 agents failed:
-  - alpha/WebAgent/web-new.json: Error importing alpha realm agent web-new
+  - alpha/web-new: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given."
 `;
 
@@ -587,6 +716,28 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
     "realms/alpha/realm-config/agents/WebAgent/web-a.json",
     "realms/alpha/realm-config/agents/WebAgent/web-new.json",
     "realms/bravo/realm-config/agents/SharedAgent/shared-b.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: files that are not agents (a text file, a folder in a type folder, a file in the agents folder): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+✔ Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: files that are not agents (a text file, a folder in a type folder, a file in the agents folder): what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-a"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/notes.txt",
+    "realms/alpha/realm-config/agents/WebAgent/sub/inner.json",
+    "realms/alpha/realm-config/agents/WebAgent/web-a.json",
+    "realms/alpha/realm-config/agents/stray.json",
   ],
   "written": {},
 }
@@ -647,6 +798,25 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
     "realms/alpha/realm-config/agents/WebAgent/web-a.json",
     "realms/alpha/realm-config/agents/WebAgent/web-new.json",
     "realms/bravo/realm-config/agents/SharedAgent/shared-b.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: the variable that a pull put in the place of a key set is filled with the key set as it is: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+✔ Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: the variable that a pull put in the place of a key set is filled with the key set as it is: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a {"_type":{"_id":"RemoteConsentAgent","name":"RemoteConsentAgent","collection":true},"description":"the object consent-a","jwkSet":"{\\"keys\\":[{\\"kty\\":\\"RSA\\",\\"kid\\":\\"zion-key\\",\\"n\\":\\"zion-n\\",\\"e\\":\\"AQAB\\",\\"d\\":\\"zion-d\\"}]}"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a.json",
   ],
   "written": {},
 }
@@ -4552,7 +4722,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a Cloud tenant: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push."
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a Cloud tenant: what the tenant and the tree saw 1`] = `
@@ -4561,25 +4731,22 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
-    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/policy-b",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client/bravo-client",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
   ],
   "untouched": [],
   "written": {
@@ -4677,18 +4844,12 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file names types and ids, with overrides: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push.
 Skipping 1 CIMDProfile entry of realm 'alpha' (zion-agents): CIMD profiles are pulled by "frodo config pull oauth-cimd-profiles".
 Skipping 1 SoftwarePublisher entry of realm 'alpha' (zion-publisher): software publishers are pulled by "frodo config pull oauth-software-publishers".
-Error reading bravo realm agent nobody-here of type 2.2_Agent
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/nobody-here
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name
+agents 'bravo/nobody-here': it could not be read from the tenant (HTTP 404)
 1 of 5 agents failed:
-  - bravo/2.2_Agent/nobody-here: Error reading bravo realm agent nobody-here of type 2.2_Agent"
+  - bravo/nobody-here: it could not be read from the tenant (HTTP 404)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file names types and ids, with overrides: what the tenant and the tree saw 1`] = `
@@ -4698,9 +4859,9 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/nobody-here",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
   ],
   "untouched": [
     "agents.json",
@@ -4772,44 +4933,37 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: an agent cannot be read and failures are allowed: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push.
-Error reading alpha realm agent web-a of type WebAgent
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+agents 'alpha/web-a': it could not be read from the tenant (HTTP 500)
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name
 1 of 7 agents failed:
-  - alpha/WebAgent/web-a: Error reading alpha realm agent web-a of type WebAgent
+  - alpha/web-a: it could not be read from the tenant (HTTP 500)
 The exit code stays 0 because --allow-failures was given."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: an agent cannot be read and failures are allowed: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "realms/alpha/realm-config/agents/WebAgent",
+  ],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
-    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/policy-b",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client/bravo-client",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
   ],
   "untouched": [],
   "written": {
@@ -4880,7 +5034,7 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: every agent of every realm: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push."
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: every agent of every realm: what the tenant and the tree saw 1`] = `
@@ -4889,25 +5043,22 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
-    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
+    "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
+    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent/policy-b",
     "GET /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client/bravo-client",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b",
   ],
   "untouched": [],
   "written": {
@@ -4986,9 +5137,104 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+agents 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+agents 'alpha/collide': another object has the same file name (the name is kept by 'alpha/Collide')
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name
+2 of 8 agents failed:
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  - alpha/collide: another object has the same file name"
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/Collide",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/collide",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/with space",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json": "{
+  "_id": "gateway-a",
+  "_type": {
+    "_id": "IdentityGatewayAgent",
+    "collection": true,
+    "name": "IdentityGatewayAgent"
+  },
+  "description": "the object gateway-a"
+}
+",
+    "realms/alpha/realm-config/agents/OAuth2Client/zion-client.json": "{
+  "_id": "zion-client",
+  "_type": {
+    "_id": "OAuth2Client",
+    "collection": true,
+    "name": "OAuth2Client"
+  },
+  "description": "the object zion-client"
+}
+",
+    "realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a.json": "{
+  "_id": "consent-a",
+  "_type": {
+    "_id": "RemoteConsentAgent",
+    "collection": true,
+    "name": "RemoteConsentAgent"
+  },
+  "description": "the object consent-a",
+  "jwkSet": "\${CONSENT_A_JWKSET}"
+}
+",
+    "realms/alpha/realm-config/agents/WebAgent/Collide.json": "{
+  "_id": "Collide",
+  "_type": {
+    "_id": "WebAgent",
+    "collection": true,
+    "name": "WebAgent"
+  },
+  "description": "the object Collide"
+}
+",
+    "realms/alpha/realm-config/agents/WebAgent/with space.json": "{
+  "_id": "with space",
+  "_type": {
+    "_id": "WebAgent",
+    "collection": true,
+    "name": "WebAgent"
+  },
+  "description": "the object with space"
+}
+",
+    "realms/alpha/realm-config/agents/WebAgent/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx~99d9bd78.json": "{
+  "_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "_type": {
+    "_id": "WebAgent",
+    "collection": true,
+    "name": "WebAgent"
+  },
+  "description": "the object xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
+",
+  },
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: one realm: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
-RemoteConsentAgent 'consent-a' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${CONSENT_A_JWKSET} in its place; set that variable to the key set when you push."
+agents 'alpha/consent-a': jwkSet holds private or secret key material, so it is not written: the file has \${CONSENT_A_JWKSET} in its place, and a push fills it from the variable of that name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: one realm: what the tenant and the tree saw 1`] = `
@@ -4996,17 +5242,15 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client",
   ],
   "untouched": [],
   "written": {
@@ -5055,18 +5299,57 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: the root realm of a Cloud tenant has none: what the command printed 1`] = `"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead."`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: the root realm of a Cloud tenant has none: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a file whose _id is not a plain name, one without a _type, and one with another _id than its name: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/odd-id.json
+  The file realms/alpha/realm-config/agents/WebAgent/odd-id.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+✖ Oauth2 Agents import completed with errors.
+1 of 3 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/odd-id.json: The file realms/alpha/realm-config/agents/WebAgent/odd-id.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a file whose _id is not a plain name, one without a _type, and one with another _id than its name: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/named-inside {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object named-inside"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/no-type {"description":"no type","_type":{"_id":"WebAgent"}}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/no-type.json",
+    "realms/alpha/realm-config/agents/WebAgent/odd-id.json",
+    "realms/alpha/realm-config/agents/WebAgent/other-name.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a file whose _type is another type, and one without an _id: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
-it has no '_id': the id of an object is the id that its file holds, not the name of the file
-Error importing alpha realm agent wrong-type
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SharedAgent/wrong-type
-    Status: 404
-    Code: ERR_BAD_REQUEST
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/no-id.json
+  The file realms/alpha/realm-config/agents/WebAgent/no-id.json holds no _id.
+Error importing agents
+Error processing alpha/wrong-type
+  The _type of the file is not the agent type of its folder.
 ✖ Oauth2 Agents import completed with errors.
 2 of 3 agents failed:
-  - alpha/WebAgent/no-id.json: it has no '_id': the id of an object is the id that its file holds, not the name of the file
-  - alpha/WebAgent/wrong-type.json: Error importing alpha realm agent wrong-type"
+  - realms/alpha/realm-config/agents/WebAgent/no-id.json: The file realms/alpha/realm-config/agents/WebAgent/no-id.json holds no _id.
+  - alpha/wrong-type: The _type of the file is not the agent type of its folder."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a file whose _type is another type, and one without an _id: what the tenant and the tree saw 1`] = `
@@ -5075,7 +5358,6 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-a"}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/SharedAgent/wrong-type {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object wrong-type"}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/WebAgent/no-id.json",
@@ -5104,20 +5386,49 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a placeholder is filled from the environment, and one without a value fails that file: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/web-missing.json
+  No value found for placeholder "WEB_NOT_SET_ANYWHERE"
+✖ Oauth2 Agents import completed with errors.
+1 of 3 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/web-missing.json: No value found for placeholder "WEB_NOT_SET_ANYWHERE""
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a placeholder is filled from the environment, and one without a value fails that file: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-filled {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"filled from the environment"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a.json",
+    "realms/alpha/realm-config/agents/WebAgent/web-filled.json",
+    "realms/alpha/realm-config/agents/WebAgent/web-missing.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a write is refused and failures are allowed: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
 Skipping the 1 AIAgent file(s) of realm 'alpha': they are pushed by "frodo config push aiagents".
 Skipping the 1 CIMDProfile file(s) of realm 'alpha': they are pushed by "frodo config push oauth-cimd-profiles".
-Error importing alpha realm agent web-new
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+Error importing agents
+Error processing alpha/web-new
+  Error importing alpha realm agent web-new
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 ✖ Oauth2 Agents import completed with errors.
 1 of 5 agents failed:
-  - alpha/WebAgent/web-new.json: Error importing alpha realm agent web-new
+  - alpha/web-new: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given."
 `;
 
@@ -5127,10 +5438,10 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
     "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
@@ -5140,6 +5451,28 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "realms/alpha/realm-config/agents/WebAgent/web-a.json",
     "realms/alpha/realm-config/agents/WebAgent/web-new.json",
     "realms/bravo/realm-config/agents/SharedAgent/shared-b.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: files that are not agents (a text file, a folder in a type folder, a file in the agents folder): what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+✔ Oauth2 Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: files that are not agents (a text file, a folder in a type folder, a file in the agents folder): what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-a"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/notes.txt",
+    "realms/alpha/realm-config/agents/WebAgent/sub/inner.json",
+    "realms/alpha/realm-config/agents/WebAgent/web-a.json",
+    "realms/alpha/realm-config/agents/stray.json",
   ],
   "written": {},
 }
@@ -5158,10 +5491,10 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
     "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
@@ -5189,10 +5522,10 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent/gateway-a {"_type":{"_id":"IdentityGatewayAgent","name":"IdentityGatewayAgent","collection":true},"description":"the object gateway-a"}",
-    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"a new description"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-new {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object web-new"}",
     "PUT /json/realms/root/realms/bravo/realm-config/agents/SharedAgent/shared-b {"_type":{"_id":"SharedAgent","name":"SharedAgent","collection":true},"description":"the object shared-b"}",
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/zion-client {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-client"}",
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/AIAgent/ai-a.json",
@@ -5202,6 +5535,25 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
     "realms/alpha/realm-config/agents/WebAgent/web-a.json",
     "realms/alpha/realm-config/agents/WebAgent/web-new.json",
     "realms/bravo/realm-config/agents/SharedAgent/shared-b.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the variable that a pull put in the place of a key set is filled with the key set as it is: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+✔ Oauth2 Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the variable that a pull put in the place of a key set is filled with the key set as it is: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a {"_type":{"_id":"RemoteConsentAgent","name":"RemoteConsentAgent","collection":true},"description":"the object consent-a","jwkSet":"{\\"keys\\":[{\\"kty\\":\\"RSA\\",\\"kid\\":\\"zion-key\\",\\"n\\":\\"zion-n\\",\\"e\\":\\"AQAB\\",\\"d\\":\\"zion-d\\"}]}"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/RemoteConsentAgent/consent-a.json",
   ],
   "written": {},
 }

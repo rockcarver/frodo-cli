@@ -704,6 +704,103 @@ for (const word of ['agents', 'oauth2-agents']) {
   );
 }
 
+// what the files of the agents do on their way in and out: the names of the ids, the placeholders, the key sets, the files that are
+// not agents (before the move the command did all of it itself, after it the library does)
+const ODD_IDS = ['a/b', 'x'.repeat(260), 'Collide', 'collide', 'with space'];
+for (const word of ['agents', 'oauth2-agents']) {
+  SCENARIOS.push(
+    {
+      id: `${word} pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space)`,
+      args: ['pull', word],
+      realm: 'alpha',
+      world: () => {
+        const w = world();
+        w.alpha.WebAgent = ODD_IDS.map((id) => agent(id, 'WebAgent'));
+        return w;
+      },
+    },
+    {
+      id: `${word} pull: the root realm of a Cloud tenant has none`,
+      args: ['pull', word],
+      realm: '/',
+      cloud: true,
+    },
+    {
+      id: `${word} push: a placeholder is filled from the environment, and one without a value fails that file`,
+      args: ['push', word, '-E', 'WEB_FILL=filled from the environment'],
+      realm: 'alpha',
+      files: tree(
+        [
+          `${dir('alpha', 'WebAgent')}/web-filled.json`,
+          plain(
+            agent('web-filled', 'WebAgent', { description: '${WEB_FILL}' })
+          ),
+        ],
+        [
+          `${dir('alpha', 'WebAgent')}/web-missing.json`,
+          plain(
+            agent('web-missing', 'WebAgent', {
+              description: '${WEB_NOT_SET_ANYWHERE}',
+            })
+          ),
+        ],
+        [
+          `${dir('alpha', 'IdentityGatewayAgent')}/gateway-a.json`,
+          plain(agent('gateway-a', 'IdentityGatewayAgent')),
+        ]
+      ),
+    },
+    {
+      id: `${word} push: the variable that a pull put in the place of a key set is filled with the key set as it is`,
+      args: ['push', word, '-E', `CONSENT_A_JWKSET=${PRIVATE_KEY_SET}`],
+      realm: 'alpha',
+      files: tree([
+        `${dir('alpha', 'RemoteConsentAgent')}/consent-a.json`,
+        plain(
+          agent('consent-a', 'RemoteConsentAgent', {
+            jwkSet: '${CONSENT_A_JWKSET}',
+          })
+        ),
+      ]),
+    },
+    {
+      id: `${word} push: files that are not agents (a text file, a folder in a type folder, a file in the agents folder)`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: {
+        ...tree([
+          `${dir('alpha', 'WebAgent')}/web-a.json`,
+          plain(agent('web-a', 'WebAgent')),
+        ]),
+        [`${dir('alpha', 'WebAgent')}/notes.txt`]: 'not an agent\n',
+        [`${dir('alpha', 'WebAgent')}/sub/inner.json`]: json(
+          plain(agent('inner', 'WebAgent'))
+        ),
+        'realms/alpha/realm-config/agents/stray.json': json(
+          plain(agent('stray', 'WebAgent'))
+        ),
+      },
+    },
+    {
+      id: `${word} push: a file whose _id is not a plain name, one without a _type, and one with another _id than its name`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: {
+        [`${dir('alpha', 'WebAgent')}/odd-id.json`]: json(
+          plain(agent('a/b', 'WebAgent'))
+        ),
+        [`${dir('alpha', 'WebAgent')}/no-type.json`]: json({
+          _id: 'no-type',
+          description: 'no type',
+        }),
+        [`${dir('alpha', 'WebAgent')}/other-name.json`]: json(
+          plain(agent('named-inside', 'WebAgent'))
+        ),
+      },
+    }
+  );
+}
+
 // the AI agents have a command of their own: what the generic commands do with the type (before, they pulled and pushed it)
 const AI_AGENT_ENTRY = {
   alpha: { AIAgent: [{ id: 'ai-a', overrides: { description: '${AI_A_TEXT}' } }] },

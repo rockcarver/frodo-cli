@@ -12,12 +12,14 @@ import {
 } from '@jest/globals';
 
 /**
- * Private and secret key material in the files of the generic `config-manager
- * pull|push oauth2-agents` kind (record 0055, core record 0013): the types that it
- * handles and that have a key set are the remote consent agent (`jwkSet`) and the
- * OAuth2 client (`signEncOAuth2ClientConfig.jwkSet`). A key set with a private or a
- * symmetric key is not written: the file has `${<ID>_JWKSET}` in its place and a
- * warning says so; a push fills the variable from the key set as it is.
+ * Private and secret key material in the files of the OAuth2 clients that the generic
+ * `config-manager pull|push oauth2-agents` command writes and reads itself (record 0055,
+ * core record 0013): the key set of an OAuth2 client is `signEncOAuth2ClientConfig.jwkSet`.
+ * A key set with a private or a symmetric key is not written: the file has
+ * `${<ID>_JWKSET}` in its place and a warning says so; a push fills the variable from
+ * the key set as it is. The remote consent agent and every other agent type are the
+ * library's: the same rule for them is a row of its tests and of the fake-tenant table of
+ * the agents family (ConfigManagerAgentsFamilyFakeTenant.test.js).
  *
  * Technique as in ConfigManagerOauth2AgentsCimd.test.js: the library is a fake (its
  * `readJsonFile` fills a placeholder into the TEXT of the file, as the real one
@@ -84,8 +86,13 @@ function readJsonFile(file, resolvePlaceholders = true) {
   return JSON.parse(content);
 }
 
+const realLib = await import('@rockcarver/frodo-lib');
+
 const readAgentByTypeAndId = jest.fn();
 const importAgent = jest.fn();
+// the agents of every other type are the library's: this tree holds none
+const pullAgentsConfig = jest.fn();
+const pushAgentsConfig = jest.fn(async () => []);
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError,
@@ -130,9 +137,15 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       findFilesByName: jest.fn(),
       isBase64Encoded: jest.fn(),
       json: { mergeDeep },
+      assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
     },
     realm: { readRealms: jest.fn(async () => []) },
-    agent: { readAgentByTypeAndId, importAgent },
+    agent: {
+      readAgentByTypeAndId,
+      importAgent,
+      pullAgentsConfig,
+      pushAgentsConfig,
+    },
     app: {
       readApplicationOwnership: jest.fn(async () => ({ entries: [] })),
       getApplicationOwners: jest.fn(() => []),
@@ -180,19 +193,6 @@ const keys = (members) =>
   });
 const set = (value) => ({ inherited: false, value });
 
-/** A remote consent agent as the single read returns it: every property wrapped. */
-const consentAgent = (id, jwkSet) => ({
-  _id: id,
-  _rev: '-1',
-  _type: {
-    _id: 'RemoteConsentAgent',
-    name: 'Remote Consent Agent',
-    collection: true,
-  },
-  jwkSet: jwkSet === undefined ? { inherited: false } : set(jwkSet),
-  jwksCacheTimeout: set(3600000),
-});
-
 /** An OAuth2 client as the single read returns it: its key set is in the signing and encryption group. */
 const oauth2Client = (id, jwkSet) => ({
   _id: id,
@@ -230,42 +230,26 @@ const pull = async (agentType, id, object) => {
 };
 
 describe('pull oauth2-agents', () => {
-  test.each([
-    [
-      'a remote consent agent',
-      'RemoteConsentAgent',
-      'zion-consent',
-      consentAgent,
-      'jwkSet',
-      (file) => file.jwkSet,
-      '${ZION_CONSENT_JWKSET}',
-    ],
-    [
-      'an OAuth2 client',
-      'OAuth2Client',
-      'zion-client',
-      oauth2Client,
-      'signEncOAuth2ClientConfig.jwkSet',
-      (file) => file.signEncOAuth2ClientConfig.jwkSet,
-      '${ZION_CLIENT_JWKSET}',
-    ],
-  ])(
-    '%s with a private key in its key set is written with the placeholder, and the warning names the object, the property and the variable',
-    async (_what, agentType, id, make, field, valueOf, variable) => {
-      expect(
-        await pull(agentType, id, make(id, keys({ d: 'private-part' })))
-      ).toBe(true);
+  test('an OAuth2 client with a private key in its key set is written with the placeholder, and the warning names the object, the property and the variable', async () => {
+    expect(
+      await pull(
+        'OAuth2Client',
+        'zion-client',
+        oauth2Client('zion-client', keys({ d: 'private-part' }))
+      )
+    ).toBe(true);
 
-      const text = readRaw(AGENT_PATH(agentType, id));
-      expect(valueOf(JSON.parse(text))).toBe(variable);
-      expect(text).toContain(`"jwkSet": "${variable}"`);
-      expect(text).not.toContain('private-part');
-      expect(output()).toContain(
-        `WARN ${agentType} '${id}' of realm 'alpha' holds private or secret key material in ${field}: it is not written. The file has ${variable} in its place; set that variable to the key set when you push.`
-      );
-      expect(output()).not.toContain('private-part');
-    }
-  );
+    const text = readRaw(AGENT_PATH('OAuth2Client', 'zion-client'));
+    expect(JSON.parse(text).signEncOAuth2ClientConfig.jwkSet).toBe(
+      '${ZION_CLIENT_JWKSET}'
+    );
+    expect(text).toContain('"jwkSet": "${ZION_CLIENT_JWKSET}"');
+    expect(text).not.toContain('private-part');
+    expect(output()).toContain(
+      "WARN OAuth2Client 'zion-client' of realm 'alpha' holds private or secret key material in signEncOAuth2ClientConfig.jwkSet: it is not written. The file has ${ZION_CLIENT_JWKSET} in its place; set that variable to the key set when you push."
+    );
+    expect(output()).not.toContain('private-part');
+  });
 
   test('the rest of the OAuth2 client is written as it was', async () => {
     await pull(
@@ -289,26 +273,22 @@ describe('pull oauth2-agents', () => {
 
     expect(
       await pull(
-        'RemoteConsentAgent',
-        'zion-consent',
-        consentAgent('zion-consent', value)
+        'OAuth2Client',
+        'zion-client',
+        oauth2Client('zion-client', value)
       )
     ).toBe(true);
 
     expect(
-      JSON.parse(readRaw(AGENT_PATH('RemoteConsentAgent', 'zion-consent')))
-        .jwkSet
+      JSON.parse(readRaw(AGENT_PATH('OAuth2Client', 'zion-client')))
+        .signEncOAuth2ClientConfig.jwkSet
     ).toBe(value);
     expect(output()).toBe('');
   });
 
-  test('an agent without a key set is silent', async () => {
+  test('a client without a key set is silent', async () => {
     expect(
-      await pull(
-        'RemoteConsentAgent',
-        'zion-consent',
-        consentAgent('zion-consent')
-      )
+      await pull('OAuth2Client', 'zion-client', oauth2Client('zion-client'))
     ).toBe(true);
 
     expect(output()).toBe('');
@@ -319,41 +299,43 @@ describe('push oauth2-agents', () => {
   test('fills the variable that the pull named with the key set as it is', async () => {
     const keySet = keys({ d: 'private-"part"' });
     await pull(
-      'RemoteConsentAgent',
-      'zion-consent',
-      consentAgent('zion-consent', keySet)
+      'OAuth2Client',
+      'zion-client',
+      oauth2Client('zion-client', keySet)
     );
-    environment = { ZION_CONSENT_JWKSET: keySet };
+    environment = { ZION_CLIENT_JWKSET: keySet };
 
     expect(await configManagerImportAgents()).toBe(true);
 
     expect(importAgent).toHaveBeenCalledTimes(1);
     const [id, data] = importAgent.mock.calls[0];
-    expect(id).toBe('zion-consent');
-    expect(data.agent['zion-consent'].jwkSet).toBe(keySet);
+    expect(id).toBe('zion-client');
+    expect(data.agent['zion-client'].signEncOAuth2ClientConfig.jwkSet).toBe(
+      keySet
+    );
     // what the state held before is back
-    expect(environment).toEqual({ ZION_CONSENT_JWKSET: keySet });
+    expect(environment).toEqual({ ZION_CLIENT_JWKSET: keySet });
   });
 
   test('refuses the file and names the variable when it has no value, and sends nothing for it', async () => {
     await pull(
-      'RemoteConsentAgent',
-      'zion-consent',
-      consentAgent('zion-consent', keys({ d: 'private-part' }))
+      'OAuth2Client',
+      'zion-client',
+      oauth2Client('zion-client', keys({ d: 'private-part' }))
     );
 
     expect(await configManagerImportAgents()).toBe(false);
 
     expect(importAgent).not.toHaveBeenCalled();
     expect(output()).toContain(
-      'No value found for placeholder "ZION_CONSENT_JWKSET"'
+      'No value found for placeholder "ZION_CLIENT_JWKSET"'
     );
   });
 
   test('a file that never had a key set is read as before', async () => {
-    write(AGENT_PATH('RemoteConsentAgent', 'zion-consent'), {
-      _id: 'zion-consent',
-      jwksCacheTimeout: 3600000,
+    write(AGENT_PATH('OAuth2Client', 'zion-client'), {
+      _id: 'zion-client',
+      coreOAuth2ClientConfig: { status: 'Active' },
     });
 
     expect(await configManagerImportAgents()).toBe(true);

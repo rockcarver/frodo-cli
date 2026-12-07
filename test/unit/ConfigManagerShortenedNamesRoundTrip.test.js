@@ -1012,7 +1012,8 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         );
         fs.writeFileSync(
           path.join(root, 'agents.json'),
-          JSON.stringify({ alpha: { WebAgent: [{ id }] } })
+          // the OAuth2 clients are the files that this command writes and reads itself; every other agent type is the library's
+          JSON.stringify({ alpha: { OAuth2Client: [{ id }] } })
         );
       },
       pull: () =>
@@ -1026,7 +1027,8 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
             JSON.stringify([agentId, Object.keys(data.agent)])
           )
           .sort(),
-      rename: () => renameFiles('realms/alpha/realm-config/agents/WebAgent'),
+      rename: () =>
+        renameFiles('realms/alpha/realm-config/agents/OAuth2Client'),
     },
     {
       family: 'saml',
@@ -1191,6 +1193,8 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.authz.policy.importPolicies.mockResolvedValue([]);
     facade.cloud.telemetry.importTelemetry.mockResolvedValue(undefined);
     facade.agent.importAgent.mockResolvedValue({});
+    // the agents of every other type are the library's push: this tree holds none
+    facade.agent.pushAgentsConfig.mockResolvedValue([]);
     facade.saml2.entityProvider.importSaml2Providers.mockResolvedValue([]);
     facade.idm.managed.updateManagedObject.mockResolvedValue({});
     facade.authn.journey.importJourneys.mockImplementation(

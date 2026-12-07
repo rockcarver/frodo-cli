@@ -252,7 +252,7 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
     );
 
     it(
-      'the deprecated oauth2-agents asks the tenant for what it asked before the split (recorded on the main branch before the change), in the same order',
+      'the deprecated oauth2-agents asks the tenant for the OAuth2 clients of every realm, then for each realm the agents (one type at a time: its list, then its reads) and the OAuth2 clients',
       async () => {
         const run = await tenant();
 
@@ -260,50 +260,42 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
 
         expect(code).toBe(0);
         const asked = agentRequests(taken());
-        // as recorded: the realms in turn, each with the type list, the list of each type (these are sent
-        // at once, so their order is not pinned) and the list of the OAuth2 clients last; then every read
-        const lists = (realm) =>
+        // On the main branch before the library took the agents over, every list of every realm was sent first and every
+        // read after (the order of the old discovery). The library lists and reads one type at a time, and it does not
+        // list a type that has a command of its own (no list of SoftwarePublisher any more): the set of reads is the
+        // same, the lists are the same minus that one, only their order changed.
+        const typesOf = (realm) =>
           [
             'WebAgent',
             'IdentityGatewayAgent',
             'RemoteConsentAgent',
             'J2EEAgent',
             'SoapSTSAgent',
-            'SoftwarePublisher',
-            'OAuth2Client',
             'SharedAgent',
             '2.2_Agent',
             'OAuth2Thing',
           ].filter((type) => WORLD()[realm][type]);
-        const expectedLists = ['alpha', 'bravo'].flatMap((realm) => [
-          `POST ${realm}?_action=getAllTypes`,
-          ...lists(realm).map(
-            (type) => `GET ${realm}/${type}?_queryFilter=true`
-          ),
+        const ofType = (realm, type) => [
+          `GET ${realm}/${type}?_queryFilter=true`,
+          ...WORLD()[realm][type].map((a) => `GET ${realm}/${type}/${a._id}`),
+        ];
+        const clients = (realm) =>
+          WORLD()
+            [realm].OAuth2Client.map((a) => a._id)
+            .sort()
+            .map((id) => `GET ${realm}/OAuth2Client/${id}`);
+        expect(asked).toEqual([
+          'GET alpha/OAuth2Client?_queryFilter=true',
+          'GET bravo/OAuth2Client?_queryFilter=true',
+          ...['alpha', 'bravo'].flatMap((realm) => [
+            `POST ${realm}?_action=getAllTypes`,
+            ...typesOf(realm).flatMap((type) => ofType(realm, type)),
+            ...clients(realm),
+          ]),
         ]);
-        const reads = asked.filter((r) => !r.includes('?'));
-        const discovery = asked.filter((r) => r.includes('?'));
-        expect(asked).toEqual([...discovery, ...reads]);
-        expect([...discovery].sort()).toEqual([...expectedLists].sort());
-        // the type list opens a realm, the list of the OAuth2 clients closes it, and bravo follows alpha
-        const at = (text) => discovery.indexOf(text);
-        expect(at('POST alpha?_action=getAllTypes')).toBe(0);
-        expect(at('GET alpha/OAuth2Client?_queryFilter=true')).toBe(7);
-        expect(at('POST bravo?_action=getAllTypes')).toBe(8);
-        expect(at('GET bravo/OAuth2Client?_queryFilter=true')).toBe(12);
-        expect(reads).toEqual([
-          'GET alpha/IdentityGatewayAgent/gateway-a',
-          'GET alpha/J2EEAgent/java-a',
-          'GET alpha/OAuth2Client/matrix-client',
-          'GET alpha/OAuth2Client/zion-client',
-          'GET alpha/RemoteConsentAgent/consent-a',
-          'GET alpha/SoapSTSAgent/sts-a',
-          'GET alpha/WebAgent/web-a',
-          'GET bravo/2.2_Agent/policy-b',
-          'GET bravo/OAuth2Client/bravo-client',
-          'GET bravo/OAuth2Thing/thing-b',
-          'GET bravo/SharedAgent/shared-b',
-        ]);
+        expect(asked).not.toContain(
+          'GET alpha/SoftwarePublisher?_queryFilter=true'
+        );
       },
       TIMEOUT
     );
@@ -477,7 +469,8 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
         const failing = await pull(run, 'agents', ...target());
         expect(failing.code).toBe(1);
         expect(failing.output).toMatch(/1 of 5 agents failed/);
-        expect(failing.output).toContain('alpha/WebAgent/web-a');
+        // the library names an agent by its realm and its id
+        expect(failing.output).toContain('alpha/web-a');
         expect(files()).toEqual(
           AGENT_FILES.filter(
             (f) => f.includes('/alpha/') && !f.includes('web-a')
@@ -628,7 +621,8 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
         const refused = await push(run, 'agents');
         expect(refused.code).toBe(1);
         expect(refused.output).toMatch(/1 of 8 agents failed/);
-        expect(refused.output).toContain('alpha/WebAgent/web-a.json');
+        // the library names an agent by its realm and its id
+        expect(refused.output).toContain('alpha/web-a');
 
         const allowed = await push(run, 'agents', '--allow-failures');
         expect(allowed.code).toBe(0);
@@ -637,11 +631,26 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
     );
 
     it.each([
-      ['oauth-clients', 'OAuth2Client', 'OAuth2 clients', 'matrix-client'],
-      ['agents', 'WebAgent', 'agents', 'web-a'],
+      [
+        'oauth-clients',
+        'OAuth2Client',
+        'OAuth2 clients',
+        'matrix-client',
+        'alpha/OAuth2Client/no-id.json',
+        "it has no '_id': the id of an object is the id that its file holds, not the name of the file",
+      ],
+      // the agents are the library's: it names the file by its path and says in its own words that the file holds no id
+      [
+        'agents',
+        'WebAgent',
+        'agents',
+        'web-a',
+        'realms/alpha/realm-config/agents/WebAgent/no-id.json',
+        'holds no _id',
+      ],
     ])(
       'push %s: a file without an _id is one failed file that is named, nothing is sent for it, the others are, and the exit is 1 (0 with --allow-failures)',
-      async (word, type, unit, sibling) => {
+      async (word, type, unit, sibling, named, reason) => {
         const run = await pulledTree();
         const folder = path.join(
           work,
@@ -675,10 +684,8 @@ suite('config-manager oauth-clients and agents against a fake tenant', () => {
         expect(refused.output).toContain(
           `1 of ${files.length + 2} ${unit} failed`
         );
-        expect(refused.output).toContain(`alpha/${type}/no-id.json`);
-        expect(refused.output).toContain(
-          "it has no '_id': the id of an object is the id that its file holds, not the name of the file"
-        );
+        expect(refused.output).toContain(named);
+        expect(refused.output).toContain(reason);
 
         const allowed = await push(run, word, '--allow-failures');
         expect(allowed.code).toBe(0);

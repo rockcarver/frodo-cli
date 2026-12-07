@@ -72,6 +72,8 @@ function mergeDeep(obj1, obj2) {
 
 const readJsonFile = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
+const realLib = await import('@rockcarver/frodo-lib');
+
 const where = () => (currentRealm === '/' ? 'root' : currentRealm);
 
 const readAgents = jest.fn(async () => {
@@ -100,6 +102,115 @@ const readAgentByTypeAndId = jest.fn(async (type, id) => {
     unset: { inherited: false },
   };
 });
+/** The agent types that have a command of their own: the library's functions of the agents never touch them. */
+const OTHER_OWNERS = [
+  'TrustedJwtIssuer',
+  'CIMDProfile',
+  'SoftwarePublisher',
+  'AIAgent',
+];
+const dirOf = (realm) => (realm === '/' ? 'root' : realm);
+
+/**
+ * The library's pull of the agents of every type that no other command pulls, as far as the commands see it: the realm that was
+ * given (or every realm), or exactly the agents that `select` names; each agent is one file, a failing one is a finding
+ * (the id of a finding is the realm and the id of the agent), and the overrides are merged into the file.
+ */
+const pullAgentsConfig = jest.fn(async (realm, select, overrides) => {
+  calls.push(
+    `pullAgentsConfig ${select ? JSON.stringify(select) : realm === undefined ? '*' : dirOf(realm)}`
+  );
+  const wanted = [];
+  if (select) {
+    for (const [r, types] of Object.entries(select)) {
+      for (const [type, ids] of Object.entries(types)) {
+        for (const id of ids) wanted.push([r, type, id]);
+      }
+    }
+  } else {
+    const realms =
+      realm === undefined
+        ? Object.keys(tenant).filter((r) => r !== 'failing')
+        : [realm];
+    for (const r of realms) {
+      for (const { id, type } of [...(tenant[r]?.agents ?? [])].sort((a, b) =>
+        `${a.type}/${a.id}`.localeCompare(`${b.type}/${b.id}`)
+      )) {
+        if (!OTHER_OWNERS.includes(type)) wanted.push([r, type, id]);
+      }
+    }
+  }
+  const files = [];
+  const findings = [];
+  for (const [r, type, id] of wanted) {
+    calls.push(`read ${dirOf(r)}/${type}/${id}`);
+    if (tenant.failing?.includes(`${type}/${id}`)) {
+      findings.push({
+        kind: 'unreadable',
+        id: `${dirOf(r)}/${id}`,
+        message: `cannot read ${type} ${id}`,
+      });
+      continue;
+    }
+    const override = (overrides?.[r] ?? []).find((o) => o.id === id);
+    files.push({
+      path: `realms/${dirOf(r)}/realm-config/agents/${type}/${id}.json`,
+      content: `${JSON.stringify(
+        {
+          _id: id,
+          _type: { _id: type, name: type, collection: true },
+          description: `the ${type} ${id}`,
+          ...override?.overrides,
+        },
+        null,
+        2
+      )}\n`,
+    });
+  }
+  return { fileSet: { files, ownedFolders: [] }, findings };
+});
+
+/**
+ * The library's push of the agents of every type that no other command pushes: the files below `realms/<realm>/realm-config/agents`
+ * of those types, one outcome for each file. A file that holds no `_id` is an outcome with an error, and nothing is sent for it.
+ */
+const pushAgentsConfig = jest.fn(async (reader) => {
+  calls.push('pushAgentsConfig');
+  const outcomes = [];
+  const folders = async (at) =>
+    ((await reader.listDirectory(at)) ?? []).filter((e) => e.isDirectory);
+  for (const { name: realm } of await folders('realms')) {
+    const base = `realms/${realm}/realm-config/agents`;
+    for (const { name: type } of await folders(base)) {
+      if (type === 'OAuth2Client' || OTHER_OWNERS.includes(type)) continue;
+      for (const { name, isDirectory } of (await reader.listDirectory(
+        `${base}/${type}`
+      )) ?? []) {
+        if (isDirectory || !name.endsWith('.json')) continue;
+        const file = `${base}/${type}/${name}`;
+        const content = JSON.parse(await reader.readFile(file));
+        if (typeof content._id !== 'string' || content._id === '') {
+          outcomes.push({
+            id: file,
+            error: new FrodoError(`The file ${file} holds no _id.`),
+          });
+          continue;
+        }
+        calls.push(`import ${realm}/${content._id}`);
+        outcomes.push(
+          tenant.failing?.includes(content._id)
+            ? {
+                id: `${realm}/${content._id}`,
+                error: new FrodoError(`cannot import ${content._id}`),
+              }
+            : { id: `${realm}/${content._id}` }
+        );
+      }
+    }
+  }
+  return outcomes;
+});
+
 const importAgent = jest.fn(async (id) => {
   calls.push(`import ${where()}/${id}`);
   if (tenant.failing?.includes(id)) {
@@ -152,6 +263,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       findFilesByName: jest.fn(),
       isBase64Encoded: jest.fn(),
       json: { mergeDeep },
+      assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
     },
     realm: {
       readRealms: jest.fn(async () => {
@@ -161,7 +273,13 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
           .map((name) => ({ name }));
       }),
     },
-    agent: { readAgents, readAgentByTypeAndId, importAgent },
+    agent: {
+      readAgents,
+      readAgentByTypeAndId,
+      importAgent,
+      pullAgentsConfig,
+      pushAgentsConfig,
+    },
     oauth2oidc: { client: { readOAuth2Clients } },
     app: {
       readApplicationOwnership,
@@ -285,6 +403,8 @@ beforeEach(() => {
   tenant = WORLD();
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-agents-split-'));
   importAgent.mockClear();
+  pullAgentsConfig.mockClear();
+  pushAgentsConfig.mockClear();
   readAgents.mockClear();
   readOAuth2Clients.mockClear();
   readAgentByTypeAndId.mockClear();
@@ -295,7 +415,7 @@ afterEach(() => {
 });
 
 describe('pull without a family is what the old oauth2-agents command did', () => {
-  test('reads the agents, then the OAuth2 clients, then each object in the order of the type names, and writes both families', async () => {
+  test('lists the OAuth2 clients, asks the library for the agents of the realm, reads each OAuth2 client, and writes both families', async () => {
     expect(
       await configManagerExportOAuth2Agents(
         null,
@@ -306,16 +426,19 @@ describe('pull without a family is what the old oauth2-agents command did', () =
       )
     ).toBe(true);
 
+    // the OAuth2 clients are listed first (this command reads them itself), then the realm's agents are the library's
+    // (it reads one type after the other), then the OAuth2 clients are read in the order of their ids
     expect(calls).toEqual([
-      'readAgents alpha',
       'readOAuth2Clients alpha',
+      'pullAgentsConfig alpha',
       'read alpha/IdentityGatewayAgent/gateway-a',
-      'read alpha/OAuth2Client/matrix-client',
-      'read alpha/OAuth2Client/zion-client',
       'read alpha/OAuth2Thing/thing-a',
       'read alpha/RemoteConsentAgent/consent-a',
       'read alpha/WebAgent/web-a',
+      'read alpha/OAuth2Client/matrix-client',
+      'read alpha/OAuth2Client/zion-client',
     ]);
+    expect(readAgents).not.toHaveBeenCalled();
     expect(filesOf(tmp)).toEqual(
       [
         ...CLIENT_FILES.filter((f) => f.includes('/alpha/')),
@@ -496,13 +619,15 @@ describe('pull agents', () => {
       )
     ).toBe(true);
 
+    // the whole of it is the library's pull of the realm: this command lists nothing and reads nothing itself
     expect(calls).toEqual([
-      'readAgents alpha',
+      'pullAgentsConfig alpha',
       'read alpha/IdentityGatewayAgent/gateway-a',
       'read alpha/OAuth2Thing/thing-a',
       'read alpha/RemoteConsentAgent/consent-a',
       'read alpha/WebAgent/web-a',
     ]);
+    expect(readAgents).not.toHaveBeenCalled();
     expect(readOAuth2Clients).not.toHaveBeenCalled();
     expect(readApplicationOwnership).not.toHaveBeenCalled();
     expect(filesOf(tmp)).toEqual(
@@ -510,7 +635,7 @@ describe('pull agents', () => {
     );
   });
 
-  test('leaves the three types that have a command of their own alone, as the old command did', async () => {
+  test('leaves the types that have a command of their own alone, as the old command did', async () => {
     expect(
       await configManagerExportOAuth2Agents(
         null,
@@ -610,14 +735,14 @@ describe('pull agents', () => {
 });
 
 describe('the verbose line about the properties that a file leaves out', () => {
-  const leftOut = () =>
-    verbose.filter((line) => line.startsWith('Left '));
+  const leftOut = () => verbose.filter((line) => line.startsWith('Left '));
   const TAIL = 'written: a file holds only what is set on the object.';
 
-  test('says agents for the old command and for agents, and OAuth2 clients for oauth-clients, in the singular for one object', async () => {
+  test('says OAuth2 clients for the files that this command writes itself, says nothing for the agents that the library writes, and uses the singular for one object', async () => {
+    // the old command: the two OAuth2 clients are the only files that it writes itself
     await configManagerExportOAuth2Agents(null, false, undefined, 'alpha');
     expect(leftOut()).toEqual([
-      `Left 6 unset or inherited properties out of 6 agents ${TAIL}`,
+      `Left 2 unset or inherited properties out of 2 OAuth2 clients ${TAIL}`,
     ]);
 
     verbose = [];
@@ -642,9 +767,7 @@ describe('the verbose line about the properties that a file leaves out', () => {
       undefined,
       'agents'
     );
-    expect(leftOut()).toEqual([
-      `Left 4 unset or inherited properties out of 4 agents ${TAIL}`,
-    ]);
+    expect(leftOut()).toEqual([]);
 
     verbose = [];
     await configManagerExportOAuth2Agents(
@@ -1088,7 +1211,8 @@ describe('push', () => {
       'alpha/web-a',
       'bravo/shared-b',
     ]);
-    expect(output()).toContain('alpha/WebAgent/no-id.json');
+    // the library names the file by its path
+    expect(output()).toContain('WebAgent/no-id.json');
   });
 
   test.each([['""'], ['7'], ['null'], ['["x"]']])(
@@ -1107,8 +1231,7 @@ describe('push', () => {
         4
       );
       expect(calls.join('\n')).not.toMatch(/import alpha\/(undefined)?$/m);
-      expect(output()).toContain('alpha/WebAgent/odd-id.json');
-      expect(output()).toContain("it has no '_id'");
+      expect(output()).toContain('WebAgent/odd-id.json');
     }
   );
 

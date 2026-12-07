@@ -131,29 +131,30 @@ function countWritten(
 }
 
 /**
- * Runs a pull of the library and writes the files that it gives below the working directory.
+ * Runs a pull of the library and writes the files that it gives below the working directory, counting what it did in a run
+ * that the caller owns: the caller can add other operations to the same run (the OAuth2 clients that the library does not
+ * pull, for one) and prints its summary once.
  *
  * Every finding is printed before anything is written, so that a write that throws cannot hide one, and the rest of
  * the file set is written all the same (one bad entry does not stop the others). Nothing is removed: the folders
  * of the set are made, and a file that is not in the set stays.
  * @param {() => Promise<PullResult>} pull the pull of the type, for example `() => frodo.idm.config.pullKbaConfig()`
  * @param {string} what the type, as a message names it (`KBA`)
- * @param {OperationRunOptions} options only for a type with a list of objects: count each file and each failing finding as one operation of its own, print the summary of the failed ones, and let `--allow-failures` keep the answer true; a pull that throws, or a set that cannot be written at all, fails whatever it says
- * @returns {Promise<boolean>} true if the pull read the tenant, every file was written and no finding fails the run (with `options`: or a failure was allowed)
+ * @param {OperationRun} run the run to count in: a file that was written is one operation that succeeded, a failing finding and a file that failed are failures. Without it nothing is counted and the answer says what happened
+ * @returns {Promise<boolean | undefined>} `undefined` when the pull threw or the set could not be written at all (it is printed, and the caller fails whatever the run says); otherwise true if the pull read the tenant, every file was written and no finding fails the run
  */
-export async function pullToFolder(
+export async function pullIntoFolder(
   pull: () => Promise<PullResult>,
   what: string,
-  options?: OperationRunOptions
-): Promise<boolean> {
+  run?: OperationRun
+): Promise<boolean | undefined> {
   const header = `Error exporting ${what}`;
-  const run = options ? new OperationRun(options) : undefined;
   let pulled: PullResult;
   try {
     pulled = await pull();
   } catch (error) {
     printError(error as Error, header);
-    return false;
+    return undefined;
   }
   const { fileSet, findings } = pulled;
   for (const finding of findings) {
@@ -178,13 +179,36 @@ export async function pullToFolder(
     if (run) countWritten(run, fileSet, result);
   } catch (error) {
     printError(error as Error, header);
-    return false;
+    return undefined;
   }
+  return succeeded;
+}
+
+/**
+ * Runs a pull of the library and writes the files that it gives below the working directory.
+ *
+ * Every finding is printed before anything is written, so that a write that throws cannot hide one, and the rest of
+ * the file set is written all the same (one bad entry does not stop the others). Nothing is removed: the folders
+ * of the set are made, and a file that is not in the set stays.
+ * @param {() => Promise<PullResult>} pull the pull of the type, for example `() => frodo.idm.config.pullKbaConfig()`
+ * @param {string} what the type, as a message names it (`KBA`)
+ * @param {OperationRunOptions} options only for a type with a list of objects: count each file and each failing finding as one operation of its own, print the summary of the failed ones, and let `--allow-failures` keep the answer true; a pull that throws, or a set that cannot be written at all, fails whatever it says
+ * @returns {Promise<boolean>} true if the pull read the tenant, every file was written and no finding fails the run (with `options`: or a failure was allowed)
+ */
+export async function pullToFolder(
+  pull: () => Promise<PullResult>,
+  what: string,
+  options?: OperationRunOptions
+): Promise<boolean> {
+  const run = options ? new OperationRun(options) : undefined;
+  const succeeded = await pullIntoFolder(pull, what, run);
+  if (succeeded === undefined) return false;
   return run ? run.finish() : succeeded;
 }
 
 /**
- * Runs a push of the library with the working directory as the place that it reads its files from.
+ * Runs a push of the library with the working directory as the place that it reads its files from, counting what it did in a
+ * run that the caller owns (see {@link pullIntoFolder}).
  *
  * The push says what it did for every object in its outcomes: an outcome with an error is printed (the message and its
  * causes) and fails the run, and the other outcomes are not hidden by it. An outcome that was skipped (a realm that does not
@@ -192,22 +216,21 @@ export async function pullToFolder(
  * counted for it. Success prints nothing.
  * @param {(reader: FileSetReader) => Promise<PushOutcome[]>} push the push of the type, for example `(reader) => frodo.idm.config.pushKbaConfig(reader)`
  * @param {string} what the type, as a message names it (`KBA`)
- * @param {OperationRunOptions} options only for a type with a list of objects: count each outcome as one operation, print the summary of the failed ones, and let `--allow-failures` keep the answer true; a push that throws fails whatever it says
- * @returns {Promise<boolean>} true if the push did not throw and no outcome has an error (with `options`: or a failure was allowed)
+ * @param {OperationRun} run the run to count in: each outcome is one operation. Without it nothing is counted and the answer says what happened
+ * @returns {Promise<boolean | undefined>} `undefined` when the push threw (it is printed, and the caller fails whatever the run says); otherwise true if no outcome has an error
  */
-export async function pushFromFolder(
+export async function pushIntoFolder(
   push: (reader: FileSetReader) => Promise<PushOutcome[]>,
   what: string,
-  options?: OperationRunOptions
-): Promise<boolean> {
+  run?: OperationRun
+): Promise<boolean | undefined> {
   const header = `Error importing ${what}`;
-  const run = options ? new OperationRun(options) : undefined;
   let outcomes: PushOutcome[];
   try {
     outcomes = await push(fsFileSetReader(frodo.utils.getWorkingDirectory()));
   } catch (error) {
     printError(error as Error, header);
-    return false;
+    return undefined;
   }
   let succeeded = true;
   for (const outcome of outcomes) {
@@ -227,5 +250,28 @@ export async function pushFromFolder(
       run?.recordSuccess();
     }
   }
+  return succeeded;
+}
+
+/**
+ * Runs a push of the library with the working directory as the place that it reads its files from.
+ *
+ * The push says what it did for every object in its outcomes: an outcome with an error is printed (the message and its
+ * causes) and fails the run, and the other outcomes are not hidden by it. An outcome that was skipped (a realm that does not
+ * offer the type) is a warning with the reason that the library gave: it is no failure, and no operation of the run is
+ * counted for it. Success prints nothing.
+ * @param {(reader: FileSetReader) => Promise<PushOutcome[]>} push the push of the type, for example `(reader) => frodo.idm.config.pushKbaConfig(reader)`
+ * @param {string} what the type, as a message names it (`KBA`)
+ * @param {OperationRunOptions} options only for a type with a list of objects: count each outcome as one operation, print the summary of the failed ones, and let `--allow-failures` keep the answer true; a push that throws fails whatever the option says
+ * @returns {Promise<boolean>} true if the push did not throw and no outcome has an error (with `options`: or a failure was allowed)
+ */
+export async function pushFromFolder(
+  push: (reader: FileSetReader) => Promise<PushOutcome[]>,
+  what: string,
+  options?: OperationRunOptions
+): Promise<boolean> {
+  const run = options ? new OperationRun(options) : undefined;
+  const succeeded = await pushIntoFolder(push, what, run);
+  if (succeeded === undefined) return false;
   return run ? run.finish() : succeeded;
 }
