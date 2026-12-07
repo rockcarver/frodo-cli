@@ -56,7 +56,7 @@ import { causeOf } from '../utils/ErrorCause';
 import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
 import { isLinkThatCannotBeFollowed } from '../utils/FsFileSetReader';
 import { OperationRun } from '../utils/OperationRun';
-import { shownIdInSingleQuotes } from '../utils/PlainName';
+import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
 import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
@@ -295,7 +295,7 @@ function describeJsonValue(value: unknown): string {
  * Check that a config file has the shape that a pull reads: `{ "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }`.
  * The entries of an agent type that another command pulls are not looked at, because this command only names them.
  * @param {unknown} content what the file holds
- * @param {string} file the path of the file, for the message
+ * @param {string} file the path of the file, for the message (written out, so that no control character of the name reaches the terminal)
  * @param {AgentFamilySelection} family the family that the command pulls
  * @returns {string | undefined} undefined when the file has the shape, otherwise the message that names the file, the realm and the agent type (a realm, an agent type and an id are written out, so that no control character of the file reaches the terminal)
  */
@@ -307,7 +307,7 @@ export function configFileProblem(
   const expected =
     'Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }';
   const wrong = (reason: string) =>
-    `The config file ${file} ${reason}. ${expected}`;
+    `The config file ${printable(file)} ${reason}. ${expected}`;
   if (
     typeof content !== 'object' ||
     content === null ||

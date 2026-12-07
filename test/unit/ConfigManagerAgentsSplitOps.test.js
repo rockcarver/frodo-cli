@@ -1441,6 +1441,15 @@ describe('the shape of the config file of a pull of agents', () => {
     );
   });
 
+  test('the name of the config file is written out too', () => {
+    const message = configFileProblem([], 'c\u001b[31mf\u0007.json', 'both');
+
+    expect(message).toBe(
+      `The config file c\\u001b[31mf\\u0007.json is a list, not a JSON object. ${EXPECTED}`
+    );
+    expect(message).not.toMatch(/[\u0000-\u001f\u007f]/);
+  });
+
   test('every realm, agent type and id of the file that a message names is written out, so that no control character of the file reaches the terminal', () => {
     // each name holds an escape sequence, and the type one more control character (a bell); the quoting writes them out
     const realm = 'al\u001b[31mpha';
