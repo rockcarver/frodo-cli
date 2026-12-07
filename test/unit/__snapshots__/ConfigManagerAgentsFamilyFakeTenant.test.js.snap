@@ -832,6 +832,31 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant agents push: a link to a file of the same folder holds the same _id: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/zion-link.json
+  The file realms/alpha/realm-config/agents/WebAgent/zion-link.json holds the same _id as the file realms/alpha/realm-config/agents/WebAgent/real.json.
+✖ Agents import completed with errors.
+1 of 2 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/zion-link.json: The file realms/alpha/realm-config/agents/WebAgent/zion-link.json holds the same _id as the file realms/alpha/realm-config/agents/WebAgent/real.json."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: a link to a file of the same folder holds the same _id: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-real {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-real"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/real.json",
+    "realms/alpha/realm-config/agents/WebAgent/zion-link.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant agents push: a placeholder is filled from the environment, and one without a value fails that file: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
 Error importing agents
@@ -1082,6 +1107,31 @@ exports[`the agents family of config-manager against a fake tenant agents push: 
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: two files of one type folder that hold the same _id: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push agents'. This feature may change without notice.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/b-second.json
+  The file realms/alpha/realm-config/agents/WebAgent/b-second.json holds the same _id as the file realms/alpha/realm-config/agents/WebAgent/a-first.json.
+✖ Agents import completed with errors.
+1 of 2 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/b-second.json: The file realms/alpha/realm-config/agents/WebAgent/b-second.json holds the same _id as the file realms/alpha/realm-config/agents/WebAgent/a-first.json."
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents push: two files of one type folder that hold the same _id: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-dup {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-dup"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/a-first.json",
+    "realms/alpha/realm-config/agents/WebAgent/b-second.json",
+  ],
   "written": {},
 }
 `;
@@ -5819,6 +5869,31 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a link to a file of the same folder holds the same _id: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/zion-link.json
+  The file realms/alpha/realm-config/agents/WebAgent/zion-link.json holds the same _id as the file realms/alpha/realm-config/agents/WebAgent/real.json.
+✖ Oauth2 Agents import completed with errors.
+1 of 2 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/zion-link.json: The file realms/alpha/realm-config/agents/WebAgent/zion-link.json holds the same _id as the file realms/alpha/realm-config/agents/WebAgent/real.json."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a link to a file of the same folder holds the same _id: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-real {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-real"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/real.json",
+    "realms/alpha/realm-config/agents/WebAgent/zion-link.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a placeholder is filled from the environment, and one without a value fails that file: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
 Error importing agents
@@ -6076,3 +6151,27 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: two files of one type folder that hold the same _id: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Error importing agents
+Error processing realms/alpha/realm-config/agents/WebAgent/b-second.json
+  The file realms/alpha/realm-config/agents/WebAgent/b-second.json holds the same _id as the file realms/alpha/realm-config/agents/WebAgent/a-first.json.
+✖ Oauth2 Agents import completed with errors.
+1 of 2 agents failed:
+  - realms/alpha/realm-config/agents/WebAgent/b-second.json: The file realms/alpha/realm-config/agents/WebAgent/b-second.json holds the same _id as the file realms/alpha/realm-config/agents/WebAgent/a-first.json."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: two files of one type folder that hold the same _id: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/agents/WebAgent/zion-dup {"_type":{"_id":"WebAgent","name":"WebAgent","collection":true},"description":"the object zion-dup"}",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/agents/WebAgent/a-first.json",
+    "realms/alpha/realm-config/agents/WebAgent/b-second.json",
+  ],
+  "written": {},
+}
+`;

@@ -835,7 +835,7 @@ for (const word of ['agents', 'oauth2-agents']) {
   );
 }
 
-// links in the tree of a push of the agents. A link that cannot be followed is a failed folder or file
+// links in the tree of a push of the agents, and files that claim one id. A link that cannot be followed is a failed folder or file
 // that the run names, as for the types that have a command of their own; a link that leads to something inside the tree is followed.
 // A scenario names the files that lie outside the working directory (`outside`) and the links (`links`: where the link is, what it
 // points to, with `<outside>` and `<work>` for the two folders).
@@ -880,6 +880,22 @@ for (const word of ['agents', 'oauth2-agents']) {
         'stock/zion-in.json': WEB_A('zion-in'),
       },
       links: { [`${folder}/zion-link.json`]: '<work>/stock/zion-in.json' },
+    },
+    {
+      id: `${word} push: two files of one type folder that hold the same _id`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: {
+        [`${folder}/a-first.json`]: WEB_A('zion-dup'),
+        [`${folder}/b-second.json`]: WEB_A('zion-dup'),
+      },
+    },
+    {
+      id: `${word} push: a link to a file of the same folder holds the same _id`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: { [`${folder}/real.json`]: WEB_A('zion-real') },
+      links: { [`${folder}/zion-link.json`]: 'real.json' },
     }
   );
 }
