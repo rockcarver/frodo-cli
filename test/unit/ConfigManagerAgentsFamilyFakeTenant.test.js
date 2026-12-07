@@ -707,6 +707,23 @@ function treeOf(root) {
   return Object.fromEntries(Object.entries(result).sort());
 }
 
+/** Every folder under a folder that has nothing in it, relative to it. */
+function emptyFoldersOf(root) {
+  const result = [];
+  const walk = (current) => {
+    if (!fs.existsSync(current)) return;
+    const entries = fs.readdirSync(current, { withFileTypes: true });
+    if (entries.length === 0 && current !== root) {
+      result.push(path.relative(root, current));
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory()) walk(path.join(current, entry.name));
+    }
+  };
+  walk(root);
+  return result.sort();
+}
+
 suite('the agents family of config-manager against a fake tenant', () => {
   let home;
   let work;
@@ -744,6 +761,7 @@ suite('the agents family of config-manager against a fake tenant', () => {
       fs.writeFileSync(path.join(work, file), text);
     }
     const before = treeOf(work);
+    const foldersBefore = emptyFoldersOf(work);
     const host = `http://127.0.0.1:${fakeAm.port}/am`;
     const args = [
       'config',
@@ -792,6 +810,9 @@ suite('the agents family of config-manager against a fake tenant', () => {
           `${method} ${decodeURIComponent(url).replace(/^.*\/json\//, '/json/')}${body ? ` ${body}` : ''}`
       );
     const after = treeOf(work);
+    const emptyFolders = emptyFoldersOf(work).filter(
+      (folder) => !foldersBefore.includes(folder)
+    );
     // what the run wrote or changed, not what the scenario put there
     const files = Object.fromEntries(
       Object.entries(after).filter(([file, text]) => before[file] !== text)
@@ -808,6 +829,7 @@ suite('the agents family of config-manager against a fake tenant', () => {
       code: result.code,
       requests,
       files,
+      emptyFolders,
       untouched: Object.keys(before).filter((file) => after[file] === before[file]),
       output: scrub(`${result.stdout}${result.stderr}`)
         .split('\n')
@@ -836,6 +858,7 @@ suite('the agents family of config-manager against a fake tenant', () => {
         code: done.code,
         requests: done.requests,
         written: done.files,
+        emptyFolders: done.emptyFolders,
         untouched: done.untouched,
       }).toMatchSnapshot('what the tenant and the tree saw');
       expect(done.output).toMatchSnapshot('what the command printed');
