@@ -115,6 +115,34 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file in which the type OAuth2Client holds a string: what the command printed 1`] = `"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file in which the type OAuth2Client holds a string: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file in which the type of another command holds a string is not looked at: what the command printed 1`] = `"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice."`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file in which the type of another command holds a string is not looked at: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant agents pull: a config file names types and ids, with overrides: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
 Skipping 1 CIMDProfile entry of realm 'alpha' (zion-agents): CIMD profiles are pulled by "frodo config pull oauth-cimd-profiles".
@@ -4899,6 +4927,37 @@ Skipping 1 AIAgent entry of realm 'alpha' (ai-a): AI agents are pulled by "frodo
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file entry of the type AIAgent: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file in which the type OAuth2Client holds a string: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+The config file agents.json holds a string for the agent type 'OAuth2Client' of the realm 'alpha', not a list. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file in which the type OAuth2Client holds a string: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file in which the type of another command holds a string is not looked at: what the command printed 1`] = `"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead."`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file in which the type of another command holds a string is not looked at: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
   "emptyFolders": [],

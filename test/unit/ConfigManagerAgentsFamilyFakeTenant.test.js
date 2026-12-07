@@ -652,6 +652,7 @@ for (const word of ['agents', 'oauth2-agents']) {
     ...[
       ['a type holds a string', { alpha: { WebAgent: 'web-a' } }],
       ['a realm holds a string', { alpha: 'zion' }],
+
       ['an entry has no id', { alpha: { WebAgent: [{ overrides: {} }] } }],
       [
         'the overrides of an entry are a list',
@@ -662,6 +663,20 @@ for (const word of ['agents', 'oauth2-agents']) {
       args: ['pull', word, '--config-file', 'agents.json'],
       files: { 'agents.json': json(content) },
     })),
+    {
+      id: `${word} pull: a config file in which the type of another command holds a string is not looked at`,
+      args: ['pull', word, '--config-file', 'agents.json'],
+      files: {
+        'agents.json': json({ alpha: { TrustedJwtIssuer: 'zion-issuer' } }),
+      },
+    },
+    {
+      id: `${word} pull: a config file in which the type OAuth2Client holds a string`,
+      args: ['pull', word, '--config-file', 'agents.json'],
+      files: {
+        'agents.json': json({ alpha: { OAuth2Client: 'zion-client' } }),
+      },
+    },
     {
       id: `${word} pull: an agent cannot be read and failures are allowed`,
       args: ['pull', word, '--allow-failures'],
