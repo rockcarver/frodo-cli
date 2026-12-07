@@ -97,6 +97,7 @@ const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const journeys = await ops('FrConfigJourneysOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
+const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 
 let root;
@@ -1113,7 +1114,8 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       sent: entities,
     },
     {
-      // the code that the commands for CIMD profiles, trusted JWT issuers and software publishers share
+      // the code that the commands for CIMD profiles, trusted JWT issuers and software publishers share. The library names the
+      // files of a pull; the stand-in for it names them as the CLI names the file that `-i` looks for
       family:
         'agent types (CIMD profiles, trusted JWT issuers, software publishers)',
       arrange: (id = LONG) => {
@@ -1121,25 +1123,40 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         pushedAgents.length = 0;
       },
       pull: () =>
-        agentKind.pullAgentKind(
+        agentKind.pullAgentKindFileSet(
           AGENT_SPEC,
-          {
-            items: async () => [
-              { id: agentId, read: async () => ({ _id: agentId, n: 1 }) },
-            ],
-          },
+          async () => ({
+            fileSet: {
+              files: [
+                {
+                  path: agentKind.agentKindFilePath(
+                    'TestAgent',
+                    'alpha',
+                    fileNameOf(agentId)
+                  ),
+                  content: `${JSON.stringify({ _id: agentId, n: 1 })}\n`,
+                },
+              ],
+              ownedFolders: [],
+            },
+            findings: [],
+          }),
           { realm: 'alpha' }
         ),
       push: (name) =>
-        agentKind.pushAgentKind(
+        agentKind.pushAgentKindFileSet(
           AGENT_SPEC,
-          {
-            importRealm: async (items, { run }) => {
-              for (const item of items) {
-                pushedAgents.push(item.id);
-                run.recordSuccess();
-              }
-            },
+          async (reader, realm) => {
+            const dir = `realms/${realm}/realm-config/agents/TestAgent`;
+            const outcomes = [];
+            for (const entry of (await reader.listDirectory(dir)) ?? []) {
+              const id = JSON.parse(
+                await reader.readFile(`${dir}/${entry.name}`)
+              )._id;
+              pushedAgents.push(id);
+              outcomes.push({ id: `${realm}/${id}` });
+            }
+            return outcomes;
           },
           { name, realm: 'alpha' }
         ),

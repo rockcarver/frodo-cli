@@ -62,6 +62,10 @@ const {
   configManagerExportTrustedJwtIssuers,
   configManagerImportTrustedJwtIssuers,
 } = await import('../../src/ops/OAuth2TrustedJwtIssuerConfigOps.ts');
+const {
+  configManagerExportSoftwarePublishers,
+  configManagerImportSoftwarePublishers,
+} = await import('../../src/ops/SoftwarePublisherConfigOps.ts');
 
 const { cimd } = frodo.oauth2oidc;
 const AGENTS = 'realms/alpha/realm-config/agents/CIMDProfile';
@@ -577,6 +581,17 @@ describe.each([
     pushName: 'pushTrustedJwtIssuersConfig',
     exportKind: configManagerExportTrustedJwtIssuers,
     importKind: configManagerImportTrustedJwtIssuers,
+  },
+  {
+    word: 'oauth-software-publishers',
+    agentType: 'SoftwarePublisher',
+    label: 'software publisher',
+    plural: 'software publishers',
+    facade: () => frodo.agent,
+    pullName: 'pullSoftwarePublishersConfig',
+    pushName: 'pushSoftwarePublishersConfig',
+    exportKind: configManagerExportSoftwarePublishers,
+    importKind: configManagerImportSoftwarePublishers,
   },
 ])('the kind $word', (kind) => {
   const folder = `realms/alpha/realm-config/agents/${kind.agentType}`;

@@ -52,11 +52,15 @@ const recorded =
     return impl(...args);
   };
 
-/** A push of the library that lists the folder of an agent type through the reader, reads what is listed and writes nothing. */
-const listsTheFolder = (agentType) => async (reader, realm) => {
+/**
+ * A push of the library that lists the folder of an agent type through the reader and reads what is listed. Every file that
+ * reaches it is recorded as an import, because that is what the library would do with it; nothing is written.
+ */
+const listsTheFolder = (agentType, trail) => async (reader, realm) => {
   const folder = `realms/${realm}/realm-config/agents/${agentType}`;
   for (const entry of (await reader.listDirectory(folder)) ?? []) {
     await reader.readFile(`${folder}/${entry.name}`);
+    libCalls.push(`${trail}.importFile`);
   }
   return [];
 };
@@ -85,15 +89,16 @@ const lib = {
     escapePlaceholders: (content) => content,
     json: { mergeDeep: (a, b) => ({ ...a, ...b }) },
   },
-  // the push of the CIMD profiles and of the trusted JWT issuers is the library's: these stand-ins list the folder of the type
-  // through the reader that they are given, as the library does, read every file that is listed, and write nothing
+  // the push of the CIMD profiles, of the trusted JWT issuers and of the software publishers is the library's: these stand-ins
+  // list the folder of the type through the reader that they are given, as the library does, read every file that is listed, and
+  // write nothing
   oauth2oidc: deep(
     {
       cimd: deep(
         {
           pushCimdProfilesConfig: recorded(
             'frodo.oauth2oidc.cimd.pushCimdProfilesConfig',
-            listsTheFolder('CIMDProfile')
+            listsTheFolder('CIMDProfile', 'frodo.oauth2oidc.cimd')
           ),
         },
         'frodo.oauth2oidc.cimd'
@@ -102,13 +107,22 @@ const lib = {
         {
           pushTrustedJwtIssuersConfig: recorded(
             'frodo.oauth2oidc.issuer.pushTrustedJwtIssuersConfig',
-            listsTheFolder('TrustedJwtIssuer')
+            listsTheFolder('TrustedJwtIssuer', 'frodo.oauth2oidc.issuer')
           ),
         },
         'frodo.oauth2oidc.issuer'
       ),
     },
     'frodo.oauth2oidc'
+  ),
+  agent: deep(
+    {
+      pushSoftwarePublishersConfig: recorded(
+        'frodo.agent.pushSoftwarePublishersConfig',
+        listsTheFolder('SoftwarePublisher', 'frodo.agent')
+      ),
+    },
+    'frodo.agent'
   ),
   // the members that a command is asked to send something through; any other member is a deep fake
   authn: deep(
@@ -209,8 +223,9 @@ const { configManagerImportCIMDProfiles } =
   await import('../../src/ops/CIMDProfileConfigOps.ts');
 const { configManagerImportSoftwarePublishers } =
   await import('../../src/ops/SoftwarePublisherConfigOps.ts');
-const { agentKindFilePath, pullAgentKind, pushAgentKind } =
+const { agentKindFilePath, pullAgentKindFileSet, pushAgentKindFileSet } =
   await import('../../src/ops/ConfigManagerAgentKind.ts');
+const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
 
 const AGENTS = path.join('realms', 'alpha', 'realm-config', 'agents');
 
@@ -560,29 +575,43 @@ describe('the agent types: the id of an object is the id that its file holds, an
     'é'.repeat(200),
   ];
 
-  /** Pulls the objects of the ids into the tree, the way the commands of the types do. */
+  /**
+   * Pulls the objects of the ids into the tree, the way the commands of the types do. The library names the files of a pull;
+   * this stand-in names them as the CLI names the file that `-i` looks for, so that what is proved is that `-i` finds the file
+   * that a pull wrote under that name (the names themselves are the library's, and are checked against the same vectors in
+   * the tests of `ConfigTreePath`).
+   */
   const pull = (ids) =>
-    pullAgentKind(
+    pullAgentKindFileSet(
       spec,
-      {
-        items: async () =>
-          ids.map((id) => ({ id, read: async () => ({ _id: id, n: 1 }) })),
-      },
+      async () => ({
+        fileSet: {
+          files: ids.map((id) => ({
+            path: agentKindFilePath('TestAgent', 'alpha', fileNameOf(id)),
+            content: `${JSON.stringify({ _id: id, n: 1 })}\n`,
+          })),
+          ownedFolders: [],
+        },
+        findings: [],
+      }),
       { realm: 'alpha' }
     );
 
-  /** Pushes one id by name; answers what the import of the realm was given. */
+  /** Pushes one id by name; answers the ids of the files that the push of the library was given to read. */
   const push = async (name) => {
     const pushed = [];
-    const ok = await pushAgentKind(
+    const ok = await pushAgentKindFileSet(
       spec,
-      {
-        importRealm: async (items, { run }) => {
-          for (const item of items) {
-            pushed.push(item.id);
-            run.recordSuccess();
-          }
-        },
+      async (reader, realm) => {
+        const dir = `realms/${realm}/realm-config/agents/TestAgent`;
+        const outcomes = [];
+        for (const entry of (await reader.listDirectory(dir)) ?? []) {
+          const text = await reader.readFile(`${dir}/${entry.name}`);
+          const id = JSON.parse(text)._id;
+          pushed.push(id);
+          outcomes.push({ id: `${realm}/${id}` });
+        }
+        return outcomes;
       },
       { name, realm: 'alpha' }
     );
@@ -632,16 +661,29 @@ describe('the agent types: the id of an object is the id that its file holds, an
     fs.mkdirSync(path.join(tree, 'realms', 'alpha'), { recursive: true });
     const imported = [];
 
-    const pushed = await pushAgentKind(
+    const pushed = await pushAgentKindFileSet(
       spec,
-      { importRealm: async (items) => imported.push(...items) },
+      async (reader, realm) => {
+        const dir = `realms/${realm}/realm-config/agents/TestAgent`;
+        imported.push(...((await reader.listDirectory(dir)) ?? []));
+        return [];
+      },
       { name: 'x', realm: '../decoy' }
     );
-    const pulled = await pullAgentKind(
+    const pulled = await pullAgentKindFileSet(
       spec,
-      {
-        items: async () => [{ id: 'y', read: async () => ({ _id: 'y' }) }],
-      },
+      async () => ({
+        fileSet: {
+          files: [
+            {
+              path: agentKindFilePath('TestAgent', '../decoy', 'y'),
+              content: '{"_id":"y"}\n',
+            },
+          ],
+          ownedFolders: [],
+        },
+        findings: [],
+      }),
       { realm: '../decoy' }
     );
 

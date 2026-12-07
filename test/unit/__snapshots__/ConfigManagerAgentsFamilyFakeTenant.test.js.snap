@@ -2719,7 +2719,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: a deployment that does not have the type, one object (-i): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-software-publishers'. This feature may change without notice.
-Software publishers are not available in realm 'alpha' of this deployment, so 'zion-publisher' cannot be pulled."
+software publishers 'alpha/zion-publisher': its realm does not offer this type of object
+1 of 1 software publisher failed:
+  - alpha/zion-publisher: its realm does not offer this type of object"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: a deployment that does not have the type, one object (-i): what the tenant and the tree saw 1`] = `
@@ -2736,8 +2738,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: a deployment that does not have the type: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-software-publishers'. This feature may change without notice.
-Software publishers are not available in realm 'alpha' of this deployment.
-Software publishers are not available in realm 'bravo' of this deployment."
+software publishers 'alpha': the realm does not offer this type of object
+software publishers 'bravo': the realm does not offer this type of object"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: a deployment that does not have the type: what the tenant and the tree saw 1`] = `
@@ -2756,7 +2758,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: a key set with a private member is a variable: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-software-publishers'. This feature may change without notice.
-Software publisher 'zion-publisher' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has \${ZION_PUBLISHER_JWKSET} in its place; set that variable to the key set when you push."
+software publishers 'alpha/zion-publisher': jwkSet holds private or secret key material, so it is not written: the file has \${ZION_PUBLISHER_JWKSET} in its place, and a push fills it from the variable of that name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: a key set with a private member is a variable: what the tenant and the tree saw 1`] = `
@@ -2766,10 +2768,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-publisher",
   ],
   "untouched": [],
@@ -2797,12 +2795,12 @@ No software publishers found."
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: an empty realm says so: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "realms/bravo/realm-config/agents/SoftwarePublisher",
+  ],
   "requests": [
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
   ],
   "untouched": [],
   "written": {},
@@ -2811,15 +2809,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: an id of another case is found by -i: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-software-publishers'. This feature may change without notice.
-Error reading alpha realm agent ZION-PUBLISHER of type SoftwarePublisher
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/ZION-PUBLISHER
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+software publishers 'alpha/ZION-PUBLISHER': it could not be read from the tenant (HTTP 404)
 1 of 1 software publisher failed:
-  - alpha/ZION-PUBLISHER: Not Found"
+  - alpha/ZION-PUBLISHER: it could not be read from the tenant (HTTP 404)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: an id of another case is found by -i: what the tenant and the tree saw 1`] = `
@@ -2837,15 +2829,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: an object that does not exist (-i): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-software-publishers'. This feature may change without notice.
-Error reading alpha realm agent no-such-object of type SoftwarePublisher
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/no-such-object
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+software publishers 'alpha/no-such-object': it could not be read from the tenant (HTTP 404)
 1 of 1 software publisher failed:
-  - alpha/no-such-object: Not Found"
+  - alpha/no-such-object: it could not be read from the tenant (HTTP 404)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: an object that does not exist (-i): what the tenant and the tree saw 1`] = `
@@ -2870,9 +2856,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 {
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-  ],
+  "requests": [],
   "untouched": [
     "overrides.json",
   ],
@@ -2890,9 +2874,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 {
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-  ],
+  "requests": [],
   "untouched": [
     "overrides.json",
   ],
@@ -2905,20 +2887,16 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: every realm of a Cloud tenant: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "realms/bravo/realm-config/agents/SoftwarePublisher",
+  ],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-publisher",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
@@ -2941,20 +2919,16 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: every realm: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "realms/bravo/realm-config/agents/SoftwarePublisher",
+  ],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-publisher",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
@@ -2974,15 +2948,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-software-publishers'. This feature may change without notice.
-The file name of software publisher 'Collide' of realm 'alpha' would be the one of 'collide'.
-Error reading alpha realm agent a/b of type SoftwarePublisher
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/a/b
-    Status: 404
-    Code: ERR_BAD_REQUEST
+software publishers 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+software publishers 'alpha/collide': another object has the same file name (the name is kept by 'alpha/Collide')
 2 of 5 software publishers failed:
-  - alpha/Collide: its file name collides with 'collide'
-  - alpha/a/b: Request failed with status code 404"
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  - alpha/collide: another object has the same file name"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: ids that are not plain file names (a slash, a very long id, two that differ in case, a space): what the tenant and the tree saw 1`] = `
@@ -2992,25 +2962,21 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/a/b",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/Collide",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/collide",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/with space",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/realm-config/agents/SoftwarePublisher/collide.json": "{
-  "_id": "collide",
+    "realms/alpha/realm-config/agents/SoftwarePublisher/Collide.json": "{
+  "_id": "Collide",
   "_type": {
     "_id": "SoftwarePublisher",
     "collection": true,
     "name": "SoftwarePublisher"
   },
-  "issuer": "https://collide.example.com"
+  "issuer": "https://Collide.example.com"
 }
 ",
     "realms/alpha/realm-config/agents/SoftwarePublisher/with space.json": "{
@@ -3067,27 +3033,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: one object cannot be read: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-software-publishers'. This feature may change without notice.
-Error reading the software publishers of realm 'alpha'
-Error reading alpha realm agents of types: SoftwarePublisher
-  Error reading alpha realm agents of type 'SoftwarePublisher'
-    Network error:
-      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
-Error reading the software publishers of realm 'bravo'
-Error reading bravo realm agents of types: SoftwarePublisher
-  Error reading bravo realm agents of type 'SoftwarePublisher'
-    Network error:
-      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+software publishers 'alpha': the realm could not be read (HTTP 500)
+software publishers 'bravo': the realm could not be read (HTTP 500)
 2 of 2 software publishers failed:
-  - realm alpha: fake tenant operation failed
-  - realm bravo: fake tenant operation failed"
+  - alpha: the realm could not be read (HTTP 500)
+  - bravo: the realm could not be read (HTTP 500)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: one object cannot be read: what the tenant and the tree saw 1`] = `
@@ -3098,14 +3048,8 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
   ],
   "untouched": [],
   "written": {},
@@ -3147,10 +3091,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-publisher",
   ],
   "untouched": [],
@@ -3171,26 +3111,22 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: the overrides file (one entry matches, one matches nothing): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-software-publishers'. This feature may change without notice.
-The overrides file names software publisher 'nobody' in realm 'alpha', which does not exist; its overrides were not applied."
+software publishers 'alpha/nobody': this entry of the overrides matched no object, so its overrides were not applied"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: the overrides file (one entry matches, one matches nothing): what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "realms/bravo/realm-config/agents/SoftwarePublisher",
+  ],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-publisher",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
   ],
   "untouched": [
     "overrides.json",
@@ -3212,11 +3148,9 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: the realm list cannot be read: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull oauth-software-publishers'. This feature may change without notice.
-Error pulling software publishers
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed"
+software publishers 'realms': the list of realms could not be read (HTTP 500)
+1 of 1 software publisher failed:
+  - realms: the list of realms could not be read (HTTP 500)"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers pull: the realm list cannot be read: what the tenant and the tree saw 1`] = `
@@ -3266,7 +3200,10 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a deployment that does not have the type, one file (-i): what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-Software publishers are not available in realm 'alpha' of this deployment, so 'fresh-one' cannot be pushed."
+Error importing software publishers
+Software publishers are not available in realm 'alpha' of this deployment, so 'fresh-one' cannot be pushed.
+1 of 1 software publisher failed:
+  - alpha: Software publishers are not available in realm 'alpha' of this deployment, so 'fresh-one' cannot be pushed."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a deployment that does not have the type, one file (-i): what the tenant and the tree saw 1`] = `
@@ -3285,7 +3222,7 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a deployment that does not have the type: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-Realm 'alpha' does not offer software publishers on this deployment: 1 file in realms/alpha/realm-config/agents/SoftwarePublisher was not pushed."
+software publishers 'alpha': the realm does not offer this type of object"
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a deployment that does not have the type: what the tenant and the tree saw 1`] = `
@@ -3304,9 +3241,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a file of another _type is refused, the others are pushed: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-Software publisher file foreign.json: its _type is 'TrustedJwtIssuer', not 'SoftwarePublisher'
+Error importing software publishers
+Error processing alpha/zion-foreign
+  The _type of the file is not the agent type SoftwarePublisher.
 1 of 2 software publishers failed:
-  - alpha/foreign.json: its _type is 'TrustedJwtIssuer', not 'SoftwarePublisher'"
+  - alpha/zion-foreign: The _type of the file is not the agent type SoftwarePublisher."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a file of another _type is refused, the others are pushed: what the tenant and the tree saw 1`] = `
@@ -3316,10 +3255,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
   ],
@@ -3350,10 +3285,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a file whose _id is not one name: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-Error importing alpha realm agent ../escape
-  The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+Error importing software publishers
+Error processing realms/alpha/realm-config/agents/SoftwarePublisher/escape.json
+  The file realms/alpha/realm-config/agents/SoftwarePublisher/escape.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 1 of 2 software publishers failed:
-  - alpha/../escape: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it)."
+  - realms/alpha/realm-config/agents/SoftwarePublisher/escape.json: The file realms/alpha/realm-config/agents/SoftwarePublisher/escape.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a file whose _id is not one name: what the tenant and the tree saw 1`] = `
@@ -3363,10 +3299,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
   ],
@@ -3387,10 +3319,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"issuer":"https://fresh-one.example.com","_type":{"_id":"SoftwarePublisher","name":"OAuth2 Software Publisher","collection":true}}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"issuer":"https://fresh-one.example.com","_type":{"_id":"SoftwarePublisher","name":"OAuth2 Software Publisher","collection":true}}",
   ],
@@ -3403,12 +3331,16 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a file without an _id and a file that is not JSON: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-Error parsing JSON from realms/alpha/realm-config/agents/SoftwarePublisher/broken.json
-  Expected property name or '}' in JSON at position 2 (line 1 column 3)
-Software publisher file no-id.json: it has no '_id': the id of an object is the id that its file holds, not the name of the file
+Error importing software publishers
+Error processing realms/alpha/realm-config/agents/SoftwarePublisher/broken.json
+  Error parsing JSON from realms/alpha/realm-config/agents/SoftwarePublisher/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing software publishers
+Error processing realms/alpha/realm-config/agents/SoftwarePublisher/no-id.json
+  The file realms/alpha/realm-config/agents/SoftwarePublisher/no-id.json holds no _id.
 2 of 3 software publishers failed:
-  - alpha/broken.json: Expected property name or '}' in JSON at position 2 (line 1 column 3)
-  - alpha/no-id.json: it has no '_id': the id of an object is the id that its file holds, not the name of the file"
+  - realms/alpha/realm-config/agents/SoftwarePublisher/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - realms/alpha/realm-config/agents/SoftwarePublisher/no-id.json: The file realms/alpha/realm-config/agents/SoftwarePublisher/no-id.json holds no _id."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a file without an _id and a file that is not JSON: what the tenant and the tree saw 1`] = `
@@ -3418,10 +3350,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
   ],
@@ -3443,10 +3371,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com","description":"filled"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com","description":"filled"}",
   ],
@@ -3459,9 +3383,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a placeholder without a value: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-No value found for placeholder "ZION_MISSING"
+Error importing software publishers
+Error processing realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one.json
+  No value found for placeholder "ZION_MISSING"
 1 of 1 software publisher failed:
-  - alpha/fresh-one.json: No value found for placeholder "ZION_MISSING""
+  - realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one.json: No value found for placeholder "ZION_MISSING""
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a placeholder without a value: what the tenant and the tree saw 1`] = `
@@ -3478,13 +3404,15 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-Error importing alpha realm agent fresh-one
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+Error importing software publishers
+Error processing alpha/fresh-one
+  Error importing alpha realm agent fresh-one
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 1 of 2 software publishers failed:
   - alpha/fresh-one: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given."
@@ -3497,10 +3425,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-two {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-two.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-two {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-two.example.com"}",
@@ -3515,13 +3439,15 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: a write is refused by the tenant: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-Error importing alpha realm agent fresh-one
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+Error importing software publishers
+Error processing alpha/fresh-one
+  Error importing alpha realm agent fresh-one
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 1 of 2 software publishers failed:
   - alpha/fresh-one: fake tenant operation failed"
 `;
@@ -3533,10 +3459,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-two {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-two.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-two {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-two.example.com"}",
@@ -3558,10 +3480,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/with space [and] a|pipe {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://with space [and] a|pipe.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/with space [and] a|pipe {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://with space [and] a|pipe.example.com"}",
   ],
@@ -3581,10 +3499,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com","description":"a new one"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com","description":"a new one"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/zion-publisher {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://zion-publisher.example.com"}",
@@ -3606,10 +3520,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-two {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-two.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-two {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-two.example.com"}",
   ],
@@ -3670,9 +3580,11 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: two files for ids that differ in case: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-software-publishers'. This feature may change without notice.
-two files for software publisher 'fresh-case' in realm 'alpha': b-two.json is ignored (a-one.json was read first)
+Error importing software publishers
+Error processing realms/alpha/realm-config/agents/SoftwarePublisher/b-two.json
+  The file realms/alpha/realm-config/agents/SoftwarePublisher/b-two.json holds an _id that differs from the _id of the file realms/alpha/realm-config/agents/SoftwarePublisher/a-one.json only in case, which the server takes for one object: the file is not pushed.
 1 of 2 software publishers failed:
-  - alpha/b-two.json: two files for software publisher 'fresh-case' in realm 'alpha': b-two.json is ignored (a-one.json was read first)"
+  - realms/alpha/realm-config/agents/SoftwarePublisher/b-two.json: The file realms/alpha/realm-config/agents/SoftwarePublisher/b-two.json holds an _id that differs from the _id of the file realms/alpha/realm-config/agents/SoftwarePublisher/a-one.json only in case, which the server takes for one object: the file is not pushed."
 `;
 
 exports[`the agents family of config-manager against a fake tenant oauth-software-publishers push: two files for ids that differ in case: what the tenant and the tree saw 1`] = `
@@ -3682,10 +3594,6 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/Fresh-Case {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://Fresh-Case.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/Fresh-Case {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://Fresh-Case.example.com"}",
   ],
@@ -3706,18 +3614,12 @@ exports[`the agents family of config-manager against a fake tenant oauth-softwar
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-one {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-one.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-two {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-two.example.com"}",
     "PUT /json/realms/root/realms/alpha/realm-config/agents/SoftwarePublisher/fresh-two {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-two.example.com"}",
     "POST /json/realms/root/realms/bravo/realm-config/agents?_action=getAllTypes {}",
     "GET /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/SharedAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/bravo/realm-config/agents/2.2_Agent?_queryFilter=true",
     "PUT /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher/fresh-three {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-three.example.com"}",
     "PUT /json/realms/root/realms/bravo/realm-config/agents/SoftwarePublisher/fresh-three {"_type":{"_id":"SoftwarePublisher","name":"SoftwarePublisher","collection":true},"issuer":"https://fresh-three.example.com"}",
   ],

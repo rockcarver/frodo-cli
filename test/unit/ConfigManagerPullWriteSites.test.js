@@ -811,7 +811,6 @@ const GATE_CALLS = {
   'src/configManagerOps/FrConfigVariableOps.ts': 1,
   'src/ops/ApplicationConfigOps.ts': 4,
   'src/ops/ApplicationMigrateOps.ts': 1,
-  'src/ops/ConfigManagerAgentKind.ts': 1,
   'src/ops/RemoteProxyOps.ts': 1,
   'src/utils/Config.ts': 1,
 };
