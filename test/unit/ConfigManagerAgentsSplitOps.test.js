@@ -319,8 +319,11 @@ jest.unstable_mockModule(src('utils/SettingsStore'), () => ({
   getConfigManagerApplicationLayout: () => 'kind-paths',
 }));
 
-const { configManagerExportOAuth2Agents, configManagerImportAgents } =
-  await import(src('configManagerOps/FrConfigOauth2AgentOps.ts'));
+const {
+  configFileProblem,
+  configManagerExportOAuth2Agents,
+  configManagerImportAgents,
+} = await import(src('configManagerOps/FrConfigOauth2AgentOps.ts'));
 
 const output = () => printed.join('\n');
 const warnings = () => printed.filter((line) => line.startsWith('WARN '));
@@ -1327,5 +1330,147 @@ describe('push', () => {
     printed = [];
     expect(await configManagerImportAgents(false, 'oauth-clients')).toBe(false);
     expect(output()).toContain('application folders');
+  });
+});
+
+describe('the shape of the config file of a pull of agents', () => {
+  const EXPECTED =
+    'Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }';
+  const problem = (content, family = 'both') =>
+    configFileProblem(content, 'cf.json', family);
+  const said = (reason) => `The config file cf.json ${reason}. ${EXPECTED}`;
+
+  test('a file of the shape has no problem, with overrides or without', () => {
+    expect(
+      problem({
+        alpha: {
+          WebAgent: [{ id: 'web-a' }, { id: 'web-b', overrides: { a: 1 } }],
+          OAuth2Client: [],
+        },
+        bravo: {},
+      })
+    ).toBeUndefined();
+    expect(problem({})).toBeUndefined();
+  });
+
+  test.each([
+    ['a list', []],
+    ['a string', 'zion'],
+    ['a number', 7],
+    ['a boolean', true],
+    ['null', null],
+  ])('a file that is %s is not a JSON object', (words, content) => {
+    expect(problem(content)).toBe(said(`is ${words}, not a JSON object`));
+  });
+
+  test.each([
+    ['a list', []],
+    ['a string', 'zion'],
+    ['a number', 7],
+    ['a boolean', true],
+    ['null', null],
+  ])(
+    'a realm that holds %s does not hold an object of agent types',
+    (words, content) => {
+      expect(problem({ alpha: content })).toBe(
+        said(
+          `holds ${words} for the realm 'alpha', not an object of agent types`
+        )
+      );
+    }
+  );
+
+  test.each([
+    ['a string', 'web-a'],
+    ['a number', 7],
+    ['a boolean', false],
+    ['an object', { id: 'web-a' }],
+    ['null', null],
+  ])('an agent type that holds %s is not a list', (words, content) => {
+    expect(problem({ alpha: { WebAgent: content } })).toBe(
+      said(
+        `holds ${words} for the agent type 'WebAgent' of the realm 'alpha', not a list`
+      )
+    );
+  });
+
+  test.each([
+    ['an object without an id', { overrides: {} }],
+    ['an id that is a number', { id: 7 }],
+    ['an entry that is a string', 'web-a'],
+    ['an entry that is a list', ['web-a']],
+    ['an entry that is null', null],
+  ])('an entry that is %s has no id', (_words, entry) => {
+    expect(problem({ alpha: { WebAgent: [entry] } })).toBe(
+      said(
+        "has an entry of the agent type 'WebAgent' in the realm 'alpha' without an id"
+      )
+    );
+  });
+
+  test.each([
+    ['a string', 'x'],
+    ['a list', ['x']],
+    ['null', null],
+  ])('overrides that are %s are not an object', (_words, overrides) => {
+    expect(problem({ alpha: { WebAgent: [{ id: 'web-a', overrides }] } })).toBe(
+      said(
+        "has an entry 'web-a' of the agent type 'WebAgent' in the realm 'alpha' whose overrides are not an object"
+      )
+    );
+  });
+
+  test('an agent type that another command pulls is not looked at, and the first problem of the others is named', () => {
+    // the types with a command of their own are never looked at; OAuth2Client is looked at unless the command pulls the agents
+    const content = { alpha: { AIAgent: 'x', CIMDProfile: 7, WebAgent: 'x' } };
+    expect(
+      problem({ alpha: { AIAgent: 'x', CIMDProfile: 7 } })
+    ).toBeUndefined();
+    expect(problem({ alpha: { OAuth2Client: 'x' } }, 'agents')).toBeUndefined();
+    expect(
+      problem({ alpha: { WebAgent: 'x' } }, 'oauth-clients')
+    ).toBeUndefined();
+    expect(
+      problem({ alpha: { OAuth2Client: 'x' } }, 'oauth-clients')
+    ).toContain("for the agent type 'OAuth2Client'");
+    expect(problem({ alpha: { OAuth2Client: 'x' } })).toContain(
+      "for the agent type 'OAuth2Client'"
+    );
+    expect(problem(content, 'agents')).toContain(
+      "for the agent type 'WebAgent'"
+    );
+  });
+
+  test('every realm, agent type and id of the file that a message names is written out, so that no control character of the file reaches the terminal', () => {
+    // each name holds an escape sequence, and the type one more control character (a bell); the quoting writes them out
+    const realm = 'al\u001b[31mpha';
+    const agentType = 'Web\u001b]0;Agent\u0007';
+    const id = 'web\u001b[31m-a';
+    const shownRealm = "'al\\u001b[31mpha'";
+    const shownType = "'Web\\u001b]0;Agent\\u0007'";
+    const shownId = "'web\\u001b[31m-a'";
+    const messages = [
+      [
+        problem({ [realm]: 'x' }),
+        `holds a string for the realm ${shownRealm}, not an object of agent types`,
+      ],
+      [
+        problem({ [realm]: { [agentType]: 'x' } }),
+        `holds a string for the agent type ${shownType} of the realm ${shownRealm}, not a list`,
+      ],
+      [
+        problem({ [realm]: { [agentType]: [{}] } }),
+        `has an entry of the agent type ${shownType} in the realm ${shownRealm} without an id`,
+      ],
+      [
+        problem({ [realm]: { [agentType]: [{ id, overrides: 'x' }] } }),
+        `has an entry ${shownId} of the agent type ${shownType} in the realm ${shownRealm} whose overrides are not an object`,
+      ],
+    ];
+
+    for (const [message, reason] of messages) {
+      expect(message).toBe(said(reason));
+      expect(message).not.toMatch(/[\u0000-\u001f\u007f]/);
+    }
   });
 });

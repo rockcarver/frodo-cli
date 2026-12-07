@@ -652,6 +652,9 @@ for (const word of ['agents', 'oauth2-agents']) {
     ...[
       ['a type holds a string', { alpha: { WebAgent: 'web-a' } }],
       ['a realm holds a string', { alpha: 'zion' }],
+      ['a realm holds a list', { alpha: ['zion'] }],
+      ['the file is a list', ['zion']],
+      ['a realm is named with a control character', { 'al\u001b[31mpha': 'zion' }],
 
       ['an entry has no id', { alpha: { WebAgent: [{ overrides: {} }] } }],
       [
@@ -948,6 +951,16 @@ SCENARIOS.push(
 // the OAuth2 clients are not part of this move: pinned so that the composition leaves them as they are
 SCENARIOS.push(
   { id: 'oauth-clients pull: every realm', args: ['pull', 'oauth-clients'] },
+  // the shape of the config file is checked for this command too: a realm that is not an object of agent types, and a file
+  // that is not an object, were taken for empty before
+  ...[
+    ['a realm holds a string', { alpha: 'zion' }],
+    ['the file is a list', ['zion']],
+  ].map(([what, content]) => ({
+    id: `oauth-clients pull: a config file of the wrong shape (${what})`,
+    args: ['pull', 'oauth-clients', '--config-file', 'agents.json'],
+    files: { 'agents.json': json(content) },
+  })),
   {
     id: 'oauth-clients push: one client',
     args: ['push', 'oauth-clients'],

@@ -56,6 +56,7 @@ import { causeOf } from '../utils/ErrorCause';
 import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
 import { isLinkThatCannotBeFollowed } from '../utils/FsFileSetReader';
 import { OperationRun } from '../utils/OperationRun';
+import { shownIdInSingleQuotes } from '../utils/PlainName';
 import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
@@ -296,9 +297,9 @@ function describeJsonValue(value: unknown): string {
  * @param {unknown} content what the file holds
  * @param {string} file the path of the file, for the message
  * @param {AgentFamilySelection} family the family that the command pulls
- * @returns {string | undefined} undefined when the file has the shape, otherwise the message that names the file, the realm and the agent type
+ * @returns {string | undefined} undefined when the file has the shape, otherwise the message that names the file, the realm and the agent type (a realm, an agent type and an id are written out, so that no control character of the file reaches the terminal)
  */
-function configFileProblem(
+export function configFileProblem(
   content: unknown,
   file: string,
   family: AgentFamilySelection
@@ -317,7 +318,7 @@ function configFileProblem(
   for (const [realm, types] of Object.entries(content)) {
     if (typeof types !== 'object' || types === null || Array.isArray(types)) {
       return wrong(
-        `holds ${describeJsonValue(types)} for the realm '${realm}', not an object of agent types`
+        `holds ${describeJsonValue(types)} for the realm ${shownIdInSingleQuotes(realm)}, not an object of agent types`
       );
     }
     for (const [agentType, entries] of Object.entries(types)) {
@@ -329,7 +330,7 @@ function configFileProblem(
       }
       if (!Array.isArray(entries)) {
         return wrong(
-          `holds ${describeJsonValue(entries)} for the agent type '${agentType}' of the realm '${realm}', not a list`
+          `holds ${describeJsonValue(entries)} for the agent type ${shownIdInSingleQuotes(agentType)} of the realm ${shownIdInSingleQuotes(realm)}, not a list`
         );
       }
       for (const entry of entries) {
@@ -340,7 +341,7 @@ function configFileProblem(
           typeof entry.id !== 'string'
         ) {
           return wrong(
-            `has an entry of the agent type '${agentType}' in the realm '${realm}' without an id`
+            `has an entry of the agent type ${shownIdInSingleQuotes(agentType)} in the realm ${shownIdInSingleQuotes(realm)} without an id`
           );
         }
         if (
@@ -350,7 +351,7 @@ function configFileProblem(
             Array.isArray(entry.overrides))
         ) {
           return wrong(
-            `has an entry '${entry.id}' of the agent type '${agentType}' in the realm '${realm}' whose overrides are not an object`
+            `has an entry ${shownIdInSingleQuotes(entry.id)} of the agent type ${shownIdInSingleQuotes(agentType)} in the realm ${shownIdInSingleQuotes(realm)} whose overrides are not an object`
           );
         }
       }
