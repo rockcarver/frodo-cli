@@ -218,7 +218,7 @@ describe.each(['cloud', 'forgeops'])('the steps of `pull all` (%s)', (type) => {
 describe.each(['cloud', 'forgeops'])(
   'the order of the steps of `pull all` (%s)',
   (type) => {
-    test('the four standalone kinds come last, then aiagents, just before apps: the recorded replays hand out their recordings in order', () => {
+    test('the four standalone commands come last, then aiagents, just before apps: the recorded replays hand out their recordings in order', () => {
       const names = deploymentMapAll[type].map((step) => step.name);
 
       expect(names.slice(-6)).toEqual([

@@ -5,8 +5,8 @@
  * `realms/<realm>/realm-config/agents/CIMDProfile/<id>.json`.
  *
  * The pull and the push are the library's file-set functions (`pullCimdProfilesConfig`, `pushCimdProfilesConfig`),
- * run through the generic runners of {@link ./ConfigManagerAgentKind}, which hold what every kind of the family does with a
- * command line (the realm, a name, the root realm of a Cloud tenant, `--allow-failures`). What is specific to CIMD
+ * run through the runners for one agent type of {@link ./ConfigManagerAgentKind}, which hold what every command of the family
+ * does with a command line (the realm, a name, the root realm of a Cloud tenant, `--allow-failures`). What is specific to CIMD
  * profiles is here, and in the library:
  * - the type exists on Cloud today and on self-hosted deployments with PingAM 9.0, so a realm without it is a notice of
  *   the pull and a skipped outcome of the push, not a failure;

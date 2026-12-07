@@ -12,7 +12,7 @@ import {
 } from '@jest/globals';
 
 /**
- * Private and secret key material in the files of the OAuth2 clients that the generic
+ * Private and secret key material in the files of the OAuth2 clients that the
  * `config-manager pull|push oauth2-agents` command writes and reads itself (record 0055,
  * core record 0013): the key set of an OAuth2 client is `signEncOAuth2ClientConfig.jwkSet`.
  * A key set with a private or a symmetric key is not written: the file has

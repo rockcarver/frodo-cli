@@ -1,16 +1,16 @@
 /**
- * The config-manager kind `aiagents`: AI agents (the agent type `AIAgent`) as files of the config tree,
+ * The config-manager command `aiagents`: AI agents (the agent type `AIAgent`) as files of the config tree,
  * `realms/<realm>/realm-config/agents/AIAgent/<id>.json`. An AI agent is an object of Access Management and, on Cloud and
  * ForgeOps, an identity with its owners and its privileges in IDM; one file holds both.
  *
  * The pull and the push are the library's file-set functions (`pullAiAgentsConfig`, `pushAiAgentsConfig`), run through the
- * generic runners of {@link ./ConfigManagerAgentKind}, which hold what every kind of the family does with a command line (the
+ * runners for one agent type of {@link ./ConfigManagerAgentKind}, which hold what every command of the family does with a command line (the
  * realm, a name, the root realm of a Cloud tenant, `--allow-failures`). What is specific to AI agents is in the library: which
  * realms offer the type, what a file holds, how a push writes it and what it names when a link of an agent (an application, a
  * group, a user) is missing on the target tenant.
  *
- * The folder `AIAgent` belongs to this kind alone: the generic `agents` kind and the old `oauth2-agents` command leave the type
- * to it (see {@link ./DedicatedAgentKinds}).
+ * The folder `AIAgent` belongs to this command alone: the commands of the agent supertype, `agents` and the old `oauth2-agents`,
+ * leave the type to it (see {@link ./DedicatedAgentKinds}).
  */
 import { frodo } from '@rockcarver/frodo-lib';
 import {
@@ -23,10 +23,10 @@ import {
 /** The agent type of an AI agent, which names the folder of its files. */
 export const AI_AGENT_AGENT_TYPE = 'AIAgent';
 
-/** The name of the kind, which is the name of its commands. */
+/** The name of the command, which is also the name of its `pull` and `push` commands. */
 export const AI_AGENTS_KIND = 'aiagents';
 
-/** What the kind is called in its messages. */
+/** What the type is called in its messages. */
 export const AI_AGENT_KIND: AgentKindSpec = {
   agentType: AI_AGENT_AGENT_TYPE,
   label: 'AI agent',

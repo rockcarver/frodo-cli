@@ -35,7 +35,7 @@ const { AI_AGENT_AGENT_TYPE, AI_AGENTS_KIND, AI_AGENT_KIND } =
 const commandNames = new Set(leaves.map(fullName));
 
 describe('the table of agent types with a kind of their own', () => {
-  it('has the four types that have a kind today, and no other', () => {
+  it('has the four types that have a command of their own today, and no other', () => {
     expect(Object.keys(DEDICATED_AGENT_KINDS).sort()).toEqual([
       'AIAgent',
       'CIMDProfile',

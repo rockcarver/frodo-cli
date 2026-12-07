@@ -245,7 +245,7 @@ describe('pullToFolder', () => {
     expect(read(FILE)).toBe(TEXT);
   });
 
-  test('a finding of the kind notice is a warning too: the run succeeds, the files are written, and an entry that fails is still a failure next to it', async () => {
+  test('a notice finding is a warning too: the run succeeds, the files are written, and an entry that fails is still a failure next to it', async () => {
     const notice = {
       kind: 'notice',
       id: 'alpha',
@@ -666,7 +666,7 @@ describe('pullToFolder with the options of a run', () => {
     ]);
   });
 
-  test('a finding of the kind notice is not an operation that failed either: a warning, no summary, the run succeeds', async () => {
+  test('a notice finding is not an operation that failed either: a warning, no summary, the run succeeds', async () => {
     const notice = {
       kind: 'notice',
       id: 'alpha/zion',

@@ -1,12 +1,12 @@
 /**
  * The type-independent parts of a config-manager kind that works with one agent type under
- * `realms/<realm>/realm-config/agents/<AgentType>/<id>.json`: the kinds `oauth-cimd-profiles`,
- * `oauth-issuers` and `oauth-software-publishers`, and any later one of the same shape.
+ * `realms/<realm>/realm-config/agents/<AgentType>/<id>.json`: the commands `oauth-cimd-profiles`,
+ * `oauth-issuers`, `oauth-software-publishers` and `aiagents`, and any later one of the same shape.
  *
  * This module is in `src/ops` and not in the deprecated `src/configManagerOps/` layer, on purpose:
  * decision records 0023 and 0024 (deprecated) and the accepted record 0042 say that new
  * config-manager code is built library first and wrapped in `src/ops`, and the skill
- * `add-a-cli-command` says the same. A kind passes the library's file-set functions of its type
+ * `add-a-cli-command` says the same. A command passes the library's file-set functions of its type
  * ({@link pullAgentKindFileSet} and {@link pushAgentKindFileSet} run them), so the rules of the family
  * are written once:
  * - a realm, a name and the root realm of a Cloud tenant are handled the same way in every kind;
@@ -203,7 +203,7 @@ export interface PushSettings {
 }
 
 /**
- * The pull of the library for one type, as a kind gives it to {@link pullAgentKindFileSet}: `pullCimdProfilesConfig` of the
+ * The pull of the library for one type, as the command of that type gives it to {@link pullAgentKindFileSet}: `pullCimdProfilesConfig` of the
  * library, say, with the arguments in one object.
  */
 export type KindPull = (arguments_: {
@@ -215,7 +215,7 @@ export type KindPull = (arguments_: {
   overrides?: KindOverrides;
 }) => Promise<PullResult>;
 
-/** The push of the library for one type, as a kind gives it to {@link pushAgentKindFileSet}. */
+/** The push of the library for one type, as the command of that type gives it to {@link pushAgentKindFileSet}. */
 export type KindPush = (
   reader: FileSetReader,
   realm?: string
@@ -336,7 +336,7 @@ interface SeenByPush {
  * named (the file name of that id: a name is an id, never a path: `a/b` is the file `a%2Fb.json`; an id that does not fit in
  * a file name is its shortened name), and each file that is read told to `inspectFile`.
  * @param {FileSetReader} reader the reader of the working directory
- * @param {AgentKindSpec} kind what the kind is called, which names the folder
+ * @param {AgentKindSpec} kind what the agent type is called, which names the folder
  * @param {string | undefined} name the object that was named, or undefined for all
  * @param {SeenByPush} seen where the reader tells what it met
  * @param {PushSettings['inspectFile']} inspectFile what to tell about each file

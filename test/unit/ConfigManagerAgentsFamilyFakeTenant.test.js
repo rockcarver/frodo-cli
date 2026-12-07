@@ -176,8 +176,8 @@ const OVERRIDES_FOR = {
   },
 };
 
-/** The kinds: command word, agent type, the objects of alpha that the world holds, a made-up new one. */
-const KINDS = [
+/** The commands of the family that have an agent type of their own: command word, agent type, the objects of alpha that the world holds, a made-up new one. */
+const SPECS = [
   {
     word: 'oauth-cimd-profiles',
     agentType: 'CIMDProfile',
@@ -224,12 +224,12 @@ const KINDS = [
  */
 const SCENARIOS = [];
 
-for (const kind of KINDS) {
-  const k = kind.word;
-  const folder = (realm) => dir(realm, kind.agentType);
+for (const spec of SPECS) {
+  const k = spec.word;
+  const folder = (realm) => dir(realm, spec.agentType);
   const mine = (realm, id, extra) => [
     `${folder(realm)}/${id}.json`,
-    plain(kind.make(id, extra)),
+    plain(spec.make(id, extra)),
   ];
   // the pull
   SCENARIOS.push(
@@ -237,12 +237,12 @@ for (const kind of KINDS) {
     { id: `${k} pull: one realm`, args: ['pull', k], realm: 'alpha' },
     {
       id: `${k} pull: one object of one realm (-i)`,
-      args: ['pull', k, '-i', kind.ids[kind.ids.length - 1]],
+      args: ['pull', k, '-i', spec.ids[spec.ids.length - 1]],
       realm: 'alpha',
     },
     {
       id: `${k} pull: one object (-n, the old name of -i), written in a folder that has a stray file`,
-      args: ['pull', k, '-n', kind.ids[kind.ids.length - 1]],
+      args: ['pull', k, '-n', spec.ids[spec.ids.length - 1]],
       realm: 'alpha',
       files: { [`${folder('alpha')}/stray.json`]: '{ "stray": true }\n' },
     },
@@ -253,12 +253,12 @@ for (const kind of KINDS) {
     },
     {
       id: `${k} pull: an id of another case is found by -i`,
-      args: ['pull', k, '-i', kind.ids[0].toUpperCase()],
+      args: ['pull', k, '-i', spec.ids[0].toUpperCase()],
       realm: 'alpha',
     },
     {
       id: `${k} pull: -i without a realm needs a single one`,
-      args: ['pull', k, '-i', kind.ids[0]],
+      args: ['pull', k, '-i', spec.ids[0]],
     },
     {
       id: `${k} pull: the overrides file (one entry matches, one matches nothing)`,
@@ -287,8 +287,8 @@ for (const kind of KINDS) {
       args: ['pull', k],
       fake: {
         failRequests: [
-          { method: 'GET', path: `/${kind.agentType}/${kind.ids[0]}` },
-          { method: 'GET', path: `/${kind.agentType}?_queryFilter` },
+          { method: 'GET', path: `/${spec.agentType}/${spec.ids[0]}` },
+          { method: 'GET', path: `/${spec.agentType}?_queryFilter` },
         ],
       },
     },
@@ -309,7 +309,7 @@ for (const kind of KINDS) {
       realm: 'bravo',
       world: () => {
         const w = world();
-        w.bravo[kind.agentType] = [];
+        w.bravo[spec.agentType] = [];
         return w;
       },
     }
@@ -320,33 +320,33 @@ for (const kind of KINDS) {
     realm: 'alpha',
     world: () => {
       const w = world();
-      w.alpha[kind.agentType] = [
+      w.alpha[spec.agentType] = [
         'a/b',
         'x'.repeat(260),
         'Collide',
         'collide',
         'with space',
-      ].map((id) => kind.make(id));
+      ].map((id) => spec.make(id));
       return w;
     },
   });
-  if (kind.absent) {
+  if (spec.absent) {
     SCENARIOS.push(
       {
         id: `${k} pull: a deployment that does not have the type`,
         args: ['pull', k],
-        world: kind.absent,
+        world: spec.absent,
       },
       {
         id: `${k} pull: a deployment that does not have the type, one object (-i)`,
-        args: ['pull', k, '-i', kind.ids[0]],
+        args: ['pull', k, '-i', spec.ids[0]],
         realm: 'alpha',
-        world: kind.absent,
+        world: spec.absent,
       }
     );
   }
   // the push
-  const existing = mine('alpha', kind.ids[kind.ids.length - 1]);
+  const existing = mine('alpha', spec.ids[spec.ids.length - 1]);
   const fresh = mine('alpha', 'fresh-one', {
     description: 'a new one',
   });
@@ -363,7 +363,7 @@ for (const kind of KINDS) {
       files: tree(
         mine('alpha', 'fresh-one'),
         mine('alpha', 'fresh-two'),
-        [`${folder('bravo')}/fresh-three.json`, plain(kind.make('fresh-three'))]
+        [`${folder('bravo')}/fresh-three.json`, plain(spec.make('fresh-three'))]
       ),
     },
     {
@@ -383,7 +383,7 @@ for (const kind of KINDS) {
       args: ['push', k, '-i', 'fresh-one'],
       files: tree(mine('alpha', 'fresh-one'), [
         `${folder('bravo')}/fresh-three.json`,
-        plain(kind.make('fresh-three')),
+        plain(spec.make('fresh-three')),
       ]),
     },
     {
@@ -403,7 +403,7 @@ for (const kind of KINDS) {
       realm: 'alpha',
       files: {
         ...tree(mine('alpha', 'fresh-one')),
-        [`${folder('alpha')}/foreign.json`]: json(plain(kind.foreign)),
+        [`${folder('alpha')}/foreign.json`]: json(plain(spec.foreign)),
       },
     },
     {
@@ -422,10 +422,10 @@ for (const kind of KINDS) {
       realm: 'alpha',
       files: {
         [`${folder('alpha')}/a-one.json`]: json(
-          plain(kind.make('Fresh-Case'))
+          plain(spec.make('Fresh-Case'))
         ),
         [`${folder('alpha')}/b-two.json`]: json(
-          plain(kind.make('fresh-case'))
+          plain(spec.make('fresh-case'))
         ),
       },
     },
@@ -436,7 +436,7 @@ for (const kind of KINDS) {
       files: {
         ...tree(mine('alpha', 'fresh-one')),
         [`${folder('alpha')}/escape.json`]: json({
-          ...plain(kind.make('x')),
+          ...plain(spec.make('x')),
           _id: '../escape',
         }),
       },
@@ -447,7 +447,7 @@ for (const kind of KINDS) {
       realm: 'alpha',
       files: {
         [`${folder('alpha')}/fresh-one.json`]: json(
-          (({ _type, ...rest }) => rest)(plain(kind.make('fresh-one')))
+          (({ _type, ...rest }) => rest)(plain(spec.make('fresh-one')))
         ),
       },
     },
@@ -482,7 +482,7 @@ for (const kind of KINDS) {
         failRequests: [
           {
             method: 'PUT',
-            path: `/${kind.agentType}/fresh-one`,
+            path: `/${spec.agentType}/fresh-one`,
           },
         ],
       },
@@ -496,7 +496,7 @@ for (const kind of KINDS) {
         failRequests: [
           {
             method: 'PUT',
-            path: `/${kind.agentType}/fresh-one`,
+            path: `/${spec.agentType}/fresh-one`,
           },
         ],
       },
@@ -508,21 +508,21 @@ for (const kind of KINDS) {
       cloud: true,
     }
   );
-  if (kind.absent) {
+  if (spec.absent) {
     SCENARIOS.push(
       {
         id: `${k} push: a deployment that does not have the type`,
         args: ['push', k],
         realm: 'alpha',
         files: tree(mine('alpha', 'fresh-one')),
-        world: kind.absent,
+        world: spec.absent,
       },
       {
         id: `${k} push: a deployment that does not have the type, one file (-i)`,
         args: ['push', k, '-i', 'fresh-one'],
         realm: 'alpha',
         files: tree(mine('alpha', 'fresh-one')),
-        world: kind.absent,
+        world: spec.absent,
       }
     );
   }
@@ -801,7 +801,7 @@ for (const word of ['agents', 'oauth2-agents']) {
   );
 }
 
-// the AI agents have a command of their own: what the generic commands do with the type (before, they pulled and pushed it)
+// the AI agents have a command of their own: what the commands of the agent supertype (`agents`, `oauth2-agents`) do with the type (before, they pulled and pushed it)
 const AI_AGENT_ENTRY = {
   alpha: { AIAgent: [{ id: 'ai-a', overrides: { description: '${AI_A_TEXT}' } }] },
 };

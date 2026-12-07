@@ -5,8 +5,8 @@
  * fr-config-manager tree, `realms/<realm>/realm-config/agents/SoftwarePublisher/<id>.json`.
  *
  * The pull and the push are the library's file-set functions (`pullSoftwarePublishersConfig`,
- * `pushSoftwarePublishersConfig`), run through the generic runners of {@link ./ConfigManagerAgentKind}, which hold what
- * every kind of the family does with a command line (the realm, a name, the root realm of a Cloud tenant,
+ * `pushSoftwarePublishersConfig`), run through the runners for one agent type of {@link ./ConfigManagerAgentKind}, which hold
+ * what every command of the family does with a command line (the realm, a name, the root realm of a Cloud tenant,
  * `--allow-failures`). What is specific to software publishers is here, and in the library:
  * - a realm offers the type when its list of agent types names it; a realm that does not has nothing to pull or push,
  *   which is not a failure (with a name it is). The library asks for that and for the publishers of the realm with one

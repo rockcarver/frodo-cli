@@ -24,7 +24,7 @@ const EIGHT = [
 ];
 /** Listed in the help although the example config has no entry for them: they exist only on some deployments. */
 const NOT_IN_EXAMPLE = ['SoapSTSAgent', 'OAuth2Thing'];
-const DEDICATED = [
+const COMMAND_TYPES = [
   'CIMDProfile',
   'TrustedJwtIssuer',
   'SoftwarePublisher',
@@ -65,7 +65,8 @@ describe.each(['pull', 'push'])("'config %s agents' full help", (verb) => {
     expect(list).toBeDefined();
     for (const agentType of EIGHT) expect(list).toContain(agentType);
     expect(list).not.toContain('OAuth2Client');
-    for (const agentType of DEDICATED) expect(list).not.toContain(agentType);
+    for (const agentType of COMMAND_TYPES)
+      expect(list).not.toContain(agentType);
   });
 
   test('names the command that handles the OAuth2 clients', () => {
@@ -121,7 +122,7 @@ describe.each(['pull', 'push'])("'config %s agents' full help", (verb) => {
       )) {
         expect(raw).toContain(`"${agentType}": [`);
       }
-      for (const agentType of ['OAuth2Client', ...DEDICATED]) {
+      for (const agentType of ['OAuth2Client', ...COMMAND_TYPES]) {
         expect(raw).not.toContain(`"${agentType}": [`);
       }
     });

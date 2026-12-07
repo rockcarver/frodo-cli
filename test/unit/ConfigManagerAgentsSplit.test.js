@@ -5,7 +5,7 @@ import { describe, expect, it } from '@jest/globals';
  * and `agents` (every other agent type that has no command of its own): the table that says which
  * of the two handles an agent type. The table is pure and imports nothing but the table of the
  * types that have a command of their own, so that this test keeps it honest: the two families and
- * the four dedicated types partition every type name, and the two families together are what the
+ * the four types that have a command of their own partition every type name, and the two families together are what the
  * old command handled. That each family has a `pull` and a `push` command is checked in
  * DedicatedAgentKinds.test.js, next to the table of the types that have a command of their own.
  */
@@ -31,7 +31,7 @@ const EIGHT = [
   'SoapSTSAgent',
   'OAuth2Thing',
 ];
-const DEDICATED = [
+const COMMAND_TYPES = [
   'CIMDProfile',
   'TrustedJwtIssuer',
   'SoftwarePublisher',
@@ -51,7 +51,7 @@ describe('the family of an agent type', () => {
     expect(familyOfAgentType(agentType)).toBe('agents');
   });
 
-  it.each(DEDICATED)(
+  it.each(COMMAND_TYPES)(
     'puts %s in no family: it has a command of its own',
     (agentType) => {
       expect(familyOfAgentType(agentType)).toBeUndefined();
@@ -77,7 +77,7 @@ describe('the family of an agent type', () => {
       expect(skippedForDedicatedKind(agentType)).toBeDefined();
     }
     expect(Object.keys(DEDICATED_AGENT_KINDS).sort()).toEqual(
-      [...DEDICATED].sort()
+      [...COMMAND_TYPES].sort()
     );
   });
 });
@@ -97,7 +97,7 @@ describe('what each choice handles', () => {
 
   it('both is what the old oauth2-agents command handled: every type but the four that have a command of their own', () => {
     expect(NINE.filter((t) => handlesAgentType('both', t))).toEqual(NINE);
-    for (const agentType of [...DEDICATED, ...NINE, 'AIAgent', '']) {
+    for (const agentType of [...COMMAND_TYPES, ...NINE, 'AIAgent', '']) {
       expect(handlesAgentType('both', agentType)).toBe(
         skippedForDedicatedKind(agentType) === undefined
       );
@@ -105,7 +105,7 @@ describe('what each choice handles', () => {
   });
 
   it('the two families never overlap and together are both', () => {
-    for (const agentType of [...NINE, ...DEDICATED, 'AIAgent', '', 'x']) {
+    for (const agentType of [...NINE, ...COMMAND_TYPES, 'AIAgent', '', 'x']) {
       const clients = handlesAgentType('oauth-clients', agentType);
       const agents = handlesAgentType('agents', agentType);
       expect(clients && agents).toBe(false);
@@ -114,7 +114,7 @@ describe('what each choice handles', () => {
   });
 
   it('no choice handles a type that has a command of its own', () => {
-    for (const agentType of DEDICATED) {
+    for (const agentType of COMMAND_TYPES) {
       for (const choice of ['oauth-clients', 'agents', 'both']) {
         expect(handlesAgentType(choice, agentType)).toBe(false);
       }

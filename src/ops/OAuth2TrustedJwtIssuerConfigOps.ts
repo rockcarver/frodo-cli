@@ -5,8 +5,8 @@
  * `realms/<realm>/realm-config/agents/TrustedJwtIssuer/<id>.json`.
  *
  * The pull and the push are the library's file-set functions (`pullTrustedJwtIssuersConfig`,
- * `pushTrustedJwtIssuersConfig`), run through the generic runners of {@link ./ConfigManagerAgentKind}, which hold what
- * every kind of the family does with a command line (the realm, a name, the root realm of a Cloud tenant,
+ * `pushTrustedJwtIssuersConfig`), run through the runners for one agent type of {@link ./ConfigManagerAgentKind}, which hold
+ * what every command of the family does with a command line (the realm, a name, the root realm of a Cloud tenant,
  * `--allow-failures`). What is specific to issuers is here, and in the library:
  * - the type exists on every deployment, so there is no check of availability: a realm that cannot be read is a failed
  *   realm;
