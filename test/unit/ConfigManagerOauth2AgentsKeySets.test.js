@@ -13,8 +13,8 @@ import {
 
 /**
  * Private and secret key material in the files of the OAuth2 clients that the
- * `config-manager pull|push oauth2-agents` command writes and reads itself (record 0055,
- * core record 0013): the key set of an OAuth2 client is `signEncOAuth2ClientConfig.jwkSet`.
+ * `config-manager pull|push oauth2-agents` command writes and reads itself (a pull never writes private or secret key material, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md;
+ * secrets are never exported in the clear, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md): the key set of an OAuth2 client is `signEncOAuth2ClientConfig.jwkSet`.
  * A key set with a private or a symmetric key is not written: the file has
  * `${<ID>_JWKSET}` in its place and a warning says so; a push fills the variable from
  * the key set as it is. The remote consent agent and every other agent type are the

@@ -65,7 +65,7 @@ const KIND_PATHS_IN_REALM = [AGENTS_PATH, path.join('realm-config', 'saml')];
  * Folders of `realm-config/agents` that do not make a tree a kind-path tree, with files or without:
  * the agent types that have a command of their own (the keys of DEDICATED_AGENT_KINDS: CIMD
  * profiles, trusted JWT issuers, software publishers and AI agents). Of the agents an application
- * owns the OAuth2 client and nothing else (record 0042), so a folder of one of these types says
+ * owns the OAuth2 client and nothing else (one folder per application, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md), so a folder of one of these types says
  * nothing about the layout of the applications. A later type that gets a command of its own joins
  * the table and, with it, this list.
  */

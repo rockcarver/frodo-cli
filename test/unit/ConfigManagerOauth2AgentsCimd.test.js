@@ -539,7 +539,7 @@ describe('pull oauth2-agents still handles the other types as before', () => {
   // the overrides of the file, and the library reads, splits, escapes and merges them. What it writes is pinned by the tests of the
   // library and by the fake-tenant table of the agents family (ConfigManagerAgentsFamilyFakeTenant.test.js). The OAuth2 clients
   // are this command's own, and what it does with them is pinned here.
-  test('writes an OAuth2 client in the plain shape and says in the verbose output, once, how many properties it left out of how many OAuth2 clients (record 0054)', async () => {
+  test('writes an OAuth2 client in the plain shape and says in the verbose output, once, how many properties it left out of how many OAuth2 clients (one writer and the plain shape, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0054-a-config-manager-object-has-one-writer-and-agent-files-are-written-in-the-plain-shape.md)', async () => {
     // the single read of each client: one property not set, one inherited, one set
     readAgentByTypeAndId.mockImplementation(async (type, id) => ({
       _id: id,

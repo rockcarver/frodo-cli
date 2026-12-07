@@ -3,7 +3,7 @@ import { Command, Option } from 'commander';
 
 /**
  * The `pull` and `push` commands of the kinds `oauth-cimd-profiles`,
- * `oauth-issuers`, `oauth-software-publishers` and `aiagents` as record 0040 asks of a command that runs several
+ * `oauth-issuers`, `oauth-software-publishers` and `aiagents` as run all, then fail (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md) asks of a command that runs several
  * operations: each one adds the shared `--allow-failures` option (`.multiOp()`),
  * hands its value on to its ops function, and exits 1 when the ops function
  * reports a failure or when the login fails. The commands name no deployment type:

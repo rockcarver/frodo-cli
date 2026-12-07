@@ -369,7 +369,7 @@ function configFileProblem(
  * The agents (every agent type that no other command pulls) are the library's: `pullAgentsConfig` asks the realm for its agent
  * types, lists each type that it pulls and reads each agent, or, when it is given the types and the ids, reads exactly those; it
  * splits and escapes what it read and merges the overrides. The OAuth2 clients are not: in a tree that uses the application
- * layout (decision record 0042) an OAuth2 client that an application owns is not exported here, `pull apps` writes it into the
+ * layout (one folder per application, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md) an OAuth2 client that an application owns is not exported here, `pull apps` writes it into the
  * folder of the application. It is named and skipped, which is not a failure, and the config file is not changed. A realm whose
  * applications cannot be read is one failed operation, and its OAuth2 clients are not exported (the other agents of the realm are).
  *
@@ -445,7 +445,7 @@ export async function configManagerExportOAuth2Agents(
             OAUTH2_CLIENT_AGENT_TYPE as AgentType,
             client.id
           );
-          // the plain shape, before placeholders are escaped and overrides are merged (record 0054)
+          // the plain shape, before placeholders are escaped and overrides are merged (one writer and the plain shape, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0054-a-config-manager-object-has-one-writer-and-agent-files-are-written-in-the-plain-shape.md)
           const plain = toPlainShape(
             clientResponse as unknown as Record<string, unknown>
           );
@@ -454,7 +454,7 @@ export async function configManagerExportOAuth2Agents(
           if (client.overrides) {
             config = mergeDeep(config, plainOverrides(client.overrides));
           }
-          // a key set with private or secret key material is never written (record 0055)
+          // a key set with private or secret key material is never written (no private key material in a file, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md)
           for (const redacted of redactKeySets(
             config as Record<string, unknown>,
             client.id
@@ -693,7 +693,7 @@ function countJsonFiles(folder: string): number {
  * The agents (every agent type that no other command pushes) are the library's: `pushAgentsConfig` lists the folders of the agent
  * types below `realms/<realm>/realm-config/agents` and writes each file as an agent of the type of its folder (a file whose `_type`
  * names another type is refused and nothing is sent for it; the id is the `_id` of the file). The OAuth2 clients are not: in a tree
- * that uses the application layout (decision record 0042) an OAuth2 client that an application owns is not imported here,
+ * that uses the application layout (one folder per application, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md) an OAuth2 client that an application owns is not imported here,
  * `push apps` imports it from the folder of the application. The application folders of the realm tell which clients those are;
  * an OAuth2 client file that one of them owns is named and skipped, which is not a failure, and no file of the tree is changed. A
  * realm whose application folders cannot be read is one failed operation, and its OAuth2 clients are not imported (the other
@@ -841,7 +841,7 @@ export async function configManagerImportAgents(
           await run.run(
             `${realmDir}/${OAUTH2_CLIENT_AGENT_TYPE}/${file}`,
             async () => {
-              // a key set that a pull replaced by a variable is filled from it as JSON text (record 0055)
+              // a key set that a pull replaced by a variable is filled from it as JSON text (no private key material in a file, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0055-a-pull-never-writes-private-or-secret-key-material-into-an-agent-file.md)
               const client = readAgentFile(
                 path.join(clientDir, file),
                 (clientFile) => readJsonFile(clientFile),
