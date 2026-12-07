@@ -4,7 +4,7 @@
  *
  * `config pull|push oauth2-agents` works with any agent type by name and used to write
  * every type it was given. A type that has a kind of its own (`oauth-cimd-profiles`,
- * `oauth-issuers`, `oauth-software-publishers`) gets one writer in a tree, as record 0042 gives an application-owned object one:
+ * `oauth-issuers`, `oauth-software-publishers`, `aiagents`) gets one writer in a tree, as an object that an application owns has one (one folder per application, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md):
  * the generic kind skips the type, says so once per realm and type, and changes nothing else. The
  * skip is not a failure and not an operation of an `OperationRun` (decision record 0040: a thing
  * that does not apply is not a thing that failed), so exit codes and `--allow-failures` are not
@@ -38,6 +38,7 @@ export const DEDICATED_AGENT_KINDS: Readonly<
     kind: 'oauth-software-publishers',
     plural: 'software publishers',
   },
+  AIAgent: { kind: 'aiagents', plural: 'AI agents' },
 };
 
 /**

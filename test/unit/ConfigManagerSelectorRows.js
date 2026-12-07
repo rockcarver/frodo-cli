@@ -170,6 +170,12 @@ export const EXPECTED_SELECTORS = [
     aliases: ['-n', '--name'],
   },
   {
+    command: 'frodo config pull aiagents',
+    id: '--ai-agent-id',
+    name: null,
+    aliases: ['-n', '--name'],
+  },
+  {
     command: 'frodo config pull variables',
     id: '--variable-id',
     name: null,
@@ -295,6 +301,12 @@ export const EXPECTED_SELECTORS = [
   {
     command: 'frodo config push oauth-software-publishers',
     id: '--software-publisher-id',
+    name: null,
+    aliases: ['-n', '--name'],
+  },
+  {
+    command: 'frodo config push aiagents',
+    id: '--ai-agent-id',
     name: null,
     aliases: ['-n', '--name'],
   },

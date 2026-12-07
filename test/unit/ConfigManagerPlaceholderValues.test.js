@@ -58,6 +58,8 @@ describe('the help says where the values come from', () => {
     'frodo config push oauth-cimd-profiles',
     'frodo config pull oauth-software-publishers',
     'frodo config push oauth-software-publishers',
+    'frodo config pull aiagents',
+    'frodo config push aiagents',
     'frodo config push oauth2-agents',
   ];
   const originalArgv = process.argv;
