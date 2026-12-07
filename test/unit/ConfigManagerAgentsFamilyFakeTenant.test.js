@@ -903,6 +903,42 @@ for (const word of ['agents', 'oauth2-agents']) {
   );
 }
 
+// the OAuth2 clients are the CLI's own: a link that resolves is followed, outside the tree too, as before; a folder of the clients that is a
+// link to nowhere or round in a loop fails the command (as `main` did: listing it fails), where a folder that is not there is nothing to push
+const CLIENT = (id) => json(plain(agent(id, 'OAuth2Client')));
+for (const word of ['oauth-clients', 'oauth2-agents']) {
+  const folder = dir('alpha', 'OAuth2Client');
+  SCENARIOS.push(
+    {
+      id: `${word} push: the OAuth2Client folder is a link to a folder that is not there`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: { 'realms/alpha/stray.txt': 'stray' },
+      links: { [folder]: '<outside>/none' },
+    },
+    {
+      id: `${word} push: the OAuth2Client folder is a link to itself`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: { 'realms/alpha/stray.txt': 'stray' },
+      links: { [folder]: 'OAuth2Client' },
+    },
+    {
+      id: `${word} push: the OAuth2Client folder is a link to a folder outside the tree`,
+      args: ['push', word],
+      realm: 'alpha',
+      outside: { 'dir/zion-out.json': CLIENT('zion-out') },
+      links: { [folder]: '<outside>/dir' },
+    },
+    {
+      id: `${word} push: there is no OAuth2Client folder`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: { 'realms/alpha/stray.txt': 'stray' },
+    }
+  );
+}
+
 // the AI agents have a command of their own: what the commands of the agent supertype (`agents`, `oauth2-agents`) do with the type (before, they pulled and pushed it)
 const AI_AGENT_ENTRY = {
   alpha: { AIAgent: [{ id: 'ai-a', overrides: { description: '${AI_A_TEXT}' } }] },

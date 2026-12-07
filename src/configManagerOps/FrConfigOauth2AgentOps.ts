@@ -689,6 +689,20 @@ function countJsonFiles(folder: string): number {
   }
 }
 
+/**
+ * Whether a name is there in its folder, as a folder, a file or a link, also a link whose target is not there or loops.
+ * @param {string} name the path
+ * @returns {boolean} false if there is nothing of that name (or its folder is not there)
+ */
+function nameIsThere(name: string): boolean {
+  try {
+    fs.lstatSync(name);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The folder of the agent types of a realm in a file set. */
 const AGENTS_FOLDER = /^realms\/[^/]+\/realm-config\/agents$/;
 
@@ -831,7 +845,9 @@ export async function configManagerImportAgents(
           getFilePath(`realms/${realmDir}/realm-config/agents`),
           OAUTH2_CLIENT_AGENT_TYPE
         );
-        if (!fs.existsSync(clientDir)) continue;
+        // a folder that is not there is nothing to push; a link that leads nowhere or round in a loop is there, and listing it fails
+        // (and so does the command, as it did before): `existsSync` follows the link and would take it for a folder that is not there
+        if (!nameIsThere(clientDir)) continue;
         let ownershipKnown = true;
         if (owned) {
           try {
