@@ -649,6 +649,19 @@ for (const word of ['agents', 'oauth2-agents']) {
       args: ['pull', word, '--config-file', 'agents.json'],
       files: { 'agents.json': 'not json' },
     },
+    ...[
+      ['a type holds a string', { alpha: { WebAgent: 'web-a' } }],
+      ['a realm holds a string', { alpha: 'zion' }],
+      ['an entry has no id', { alpha: { WebAgent: [{ overrides: {} }] } }],
+      [
+        'the overrides of an entry are a list',
+        { alpha: { WebAgent: [{ id: 'web-a', overrides: ['x'] }] } },
+      ],
+    ].map(([what, content]) => ({
+      id: `${word} pull: a config file of the wrong shape (${what})`,
+      args: ['pull', word, '--config-file', 'agents.json'],
+      files: { 'agents.json': json(content) },
+    })),
     {
       id: `${word} pull: an agent cannot be read and failures are allowed`,
       args: ['pull', word, '--allow-failures'],

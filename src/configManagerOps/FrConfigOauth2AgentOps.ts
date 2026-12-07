@@ -278,6 +278,86 @@ type AgentEntries = Record<
   Record<string, { id: string; overrides?: Record<string, unknown> }[]>
 >;
 
+/** What a JSON value is, in the words of a message. */
+function describeJsonValue(value: unknown): string {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'a list';
+  if (typeof value === 'object') return 'an object';
+  if (typeof value === 'string') return 'a string';
+  if (typeof value === 'number') return 'a number';
+  return 'a boolean';
+}
+
+/**
+ * Check that a config file has the shape that a pull reads: `{ "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }`.
+ * The entries of an agent type that another command pulls are not looked at, because this command only names them.
+ * @param {unknown} content what the file holds
+ * @param {string} file the path of the file, for the message
+ * @param {AgentFamilySelection} family the family that the command pulls
+ * @returns {string | undefined} undefined when the file has the shape, otherwise the message that names the file, the realm and the agent type
+ */
+function configFileProblem(
+  content: unknown,
+  file: string,
+  family: AgentFamilySelection
+): string | undefined {
+  const expected =
+    'Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }';
+  const wrong = (reason: string) =>
+    `The config file ${file} ${reason}. ${expected}`;
+  if (
+    typeof content !== 'object' ||
+    content === null ||
+    Array.isArray(content)
+  ) {
+    return wrong(`is ${describeJsonValue(content)}, not a JSON object`);
+  }
+  for (const [realm, types] of Object.entries(content)) {
+    if (typeof types !== 'object' || types === null || Array.isArray(types)) {
+      return wrong(
+        `holds ${describeJsonValue(types)} for the realm '${realm}', not an object of agent types`
+      );
+    }
+    for (const [agentType, entries] of Object.entries(types)) {
+      if (
+        skippedForDedicatedKind(agentType) ||
+        skippedForOtherFamily(family, agentType)
+      ) {
+        continue;
+      }
+      if (!Array.isArray(entries)) {
+        return wrong(
+          `holds ${describeJsonValue(entries)} for the agent type '${agentType}' of the realm '${realm}', not a list`
+        );
+      }
+      for (const entry of entries) {
+        if (
+          typeof entry !== 'object' ||
+          entry === null ||
+          Array.isArray(entry) ||
+          typeof entry.id !== 'string' ||
+          entry.id === ''
+        ) {
+          return wrong(
+            `has an entry of the agent type '${agentType}' in the realm '${realm}' without an id`
+          );
+        }
+        if (
+          entry.overrides !== undefined &&
+          (typeof entry.overrides !== 'object' ||
+            entry.overrides === null ||
+            Array.isArray(entry.overrides))
+        ) {
+          return wrong(
+            `has an entry '${entry.id}' of the agent type '${agentType}' in the realm '${realm}' whose overrides are not an object`
+          );
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
 /**
  * Export the agents and the OAuth2 clients that are asked for.
  *
@@ -430,6 +510,15 @@ export async function configManagerExportOAuth2Agents(
           ? await everythingOfAgents(run, onlyRealm, agentId, family)
           : (readJsonFile(configFile, false) as AgentEntries | undefined);
       if (!entries) return false;
+      // a file of the wrong shape is refused before anything is asked of the tenant, and the message names the file
+      const problem =
+        configFile === null
+          ? undefined
+          : configFileProblem(entries, configFile, family);
+      if (problem) {
+        printMessage(problem, 'error');
+        return false;
+      }
       // the agents of the library, one group for each realm and agent type of the file, in the order of the file: the library
       // matches an override to an agent by its id alone, so an id that two types hold in one realm gets the overrides of its own type
       const groups: {

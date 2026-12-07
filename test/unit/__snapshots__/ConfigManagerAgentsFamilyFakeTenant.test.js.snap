@@ -175,6 +175,74 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape (a realm holds a string): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+The config file agents.json holds a string for the realm 'alpha', not an object of agent types. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape (a realm holds a string): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape (a type holds a string): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+The config file agents.json holds a string for the agent type 'WebAgent' of the realm 'alpha', not a list. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape (a type holds a string): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape (an entry has no id): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+The config file agents.json has an entry of the agent type 'WebAgent' in the realm 'alpha' without an id. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape (an entry has no id): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape (the overrides of an entry are a list): what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+The config file agents.json has an entry 'web-a' of the agent type 'WebAgent' in the realm 'alpha' whose overrides are not an object. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape (the overrides of an entry are a list): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant agents pull: a config file that is not JSON: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
 Error exporting agents
@@ -4909,6 +4977,74 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 ",
   },
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape (a realm holds a string): what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+The config file agents.json holds a string for the realm 'alpha', not an object of agent types. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape (a realm holds a string): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape (a type holds a string): what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+The config file agents.json holds a string for the agent type 'WebAgent' of the realm 'alpha', not a list. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape (a type holds a string): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape (an entry has no id): what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+The config file agents.json has an entry of the agent type 'WebAgent' in the realm 'alpha' without an id. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape (an entry has no id): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape (the overrides of an entry are a list): what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+The config file agents.json has an entry 'web-a' of the agent type 'WebAgent' in the realm 'alpha' whose overrides are not an object. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape (the overrides of an entry are a list): what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "agents.json",
+  ],
+  "written": {},
 }
 `;
 
