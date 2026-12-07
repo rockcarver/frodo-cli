@@ -358,6 +358,23 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape, in a folder named with a control character: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
+The config file d\\u001b[31md/agents.json is a list, not a JSON object. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant agents pull: a config file of the wrong shape, in a folder named with a control character: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "d[31md/agents.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant agents pull: a config file that is not JSON: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
 Error exporting agents
@@ -3288,6 +3305,26 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: a realm without an OAuth2Client folder, then a realm with one: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
+✔ OAuth2 clients import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: a realm without an OAuth2Client folder, then a realm with one: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client/zion-bravo {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-bravo"}",
+  ],
+  "untouched": [
+    "realms/alpha/stray.txt",
+    "realms/bravo/realm-config/agents/OAuth2Client/zion-bravo.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth-clients push: one client: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
 ✔ OAuth2 clients import completed."
@@ -3302,6 +3339,23 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
   ],
   "untouched": [
     "realms/alpha/realm-config/agents/OAuth2Client/zion-client.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: realm-config is a file, not a folder: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
+✔ OAuth2 clients import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: realm-config is a file, not a folder: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config",
   ],
   "written": {},
 }
@@ -3360,6 +3414,42 @@ exports[`the agents family of config-manager against a fake tenant oauth-clients
   "requests": [],
   "untouched": [
     "realms/alpha/realm-config/agents/OAuth2Client",
+    "realms/alpha/stray.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: the agents folder is a link to itself: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
+✔ OAuth2 clients import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: the agents folder is a link to itself: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents",
+    "realms/alpha/stray.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: the agents folder is a link to nowhere: what the command printed 1`] = `
+"Experimental feature in use: 'frodo config push oauth-clients'. This feature may change without notice.
+✔ OAuth2 clients import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth-clients push: the agents folder is a link to nowhere: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents",
     "realms/alpha/stray.txt",
   ],
   "written": {},
@@ -5678,6 +5768,23 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape, in a folder named with a control character: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
+The config file d\\u001b[31md/agents.json is a list, not a JSON object. Expected: { "<realm>": { "<agent type>": [ { "id": "<id>", "overrides": { ... } } ] } }"
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file of the wrong shape, in a folder named with a control character: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "d[31md/agents.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth2-agents pull: a config file that is not JSON: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config pull oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config pull oauth-clients" and "frodo config pull agents" do together; use them instead.
 Error exporting OAuth2 agents
@@ -6252,6 +6359,26 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a realm without an OAuth2Client folder, then a realm with one: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+✔ Oauth2 Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a realm without an OAuth2Client folder, then a realm with one: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/bravo/realm-config/agents/OAuth2Client/zion-bravo {"_type":{"_id":"OAuth2Client","name":"OAuth2Client","collection":true},"description":"the object zion-bravo"}",
+  ],
+  "untouched": [
+    "realms/alpha/stray.txt",
+    "realms/bravo/realm-config/agents/OAuth2Client/zion-bravo.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: a type folder that is a link to a folder inside the tree: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
 ✔ Oauth2 Agents import completed."
@@ -6504,6 +6631,23 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
 }
 `;
 
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: realm-config is a file, not a folder: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+✔ Oauth2 Agents import completed."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: realm-config is a file, not a folder: what the tenant and the tree saw 1`] = `
+{
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the OAuth2Client folder is a link to a folder outside the tree: what the command printed 1`] = `
 "Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
 ✔ Oauth2 Agents import completed."
@@ -6557,6 +6701,52 @@ exports[`the agents family of config-manager against a fake tenant oauth2-agents
   "requests": [],
   "untouched": [
     "realms/alpha/realm-config/agents/OAuth2Client",
+    "realms/alpha/stray.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the agents folder is a link to itself: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Error importing agents
+Error reading the files of the realm alpha
+  The link 'realms/alpha/realm-config/agents' leads round in a loop.
+✖ Oauth2 Agents import completed with errors.
+1 of 1 agent failed:
+  - alpha: The link 'realms/alpha/realm-config/agents' leads round in a loop."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the agents folder is a link to itself: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents",
+    "realms/alpha/stray.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the agents folder is a link to nowhere: what the command printed 1`] = `
+"Deprecated feature in use: 'frodo config push oauth2-agents'. This command is deprecated and will be removed in a future major release. It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.
+Error importing agents
+Error reading the files of the realm alpha
+  The link 'realms/alpha/realm-config/agents' leads nowhere.
+✖ Oauth2 Agents import completed with errors.
+1 of 1 agent failed:
+  - alpha: The link 'realms/alpha/realm-config/agents' leads nowhere."
+`;
+
+exports[`the agents family of config-manager against a fake tenant oauth2-agents push: the agents folder is a link to nowhere: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/agents",
     "realms/alpha/stray.txt",
   ],
   "written": {},

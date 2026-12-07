@@ -645,6 +645,11 @@ for (const word of ['agents', 'oauth2-agents']) {
       files: { 'agents.json': json(AGENTS_FILE) },
     },
     {
+      id: `${word} pull: a config file of the wrong shape, in a folder named with a control character`,
+      args: ['pull', word, '--config-file', 'd\u001b[31md/agents.json'],
+      files: { 'd\u001b[31md/agents.json': json(['zion']) },
+    },
+    {
       id: `${word} pull: a config file that is not JSON`,
       args: ['pull', word, '--config-file', 'agents.json'],
       files: { 'agents.json': 'not json' },
@@ -963,6 +968,48 @@ for (const word of ['oauth-clients', 'oauth2-agents']) {
       args: ['push', word],
       realm: 'alpha',
       files: { 'realms/alpha/stray.txt': 'stray' },
+    },
+    // a realm without the folder does not end the run: the clients of the realms after it are pushed
+    {
+      id: `${word} push: a realm without an OAuth2Client folder, then a realm with one`,
+      args: ['push', word],
+      files: {
+        'realms/alpha/stray.txt': 'stray',
+        [`${dir('bravo', 'OAuth2Client')}/zion-bravo.json`]:
+          CLIENT('zion-bravo'),
+      },
+    },
+    // the folder is looked for with `lstat`: when what lies above it cannot be looked at, it is not there (a file where a folder
+    // should be: ENOTDIR). The clients half asks nothing more than that, so nothing is pushed and the command ends with 0, as on `main`
+    {
+      id: `${word} push: realm-config is a file, not a folder`,
+      args: ['push', word],
+      realm: 'alpha',
+      files: { 'realms/alpha/realm-config': 'not a folder' },
+    }
+  );
+}
+
+// the agents folder that is a link to nowhere or round in a loop: for the clients half it is a folder that is not there (nothing is
+// pushed and the command ends with 0, as on `main`), where the agents of the library name the link and fail
+for (const [what, target] of [
+  ['to nowhere', '<outside>/none'],
+  ['to itself', 'agents'],
+]) {
+  SCENARIOS.push(
+    {
+      id: `oauth-clients push: the agents folder is a link ${what}`,
+      args: ['push', 'oauth-clients'],
+      realm: 'alpha',
+      files: { 'realms/alpha/stray.txt': 'stray' },
+      links: { 'realms/alpha/realm-config/agents': target },
+    },
+    {
+      id: `oauth2-agents push: the agents folder is a link ${what}`,
+      args: ['push', 'oauth2-agents'],
+      realm: 'alpha',
+      files: { 'realms/alpha/stray.txt': 'stray' },
+      links: { 'realms/alpha/realm-config/agents': target },
     }
   );
 }
