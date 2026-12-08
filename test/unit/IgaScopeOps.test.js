@@ -777,7 +777,7 @@ describe('describe and list', () => {
     expect(await ops.listScopes(true)).toBe(true);
 
     expect(tables[0].rows[0].slice(0, 2)).toEqual([A.id, A.name]);
-    // the count of the permissions that are true, and the kinds the scope gives access to
+    // the count of the permissions that are true, and the sorts of access the scope gives
     expect(tables[0].rows[0].slice(4)).toEqual([2, 'user, role']);
   });
 
