@@ -23,9 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the custom nodes, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The locales, the custom nodes, the endpoints, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes and the endpoints) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -106,7 +106,6 @@ const agents = await ops('FrConfigOauth2AgentOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const raw = await ops('FrConfigRawOps');
 const managedObjects = await ops('FrConfigManagedObjectsOps');
-const endpoints = await ops('FrConfigEndpointsOps');
 const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
 const schedules = await ops('FrConfigSchedulesOps');
@@ -799,25 +798,6 @@ const FAMILIES = [
     files: (n) => [`managed-objects/user/user.${n}.onStore.js`],
     objectsAreKeys: true,
     others: ['managed-objects/other/other.json'],
-  },
-  {
-    family: 'endpoints',
-    under: 'endpoints',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntitiesByType.mockResolvedValue(
-        values.map((name) => ({
-          _id: `endpoint/${name}`,
-          type: 'text/javascript',
-          source: 'run();',
-        }))
-      ),
-    run: () => endpoints.configManagerExportEndpoints(),
-    files: (n, stem = n) => [
-      `endpoints/${n}/${n}.json`,
-      `endpoints/${n}/${stem}.js`,
-    ],
-    stem: true,
-    skipValue: (value) => typeof value === 'string' && value.includes('/'),
   },
   {
     family: 'connector definitions',

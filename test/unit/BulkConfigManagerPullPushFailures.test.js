@@ -13,7 +13,7 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `config-manager
- * push` of `secrets`, `service-objects`, `themes` and `endpoints` (the custom nodes
+ * push` of `secrets`, `service-objects` and `themes` (the custom nodes and the endpoints
  * run through the file-set functions of the library, and
  * ConfigManagerObjectFoldersFakeTenant.test.js runs their failures against the real command). When one item fails, the others still run, one summary names the
  * failed one, and the command fails, unless --allow-failures was given. What
@@ -390,137 +390,6 @@ const CASES = [
 
           expect(attempted).toEqual(['a', 'c']);
           expect(summary()).toMatch(/^1 of 3 realms failed:\n {2}- b: /);
-        },
-      },
-    ],
-  },
-  {
-    name: 'config-manager pull endpoints',
-    file: 'src/configManagerOps/FrConfigEndpointsOps.ts',
-    unit: 'endpoint',
-    summaryName: nameOf,
-    reason: (id) => `could not extract the script of ${id}`,
-    arrange({ failing, attempted, spy }) {
-      frodo.idm.config.readConfigEntitiesByType.mockReset().mockResolvedValue(
-        IDS.map((id) => ({
-          _id: `endpoint/${id}`,
-          source: 'return;',
-          type: 'javascript',
-        }))
-      );
-      spy('src/utils/Config')
-        .extractFrConfigDataToFile.mockReset()
-        .mockImplementation((source, filename, dir) => {
-          const id = dir.split('/')[1];
-          attempted.push(id);
-          if (failing.has(id)) {
-            throw new Error(`could not extract the script of ${id}`);
-          }
-        });
-    },
-    outputs: (id) => `endpoints/${id}/${id}.json`,
-    run: (m, allowFailures) =>
-      m.configManagerExportEndpoints(undefined, allowFailures),
-    readFailure: {
-      arrange: () =>
-        frodo.idm.config.readConfigEntitiesByType
-          .mockReset()
-          .mockRejectedValue(new Error('read failed')),
-      text: /read failed/,
-    },
-    empty: () =>
-      frodo.idm.config.readConfigEntitiesByType
-        .mockReset()
-        .mockResolvedValue([]),
-    extras: [
-      {
-        name: 'a named endpoint that does not exist fails the command whatever --allow-failures says',
-        async test(m, { attempted }) {
-          expect(await m.configManagerExportEndpoints('zzz', true)).toBe(false);
-
-          expect(attempted).toEqual([]);
-          expect(consoleText()).toMatch(/Endpoint 'zzz' not found\./);
-          expect(summaries()).toHaveLength(0);
-        },
-      },
-      {
-        name: 'exports only the named endpoint',
-        async test(m, { attempted }) {
-          expect(await m.configManagerExportEndpoints('c')).toBe(true);
-
-          expect(attempted).toEqual(['c']);
-        },
-      },
-    ],
-  },
-  {
-    name: 'config-manager push endpoints',
-    file: 'src/configManagerOps/FrConfigEndpointsOps.ts',
-    unit: 'endpoint',
-    summaryName: nameOf,
-    reason: (id) => `could not import ${id}`,
-    arrange({ failing, attempted }) {
-      for (const id of IDS) {
-        write(`endpoints/${id}/${id}.json`, {
-          _id: `endpoint/${id}`,
-          file: `${id}.js`,
-          type: 'javascript',
-        });
-        write(`endpoints/${id}/${id}.js`, 'return;');
-      }
-      frodo.idm.config.importConfigEntities
-        .mockReset()
-        .mockImplementation(async (data, entityId, options, callback) => {
-          for (const [id, entity] of Object.entries(data.idm)) {
-            const name = id.split('/')[1];
-            attempted.push(name);
-            if (failing.has(name)) {
-              callback(new Error(`could not import ${name}`), undefined);
-            } else {
-              callback(undefined, entity);
-            }
-          }
-          return [];
-        });
-    },
-    run: (m, allowFailures) =>
-      m.configManagerImportEndpoints(undefined, undefined, allowFailures),
-    readFailure: {
-      arrange: () => remove('endpoints'),
-      text: /No endpoints to import: the folder '.*endpoints' does not exist/,
-    },
-    empty: () => IDS.forEach((id) => remove(`endpoints/${id}`)),
-    extras: [
-      {
-        name: 'a named endpoint that is not in the folder fails the command whatever --allow-failures says',
-        async test(m, { attempted }) {
-          expect(
-            await m.configManagerImportEndpoints('zzz', undefined, true)
-          ).toBe(false);
-
-          expect(attempted).toEqual([]);
-          expect(consoleText()).toMatch(/Endpoint 'zzz' not found\./);
-        },
-      },
-      {
-        name: 'an endpoint folder that cannot be parsed is a failure of that folder, the others are imported',
-        async test(m, { attempted }) {
-          write('endpoints/b/b.json', '{ not json');
-
-          expect(
-            await m.configManagerImportEndpoints(undefined, undefined, false)
-          ).toBe(false);
-
-          expect(attempted).toEqual(['a', 'c']);
-          expect(summary()).toMatch(/^1 of 3 endpoints failed:\n {2}- b: /);
-        },
-      },
-      {
-        name: 'imports only the named endpoint',
-        async test(m, { attempted }) {
-          expect(await m.configManagerImportEndpoints('c')).toBe(true);
-
-          expect(attempted).toEqual(['c']);
         },
       },
     ],

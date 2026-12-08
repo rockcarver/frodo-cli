@@ -20,8 +20,8 @@ import {
  * ConfigManagerPullHostileNames.test.js is the table of what a pull writes; ConfigManagerPushHostileSelectors.test.js
  * is the table of what a push looks for. The locales are not in the rows of this file: they run through the file-set
  * functions of the library, and their round trip of the same names (and the refusal of `C:\x` and `a\b`) is in
- * ConfigManagerLocalesFakeTenant.test.js; only the refusal of `.` and `..` by a push stays here. The custom nodes are only in the
- * refusal of `.` and `..`: they run through the file-set functions too, and the round trip of their names is in
+ * ConfigManagerLocalesFakeTenant.test.js; only the refusal of `.` and `..` by a push stays here. The custom nodes and the endpoints are only
+ * in the refusal of `.` and `..`: they run through the file-set functions too, and the round trip of their names is in
  * ConfigManagerObjectFoldersFakeTenant.test.js. The library is a set of fakes here, the file functions are
  * real, and the files are in a temporary folder.
  */
@@ -121,29 +121,6 @@ const importedEntities = () =>
   );
 
 describe.each(NAMES)('the name %j', (name) => {
-  test('an endpoint is imported with the text of its script, by listing and by name', async () => {
-    facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-      {
-        _id: `endpoint/${name}`,
-        type: 'text/javascript',
-        source: 'return 42;',
-      },
-    ]);
-    expect(await endpoints.configManagerExportEndpoints()).toBe(true);
-
-    expect(await endpoints.configManagerImportEndpoints()).toBe(true);
-    expect(await endpoints.configManagerImportEndpoints(name)).toBe(true);
-
-    const imported = importedEntities();
-    expect(imported.map(([id]) => id)).toEqual([
-      `endpoint/${name}`,
-      `endpoint/${name}`,
-    ]);
-    for (const [, endpoint] of imported) {
-      expect(endpoint.source.trimEnd()).toBe('return 42;');
-    }
-  });
-
   test('a schedule is imported with the text of its script, by listing and by name', async () => {
     facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
       {

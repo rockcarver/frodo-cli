@@ -2239,7 +2239,9 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints pull: a tenant that holds none: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "endpoints",
+  ],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
   ],
@@ -2250,30 +2252,23 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint without a script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
+custom endpoints 'endpoint/bare': its script is not a text
+1 of 3 endpoints failed:
+  - endpoint/bare: its script is not a text",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an endpoint without a script: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
   ],
   "untouched": [],
   "written": {
-    "endpoints/bare/bare.js": "undefined
-",
-    "endpoints/bare/bare.json": "{
-  "_id": "endpoint/bare",
-  "_rev": "00000000-0000-0000-0000-000000000001",
-  "context": "endpoint/bare",
-  "file": "bare.js",
-  "type": "text/javascript"
-}
-",
     "endpoints/zion-ping/zion-ping.js": "// zion-ping
 return { name: 'zion-ping' };
 ",
@@ -2291,31 +2286,23 @@ return { name: 'zion-ping' };
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
+custom endpoints 'endpoint/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+1 of 3 endpoints failed:
+  - endpoint/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an id that holds a placeholder: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
   ],
   "untouched": [],
   "written": {
-    "endpoints/\${ZION_ID}/\${ZION_ID}.js": "// x
-return { name: 'x' };
-",
-    "endpoints/\${ZION_ID}/\${ZION_ID}.json": "{
-  "_id": "endpoint/\${ZION_ID}",
-  "_rev": "00000000-0000-0000-0000-000000000001",
-  "context": "endpoint/x",
-  "file": "\${ZION_ID}.js",
-  "type": "text/javascript"
-}
-",
     "endpoints/zion-ping/zion-ping.js": "// zion-ping
 return { name: 'zion-ping' };
 ",
@@ -2334,10 +2321,9 @@ return { name: 'zion-ping' };
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an object named ..: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoint ..
-'..' does not name an object: an id or a name is not a path
-1 of 2 endpoints failed:
-  - ..: '..' does not name an object: an id or a name is not a path",
+custom endpoints 'endpoint/..': its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 3 endpoints failed:
+  - endpoint/..: its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -2419,31 +2405,23 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an object whose id holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
+custom endpoints 'endpoint/a/b': its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 3 endpoints failed:
+  - endpoint/a/b: its id is not an id of this type: it is not the prefix "endpoint/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant endpoints pull: an object whose id holds a slash: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'endpoint'",
   ],
   "untouched": [],
   "written": {
-    "endpoints/a/a.js": "// a/b
-return { name: 'a/b' };
-",
-    "endpoints/a/a.json": "{
-  "_id": "endpoint/a/b",
-  "_rev": "00000000-0000-0000-0000-000000000001",
-  "context": "endpoint/a/b",
-  "file": "a.js",
-  "type": "text/javascript"
-}
-",
     "endpoints/zion-ping/zion-ping.js": "// zion-ping
 return { name: 'zion-ping' };
 ",
@@ -2475,14 +2453,6 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   ],
   "untouched": [],
   "written": {
-    "endpoints/undefined/undefined.js": "x
-",
-    "endpoints/undefined/undefined.json": "{
-  "_id": "endpointX",
-  "file": "undefined.js",
-  "type": "text/javascript"
-}
-",
     "endpoints/zion-ping/zion-ping.js": "// zion-ping
 return { name: 'zion-ping' };
 ",
@@ -2689,7 +2659,7 @@ return \`\${1}\`;
   "_id": "endpoint/zion-ping",
   "_rev": "00000000-0000-0000-0000-000000000001",
   "context": "endpoint/zion-ping",
-  "description": "uses \${ZION_A} and \\\\\${ZION_B}",
+  "description": "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}",
   "file": "zion-ping.js",
   "type": "text/javascript"
 }
@@ -2734,11 +2704,14 @@ return { name: 'zion-ping' };
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of one object is a file and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoint zion-echo
-Error saving endpoints/zion-echo/zion-echo.js
-  EEXIST: file already exists, mkdir 'endpoints/zion-echo'
-1 of 3 endpoints failed:
-  - zion-echo: EEXIST: file already exists, mkdir 'endpoints/zion-echo'
+Error exporting custom endpoints
+Error writing endpoints/zion-echo/zion-echo.js
+  The path 'endpoints/zion-echo' is a file, not a folder.
+Error writing endpoints/zion-echo/zion-echo.json
+  The path 'endpoints/zion-echo' is a file, not a folder.
+2 of 6 endpoints failed:
+  - endpoints/zion-echo/zion-echo.js: The path 'endpoints/zion-echo' is a file, not a folder.
+  - endpoints/zion-echo/zion-echo.json: The path 'endpoints/zion-echo' is a file, not a folder.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -2784,11 +2757,14 @@ return { name: 'zion-ping' };
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of one object is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoint zion-echo
-Error saving endpoints/zion-echo/zion-echo.js
-  EEXIST: file already exists, mkdir 'endpoints/zion-echo'
-1 of 3 endpoints failed:
-  - zion-echo: EEXIST: file already exists, mkdir 'endpoints/zion-echo'",
+Error exporting custom endpoints
+Error writing endpoints/zion-echo/zion-echo.js
+  The path 'endpoints/zion-echo' is a file, not a folder.
+Error writing endpoints/zion-echo/zion-echo.json
+  The path 'endpoints/zion-echo' is a file, not a folder.
+2 of 6 endpoints failed:
+  - endpoints/zion-echo/zion-echo.js: The path 'endpoints/zion-echo' is a file, not a folder.
+  - endpoints/zion-echo/zion-echo.json: The path 'endpoints/zion-echo' is a file, not a folder.",
   "stdout": "",
 }
 `;
@@ -2889,16 +2865,28 @@ return { name: 'zion-ping' };
 exports[`the types with a folder for each object against a fake tenant endpoints pull: the folder of the type is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoint zion-ping
-ENOTDIR: not a directory, mkdir 'endpoints/zion-ping'
-Error exporting custom endpoint zion-echo
-ENOTDIR: not a directory, mkdir 'endpoints/zion-echo'
-Error exporting custom endpoint matrix-groovy
-ENOTDIR: not a directory, mkdir 'endpoints/matrix-groovy'
-3 of 3 endpoints failed:
-  - zion-ping: ENOTDIR: not a directory, mkdir 'endpoints/zion-ping'
-  - zion-echo: ENOTDIR: not a directory, mkdir 'endpoints/zion-echo'
-  - matrix-groovy: ENOTDIR: not a directory, mkdir 'endpoints/matrix-groovy'",
+Error exporting custom endpoints
+Error writing endpoints/matrix-groovy/matrix-groovy.groovy
+  The path 'endpoints' is a file, not a folder.
+Error writing endpoints/matrix-groovy/matrix-groovy.json
+  The path 'endpoints' is a file, not a folder.
+Error writing endpoints/zion-echo/zion-echo.js
+  The path 'endpoints' is a file, not a folder.
+Error writing endpoints/zion-echo/zion-echo.json
+  The path 'endpoints' is a file, not a folder.
+Error writing endpoints/zion-ping/zion-ping.js
+  The path 'endpoints' is a file, not a folder.
+Error writing endpoints/zion-ping/zion-ping.json
+  The path 'endpoints' is a file, not a folder.
+Error creating the folder endpoints
+  The path 'endpoints' is a file, not a folder.
+6 of 6 endpoints failed:
+  - endpoints/matrix-groovy/matrix-groovy.groovy: The path 'endpoints' is a file, not a folder.
+  - endpoints/matrix-groovy/matrix-groovy.json: The path 'endpoints' is a file, not a folder.
+  - endpoints/zion-echo/zion-echo.js: The path 'endpoints' is a file, not a folder.
+  - endpoints/zion-echo/zion-echo.json: The path 'endpoints' is a file, not a folder.
+  - endpoints/zion-ping/zion-ping.js: The path 'endpoints' is a file, not a folder.
+  - endpoints/zion-ping/zion-ping.json: The path 'endpoints' is a file, not a folder.",
   "stdout": "",
 }
 `;
@@ -2947,10 +2935,9 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull endpoints'. This feature may change without notice.
-Error exporting custom endpoint collide
-The path "endpoints/collide" is the same as "endpoints/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
-1 of 3 endpoints failed:
-  - collide: The path "endpoints/collide" is the same as "endpoints/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+custom endpoints 'endpoint/collide': another object has the same folder name (the name is kept by 'endpoint/Collide')
+1 of 5 endpoints failed:
+  - endpoint/collide: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -3017,18 +3004,22 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that holds no _id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
+Error importing custom endpoints
+Error processing endpoints/zion-echo/zion-echo.json
+  The file endpoints/zion-echo/zion-echo.json holds no _id that is a text.
+1 of 2 endpoints failed:
+  - endpoints/zion-echo/zion-echo.json: The file endpoints/zion-echo/zion-echo.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that holds no _id: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
-    "PUT /openidm/config/undefined {"context":"endpoint/zion-echo","type":"text/javascript","source":"// zion-echo\\nreturn { name: 'zion-echo' };\\n"}",
   ],
   "untouched": [
     "endpoints/zion-echo/zion-echo.js",
@@ -3064,11 +3055,12 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that is not JSON next to the named object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error reading custom endpoint broken
-Error parsing JSON from endpoints/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing custom endpoints
+Error processing endpoints/broken/broken.json
+  Error parsing JSON from endpoints/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 2 endpoints failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - endpoints/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -3092,11 +3084,12 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that is not JSON, all objects: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error reading custom endpoint broken
-Error parsing JSON from endpoints/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing custom endpoints
+Error processing endpoints/broken/broken.json
+  Error parsing JSON from endpoints/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 endpoints failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - endpoints/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -3123,11 +3116,12 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that is not JSON, and the named object is not there: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error reading custom endpoint broken
-Error parsing JSON from endpoints/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing custom endpoints
+Error processing endpoints/broken/broken.json
+  Error parsing JSON from endpoints/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 1 endpoint failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - endpoints/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -3148,19 +3142,14 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that lies in the folder of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error reading custom endpoint stray.txt
-Error reading file endpoints/stray.txt/stray.txt.json
-  ENOTDIR: not a directory, open 'endpoints/stray.txt/stray.txt.json'
-1 of 2 endpoints failed:
-  - stray.txt: ENOTDIR: not a directory, open 'endpoints/stray.txt/stray.txt.json'",
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file that lies in the folder of the type: what the tenant and the tree saw 1`] = `
 {
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
@@ -3176,18 +3165,22 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file whose _id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
+Error importing custom endpoints
+Error processing endpoints/zion-echo/zion-echo.json
+  The file endpoints/zion-echo/zion-echo.json cannot be used: its id does not start with the prefix: not an object of this type.
+1 of 2 endpoints failed:
+  - endpoints/zion-echo/zion-echo.json: The file endpoints/zion-echo/zion-echo.json cannot be used: its id does not start with the prefix: not an object of this type.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: a file whose _id is not an id of the type: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
-    "PUT /openidm/config/other/zion {"_id":"other/zion","context":"endpoint/zion-echo","type":"text/javascript","source":"// zion-echo\\nreturn { name: 'zion-echo' };\\n"}",
   ],
   "untouched": [
     "endpoints/zion-echo/zion-echo.js",
@@ -3302,11 +3295,11 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a folder with no JSON file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error reading custom endpoint nojson
-Error reading file endpoints/nojson/nojson.json
-  ENOENT: no such file or directory, open 'endpoints/nojson/nojson.json'
+Error importing custom endpoints
+Error processing endpoints/nojson/nojson.json
+  The file endpoints/nojson/nojson.json does not exist.
 1 of 2 endpoints failed:
-  - nojson: ENOENT: no such file or directory, open 'endpoints/nojson/nojson.json'",
+  - endpoints/nojson/nojson.json: The file endpoints/nojson/nojson.json does not exist.",
   "stdout": "",
 }
 `;
@@ -3356,10 +3349,11 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a placeholder in the object has no value: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error reading custom endpoint zion-ping
-No value found for placeholder "ZION_MISSING"
+Error importing custom endpoints
+Error processing endpoints/zion-ping/zion-ping.json
+  No value found for placeholder "ZION_MISSING"
 1 of 1 endpoint failed:
-  - zion-ping: No value found for placeholder "ZION_MISSING"",
+  - endpoints/zion-ping/zion-ping.json: No value found for placeholder "ZION_MISSING"",
   "stdout": "",
 }
 `;
@@ -3402,10 +3396,11 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a reference that leaves the folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error reading custom endpoint zion-echo
-The file reference '../../outside.js' must stay inside the config folder.
+Error importing custom endpoints
+Error processing endpoints/zion-echo/zion-echo.json
+  the script refers to a file that is not inside the folder of the object.
 1 of 2 endpoints failed:
-  - zion-echo: The file reference '../../outside.js' must stay inside the config folder.",
+  - endpoints/zion-echo/zion-echo.json: the script refers to a file that is not inside the folder of the object.",
   "stdout": "",
 }
 `;
@@ -3431,10 +3426,11 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a reference to a file that is not there: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error reading custom endpoint zion-echo
-ENOENT: no such file or directory, open 'endpoints/zion-echo/missing.js'
+Error importing custom endpoints
+Error processing endpoints/zion-echo/zion-echo.json
+  The file of the script does not exist.
 1 of 2 endpoints failed:
-  - zion-echo: ENOENT: no such file or directory, open 'endpoints/zion-echo/missing.js'",
+  - endpoints/zion-echo/zion-echo.json: The file of the script does not exist.",
   "stdout": "",
 }
 `;
@@ -3459,17 +3455,19 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a write is refused by the tenant (403): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoint zion-ping
-Error importing idm config entity endpoint/zion-ping
-  Error updating config entity endpoint/zion-ping
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/endpoint/zion-ping
-      Status: 403
-      Code: ERR_BAD_REQUEST
-      Reason: Forbidden
-      Message: refused
+Error importing custom endpoints
+Error processing endpoint/zion-ping
+  Error importing idm config entities
+    Error importing idm config entity endpoint/zion-ping
+      Error updating config entity endpoint/zion-ping
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/endpoint/zion-ping
+          Status: 403
+          Code: ERR_BAD_REQUEST
+          Reason: Forbidden
+          Message: refused
 1 of 1 endpoint failed:
-  - zion-ping: refused",
+  - endpoint/zion-ping: refused",
   "stdout": "",
 }
 `;
@@ -3492,17 +3490,19 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoint zion-ping
-Error importing idm config entity endpoint/zion-ping
-  Error updating config entity endpoint/zion-ping
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/endpoint/zion-ping
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+Error importing custom endpoints
+Error processing endpoint/zion-ping
+  Error importing idm config entities
+    Error importing idm config entity endpoint/zion-ping
+      Error updating config entity endpoint/zion-ping
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/endpoint/zion-ping
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
 1 of 2 endpoints failed:
-  - zion-ping: fake tenant operation failed
+  - endpoint/zion-ping: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -3529,17 +3529,19 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 exports[`the types with a folder for each object against a fake tenant endpoints push: a write is refused by the tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
-Error importing custom endpoint zion-ping
-Error importing idm config entity endpoint/zion-ping
-  Error updating config entity endpoint/zion-ping
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/endpoint/zion-ping
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+Error importing custom endpoints
+Error processing endpoint/zion-ping
+  Error importing idm config entities
+    Error importing idm config entity endpoint/zion-ping
+      Error updating config entity endpoint/zion-ping
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/endpoint/zion-ping
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
 1 of 2 endpoints failed:
-  - zion-ping: fake tenant operation failed",
+  - endpoint/zion-ping: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -3798,14 +3800,19 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
+Error importing custom endpoints
+Error processing endpoints/zion-ping/zion-ping.json
+  The file endpoints/zion-ping/zion-ping.json holds the same _id as the file endpoints/twin/twin.json.
+1 of 2 endpoints failed:
+  - endpoints/zion-ping/zion-ping.json: The file endpoints/zion-ping/zion-ping.json holds the same _id as the file endpoints/twin/twin.json.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant endpoints push: two folders that hold one id: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
