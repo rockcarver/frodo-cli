@@ -38692,7 +38692,6 @@
           "collection": false,
           "name": "CORS Service"
         },
-        "enabled": true,
         "location": "global",
         "nextDescendents": [
           {
@@ -38823,7 +38822,6 @@
           "collection": false,
           "name": "Google Cloud Platform Service Accounts"
         },
-        "enabled": true,
         "location": "global",
         "nextDescendents": []
       },
@@ -39447,7 +39445,6 @@
           "name": "IdmIntegrationService"
         },
         "configurationCacheDuration": 0,
-        "enabled": true,
         "idmDeploymentPath": "openidm",
         "idmDeploymentUrl": "http://idm",
         "idmProvisioningClient": "idm-provisioning",
@@ -39545,7 +39542,6 @@
           "name": "Monitoring"
         },
         "authfilePath": "%BASE_DIR%/%SERVER_URI%/openam_mon_auth",
-        "enabled": true,
         "httpEnabled": false,
         "httpPort": 8082,
         "location": "global",
@@ -50892,7 +50888,6 @@
             "collection": false,
             "name": "Social Identity Provider Service"
           },
-          "enabled": true,
           "location": "/"
         },
         "amSessionPropertyWhitelist": {
@@ -51901,7 +51896,6 @@
             "collection": false,
             "name": "PingOne Worker Service"
           },
-          "enabled": true,
           "location": "/",
           "nextDescendents": [
             {
@@ -52125,7 +52119,6 @@
             "collection": false,
             "name": "Self Service Trees"
           },
-          "enabled": true,
           "location": "/",
           "nextDescendents": [],
           "treeMapping": {
@@ -59010,7 +59003,6 @@
             "collection": false,
             "name": "Social Identity Provider Service"
           },
-          "enabled": true,
           "location": "/alpha"
         },
         "email": {
@@ -59649,7 +59641,6 @@
             "collection": false,
             "name": "PingOne Worker Service"
           },
-          "enabled": true,
           "location": "/alpha",
           "nextDescendents": []
         },
@@ -65144,7 +65135,6 @@
             "collection": false,
             "name": "Social Identity Provider Service"
           },
-          "enabled": true,
           "location": "/bravo"
         },
         "email": {
@@ -65783,7 +65773,6 @@
             "collection": false,
             "name": "PingOne Worker Service"
           },
-          "enabled": true,
           "location": "/bravo",
           "nextDescendents": []
         },

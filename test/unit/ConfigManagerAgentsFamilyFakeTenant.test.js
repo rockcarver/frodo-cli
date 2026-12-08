@@ -27,7 +27,9 @@ const {
  * The scenarios were recorded on the code that existed before the library's file-set functions of the agents family
  * were used (the base commit of the pull request that added this file), with the library 5.0.0-68. No tenant, no secret
  * (the key material below is made up), no master key, no terminal; a temporary HOME and working directory keep it away
- * from real profiles and files.
+ * from real profiles and files. The library 5.0.0-69 moved the AI agents out of its agent functions: the rows that look
+ * an agent up by its id (-i) no longer send the request that lists the AI agents, and nothing else of them changed
+ * (the exit code, the files and the text printed are the ones of 5.0.0-68).
  *
  * Skipped on Windows: the CLI binary shim is a shell script.
  */
@@ -1059,9 +1061,10 @@ for (const word of ['agents', 'oauth2-agents']) {
 }
 SCENARIOS.push(
   {
-    id: 'agents pull: one AI agent by its id (-i)',
+    id: 'agents pull: one AI agent by its id (-i) is not found, and no request asks for the AI agents',
     args: ['pull', 'agents', '-i', 'ai-a'],
     realm: 'alpha',
+    absent: ['/realm-config/agents/AIAgent'],
   },
   {
     id: 'oauth-clients push: the tree of agents with an AI agent folder and a client',
@@ -1284,6 +1287,12 @@ suite('the agents family of config-manager against a fake tenant', () => {
     '%s',
     async (_title, scenario) => {
       const done = await run(scenario);
+      // a request that the scenario says the library must not send
+      for (const part of scenario.absent ?? []) {
+        expect(
+          done.requests.filter((request) => request.includes(part))
+        ).toEqual([]);
+      }
       expect({
         code: done.code,
         requests: done.requests,

@@ -486,7 +486,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
   ],
   "untouched": [],
   "written": {},
@@ -657,12 +656,12 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
 }
 `;
 
-exports[`the agents family of config-manager against a fake tenant agents pull: one AI agent by its id (-i): what the command printed 1`] = `
+exports[`the agents family of config-manager against a fake tenant agents pull: one AI agent by its id (-i) is not found, and no request asks for the AI agents: what the command printed 1`] = `
 "Experimental feature in use: 'frodo config pull agents'. This feature may change without notice.
 Agent 'ai-a' not found in realm 'alpha'. The agent types that have a command of their own (oauth-cimd-profiles, oauth-issuers, oauth-software-publishers, aiagents) are not looked up here."
 `;
 
-exports[`the agents family of config-manager against a fake tenant agents pull: one AI agent by its id (-i): what the tenant and the tree saw 1`] = `
+exports[`the agents family of config-manager against a fake tenant agents pull: one AI agent by its id (-i) is not found, and no request asks for the AI agents: what the tenant and the tree saw 1`] = `
 {
   "code": 1,
   "emptyFolders": [],
@@ -672,7 +671,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
   ],
   "untouched": [],
   "written": {},
@@ -691,7 +689,6 @@ exports[`the agents family of config-manager against a fake tenant agents pull: 
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/IdentityGatewayAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/RemoteConsentAgent?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/agents/AIAgent?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/agents/WebAgent/web-a",
   ],
   "untouched": [],
