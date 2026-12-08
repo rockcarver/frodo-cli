@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from '@jest/globals';
-import { refuseEmptySelector } from '../../src/cli/SelectorOption.ts';
 import { fullName, loadCommandTree } from '../utils/CommandExamples.js';
 
 /**
@@ -73,8 +72,12 @@ describe('the options of the scope commands', () => {
     expect(checked).toBeGreaterThanOrEqual(15);
   });
 
-  it('refuses an empty scope id or name while the command line is parsed, so that an empty variable selects nothing', () => {
+  it('leaves an empty scope id or name to the check of the selectors, which refuses it before the command runs, so that an empty variable selects nothing', () => {
     // https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md
+    // https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md
+    // (an id selector is a plain name in every command): FrodoCommand gives an option that is declared with
+    // `selectorOption` the parser that passes the value on to that check (the refusal itself is run against the
+    // real CLI in test/client_cli/en/iga-scope-arguments.test.js)
     const selectors = [];
     for (const [verb, command] of commands) {
       for (const option of command.options) {
@@ -86,7 +89,8 @@ describe('the options of the scope commands', () => {
     // delete, describe, export and import take -i and -n
     expect(selectors).toHaveLength(8);
     for (const [, , parser] of selectors) {
-      expect(parser).toBe(refuseEmptySelector);
+      expect(parser.name).toBe('emptyValueIsLeftToTheCheck');
+      expect(parser('')).toBe('');
     }
   });
 

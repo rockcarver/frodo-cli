@@ -73,6 +73,15 @@ describe('a command that needs to know what to act on', () => {
   );
 });
 
+// The check of the selectors of FrodoCommand refuses an empty or a blank value with one message, and names -a
+// where the command has it (`describe` has none):
+// https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md
+// (an id selector is a plain name in every command)
+const messageOf = (verb) =>
+  verb === 'describe'
+    ? 'The value must not be empty or blank.'
+    : 'The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.';
+
 describe('an empty id or name never selects a scope', () => {
   test.each([
     ['delete', '-i ""'],
@@ -84,23 +93,25 @@ describe('an empty id or name never selects a scope', () => {
     const { code, stderr } = await run(`iga scope ${verb} ${args}`);
 
     expect(code).toBe(1);
-    expect(stderr).toContain('An empty value never selects all objects');
+    expect(stderr).toContain('argument is invalid');
+    expect(stderr).toContain(messageOf(verb));
     expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
   });
 });
 
 describe('a blank id or name is refused before the login', () => {
   test.each([
-    ['delete', '-i " "', 'The scope id (-i) must not be blank.'],
-    ['delete', '-n "  "', 'The scope name (-n) must not be blank.'],
-    ['describe', '-i " "', 'The scope id (-i) must not be blank.'],
-    ['export', '-n "  "', 'The scope name (-n) must not be blank.'],
-    ['import', '-i " " -f scopes.json', 'The scope id (-i) must not be blank.'],
-  ])('"%s %s" is refused with exit code 1', async (verb, args, message) => {
+    ['delete', '-i " "'],
+    ['delete', '-n "  "'],
+    ['describe', '-i " "'],
+    ['export', '-n "  "'],
+    ['import', '-i " " -f scopes.json'],
+  ])('"%s %s" is refused with exit code 1', async (verb, args) => {
     const { code, stdout, stderr } = await run(`iga scope ${verb} ${args}`);
 
     expect(code).toBe(1);
-    expect(`${stdout}${stderr}`).toContain(message);
+    expect(stderr).toContain('argument is invalid');
+    expect(`${stdout}${stderr}`).toContain(messageOf(verb));
     expect(stderr).not.toMatch(/ECONNREFUSED|\bconnect\b/i);
   });
 });
