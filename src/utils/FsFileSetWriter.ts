@@ -65,9 +65,9 @@ export type FileSetWriter = {
    * is replaced under the spelling of the set (the old entry is removed just before the rename, so a
    * rename that then fails leaves neither the old file nor the new one, and says so in `failed`).
    * Two paths of the set that end on one file of the disk (a link that leads to the same folder, or two
-   * names that the disk takes for one and the check before the write does not know, such as a sharp s and
-   * `ss`): the later one fails and says so, the first is left as it is, and a file of the set is never
-   * removed or written over to make room for another.
+   * names that the disk takes for one and the check before the write does not know, which is any pair that
+   * the key of the set does not fold the way that disk does): the later one fails and says so, the first
+   * is left as it is, and a file of the set is never removed or written over to make room for another.
    *
    * On Windows, a file whose path has a part that is a name of a device (`con`, `nul`, `com1`, `lpt1`, the
    * same with a superscript digit, `conin$`, `conout$`; the device is what comes before the first dot, without
@@ -312,8 +312,8 @@ async function writeOne(
     if (spelled !== name) stale = path.join(folder, spelled);
   }
   // Two paths of the set that end on one file of the disk (a link that leads to the same folder, or two names that
-  // the disk takes for one and the key of the set does not, a sharp s and `ss`): the later one fails, and a file of
-  // the set that is there is never removed or written over to make room for it.
+  // the disk takes for one and the key of the set does not): the later one fails, and a file of the set that is
+  // there is never removed or written over to make room for it.
   const staleInSet =
     stale === undefined
       ? undefined

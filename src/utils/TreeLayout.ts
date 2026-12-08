@@ -3,6 +3,7 @@ import path from 'path';
 import { FrodoError } from '@rockcarver/frodo-lib';
 import { OAUTH2_CLIENT_AGENT_TYPE } from '../ops/AgentFamilies';
 import { DEDICATED_AGENT_KINDS } from '../ops/DedicatedAgentKinds';
+import { sameOnAnyFileSystem } from './ConfigTreePath';
 import { safeFileNameUnderscore } from './FrConfig';
 import {
   CONFIG_MANAGER_APPLICATION_LAYOUTS,
@@ -304,7 +305,7 @@ export function applicationFolderName(applicationName: string): string {
 
 /** Application names that would share one folder. */
 export interface ApplicationFolderCollision {
-  /** The folder name, lower case (file systems that ignore case see the same folder). */
+  /** The folder name in the one form that a file system that ignores case sees as one folder (`sameOnAnyFileSystem`). */
   folder: string;
   /** The distinct application names that map to it, sorted. */
   names: string[];
@@ -312,8 +313,8 @@ export interface ApplicationFolderCollision {
 
 /**
  * Find the applications whose names would share one folder: names that become
- * the same safe name, or that differ only in case, because a case-insensitive
- * file system keeps them in one folder. Names that leave no usable folder name
+ * the same safe name, or that a file system that ignores case (and folds it in full:
+ * a sharp s and `ss` are one name) keeps in one folder. Names that leave no usable folder name
  * all map to the empty folder name, so they collide with each other.
  * @param {string[]} applicationNames the names of the applications
  * @returns {ApplicationFolderCollision[]} one entry per folder that more than one name maps to, sorted by folder
@@ -323,7 +324,7 @@ export function findApplicationFolderCollisions(
 ): ApplicationFolderCollision[] {
   const byFolder = new Map<string, Set<string>>();
   for (const name of new Set(applicationNames)) {
-    const folder = safeFileNameUnderscore(name).toLowerCase();
+    const folder = sameOnAnyFileSystem(safeFileNameUnderscore(name));
     if (!byFolder.has(folder)) byFolder.set(folder, new Set());
     byFolder.get(folder).add(name);
   }

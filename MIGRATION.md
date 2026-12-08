@@ -1831,13 +1831,19 @@ value is now one name, so it cannot lead out of the config folder:
   control character, `%`, `?` or `#`), two names that become one file name in one pull (`a/b` and `a%2Fb`
   are both `a%2Fb`, and the names `a*b` and `ab` of two scripts are both `ab`: the
   later one) and two names that are one file on a file system
-  that ignores case or Unicode form (`A` and `a`, `\u00e9` and `e\u0301`: the later
-  one) are not pulled. The message names both objects. The object is named as
+  that ignores case or Unicode form (`A` and `a`, `\u00e9` and `e\u0301`, a sharp s and `ss`, a final sigma and a
+  sigma: the later one) are not pulled. The message names both objects. The object is named as
   failed, the other objects are written, and the command exits with code 1, or 0
   with `--allow-failures`, as for any object that cannot be pulled. The realm of `pull saml`, `pull
   oauth2-agents` and `pull authz-policies` that is not a name was skipped with a
   warning and exit code 0: it is a failure now. Two journeys, scripts or themes
-  that differ only in case worked on Linux and fail now.
+  that differ only in case worked on Linux and fail now. The sentence above, for a sharp s and `ss`
+  or a final sigma and a sigma, holds for the pulls that claim their files one by one (scripts,
+  journeys, themes). A pull that hands a set of files to the file writer (for example
+  `config pull oauth-issuers`) refuses the whole set for such a pair when the CLI is built with
+  library 5.0.0-68: nothing of that type is written, and `--allow-failures` does not give exit
+  code 0. With library 5.0.0-69 the library reports the collision itself, the later object
+  fails and the other objects are written, as above.
 - `pull raw` takes a path as it is, because a path is what it names, and refuses
   one that leaves the config folder, holds a backslash, `C:` or a control character.
   `pull journeys --clean` and `migrate applications` remove files only inside the
