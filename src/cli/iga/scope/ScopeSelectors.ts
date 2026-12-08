@@ -2,9 +2,10 @@ import { printMessage } from '../../../utils/Console';
 
 /**
  * Refuses a scope id or name that is nothing but blanks, before the command
- * logs in. An empty value is already refused while the command line is parsed
- * (`selectorOption`); a blank one gets through that and would be sent to the
- * tenant, where the library refuses it only after the login.
+ * logs in. The check of the selectors that runs before every command already
+ * refuses an empty or blank value that is typed or picked; this stays for a
+ * caller that reaches the action without the command line, so that a blank value
+ * is never sent to the tenant, where the library refuses it only after the login.
  * @param {object} options the parsed options of the command
  * @param {string} options.scopeId the value of -i, if given
  * @param {string} options.scopeName the value of -n, if given
