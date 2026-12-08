@@ -551,7 +551,8 @@ describe.each(CASES)('$name', (c) => {
     });
     frodo.utils.escapePlaceholders.mockReset().mockImplementation((x) => x);
     const frConfig = spy('src/utils/FrConfig');
-    frConfig.fileFilter.mockReset().mockReturnValue(true);
+    // no module of this table filters scripts any more (the endpoints are the library's): the spy has no `fileFilter` unless one imports it
+    frConfig.fileFilter?.mockReset().mockReturnValue(true);
     frConfig.lodashMerge
       .mockReset()
       .mockImplementation((a, b) => ({ ...a, ...b }));
