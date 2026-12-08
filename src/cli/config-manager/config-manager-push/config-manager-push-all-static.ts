@@ -40,6 +40,10 @@ export default function setup() {
         `  Report failed steps but exit with code 0:\n` +
         c.command(
           `  $ frodo config push all-static -D ./config --allow-failures ${s.connId}\n`
+        ) +
+        `  Push static configuration whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the push refuses such a script):\n` +
+        c.command(
+          `  $ frodo config push all-static -D ./config --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .usesRealm({ tenantWide: true })

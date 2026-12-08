@@ -64,7 +64,7 @@ Error Exporting SAML2 Providers
 • Exported 0 bravo realm policies.
 • Exported 3 bravo realm policy sets.
 • Exported 3 bravo realm resource types.
-1 of 32 items failed:
+1 of 34 items failed:
   - Error Exporting SAML2 Providers: Script with UUID 85523e71-2d77-4577-b078-6f9674cc54e2 could not be found in realm /alpha
 "
 `;
@@ -11940,7 +11940,7 @@ Error Exporting SAML2 Providers
 • Exported 1 secret stores.
 • Exported 2 bravo realm services.
 • Exported 8 bravo realm themes.
-1 of 58 items failed:
+1 of 60 items failed:
   - Error Exporting SAML2 Providers: Script with UUID 85523e71-2d77-4577-b078-6f9674cc54e2 could not be found in realm /alpha
 "
 `;
@@ -189992,163 +189992,6 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/banking-assistant.agent.json 1`] = `
-{
-  "agent": {
-    "banking-assistant": {
-      "_id": "banking-assistant",
-      "_type": {
-        "_id": "AIAgent",
-        "collection": true,
-        "name": "AI Agents",
-      },
-      "advancedOAuth2ClientConfig": {
-        "acceptedJwtIssuers": [],
-        "allowedResourceServerAudienceValues": [],
-        "clientUri": [],
-        "contacts": [],
-        "customProperties": [],
-        "descriptions": [],
-        "grantTypes": [
-          "authorization_code",
-        ],
-        "introspectionPolicySets": [],
-        "isConsentImplied": false,
-        "javascriptOrigins": [],
-        "logoUri": [],
-        "mixUpMitigation": false,
-        "name": [],
-        "policyUri": [],
-        "refreshTokenGracePeriod": 0,
-        "requestUris": [],
-        "require_pushed_authorization_requests": false,
-        "responseTypes": [
-          "code",
-          "token",
-          "id_token",
-          "code token",
-          "token id_token",
-          "code id_token",
-          "code token id_token",
-          "device_code",
-          "device_code id_token",
-        ],
-        "sectorIdentifierUri": null,
-        "softwareIdentity": null,
-        "softwareVersion": null,
-        "subjectType": "public",
-        "tokenEndpointAuthMethod": "client_secret_basic",
-        "tokenExchangeAuthLevel": 0,
-        "tosURI": [],
-        "treeName": "[Empty]",
-        "updateAccessToken": null,
-      },
-      "aiAgentIdentityAttributes": {
-        "_id": "ec85268c-729a-47a2-887e-6d2884a0fdb1",
-        "customAttributes": {
-          "atmAccess": "false",
-        },
-        "description": "A digital banking assistant.",
-        "name": "Banking Assistant",
-        "oauth2ClientId": "banking-assistant",
-      },
-      "aiAgentIdentityUid": "ec85268c-729a-47a2-887e-6d2884a0fdb1",
-      "coreOAuth2ClientConfig": {
-        "accessTokenLifetime": 0,
-        "authorizationCodeLifetime": 0,
-        "clientName": [
-          "banking-assistant",
-        ],
-        "clientType": "Confidential",
-        "defaultScopes": [],
-        "loopbackInterfaceRedirection": false,
-        "redirectionUris": [],
-        "refreshTokenLifetime": 0,
-        "scopes": [],
-        "secretLabelIdentifier": null,
-        "status": "Active",
-      },
-      "coreOpenIDClientConfig": {
-        "backchannel_logout_session_required": false,
-        "backchannel_logout_uri": null,
-        "claims": [],
-        "clientSessionUri": null,
-        "defaultAcrValues": [],
-        "defaultMaxAge": 600,
-        "defaultMaxAgeEnabled": false,
-        "jwtTokenLifetime": 0,
-        "postLogoutRedirectUri": [],
-      },
-      "coreUmaClientConfig": {
-        "claimsRedirectionUris": [],
-      },
-      "overrideOAuth2ClientConfig": {
-        "acceptAudienceParametersInTokenExchangeRequests": false,
-        "accessTokenMayActScript": "[Empty]",
-        "accessTokenModificationPluginType": "PROVIDER",
-        "accessTokenModificationScript": "[Empty]",
-        "authorizeEndpointDataProviderClass": "org.forgerock.oauth2.core.plugins.registry.DefaultEndpointDataProvider",
-        "authorizeEndpointDataProviderPluginType": "PROVIDER",
-        "authorizeEndpointDataProviderScript": "[Empty]",
-        "clientsCanSkipConsent": false,
-        "enableApplicationContext": false,
-        "enableRemoteConsent": false,
-        "evaluateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeEvaluator",
-        "evaluateScopePluginType": "PROVIDER",
-        "evaluateScopeScript": "[Empty]",
-        "issueRefreshToken": true,
-        "issueRefreshTokenOnRefreshedToken": true,
-        "oidcClaimsPluginType": "PROVIDER",
-        "oidcClaimsScript": "[Empty]",
-        "oidcMayActScript": "[Empty]",
-        "overrideableOIDCClaims": [],
-        "providerOverridesEnabled": false,
-        "remoteConsentServiceId": null,
-        "scopesPolicySet": "oauth2Scopes",
-        "statelessTokensEnabled": false,
-        "tokenEncryptionEnabled": false,
-        "useForceAuthnForMaxAge": false,
-        "usePolicyEngineForScope": false,
-        "validateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeValidator",
-        "validateScopePluginType": "PROVIDER",
-        "validateScopeScript": "[Empty]",
-      },
-      "signEncOAuth2ClientConfig": {
-        "authorizationResponseEncryptionAlgorithm": null,
-        "authorizationResponseEncryptionMethod": null,
-        "authorizationResponseSigningAlgorithm": "RS256",
-        "clientJwtPublicKey": null,
-        "idTokenEncryptionAlgorithm": "RSA-OAEP-256",
-        "idTokenEncryptionEnabled": false,
-        "idTokenEncryptionMethod": "A128CBC-HS256",
-        "idTokenPublicEncryptionKey": null,
-        "idTokenSignedResponseAlg": "RS256",
-        "jwkSet": null,
-        "jwkStoreCacheMissCacheTime": 60000,
-        "jwksCacheTimeout": 3600000,
-        "jwksUri": null,
-        "mTLSCertificateBoundAccessTokens": false,
-        "mTLSSubjectDN": null,
-        "mTLSTrustedCert": null,
-        "publicKeyLocation": "jwks_uri",
-        "requestParameterEncryptedAlg": null,
-        "requestParameterEncryptedEncryptionAlgorithm": "A128CBC-HS256",
-        "requestParameterSignedAlg": null,
-        "tokenEndpointAuthSigningAlgorithm": "RS256",
-        "tokenIntrospectionEncryptedResponseAlg": "RSA-OAEP-256",
-        "tokenIntrospectionEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
-        "tokenIntrospectionResponseFormat": "JSON",
-        "tokenIntrospectionSignedResponseAlg": "RS256",
-        "userinfoEncryptedResponseAlg": null,
-        "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
-        "userinfoResponseFormat": "JSON",
-        "userinfoSignedResponseAlg": null,
-      },
-    },
-  },
-}
-`;
-
 exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/cdsso-ig-agent.agent.json 1`] = `
 {
   "agent": {
@@ -191048,9 +190891,301 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/investment-advisor.agent.json 1`] = `
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/my-policy-agent.agent.json 1`] = `
 {
   "agent": {
+    "my-policy-agent": {
+      "_id": "my-policy-agent",
+      "_type": {
+        "_id": "2.2_Agent",
+        "collection": true,
+        "name": "Policy Agents",
+      },
+      "cdssoRootUrl": [],
+      "description": null,
+      "status": "Active",
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/sharedTestApp.agent.json 1`] = `
+{
+  "agent": {
+    "sharedTestApp": {
+      "_id": "sharedTestApp",
+      "_type": {
+        "_id": "SharedAgent",
+        "collection": true,
+        "name": "Shared Agents",
+      },
+      "agentProfilesAllowedToRead": [],
+      "cdssoRootUrl": [],
+      "status": "Active",
+      "userpassword": null,
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/test.agent.json 1`] = `
+{
+  "agent": {
+    "test": {
+      "_id": "test",
+      "_type": {
+        "_id": "RemoteConsentAgent",
+        "collection": true,
+        "name": "OAuth2 Remote Consent Service",
+      },
+      "agentgroup": null,
+      "jwkSet": null,
+      "jwkStoreCacheMissCacheTime": 60000,
+      "jwksCacheTimeout": 3600000,
+      "jwksUri": null,
+      "metadataUrl": null,
+      "publicKeyLocation": "jwks_uri",
+      "pushedConsentAuthenticationMethod": "None",
+      "pushedConsentRequestUrl": null,
+      "remoteConsentRedirectUrl": null,
+      "remoteConsentRequestEncryptionAlgorithm": "RSA-OAEP-256",
+      "remoteConsentRequestEncryptionEnabled": true,
+      "remoteConsentRequestEncryptionMethod": "A128GCM",
+      "remoteConsentRequestSigningAlgorithm": "RS256",
+      "remoteConsentResponseEncryptionAlgorithm": "RSA-OAEP-256",
+      "remoteConsentResponseEncryptionMethod": "A128GCM",
+      "remoteConsentResponseSigningAlg": "RS256",
+      "requestTimeLimit": 180,
+      "resourceOwnerSessionProperties": {},
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/test-software-publisher.agent.json 1`] = `
+{
+  "agent": {
+    "test software publisher": {
+      "_id": "test software publisher",
+      "_type": {
+        "_id": "SoftwarePublisher",
+        "collection": true,
+        "name": "OAuth2 Software Publisher",
+      },
+      "agentgroup": null,
+      "issuer": null,
+      "jwkSet": null,
+      "jwkStoreCacheMissCacheTime": 60000,
+      "jwksCacheTimeout": 3600000,
+      "jwksUri": null,
+      "publicKeyLocation": "jwks_uri",
+      "softwareStatementSigningAlgorithm": "RS256",
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/test123.agent.json 1`] = `
+{
+  "agent": {
+    "test123": {
+      "_id": "test123",
+      "_type": {
+        "_id": "IdentityGatewayAgent",
+        "collection": true,
+        "name": "Identity Gateway Agents",
+      },
+      "agentgroup": null,
+      "igCdssoLoginUrlTemplate": null,
+      "igCdssoRedirectUrls": [],
+      "igTokenIntrospection": "None",
+      "secretLabelIdentifier": null,
+      "status": "Active",
+      "userpassword": null,
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agentGroup/test_ig_group.agentGroup.json 1`] = `
+{
+  "agentGroup": {
+    "test_ig_group": {
+      "_id": "test_ig_group",
+      "_type": {
+        "_id": "IdentityGatewayAgent",
+        "collection": true,
+        "name": "Identity Gateway Agents",
+      },
+      "igCdssoLoginUrlTemplate": null,
+      "igCdssoRedirectUrls": [],
+      "igTokenIntrospection": "None",
+      "status": "Active",
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/aiAgent/banking-assistant.aiAgent.json 1`] = `
+{
+  "aiAgent": {
+    "banking-assistant": {
+      "_id": "banking-assistant",
+      "_type": {
+        "_id": "AIAgent",
+        "collection": true,
+        "name": "AI Agents",
+      },
+      "advancedOAuth2ClientConfig": {
+        "acceptedJwtIssuers": [],
+        "allowedResourceServerAudienceValues": [],
+        "clientUri": [],
+        "contacts": [],
+        "customProperties": [],
+        "descriptions": [],
+        "grantTypes": [
+          "authorization_code",
+        ],
+        "introspectionPolicySets": [],
+        "isConsentImplied": false,
+        "javascriptOrigins": [],
+        "logoUri": [],
+        "mixUpMitigation": false,
+        "name": [],
+        "policyUri": [],
+        "refreshTokenGracePeriod": 0,
+        "requestUris": [],
+        "require_pushed_authorization_requests": false,
+        "responseTypes": [
+          "code",
+          "token",
+          "id_token",
+          "code token",
+          "token id_token",
+          "code id_token",
+          "code token id_token",
+          "device_code",
+          "device_code id_token",
+        ],
+        "sectorIdentifierUri": null,
+        "softwareIdentity": null,
+        "softwareVersion": null,
+        "subjectType": "public",
+        "tokenEndpointAuthMethod": "client_secret_basic",
+        "tokenExchangeAuthLevel": 0,
+        "tosURI": [],
+        "treeName": "[Empty]",
+        "updateAccessToken": null,
+      },
+      "aiAgentIdentityAttributes": {
+        "_id": "ec85268c-729a-47a2-887e-6d2884a0fdb1",
+        "customAttributes": {
+          "atmAccess": "false",
+        },
+        "description": "A digital banking assistant.",
+        "name": "Banking Assistant",
+        "oauth2ClientId": "banking-assistant",
+      },
+      "aiAgentIdentityUid": "ec85268c-729a-47a2-887e-6d2884a0fdb1",
+      "coreOAuth2ClientConfig": {
+        "accessTokenLifetime": 0,
+        "authorizationCodeLifetime": 0,
+        "clientName": [
+          "banking-assistant",
+        ],
+        "clientType": "Confidential",
+        "defaultScopes": [],
+        "loopbackInterfaceRedirection": false,
+        "redirectionUris": [],
+        "refreshTokenLifetime": 0,
+        "scopes": [],
+        "secretLabelIdentifier": null,
+        "status": "Active",
+      },
+      "coreOpenIDClientConfig": {
+        "backchannel_logout_session_required": false,
+        "backchannel_logout_uri": null,
+        "claims": [],
+        "clientSessionUri": null,
+        "defaultAcrValues": [],
+        "defaultMaxAge": 600,
+        "defaultMaxAgeEnabled": false,
+        "jwtTokenLifetime": 0,
+        "postLogoutRedirectUri": [],
+      },
+      "coreUmaClientConfig": {
+        "claimsRedirectionUris": [],
+      },
+      "overrideOAuth2ClientConfig": {
+        "acceptAudienceParametersInTokenExchangeRequests": false,
+        "accessTokenMayActScript": "[Empty]",
+        "accessTokenModificationPluginType": "PROVIDER",
+        "accessTokenModificationScript": "[Empty]",
+        "authorizeEndpointDataProviderClass": "org.forgerock.oauth2.core.plugins.registry.DefaultEndpointDataProvider",
+        "authorizeEndpointDataProviderPluginType": "PROVIDER",
+        "authorizeEndpointDataProviderScript": "[Empty]",
+        "clientsCanSkipConsent": false,
+        "enableApplicationContext": false,
+        "enableRemoteConsent": false,
+        "evaluateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeEvaluator",
+        "evaluateScopePluginType": "PROVIDER",
+        "evaluateScopeScript": "[Empty]",
+        "issueRefreshToken": true,
+        "issueRefreshTokenOnRefreshedToken": true,
+        "oidcClaimsPluginType": "PROVIDER",
+        "oidcClaimsScript": "[Empty]",
+        "oidcMayActScript": "[Empty]",
+        "overrideableOIDCClaims": [],
+        "providerOverridesEnabled": false,
+        "remoteConsentServiceId": null,
+        "scopesPolicySet": "oauth2Scopes",
+        "statelessTokensEnabled": false,
+        "tokenEncryptionEnabled": false,
+        "useForceAuthnForMaxAge": false,
+        "usePolicyEngineForScope": false,
+        "validateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeValidator",
+        "validateScopePluginType": "PROVIDER",
+        "validateScopeScript": "[Empty]",
+      },
+      "signEncOAuth2ClientConfig": {
+        "authorizationResponseEncryptionAlgorithm": null,
+        "authorizationResponseEncryptionMethod": null,
+        "authorizationResponseSigningAlgorithm": "RS256",
+        "clientJwtPublicKey": null,
+        "idTokenEncryptionAlgorithm": "RSA-OAEP-256",
+        "idTokenEncryptionEnabled": false,
+        "idTokenEncryptionMethod": "A128CBC-HS256",
+        "idTokenPublicEncryptionKey": null,
+        "idTokenSignedResponseAlg": "RS256",
+        "jwkSet": null,
+        "jwkStoreCacheMissCacheTime": 60000,
+        "jwksCacheTimeout": 3600000,
+        "jwksUri": null,
+        "mTLSCertificateBoundAccessTokens": false,
+        "mTLSSubjectDN": null,
+        "mTLSTrustedCert": null,
+        "publicKeyLocation": "jwks_uri",
+        "requestParameterEncryptedAlg": null,
+        "requestParameterEncryptedEncryptionAlgorithm": "A128CBC-HS256",
+        "requestParameterSignedAlg": null,
+        "tokenEndpointAuthSigningAlgorithm": "RS256",
+        "tokenIntrospectionEncryptedResponseAlg": "RSA-OAEP-256",
+        "tokenIntrospectionEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
+        "tokenIntrospectionResponseFormat": "JSON",
+        "tokenIntrospectionSignedResponseAlg": "RS256",
+        "userinfoEncryptedResponseAlg": null,
+        "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
+        "userinfoResponseFormat": "JSON",
+        "userinfoSignedResponseAlg": null,
+      },
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/aiAgent/investment-advisor.aiAgent.json 1`] = `
+{
+  "aiAgent": {
     "investment-advisor": {
       "_id": "investment-advisor",
       "_type": {
@@ -191207,9 +191342,9 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/lending-agent.agent.json 1`] = `
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/aiAgent/lending-agent.aiAgent.json 1`] = `
 {
-  "agent": {
+  "aiAgent": {
     "lending-agent": {
       "_id": "lending-agent",
       "_type": {
@@ -191366,125 +191501,9 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/my-policy-agent.agent.json 1`] = `
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/aiAgent/testAgent.aiAgent.json 1`] = `
 {
-  "agent": {
-    "my-policy-agent": {
-      "_id": "my-policy-agent",
-      "_type": {
-        "_id": "2.2_Agent",
-        "collection": true,
-        "name": "Policy Agents",
-      },
-      "cdssoRootUrl": [],
-      "description": null,
-      "status": "Active",
-    },
-  },
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/sharedTestApp.agent.json 1`] = `
-{
-  "agent": {
-    "sharedTestApp": {
-      "_id": "sharedTestApp",
-      "_type": {
-        "_id": "SharedAgent",
-        "collection": true,
-        "name": "Shared Agents",
-      },
-      "agentProfilesAllowedToRead": [],
-      "cdssoRootUrl": [],
-      "status": "Active",
-      "userpassword": null,
-    },
-  },
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/test.agent.json 1`] = `
-{
-  "agent": {
-    "test": {
-      "_id": "test",
-      "_type": {
-        "_id": "RemoteConsentAgent",
-        "collection": true,
-        "name": "OAuth2 Remote Consent Service",
-      },
-      "agentgroup": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "metadataUrl": null,
-      "publicKeyLocation": "jwks_uri",
-      "pushedConsentAuthenticationMethod": "None",
-      "pushedConsentRequestUrl": null,
-      "remoteConsentRedirectUrl": null,
-      "remoteConsentRequestEncryptionAlgorithm": "RSA-OAEP-256",
-      "remoteConsentRequestEncryptionEnabled": true,
-      "remoteConsentRequestEncryptionMethod": "A128GCM",
-      "remoteConsentRequestSigningAlgorithm": "RS256",
-      "remoteConsentResponseEncryptionAlgorithm": "RSA-OAEP-256",
-      "remoteConsentResponseEncryptionMethod": "A128GCM",
-      "remoteConsentResponseSigningAlg": "RS256",
-      "requestTimeLimit": 180,
-      "resourceOwnerSessionProperties": {},
-    },
-  },
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/test-software-publisher.agent.json 1`] = `
-{
-  "agent": {
-    "test software publisher": {
-      "_id": "test software publisher",
-      "_type": {
-        "_id": "SoftwarePublisher",
-        "collection": true,
-        "name": "OAuth2 Software Publisher",
-      },
-      "agentgroup": null,
-      "issuer": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "publicKeyLocation": "jwks_uri",
-      "softwareStatementSigningAlgorithm": "RS256",
-    },
-  },
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/test123.agent.json 1`] = `
-{
-  "agent": {
-    "test123": {
-      "_id": "test123",
-      "_type": {
-        "_id": "IdentityGatewayAgent",
-        "collection": true,
-        "name": "Identity Gateway Agents",
-      },
-      "agentgroup": null,
-      "igCdssoLoginUrlTemplate": null,
-      "igCdssoRedirectUrls": [],
-      "igTokenIntrospection": "None",
-      "secretLabelIdentifier": null,
-      "status": "Active",
-      "userpassword": null,
-    },
-  },
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agent/testAgent.agent.json 1`] = `
-{
-  "agent": {
+  "aiAgent": {
     "testAgent": {
       "_id": "testAgent",
       "_type": {
@@ -191635,25 +191654,6 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
         "userinfoResponseFormat": "JSON",
         "userinfoSignedResponseAlg": null,
       },
-    },
-  },
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-alpha/agentGroup/test_ig_group.agentGroup.json 1`] = `
-{
-  "agentGroup": {
-    "test_ig_group": {
-      "_id": "test_ig_group",
-      "_type": {
-        "_id": "IdentityGatewayAgent",
-        "collection": true,
-        "name": "Identity Gateway Agents",
-      },
-      "igCdssoLoginUrlTemplate": null,
-      "igCdssoRedirectUrls": [],
-      "igTokenIntrospection": "None",
-      "status": "Active",
     },
   },
 }
@@ -228225,173 +228225,6 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-bravo/agent/brian-agent.agent.json 1`] = `
-{
-  "agent": {
-    "brian-agent": {
-      "_id": "brian-agent",
-      "_type": {
-        "_id": "AIAgent",
-        "collection": true,
-        "name": "AI Agents",
-      },
-      "advancedOAuth2ClientConfig": {
-        "acceptedJwtIssuers": [],
-        "allowedResourceServerAudienceValues": [],
-        "clientUri": [],
-        "contacts": [],
-        "customProperties": [],
-        "descriptions": [],
-        "grantTypes": [
-          "client_credentials",
-          "urn:ietf:params:oauth:grant-type:token-exchange",
-        ],
-        "introspectionPolicySets": [],
-        "isConsentImplied": false,
-        "javascriptOrigins": [],
-        "logoUri": [],
-        "mixUpMitigation": false,
-        "name": [],
-        "policyUri": [],
-        "refreshTokenGracePeriod": 0,
-        "requestUris": [],
-        "require_pushed_authorization_requests": false,
-        "responseTypes": [
-          "code",
-          "token",
-          "id_token",
-          "code token",
-          "token id_token",
-          "code id_token",
-          "code token id_token",
-          "device_code",
-          "device_code id_token",
-        ],
-        "sectorIdentifierUri": null,
-        "softwareIdentity": null,
-        "softwareStatement": null,
-        "softwareVersion": null,
-        "subjectType": "public",
-        "tlsCaSecretLabelIdentifier": null,
-        "tokenEndpointAuthMethod": "client_secret_basic",
-        "tokenExchangeAuthLevel": 0,
-        "tosURI": [],
-        "treeName": "[Empty]",
-        "updateAccessToken": null,
-      },
-      "aiAgentIdentityAttributes": {
-        "_id": "b5e4c985-7d16-44db-81d7-b153a5fd5935",
-        "customAttributes": null,
-        "description": null,
-        "name": "Brian Agent",
-        "oauth2ClientId": "brian-agent",
-      },
-      "aiAgentIdentityUid": "b5e4c985-7d16-44db-81d7-b153a5fd5935",
-      "coreOAuth2ClientConfig": {
-        "accessTokenLifetime": 0,
-        "agentgroup": null,
-        "authorizationCodeLifetime": 0,
-        "authorizationDetailTypes": [],
-        "clientName": [
-          "Brian Agent",
-        ],
-        "clientType": "Confidential",
-        "defaultScopes": [],
-        "loopbackInterfaceRedirection": false,
-        "redirectionUris": [],
-        "refreshTokenLifetime": 0,
-        "scopes": [],
-        "secretLabelIdentifier": null,
-        "status": "Active",
-        "userpassword": null,
-      },
-      "coreOpenIDClientConfig": {
-        "backchannel_logout_session_required": false,
-        "backchannel_logout_uri": null,
-        "claims": [],
-        "clientSessionUri": null,
-        "defaultAcrValues": [],
-        "defaultMaxAge": 600,
-        "defaultMaxAgeEnabled": false,
-        "jwtTokenLifetime": 0,
-        "postLogoutRedirectUri": [],
-      },
-      "coreUmaClientConfig": {
-        "claimsRedirectionUris": [],
-      },
-      "overrideOAuth2ClientConfig": {
-        "acceptAudienceParametersInTokenExchangeRequests": false,
-        "accessTokenMayActScript": "[Empty]",
-        "accessTokenModificationPluginType": "PROVIDER",
-        "accessTokenModificationScript": "[Empty]",
-        "accessTokenModifierClass": null,
-        "authorizeEndpointDataProviderClass": "org.forgerock.oauth2.core.plugins.registry.DefaultEndpointDataProvider",
-        "authorizeEndpointDataProviderPluginType": "PROVIDER",
-        "authorizeEndpointDataProviderScript": "[Empty]",
-        "clientsCanSkipConsent": false,
-        "customLoginUrlTemplate": null,
-        "enableApplicationContext": false,
-        "enableRemoteConsent": false,
-        "evaluateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeEvaluator",
-        "evaluateScopePluginType": "PROVIDER",
-        "evaluateScopeScript": "[Empty]",
-        "issueRefreshToken": true,
-        "issueRefreshTokenOnRefreshedToken": true,
-        "oidcClaimsClass": null,
-        "oidcClaimsPluginType": "PROVIDER",
-        "oidcClaimsScript": "[Empty]",
-        "oidcMayActScript": "[Empty]",
-        "overrideableOIDCClaims": [],
-        "providerOverridesEnabled": false,
-        "remoteConsentServiceId": null,
-        "restrictTokenExchangeScopesToSubjectTokenScopes": false,
-        "scopesPolicySet": "oauth2Scopes",
-        "statelessTokensEnabled": false,
-        "tlsClientCertificateChainValidationEnabled": false,
-        "tokenEncryptionEnabled": false,
-        "useForceAuthnForMaxAge": false,
-        "usePolicyEngineForScope": false,
-        "useTokenIntrospectionClaimForJWT": false,
-        "validateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeValidator",
-        "validateScopePluginType": "PROVIDER",
-        "validateScopeScript": "[Empty]",
-      },
-      "signEncOAuth2ClientConfig": {
-        "authorizationResponseEncryptionAlgorithm": null,
-        "authorizationResponseEncryptionMethod": null,
-        "authorizationResponseSigningAlgorithm": "RS256",
-        "clientJwtPublicKey": null,
-        "idTokenEncryptionAlgorithm": "RSA-OAEP-256",
-        "idTokenEncryptionEnabled": false,
-        "idTokenEncryptionMethod": "A128CBC-HS256",
-        "idTokenPublicEncryptionKey": null,
-        "idTokenSignedResponseAlg": "RS256",
-        "jwkSet": null,
-        "jwkStoreCacheMissCacheTime": 60000,
-        "jwksCacheTimeout": 3600000,
-        "jwksUri": null,
-        "mTLSCertificateBoundAccessTokens": false,
-        "mTLSSubjectDN": null,
-        "mTLSTrustedCert": null,
-        "publicKeyLocation": "jwks_uri",
-        "requestParameterEncryptedAlg": null,
-        "requestParameterEncryptedEncryptionAlgorithm": "A128CBC-HS256",
-        "requestParameterSignedAlg": null,
-        "tokenEndpointAuthSigningAlgorithm": "RS256",
-        "tokenIntrospectionEncryptedResponseAlg": "RSA-OAEP-256",
-        "tokenIntrospectionEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
-        "tokenIntrospectionResponseFormat": "JSON",
-        "tokenIntrospectionSignedResponseAlg": "RS256",
-        "userinfoEncryptedResponseAlg": null,
-        "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
-        "userinfoResponseFormat": "JSON",
-        "userinfoSignedResponseAlg": null,
-      },
-    },
-  },
-}
-`;
-
 exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-bravo/agent/frodo-test-web-agent.agent.json 1`] = `
 {
   "agent": {
@@ -228730,9 +228563,176 @@ exports[`frodo config export Cloud "frodo config export --all-separate --read-on
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-bravo/agent/other-agent.agent.json 1`] = `
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-bravo/aiAgent/brian-agent.aiAgent.json 1`] = `
 {
-  "agent": {
+  "aiAgent": {
+    "brian-agent": {
+      "_id": "brian-agent",
+      "_type": {
+        "_id": "AIAgent",
+        "collection": true,
+        "name": "AI Agents",
+      },
+      "advancedOAuth2ClientConfig": {
+        "acceptedJwtIssuers": [],
+        "allowedResourceServerAudienceValues": [],
+        "clientUri": [],
+        "contacts": [],
+        "customProperties": [],
+        "descriptions": [],
+        "grantTypes": [
+          "client_credentials",
+          "urn:ietf:params:oauth:grant-type:token-exchange",
+        ],
+        "introspectionPolicySets": [],
+        "isConsentImplied": false,
+        "javascriptOrigins": [],
+        "logoUri": [],
+        "mixUpMitigation": false,
+        "name": [],
+        "policyUri": [],
+        "refreshTokenGracePeriod": 0,
+        "requestUris": [],
+        "require_pushed_authorization_requests": false,
+        "responseTypes": [
+          "code",
+          "token",
+          "id_token",
+          "code token",
+          "token id_token",
+          "code id_token",
+          "code token id_token",
+          "device_code",
+          "device_code id_token",
+        ],
+        "sectorIdentifierUri": null,
+        "softwareIdentity": null,
+        "softwareStatement": null,
+        "softwareVersion": null,
+        "subjectType": "public",
+        "tlsCaSecretLabelIdentifier": null,
+        "tokenEndpointAuthMethod": "client_secret_basic",
+        "tokenExchangeAuthLevel": 0,
+        "tosURI": [],
+        "treeName": "[Empty]",
+        "updateAccessToken": null,
+      },
+      "aiAgentIdentityAttributes": {
+        "_id": "b5e4c985-7d16-44db-81d7-b153a5fd5935",
+        "customAttributes": null,
+        "description": null,
+        "name": "Brian Agent",
+        "oauth2ClientId": "brian-agent",
+      },
+      "aiAgentIdentityUid": "b5e4c985-7d16-44db-81d7-b153a5fd5935",
+      "coreOAuth2ClientConfig": {
+        "accessTokenLifetime": 0,
+        "agentgroup": null,
+        "authorizationCodeLifetime": 0,
+        "authorizationDetailTypes": [],
+        "clientName": [
+          "Brian Agent",
+        ],
+        "clientType": "Confidential",
+        "defaultScopes": [],
+        "loopbackInterfaceRedirection": false,
+        "redirectionUris": [],
+        "refreshTokenLifetime": 0,
+        "scopes": [],
+        "secretLabelIdentifier": null,
+        "status": "Active",
+        "userpassword": null,
+      },
+      "coreOpenIDClientConfig": {
+        "backchannel_logout_session_required": false,
+        "backchannel_logout_uri": null,
+        "claims": [],
+        "clientSessionUri": null,
+        "defaultAcrValues": [],
+        "defaultMaxAge": 600,
+        "defaultMaxAgeEnabled": false,
+        "jwtTokenLifetime": 0,
+        "postLogoutRedirectUri": [],
+      },
+      "coreUmaClientConfig": {
+        "claimsRedirectionUris": [],
+      },
+      "overrideOAuth2ClientConfig": {
+        "acceptAudienceParametersInTokenExchangeRequests": false,
+        "accessTokenMayActScript": "[Empty]",
+        "accessTokenModificationPluginType": "PROVIDER",
+        "accessTokenModificationScript": "[Empty]",
+        "accessTokenModifierClass": null,
+        "authorizeEndpointDataProviderClass": "org.forgerock.oauth2.core.plugins.registry.DefaultEndpointDataProvider",
+        "authorizeEndpointDataProviderPluginType": "PROVIDER",
+        "authorizeEndpointDataProviderScript": "[Empty]",
+        "clientsCanSkipConsent": false,
+        "customLoginUrlTemplate": null,
+        "enableApplicationContext": false,
+        "enableRemoteConsent": false,
+        "evaluateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeEvaluator",
+        "evaluateScopePluginType": "PROVIDER",
+        "evaluateScopeScript": "[Empty]",
+        "issueRefreshToken": true,
+        "issueRefreshTokenOnRefreshedToken": true,
+        "oidcClaimsClass": null,
+        "oidcClaimsPluginType": "PROVIDER",
+        "oidcClaimsScript": "[Empty]",
+        "oidcMayActScript": "[Empty]",
+        "overrideableOIDCClaims": [],
+        "providerOverridesEnabled": false,
+        "remoteConsentServiceId": null,
+        "restrictTokenExchangeScopesToSubjectTokenScopes": false,
+        "scopesPolicySet": "oauth2Scopes",
+        "statelessTokensEnabled": false,
+        "tlsClientCertificateChainValidationEnabled": false,
+        "tokenEncryptionEnabled": false,
+        "useForceAuthnForMaxAge": false,
+        "usePolicyEngineForScope": false,
+        "useTokenIntrospectionClaimForJWT": false,
+        "validateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeValidator",
+        "validateScopePluginType": "PROVIDER",
+        "validateScopeScript": "[Empty]",
+      },
+      "signEncOAuth2ClientConfig": {
+        "authorizationResponseEncryptionAlgorithm": null,
+        "authorizationResponseEncryptionMethod": null,
+        "authorizationResponseSigningAlgorithm": "RS256",
+        "clientJwtPublicKey": null,
+        "idTokenEncryptionAlgorithm": "RSA-OAEP-256",
+        "idTokenEncryptionEnabled": false,
+        "idTokenEncryptionMethod": "A128CBC-HS256",
+        "idTokenPublicEncryptionKey": null,
+        "idTokenSignedResponseAlg": "RS256",
+        "jwkSet": null,
+        "jwkStoreCacheMissCacheTime": 60000,
+        "jwksCacheTimeout": 3600000,
+        "jwksUri": null,
+        "mTLSCertificateBoundAccessTokens": false,
+        "mTLSSubjectDN": null,
+        "mTLSTrustedCert": null,
+        "publicKeyLocation": "jwks_uri",
+        "requestParameterEncryptedAlg": null,
+        "requestParameterEncryptedEncryptionAlgorithm": "A128CBC-HS256",
+        "requestParameterSignedAlg": null,
+        "tokenEndpointAuthSigningAlgorithm": "RS256",
+        "tokenIntrospectionEncryptedResponseAlg": "RSA-OAEP-256",
+        "tokenIntrospectionEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
+        "tokenIntrospectionResponseFormat": "JSON",
+        "tokenIntrospectionSignedResponseAlg": "RS256",
+        "userinfoEncryptedResponseAlg": null,
+        "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
+        "userinfoResponseFormat": "JSON",
+        "userinfoSignedResponseAlg": null,
+      },
+    },
+  },
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export --all-separate --read-only --no-metadata --default --directory exportAllTestDir3 --use-string-arrays --no-decode --no-coords --no-extract": should export everything, including default scripts, into separate files in the directory exportAllTestDir3 with scripts, no decoding variables, no journey coordinates, separate mappings, and using string arrays: exportAllTestDir3/realm/root-bravo/aiAgent/other-agent.aiAgent.json 1`] = `
+{
+  "aiAgent": {
     "other-agent": {
       "_id": "other-agent",
       "_type": {
@@ -328909,164 +328909,6 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/banking-assistant.agent.json 1`] = `
-{
-  "agent": {
-    "banking-assistant": {
-      "_id": "banking-assistant",
-      "_type": {
-        "_id": "AIAgent",
-        "collection": true,
-        "name": "AI Agents",
-      },
-      "advancedOAuth2ClientConfig": {
-        "acceptedJwtIssuers": [],
-        "allowedResourceServerAudienceValues": [],
-        "clientUri": [],
-        "contacts": [],
-        "customProperties": [],
-        "descriptions": [],
-        "grantTypes": [
-          "authorization_code",
-        ],
-        "introspectionPolicySets": [],
-        "isConsentImplied": false,
-        "javascriptOrigins": [],
-        "logoUri": [],
-        "mixUpMitigation": false,
-        "name": [],
-        "policyUri": [],
-        "refreshTokenGracePeriod": 0,
-        "requestUris": [],
-        "require_pushed_authorization_requests": false,
-        "responseTypes": [
-          "code",
-          "token",
-          "id_token",
-          "code token",
-          "token id_token",
-          "code id_token",
-          "code token id_token",
-          "device_code",
-          "device_code id_token",
-        ],
-        "sectorIdentifierUri": null,
-        "softwareIdentity": null,
-        "softwareVersion": null,
-        "subjectType": "public",
-        "tokenEndpointAuthMethod": "client_secret_basic",
-        "tokenExchangeAuthLevel": 0,
-        "tosURI": [],
-        "treeName": "[Empty]",
-        "updateAccessToken": null,
-      },
-      "aiAgentIdentityAttributes": {
-        "_id": "ec85268c-729a-47a2-887e-6d2884a0fdb1",
-        "customAttributes": {
-          "atmAccess": "false",
-        },
-        "description": "A digital banking assistant.",
-        "name": "Banking Assistant",
-        "oauth2ClientId": "banking-assistant",
-      },
-      "aiAgentIdentityUid": "ec85268c-729a-47a2-887e-6d2884a0fdb1",
-      "coreOAuth2ClientConfig": {
-        "accessTokenLifetime": 0,
-        "authorizationCodeLifetime": 0,
-        "clientName": [
-          "banking-assistant",
-        ],
-        "clientType": "Confidential",
-        "defaultScopes": [],
-        "loopbackInterfaceRedirection": false,
-        "redirectionUris": [],
-        "refreshTokenLifetime": 0,
-        "scopes": [],
-        "secretLabelIdentifier": null,
-        "status": "Active",
-      },
-      "coreOpenIDClientConfig": {
-        "backchannel_logout_session_required": false,
-        "backchannel_logout_uri": null,
-        "claims": [],
-        "clientSessionUri": null,
-        "defaultAcrValues": [],
-        "defaultMaxAge": 600,
-        "defaultMaxAgeEnabled": false,
-        "jwtTokenLifetime": 0,
-        "postLogoutRedirectUri": [],
-      },
-      "coreUmaClientConfig": {
-        "claimsRedirectionUris": [],
-      },
-      "overrideOAuth2ClientConfig": {
-        "acceptAudienceParametersInTokenExchangeRequests": false,
-        "accessTokenMayActScript": "[Empty]",
-        "accessTokenModificationPluginType": "PROVIDER",
-        "accessTokenModificationScript": "[Empty]",
-        "authorizeEndpointDataProviderClass": "org.forgerock.oauth2.core.plugins.registry.DefaultEndpointDataProvider",
-        "authorizeEndpointDataProviderPluginType": "PROVIDER",
-        "authorizeEndpointDataProviderScript": "[Empty]",
-        "clientsCanSkipConsent": false,
-        "enableApplicationContext": false,
-        "enableRemoteConsent": false,
-        "evaluateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeEvaluator",
-        "evaluateScopePluginType": "PROVIDER",
-        "evaluateScopeScript": "[Empty]",
-        "issueRefreshToken": true,
-        "issueRefreshTokenOnRefreshedToken": true,
-        "oidcClaimsPluginType": "PROVIDER",
-        "oidcClaimsScript": "[Empty]",
-        "oidcMayActScript": "[Empty]",
-        "overrideableOIDCClaims": [],
-        "providerOverridesEnabled": false,
-        "remoteConsentServiceId": null,
-        "scopesPolicySet": "oauth2Scopes",
-        "statelessTokensEnabled": false,
-        "tokenEncryptionEnabled": false,
-        "useForceAuthnForMaxAge": false,
-        "usePolicyEngineForScope": false,
-        "validateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeValidator",
-        "validateScopePluginType": "PROVIDER",
-        "validateScopeScript": "[Empty]",
-      },
-      "signEncOAuth2ClientConfig": {
-        "authorizationResponseEncryptionAlgorithm": null,
-        "authorizationResponseEncryptionMethod": null,
-        "authorizationResponseSigningAlgorithm": "RS256",
-        "clientJwtPublicKey": null,
-        "idTokenEncryptionAlgorithm": "RSA-OAEP-256",
-        "idTokenEncryptionEnabled": false,
-        "idTokenEncryptionMethod": "A128CBC-HS256",
-        "idTokenPublicEncryptionKey": null,
-        "idTokenSignedResponseAlg": "RS256",
-        "jwkSet": null,
-        "jwkStoreCacheMissCacheTime": 60000,
-        "jwksCacheTimeout": 3600000,
-        "jwksUri": null,
-        "mTLSCertificateBoundAccessTokens": false,
-        "mTLSSubjectDN": null,
-        "mTLSTrustedCert": null,
-        "publicKeyLocation": "jwks_uri",
-        "requestParameterEncryptedAlg": null,
-        "requestParameterEncryptedEncryptionAlgorithm": "A128CBC-HS256",
-        "requestParameterSignedAlg": null,
-        "tokenEndpointAuthSigningAlgorithm": "RS256",
-        "tokenIntrospectionEncryptedResponseAlg": "RSA-OAEP-256",
-        "tokenIntrospectionEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
-        "tokenIntrospectionResponseFormat": "JSON",
-        "tokenIntrospectionSignedResponseAlg": "RS256",
-        "userinfoEncryptedResponseAlg": null,
-        "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
-        "userinfoResponseFormat": "JSON",
-        "userinfoSignedResponseAlg": null,
-      },
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
 exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/cdsso-ig-agent.agent.json 1`] = `
 {
   "agent": {
@@ -329974,9 +329816,308 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/investment-advisor.agent.json 1`] = `
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/my-policy-agent.agent.json 1`] = `
 {
   "agent": {
+    "my-policy-agent": {
+      "_id": "my-policy-agent",
+      "_type": {
+        "_id": "2.2_Agent",
+        "collection": true,
+        "name": "Policy Agents",
+      },
+      "cdssoRootUrl": [],
+      "description": null,
+      "status": "Active",
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/sharedTestApp.agent.json 1`] = `
+{
+  "agent": {
+    "sharedTestApp": {
+      "_id": "sharedTestApp",
+      "_type": {
+        "_id": "SharedAgent",
+        "collection": true,
+        "name": "Shared Agents",
+      },
+      "agentProfilesAllowedToRead": [],
+      "cdssoRootUrl": [],
+      "status": "Active",
+      "userpassword": null,
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/test.agent.json 1`] = `
+{
+  "agent": {
+    "test": {
+      "_id": "test",
+      "_type": {
+        "_id": "RemoteConsentAgent",
+        "collection": true,
+        "name": "OAuth2 Remote Consent Service",
+      },
+      "agentgroup": null,
+      "jwkSet": null,
+      "jwkStoreCacheMissCacheTime": 60000,
+      "jwksCacheTimeout": 3600000,
+      "jwksUri": null,
+      "metadataUrl": null,
+      "publicKeyLocation": "jwks_uri",
+      "pushedConsentAuthenticationMethod": "None",
+      "pushedConsentRequestUrl": null,
+      "remoteConsentRedirectUrl": null,
+      "remoteConsentRequestEncryptionAlgorithm": "RSA-OAEP-256",
+      "remoteConsentRequestEncryptionEnabled": true,
+      "remoteConsentRequestEncryptionMethod": "A128GCM",
+      "remoteConsentRequestSigningAlgorithm": "RS256",
+      "remoteConsentResponseEncryptionAlgorithm": "RSA-OAEP-256",
+      "remoteConsentResponseEncryptionMethod": "A128GCM",
+      "remoteConsentResponseSigningAlg": "RS256",
+      "requestTimeLimit": 180,
+      "resourceOwnerSessionProperties": {},
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/test-software-publisher.agent.json 1`] = `
+{
+  "agent": {
+    "test software publisher": {
+      "_id": "test software publisher",
+      "_type": {
+        "_id": "SoftwarePublisher",
+        "collection": true,
+        "name": "OAuth2 Software Publisher",
+      },
+      "agentgroup": null,
+      "issuer": null,
+      "jwkSet": null,
+      "jwkStoreCacheMissCacheTime": 60000,
+      "jwksCacheTimeout": 3600000,
+      "jwksUri": null,
+      "publicKeyLocation": "jwks_uri",
+      "softwareStatementSigningAlgorithm": "RS256",
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/test123.agent.json 1`] = `
+{
+  "agent": {
+    "test123": {
+      "_id": "test123",
+      "_type": {
+        "_id": "IdentityGatewayAgent",
+        "collection": true,
+        "name": "Identity Gateway Agents",
+      },
+      "agentgroup": null,
+      "igCdssoLoginUrlTemplate": null,
+      "igCdssoRedirectUrls": [],
+      "igTokenIntrospection": "None",
+      "secretLabelIdentifier": null,
+      "status": "Active",
+      "userpassword": null,
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agentGroup/test_ig_group.agentGroup.json 1`] = `
+{
+  "agentGroup": {
+    "test_ig_group": {
+      "_id": "test_ig_group",
+      "_type": {
+        "_id": "IdentityGatewayAgent",
+        "collection": true,
+        "name": "Identity Gateway Agents",
+      },
+      "igCdssoLoginUrlTemplate": null,
+      "igCdssoRedirectUrls": [],
+      "igTokenIntrospection": "None",
+      "status": "Active",
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/aiAgent/banking-assistant.aiAgent.json 1`] = `
+{
+  "aiAgent": {
+    "banking-assistant": {
+      "_id": "banking-assistant",
+      "_type": {
+        "_id": "AIAgent",
+        "collection": true,
+        "name": "AI Agents",
+      },
+      "advancedOAuth2ClientConfig": {
+        "acceptedJwtIssuers": [],
+        "allowedResourceServerAudienceValues": [],
+        "clientUri": [],
+        "contacts": [],
+        "customProperties": [],
+        "descriptions": [],
+        "grantTypes": [
+          "authorization_code",
+        ],
+        "introspectionPolicySets": [],
+        "isConsentImplied": false,
+        "javascriptOrigins": [],
+        "logoUri": [],
+        "mixUpMitigation": false,
+        "name": [],
+        "policyUri": [],
+        "refreshTokenGracePeriod": 0,
+        "requestUris": [],
+        "require_pushed_authorization_requests": false,
+        "responseTypes": [
+          "code",
+          "token",
+          "id_token",
+          "code token",
+          "token id_token",
+          "code id_token",
+          "code token id_token",
+          "device_code",
+          "device_code id_token",
+        ],
+        "sectorIdentifierUri": null,
+        "softwareIdentity": null,
+        "softwareVersion": null,
+        "subjectType": "public",
+        "tokenEndpointAuthMethod": "client_secret_basic",
+        "tokenExchangeAuthLevel": 0,
+        "tosURI": [],
+        "treeName": "[Empty]",
+        "updateAccessToken": null,
+      },
+      "aiAgentIdentityAttributes": {
+        "_id": "ec85268c-729a-47a2-887e-6d2884a0fdb1",
+        "customAttributes": {
+          "atmAccess": "false",
+        },
+        "description": "A digital banking assistant.",
+        "name": "Banking Assistant",
+        "oauth2ClientId": "banking-assistant",
+      },
+      "aiAgentIdentityUid": "ec85268c-729a-47a2-887e-6d2884a0fdb1",
+      "coreOAuth2ClientConfig": {
+        "accessTokenLifetime": 0,
+        "authorizationCodeLifetime": 0,
+        "clientName": [
+          "banking-assistant",
+        ],
+        "clientType": "Confidential",
+        "defaultScopes": [],
+        "loopbackInterfaceRedirection": false,
+        "redirectionUris": [],
+        "refreshTokenLifetime": 0,
+        "scopes": [],
+        "secretLabelIdentifier": null,
+        "status": "Active",
+      },
+      "coreOpenIDClientConfig": {
+        "backchannel_logout_session_required": false,
+        "backchannel_logout_uri": null,
+        "claims": [],
+        "clientSessionUri": null,
+        "defaultAcrValues": [],
+        "defaultMaxAge": 600,
+        "defaultMaxAgeEnabled": false,
+        "jwtTokenLifetime": 0,
+        "postLogoutRedirectUri": [],
+      },
+      "coreUmaClientConfig": {
+        "claimsRedirectionUris": [],
+      },
+      "overrideOAuth2ClientConfig": {
+        "acceptAudienceParametersInTokenExchangeRequests": false,
+        "accessTokenMayActScript": "[Empty]",
+        "accessTokenModificationPluginType": "PROVIDER",
+        "accessTokenModificationScript": "[Empty]",
+        "authorizeEndpointDataProviderClass": "org.forgerock.oauth2.core.plugins.registry.DefaultEndpointDataProvider",
+        "authorizeEndpointDataProviderPluginType": "PROVIDER",
+        "authorizeEndpointDataProviderScript": "[Empty]",
+        "clientsCanSkipConsent": false,
+        "enableApplicationContext": false,
+        "enableRemoteConsent": false,
+        "evaluateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeEvaluator",
+        "evaluateScopePluginType": "PROVIDER",
+        "evaluateScopeScript": "[Empty]",
+        "issueRefreshToken": true,
+        "issueRefreshTokenOnRefreshedToken": true,
+        "oidcClaimsPluginType": "PROVIDER",
+        "oidcClaimsScript": "[Empty]",
+        "oidcMayActScript": "[Empty]",
+        "overrideableOIDCClaims": [],
+        "providerOverridesEnabled": false,
+        "remoteConsentServiceId": null,
+        "scopesPolicySet": "oauth2Scopes",
+        "statelessTokensEnabled": false,
+        "tokenEncryptionEnabled": false,
+        "useForceAuthnForMaxAge": false,
+        "usePolicyEngineForScope": false,
+        "validateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeValidator",
+        "validateScopePluginType": "PROVIDER",
+        "validateScopeScript": "[Empty]",
+      },
+      "signEncOAuth2ClientConfig": {
+        "authorizationResponseEncryptionAlgorithm": null,
+        "authorizationResponseEncryptionMethod": null,
+        "authorizationResponseSigningAlgorithm": "RS256",
+        "clientJwtPublicKey": null,
+        "idTokenEncryptionAlgorithm": "RSA-OAEP-256",
+        "idTokenEncryptionEnabled": false,
+        "idTokenEncryptionMethod": "A128CBC-HS256",
+        "idTokenPublicEncryptionKey": null,
+        "idTokenSignedResponseAlg": "RS256",
+        "jwkSet": null,
+        "jwkStoreCacheMissCacheTime": 60000,
+        "jwksCacheTimeout": 3600000,
+        "jwksUri": null,
+        "mTLSCertificateBoundAccessTokens": false,
+        "mTLSSubjectDN": null,
+        "mTLSTrustedCert": null,
+        "publicKeyLocation": "jwks_uri",
+        "requestParameterEncryptedAlg": null,
+        "requestParameterEncryptedEncryptionAlgorithm": "A128CBC-HS256",
+        "requestParameterSignedAlg": null,
+        "tokenEndpointAuthSigningAlgorithm": "RS256",
+        "tokenIntrospectionEncryptedResponseAlg": "RSA-OAEP-256",
+        "tokenIntrospectionEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
+        "tokenIntrospectionResponseFormat": "JSON",
+        "tokenIntrospectionSignedResponseAlg": "RS256",
+        "userinfoEncryptedResponseAlg": null,
+        "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
+        "userinfoResponseFormat": "JSON",
+        "userinfoSignedResponseAlg": null,
+      },
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/aiAgent/investment-advisor.aiAgent.json 1`] = `
+{
+  "aiAgent": {
     "investment-advisor": {
       "_id": "investment-advisor",
       "_type": {
@@ -330134,9 +330275,9 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/lending-agent.agent.json 1`] = `
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/aiAgent/lending-agent.aiAgent.json 1`] = `
 {
-  "agent": {
+  "aiAgent": {
     "lending-agent": {
       "_id": "lending-agent",
       "_type": {
@@ -330294,130 +330435,9 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/my-policy-agent.agent.json 1`] = `
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/aiAgent/testAgent.aiAgent.json 1`] = `
 {
-  "agent": {
-    "my-policy-agent": {
-      "_id": "my-policy-agent",
-      "_type": {
-        "_id": "2.2_Agent",
-        "collection": true,
-        "name": "Policy Agents",
-      },
-      "cdssoRootUrl": [],
-      "description": null,
-      "status": "Active",
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/sharedTestApp.agent.json 1`] = `
-{
-  "agent": {
-    "sharedTestApp": {
-      "_id": "sharedTestApp",
-      "_type": {
-        "_id": "SharedAgent",
-        "collection": true,
-        "name": "Shared Agents",
-      },
-      "agentProfilesAllowedToRead": [],
-      "cdssoRootUrl": [],
-      "status": "Active",
-      "userpassword": null,
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/test.agent.json 1`] = `
-{
-  "agent": {
-    "test": {
-      "_id": "test",
-      "_type": {
-        "_id": "RemoteConsentAgent",
-        "collection": true,
-        "name": "OAuth2 Remote Consent Service",
-      },
-      "agentgroup": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "metadataUrl": null,
-      "publicKeyLocation": "jwks_uri",
-      "pushedConsentAuthenticationMethod": "None",
-      "pushedConsentRequestUrl": null,
-      "remoteConsentRedirectUrl": null,
-      "remoteConsentRequestEncryptionAlgorithm": "RSA-OAEP-256",
-      "remoteConsentRequestEncryptionEnabled": true,
-      "remoteConsentRequestEncryptionMethod": "A128GCM",
-      "remoteConsentRequestSigningAlgorithm": "RS256",
-      "remoteConsentResponseEncryptionAlgorithm": "RSA-OAEP-256",
-      "remoteConsentResponseEncryptionMethod": "A128GCM",
-      "remoteConsentResponseSigningAlg": "RS256",
-      "requestTimeLimit": 180,
-      "resourceOwnerSessionProperties": {},
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/test-software-publisher.agent.json 1`] = `
-{
-  "agent": {
-    "test software publisher": {
-      "_id": "test software publisher",
-      "_type": {
-        "_id": "SoftwarePublisher",
-        "collection": true,
-        "name": "OAuth2 Software Publisher",
-      },
-      "agentgroup": null,
-      "issuer": null,
-      "jwkSet": null,
-      "jwkStoreCacheMissCacheTime": 60000,
-      "jwksCacheTimeout": 3600000,
-      "jwksUri": null,
-      "publicKeyLocation": "jwks_uri",
-      "softwareStatementSigningAlgorithm": "RS256",
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/test123.agent.json 1`] = `
-{
-  "agent": {
-    "test123": {
-      "_id": "test123",
-      "_type": {
-        "_id": "IdentityGatewayAgent",
-        "collection": true,
-        "name": "Identity Gateway Agents",
-      },
-      "agentgroup": null,
-      "igCdssoLoginUrlTemplate": null,
-      "igCdssoRedirectUrls": [],
-      "igTokenIntrospection": "None",
-      "secretLabelIdentifier": null,
-      "status": "Active",
-      "userpassword": null,
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agent/testAgent.agent.json 1`] = `
-{
-  "agent": {
+  "aiAgent": {
     "testAgent": {
       "_id": "testAgent",
       "_type": {
@@ -330568,26 +330588,6 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
         "userinfoResponseFormat": "JSON",
         "userinfoSignedResponseAlg": null,
       },
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-alpha/agentGroup/test_ig_group.agentGroup.json 1`] = `
-{
-  "agentGroup": {
-    "test_ig_group": {
-      "_id": "test_ig_group",
-      "_type": {
-        "_id": "IdentityGatewayAgent",
-        "collection": true,
-        "name": "Identity Gateway Agents",
-      },
-      "igCdssoLoginUrlTemplate": null,
-      "igCdssoRedirectUrls": [],
-      "igTokenIntrospection": "None",
-      "status": "Active",
     },
   },
   "meta": Any<Object>,
@@ -362936,174 +362936,6 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-bravo/agent/brian-agent.agent.json 1`] = `
-{
-  "agent": {
-    "brian-agent": {
-      "_id": "brian-agent",
-      "_type": {
-        "_id": "AIAgent",
-        "collection": true,
-        "name": "AI Agents",
-      },
-      "advancedOAuth2ClientConfig": {
-        "acceptedJwtIssuers": [],
-        "allowedResourceServerAudienceValues": [],
-        "clientUri": [],
-        "contacts": [],
-        "customProperties": [],
-        "descriptions": [],
-        "grantTypes": [
-          "client_credentials",
-          "urn:ietf:params:oauth:grant-type:token-exchange",
-        ],
-        "introspectionPolicySets": [],
-        "isConsentImplied": false,
-        "javascriptOrigins": [],
-        "logoUri": [],
-        "mixUpMitigation": false,
-        "name": [],
-        "policyUri": [],
-        "refreshTokenGracePeriod": 0,
-        "requestUris": [],
-        "require_pushed_authorization_requests": false,
-        "responseTypes": [
-          "code",
-          "token",
-          "id_token",
-          "code token",
-          "token id_token",
-          "code id_token",
-          "code token id_token",
-          "device_code",
-          "device_code id_token",
-        ],
-        "sectorIdentifierUri": null,
-        "softwareIdentity": null,
-        "softwareStatement": null,
-        "softwareVersion": null,
-        "subjectType": "public",
-        "tlsCaSecretLabelIdentifier": null,
-        "tokenEndpointAuthMethod": "client_secret_basic",
-        "tokenExchangeAuthLevel": 0,
-        "tosURI": [],
-        "treeName": "[Empty]",
-        "updateAccessToken": null,
-      },
-      "aiAgentIdentityAttributes": {
-        "_id": "b5e4c985-7d16-44db-81d7-b153a5fd5935",
-        "customAttributes": null,
-        "description": null,
-        "name": "Brian Agent",
-        "oauth2ClientId": "brian-agent",
-      },
-      "aiAgentIdentityUid": "b5e4c985-7d16-44db-81d7-b153a5fd5935",
-      "coreOAuth2ClientConfig": {
-        "accessTokenLifetime": 0,
-        "agentgroup": null,
-        "authorizationCodeLifetime": 0,
-        "authorizationDetailTypes": [],
-        "clientName": [
-          "Brian Agent",
-        ],
-        "clientType": "Confidential",
-        "defaultScopes": [],
-        "loopbackInterfaceRedirection": false,
-        "redirectionUris": [],
-        "refreshTokenLifetime": 0,
-        "scopes": [],
-        "secretLabelIdentifier": null,
-        "status": "Active",
-        "userpassword": null,
-      },
-      "coreOpenIDClientConfig": {
-        "backchannel_logout_session_required": false,
-        "backchannel_logout_uri": null,
-        "claims": [],
-        "clientSessionUri": null,
-        "defaultAcrValues": [],
-        "defaultMaxAge": 600,
-        "defaultMaxAgeEnabled": false,
-        "jwtTokenLifetime": 0,
-        "postLogoutRedirectUri": [],
-      },
-      "coreUmaClientConfig": {
-        "claimsRedirectionUris": [],
-      },
-      "overrideOAuth2ClientConfig": {
-        "acceptAudienceParametersInTokenExchangeRequests": false,
-        "accessTokenMayActScript": "[Empty]",
-        "accessTokenModificationPluginType": "PROVIDER",
-        "accessTokenModificationScript": "[Empty]",
-        "accessTokenModifierClass": null,
-        "authorizeEndpointDataProviderClass": "org.forgerock.oauth2.core.plugins.registry.DefaultEndpointDataProvider",
-        "authorizeEndpointDataProviderPluginType": "PROVIDER",
-        "authorizeEndpointDataProviderScript": "[Empty]",
-        "clientsCanSkipConsent": false,
-        "customLoginUrlTemplate": null,
-        "enableApplicationContext": false,
-        "enableRemoteConsent": false,
-        "evaluateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeEvaluator",
-        "evaluateScopePluginType": "PROVIDER",
-        "evaluateScopeScript": "[Empty]",
-        "issueRefreshToken": true,
-        "issueRefreshTokenOnRefreshedToken": true,
-        "oidcClaimsClass": null,
-        "oidcClaimsPluginType": "PROVIDER",
-        "oidcClaimsScript": "[Empty]",
-        "oidcMayActScript": "[Empty]",
-        "overrideableOIDCClaims": [],
-        "providerOverridesEnabled": false,
-        "remoteConsentServiceId": null,
-        "restrictTokenExchangeScopesToSubjectTokenScopes": false,
-        "scopesPolicySet": "oauth2Scopes",
-        "statelessTokensEnabled": false,
-        "tlsClientCertificateChainValidationEnabled": false,
-        "tokenEncryptionEnabled": false,
-        "useForceAuthnForMaxAge": false,
-        "usePolicyEngineForScope": false,
-        "useTokenIntrospectionClaimForJWT": false,
-        "validateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeValidator",
-        "validateScopePluginType": "PROVIDER",
-        "validateScopeScript": "[Empty]",
-      },
-      "signEncOAuth2ClientConfig": {
-        "authorizationResponseEncryptionAlgorithm": null,
-        "authorizationResponseEncryptionMethod": null,
-        "authorizationResponseSigningAlgorithm": "RS256",
-        "clientJwtPublicKey": null,
-        "idTokenEncryptionAlgorithm": "RSA-OAEP-256",
-        "idTokenEncryptionEnabled": false,
-        "idTokenEncryptionMethod": "A128CBC-HS256",
-        "idTokenPublicEncryptionKey": null,
-        "idTokenSignedResponseAlg": "RS256",
-        "jwkSet": null,
-        "jwkStoreCacheMissCacheTime": 60000,
-        "jwksCacheTimeout": 3600000,
-        "jwksUri": null,
-        "mTLSCertificateBoundAccessTokens": false,
-        "mTLSSubjectDN": null,
-        "mTLSTrustedCert": null,
-        "publicKeyLocation": "jwks_uri",
-        "requestParameterEncryptedAlg": null,
-        "requestParameterEncryptedEncryptionAlgorithm": "A128CBC-HS256",
-        "requestParameterSignedAlg": null,
-        "tokenEndpointAuthSigningAlgorithm": "RS256",
-        "tokenIntrospectionEncryptedResponseAlg": "RSA-OAEP-256",
-        "tokenIntrospectionEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
-        "tokenIntrospectionResponseFormat": "JSON",
-        "tokenIntrospectionSignedResponseAlg": "RS256",
-        "userinfoEncryptedResponseAlg": null,
-        "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
-        "userinfoResponseFormat": "JSON",
-        "userinfoSignedResponseAlg": null,
-      },
-    },
-  },
-  "meta": Any<Object>,
-}
-`;
-
 exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-bravo/agent/frodo-test-web-agent.agent.json 1`] = `
 {
   "agent": {
@@ -363444,9 +363276,177 @@ exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 -
 }
 `;
 
-exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-bravo/agent/other-agent.agent.json 1`] = `
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-bravo/aiAgent/brian-agent.aiAgent.json 1`] = `
 {
-  "agent": {
+  "aiAgent": {
+    "brian-agent": {
+      "_id": "brian-agent",
+      "_type": {
+        "_id": "AIAgent",
+        "collection": true,
+        "name": "AI Agents",
+      },
+      "advancedOAuth2ClientConfig": {
+        "acceptedJwtIssuers": [],
+        "allowedResourceServerAudienceValues": [],
+        "clientUri": [],
+        "contacts": [],
+        "customProperties": [],
+        "descriptions": [],
+        "grantTypes": [
+          "client_credentials",
+          "urn:ietf:params:oauth:grant-type:token-exchange",
+        ],
+        "introspectionPolicySets": [],
+        "isConsentImplied": false,
+        "javascriptOrigins": [],
+        "logoUri": [],
+        "mixUpMitigation": false,
+        "name": [],
+        "policyUri": [],
+        "refreshTokenGracePeriod": 0,
+        "requestUris": [],
+        "require_pushed_authorization_requests": false,
+        "responseTypes": [
+          "code",
+          "token",
+          "id_token",
+          "code token",
+          "token id_token",
+          "code id_token",
+          "code token id_token",
+          "device_code",
+          "device_code id_token",
+        ],
+        "sectorIdentifierUri": null,
+        "softwareIdentity": null,
+        "softwareStatement": null,
+        "softwareVersion": null,
+        "subjectType": "public",
+        "tlsCaSecretLabelIdentifier": null,
+        "tokenEndpointAuthMethod": "client_secret_basic",
+        "tokenExchangeAuthLevel": 0,
+        "tosURI": [],
+        "treeName": "[Empty]",
+        "updateAccessToken": null,
+      },
+      "aiAgentIdentityAttributes": {
+        "_id": "b5e4c985-7d16-44db-81d7-b153a5fd5935",
+        "customAttributes": null,
+        "description": null,
+        "name": "Brian Agent",
+        "oauth2ClientId": "brian-agent",
+      },
+      "aiAgentIdentityUid": "b5e4c985-7d16-44db-81d7-b153a5fd5935",
+      "coreOAuth2ClientConfig": {
+        "accessTokenLifetime": 0,
+        "agentgroup": null,
+        "authorizationCodeLifetime": 0,
+        "authorizationDetailTypes": [],
+        "clientName": [
+          "Brian Agent",
+        ],
+        "clientType": "Confidential",
+        "defaultScopes": [],
+        "loopbackInterfaceRedirection": false,
+        "redirectionUris": [],
+        "refreshTokenLifetime": 0,
+        "scopes": [],
+        "secretLabelIdentifier": null,
+        "status": "Active",
+        "userpassword": null,
+      },
+      "coreOpenIDClientConfig": {
+        "backchannel_logout_session_required": false,
+        "backchannel_logout_uri": null,
+        "claims": [],
+        "clientSessionUri": null,
+        "defaultAcrValues": [],
+        "defaultMaxAge": 600,
+        "defaultMaxAgeEnabled": false,
+        "jwtTokenLifetime": 0,
+        "postLogoutRedirectUri": [],
+      },
+      "coreUmaClientConfig": {
+        "claimsRedirectionUris": [],
+      },
+      "overrideOAuth2ClientConfig": {
+        "acceptAudienceParametersInTokenExchangeRequests": false,
+        "accessTokenMayActScript": "[Empty]",
+        "accessTokenModificationPluginType": "PROVIDER",
+        "accessTokenModificationScript": "[Empty]",
+        "accessTokenModifierClass": null,
+        "authorizeEndpointDataProviderClass": "org.forgerock.oauth2.core.plugins.registry.DefaultEndpointDataProvider",
+        "authorizeEndpointDataProviderPluginType": "PROVIDER",
+        "authorizeEndpointDataProviderScript": "[Empty]",
+        "clientsCanSkipConsent": false,
+        "customLoginUrlTemplate": null,
+        "enableApplicationContext": false,
+        "enableRemoteConsent": false,
+        "evaluateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeEvaluator",
+        "evaluateScopePluginType": "PROVIDER",
+        "evaluateScopeScript": "[Empty]",
+        "issueRefreshToken": true,
+        "issueRefreshTokenOnRefreshedToken": true,
+        "oidcClaimsClass": null,
+        "oidcClaimsPluginType": "PROVIDER",
+        "oidcClaimsScript": "[Empty]",
+        "oidcMayActScript": "[Empty]",
+        "overrideableOIDCClaims": [],
+        "providerOverridesEnabled": false,
+        "remoteConsentServiceId": null,
+        "restrictTokenExchangeScopesToSubjectTokenScopes": false,
+        "scopesPolicySet": "oauth2Scopes",
+        "statelessTokensEnabled": false,
+        "tlsClientCertificateChainValidationEnabled": false,
+        "tokenEncryptionEnabled": false,
+        "useForceAuthnForMaxAge": false,
+        "usePolicyEngineForScope": false,
+        "useTokenIntrospectionClaimForJWT": false,
+        "validateScopeClass": "org.forgerock.oauth2.core.plugins.registry.DefaultScopeValidator",
+        "validateScopePluginType": "PROVIDER",
+        "validateScopeScript": "[Empty]",
+      },
+      "signEncOAuth2ClientConfig": {
+        "authorizationResponseEncryptionAlgorithm": null,
+        "authorizationResponseEncryptionMethod": null,
+        "authorizationResponseSigningAlgorithm": "RS256",
+        "clientJwtPublicKey": null,
+        "idTokenEncryptionAlgorithm": "RSA-OAEP-256",
+        "idTokenEncryptionEnabled": false,
+        "idTokenEncryptionMethod": "A128CBC-HS256",
+        "idTokenPublicEncryptionKey": null,
+        "idTokenSignedResponseAlg": "RS256",
+        "jwkSet": null,
+        "jwkStoreCacheMissCacheTime": 60000,
+        "jwksCacheTimeout": 3600000,
+        "jwksUri": null,
+        "mTLSCertificateBoundAccessTokens": false,
+        "mTLSSubjectDN": null,
+        "mTLSTrustedCert": null,
+        "publicKeyLocation": "jwks_uri",
+        "requestParameterEncryptedAlg": null,
+        "requestParameterEncryptedEncryptionAlgorithm": "A128CBC-HS256",
+        "requestParameterSignedAlg": null,
+        "tokenEndpointAuthSigningAlgorithm": "RS256",
+        "tokenIntrospectionEncryptedResponseAlg": "RSA-OAEP-256",
+        "tokenIntrospectionEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
+        "tokenIntrospectionResponseFormat": "JSON",
+        "tokenIntrospectionSignedResponseAlg": "RS256",
+        "userinfoEncryptedResponseAlg": null,
+        "userinfoEncryptedResponseEncryptionAlgorithm": "A128CBC-HS256",
+        "userinfoResponseFormat": "JSON",
+        "userinfoSignedResponseAlg": null,
+      },
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
+exports[`frodo config export Cloud "frodo config export -RAD exportAllTestDir5 --include-active-values": should export everything including secret values into separate files in the directory exportAllTestDir5: exportAllTestDir5/realm/root-bravo/aiAgent/other-agent.aiAgent.json 1`] = `
+{
+  "aiAgent": {
     "other-agent": {
       "_id": "other-agent",
       "_type": {
