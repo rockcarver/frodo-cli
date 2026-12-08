@@ -35,16 +35,14 @@ export default function setup() {
       'after',
       `Usage Examples:\n` +
         `  Push the custom nodes of the folder ./config using a connection profile:\n` +
-        c.command(
-          `  $ frodo config push nodes -D ./config ${s.connId} ${s.realm}\n`
-        ) +
+        c.command(`  $ frodo config push nodes -D ./config ${s.connId}\n`) +
         `  Push them and log in with AM base URL, username, and password:\n` +
         c.command(
           `  $ frodo config push nodes -D ./config ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
         `  Push custom nodes whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the push refuses such a script):\n` +
         c.command(
-          `  $ frodo config push nodes -D ./config --allow-unresolved-esv ${s.connId} ${s.realm}\n`
+          `  $ frodo config push nodes -D ./config --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .multiOp()

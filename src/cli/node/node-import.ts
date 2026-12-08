@@ -59,14 +59,14 @@ export default function setup() {
       'after',
       `Usage Examples:\n` +
         `  Import all custom nodes from separate files in the current directory using a connection profile:\n` +
-        c.command(`  $ frodo node import -A ${s.connId} ${s.realm}\n`) +
+        c.command(`  $ frodo node import -A ${s.connId}\n`) +
         `  Import them and log in with AM base URL, username, and password:\n` +
         c.command(
           `  $ frodo node import -A ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
         `  Import custom nodes whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the import refuses such a script):\n` +
         c.command(
-          `  $ frodo node import -A --allow-unresolved-esv ${s.connId} ${s.realm}\n`
+          `  $ frodo node import -A --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .multiOp()
