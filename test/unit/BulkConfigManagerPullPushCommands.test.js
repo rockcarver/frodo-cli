@@ -74,6 +74,10 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
       this.multiOpCalled = true;
       return this;
     }
+    // adds --allow-unresolved-esv on a command that writes script text; the mock only lets the chain go on
+    writesScriptText() {
+      return this;
+    }
   },
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({

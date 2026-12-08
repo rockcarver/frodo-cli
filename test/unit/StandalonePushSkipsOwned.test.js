@@ -75,6 +75,47 @@ const referencesOf = (record) => [
   ...(record.mappingNames ?? []).map((id) => ({ kind: 'mapping', id })),
 ];
 
+const realLib = await import('@rockcarver/frodo-lib');
+
+// the agents of every type but the OAuth2 client are the library's push: as far as these tests see, one importAgent for each file
+const importAgent = jest.fn();
+const pushAgentsConfig = jest.fn(async (reader) => {
+  const outcomes = [];
+  const folders = async (at) =>
+    ((await reader.listDirectory(at)) ?? []).filter((e) => e.isDirectory);
+  for (const { name: realm } of await folders('realms')) {
+    const base = `realms/${realm}/realm-config/agents`;
+    for (const { name: type } of await folders(base)) {
+      if (
+        type === 'OAuth2Client' ||
+        [
+          'TrustedJwtIssuer',
+          'CIMDProfile',
+          'SoftwarePublisher',
+          'AIAgent',
+        ].includes(type)
+      ) {
+        continue;
+      }
+      for (const { name, isDirectory } of (await reader.listDirectory(
+        `${base}/${type}`
+      )) ?? []) {
+        if (isDirectory || !name.endsWith('.json')) continue;
+        const content = JSON.parse(
+          await reader.readFile(`${base}/${type}/${name}`)
+        );
+        await importAgent(
+          content._id,
+          { agent: { [content._id]: content } },
+          false
+        );
+        outcomes.push({ id: `${realm}/${content._id}` });
+      }
+    }
+  }
+  return outcomes;
+});
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
   class FrodoError extends Error {
     constructor(message, original) {
@@ -118,6 +159,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
         findFilesByName: () => [],
         isBase64Encoded: () => false,
         json: { mergeDeep: (a, b) => ({ ...a, ...b }) },
+        assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
       },
       realm: { readRealms: async () => [] },
       app: {
@@ -142,7 +184,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
           throw new Error('a push must not read the ownership from a tenant');
         }),
       },
-      agent: { importAgent: jest.fn() },
+      agent: { importAgent, pushAgentsConfig },
       saml2: {
         entityProvider: { importSaml2Providers: jest.fn() },
         circlesOfTrust: { importCirclesOfTrust: jest.fn() },

@@ -12,7 +12,10 @@ import {
   test,
 } from '@jest/globals';
 import { FrodoError } from '@rockcarver/frodo-lib';
-import { fsFileSetReader } from '../../src/utils/FsFileSetReader.ts';
+import {
+  fsFileSetReader,
+  isLinkThatCannotBeFollowed,
+} from '../../src/utils/FsFileSetReader.ts';
 import {
   BAD_PATHS,
   ignoresCase,
@@ -815,5 +818,55 @@ describe('the spelling of a name', () => {
     await expect(
       fsFileSetReader(root).readFile('Alias/x.json')
     ).resolves.toBe('x');
+  });
+});
+
+describe('a link that cannot be followed', () => {
+  linkTest('a link to a folder outside the root is one, and the reader lists it as a name that is not a directory', async () => {
+    link('agents/WebAgent', layout.outside);
+
+    await expect(isLinkThatCannotBeFollowed(root, 'agents/WebAgent')).resolves.toBe(true);
+    await expect(fsFileSetReader(root).listDirectory('agents')).resolves.toEqual([
+      { name: 'WebAgent', isDirectory: false },
+    ]);
+  });
+
+  linkTest('a link to a file outside the root is one', async () => {
+    link('agents/x.json', layout.sentinel);
+
+    await expect(isLinkThatCannotBeFollowed(root, 'agents/x.json')).resolves.toBe(true);
+  });
+
+  linkTest('a link that leads nowhere is one', async () => {
+    link('agents/WebAgent', path.join(layout.base, 'not-there'));
+
+    await expect(isLinkThatCannotBeFollowed(root, 'agents/WebAgent')).resolves.toBe(true);
+  });
+
+  linkTest('a link that leads to itself is one', async () => {
+    link('agents/WebAgent', 'WebAgent');
+
+    await expect(isLinkThatCannotBeFollowed(root, 'agents/WebAgent')).resolves.toBe(true);
+  });
+
+  linkTest('a link to a folder or a file inside the root is not', async () => {
+    put('stock/x.json', 'x');
+    link('agents/WebAgent', path.join(root, 'stock'));
+    link('agents/y.json', path.join(root, 'stock', 'x.json'));
+
+    await expect(isLinkThatCannotBeFollowed(root, 'agents/WebAgent')).resolves.toBe(false);
+    await expect(isLinkThatCannotBeFollowed(root, 'agents/y.json')).resolves.toBe(false);
+  });
+
+  test('a file, a folder, an entry that is not there and a root that is not there are not', async () => {
+    put('agents/x.json', 'x');
+    put('agents/WebAgent/y.json', 'y');
+
+    await expect(isLinkThatCannotBeFollowed(root, 'agents/x.json')).resolves.toBe(false);
+    await expect(isLinkThatCannotBeFollowed(root, 'agents/WebAgent')).resolves.toBe(false);
+    await expect(isLinkThatCannotBeFollowed(root, 'agents/none')).resolves.toBe(false);
+    await expect(
+      isLinkThatCannotBeFollowed(path.join(layout.base, 'not-there'), 'agents/x.json')
+    ).resolves.toBe(false);
   });
 });

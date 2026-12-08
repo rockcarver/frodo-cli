@@ -81,9 +81,12 @@ describe('config-manager pull test, push test and delete test are removed (#1264
         HOST,
       ]);
       expect(status).toBe(1);
-      // `config` has no delete verb any more, so the parser stops at that word
+      // `config delete` is the delete of the whole configuration and needs --all, so a
+      // call of the removed `delete test` stops at that, before the login
       expect(stderr).toContain(
-        `error: unknown command '${verb === 'delete' ? 'delete' : 'test'}'`
+        verb === 'delete'
+          ? "error: one of '--all' is required to choose what to delete"
+          : "error: unknown command 'test'"
       );
       // the parser stopped the command: it never tried to log in
       expect(all).not.toMatch(/Error getting tokens/);

@@ -1,4 +1,4 @@
-import { FrodoError } from '@rockcarver/frodo-lib';
+import { frodo, FrodoError } from '@rockcarver/frodo-lib';
 import { Command } from 'commander';
 import {
   ERROR_CODE_HINTS,
@@ -442,5 +442,218 @@ describe('the hints for the access profile of an interactive login', () => {
 
   test('27: the hint of a session without Access Management names the device login by its option', () => {
     expect(ERROR_CODE_HINTS.NO_AM_SESSION).toContain('--device');
+  });
+});
+
+// A request whose path would leave its route is refused before it is sent
+// (frodo-lib 5.0.0-66): the library words the rule (a fixed text that holds no
+// value) and sets the code REQUEST_PATH_REFUSED on an error of its own class,
+// RequestPathRefusedError, which the error of the ops function wraps. The
+// advice is ours. A hint is printed for a failed login and in the result of an
+// MCP tool, as for every other code.
+describe('the hint for a request that the library refused before it was sent', () => {
+  test('28: the library has the code, and it has a hint of one line that names no option and no value', () => {
+    expect(FrodoError.codes).toContain('REQUEST_PATH_REFUSED');
+    const hint = ERROR_CODE_HINTS.REQUEST_PATH_REFUSED;
+    expect(hint).toMatch(/^[^\n]+$/);
+    expect(hint).toContain('the request was not sent');
+    expect(hint).toContain(
+      'without a . or .. part, a slash, a backslash, a ? or a #'
+    );
+    // an id, a name or a path is the user's: the hint says what to give, never what was given
+    expect(hint).not.toMatch(/--[a-z]/);
+    expect(hint).not.toMatch(/'frodo /);
+    expect(hint).not.toMatch(/https?:/);
+  });
+
+  test('29: the hint is found through the wrapper of an ops function, for the refusal as the installed library raises it', async () => {
+    // no tenant is needed: the library refuses the path before anything is sent, so nothing listens at this host
+    frodo.state.setHost('http://127.0.0.1:9/am');
+    frodo.state.setRealm('alpha');
+    frodo.state.setDeploymentType('classic');
+    for (const id of ['..', 'a\\b']) {
+      const error = await frodo.script.deleteScript(id).then(
+        () => undefined,
+        (e) => e
+      );
+      expect(error).toBeInstanceOf(FrodoError);
+      // the wrapper has no code of its own: the condition is underneath
+      expect(error.code).toBeUndefined();
+      const [refusal] = error.originalErrors;
+      expect({ id, code: refusal.code }).toEqual({
+        id,
+        code: 'REQUEST_PATH_REFUSED',
+      });
+      expect(errorCodeOf(error)).toBe('REQUEST_PATH_REFUSED');
+      expect(errorHintFor(error)).toBe(ERROR_CODE_HINTS.REQUEST_PATH_REFUSED);
+      // and the way a login wraps it again
+      expect(errorHintFor(new FrodoError('Error getting tokens', error))).toBe(
+        ERROR_CODE_HINTS.REQUEST_PATH_REFUSED
+      );
+    }
+  });
+
+  test('30: the error of the refusal has a class of its own that is a FrodoError, and the code is read from it all the same', () => {
+    class RequestPathRefusedError extends FrodoError {
+      constructor() {
+        super(
+          'The request was not sent: a segment of its path is "." or "..".',
+          undefined,
+          'REQUEST_PATH_REFUSED'
+        );
+        this.name = 'RequestPathRefusedError';
+      }
+    }
+    const refusal = new RequestPathRefusedError();
+    expect(refusal.name).not.toBe('FrodoError');
+    expect(errorCodeOf(refusal)).toBe('REQUEST_PATH_REFUSED');
+    expect(errorHintFor(new FrodoError('Error deleting script', refusal))).toBe(
+      ERROR_CODE_HINTS.REQUEST_PATH_REFUSED
+    );
+    // what is not a FrodoError is still not asked, whatever it is called
+    const lookalike = Object.assign(new Error('x'), {
+      name: 'RequestPathRefusedError',
+      code: 'REQUEST_PATH_REFUSED',
+    });
+    expect(errorCodeOf(lookalike)).toBeUndefined();
+    expect(
+      errorCodeOf(new FrodoError('Error deleting script', lookalike))
+    ).toBeUndefined();
+  });
+});
+
+// PingOne Advanced Identity Cloud answers 403 "This operation is not available
+// in PingOne Advanced Identity Cloud." for a thing that the deployment does not
+// offer (frodo-lib 5.0.0-67): a read of the library throws it with the code
+// OPERATION_NOT_AVAILABLE instead of answering an empty list. The library
+// states the fact; which realm to choose, and what to leave out, is advice of
+// this command line.
+describe('the hint for an operation that the deployment does not offer', () => {
+  test('31: the library has the code, and it has a hint of one line that says it is not an empty realm and names no option', () => {
+    expect(FrodoError.codes).toContain('OPERATION_NOT_AVAILABLE');
+    const hint = ERROR_CODE_HINTS.OPERATION_NOT_AVAILABLE;
+    expect(hint).toMatch(/^[^\n]+$/);
+    expect(hint).toContain('does not offer this operation in this realm');
+    expect(hint).toContain('The realm is not empty');
+    expect(hint).toContain('choose another realm');
+    expect(hint).not.toMatch(/--[a-z]/);
+    expect(hint).not.toMatch(/'frodo /);
+    // it is the advice of this code only
+    const others = Object.entries(ERROR_CODE_HINTS)
+      .filter(([code]) => code !== 'OPERATION_NOT_AVAILABLE')
+      .map(([, line]) => line);
+    expect(others).not.toContain(hint);
+  });
+
+  test('32: the hint is found through the wrappers that an ops function and a login put around the error', () => {
+    const answer = new FrodoError(
+      'This operation is not available in PingOne Advanced Identity Cloud.',
+      undefined,
+      'OPERATION_NOT_AVAILABLE'
+    );
+    const wrapped = new FrodoError(
+      'Error getting tokens',
+      new FrodoError('Error reading SAML2 providers', answer)
+    );
+    expect(wrapped.code).toBeUndefined();
+    expect(errorCodeOf(wrapped)).toBe('OPERATION_NOT_AVAILABLE');
+    expect(errorHintFor(wrapped)).toBe(
+      ERROR_CODE_HINTS.OPERATION_NOT_AVAILABLE
+    );
+    // a 403 that carries no code is not this answer
+    expect(
+      errorHintFor(
+        new FrodoError(
+          'Error reading SAML2 providers',
+          new Error('Request failed with status code 403')
+        )
+      )
+    ).toBeUndefined();
+  });
+});
+
+// A script text that names an ESV placeholder for an ESV the tenant does not
+// hold is refused before it is written (frodo-lib 5.0.0-68): the library says
+// which placeholder and which ESV id, with the code ESV_PLACEHOLDER_UNRESOLVED,
+// or says that it could not check because the ESVs of a Cloud tenant cannot be
+// read, with ESV_PLACEHOLDER_UNVERIFIED. What to do next is advice of this
+// command line.
+describe('the hints for a script text that names an ESV placeholder', () => {
+  const ESV_CODES = [
+    'ESV_PLACEHOLDER_UNRESOLVED',
+    'ESV_PLACEHOLDER_UNVERIFIED',
+  ];
+
+  test('33: the library has both codes, and each has a hint of one line of its own', () => {
+    expect(FrodoError.codes).toEqual(expect.arrayContaining(ESV_CODES));
+    for (const code of ESV_CODES) {
+      expect(ERROR_CODE_HINTS[code]).toMatch(/^[^\n]+$/);
+    }
+    expect(ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNRESOLVED).not.toBe(
+      ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNVERIFIED
+    );
+  });
+
+  test('34: the hint of a missing ESV says the text was not written, and names the two ways out: create the ESV, or take the placeholder out', () => {
+    const hint = ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNRESOLVED;
+    expect(hint).toContain('was not written');
+    expect(hint).toContain('can stop AM from starting');
+    expect(hint).toContain('Create the ESV');
+    expect(hint).toContain('take the placeholder out of the text');
+    expect(hint).toContain('comments included');
+  });
+
+  test('35: the hint of an unverified placeholder says the ESVs could not be read, and names the scope that reads them', () => {
+    const hint = ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNVERIFIED;
+    expect(hint).toContain('was not written');
+    expect(hint).toContain('could not be read');
+    expect(hint).toContain('fr:idc:esv:read');
+  });
+
+  test('36: neither hint claims a cause: AM can be stopped by it, and the hint says "if" or "can", never "because"', () => {
+    for (const code of ESV_CODES) {
+      expect(ERROR_CODE_HINTS[code]).not.toMatch(/\bbecause\b/i);
+    }
+  });
+
+  test('37: neither hint holds a placeholder that frodo could import, a tenant name or a value', () => {
+    for (const code of ESV_CODES) {
+      const hint = ERROR_CODE_HINTS[code];
+      expect(hint).not.toContain('&{');
+      expect(hint).not.toMatch(/https?:\/\/(?!github\.com\/rockcarver\/)/);
+    }
+  });
+
+  test('38: each hint is found through the wrappers that an ops function and an import put around the error', () => {
+    for (const code of ESV_CODES) {
+      const refusal = new FrodoError(
+        'Script text names an ESV that does not exist in this tenant.',
+        undefined,
+        code
+      );
+      const wrapped = new FrodoError(
+        'Error importing scripts',
+        new FrodoError('Error updating script', refusal)
+      );
+      expect(wrapped.code).toBeUndefined();
+      expect(errorCodeOf(wrapped)).toBe(code);
+      expect(errorHintFor(wrapped)).toBe(ERROR_CODE_HINTS[code]);
+    }
+  });
+
+  test('39: the hint of a missing ESV is not given to the other code, and not to an error without a code', () => {
+    const unverified = new FrodoError(
+      'x',
+      undefined,
+      'ESV_PLACEHOLDER_UNVERIFIED'
+    );
+    expect(errorHintFor(unverified)).not.toBe(
+      ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNRESOLVED
+    );
+    expect(
+      errorHintFor(
+        new FrodoError('Script text names an ESV that does not exist')
+      )
+    ).toBeUndefined();
   });
 });

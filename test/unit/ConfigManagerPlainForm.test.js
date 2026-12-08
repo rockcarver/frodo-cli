@@ -193,6 +193,7 @@ const PULLS = {
   'terms-and-conditions': ok(),
   'oauth-issuers': ok(),
   'oauth-software-publishers': ok(),
+  aiagents: ok(),
   'ui-config': ok(),
   variables: gap('variables'),
   'iga-workflows': {
@@ -267,6 +268,7 @@ const PUSHES = {
   'oauth-software-publishers': fails(
     /There is no 'realms' folder in .*no software publishers to push/
   ),
+  aiagents: fails(/There is no 'realms' folder in .*no AI agents to push/),
   'remote-proxies': fails(/No remote proxy files found in remote-proxies/),
   'connector-servers': fails(
     /The file sync\/rcs\/provisioner\.openicf\.connectorinfoprovider\.json does not exist/

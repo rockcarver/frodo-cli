@@ -551,20 +551,22 @@ describe('L6b a URL that names the tenant for one reader and another host for th
       `http://127.0.0.1:${O}\n@127.0.0.1:${T}/am/json/x`,
       'tenant',
     ],
+    // the library refuses a path with a slash written as %2f inside a segment (frodo-lib 5.0.0-66): nothing is sent, to nobody
     [
       'the other host in the path',
       `http://127.0.0.1:${T}/%2f@127.0.0.1:${O}/x`,
-      'tenant',
+      'nobody',
     ],
     [
       'the other host in the query',
       `http://127.0.0.1:${T}?@127.0.0.1:${O}/x`,
       'tenant',
     ],
+    // a fragment is no part of what a server is asked for, but the library refuses a URL that holds one (frodo-lib 5.0.0-66)
     [
       'the other host in the fragment',
       `http://127.0.0.1:${T}#@127.0.0.1:${O}/x`,
-      'tenant',
+      'nobody',
     ],
     [
       'https for the http tenant is another origin',
@@ -612,6 +614,34 @@ describe('L6b a URL that names the tenant for one reader and another host for th
       });
     }
     expect(found).toEqual(expected);
+  });
+
+  test('a path or a fragment that hides the other host is refused by the library, which says why, and nothing is sent to either server (frodo-lib 5.0.0-66)', async () => {
+    bearer();
+    session();
+    const T = new URL(tenant.root).port;
+    const O = new URL(other.root).port;
+    tenant.reset();
+    other.reset();
+    for (const [url, why] of [
+      [
+        `http://127.0.0.1:${T}/%2f@127.0.0.1:${O}/x`,
+        'The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.',
+      ],
+      [
+        `http://127.0.0.1:${T}#@127.0.0.1:${O}/x`,
+        'The request was not sent: the URL holds a fragment ("#").',
+      ],
+    ]) {
+      const error = await rejection($.get(url));
+      expect({ url, code: error.code, message: error.message }).toEqual({
+        url,
+        code: 'REQUEST_PATH_REFUSED',
+        message: why,
+      });
+    }
+    expect(tenant.seen).toEqual([]);
+    expect(other.seen).toEqual([]);
   });
 
   test('a URL of another scheme opens the instance without a credential', async () => {

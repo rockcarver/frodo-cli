@@ -117,7 +117,7 @@ export default function setup() {
       'after',
       '\nAgent types: IdentityGatewayAgent, J2EEAgent, WebAgent, 2.2_Agent and SharedAgent (these have a password: use an override with a placeholder, as in the example), RemoteConsentAgent, SoapSTSAgent (it exists only in classic deployments) and OAuth2Thing (it exists only where the deployment has enabled it).\n' +
         'The OAuth2 clients are pulled by "frodo config pull oauth-clients". An OAuth2Client entry in the config file is skipped here with a warning; its overrides are not applied and the file is not changed. Move the entry to the config file of that command (--config-file).\n' +
-        'The agent types CIMDProfile, TrustedJwtIssuer and SoftwarePublisher have a command of their own: "frodo config pull oauth-cimd-profiles", "frodo config pull oauth-issuers" and "frodo config pull oauth-software-publishers". An entry of one of these types in the config file is skipped here with a warning, too.\n' +
+        'The agent types CIMDProfile, TrustedJwtIssuer, SoftwarePublisher and AIAgent have a command of their own: "frodo config pull oauth-cimd-profiles", "frodo config pull oauth-issuers", "frodo config pull oauth-software-publishers" and "frodo config pull aiagents". An entry of one of these types in the config file is skipped here with a warning, too.\n' +
         `${KEY_SET_PULL_SENTENCE} The type with a key set is RemoteConsentAgent.\n` +
         'An entry you write is a request: if the deployment cannot serve its type (for example OAuth2Thing where it is not enabled), that entry fails with the text of the server, the other entries are still pulled, and the command exits with 1 unless --allow-failures is given.\n'
     )

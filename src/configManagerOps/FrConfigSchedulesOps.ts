@@ -15,7 +15,9 @@ import {
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { fileFilter } from '../utils/FrConfig';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const { readConfigEntitiesByType, importConfigEntities, deleteConfigEntity } =
   frodo.idm.config;
@@ -281,6 +283,17 @@ export async function configManagerDeleteSchedules(
   }
   for (const schedule of selectedSchedules) {
     const scheduleName = schedule._id.slice(SCHEDULE_ID_PREFIX.length);
+    if (
+      refuseListedId({
+        run,
+        subject: 'Schedule',
+        listedId: schedule._id,
+        pathId: scheduleName,
+        label: `schedule ${printable(scheduleName)}`,
+      })
+    ) {
+      continue;
+    }
     if (dryRun) {
       printMessage(`Dry run: Deleting schedule: ${scheduleName}`);
       continue;

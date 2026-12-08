@@ -57,6 +57,10 @@ describe('frodo config-manager pull all', () => {
   // write are not compared. A live check against a development tenant (frodo-cli#1260) showed what they do: the
   // issuer, once, in the tree of a pull all; twice in a row, identical files. They come back when the test is
   // recorded again (frodo-cli#1102).
+  // The step aiagents, which comes just before apps, is newer than this recording as well: it has no request in it
+  // (the agent types and the list of the AI agents), so the replay names it among the failed steps too: 10 of 40 steps
+  // failed, and the exit code snapshot of 1 already includes it. It writes no file in this replay. The agent steps of pull
+  // all are recorded again with the rest (frodo-cli#1102).
   // Opted in to missing recordings until the recording is made again (frodo-cli#1102): the oauth2-agents step now
   // tries every agent of the config file after one failed (decision record 0040), and the recording holds the
   // request of the first agent of the bravo realm only (a recorded 404), so the replay asks for requests that are

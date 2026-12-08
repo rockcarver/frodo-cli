@@ -11,7 +11,9 @@ import {
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { countItems, importItemsOfFile } from '../utils/ImportItems';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
   frodo.utils;
@@ -307,6 +309,18 @@ export async function configManagerDeleteEmailTemplates(
     const run = new OperationRun({ unit: 'email template', allowFailures });
     for (const template of templates) {
       const templateName = template._id.split('/')[1];
+      // the id after `emailTemplate/` is one name: `emailTemplate/a/b` would be read as `a` here
+      if (
+        refuseListedId({
+          run,
+          subject: 'Email template',
+          listedId: template._id,
+          pathId: template._id.slice('emailTemplate/'.length),
+          label: `email template ${printable(template._id.slice('emailTemplate/'.length))}`,
+        })
+      ) {
+        continue;
+      }
       if (!dryRun) {
         try {
           await deleteEmailTemplate(templateName);

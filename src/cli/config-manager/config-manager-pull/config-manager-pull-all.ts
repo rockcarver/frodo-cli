@@ -62,7 +62,9 @@ export default function setup() {
         'config file. If the config folder has an oauth-cimd-profiles.json, an\n' +
         'oauth-issuers.json or an oauth-software-publishers.json, its overrides are\n' +
         'applied to the pulled profiles, issuers or publishers (placeholders for values\n' +
-        'that differ between environments); without it they are pulled unchanged.\n\n' +
+        'that differ between environments); without it they are pulled unchanged.\n' +
+        'aiagents needs no config file and reads none: the AI agents are pulled\n' +
+        'unchanged ("pull aiagents --config-file" applies overrides to them).\n\n' +
         'Each config file must be named after the command it applies to. For example,\n' +
         'the config file for "authz-policies" should be named "authz-policies.json".\n' +
         'Please refer to the help message of each command to see an example config file by running:\n' +

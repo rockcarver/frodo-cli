@@ -336,12 +336,17 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           ),
           ['zionlogin', ['--force', '-y']],
         ];
+        // an id that is not a plain name (a slash, a question mark, a blank at its end) never gets as far as the
+        // list: the command line refuses it before the login; the others are not in the list of the realm
+        const notPlain = new Set(['a/b?x=1', 'Zion ', hostile]);
         for (const [id, extra] of attempts) {
           const { code, output } = await runCli(['-i', id, ...extra]);
 
           expect([id, extra, code]).toEqual([id, extra, 1]);
           expect(output).toContain(
-            `Journey '${id}' not found in realm 'alpha'.`
+            notPlain.has(id)
+              ? "error: option '-i, --journey-id <journey>' argument is invalid."
+              : `Journey '${id}' not found in realm 'alpha'.`
           );
         }
         // after all of them the tenant was asked to change nothing
@@ -446,8 +451,9 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
         ['-i', 'ZionLogin', '--keep-links'],
         '--keep-links applies together with --force only',
       ],
-      [['-i', '', '-y'], 'is required to choose what to delete'],
-      [['-i', '  ', '-y'], 'must not be empty'],
+      // an empty or a blank id is refused by the check of the selectors of every command, before the login
+      [['-i', '', '-y'], 'argument is invalid'],
+      [['-i', '  ', '-y'], 'argument is invalid'],
     ])(
       '%j',
       async (args, message) => {

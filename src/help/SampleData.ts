@@ -56,6 +56,7 @@ export const cimdOverridesFile = 'oauth-cimd-profiles.json';
 export const trustedJwtIssuerId = 'zion-issuer';
 export const trustedJwtIssuersOverridesFile = 'oauth-issuers.json';
 export const softwarePublisherId = 'zion-publisher';
+export const aiAgentsOverridesFile = 'aiagents.json';
 export const softwarePublishersOverridesFile = 'oauth-software-publishers.json';
 export const internalRoleId = 'f2c8a1de-6b3a-4a7e-9d51-0c2b7e8a4d13';
 export const internalRoleName = 'zion-operators';

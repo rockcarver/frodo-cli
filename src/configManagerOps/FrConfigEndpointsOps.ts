@@ -15,7 +15,9 @@ import {
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { fileFilter } from '../utils/FrConfig';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const { readConfigEntitiesByType, importConfigEntities, deleteConfigEntity } =
   frodo.idm.config;
@@ -239,6 +241,18 @@ export async function configManagerDeleteEndpoints(
     const run = new OperationRun({ unit: 'endpoint', allowFailures });
     for (const endpoint of targets) {
       const name = endpoint._id.split('/')[1];
+      // the id after `endpoint/` is one name: `endpoint/a/b` would be read as `a` here and deleted as `a/b`
+      if (
+        refuseListedId({
+          run,
+          subject: 'Endpoint',
+          listedId: endpoint._id,
+          pathId: endpoint._id.slice('endpoint/'.length),
+          label: `endpoint ${printable(endpoint._id.slice('endpoint/'.length))}`,
+        })
+      ) {
+        continue;
+      }
       if (dryRun) {
         printMessage(`Dry run: Deleting endpoint: ${name}`);
         continue;

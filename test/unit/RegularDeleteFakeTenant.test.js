@@ -165,22 +165,113 @@ describe('esv secret delete', () => {
     expect(tenant.urls('GET')).not.toContain('/environment/secrets');
   });
 
-  test("-i of blanks is refused and says that -a deletes all: it is never 'all', and nothing is written", () => {
+  test("-i of blanks is refused by the check of the selectors of every command, before the login: it is never 'all', and nothing is written", () => {
     const result = tenant.run(['esv', 'secret', 'delete', '-i', '  ', '-d']);
     expect(result.status).toBe(1);
     expect(result.output).toContain(
-      'The secret id (-i) must not be empty. To delete all secrets, use -a.'
+      "error: option '-i, --secret-id <secret-id>' argument is invalid."
     );
     expect(tenant.writes()).toEqual([]);
+    expect(tenant.requests()).toEqual([]);
   });
 
-  test("-i '' is refused while the command line is parsed, with a message that says why", () => {
+  test("-i '' is refused before the login, with the one message that says why and names -a", () => {
     const result = tenant.run(['esv', 'secret', 'delete', '-i', '']);
     expect(result.status).toBe(1);
-    expect(result.output).toContain('An empty value never selects all objects');
+    expect(result.output).toContain(
+      'The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
+    );
     expect(tenant.requests()).toEqual([]);
   });
 });
+
+// the ids that the tenant lists are put into the path of a delete as they are, so a listed id that is not a plain name is
+// a failed item of the run: named, counted, not sent, while the plain ids are deleted (the same in the plan and in the run)
+describe.each([
+  [
+    'esv secret delete',
+    'secret',
+    'Secret',
+    'secrets',
+    '/environment/secrets/',
+    'secrets',
+  ],
+  [
+    'esv variable delete',
+    'variable',
+    'Variable',
+    'variables',
+    '/environment/variables/',
+    'variables',
+  ],
+])(
+  '%s -a, when the tenant lists an id that is not a plain name',
+  (command, noun, subject, plural, route, listed) => {
+    const tenant = useTenant({
+      [listed]: ['esv-a', 'esv-a?b', 'esv-a;c', 'esv-b'],
+    });
+
+    test('the plan names the id and fails, sends no delete, and plans the plain ids', () => {
+      const plan = tenant.run(`${command} -a -d`);
+
+      expect(plan.status).toBe(1);
+      expect(plan.output).toContain(
+        `${subject} 'esv-a?b' is listed with an id that is not a plain name`
+      );
+      expect(plan.output).toContain(
+        `${subject} 'esv-a;c' is listed with an id that is not a plain name`
+      );
+      expect(plan.output).toContain(`Dry run: Deleting ${noun}: esv-a`);
+      expect(plan.output).toContain(`Dry run: Deleting ${noun}: esv-b`);
+      expect(plan.output).not.toContain(`Dry run: Deleting ${noun}: esv-a?b`);
+      expect(plan.output).not.toContain(`Dry run: Deleting ${noun}: esv-a;c`);
+      expect(plan.output).toMatch(new RegExp(`2 of \\d+ ${plural} failed`));
+      expect(plan.output).toContain(
+        `  - ${noun} esv-a?b: its id is not a plain name`
+      );
+      expect(plan.output).toContain(
+        `  - ${noun} esv-a;c: its id is not a plain name`
+      );
+      expect(tenant.writes()).toEqual([]);
+    });
+
+    test('the run names the same ids, exits 1, deletes the plain ids and sends nothing for the others', () => {
+      const run = tenant.run(`${command} -a -y`);
+
+      expect(run.status).toBe(1);
+      expect(run.output).toContain(
+        `${subject} 'esv-a?b' is listed with an id that is not a plain name`
+      );
+      expect(run.output).toContain(
+        `${subject} 'esv-a;c' is listed with an id that is not a plain name`
+      );
+      expect(run.output).toContain(
+        `  - ${noun} esv-a?b: its id is not a plain name`
+      );
+      expect(run.output).toContain(
+        `  - ${noun} esv-a;c: its id is not a plain name`
+      );
+      expect(run.output).toMatch(new RegExp(`2 of 4 ${plural} failed`));
+      expect(tenant.writes()).toEqual([
+        `DELETE ${route}esv-a`,
+        `DELETE ${route}esv-b`,
+      ]);
+    });
+
+    test('--allow-failures reports the ids and exits 0, with the same deletes', () => {
+      const run = tenant.run(`${command} -a -y --allow-failures`);
+
+      expect(run.status).toBe(0);
+      expect(run.output).toContain(
+        `${subject} 'esv-a?b' is listed with an id that is not a plain name`
+      );
+      expect(tenant.writes()).toEqual([
+        `DELETE ${route}esv-a`,
+        `DELETE ${route}esv-b`,
+      ]);
+    });
+  }
+);
 
 describe('email template delete', () => {
   const entity = (id) => ({ _id: `emailTemplate/${id}`, enabled: true });
@@ -899,11 +990,11 @@ describe('the root realm is skipped on a Cloud tenant only, and only the root re
 });
 
 /**
- * An empty value of a selector never selects all objects: it is refused while
- * the command line is parsed, with its own message, before any request. (The
- * rule that one of -i or -a is required refuses an empty value too, but with a
- * message that does not say why; the message below is what the parse-time
- * refusal prints.)
+ * An empty value of a selector never selects all objects: it is refused before
+ * the login, with its own message that names -a, before any request. (The rule
+ * that one of -i or -a is required refuses an empty value too, but with a
+ * message that does not say why; the message below is what the check of the
+ * selectors prints, the same for every command that is checked.)
  */
 const EMPTY_SELECTOR = [
   [['esv', 'secret', 'delete', '-i', ''], undefined],
@@ -929,7 +1020,9 @@ describe('an empty selector is refused before the login', () => {
   test.each(EMPTY_SELECTOR)('frodo %j', (words, realm) => {
     const result = (realm ? tenantWithRealm : tenant).run(words);
     expect(result.status).toBe(1);
-    expect(result.output).toContain('An empty value never selects all objects');
+    expect(result.output).toContain(
+      'The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
+    );
     expect((realm ? tenantWithRealm : tenant).requests()).toEqual([]);
   });
 });

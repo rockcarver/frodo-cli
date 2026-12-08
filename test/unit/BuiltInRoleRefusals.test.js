@@ -73,9 +73,14 @@ function combined(items) {
   return new FrodoError('Error importing internal roles', items);
 }
 
-/** The error that the full import reports for the section of the internal roles. */
+/** The error that a full import of frodo-lib before 5.0.0-66 reports for the section of the internal roles. */
 function section(items) {
   return new FrodoError('Error Importing Internal Roles', combined(items));
+}
+
+/** What a full import of frodo-lib 5.0.0-66 reports for ONE role: an item of its own, with the refusal or the failure inside. */
+function ownItem(item, id) {
+  return new FrodoError(`Error importing internal role ${id}`, item);
 }
 
 const printed = () => printMessage.mock.calls.map(([text]) => text).join('\n');
@@ -112,7 +117,7 @@ describe('the refusal of the installed frodo-lib, as it is raised', () => {
     expect(withoutBuiltInRoleRefusals(error).refused).toEqual(['openidm-admin']);
   });
 
-  it('is what the section of the internal roles of a full import reports', async () => {
+  it('is what a full import reports for the internal roles: one item for each refused role', async () => {
     frodo.state.setDeploymentType('cloud');
     const reported = [];
     await frodo.config.importFullConfiguration(
@@ -134,11 +139,17 @@ describe('the refusal of the installed frodo-lib, as it is raised', () => {
       }
     );
 
-    expect(reported).toHaveLength(1);
-    expect(reported[0].message).toBe('Error Importing Internal Roles');
-    const { refused, remaining } = withoutBuiltInRoleRefusals(reported[0]);
-    expect(refused).toEqual(BUILT_IN);
-    expect(remaining).toBeUndefined();
+    // frodo-lib 5.0.0-66 calls the result callback once for each role, not once for the section
+    expect(reported).toHaveLength(BUILT_IN.length);
+    expect(reported.map((error) => error.message)).toEqual(
+      BUILT_IN.map((id) => `Error importing internal role ${id}`)
+    );
+    // each one holds exactly one refusal, and nothing else
+    reported.forEach((error, index) => {
+      const { refused, remaining } = withoutBuiltInRoleRefusals(error);
+      expect(refused).toEqual([BUILT_IN[index]]);
+      expect(remaining).toBeUndefined();
+    });
   });
 });
 
@@ -432,7 +443,7 @@ describe('importItemsOfFile with skipBuiltInRoles', () => {
 });
 
 describe('OperationRun.resultCallbackSkippingBuiltInRoles', () => {
-  it('counts the section as imported when the built-in roles were all that failed in it, and prints one note', () => {
+  it('counts the section as imported when the built-in roles were all that failed in it, and keeps their ids for the one note', () => {
     const run = new OperationRun({ unit: 'item' });
     const callback = run.resultCallbackSkippingBuiltInRoles();
 
@@ -442,10 +453,45 @@ describe('OperationRun.resultCallbackSkippingBuiltInRoles', () => {
     expect(run.hasFailures).toBe(false);
     expect(run.finish()).toBe(true);
     expect(printError).not.toHaveBeenCalled();
+    // the callback prints no note: the caller prints one when the import is over
+    expect(printMessage).not.toHaveBeenCalled();
+    expect(run.skippedBuiltInRoles).toEqual(BUILT_IN);
+  });
+
+  it('counts each role as imported when the library reports each as an item of its own (frodo-lib 5.0.0-66), and prints no note for any of them', () => {
+    const run = new OperationRun({ unit: 'item' });
+    const callback = run.resultCallbackSkippingBuiltInRoles();
+
+    callback(undefined, { some: 'result' });
+    for (const id of BUILT_IN) callback(ownItem(refusedItem(id), id));
+
+    expect(run.hasFailures).toBe(false);
+    expect(run.finish()).toBe(true);
+    expect(printError).not.toHaveBeenCalled();
+    expect(printMessage).not.toHaveBeenCalled();
+    expect(run.skippedBuiltInRoles).toEqual(BUILT_IN);
+
+    // the one note of the caller names every role, once
+    printSkippedBuiltInRoles(run.skippedBuiltInRoles);
     expect(printMessage).toHaveBeenCalledTimes(1);
     expect(printed()).toContain(
       'Skipped the built-in internal roles (7): they are not imported.'
     );
+    expect(printed()).toContain(BUILT_IN.join(', '));
+  });
+
+  it('has skipped nothing until a role is refused, and a copy of the list cannot change the run', () => {
+    const run = new OperationRun({ unit: 'item' });
+    const callback = run.resultCallbackSkippingBuiltInRoles();
+    expect(run.skippedBuiltInRoles).toEqual([]);
+
+    callback(ownItem(refusedItem('openidm-admin'), 'openidm-admin'));
+    run.skippedBuiltInRoles.push('openidm-cert');
+    expect(() => {
+      run.skippedBuiltInRoles = [];
+    }).toThrow(TypeError);
+
+    expect(run.skippedBuiltInRoles).toEqual(['openidm-admin']);
   });
 
   it('fails for what really failed next to the built-in roles, without naming the built-in roles', () => {
@@ -457,13 +503,33 @@ describe('OperationRun.resultCallbackSkippingBuiltInRoles', () => {
     );
 
     expect(run.finish()).toBe(false);
-    expect(printed()).toContain('Skipped the built-in internal roles (1)');
+    expect(run.skippedBuiltInRoles).toEqual(['openidm-admin']);
+    expect(printed()).not.toContain('Skipped');
     expect(printed()).toContain('1 of 1 item failed:');
     expect(printed()).toContain('Error Importing Internal Roles: Request failed with status code 502');
     expect(printError).toHaveBeenCalledTimes(1);
     expect(printError.mock.calls[0][0].getCombinedMessage()).not.toContain(
       'openidm-admin'
     );
+  });
+
+  it('fails for the role that really failed when each role is an item of its own, and skips the refused ones (frodo-lib 5.0.0-66)', () => {
+    const run = new OperationRun({ unit: 'item' });
+    const callback = run.resultCallbackSkippingBuiltInRoles();
+
+    callback(ownItem(refusedItem('openidm-admin'), 'openidm-admin'));
+    callback(ownItem(failedItem('role-a'), 'role-a'));
+    callback(ownItem(refusedItem('openidm-cert'), 'openidm-cert'));
+
+    expect(run.finish()).toBe(false);
+    expect(run.skippedBuiltInRoles).toEqual(['openidm-admin', 'openidm-cert']);
+    expect(printed()).toContain('1 of 3 items failed:');
+    expect(printed()).toContain(
+      'Error importing internal role role-a: Request failed with status code 502'
+    );
+    expect(printed()).not.toContain('internal system role');
+    expect(printed()).not.toContain('openidm-admin');
+    expect(printError).toHaveBeenCalledTimes(1);
   });
 
   it('records every other error exactly as the plain callback of the run does', () => {

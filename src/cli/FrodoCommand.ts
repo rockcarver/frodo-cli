@@ -58,6 +58,12 @@ import {
   ALLOW_FAILURES_HELP,
   ALLOW_FAILURES_OPTION,
 } from '../utils/OperationRun.js';
+import {
+  ALLOW_UNRESOLVED_ESV_ATTRIBUTE,
+  allowFailuresHelpWithEsv,
+  ESV_PLACEHOLDER_HELP_PARAGRAPH,
+  unresolvedEsvOption,
+} from '../utils/UnresolvedEsvOption.js';
 import { assertAliasesFree, copyOptionAliases } from './OptionAlias.js';
 import {
   deferMissingMandatoryOption,
@@ -68,6 +74,11 @@ import {
   setActiveActionCommand,
   type OptionRequirementSpec,
 } from './ResolveInteractiveInputs.js';
+import {
+  emptySelectorParserOf,
+  refuseEmptySelector,
+  refuseInvalidSelectors,
+} from './SelectorOption.js';
 
 // The command families that have a registered entity picker (record 0038)
 registerEntityPickFamilies();
@@ -2866,6 +2877,7 @@ export class FrodoStubCommand extends Command {
     // actionCommand, so dedupe on the executing command.
     this.hook('preAction', (_thisCommand, actionCommand) => {
       refuseInvalidRealm(actionCommand);
+      refuseInvalidSelectors(actionCommand);
       enforceStabilityAndWarn(actionCommand);
       adoptPromptingFromActionStub(actionCommand);
       // `--json` and `--scriptFriendly` mean a program reads the output: the
@@ -2897,6 +2909,9 @@ export class FrodoStubCommand extends Command {
       resolvedActionCommands.add(actionCommand);
       setActiveActionCommand(actionCommand);
       await resolveInteractiveInputs(actionCommand);
+      // what the pass picked or edited is a selector as well; what was typed was checked above, before
+      // anything prompted
+      refuseInvalidSelectors(actionCommand);
     });
   }
 
@@ -3952,6 +3967,12 @@ export class FrodoCommand extends FrodoStubCommand {
   private placeholdersFromProcessEnvironment = false;
 
   /**
+   * Whether this command can write script text (see `writesScriptText`). It
+   * decides which help text `--allow-failures` has on the command.
+   */
+  private writesScriptTextFlag = false;
+
+  /**
    * Deferred mandatory handling (see FrodoStubCommand's implementation
    * for the verbatim-commander default): record the violation instead of
    * throwing, so the preAction resolution pass can prompt for the value
@@ -4108,6 +4129,13 @@ export class FrodoCommand extends FrodoStubCommand {
       commandOption.helpGroup(COMMAND_OPTIONS_HEADING);
     }
 
+    // a selector that is declared to refuse an empty value while the command line is parsed leaves it to the
+    // check of the selectors where that check covers the command, so that one message says it (see
+    // `emptySelectorParserOf`)
+    if (commandOption.parseArg === refuseEmptySelector) {
+      commandOption.argParser(emptySelectorParserOf(this));
+    }
+
     return super.addOption(commandOption);
   }
 
@@ -4202,7 +4230,52 @@ export class FrodoCommand extends FrodoStubCommand {
    */
   multiOp(): this {
     if (!this.hasDefaultOption('allowFailures')) {
-      this.addOption(new Option(ALLOW_FAILURES_OPTION, ALLOW_FAILURES_HELP));
+      this.addOption(
+        new Option(
+          ALLOW_FAILURES_OPTION,
+          this.writesScriptTextFlag
+            ? allowFailuresHelpWithEsv()
+            : ALLOW_FAILURES_HELP
+        )
+      );
+    }
+    return this;
+  }
+
+  /**
+   * Marks the command as one that can write script text (an AM script, a
+   * custom node script, or anything that holds them) and adds the shared
+   * `--allow-unresolved-esv` option (core 0030). frodo-lib refuses a script
+   * text that names an ESV placeholder for an ESV that the tenant does not
+   * hold, because it can stop AM from starting; the option lets a person write
+   * it anyway. It is not `--allow-failures`, which only changes the exit code:
+   * on a command that has both, the help of each says so. A command never
+   * declares the option itself, so its flag and help text exist once, and
+   * `handleDefaultArgsAndOpts` is the one place that sets the library's switch
+   * from it. A refused script is a failed item of the run (record 0040), so a
+   * command that writes script text is also a `multiOp()` command.
+   * @returns This command for chaining.
+   */
+  writesScriptText(): this {
+    this.writesScriptTextFlag = true;
+    if (!this.hasDefaultOption(ALLOW_UNRESOLVED_ESV_ATTRIBUTE)) {
+      this.addOption(unresolvedEsvOption());
+    }
+    const allowFailures = this.options.find(
+      (option) => option.attributeName() === 'allowFailures'
+    );
+    if (allowFailures) allowFailures.description = allowFailuresHelpWithEsv();
+    // The guard is said once, as the last paragraph of the description. The text the command had stays the one
+    // line of the list of its group (`summary()` wins over the description there), and the first line of the
+    // description, which the menus of a group show.
+    const described = this.description();
+    if (!described.includes(ESV_PLACEHOLDER_HELP_PARAGRAPH)) {
+      if (described) {
+        if (!this.summary()) this.summary(described);
+        this.description(`${described}\n\n${ESV_PLACEHOLDER_HELP_PARAGRAPH}`);
+      } else {
+        this.description(ESV_PLACEHOLDER_HELP_PARAGRAPH);
+      }
     }
     return this;
   }
@@ -4350,6 +4423,17 @@ export class FrodoCommand extends FrodoStubCommand {
     // the same process (tests do that).
     state.setUseProcessEnvironmentForPlaceholders(
       command.readsProcessEnvironmentForPlaceholders?.() === true
+    );
+
+    // The library refuses a script text that names an ESV placeholder for an ESV
+    // that the tenant does not hold (core 0030). `--allow-unresolved-esv` is the
+    // only way to switch that off, here and for the MCP server (whose
+    // request-scoped instances take it from this state). It is set on every
+    // call, so that a command never inherits the switch of another one that ran
+    // before it in the same process, and never from anything but the option:
+    // not from the environment, a profile or a saved default.
+    state.setAllowUnresolvedEsvPlaceholders(
+      options?.[ALLOW_UNRESOLVED_ESV_ATTRIBUTE] === true
     );
 
     // FRODO_CURLIRIZE_SECRETS does what --curlirize-secrets does, for the

@@ -536,8 +536,9 @@ describe('the old words of the planned renames (cli#1264)', () => {
       const page = renderHelp(config).replace(/\n {10,}(?=\S)/g, ' ');
       expect(page).toContain('Usage: config [options] [command]');
       expect(page).not.toContain('Usage: config-manager');
-      // the list of the group names the verbs under their one name
+      // the list of the group names the verbs under their one name (delete is hidden from the page, not from the tree)
       expect(config.commands.map((c) => c.name()).sort()).toEqual([
+        'delete',
         'export',
         'import',
         'migrate',
@@ -749,9 +750,10 @@ describe('the old words of the planned renames (cli#1264)', () => {
   });
 
   describe('-n, --name, which stays a permanent alias', () => {
-    // the 45 commands of config-manager that take -n today (the decision of cli#1264 counted 61, 16 of them delete commands that were removed)
+    // the 47 commands of config-manager that take -n today (the decision of cli#1264 counted 61, 16 of them delete commands that were removed; `aiagents` came later with the alias)
     const withName = {
       pull: [
+        'aiagents',
         'applications',
         'connector-definitions',
         'custom-nodes',
@@ -773,6 +775,7 @@ describe('the old words of the planned renames (cli#1264)', () => {
         'telemetry',
       ],
       push: [
+        'aiagents',
         'applications',
         'connector-definitions',
         'connector-mappings',
@@ -817,8 +820,8 @@ describe('the old words of the planned renames (cli#1264)', () => {
           getOptionAliases(option).includes(flag)
       );
 
-    it('lists 44 commands with -n, --name and 1 with -n, --script-name', () => {
-      expect(named.length).toBe(44);
+    it('lists 46 commands with -n, --name and 1 with -n, --script-name', () => {
+      expect(named.length).toBe(46);
       expect(withScriptName.length).toBe(1);
     });
 

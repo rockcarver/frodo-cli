@@ -337,25 +337,36 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       TIMEOUT
     );
 
+    // the second column: the id of a mapping is one plain name or two joined by one slash (`sync/<name>`,
+    // `mapping/<name>`), and the helper of this file writes the id typed after `sync/`, so the check of the selectors of
+    // every command refuses what has a slash, a dot-dot, a percent sign or a blank at its end before the login and sends
+    // no request at all; the others are looked up in the list and not found
     test.each([
-      ['../scheduler/mapA'],
-      ['mapA/../mapB'],
-      ['a/b'],
-      ['%2e%2e%2f'],
-      ['..'],
-      ['sync/mapA'],
-      ['mapping/mapA'],
-      ['mapA '],
-      ['mapa'],
-      ['MAPA'],
-      ['map'],
+      ['../scheduler/mapA', true],
+      ['mapA/../mapB', true],
+      ['a/b', true],
+      ['%2e%2e%2f', true],
+      ['..', true],
+      ['sync/mapA', true],
+      ['mapping/mapA', true],
+      ['mapA ', true],
+      ['mapa', false],
+      ['MAPA', false],
+      ['map', false],
     ])(
       'a selector that is not exactly a listed name (%j) deletes nothing and exits 1, and the typed text never reaches a request',
-      async (typed) => {
+      async (typed, refusedFirst) => {
         const { code, output } = await deleteMappings(['-i', typed]);
 
         expect(code).toBe(1);
-        expect(output).toContain(said(`Mapping '${typed}' not found.`));
+        if (refusedFirst) {
+          expect(output).toContain(
+            "error: option '-i, --mapping-id <mapping-id>' argument is invalid."
+          );
+          expect(requestCount()).toBe(0);
+        } else {
+          expect(output).toContain(said(`Mapping '${typed}' not found.`));
+        }
         expect(changes()).toEqual([]);
         expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);
         // no request carries the typed text as a path: the configuration object that has it as an id is never read
@@ -385,7 +396,6 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
     test(
       'an empty name is refused while the command line is parsed, even with -y: no request at all, exit 1, and nothing is deleted',
       async () => {
-        // the command answers an empty -i as a missing one, before any request
         const emptyNames = [
           ['-i', '', '-y'],
           ['--mapping-id', '', '-y'],
@@ -394,7 +404,10 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
           const { code, output } = await deleteMappings(args);
 
           expect([args, code]).toEqual([args, 1]);
-          expect(output).toContain('is required to choose what to delete');
+          // the check of the selectors of every command refuses an empty value, and says so
+          expect(output).toContain(
+            "error: option '-i, --mapping-id <mapping-id>' argument is invalid. The value must not be empty or blank"
+          );
           expect(requestCount()).toBe(0);
         }
         expect(await syncNames()).toEqual(['mapA', 'mapB', 'mapC', 'mapD']);

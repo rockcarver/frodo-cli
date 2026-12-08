@@ -1,7 +1,7 @@
 name: 'Core records drift'
 
 # Core decision records are one file kept identical in every repository they
-# bind (docs/decisions/core/0018-core-decision-records-are-kept-in-each-repository.md).
+# bind (docs/decisions/core/0029-core-decision-records-live-in-each-repository-outside-the-record-keeper-kit.md).
 # Once a week this compares docs/decisions/core/ with the same folder of
 # frodo-lib (decisions/core/) and fails the run on a missing file or a
 # difference. It opens no issue: a red run is the signal.

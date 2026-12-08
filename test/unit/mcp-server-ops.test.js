@@ -4083,7 +4083,9 @@ describe('McpServerLockfile helpers', () => {
     );
     try {
       // the process is known to the system's process list a moment after it was started
-      await pollUntil(() => lock.verifyMcpProcessIdentity(sleeper.pid).verified);
+      await pollUntil(
+        () => lock.verifyMcpProcessIdentity(sleeper.pid).verified
+      );
       const identity = lock.verifyMcpProcessIdentity(sleeper.pid);
       expect(identity.verified).toBe(true);
       expect(identity.looksLikeFrodo).toBe(false);
@@ -5699,5 +5701,49 @@ describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told to do with a 
     expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
       'A list or search result says whether it is complete (truncated, returned, total): when truncated is true, read on with pageOffset or pageToken or use a count capability'
     );
+  });
+});
+
+// core 0030, frodo-cli#1625: the first thing an agent reads is told what the guard of the library refuses, so that it
+// does not write a placeholder of an ESV that does not exist into a script, not even in a comment.
+describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told about ESV placeholders in script text', () => {
+  const sentences = () =>
+    MCP_SERVER_DISCOVERY_INSTRUCTIONS.split('. ').filter((candidate) =>
+      candidate.includes('esv.')
+    );
+
+  test('says never to write an ESV placeholder into script or custom node script text unless the ESV exists, comments included', () => {
+    expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
+      'Never write `&{esv.<name>}` into script or custom node script text unless that ESV exists in the tenant, not even in a comment'
+    );
+  });
+
+  test('says that a missing ESV can stop AM from starting, with "can" and never "because", and that nothing can log in then', () => {
+    expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
+      'a missing ESV can stop AM from starting, and then nothing can log in to repair it'
+    );
+    expect(sentences().join('. ')).not.toMatch(/\bbecause\b/i);
+  });
+
+  test('says that the server refuses such text and that no tool call can switch that off, so that an agent does not look for an argument', () => {
+    expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
+      'so the server refuses such text and no tool call can switch that off'
+    );
+  });
+
+  test('says how to read an ESV in a script instead, and that the ESV of that form must exist as well although frodo does not check it', () => {
+    expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
+      'Read an ESV in a script with `systemEnv.getProperty("esv.my.variable")`; that ESV must exist as well, and frodo does not check this form.'
+    );
+    expect(
+      MCP_SERVER_DISCOVERY_INSTRUCTIONS.endsWith('does not check this form.')
+    ).toBe(true);
+  });
+
+  test('names a placeholder only as the form `&{esv.<name>}`, never one that frodo could import', () => {
+    const named = [
+      ...MCP_SERVER_DISCOVERY_INSTRUCTIONS.matchAll(/&\{esv\.([^}\s]*)\}?/g),
+    ].map(([, name]) => name);
+    expect(named).toEqual(['<name>']);
   });
 });

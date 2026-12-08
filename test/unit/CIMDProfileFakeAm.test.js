@@ -846,14 +846,14 @@ suite('oauth cimd through the CLI', () => {
     );
 
     it(
-      'a blank -i is refused and says that -a deletes all: it is never "all", and no DELETE is sent',
+      'a blank -i is refused by the check of the selectors and says that the value must not be empty: it is never "all", and no DELETE is sent',
       async () => {
         const { code, stderr } = await run(
           onFake(server, ['oauth', 'cimd', 'delete', '-i', '  ', '-d'])
         );
 
         expect(stderr).toContain(
-          'The CIMD profile id (-i) must not be empty. To delete all CIMD profiles, use -a.'
+          "error: option '-i, --profile-id <profile-id>' argument is invalid. The value must not be empty or blank"
         );
         expect(code).toBe(1);
         expect(deletes()).toEqual([]);

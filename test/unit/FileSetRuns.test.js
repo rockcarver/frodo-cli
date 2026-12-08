@@ -245,6 +245,30 @@ describe('pullToFolder', () => {
     expect(read(FILE)).toBe(TEXT);
   });
 
+  test('a notice finding is a warning too: the run succeeds, the files are written, and an entry that fails is still a failure next to it', async () => {
+    const notice = {
+      kind: 'notice',
+      id: 'alpha',
+      message: 'the realm does not offer this type of object',
+    };
+
+    expect(await pullToFolder(async () => pulled([notice]), 'KBA')).toBe(true);
+    expect(messages()).toEqual([
+      ["KBA 'alpha': the realm does not offer this type of object", 'warn'],
+    ]);
+    expect(read(FILE)).toBe(TEXT);
+
+    printed.length = 0;
+    const refusal = { kind: 'refused', id: 'y', message: 'Refused.' };
+    expect(
+      await pullToFolder(async () => pulled([notice, refusal]), 'KBA')
+    ).toBe(false);
+    expect(messages()).toEqual([
+      ["KBA 'alpha': the realm does not offer this type of object", 'warn'],
+      ["KBA 'y': Refused.", 'error'],
+    ]);
+  });
+
   test('a refusal with an empty file set fails the run, prints its message once and nothing else, and writes no file and no folder; a value in a field that no message uses is never printed', async () => {
     const MARKER = 'UNRELATED-FIELD-MARKER-3b7e-0123456789';
     const findings = [
@@ -479,6 +503,25 @@ describe('pushFromFolder', () => {
     expect(out).toContain('a callback threw');
   });
 
+  test('an outcome that was skipped is a warning with the reason that the library gave: no failure, no error header', async () => {
+    const outcome = await pushFromFolder(
+      async () => [
+        {
+          id: 'alpha',
+          skipped: 'the realm does not offer this type of object',
+        },
+        { id: 'bravo' },
+      ],
+      'KBA'
+    );
+
+    expect(outcome).toBe(true);
+    expect(messages()).toEqual([
+      ["KBA 'alpha': the realm does not offer this type of object", 'warn'],
+    ]);
+    expect(lines().join('\n')).not.toContain('Error importing KBA');
+  });
+
   test('a push with no outcome succeeds', async () => {
     expect(await pushFromFolder(async () => [], 'KBA')).toBe(true);
     expect(lines()).toEqual([]);
@@ -620,6 +663,28 @@ describe('pullToFolder with the options of a run', () => {
     expect(outcome).toBe(true);
     expect(messages()).toEqual([
       ["locales 'uilocale': Not of the type.", 'warn'],
+    ]);
+  });
+
+  test('a notice finding is not an operation that failed either: a warning, no summary, the run succeeds', async () => {
+    const notice = {
+      kind: 'notice',
+      id: 'alpha/zion',
+      message: 'this entry of the overrides matched no object',
+    };
+
+    const outcome = await pullToFolder(
+      async () => pulled([notice], listed('fr')),
+      'locales',
+      OPTIONS
+    );
+
+    expect(outcome).toBe(true);
+    expect(messages()).toEqual([
+      [
+        "locales 'alpha/zion': this entry of the overrides matched no object",
+        'warn',
+      ],
     ]);
   });
 
@@ -866,6 +931,33 @@ describe('pushFromFolder with the options of a run', () => {
     expect(level).toBe('warn');
     expect(summary).toContain('1 of 2 locales failed:');
     expect(summary).toContain(KEPT);
+  });
+
+  test('a skipped outcome is no operation of the run: it is not counted as a success, a failure or a total', async () => {
+    const error = new FrodoError('Error processing b', new Error('cause b'));
+
+    const outcome = await pushFromFolder(
+      async () => [
+        {
+          id: 'alpha',
+          skipped: 'the realm does not offer this type of object',
+        },
+        { id: 'a' },
+        { id: 'b', error },
+      ],
+      'locales',
+      OPTIONS
+    );
+
+    expect(outcome).toBe(false);
+    expect(messages().at(-1)).toEqual([
+      '1 of 2 locales failed:\n  - b: cause b',
+      'error',
+    ]);
+    expect(messages()[0]).toEqual([
+      "locales 'alpha': the realm does not offer this type of object",
+      'warn',
+    ]);
   });
 
   test('a run in which every outcome succeeded prints nothing', async () => {

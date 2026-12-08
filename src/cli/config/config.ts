@@ -3,6 +3,7 @@ import PromoteCMD from '../config-manager/config-manager-promote/config-manager-
 import PullCmd from '../config-manager/config-manager-pull/config-manager-pull';
 import PushCmd from '../config-manager/config-manager-push/config-manager-push';
 import { FrodoStubCommand } from '../FrodoCommand';
+import DeleteCmd from './config-delete.js';
 import ExportCmd from './config-export.js';
 import ImportCmd from './config-import.js';
 
@@ -13,6 +14,9 @@ export default function setup() {
       'Manage configuration: export and import it as JSON, or pull, push, migrate and promote it as one file per object for CI/CD pipelines (format compatible with fr-config-manager).'
     );
 
+  // hidden from every help listing until the baseline of platform defaults
+  // exists: the command is experimental and is not announced yet
+  program.addCommand(DeleteCmd().name('delete'), { hidden: true });
   program.addCommand(ExportCmd().name('export'));
   program.addCommand(ImportCmd().name('import'));
 

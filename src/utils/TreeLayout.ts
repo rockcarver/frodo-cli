@@ -1,6 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { FrodoError } from '@rockcarver/frodo-lib';
+import { OAUTH2_CLIENT_AGENT_TYPE } from '../ops/AgentFamilies';
+import { DEDICATED_AGENT_KINDS } from '../ops/DedicatedAgentKinds';
+import { sameOnAnyFileSystem } from './ConfigTreePath';
 import { safeFileNameUnderscore } from './FrConfig';
 import {
   CONFIG_MANAGER_APPLICATION_LAYOUTS,
@@ -60,13 +63,14 @@ export interface ApplicationLayoutDecision {
 const AGENTS_PATH = path.join('realm-config', 'agents');
 const KIND_PATHS_IN_REALM = [AGENTS_PATH, path.join('realm-config', 'saml')];
 /**
- * Folders of `realm-config/agents` that do not make a tree a kind-path tree: the agent types of a
- * kind of their own that an application can never own (a CIMD profile: the kind `oauth-cimd-profiles`).
- * Only an OAuth2 client of the agents can be owned, so a folder of one of these types says nothing
- * about the layout of the applications. Every other entry still counts, and so does an empty
- * `agents` directory, because a command that created it has written in the kind-path layout.
+ * Folders of `realm-config/agents` that do not make a tree a kind-path tree, with files or without:
+ * the agent types that have a command of their own (the keys of DEDICATED_AGENT_KINDS: CIMD
+ * profiles, trusted JWT issuers, software publishers and AI agents). Of the agents an application
+ * owns the OAuth2 client and nothing else (one folder per application, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md), so a folder of one of these types says
+ * nothing about the layout of the applications. A later type that gets a command of its own joins
+ * the table and, with it, this list.
  */
-const AGENT_FOLDERS_NEVER_OWNED = ['CIMDProfile'];
+const AGENT_FOLDERS_NEVER_OWNED = Object.keys(DEDICATED_AGENT_KINDS);
 const KIND_PATHS_AT_ROOT = [
   path.join('sync', 'connectors'),
   path.join('sync', 'mappings'),
@@ -153,9 +157,9 @@ export function writeTreeMarker(
  * Whether a tree has content that only the kind-path layout writes: the agents
  * or SAML providers of a realm, or the connectors or mappings of the sync
  * configuration. A directory counts when it exists, empty or not, because a
- * command that created it has written in that layout. The one exception: an
- * `agents` directory that holds nothing but folders of an agent type that an
- * application can never own (see AGENT_FOLDERS_NEVER_OWNED).
+ * command that created it has written in that layout. The exceptions are in the
+ * `agents` directory of a realm, which counts unless it holds nothing but
+ * neutral folders (see isNeutralAgentFolder).
  * @param {string} treeDir the root of the tree
  * @returns {boolean} true if any such directory exists
  */
@@ -171,33 +175,50 @@ export function hasKindPathContent(treeDir: string): boolean {
       KIND_PATHS_IN_REALM.some((p) =>
         holdsKindPathContent(
           path.join(realmsDir, realm, p),
-          p === AGENTS_PATH ? AGENT_FOLDERS_NEVER_OWNED : []
+          p === AGENTS_PATH ? isNeutralAgentFolder : undefined
         )
       )
     );
 }
 
 /**
+ * Whether an entry of the `agents` directory of a realm is neutral: it says nothing about the layout
+ * of the applications, so it does not make the tree a kind-path tree. Two sorts of folder are:
+ * - the folder of an agent type that has a command of its own (AGENT_FOLDERS_NEVER_OWNED), with
+ *   files or without;
+ * - the empty folder of any other type that an application cannot own. A pull leaves it for a type
+ *   that the realm offers and holds no object of, so that a later pull can tell its own files from
+ *   stale ones. The folder of the OAuth2 clients is not neutral even when it is empty, because an
+ *   application can own a client.
+ * Anything that is not a folder is not neutral.
+ * @param {string} dir the `agents` directory
+ * @param {string} entry the name of the entry in it
+ * @returns {boolean} true if the entry is neutral
+ */
+function isNeutralAgentFolder(dir: string, entry: string): boolean {
+  const folder = path.join(dir, entry);
+  if (!isDirectory(folder)) return false;
+  if (AGENT_FOLDERS_NEVER_OWNED.includes(entry)) return true;
+  return (
+    entry !== OAUTH2_CLIENT_AGENT_TYPE && fs.readdirSync(folder).length === 0
+  );
+}
+
+/**
  * Whether a kind-path directory exists and counts: it is there and empty, or it holds an entry
- * that is not one of the folders that are known not to depend on the layout.
+ * that is not neutral.
  * @param {string} dir the directory
- * @param {string[]} ignorableFolders folder names inside it that do not count
+ * @param {(dir: string, entry: string) => boolean} isNeutral whether an entry of the directory is neutral. Default: none is
  * @returns {boolean} true if the directory counts as kind-path content
  */
 function holdsKindPathContent(
   dir: string,
-  ignorableFolders: string[]
+  isNeutral: (dir: string, entry: string) => boolean = () => false
 ): boolean {
   if (!isDirectory(dir)) return false;
   const entries = fs.readdirSync(dir);
   return (
-    entries.length === 0 ||
-    entries.some(
-      (entry) =>
-        !(
-          ignorableFolders.includes(entry) && isDirectory(path.join(dir, entry))
-        )
-    )
+    entries.length === 0 || entries.some((entry) => !isNeutral(dir, entry))
   );
 }
 
@@ -284,7 +305,7 @@ export function applicationFolderName(applicationName: string): string {
 
 /** Application names that would share one folder. */
 export interface ApplicationFolderCollision {
-  /** The folder name, lower case (file systems that ignore case see the same folder). */
+  /** The folder name in the one form that a file system that ignores case sees as one folder (`sameOnAnyFileSystem`). */
   folder: string;
   /** The distinct application names that map to it, sorted. */
   names: string[];
@@ -292,8 +313,8 @@ export interface ApplicationFolderCollision {
 
 /**
  * Find the applications whose names would share one folder: names that become
- * the same safe name, or that differ only in case, because a case-insensitive
- * file system keeps them in one folder. Names that leave no usable folder name
+ * the same safe name, or that a file system that ignores case (and folds it in full:
+ * a sharp s and `ss` are one name) keeps in one folder. Names that leave no usable folder name
  * all map to the empty folder name, so they collide with each other.
  * @param {string[]} applicationNames the names of the applications
  * @returns {ApplicationFolderCollision[]} one entry per folder that more than one name maps to, sorted by folder
@@ -303,7 +324,7 @@ export function findApplicationFolderCollisions(
 ): ApplicationFolderCollision[] {
   const byFolder = new Map<string, Set<string>>();
   for (const name of new Set(applicationNames)) {
-    const folder = safeFileNameUnderscore(name).toLowerCase();
+    const folder = sameOnAnyFileSystem(safeFileNameUnderscore(name));
     if (!byFolder.has(folder)) byFolder.set(folder, new Set());
     byFolder.get(folder).add(name);
   }

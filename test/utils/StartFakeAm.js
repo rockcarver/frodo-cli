@@ -30,6 +30,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {string[]} [options.scripts] script names the script list of the realm answers with (default: it answers 404)
  * @param {(string | { name: string, language?: string, context?: string, default?: boolean, _id?: string })[]} [options.scriptStore] scripts (a name, or an object with `language`, `context`, `default` and `_id`) that the fake serves as a store a delete changes: the list, the lookup by name (which matches either case) and `DELETE .../scripts/<id>` (default: only `scripts` answers)
  * @param {string[]} [options.secrets] ids the list of environment secrets answers with (a cloud tenant; default: it answers 404)
+ * @param {string[]} [options.variables] ids the list of environment variables answers with, and a delete removes (a cloud tenant; an empty array is none; default: the routes answer 404)
  * @param {string[]} [options.serviceAccounts] ids of the service accounts a cloud tenant answers a read of `/openidm/managed/svcacct/<id>` for, which saving a connection profile with a service account asks for (default: every such read answers 404)
  * @param {string[]} [options.services] ids the list of AM services (realm and global) answers with (default: it answers 404)
  * @param {{ realms: Record<string, { _id: string, nextDescendents?: { _id: string, _type: { _id: string } }[] }[]>, global?: { _id: string, singleton?: boolean, nextDescendents?: object[] }[], unavailable?: string[] }} [options.realmServices] the AM services of each realm (`/` is the root realm) and the global ones, as a store that a delete changes: the list, one service, its next descendents, and the delete of a next descendent and of a service; the ids in `unavailable` answer the read of their next descendents with the Cloud `403`; a realm that is not named answers `404` (default: the routes answer as they do with `services`)
@@ -55,6 +56,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {Record<string, object[]>} [options.managedObjects] managed objects by type name (`alpha_application`, the application records of realm alpha), as `{ <type>: [objects] }`, which the fake serves as `GET /openidm/managed/<type>?_queryFilter=true` with `_pageSize`, `_pagedResultsCookie` (the next offset, `null` on the last page) and `_fields` (the objects reduced to `_id`, `_rev` and those fields; every object is answered with a `_rev`, its own or a hash of its content); any other filter, a page size or a cookie that is not a number answers 400; a read of one object and every write are not served, and a type that is not in the object is answered by the routes after it (the users, then 404) (default: they answer as they do without the option)
  * @param {Record<string, Record<string, string>>} [options.journeys] journeys the fake serves, reads and deletes, as `{ <journey>: { <node id>: <node type> } }` (default: the routes answer 404)
  * @param {{ location: 'hosted' | 'remote', entityId: string, config: object }[]} [options.samlProviders] SAML entity providers served as AM serves them: stubs with the location, reads without a location, a PUT that replaces the config; a path with a wrong location answers 404 (default: the routes answer as they do without the option)
+ * @param {boolean} [options.enforceJourneyReferences] makes the delete of a journey answer 400 while an OAuth2 client of `agents` or a SAML provider of `samlProviders` still names it, as Access Management refuses it (default: the delete goes through)
  * @param {Record<string, string>} [options.nodes] nodes that no journey holds (orphaned nodes), as `{ <node id>: <node type> }`, served by node type together with the nodes of `journeys`, and removed by a delete of the node (default: none)
  * @param {string} [options.accessToken] the `access_token` that the service-account journey answers a token request with (default: `fake-service-account-token`)
  * @param {string} [options.sessionToken] the `tokenId` that a plain login ends with (default: `fake-token`)
@@ -83,6 +85,7 @@ export async function startFakeAm({
   scripts,
   scriptStore,
   secrets,
+  variables,
   serviceAccounts,
   services,
   realmServices,
@@ -113,6 +116,7 @@ export async function startFakeAm({
   emptyCollections,
   acceptWrites,
   journeys,
+  enforceJourneyReferences,
   nodes,
   samlProviders,
   accessToken,
@@ -168,6 +172,7 @@ export async function startFakeAm({
         ? { FAKE_AM_SCRIPTS_FILE: written('script-store.json', scriptStore) }
         : {}),
       ...(secrets ? { FAKE_AM_SECRETS: secrets.join(',') } : {}),
+      ...(variables ? { FAKE_AM_VARIABLES: variables.join(',') } : {}),
       ...(services ? { FAKE_AM_SERVICES: services.join(',') } : {}),
       ...(realmServices
         ? {
@@ -289,6 +294,9 @@ export async function startFakeAm({
         : {}),
       ...(journeys
         ? { FAKE_AM_JOURNEYS_FILE: written('journeys.json', journeys) }
+        : {}),
+      ...(enforceJourneyReferences
+        ? { FAKE_AM_ENFORCE_JOURNEY_REFERENCES: '1' }
         : {}),
       ...(accessToken ? { FAKE_AM_ACCESS_TOKEN: accessToken } : {}),
       ...(sessionToken ? { FAKE_AM_SESSION_TOKEN: sessionToken } : {}),

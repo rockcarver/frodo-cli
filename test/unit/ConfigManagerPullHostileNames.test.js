@@ -671,8 +671,11 @@ const FAMILIES = [
     run: () => saml.configManagerExportSaml(ctx.saml),
     files: (n) => [`realms/alpha/realm-config/saml/remote/${n}.json`],
   },
+  // the OAuth2 clients are the files that this command names itself; the agents of every other type are the library's pull, and
+  // the names of their files (and the ids and types that it refuses) are rows of its tests and of the fake-tenant table of the
+  // agents family (ConfigManagerAgentsFamilyFakeTenant.test.js)
   {
-    family: 'oauth2 agents (an id)',
+    family: 'oauth2 agents (an OAuth2 client id)',
     under: 'realms/alpha/realm-config/agents',
     arrange: (values) => {
       facade.agent.readAgentByTypeAndId.mockImplementation(
@@ -682,30 +685,11 @@ const FAMILIES = [
         })
       );
       ctx.agents = json('agents.json', {
-        alpha: { WebAgent: values.map((id) => ({ id })) },
+        alpha: { OAuth2Client: values.map((id) => ({ id })) },
       });
     },
     run: () => agents.configManagerExportOAuth2Agents(ctx.agents),
-    files: (n) => [`realms/alpha/realm-config/agents/WebAgent/${n}.json`],
-  },
-  {
-    family: 'oauth2 agents (a type)',
-    under: 'realms/alpha/realm-config/agents',
-    arrange: (values) => {
-      facade.agent.readAgentByTypeAndId.mockImplementation(
-        async (type, id) => ({
-          _id: id,
-          _type: { _id: type },
-        })
-      );
-      ctx.agents = json('agents.json', {
-        alpha: Object.fromEntries(
-          values.map((type) => [type, [{ id: 'one' }]])
-        ),
-      });
-    },
-    run: () => agents.configManagerExportOAuth2Agents(ctx.agents),
-    files: (n) => [`realms/alpha/realm-config/agents/${n}/one.json`],
+    files: (n) => [`realms/alpha/realm-config/agents/OAuth2Client/${n}.json`],
   },
   {
     family: 'email templates',
@@ -1260,17 +1244,23 @@ const REALM_FAMILIES = [
     family: 'oauth2 agents',
     derives: true,
     arrange: () => {
-      facade.agent.readAgents.mockResolvedValue([
-        { _id: 'one', _type: { _id: 'WebAgent' } },
+      // the agents of the realm are the library's pull: it is given the realm, and gives nothing here
+      facade.agent.pullAgentsConfig.mockResolvedValue({
+        fileSet: { files: [], ownedFolders: [] },
+        findings: [],
+      });
+      facade.oauth2oidc.client.readOAuth2Clients.mockResolvedValue([
+        { _id: 'one' },
       ]);
-      facade.oauth2oidc.client.readOAuth2Clients.mockResolvedValue([]);
       facade.agent.readAgentByTypeAndId.mockResolvedValue({
         _id: 'one',
-        _type: { _id: 'WebAgent' },
+        _type: { _id: 'OAuth2Client' },
       });
     },
     run: () => agents.configManagerExportOAuth2Agents(null),
-    files: (realm) => [`realms/${realm}/realm-config/agents/WebAgent/one.json`],
+    files: (realm) => [
+      `realms/${realm}/realm-config/agents/OAuth2Client/one.json`,
+    ],
   },
   {
     family: 'authentication',

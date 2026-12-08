@@ -15,7 +15,6 @@
         "collection": false,
         "name": "CORS Service"
       },
-      "enabled": true,
       "location": "global",
       "nextDescendents": []
     },
