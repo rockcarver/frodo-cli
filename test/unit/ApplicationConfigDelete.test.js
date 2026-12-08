@@ -631,12 +631,38 @@ describe('the dry run', () => {
     expect(order()).toEqual([]);
   });
 
-  test('the plan of one named application does not check its id: the application was looked up by its name, not listed', async () => {
-    world.apps.alpha = [app('a1', 'Zion Portal')];
+  test('a named application is not checked: the id that the tenant gives for its name is used as it is, in the plan and in the delete', async () => {
+    // the application was looked up by its name, not listed, and this change leaves that command alone: a flipped test is a
+    // decision to cover it (see MIGRATION.md)
+    world.apps.alpha = [app('a?b', 'Hostile')];
 
-    expect(await showApplicationDeletePlan('Zion Portal', 'alpha')).toBe(true);
-    expect(output()).toContain('Dry run: application "Zion Portal"');
+    expect(await showApplicationDeletePlan('Hostile', 'alpha')).toBe(true);
+    expect(output()).toContain('Dry run: application "Hostile"');
     expect(output()).not.toContain('is listed');
+
+    printed = [];
+    expect(await configManagerDeleteApplications('Hostile', 'alpha')).toBe(
+      true
+    );
+    expect(order()[0]).toBe('deleteApplication a?b deep=false');
+    expect(output()).not.toContain('is listed');
+  });
+
+  test('the plan of a delete of all applications in more than one realm names the realm of a refused application in the summary', async () => {
+    world.realms = ['alpha', 'bravo'];
+    world.apps.alpha = [app('a?b', 'HostileA')];
+    world.apps.bravo = [app('b/c', 'HostileB'), app('b1', 'Plain B')];
+
+    expect(
+      await configManagerDeleteApplications(undefined, undefined, true)
+    ).toBe(false);
+    expect(output()).toContain(
+      'application HostileA (a?b) in realm alpha: its id is not a plain name'
+    );
+    expect(output()).toContain(
+      'application HostileB (b/c) in realm bravo: its id is not a plain name'
+    );
+    expect(order()).toEqual([]);
   });
 
   test('the plan fails when the applications cannot be read', async () => {
@@ -644,6 +670,29 @@ describe('the dry run', () => {
     world.listFails = new Set(['alpha']);
 
     expect(await showApplicationDeletePlan(undefined, 'alpha')).toBe(false);
+  });
+});
+
+describe('a delete of all applications in more than one realm', () => {
+  test('names the realm of a refused application in the summary, and deletes the others in their own realm', async () => {
+    world.realms = ['alpha', 'bravo'];
+    world.apps.alpha = [app('a?b', 'HostileA'), app('a1', 'Plain A')];
+    world.apps.bravo = [app('b/c', 'HostileB'), app('b1', 'Plain B')];
+
+    expect(await configManagerDeleteApplications()).toBe(false);
+
+    expect(output()).toContain(
+      'application HostileA (a?b) in realm alpha: its id is not a plain name'
+    );
+    expect(output()).toContain(
+      'application HostileB (b/c) in realm bravo: its id is not a plain name'
+    );
+    expect(
+      order().filter((call) => call.startsWith('deleteApplication '))
+    ).toEqual([
+      'deleteApplication a1 deep=false',
+      'deleteApplication b1 deep=false',
+    ]);
   });
 });
 
