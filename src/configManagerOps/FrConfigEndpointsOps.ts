@@ -4,6 +4,7 @@ import {
   narrowedObjectPull,
   nothingSeen,
   readerOfObjectFolders,
+  textOf,
   withoutNotOfType,
 } from '../ops/ObjectFolderNarrowing';
 import { nameInFolder } from '../utils/ConfigTreePath';
@@ -35,10 +36,6 @@ const { getFilePath } = frodo.utils;
 
 /** The folder of the custom endpoints in the file set of the library. */
 const ENDPOINTS_FOLDER = 'endpoints';
-
-/** The text of a value, or an empty text when the value is not a text (the name of a file that a JSON refers to). */
-const textOf = (value: unknown): string =>
-  typeof value === 'string' ? value : '';
 
 /** The id of the endpoint that a name stands for: `endpoint/zion-ping`. */
 const idOfEndpoint = (name: string): string => `endpoint/${name}`;
@@ -72,7 +69,7 @@ export async function configManagerExportEndpoints(
       return narrowed;
     },
     'custom endpoints',
-    { unit: 'endpoint', allowFailures }
+    { unit: 'endpoint', allowFailures, objectFolder: ENDPOINTS_FOLDER }
   );
   if (!named) {
     printMessage(`Endpoint '${name}' not found.`, 'error');
@@ -107,34 +104,26 @@ export async function configManagerImportEndpoints(
   const seen = nothingSeen();
   const narrowed = !!endpointName || filenameFilter !== undefined;
   const succeeded = await pushIntoFolder(
-    async (reader) => {
-      try {
-        return await frodo.idm.config.pushEndpointsConfig(
-          readerOfObjectFolders(
-            reader,
-            ENDPOINTS_FOLDER,
-            narrowed
-              ? (endpoint) => {
-                  // the name that was given is found even when the filter leaves the endpoint out
-                  const named =
-                    !endpointName ||
-                    endpoint._id === idOfEndpoint(endpointName);
-                  return {
-                    keep:
-                      named &&
-                      fileFilter(textOf(endpoint.file), filenameFilter),
-                    found: named,
-                  };
-                }
-              : undefined,
-            seen
-          )
-        );
-      } catch (error) {
-        seen.threw = true;
-        throw error;
-      }
-    },
+    (reader) =>
+      frodo.idm.config.pushEndpointsConfig(
+        readerOfObjectFolders(
+          reader,
+          ENDPOINTS_FOLDER,
+          narrowed
+            ? (endpoint) => {
+                // the name that was given is found even when the filter leaves the endpoint out
+                const named =
+                  !endpointName || endpoint._id === idOfEndpoint(endpointName);
+                return {
+                  keep:
+                    named && fileFilter(textOf(endpoint.file), filenameFilter),
+                  found: named,
+                };
+              }
+            : undefined,
+          seen
+        )
+      ),
     'custom endpoints',
     run
   );

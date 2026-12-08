@@ -127,17 +127,45 @@ describe('narrowedObjectPull', () => {
     expect(narrowed.findings).toEqual([finding]);
   });
 
-  it('keeps no finding when the name cannot tell an id (a display name)', () => {
+  it('keeps no finding when the name cannot tell an id (a display name), not even a finding that has no id either', () => {
     const narrowed = narrowedObjectPull(
       pullOf(
         ['zion-ping'],
-        [{ kind: 'refused', id: 'endpoint/x', message: 'bad' }]
+        [
+          { kind: 'refused', id: 'endpoint/x', message: 'bad' },
+          { kind: 'unreadable', message: 'an entry with no id' },
+        ]
       ),
       FOLDER,
       { matches: (object) => object._id === 'endpoint/zion-ping' }
     );
     expect(narrowed.findings).toEqual([]);
     expect(narrowed.fileSet.files).toHaveLength(2);
+  });
+
+  it('compares a name that holds `${` as the library reads it: the text on disk holds it as `\\\\${`', () => {
+    const pulled = {
+      fileSet: {
+        files: [
+          {
+            path: `${FOLDER}/escaped/escaped.json`,
+            content: '{ "displayName": "a\\\\${X}b" }',
+          },
+          {
+            path: `${FOLDER}/other/other.json`,
+            content: '{ "displayName": "a\\\\${Y}b" }',
+          },
+        ],
+        ownedFolders: [FOLDER],
+      },
+      findings: [],
+    };
+    const narrowed = narrowedObjectPull(pulled, FOLDER, {
+      matches: (object) => object.displayName === 'a${X}b',
+    });
+    expect(narrowed.fileSet.files.map(({ path }) => path)).toEqual([
+      `${FOLDER}/escaped/escaped.json`,
+    ]);
   });
 
   it('owns no folder when nothing is left, so that nothing is made for an object that is not there', () => {
@@ -155,6 +183,9 @@ describe('narrowedObjectPull', () => {
         files: [
           ...objectFiles('zion-ping'),
           { path: 'other/zion-ping/zion-ping.json', content: '{}' },
+          // a path whose first names are as long as the folder of the type, so that cutting them off leaves an object folder
+          { path: 'xxxxxxxxx/zion-ping/zion-ping.json', content: '{}' },
+          { path: 'xxxxxxxxx/zion-ping/zion-ping.js', content: '// x\n' },
           { path: `${FOLDER}/broken/broken.json`, content: '{ broken' },
         ],
         ownedFolders: [FOLDER],
@@ -240,7 +271,7 @@ describe('readerOfObjectFolders', () => {
     expect(await reader.listDirectory(FOLDER)).toEqual([
       { name: 'zion-echo', isDirectory: true },
     ]);
-    expect(seen).toEqual({ folderMissing: false, found: true, threw: false });
+    expect(seen).toEqual({ folderMissing: false, found: true });
   });
 
   it('keeps a folder whose JSON is not JSON, is not an object, or cannot be read, so that the library fails it', async () => {
@@ -259,6 +290,26 @@ describe('readerOfObjectFolders', () => {
     expect(
       (await reader.listDirectory(FOLDER)).map(({ name }) => name)
     ).toEqual(['broken', 'list', 'locked', 'zion-echo']);
+  });
+
+  it('compares a name that holds `${` as the library reads it, and finds the folder whose JSON holds it escaped', async () => {
+    const seen = nothingSeen();
+    const reader = readerOfObjectFolders(
+      memoryReader({
+        [`${FOLDER}/escaped/escaped.json`]: '{ "displayName": "a\\\\${X}b" }',
+        [`${FOLDER}/other/other.json`]: '{ "displayName": "a${Y}b" }',
+      }),
+      FOLDER,
+      (object) => ({
+        keep: object.displayName === 'a${X}b',
+        found: object.displayName === 'a${X}b',
+      }),
+      seen
+    );
+    expect(
+      (await reader.listDirectory(FOLDER)).map(({ name }) => name)
+    ).toEqual(['escaped']);
+    expect(seen.found).toBe(true);
   });
 
   it('keeps a folder that holds no JSON, which the library leaves alone or fails as the type says', async () => {

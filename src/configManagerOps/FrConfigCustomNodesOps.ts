@@ -4,6 +4,7 @@ import {
   narrowedObjectPull,
   nothingSeen,
   readerOfObjectFolders,
+  textOf,
   withoutNotOfType,
 } from '../ops/ObjectFolderNarrowing';
 import { nameInFolder } from '../utils/ConfigTreePath';
@@ -35,10 +36,6 @@ const { readCustomNode, readCustomNodes, deleteCustomNode, deleteCustomNodes } =
 
 /** The folder of the custom nodes in the file set of the library. */
 const NODES_FOLDER = 'custom-nodes/nodes';
-
-/** The text of a value, or an empty text when the value is not a text (the name of a file that a JSON refers to). */
-const textOf = (value: unknown): string =>
-  typeof value === 'string' ? value : '';
 
 /**
  * Export all custom nodes to 'custom-nodes/nodes' directory.
@@ -75,7 +72,7 @@ export async function configManagerExportCustomNodes(
       return narrowed;
     },
     'custom nodes',
-    { unit: 'custom node', allowFailures }
+    { unit: 'custom node', allowFailures, objectFolder: NODES_FOLDER }
   );
   if (!named) {
     if (id !== undefined) {
@@ -122,36 +119,30 @@ export async function configManagerImportCustomNodes(
   const narrowed =
     id !== undefined || !!nodeName || filenameFilter !== undefined;
   const succeeded = await pushIntoFolder(
-    async (reader) => {
-      try {
-        return await frodo.authn.node.pushCustomNodesConfig(
-          readerOfObjectFolders(
-            reader,
-            NODES_FOLDER,
-            narrowed
-              ? (node) => {
-                  // the name or the id that was given, and then the filter on the file of the script
-                  const chosen =
-                    (id !== undefined
-                      ? node._id === id
-                      : !nodeName || node.displayName === nodeName) &&
-                    fileFilter(
-                      textOf(
-                        (node.script as { file?: unknown } | undefined)?.file
-                      ),
-                      filenameFilter
-                    );
-                  return { keep: chosen, found: chosen };
-                }
-              : undefined,
-            seen
-          )
-        );
-      } catch (error) {
-        seen.threw = true;
-        throw error;
-      }
-    },
+    (reader) =>
+      frodo.authn.node.pushCustomNodesConfig(
+        readerOfObjectFolders(
+          reader,
+          NODES_FOLDER,
+          narrowed
+            ? (node) => {
+                // the name or the id that was given, and then the filter on the file of the script
+                const chosen =
+                  (id !== undefined
+                    ? node._id === id
+                    : !nodeName || node.displayName === nodeName) &&
+                  fileFilter(
+                    textOf(
+                      (node.script as { file?: unknown } | undefined)?.file
+                    ),
+                    filenameFilter
+                  );
+                return { keep: chosen, found: chosen };
+              }
+            : undefined,
+          seen
+        )
+      ),
     'custom nodes',
     run
   );

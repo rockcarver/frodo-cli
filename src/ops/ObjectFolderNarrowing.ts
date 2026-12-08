@@ -22,14 +22,25 @@ import {
 type JsonObject = Record<string, unknown>;
 
 /**
- * Parses the text of a file as one JSON object.
+ * The text of a value, or an empty text when the value is not a text (the name of a file that a JSON refers to).
+ * @param {unknown} value what a JSON holds where a text should be
+ * @returns {string} the text, or an empty text
+ */
+export const textOf = (value: unknown): string =>
+  typeof value === 'string' ? value : '';
+
+/**
+ * Parses the text of a file as one JSON object, the way the library reads it: a `${` that the file holds as `\\${` is the
+ * text `${` (the first of the three differences that the library's file sets have, https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md),
+ * so a name that holds one is compared as the library will push it. A placeholder that a value fills (`${NAME}`) is not
+ * filled here: the name that is compared is the one that the file holds.
  * @param {string | undefined} text the text of the file
  * @returns {JsonObject | undefined} the object, or undefined when the text is not there, is not JSON or is not an object
  */
 function jsonObjectOf(text: string | undefined): JsonObject | undefined {
   if (text === undefined) return undefined;
   try {
-    const value: unknown = JSON.parse(text);
+    const value: unknown = JSON.parse(text.replace(/\\\\\${/g, '${'));
     return typeof value === 'object' && value !== null && !Array.isArray(value)
       ? (value as JsonObject)
       : undefined;
@@ -111,15 +122,12 @@ export type ObjectFolderSeen = {
   folderMissing: boolean;
   /** A folder of the object that was named was listed. */
   found: boolean;
-  /** The push threw (the folder cannot be listed, say): its error is the whole answer, and nothing is "not found". */
-  threw: boolean;
 };
 
 /** A new record of what the reader of a push has seen: nothing yet. */
 export const nothingSeen = (): ObjectFolderSeen => ({
   folderMissing: false,
   found: false,
-  threw: false,
 });
 
 /**

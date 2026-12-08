@@ -937,6 +937,114 @@ for (const spec of Object.values(SPECS)) {
       files: filesOf(spec, ['matrix-groovy']),
     });
   }
+  if (!isEmail) {
+    // what a failed pull counts and says when the object that it fails for is refused, named, or one of many files
+    const refusedId = isNodes ? '${ZION_ID}-1' : spec.idOf('${ZION_ID}');
+    const refused = spec.tenant('x', { _id: refusedId });
+    const slashed = spec.tenant('a/b', { _id: spec.idOf('a/b') });
+    SCENARIOS.push(
+      {
+        id: `${k} pull: the folder of one object is a file next to an id that is refused`,
+        args: ['pull', k],
+        files: { [folderOf(second)]: 'in the way\n' },
+        world: worldOf(spec).concat(refused),
+      },
+      {
+        id: `${k} pull: the folder of the type is a file next to an id that is refused`,
+        args: ['pull', k],
+        files: { [spec.folder.split('/')[0]]: 'in the way\n' },
+        world: worldOf(spec).concat(refused),
+      },
+      {
+        id: `${k} pull: the folder of the one object that is named is a file`,
+        args: ['pull', k, ...select(second)],
+        files: { [folderOf(second)]: 'in the way\n' },
+      },
+      {
+        id: `${k} pull: three objects whose names differ only in case`,
+        args: ['pull', k],
+        world: worldOf(spec, [first]).concat(
+          ['Collide', 'collide', 'COLLIDE'].map((name) =>
+            spec.tenant(name, { _id: isNodes ? nodeIdOf(name) : spec.idOf(name) })
+          )
+        ),
+      },
+      {
+        id: `${k} pull: the only object is refused`,
+        args: ['pull', k],
+        world: [refused],
+      },
+      {
+        id: isNodes
+          ? `${k} pull: a named object whose id holds a placeholder (-i)`
+          : `${k} pull: a named object whose id holds a slash (-i)`,
+        args: ['pull', k, '-i', isNodes ? refusedId : 'a/b'],
+        world: worldOf(spec, [first]).concat(isNodes ? refused : slashed),
+      }
+    );
+    // names that a file system or a terminal treats in a way of its own
+    const HOSTILE = [
+      ['the reserved name CON', 'CON'],
+      ['a name that ends in a dot', 'trail.'],
+      ['a name with a zero width character', 'zero​width'],
+      ['a name with a right-to-left override', 'a‮b'],
+      ['a name of 100 emoji', '\u{1F600}'.repeat(100)],
+    ];
+    for (const [what, name] of HOSTILE) {
+      SCENARIOS.push({
+        id: `${k} pull: ${what}`,
+        args: ['pull', k],
+        world: worldOf(spec, [first]).concat(
+          spec.tenant(name, { _id: isNodes ? nodeIdOf(name) : spec.idOf(name) })
+        ),
+      });
+      // a folder cannot have 400 bytes of name
+      if (name.length < 100) {
+        SCENARIOS.push({
+          id: `${k} push: ${what}`,
+          args: ['push', k],
+          files: { ...filesOf(spec, [first]), ...filesOf(spec, [name]) },
+        });
+      }
+    }
+  }
+  if (isNodes) {
+    // the display name of a custom node narrows a command, and the text on disk holds `${` as `\\${`
+    const placeholderName = 'Zion ${X}';
+    SCENARIOS.push(
+      {
+        id: `${k} pull: a display name that holds a placeholder, named (-n)`,
+        args: ['pull', k, '-n', 'a${X}b'],
+        world: worldOf(spec, [first]).concat(
+          spec.tenant('a${X}b', { _id: nodeIdOf('a-x-b') })
+        ),
+      },
+      {
+        id: `${k} push: a display name that a pull wrote with an escaped placeholder, named (-n)`,
+        args: ['push', k, '-n', placeholderName],
+        // as a pull writes it: every `${` of the text is `\\${`, the reference to the script as well
+        files: filesOf(spec, [first, placeholderName], {
+          extra: {
+            [placeholderName]: {
+              description: 'the node Zion \\${X}',
+              displayName: 'Zion \\${X}',
+            },
+          },
+          reference: { [placeholderName]: 'Zion \\${X}.js' },
+        }),
+      },
+      {
+        id: `${k} push: a display name that holds a placeholder that -E fills, named by the filled name (-n)`,
+        args: ['push', k, '-E', 'X=filled', '-n', 'Zion filled'],
+        files: filesOf(spec, [first, placeholderName]),
+      },
+      {
+        id: `${k} push: a display name that holds a placeholder that -E fills, named by the text of the file (-n)`,
+        args: ['push', k, '-E', 'X=filled', '-n', placeholderName],
+        files: filesOf(spec, [first, placeholderName]),
+      }
+    );
+  }
   if (isEmail) {
     SCENARIOS.push(
       {

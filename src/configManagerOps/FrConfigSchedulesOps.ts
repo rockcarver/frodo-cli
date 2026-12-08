@@ -4,6 +4,7 @@ import {
   narrowedObjectPull,
   nothingSeen,
   readerOfObjectFolders,
+  textOf,
   withoutNotOfType,
 } from '../ops/ObjectFolderNarrowing';
 import { nameInFolder } from '../utils/ConfigTreePath';
@@ -38,10 +39,6 @@ const SCHEDULES_FOLDER = 'schedules';
 
 /** The id of the schedule that a name stands for: `schedule/taskscan_activate`. */
 const idOfSchedule = (name: string): string => `schedule/${name}`;
-
-/** The text of a value, or an empty text when the value is not a text (the name of a file that a JSON refers to). */
-const textOf = (value: unknown): string =>
-  typeof value === 'string' ? value : '';
 
 /** The parts of the JSON of a schedule that say which script it runs: where a pull puts the reference to the file of the script. */
 type ScheduleScripts = {
@@ -82,7 +79,7 @@ export async function configManagerExportSchedules(
       return narrowed;
     },
     'schedules',
-    { unit: 'schedule', allowFailures }
+    { unit: 'schedule', allowFailures, objectFolder: SCHEDULES_FOLDER }
   );
   if (!named) {
     printMessage(`Schedule '${name}' not found.`, 'error');
@@ -117,46 +114,41 @@ export async function configManagerImportSchedules(
   let pushed = 0;
   const succeeded = await pushIntoFolder(
     async (reader) => {
-      try {
-        const outcomes = await frodo.idm.config.pushSchedulesConfig(
-          readerOfObjectFolders(
-            reader,
-            SCHEDULES_FOLDER,
-            narrowed
-              ? (schedule) => {
-                  // the name that was given is found even when the filter leaves the schedule out
-                  const named =
-                    !schedulesName ||
-                    schedule._id === idOfSchedule(schedulesName);
-                  // a schedule that runs no script has no file to filter, and is kept
-                  const { invokeService, invokeContext } =
-                    schedule as ScheduleScripts;
-                  return {
-                    keep:
-                      named &&
-                      fileFilter(
-                        textOf(
-                          invokeService === 'script'
-                            ? invokeContext?.script?.file
-                            : invokeService === 'taskscanner'
-                              ? invokeContext?.task?.script?.file
-                              : undefined
-                        ),
-                        filenameFilter
+      const outcomes = await frodo.idm.config.pushSchedulesConfig(
+        readerOfObjectFolders(
+          reader,
+          SCHEDULES_FOLDER,
+          narrowed
+            ? (schedule) => {
+                // the name that was given is found even when the filter leaves the schedule out
+                const named =
+                  !schedulesName ||
+                  schedule._id === idOfSchedule(schedulesName);
+                // a schedule that runs no script has no file to filter, and is kept
+                const { invokeService, invokeContext } =
+                  schedule as ScheduleScripts;
+                return {
+                  keep:
+                    named &&
+                    fileFilter(
+                      textOf(
+                        invokeService === 'script'
+                          ? invokeContext?.script?.file
+                          : invokeService === 'taskscanner'
+                            ? invokeContext?.task?.script?.file
+                            : undefined
                       ),
-                    found: named,
-                  };
-                }
-              : undefined,
-            seen
-          )
-        );
-        pushed = outcomes.length;
-        return outcomes;
-      } catch (error) {
-        seen.threw = true;
-        throw error;
-      }
+                      filenameFilter
+                    ),
+                  found: named,
+                };
+              }
+            : undefined,
+          seen
+        )
+      );
+      pushed = outcomes.length;
+      return outcomes;
     },
     'schedules',
     run

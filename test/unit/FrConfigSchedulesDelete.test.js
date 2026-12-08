@@ -91,8 +91,9 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   },
 }));
 
-// the pull and the push of schedules, in the same module, run through the file-set
-// functions of the library; the delete uses neither them nor these two modules
+// the pull and the push of schedules, in the same module, write and read files
+// through these two modules (the first imports most of the ops of the CLI); the
+// delete uses neither
 jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractFrConfigDataToFile: () => {},
 }));
