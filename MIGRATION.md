@@ -1818,8 +1818,8 @@ value is now one name, so it cannot lead out of the config folder:
   control character, `%`, `?` or `#`), two names that become one file name in one pull (`a/b` and `a%2Fb`
   are both `a%2Fb`, and the names `a*b` and `ab` of two scripts are both `ab`: the
   later one) and two names that are one file on a file system
-  that ignores case or Unicode form (`A` and `a`, `\u00e9` and `e\u0301`: the later
-  one) are not pulled. The message names both objects. The object is named as
+  that ignores case or Unicode form (`A` and `a`, `\u00e9` and `e\u0301`, a sharp s and `ss`, a final sigma and a
+  sigma: the later one) are not pulled. The message names both objects. The object is named as
   failed, the other objects are written, and the command exits with code 1, or 0
   with `--allow-failures`, as for any object that cannot be pulled. The realm of `pull saml`, `pull
   oauth2-agents` and `pull authz-policies` that is not a name was skipped with a
