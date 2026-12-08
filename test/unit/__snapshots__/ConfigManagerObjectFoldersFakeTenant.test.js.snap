@@ -3884,7 +3884,9 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 exports[`the types with a folder for each object against a fake tenant nodes pull: a tenant that holds none: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "custom-nodes/nodes",
+  ],
   "requests": [
     "GET /json/node-designer/node-type?_queryFilter=true",
   ],
@@ -3895,14 +3897,17 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
+custom nodes '\${ZION_ID}-1': its id holds a placeholder opener: an id is never filled from a placeholder
+1 of 3 custom nodes failed:
+  - \${ZION_ID}-1: its id holds a placeholder opener: an id is never filled from a placeholder",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an id that holds a placeholder: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/node-designer/node-type?_queryFilter=true",
@@ -3924,23 +3929,6 @@ return { name: 'Zion Check' };
     "file": "Zion Check.js"
   },
   "serviceName": "5a696f6e20436865636b000000000000"
-}
-",
-    "custom-nodes/nodes/x/x.js": "// x
-return { name: 'x' };
-",
-    "custom-nodes/nodes/x/x.json": "{
-  "_id": "\${ZION_ID}-1",
-  "description": "the node x",
-  "displayName": "x",
-  "outcomes": [
-    "yes",
-    "no"
-  ],
-  "script": {
-    "file": "x.js"
-  },
-  "serviceName": "78000000000000000000000000000000"
 }
 ",
   },
@@ -3970,10 +3958,9 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object named ..: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom node ..
-'..' does not name an object: an id or a name is not a path
-1 of 2 custom nodes failed:
-  - ..: '..' does not name an object: an id or a name is not a path",
+custom nodes '2e2e0000000000000000000000000000-1': its name is not a name that a folder can have
+1 of 3 custom nodes failed:
+  - 2e2e0000000000000000000000000000-1: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
@@ -4031,72 +4018,44 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object that has no script, named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
+Error reading custom node Bare
+  Custom node 'Bare' not found",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object that has no script, named: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/node-designer/node-type?_queryFilter=true",
   ],
   "untouched": [],
-  "written": {
-    "custom-nodes/nodes/Bare/Bare.js": "undefined
-",
-    "custom-nodes/nodes/Bare/Bare.json": "{
-  "_id": "42617265000000000000000000000000-1",
-  "description": "the node Bare",
-  "displayName": "Bare",
-  "outcomes": [
-    "yes",
-    "no"
-  ],
-  "script": {
-    "file": "Bare.js"
-  },
-  "serviceName": "42617265000000000000000000000000"
-}
-",
-  },
+  "written": {},
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object that has no script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
+custom nodes '42617265000000000000000000000000-1': its script is not a text
+1 of 3 custom nodes failed:
+  - 42617265000000000000000000000000-1: its script is not a text",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: an object that has no script: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/node-designer/node-type?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "custom-nodes/nodes/Bare/Bare.js": "undefined
-",
-    "custom-nodes/nodes/Bare/Bare.json": "{
-  "_id": "42617265000000000000000000000000-1",
-  "description": "the node Bare",
-  "displayName": "Bare",
-  "outcomes": [
-    "yes",
-    "no"
-  ],
-  "script": {
-    "file": "Bare.js"
-  },
-  "serviceName": "42617265000000000000000000000000"
-}
-",
     "custom-nodes/nodes/Zion Check/Zion Check.js": "// Zion Check
 return { name: 'Zion Check' };
 ",
@@ -4409,7 +4368,7 @@ return \`\${1}\`;
 ",
     "custom-nodes/nodes/Zion Check/Zion Check.json": "{
   "_id": "5a696f6e20436865636b000000000000-1",
-  "description": "uses \${ZION_A} and \\\\\${ZION_B}",
+  "description": "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}",
   "displayName": "Zion Check",
   "outcomes": [
     "yes",
@@ -4467,11 +4426,14 @@ return { name: 'Zion Check' };
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of one object is a file and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom node Matrix Check
-Error saving custom-nodes/nodes/Matrix Check/Matrix Check.js
-  EEXIST: file already exists, mkdir 'custom-nodes/nodes/Matrix Check'
-1 of 3 custom nodes failed:
-  - Matrix Check: EEXIST: file already exists, mkdir 'custom-nodes/nodes/Matrix Check'
+Error exporting custom nodes
+Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
+  The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
+Error writing custom-nodes/nodes/Matrix Check/Matrix Check.json
+  The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
+2 of 6 custom nodes failed:
+  - custom-nodes/nodes/Matrix Check/Matrix Check.js: The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
+  - custom-nodes/nodes/Matrix Check/Matrix Check.json: The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -4529,11 +4491,14 @@ return { name: 'Zion Check' };
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of one object is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom node Matrix Check
-Error saving custom-nodes/nodes/Matrix Check/Matrix Check.js
-  EEXIST: file already exists, mkdir 'custom-nodes/nodes/Matrix Check'
-1 of 3 custom nodes failed:
-  - Matrix Check: EEXIST: file already exists, mkdir 'custom-nodes/nodes/Matrix Check'",
+Error exporting custom nodes
+Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
+  The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
+Error writing custom-nodes/nodes/Matrix Check/Matrix Check.json
+  The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
+2 of 6 custom nodes failed:
+  - custom-nodes/nodes/Matrix Check/Matrix Check.js: The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.
+  - custom-nodes/nodes/Matrix Check/Matrix Check.json: The path 'custom-nodes/nodes/Matrix Check' is a file, not a folder.",
   "stdout": "",
 }
 `;
@@ -4664,16 +4629,28 @@ return { name: 'Zion Check' };
 exports[`the types with a folder for each object against a fake tenant nodes pull: the folder of the type is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom node Zion Check
-ENOTDIR: not a directory, mkdir 'custom-nodes/nodes/Zion Check'
-Error exporting custom node Matrix Check
-ENOTDIR: not a directory, mkdir 'custom-nodes/nodes/Matrix Check'
-Error exporting custom node Oracle Check
-ENOTDIR: not a directory, mkdir 'custom-nodes/nodes/Oracle Check'
-3 of 3 custom nodes failed:
-  - Zion Check: ENOTDIR: not a directory, mkdir 'custom-nodes/nodes/Zion Check'
-  - Matrix Check: ENOTDIR: not a directory, mkdir 'custom-nodes/nodes/Matrix Check'
-  - Oracle Check: ENOTDIR: not a directory, mkdir 'custom-nodes/nodes/Oracle Check'",
+Error exporting custom nodes
+Error writing custom-nodes/nodes/Matrix Check/Matrix Check.js
+  The path 'custom-nodes' is a file, not a folder.
+Error writing custom-nodes/nodes/Matrix Check/Matrix Check.json
+  The path 'custom-nodes' is a file, not a folder.
+Error writing custom-nodes/nodes/Oracle Check/Oracle Check.js
+  The path 'custom-nodes' is a file, not a folder.
+Error writing custom-nodes/nodes/Oracle Check/Oracle Check.json
+  The path 'custom-nodes' is a file, not a folder.
+Error writing custom-nodes/nodes/Zion Check/Zion Check.js
+  The path 'custom-nodes' is a file, not a folder.
+Error writing custom-nodes/nodes/Zion Check/Zion Check.json
+  The path 'custom-nodes' is a file, not a folder.
+Error creating the folder custom-nodes/nodes
+  The path 'custom-nodes' is a file, not a folder.
+6 of 6 custom nodes failed:
+  - custom-nodes/nodes/Matrix Check/Matrix Check.js: The path 'custom-nodes' is a file, not a folder.
+  - custom-nodes/nodes/Matrix Check/Matrix Check.json: The path 'custom-nodes' is a file, not a folder.
+  - custom-nodes/nodes/Oracle Check/Oracle Check.js: The path 'custom-nodes' is a file, not a folder.
+  - custom-nodes/nodes/Oracle Check/Oracle Check.json: The path 'custom-nodes' is a file, not a folder.
+  - custom-nodes/nodes/Zion Check/Zion Check.js: The path 'custom-nodes' is a file, not a folder.
+  - custom-nodes/nodes/Zion Check/Zion Check.json: The path 'custom-nodes' is a file, not a folder.",
   "stdout": "",
 }
 `;
@@ -4695,6 +4672,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 exports[`the types with a folder for each object against a fake tenant nodes pull: the tenant cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
+Error exporting custom nodes
 Error reading custom nodes
   Network error:
     URL: http://127.0.0.1:<port>/am/json/node-designer/node-type?_queryFilter=true
@@ -4721,10 +4699,9 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 exports[`the types with a folder for each object against a fake tenant nodes pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
-Error exporting custom node collide
-The path "custom-nodes/nodes/collide" is the same as "custom-nodes/nodes/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
-1 of 3 custom nodes failed:
-  - collide: The path "custom-nodes/nodes/collide" is the same as "custom-nodes/nodes/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+custom nodes '636f6c6c696465000000000000000000-1': another object has the same folder name (the name is kept by '436f6c6c696465000000000000000000-1')
+1 of 5 custom nodes failed:
+  - 636f6c6c696465000000000000000000-1: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -4815,14 +4792,17 @@ return { name: 'Twin' };
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: two objects with one display name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull nodes'. This feature may change without notice.
+custom nodes '7477696e2d6200000000000000000000-1': another object has the same folder name (the name is kept by '7477696e2d6100000000000000000000-1')
+1 of 3 custom nodes failed:
+  - 7477696e2d6200000000000000000000-1: another object has the same folder name",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes pull: two objects with one display name: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/node-designer/node-type?_queryFilter=true",
@@ -4833,7 +4813,7 @@ exports[`the types with a folder for each object against a fake tenant nodes pul
 return { name: 'Twin' };
 ",
     "custom-nodes/nodes/Twin/Twin.json": "{
-  "_id": "7477696e2d6200000000000000000000-1",
+  "_id": "7477696e2d6100000000000000000000-1",
   "description": "the node Twin",
   "displayName": "Twin",
   "outcomes": [
@@ -4877,18 +4857,22 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that holds no _id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
+Error importing custom nodes
+Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
+  The file custom-nodes/nodes/Matrix Check/Matrix Check.json holds no _id that is a text.
+1 of 2 custom nodes failed:
+  - custom-nodes/nodes/Matrix Check/Matrix Check.json: The file custom-nodes/nodes/Matrix Check/Matrix Check.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that holds no _id: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /json/node-designer/node-type {"_id":"5a696f6e20436865636b000000000000-1","description":"the node Zion Check","displayName":"Zion Check","outcomes":["yes","no"],"script":"// Zion Check\\nreturn { name: 'Zion Check' };\\n","serviceName":"5a696f6e20436865636b000000000000"}",
-    "POST /json/node-designer/node-type {"description":"the node Matrix Check","displayName":"Matrix Check","outcomes":["yes","no"],"script":"// Matrix Check\\nreturn { name: 'Matrix Check' };\\n","serviceName":"4d617472697820436865636b00000000"}",
   ],
   "untouched": [
     "custom-nodes/nodes/Matrix Check/Matrix Check.js",
@@ -4903,11 +4887,12 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that is not JSON next to the named object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error reading custom node broken
-Error parsing JSON from ./custom-nodes/nodes/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing custom nodes
+Error processing custom-nodes/nodes/broken/broken.json
+  Error parsing JSON from custom-nodes/nodes/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 2 custom nodes failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - custom-nodes/nodes/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -4931,11 +4916,12 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that is not JSON, all objects: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error reading custom node broken
-Error parsing JSON from ./custom-nodes/nodes/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing custom nodes
+Error processing custom-nodes/nodes/broken/broken.json
+  Error parsing JSON from custom-nodes/nodes/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 custom nodes failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - custom-nodes/nodes/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -4962,11 +4948,12 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that is not JSON, and the named object is not there: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error reading custom node broken
-Error parsing JSON from ./custom-nodes/nodes/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing custom nodes
+Error processing custom-nodes/nodes/broken/broken.json
+  Error parsing JSON from custom-nodes/nodes/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 1 custom node failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - custom-nodes/nodes/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -4987,19 +4974,14 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that lies in the folder of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error reading custom node stray.txt
-Error reading file ./custom-nodes/nodes/stray.txt/stray.txt.json
-  ENOTDIR: not a directory, open './custom-nodes/nodes/stray.txt/stray.txt.json'
-1 of 2 custom nodes failed:
-  - stray.txt: ENOTDIR: not a directory, open './custom-nodes/nodes/stray.txt/stray.txt.json'",
+  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file that lies in the folder of the type: what the tenant and the tree saw 1`] = `
 {
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "POST /json/node-designer/node-type {"_id":"5a696f6e20436865636b000000000000-1","description":"the node Zion Check","displayName":"Zion Check","outcomes":["yes","no"],"script":"// Zion Check\\nreturn { name: 'Zion Check' };\\n","serviceName":"5a696f6e20436865636b000000000000"}",
@@ -5015,18 +4997,22 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file whose _id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
+Error importing custom nodes
+Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
+  The file custom-nodes/nodes/Matrix Check/Matrix Check.json cannot be used: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+1 of 2 custom nodes failed:
+  - custom-nodes/nodes/Matrix Check/Matrix Check.json: The file custom-nodes/nodes/Matrix Check/Matrix Check.json cannot be used: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a file whose _id is not an id of the type: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "POST /json/node-designer/node-type {"_id":"5a696f6e20436865636b000000000000-1","description":"the node Zion Check","displayName":"Zion Check","outcomes":["yes","no"],"script":"// Zion Check\\nreturn { name: 'Zion Check' };\\n","serviceName":"5a696f6e20436865636b000000000000"}",
-    "POST /json/node-designer/node-type {"_id":"other/zion","description":"the node Matrix Check","displayName":"Matrix Check","outcomes":["yes","no"],"script":"// Matrix Check\\nreturn { name: 'Matrix Check' };\\n","serviceName":"4d617472697820436865636b00000000"}",
   ],
   "untouched": [
     "custom-nodes/nodes/Matrix Check/Matrix Check.js",
@@ -5142,11 +5128,11 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 exports[`the types with a folder for each object against a fake tenant nodes push: a folder with no JSON file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error reading custom node nojson
-Error reading file ./custom-nodes/nodes/nojson/nojson.json
-  ENOENT: no such file or directory, open './custom-nodes/nodes/nojson/nojson.json'
+Error importing custom nodes
+Error processing custom-nodes/nodes/nojson/nojson.json
+  The file custom-nodes/nodes/nojson/nojson.json does not exist.
 1 of 2 custom nodes failed:
-  - nojson: ENOENT: no such file or directory, open './custom-nodes/nodes/nojson/nojson.json'",
+  - custom-nodes/nodes/nojson/nojson.json: The file custom-nodes/nodes/nojson/nojson.json does not exist.",
   "stdout": "",
 }
 `;
@@ -5196,10 +5182,11 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 exports[`the types with a folder for each object against a fake tenant nodes push: a placeholder in the object has no value: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error reading custom node Zion Check
-No value found for placeholder "ZION_MISSING"
+Error importing custom nodes
+Error processing custom-nodes/nodes/Zion Check/Zion Check.json
+  No value found for placeholder "ZION_MISSING"
 1 of 1 custom node failed:
-  - Zion Check: No value found for placeholder "ZION_MISSING"",
+  - custom-nodes/nodes/Zion Check/Zion Check.json: No value found for placeholder "ZION_MISSING"",
   "stdout": "",
 }
 `;
@@ -5318,11 +5305,13 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 exports[`the types with a folder for each object against a fake tenant nodes push: a script that names an ESV that the tenant lacks is refused: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom node Zion Check
-Script text names an ESV that does not exist in this tenant: &{esv.zion.name} (id esv-zion-name).
+Error importing custom nodes
+Error processing 5a696f6e20436865636b000000000000-1
+  Error importing custom node 'Zion Check'
+    Script text names an ESV that does not exist in this tenant: &{esv.zion.name} (id esv-zion-name).
 The script text was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the text, comments included. If you know the ESV will exist when AM next starts, a person can write the text anyway with --allow-unresolved-esv (on 'frodo mcp server start' for the tools of an MCP server; no tool call can set it). See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 1 of 2 custom nodes failed:
-  - Zion Check: Script text names an ESV that does not exist in this tenant: &{esv.zion.name} (id esv-zion-name).",
+  - 5a696f6e20436865636b000000000000-1: Script text names an ESV that does not exist in this tenant: &{esv.zion.name} (id esv-zion-name).",
   "stdout": "",
 }
 `;
@@ -5374,13 +5363,17 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 exports[`the types with a folder for each object against a fake tenant nodes push: a write is refused by the tenant (403): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom node Zion Check
-HTTP client error
-  Code: ERR_BAD_REQUEST
-  Status: 403
-  Message: refused
+Error importing custom nodes
+Error processing 5a696f6e20436865636b000000000000-1
+  Error importing custom node 'Zion Check'
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/node-designer/node-type
+      Status: 403
+      Code: ERR_BAD_REQUEST
+      Reason: Forbidden
+      Message: refused
 1 of 1 custom node failed:
-  - Zion Check: Request failed with status code 403",
+  - 5a696f6e20436865636b000000000000-1: refused",
   "stdout": "",
 }
 `;
@@ -5403,13 +5396,17 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 exports[`the types with a folder for each object against a fake tenant nodes push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom node Matrix Check
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed
+Error importing custom nodes
+Error processing 4d617472697820436865636b00000000-1
+  Error importing custom node 'Matrix Check'
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/node-designer/node-type
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 1 of 2 custom nodes failed:
-  - Matrix Check: Request failed with status code 500
+  - 4d617472697820436865636b00000000-1: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -5436,13 +5433,17 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 exports[`the types with a folder for each object against a fake tenant nodes push: a write is refused by the tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
-Error importing custom node Matrix Check
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed
+Error importing custom nodes
+Error processing 4d617472697820436865636b00000000-1
+  Error importing custom node 'Matrix Check'
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/node-designer/node-type
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 1 of 2 custom nodes failed:
-  - Matrix Check: Request failed with status code 500",
+  - 4d617472697820436865636b00000000-1: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -5730,17 +5731,21 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 
 exports[`the types with a folder for each object against a fake tenant nodes push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
+Error importing custom nodes
+Error processing custom-nodes/nodes/twin/twin.json
+  The file custom-nodes/nodes/twin/twin.json holds the same _id as the file custom-nodes/nodes/Zion Check/Zion Check.json.
+1 of 2 custom nodes failed:
+  - custom-nodes/nodes/twin/twin.json: The file custom-nodes/nodes/twin/twin.json holds the same _id as the file custom-nodes/nodes/Zion Check/Zion Check.json.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes push: two folders that hold one id: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "POST /json/node-designer/node-type {"_id":"5a696f6e20436865636b000000000000-1","description":"the node Zion Check","displayName":"Zion Check","outcomes":["yes","no"],"script":"// Zion Check\\nreturn { name: 'Zion Check' };\\n","serviceName":"5a696f6e20436865636b000000000000"}",
     "POST /json/node-designer/node-type {"_id":"5a696f6e20436865636b000000000000-1","description":"the node Zion Check","displayName":"Zion Check","outcomes":["yes","no"],"script":"// Zion Check\\nreturn { name: 'Zion Check' };\\n","serviceName":"5a696f6e20436865636b000000000000"}",
   ],
   "untouched": [

@@ -22,7 +22,10 @@ import {
  * push is run again: what it sends must be the same, to the last id and key. A push that read an id from a name would send the
  * neutral name.
  *
- * The library is a set of fakes, the file functions are real, and the files are in a temporary folder.
+ * The library is a set of fakes, the file functions are real, and the files are in a temporary folder. The types that the
+ * library turns into file sets are not in the rows of this file (their names are the library's, and the table of
+ * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes: a name that is too long, a folder
+ * that is renamed, two folders that hold one id).
  */
 
 import { CLI_ONLY, GOLDEN } from './FileNameVectors.js';
@@ -83,7 +86,6 @@ const endpoints = await ops('FrConfigEndpointsOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
 const schedules = await ops('FrConfigSchedulesOps');
-const customNodes = await ops('FrConfigCustomNodesOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
 const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const services = await ops('FrConfigServiceOps');
@@ -662,22 +664,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       rename: () => renameFolders('email-templates'),
     },
     {
-      family: 'custom nodes',
-      arrange: (id = LONG) =>
-        facade.authn.node.readCustomNodes.mockResolvedValue([
-          { _id: 'n1', displayName: id, script: 'node();' },
-        ]),
-      pull: () => customNodes.configManagerExportCustomNodes(),
-      push: (name) => customNodes.configManagerImportCustomNodes(name),
-      sent: () =>
-        facade.authn.node.importCustomNodes.mock.calls
-          .flatMap(([, , data]) => Object.entries(data.nodeTypes))
-          .map(([id, node]) => JSON.stringify([id, node]))
-          .sort(),
-      // the script of a node is the file of the folder that has the name of the folder
-      rename: () => renameFolders('custom-nodes/nodes', ['.json', '.js']),
-    },
-    {
       family: 'scripts',
       arrange: (id = LONG) =>
         facade.script.readScripts.mockResolvedValue([
@@ -1174,12 +1160,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
 
   beforeEach(() => {
     facade.idm.config.importConfigEntities.mockImplementation(importEntities);
-    facade.authn.node.importCustomNodes.mockImplementation(
-      async (_a, _b, data, _c, callback) => {
-        callback?.(undefined, {});
-        return data;
-      }
-    );
     facade.email.template.importEmailTemplates.mockResolvedValue(undefined);
     facade.role.importInternalRoles.mockResolvedValue(undefined);
     facade.idm.connector.importConnectors.mockResolvedValue(undefined);

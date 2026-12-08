@@ -23,10 +23,10 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the internal roles and the terms and conditions (a version, a language) are not families of this table: they run
- * through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales) and of ConfigManagerSmallTypesFakeTenant.test.js, the describe `names:
- * the spellings ...` (the roles and the terms), which run the real command.
+ * The locales, the custom nodes, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes) and of
+ * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
  * - `encoded`: one name that holds a character of a path; it is written as one file or folder with the
@@ -109,7 +109,6 @@ const managedObjects = await ops('FrConfigManagedObjectsOps');
 const endpoints = await ops('FrConfigEndpointsOps');
 const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
-const customNodes = await ops('FrConfigCustomNodesOps');
 const schedules = await ops('FrConfigSchedulesOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
@@ -877,23 +876,6 @@ const FAMILIES = [
     files: (n) => [`sync/mappings/m/m.${n}.js`],
     objectsAreKeys: true,
     others: ['sync/mappings/other/other.json'],
-  },
-  {
-    family: 'custom nodes',
-    under: 'custom-nodes',
-    arrange: (values) =>
-      facade.authn.node.readCustomNodes.mockResolvedValue(
-        values.map((displayName, index) => ({
-          _id: `n${index}`,
-          displayName,
-          script: 'x();',
-        }))
-      ),
-    run: () => customNodes.configManagerExportCustomNodes(),
-    files: (n) => [
-      `custom-nodes/nodes/${n}/${n}.json`,
-      `custom-nodes/nodes/${n}/${n}.js`,
-    ],
   },
   {
     family: 'schedules',

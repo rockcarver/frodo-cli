@@ -13,8 +13,9 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `config-manager
- * push` of `secrets`, `service-objects`, `themes`, `custom-nodes` and
- * `endpoints`. When one item fails, the others still run, one summary names the
+ * push` of `secrets`, `service-objects`, `themes` and `endpoints` (the custom nodes
+ * run through the file-set functions of the library, and
+ * ConfigManagerObjectFoldersFakeTenant.test.js runs their failures against the real command). When one item fails, the others still run, one summary names the
  * failed one, and the command fails, unless --allow-failures was given. What
  * the command line names (the kind to push, a name, the file) must be there and
  * can be read, whatever the flag says. Nothing to do is a success.
@@ -389,148 +390,6 @@ const CASES = [
 
           expect(attempted).toEqual(['a', 'c']);
           expect(summary()).toMatch(/^1 of 3 realms failed:\n {2}- b: /);
-        },
-      },
-    ],
-  },
-  {
-    name: 'config-manager pull custom-nodes',
-    file: 'src/configManagerOps/FrConfigCustomNodesOps.ts',
-    unit: 'custom node',
-    summaryName: nameOf,
-    reason: (id) => `could not write the script of ${id}`,
-    arrange({ failing, attempted }) {
-      frodo.authn.node.readCustomNodes.mockReset().mockResolvedValue(
-        IDS.map((id) => ({
-          _id: `${id}-1`,
-          displayName: id,
-          script: 'return;',
-        }))
-      );
-      frodo.utils.saveTextToFile
-        .mockReset()
-        .mockImplementation((text, file) => {
-          const id = path.basename(file, '.js');
-          attempted.push(id);
-          if (failing.has(id)) {
-            throw new Error(`could not write the script of ${id}`);
-          }
-          fs.writeFileSync(file, text);
-        });
-    },
-    outputs: (id) => `custom-nodes/nodes/${id}/${id}.json`,
-    run: (m, allowFailures) =>
-      m.configManagerExportCustomNodes(undefined, allowFailures),
-    readFailure: {
-      arrange: () =>
-        frodo.authn.node.readCustomNodes
-          .mockReset()
-          .mockRejectedValue(new Error('read failed')),
-      text: /read failed/,
-    },
-    empty: () =>
-      frodo.authn.node.readCustomNodes.mockReset().mockResolvedValue([]),
-    extras: [
-      {
-        name: 'a named custom node that does not exist fails the command whatever --allow-failures says',
-        async test(m) {
-          frodo.authn.node.readCustomNode
-            .mockReset()
-            .mockRejectedValue(new Error('Custom node zzz not found'));
-
-          expect(await m.configManagerExportCustomNodes('zzz', true)).toBe(
-            false
-          );
-
-          expect(consoleText()).toMatch(/Custom node zzz not found/);
-          expect(summaries()).toHaveLength(0);
-        },
-      },
-    ],
-  },
-  {
-    name: 'config-manager push custom-nodes',
-    file: 'src/configManagerOps/FrConfigCustomNodesOps.ts',
-    unit: 'custom node',
-    summaryName: nameOf,
-    reason: (id) => `could not import ${id}`,
-    arrange({ failing, attempted }) {
-      for (const id of IDS) {
-        write(`custom-nodes/nodes/${id}/${id}.json`, {
-          _id: `${id}-1`,
-          displayName: id,
-          script: { file: `${id}.js` },
-        });
-        write(`custom-nodes/nodes/${id}/${id}.js`, 'return;');
-      }
-      // as the library does: every custom node goes to the callback, and the
-      // error of a failed one is the raw request error, which names no node
-      frodo.authn.node.importCustomNodes
-        .mockReset()
-        .mockImplementation(
-          async (nodeId, nodeName, data, options, callback) => {
-            const imported = [];
-            for (const node of Object.values(data.nodeTypes)) {
-              attempted.push(node.displayName);
-              if (failing.has(node.displayName)) {
-                callback(
-                  Object.assign(
-                    new Error(`could not import ${node.displayName}`),
-                    {
-                      config: {
-                        url: 'https://tenant.example.com/am/json/nodes',
-                      },
-                    }
-                  ),
-                  undefined
-                );
-              } else {
-                callback(undefined, node);
-                imported.push(node);
-              }
-            }
-            return imported;
-          }
-        );
-    },
-    run: (m, allowFailures) =>
-      m.configManagerImportCustomNodes(undefined, undefined, allowFailures),
-    readFailure: {
-      arrange: () => remove('custom-nodes'),
-      text: /No custom nodes to import: the folder '.*custom-nodes\/nodes' does not exist/,
-    },
-    empty: () => IDS.forEach((id) => remove(`custom-nodes/nodes/${id}`)),
-    extras: [
-      {
-        name: 'a named custom node that is not in the folder fails the command whatever --allow-failures says',
-        async test(m, { attempted }) {
-          expect(
-            await m.configManagerImportCustomNodes('zzz', undefined, true)
-          ).toBe(false);
-
-          expect(attempted).toEqual([]);
-          expect(consoleText()).toMatch(/Custom node not found: zzz/);
-        },
-      },
-      {
-        name: 'a custom node folder that cannot be parsed is a failure of that folder, the others are imported',
-        async test(m, { attempted }) {
-          write('custom-nodes/nodes/b/b.json', '{ not json');
-
-          expect(
-            await m.configManagerImportCustomNodes(undefined, undefined, false)
-          ).toBe(false);
-
-          expect(attempted).toEqual(['a', 'c']);
-          expect(summary()).toMatch(/^1 of 3 custom nodes failed:\n {2}- b: /);
-        },
-      },
-      {
-        name: 'imports only the named custom node',
-        async test(m, { attempted }) {
-          expect(await m.configManagerImportCustomNodes('c')).toBe(true);
-
-          expect(attempted).toEqual(['c']);
         },
       },
     ],

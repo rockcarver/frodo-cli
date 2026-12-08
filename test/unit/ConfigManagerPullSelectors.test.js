@@ -22,6 +22,10 @@
  * the recordings of the Wave 4 steps of cli#1264.
  */
 import { jest } from '@jest/globals';
+import {
+  pulledObjectFolders,
+  recordingFileSetWriter,
+} from '../utils/ObjectFolderFileSets.js';
 
 const printed = [];
 const written = [];
@@ -73,7 +77,18 @@ const lib = {
   },
   authn: {
     node: {
-      readCustomNodes: jest.fn(async () => world.customNodes),
+      // the pull of the library: one request, every custom node, one folder for each
+      pullCustomNodesConfig: jest.fn(async () =>
+        pulledObjectFolders(
+          'custom-nodes/nodes',
+          world.customNodes.map((node) => ({
+            name: node.displayName,
+            json: { ...node, script: { file: `${node.displayName}.js` } },
+            files: { [`${node.displayName}.js`]: node.script },
+          }))
+        )
+      ),
+      // no pull of the custom nodes reads one node by name any more
       readCustomNode: jest.fn(async (id, name) =>
         world.customNodes.find((n) => n.displayName === name)
       ),
@@ -131,6 +146,9 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   updateProgressIndicator: () => {},
   stopProgressIndicator: (id, message, status) =>
     printed.push({ msg: String(message), type: status ?? 'info' }),
+}));
+jest.unstable_mockModule('../../src/utils/FsFileSetWriter', () => ({
+  fsFileSetWriter: () => recordingFileSetWriter(written),
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractFrConfigDataToFile: (data, file, directory) => {
@@ -374,7 +392,7 @@ describe('pull custom-nodes -i', () => {
       'custom-nodes/nodes/SendMail/SendMail.js',
       'custom-nodes/nodes/SendMail/SendMail.json',
     ]);
-    expect(lib.authn.node.readCustomNodes).toHaveBeenCalledTimes(1);
+    expect(lib.authn.node.pullCustomNodesConfig).toHaveBeenCalledTimes(1);
     expect(lib.authn.node.readCustomNode).not.toHaveBeenCalled();
   });
 
@@ -395,12 +413,14 @@ describe('pull custom-nodes -i', () => {
     expect(written).toEqual([]);
   });
 
-  test('a name still reads the node by name, and no selector pulls all', async () => {
+  test('a name pulls the node of that display name out of the one pull of all, and no selector pulls all', async () => {
     await configManagerExportCustomNodes('SendMail', false);
-    expect(lib.authn.node.readCustomNode).toHaveBeenCalledWith(
-      undefined,
-      'SendMail'
-    );
+    expect(writtenFiles()).toEqual([
+      'custom-nodes/nodes/SendMail/SendMail.js',
+      'custom-nodes/nodes/SendMail/SendMail.json',
+    ]);
+    expect(lib.authn.node.pullCustomNodesConfig).toHaveBeenCalledTimes(1);
+    expect(lib.authn.node.readCustomNode).not.toHaveBeenCalled();
 
     written.length = 0;
     await configManagerExportCustomNodes(undefined, false);

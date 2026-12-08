@@ -20,7 +20,9 @@ import {
  * ConfigManagerPullHostileNames.test.js is the table of what a pull writes; ConfigManagerPushHostileSelectors.test.js
  * is the table of what a push looks for. The locales are not in the rows of this file: they run through the file-set
  * functions of the library, and their round trip of the same names (and the refusal of `C:\x` and `a\b`) is in
- * ConfigManagerLocalesFakeTenant.test.js; only the refusal of `.` and `..` by a push stays here. The library is a set of fakes here, the file functions are
+ * ConfigManagerLocalesFakeTenant.test.js; only the refusal of `.` and `..` by a push stays here. The custom nodes are only in the
+ * refusal of `.` and `..`: they run through the file-set functions too, and the round trip of their names is in
+ * ConfigManagerObjectFoldersFakeTenant.test.js. The library is a set of fakes here, the file functions are
  * real, and the files are in a temporary folder.
  */
 
@@ -101,7 +103,6 @@ beforeEach(() => {
   realLib.state.setDirectory(tree);
   printed.length = 0;
   facade.authn.journey.importJourneys.mockReset();
-  facade.authn.node.importCustomNodes.mockReset();
   facade.idm.config.importConfigEntities
     .mockReset()
     .mockImplementation(async (_data, _id, _options, callback) => {
@@ -164,28 +165,6 @@ describe.each(NAMES)('the name %j', (name) => {
     for (const [, schedule] of imported) {
       expect(schedule.invokeContext.script.source.trimEnd()).toBe('run();');
     }
-  });
-
-  test('a custom node is imported with the text of its script', async () => {
-    facade.authn.node.readCustomNodes.mockResolvedValue([
-      { _id: 'n1', displayName: name, script: 'node();' },
-    ]);
-    expect(await customNodes.configManagerExportCustomNodes()).toBe(true);
-    facade.authn.node.importCustomNodes
-      .mockReset()
-      .mockImplementation(async (_a, _b, data, _c, callback) => {
-        callback?.(undefined, {});
-        return data;
-      });
-
-    expect(await customNodes.configManagerImportCustomNodes()).toBe(true);
-    expect(await customNodes.configManagerImportCustomNodes(name)).toBe(true);
-
-    const nodes = facade.authn.node.importCustomNodes.mock.calls.map(
-      ([, , data]) => Object.values(data.nodeTypes)[0]
-    );
-    expect(nodes.map((node) => node.displayName)).toEqual([name, name]);
-    for (const node of nodes) expect(node.script.trimEnd()).toBe('node();');
   });
 });
 
