@@ -110,6 +110,12 @@ const WIRING = {
     id: 0,
     name: null,
   },
+  aiagents: {
+    module: 'ops/AiAgentConfigOps',
+    fn: 'configManagerImportAiAgents',
+    id: 0,
+    name: null,
+  },
   'org-privileges': {
     module: 'configManagerOps/FrConfigOrgPrivilegesOps',
     fn: 'configManagerImportOrgPrivileges',
@@ -283,7 +289,7 @@ afterEach(() => {
 describe('the selectors of the push commands reach the ops function', () => {
   it('has an entry for every push row of the selectors, and no pull row', () => {
     expect(pushRows.map(typeOf).sort()).toEqual(Object.keys(WIRING).sort());
-    expect(pushRows).toHaveLength(25);
+    expect(pushRows).toHaveLength(26);
   });
 
   it.each(pushRows.map((row) => [typeOf(row), row]))(

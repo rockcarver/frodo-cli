@@ -322,7 +322,8 @@ export const PLANNED_STEPS: Readonly<Record<string, string>> = {
   'authz-policies':
     'policies, policy sets and resource types: delete them with frodo authz policy|set|type delete',
   'oauth2-agents':
-    'OAuth2 clients, agents and AI agents: delete them with frodo oauth client delete, frodo agent delete and frodo aiagent delete',
+    'OAuth2 clients and agents: delete them with frodo oauth client delete and frodo agent delete',
+  aiagents: 'AI agents: delete them with frodo aiagent delete',
   saml: 'SAML providers: delete them with frodo saml delete',
   'internal-roles': 'internal roles: delete them with frodo role delete',
   'remote-proxies':

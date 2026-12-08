@@ -4,37 +4,30 @@
  * accepts when a client registers itself dynamically, a trust anchor) as files of the
  * fr-config-manager tree, `realms/<realm>/realm-config/agents/SoftwarePublisher/<id>.json`.
  *
- * This module is in `src/ops` and not in the deprecated `src/configManagerOps/` layer (decision
- * records 0023, 0024 and 0042; see {@link ./ConfigManagerAgentKind}). The rules that every kind of
- * the family follows are in that module; what is specific to software publishers is here:
- * - the library has no module of its own for the type (unlike trusted JWT issuers and CIMD
- *   profiles): the generic agent functions of `frodo.agent` read, write and delete it, which are
- *   the ones `pull|push oauth2-agents` used for it. There is no list of one agent type on the
- *   facade, so the publishers of a realm are the agents of the realm whose `_type` is
- *   `SoftwarePublisher` (one request per agent type of the realm; an agent type that fails to
- *   list fails the realm);
- * - a realm offers the type when its list of agent types names it; a realm that does not has
- *   nothing to pull, push or delete, which is not a failure (with a name it is);
- * - the file is the single read of the publisher in the plain shape (record 0054, rule 6: a
- *   property that is set on the object as its value; nothing for one that is unset or inherited),
- *   the same shape of file that `pull agents` writes for the types it handles;
- * - a publisher holds no secret property, but its `jwkSet` is a key set: one that holds private or
- *   secret key material is not written (record 0055): the file has `${<ID>_JWKSET}` in its place,
- *   a warning says so and never prints the key, and a push fills the variable and says what it
- *   replaces and never deletes.
+ * The pull and the push are the library's file-set functions (`pullSoftwarePublishersConfig`,
+ * `pushSoftwarePublishersConfig`), run through the runners for one agent type of {@link ./ConfigManagerAgentKind}, which hold
+ * what every command of the family does with a command line (the realm, a name, the root realm of a Cloud tenant,
+ * `--allow-failures`). What is specific to software publishers is here, and in the library:
+ * - a realm offers the type when its list of agent types names it; a realm that does not has nothing to pull or push,
+ *   which is not a failure (with a name it is). The library asks for that and for the publishers of the realm with one
+ *   request each: the list of the type, and no longer the list of every agent type of the realm;
+ * - the file is the single read of the publisher in the plain shape (a property that is set on the object as its value;
+ *   nothing for one that is unset or inherited), the same shape of file that `pull agents` writes for the types it handles;
+ * - a publisher holds no secret property, but its `jwkSet` is a key set: one that holds private or secret key material is
+ *   not written: the file has `${<ID>_JWKSET}` in its place, a notice says so and never prints the key, and a push fills
+ *   the variable and never deletes.
+ *
+ * The delete of the publishers below is not a file-set function: it reads the agents of the realm and deletes by id.
  */
-import { frodo, type AgentExportInterface } from '@rockcarver/frodo-lib';
-import { printError } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
+import { frodo } from '@rockcarver/frodo-lib';
 import {
   agentKindFilePath,
   deleteAgentKind,
-  pullAgentKind,
-  pushAgentKind,
+  pullAgentKindFileSet,
+  pushAgentKindFileSet,
   showAgentKindDeletePlan,
   type AgentKindSpec,
   type DeleteHooks,
-  type PulledItem,
 } from './ConfigManagerAgentKind';
 
 /** The agent type of a software publisher, which names the folder of its files. */
@@ -51,17 +44,6 @@ export const SOFTWARE_PUBLISHER_KIND: AgentKindSpec = {
 };
 
 /**
- * The `_type` of a software publisher as the server reports it, which the library reads to decide
- * where a file goes (`importAgent`): added to a file that has none, so that a small hand-written
- * file works. A file that has one keeps its own.
- */
-const SOFTWARE_PUBLISHER_TYPE = {
-  _id: SOFTWARE_PUBLISHER_AGENT_TYPE,
-  name: 'OAuth2 Software Publisher',
-  collection: true,
-};
-
-/**
  * The path of the file of a software publisher, relative to the working directory.
  * @param {string} realm the realm, as the state names it
  * @param {string} fileName the file name without the extension
@@ -73,7 +55,7 @@ export const softwarePublisherFilePath = (
 ): string => agentKindFilePath(SOFTWARE_PUBLISHER_AGENT_TYPE, realm, fileName);
 
 /**
- * Whether the current realm offers the agent type: its list of agent types names it.
+ * Whether the current realm offers the agent type: its list of agent types names it. Used by the delete.
  * @returns {Promise<boolean>} true if software publishers can be read and written in the realm
  */
 async function isSoftwarePublisherAvailable(): Promise<boolean> {
@@ -84,7 +66,7 @@ async function isSoftwarePublisherAvailable(): Promise<boolean> {
 
 /**
  * The software publishers of the current realm: the agents of the realm whose type is
- * `SoftwarePublisher`.
+ * `SoftwarePublisher`. Used by the delete.
  * @returns {Promise<{ _id: string }[]>} the publishers (the list read: ids and the plain shape)
  */
 async function listSoftwarePublishers(): Promise<{ _id: string }[]> {
@@ -96,8 +78,8 @@ async function listSoftwarePublishers(): Promise<{ _id: string }[]> {
 /**
  * Export the software publishers of every realm (or one realm, or one publisher) as one file per
  * publisher. The content is the single read of the publisher, the object that `pull oauth2-agents`
- * wrote, so that a tree that has publishers does not change; the publishers are listed once per
- * realm and read one by one (there are few). With a name the list is not read: the publisher is
+ * wrote, so that a tree that has publishers does not change; the library lists the publishers of a realm once
+ * and reads them one by one (there are few). With a name the list is not read: the publisher is
  * read by its name, and a publisher that does not exist fails.
  *
  * Every publisher is one operation of an {@link OperationRun}: a publisher that cannot be read or
@@ -105,8 +87,8 @@ async function listSoftwarePublishers(): Promise<{ _id: string }[]> {
  * are still pulled. A named publisher that does not exist, a name without a single realm and an
  * overrides file that cannot be read fail the command whatever `--allow-failures` says. A realm
  * that does not offer the type has nothing to export, which is not a failure. A `jwkSet` with
- * private or secret key material is replaced by a placeholder and a warning, not a failure, and
- * the key is never printed (record 0055).
+ * private or secret key material is replaced by a placeholder and a notice, not a failure, and
+ * the key is never printed.
  * @param {string} name optional name: pull only that publisher (needs a single realm)
  * @param {string} realm optional realm: pull only from that realm. Default: every realm
  * @param {boolean} quiet true for the step of `pull all`: say nothing when there is nothing to export
@@ -121,24 +103,10 @@ export async function configManagerExportSoftwarePublishers(
   allowFailures: boolean = false,
   overridesFile?: string | null
 ): Promise<boolean> {
-  return pullAgentKind(
+  return pullAgentKindFileSet(
     SOFTWARE_PUBLISHER_KIND,
-    {
-      isAvailable: isSoftwarePublisherAvailable,
-      items: async (wanted?: string): Promise<PulledItem[]> => {
-        const ids = wanted
-          ? [wanted]
-          : (await listSoftwarePublishers()).map((item) => item._id);
-        return ids.map((id) => ({
-          id,
-          read: async () =>
-            (await frodo.agent.readAgentByTypeAndId(
-              SOFTWARE_PUBLISHER_AGENT_TYPE,
-              id
-            )) as unknown as Record<string, unknown>,
-        }));
-      },
-    },
+    ({ realm: one, select, overrides }) =>
+      frodo.agent.pullSoftwarePublishersConfig(one, select, overrides),
     { name, realm, quiet, allowFailures, overridesFile }
   );
 }
@@ -158,7 +126,7 @@ export async function configManagerExportSoftwarePublishers(
  * exist is written a second time to make the tenant equal to the file (the same as the issuer
  * kind does; a write that replaces an object is harmless when the server added nothing). If that
  * second write fails the publisher is a failure that says it was created. A realm that does not
- * offer the type is skipped with a warning. See {@link pushAgentKind} for how files, failures and
+ * offer the type is skipped with a warning. See {@link pushAgentKindFileSet} for how files, failures and
  * the name work.
  * @param {string} name optional name: push only the file of that publisher (needs a single realm)
  * @param {string} realm optional realm: push only that realm. Default: every realm folder of the tree
@@ -170,54 +138,9 @@ export async function configManagerImportSoftwarePublishers(
   realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  return pushAgentKind(
+  return pushAgentKindFileSet(
     SOFTWARE_PUBLISHER_KIND,
-    {
-      isAvailable: isSoftwarePublisherAvailable,
-      refuse: ({ body }) => {
-        const type = (body._type as { _id?: unknown } | undefined)?._id;
-        return type !== undefined && type !== SOFTWARE_PUBLISHER_AGENT_TYPE
-          ? `its _type is '${String(type)}', not '${SOFTWARE_PUBLISHER_AGENT_TYPE}'`
-          : undefined;
-      },
-      importRealm: async (items, { realmDir, run }) => {
-        // the server may complete what it creates, so the ones that do not exist yet are written twice
-        const existing = new Set(
-          (await listSoftwarePublishers()).map((item) => item._id.toLowerCase())
-        );
-        for (const { id, body } of items) {
-          const label = `${realmDir}/${id}`;
-          const object = {
-            ...structuredClone(body),
-            _type: body._type ?? SOFTWARE_PUBLISHER_TYPE,
-          };
-          const importData = {
-            agent: { [id]: object },
-          } as unknown as AgentExportInterface;
-          try {
-            await frodo.agent.importAgent(id, importData, false);
-          } catch (error) {
-            printError(error);
-            run.recordFailure(label, causeOf(error));
-            continue;
-          }
-          if (existing.has(id.toLowerCase())) {
-            run.recordSuccess();
-            continue;
-          }
-          try {
-            await frodo.agent.importAgent(id, importData, false);
-            run.recordSuccess();
-          } catch (error) {
-            printError(error);
-            run.recordFailure(
-              label,
-              `created, but the second write that makes it equal to the file failed: ${causeOf(error)}`
-            );
-          }
-        }
-      },
-    },
+    (reader, one) => frodo.agent.pushSoftwarePublishersConfig(reader, one),
     { name, realm, allowFailures }
   );
 }

@@ -35,7 +35,7 @@ export default function setup() {
     .addHelpText(
       'after',
       '\nThe files in the folder realms/<realm>/realm-config/agents/OAuth2Client are pushed. The folders of the agent types that "push agents" handles are not read here: "push agents" pushes them.\n' +
-        'The agent types CIMDProfile, TrustedJwtIssuer and SoftwarePublisher have a command of their own: "frodo config push oauth-cimd-profiles", "frodo config push oauth-issuers" and "frodo config push oauth-software-publishers". The folders of those types are skipped here with a warning; no file in them is read or changed.\n' +
+        'The agent types CIMDProfile, TrustedJwtIssuer, SoftwarePublisher and AIAgent have a command of their own: "frodo config push oauth-cimd-profiles", "frodo config push oauth-issuers", "frodo config push oauth-software-publishers" and "frodo config push aiagents". The folders of those types are skipped here with a warning; no file in them is read or changed.\n' +
         `Each \${NAME} in a file ${PLACEHOLDER_VALUES_RULE} The client secret is pulled with an override that holds such a placeholder. ${KEY_SET_PUSH_SENTENCE}\n` +
         'A file you push is a request: if the deployment cannot serve it, that file fails with the text of the library or of the server, the other files are still pushed, and the command exits with 1 unless --allow-failures is given.\n'
     )
