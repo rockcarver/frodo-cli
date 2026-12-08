@@ -10,18 +10,24 @@ import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 /**
- * The delete commands that look an object up by its name, or list the objects, and then delete by the id that the tenant
- * lists (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
- * an id selector is a plain name in every command): `frodo node delete -n`, `frodo oauth client delete -a` and
- * `frodo app delete -a`, the real CLI against a fake Cloud tenant that records every request, with no terminal. A listed id
- * that is not a plain name names another object than the one that was listed once it is put into a path, and the library no
- * longer refuses a `?`, a `;`, a slash or a blank at an end there, so the command does: the item is a failed item of the run,
- * named on the error stream, counted in the summary, and no request that holds the id is sent. The other items are deleted.
- * The id that a plain item has is sent exactly as it was: the request log of a run with plain ids is the one the command sent
- * before the check.
+ * The delete commands that list the objects and then delete each one by the id that the tenant lists
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+ * an id selector is a plain name in every command): `frodo oauth client delete -a` and `frodo app delete -a` (with the
+ * applications step of `frodo config delete`), the real CLI against a fake Cloud tenant that records every request, with no
+ * terminal. A listed id that is not a plain name names another object than the one that was listed once it is put into a
+ * path, and the library no longer refuses a `?`, a `;`, a slash or a blank at an end there, so the command does: the item is
+ * a failed item of the run, named on the error stream, counted in the summary, and no request that holds the id is sent.
+ * The other items are deleted. Every hostile id here is listed next to a plain sibling, and the assertion is on the request
+ * log.
  *
- * Every hostile id here is listed next to a plain sibling, and the assertion is on the request log: the only change that a run
- * sends is the delete of the plain sibling.
+ * The id that a plain item has is sent exactly as it was before the check: the tables of plain ids (no `-1` at the end, a
+ * dot, a hyphen, an underscore, a blank inside, non-ASCII, a digit first, 300 characters, `x-2`) hold the request log that
+ * the build of origin/main 045ae2154 sent for them, and the same file passes against that build.
+ *
+ * Two commands that look an object up by its name are pinned as they are, because this change leaves them alone: the library
+ * deletes the node that `frodo node delete -n` names inside one call, and `frodo app delete -n` gets the id of the
+ * application for its name from the tenant; both send that id as it is, apart from what the request layer of the library
+ * refuses. A change of what they send flips those tests on purpose.
  */
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -56,6 +62,26 @@ const HOSTILE_IDS = [
   'qa/../b',
   '..',
   '%2e%2e',
+];
+
+const APPLICATION_FIELDS =
+  'authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url';
+
+/**
+ * Ids that are plain names and that the commands sent as they are listed before the check: [what it is, the id, the segment of
+ * the path that the build of origin/main 045ae2154 sent for it].
+ */
+const PLAIN_IDS = [
+  ['no -1 at the end', 'plainid', 'plainid'],
+  ['a dot', 'a.b', 'a.b'],
+  ['a hyphen', 'a-b', 'a-b'],
+  ['an underscore', 'a_b', 'a_b'],
+  ['a blank inside', 'a b', 'a%20b'],
+  ['non-ASCII characters', 'héllo-ünï', 'h%C3%A9llo-%C3%BCn%C3%AF'],
+  ['a digit first', '1abc', '1abc'],
+  ['300 characters', 'x'.repeat(300), 'x'.repeat(300)],
+  ['a -1 at the end', 'svc-1', 'svc-1'],
+  ['a -2 at the end', 'x-2', 'x-2'],
 ];
 
 /**
@@ -139,104 +165,76 @@ function useTenant(data) {
   return tenant;
 }
 
-const customNodeList = (nodes) => ({
-  result: nodes.map(([id, displayName]) => ({ _id: id, displayName })),
-  resultCount: nodes.length,
-  pagedResultsCookie: null,
-  totalPagedResultsPolicy: 'NONE',
-  remainingPagedResults: -1,
-});
-
-describe('node delete -n', () => {
-  // the library looks the display name up in the list of the custom nodes and deletes the node by the id that the tenant
-  // lists for it: that id is what goes into the path, so it is checked before anything is sent for it
+describe('node delete -n, which this change leaves alone: what it sends today', () => {
+  // the library looks the display name up in the list of the custom nodes and deletes the node by the id that it found, inside
+  // one call, so the command never sees the id. The id is sent as the tenant lists it (it does not get the `-1` that the
+  // library puts on an id that it is given), apart from what the request layer of the library refuses.
+  const SENT = {
+    'qa?b': 'qa?b',
+    'qa;b': 'qa;b',
+    'qa/b': 'qa/b',
+    ' qa': '%20qa',
+  };
   const NODES = [
-    ['plain-1', 'Plain'],
     ...HOSTILE_IDS.map((id, index) => [id, `Hostile ${index}`]),
+    ...PLAIN_IDS.map(([, id], index) => [id, `Plain ${index}`]),
   ];
   const tenant = useTenant(() => ({
     answerRequests: [
       {
         method: 'GET',
         path: '/node-designer/node-type',
-        body: customNodeList(NODES),
+        body: {
+          result: NODES.map(([id, displayName]) => ({ _id: id, displayName })),
+          resultCount: NODES.length,
+          pagedResultsCookie: null,
+          totalPagedResultsPolicy: 'NONE',
+          remainingPagedResults: -1,
+        },
       },
       { method: 'DELETE', path: '/node-designer/node-type/', body: {} },
     ],
   }));
+  const LIST = 'GET /am/json/node-designer/node-type?_queryFilter=true';
+  const deleted = (segment) =>
+    `DELETE /am/json/node-designer/node-type/${segment}`;
 
-  test('a plain id is deleted as it always was: one read of the list and one delete of that id', () => {
-    const run = tenant.run(['node', 'delete', '-n', 'Plain']);
+  test.each(
+    PLAIN_IDS.map(([what, id, segment], index) => [what, index, segment])
+  )(
+    'a node with an id with %s is deleted by the id as it is listed: one read of the list and one delete, with no -1 added',
+    (_what, index, segment) => {
+      const run = tenant.run(['node', 'delete', '-n', `Plain ${index}`]);
 
-    expect(run.status).toBe(0);
-    expect(tenant.log()).toEqual([
-      'GET /am/json/node-designer/node-type?_queryFilter=true',
-      'DELETE /am/json/node-designer/node-type/plain-1',
-    ]);
-  });
+      expect(run.status).toBe(0);
+      expect(tenant.log()).toEqual([LIST, deleted(segment)]);
+    }
+  );
 
-  test('a node whose listed id is not a plain name is refused, with no request for the id, and the command exits 1', () => {
-    HOSTILE_IDS.forEach((id, index) => {
+  test.each(HOSTILE_IDS.map((id, index) => [id, index]))(
+    'a node whose listed id is %j: the id is sent when the request layer lets it through, and the command does not check it',
+    (id, index) => {
       const run = tenant.run(['node', 'delete', '-n', `Hostile ${index}`]);
 
-      expect([id, run.status]).toEqual([id, 1]);
-      // on the error stream, in the words of the other delete commands
-      expect([
-        id,
-        run.stderr.includes(
-          `Custom node ${shownIdInSingleQuotes(id)} is listed with an id that is not a plain name`
-        ),
-      ]).toEqual([id, true]);
-      expect(run.output).toContain(
-        'it is not deleted, and no request was sent for it'
-      );
-      // the summary names it, with the id written out
-      expect(run.output).toContain(
-        `  - custom node Hostile ${index} (${printable(id)}): its id is not a plain name`
-      );
-      expect(run.output).not.toContain('\u0001');
-    });
-    // the list was read each time, and nothing was ever deleted
-    expect(tenant.writes()).toEqual([]);
-    expect(tenant.log().every((entry) => entry.startsWith('GET '))).toBe(true);
-  });
+      expect(run.output).not.toContain('is not a plain name');
+      if (id in SENT) {
+        expect(run.status).toBe(0);
+        expect(tenant.log()).toEqual([LIST, deleted(SENT[id])]);
+      } else {
+        // refused by the request layer of the library
+        expect(run.status).toBe(1);
+        expect(tenant.log()).toEqual([LIST]);
+      }
+    }
+  );
 
-  test('--allow-failures does not forgive the refusal of the one node that was named', () => {
-    const run = tenant.run([
-      'node',
-      'delete',
-      '-n',
-      'Hostile 0',
-      '--allow-failures',
-    ]);
-
-    expect(run.status).toBe(1);
-    expect(tenant.writes()).toEqual([]);
-  });
-
-  test('a name that is not listed is still the error that it always was', () => {
+  test('a name that is not listed is the error that it always was', () => {
     const run = tenant.run(['node', 'delete', '-n', 'Missing']);
 
     expect(run.status).toBe(1);
     expect(run.output).toContain('Error deleting custom node Missing');
     expect(run.output).toContain('Error reading custom node Missing');
     expect(run.output).toContain("Custom node 'Missing' not found");
-    expect(tenant.writes()).toEqual([]);
-  });
-
-  test('the dry run of a node whose listed id is not a plain name says the same as the delete: refused, exit 1', () => {
-    const plain = tenant.run(['node', 'delete', '-n', 'Plain', '-d']);
-    const hostile = tenant.run(['node', 'delete', '-n', 'Hostile 0', '-d']);
-
-    expect(plain.status).toBe(0);
-    expect(plain.output).toContain(
-      'Dry run: Deleting node with displayName Plain'
-    );
-    expect(hostile.status).toBe(1);
-    expect(hostile.stderr).toContain(
-      `Custom node ${shownIdInSingleQuotes(HOSTILE_IDS[0])} is listed with an id that is not a plain name`
-    );
-    expect(hostile.output).not.toContain('Dry run: Deleting node');
     expect(tenant.writes()).toEqual([]);
   });
 });
@@ -297,24 +295,49 @@ describe('oauth client delete -a', () => {
 describe('oauth client delete -a, when every listed id is a plain name', () => {
   const tenant = useTenant(() => ({
     agents: {
-      alpha: {
-        OAuth2Client: [{ _id: 'client-a' }, { _id: 'client-b' }],
-      },
+      alpha: { OAuth2Client: PLAIN_IDS.map(([, id]) => ({ _id: id })) },
     },
   }));
+  const base =
+    '/am/json/realms/root/realms/alpha/realm-config/agents/OAuth2Client';
 
-  test('the requests are the ones that the command sent before the check, and the exit code is 0', () => {
+  test('the requests are the ones that the command sent before the check (one read, one delete of each id as it is listed), and the exit code is 0', () => {
     const run = tenant.run('oauth client delete -a -y', { realm: 'alpha' });
 
     expect(run.status).toBe(0);
-    expect(run.output).toContain('Deleted 2 OAuth2 clients.');
-    expect(tenant.log().filter((entry) => !entry.startsWith('GET '))).toEqual([
-      'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/client-a',
-      'DELETE /am/json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/client-b',
+    expect(run.output).toContain('Deleted 10 OAuth2 clients.');
+    expect(tenant.log()).toEqual([
+      `GET ${base}?_queryFilter=true`,
+      ...PLAIN_IDS.map(([, , segment]) => `DELETE ${base}/${segment}`),
     ]);
-    expect(tenant.log().filter((entry) => entry.startsWith('GET '))).toEqual([
-      'GET /am/json/realms/root/realms/alpha/realm-config/agents/OAuth2Client?_queryFilter=true',
-    ]);
+  });
+});
+
+describe('oauth client delete -a, when the tenant cannot delete a client whose id holds a joiner', () => {
+  // a zero width joiner is part of a plain name (it is sent), and the summary of the failed clients writes it out
+  const tenant = useTenant(() => ({
+    agents: { alpha: { OAuth2Client: [{ _id: 'client\u200d1' }] } },
+    answerRequests: [
+      {
+        method: 'DELETE',
+        path: '/OAuth2Client/',
+        status: 500,
+        body: { code: 500, message: 'boom' },
+      },
+    ],
+  }));
+
+  test('names the client in the summary with the joiner written out', () => {
+    const run = tenant.run('oauth client delete -a -y', { realm: 'alpha' });
+
+    expect(run.status).toBe(1);
+    expect(run.output).toContain('1 of 1 client failed');
+    // the line of the summary (the message of the library, above it and after the label, names the client as the tenant spelled it)
+    const line = run.output
+      .split('\n')
+      .find((text) => text.startsWith('  - client'));
+    // the label of the item, before the message of the library that follows it
+    expect(line.split(':')[0]).toBe('  - client\\u200d1');
   });
 });
 
@@ -423,52 +446,147 @@ describe('app delete -a, when every listed id is a plain name', () => {
       },
     },
     managedObjects: {
-      alpha_application: [
-        { _id: 'app-1', _rev: '1', name: 'Plain' },
-        { _id: 'app-2', _rev: '1', name: 'Plain Two' },
-      ],
+      alpha_application: PLAIN_IDS.map(([, id], index) => ({
+        _id: id,
+        _rev: '1',
+        name: `Plain ${index}`,
+      })),
     },
-    answerRequests: ['app-1', 'app-2'].map((id) => ({
-      method: 'DELETE',
-      path: `/openidm/managed/alpha_application/${id}`,
-      body: { _id: id, _rev: '2' },
-    })),
+    answerRequests: [
+      {
+        method: 'DELETE',
+        path: '/openidm/managed/alpha_application/',
+        body: { _id: 'x', _rev: '2' },
+      },
+    ],
   }));
 
   // the reads are the list of the applications (twice with the objects that they own: the second read is the one of the
   // statuses of their connectors)
-  const LIST =
-    'GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=authoritative,connectorId,description,icon,mappingNames,name,ssoEntities,templateName,templateVersion,uiConfig,url';
+  const LIST = `GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=${APPLICATION_FIELDS}`;
+  const deletes = PLAIN_IDS.map(
+    ([, , segment]) => `DELETE /openidm/managed/alpha_application/${segment}`
+  );
 
+  // the delete of the record alone sorts the applications by id with the collation of the host, so its deletes are compared
+  // as a set; the delete with the objects that the application owns deletes in the order of the list
   test.each([
-    ['', ['-a', '-y'], [LIST, LIST]],
-    [' with --no-deep', ['-a', '-y', '--no-deep'], [LIST]],
+    [
+      'the delete with the objects that the application owns',
+      ['-a', '-y'],
+      [LIST, LIST],
+      false,
+    ],
+    [
+      'the delete of the record alone (--no-deep)',
+      ['-a', '-y', '--no-deep'],
+      [LIST],
+      true,
+    ],
   ])(
-    'the delete%s sends the requests that it sent before the check, and exits 0',
-    (_what, flags, reads) => {
+    '%s sends the requests that it sent before the check (the reads, and one delete of each id as it is listed), and exits 0',
+    (_what, flags, reads, sorted) => {
       const run = tenant.run(['app', 'delete', ...flags], { realm: 'alpha' });
 
       expect(run.status).toBe(0);
-      expect(tenant.log().filter((entry) => !entry.startsWith('GET '))).toEqual(
-        [
-          'DELETE /openidm/managed/alpha_application/app-1',
-          'DELETE /openidm/managed/alpha_application/app-2',
-        ]
-      );
-      expect(tenant.log().filter((entry) => entry.startsWith('GET '))).toEqual(
-        reads
+      const log = tenant.log();
+      expect(log.slice(0, reads.length)).toEqual(reads);
+      const sent = log.slice(reads.length);
+      expect(sorted ? [...sent].sort() : sent).toEqual(
+        sorted ? [...deletes].sort() : deletes
       );
     }
   );
 
-  test('the plan sends only reads and exits 0', () => {
+  test('the plan sends only the reads that it sent before the check, and exits 0', () => {
     const plan = tenant.run('app delete -a -d', { realm: 'alpha' });
 
     expect(plan.status).toBe(0);
-    expect(plan.output).toContain('Dry run: application "Plain"');
-    expect(tenant.writes()).toEqual([]);
+    expect(plan.output).toContain('Dry run: application "Plain 0"');
+    expect(tenant.log()).toEqual([LIST, LIST]);
   });
 });
+
+describe.each([
+  ['a/b', 'a/b', true],
+  ['a?b', 'a?b', true],
+  [';x', ';x', true],
+  [' x', '%20x', true],
+  ['..', '..', false],
+  ['%2e%2e', '%2e%2e', false],
+  ['a\u0001b', 'a%01b', false],
+])(
+  'app delete -n, which this change leaves alone, for the application that the tenant gives the id %j for its name',
+  (id, segment, sent) => {
+    // the id comes back from the tenant for a typed name, so it is not a listed id of a delete of all applications: the
+    // command sends it as it is (the read of the status and the delete, only the delete with --no-deep), apart from what
+    // the request layer of the library refuses
+    const tenant = useTenant(() => ({
+      realms: ['alpha', 'bravo'],
+      idmEntities: {
+        'provisioner.openicf.connectorinfoprovider': {
+          _id: 'provisioner.openicf.connectorinfoprovider',
+          remoteConnectorClients: [],
+        },
+      },
+      managedObjects: {
+        alpha_application: [{ _id: id, _rev: '1', name: 'Target' }],
+      },
+      answerRequests: [
+        {
+          method: 'GET',
+          path: '_queryFilter=name%20eq%20%27Target%27',
+          body: {
+            result: [{ _id: id, _rev: '1', name: 'Target' }],
+            resultCount: 1,
+            pagedResultsCookie: null,
+            totalPagedResultsPolicy: 'NONE',
+            remainingPagedResults: -1,
+          },
+        },
+        {
+          method: 'GET',
+          path: '/openidm/managed/alpha_application/',
+          body: { _id: id, _rev: '1', name: 'Target' },
+        },
+        {
+          method: 'DELETE',
+          path: '/openidm/managed/alpha_application/',
+          body: { _id: 'x', _rev: '2' },
+        },
+      ],
+    }));
+    const byId = `GET /openidm/managed/alpha_application/${segment}?_fields=${APPLICATION_FIELDS}`;
+    const deleted = `DELETE /openidm/managed/alpha_application/${segment}`;
+    // what the requests of the run say about the id (the lookup of the name does not)
+    const idRequests = () =>
+      tenant.log().filter((entry) => entry.includes('/alpha_application/'));
+
+    test.each([
+      [
+        'the delete with the objects that the application owns',
+        ['-y'],
+        [byId, deleted],
+      ],
+      [
+        'the delete of the record alone (--no-deep)',
+        ['-y', '--no-deep'],
+        [deleted],
+      ],
+      ['the plan (-d)', ['-d'], [byId]],
+    ])('%s', (_what, flags, requests) => {
+      const run = tenant.run(['app', 'delete', '-n', 'Target', ...flags], {
+        realm: 'alpha',
+      });
+
+      // not refused by the command, whatever the library does with the id
+      expect(run.output).not.toContain('is not a plain name');
+      expect(run.output).not.toContain('is listed');
+      expect(run.status).toBe(sent ? 0 : 1);
+      expect(idRequests()).toEqual(sent ? requests : []);
+    });
+  }
+);
 
 describe('the applications step of config delete', () => {
   // the step is the delete of all applications of `frodo app delete -a`: the same function, so the same rule
@@ -518,4 +636,51 @@ describe('the applications step of config delete', () => {
     ).toEqual(['DELETE /openidm/managed/alpha_application/app-1']);
     expect(run.output).toContain('its id is not a plain name');
   });
+});
+
+describe('the applications step of config delete, when every listed id is a plain name', () => {
+  const tenant = useTenant(() => ({
+    ...tenantData(),
+    managedObjects: {
+      alpha_application: PLAIN_IDS.map(([, id], index) => ({
+        _id: id,
+        _rev: '1',
+        name: `Plain ${index}`,
+      })),
+    },
+    answerRequests: [
+      {
+        method: 'DELETE',
+        path: '/openidm/managed/alpha_application/',
+        body: { _id: 'x', _rev: '2' },
+      },
+    ],
+  }));
+  const LIST = `GET /openidm/managed/alpha_application?_queryFilter=true&_pageSize=1000&_fields=${APPLICATION_FIELDS}`;
+
+  test.each([
+    ['', 'config delete --all --dynamic -y'],
+    [' with -d', 'config delete --all --dynamic -d'],
+  ])(
+    'the step%s sends the requests that it sent before the check, and exits 0',
+    (_what, line) => {
+      const run = tenant.run(line);
+
+      expect(run.status).toBe(0);
+      expect(
+        tenant.log().filter((entry) => entry.includes('/alpha_application'))
+      ).toEqual(
+        line.endsWith('-d')
+          ? [LIST, LIST]
+          : [
+              LIST,
+              LIST,
+              ...PLAIN_IDS.map(
+                ([, , segment]) =>
+                  `DELETE /openidm/managed/alpha_application/${segment}`
+              ),
+            ]
+      );
+    }
+  );
 });

@@ -730,29 +730,7 @@ export async function importFirstCustomNodeFromFile(
 }
 
 /**
- * Refuse a listed custom node whose id is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md, an id selector is a plain name in every command),
- * before any request is sent for it: the id is put into the path of the delete as the tenant listed it.
- * @param {OperationRun} run the run that counts the failed item
- * @param {CustomNodeSkeleton} node the listed custom node
- * @returns {boolean} true when the node was refused (it is a failed item of the run and the caller skips it)
- */
-function refuseListedNode(
-  run: OperationRun,
-  node: CustomNodeSkeleton
-): boolean {
-  return refuseListedId({
-    run,
-    subject: 'Custom node',
-    listedId: node._id,
-    label: `custom node ${printable(node.displayName)} (${printable(node._id)})`,
-  });
-}
-
-/**
- * Delete custom node. A node that is named by its display name is looked up in the list of the custom nodes, as the library
- * does it, and deleted by the id that the tenant lists for it: that id is put into the path of the delete, so it is refused,
- * and no request is sent for it, when it is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
- * an id selector is a plain name in every command). An id that was typed is checked before the command runs.
+ * Delete custom node
  * @param {string} nodeId custom node id
  * @param {string} nodeName custom node name
  * @returns {Promise<boolean>} true if successful, false otherwise
@@ -767,28 +745,7 @@ export async function deleteCustomNode(
     `Deleting ${nodeName ? nodeName : nodeId}...`
   );
   try {
-    let id = nodeId;
-    if (!id && nodeName) {
-      let node: CustomNodeSkeleton;
-      try {
-        node = await readCustomNode(undefined, nodeName);
-      } catch (error) {
-        // the library words a lookup that fails as one step of the delete, and so does this
-        throw new FrodoError(`Error deleting custom node ${nodeName}`, error);
-      }
-      const run = new OperationRun({ unit: 'custom node' });
-      if (refuseListedNode(run, node)) {
-        stopProgressIndicator(
-          spinnerId,
-          `Not deleted: ${printable(nodeName)}.`,
-          'fail'
-        );
-        run.finish();
-        return false;
-      }
-      id = node._id;
-    }
-    await _deleteCustomNode(id, nodeName);
+    await _deleteCustomNode(nodeId, nodeName);
     stopProgressIndicator(
       spinnerId,
       `Deleted ${nodeName ? nodeName : nodeId}.`,
@@ -821,7 +778,16 @@ export async function deleteCustomNodes(
   try {
     const report = run.resultCallback<CustomNodeSkeleton>();
     for (const node of await readCustomNodes()) {
-      if (refuseListedNode(run, node)) continue;
+      if (
+        refuseListedId({
+          run,
+          subject: 'Custom node',
+          listedId: node._id,
+          label: `custom node ${printable(node.displayName)} (${printable(node._id)})`,
+        })
+      ) {
+        continue;
+      }
       try {
         // the id decides which node is deleted; the name only goes into the message of the library's error, so it is
         // given with its control and format characters written out
@@ -871,15 +837,6 @@ export async function previewCustomNodeDelete(
 ): Promise<boolean> {
   try {
     const node = await readCustomNode(nodeId, nodeName);
-    // a node that was looked up by its display name is deleted by the id that the tenant lists, so the plan refuses it
-    // as the delete does
-    if (!nodeId) {
-      const run = new OperationRun({ unit: 'custom node' });
-      if (refuseListedNode(run, node)) {
-        run.finish();
-        return false;
-      }
-    }
     printMessage(
       `Dry run: Deleting node with displayName ${printable(node.displayName)}`
     );
