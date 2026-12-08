@@ -1,6 +1,8 @@
 import { Option } from 'commander';
 import { configManagerImportJourneys } from '../../../configManagerOps/FrConfigJourneysOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -26,6 +28,22 @@ export default function setup() {
     )
     .addOption(
       new Option('--no-validate', 'Do not validate journeys before import.')
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the journeys of the folder ./config using a connection profile:\n` +
+        c.command(
+          `  $ frodo config push journeys -D ./config ${s.connId} ${s.realm}\n`
+        ) +
+        `  Push them and log in with AM base URL, username, and password:\n` +
+        c.command(
+          `  $ frodo config push journeys -D ./config ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Push journeys whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the push refuses such a script):\n` +
+        c.command(
+          `  $ frodo config push journeys -D ./config --allow-unresolved-esv ${s.connId} ${s.realm}\n`
+        )
     )
     .multiOp()
     .writesScriptText()

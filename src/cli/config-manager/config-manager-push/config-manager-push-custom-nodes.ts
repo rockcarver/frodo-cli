@@ -1,6 +1,8 @@
 import { Option } from 'commander';
 import { configManagerImportCustomNodes } from '../../../configManagerOps/FrConfigCustomNodesOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
@@ -28,6 +30,22 @@ export default function setup() {
         '--filename-filter <filenameFilter>',
         'Combine multiple files using comma, use ~ prefix on entry for wildcard match'
       )
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the custom nodes of the folder ./config using a connection profile:\n` +
+        c.command(
+          `  $ frodo config push nodes -D ./config ${s.connId} ${s.realm}\n`
+        ) +
+        `  Push them and log in with AM base URL, username, and password:\n` +
+        c.command(
+          `  $ frodo config push nodes -D ./config ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Push custom nodes whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the push refuses such a script):\n` +
+        c.command(
+          `  $ frodo config push nodes -D ./config --allow-unresolved-esv ${s.connId} ${s.realm}\n`
+        )
     )
     .multiOp()
     .writesScriptText()
