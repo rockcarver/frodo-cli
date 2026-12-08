@@ -48,6 +48,7 @@ const deleteError = (id, status) => {
 };
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     utils: {
       getFilePath: (file) => file,
@@ -90,9 +91,8 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   },
 }));
 
-// the pull and the push of schedules, in the same module, write and read files
-// through these two modules (the first imports most of the ops of the CLI); the
-// delete uses neither
+// the pull and the push of schedules, in the same module, run through the file-set
+// functions of the library; the delete uses neither them nor these two modules
 jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractFrConfigDataToFile: () => {},
 }));

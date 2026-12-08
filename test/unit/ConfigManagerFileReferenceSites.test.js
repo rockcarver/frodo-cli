@@ -362,13 +362,13 @@ describe('the reads of a file reference in the push code of the config tree', ()
     }
   });
 
-  test('the places that read a file reference are found: at least 14 reads go through the helper', () => {
+  test('the places that read a file reference are found: at least 12 reads go through the helper', () => {
     const guarded = modules.flatMap((module) =>
       readsOfFile(sourceOf(module)).filter((read) => read.verdict === 'guarded')
     );
 
-    // S1 to S13 and S15 read a `.file` (S14, the script of an endpoint, is the library's push now; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
-    expect(guarded.length).toBeGreaterThanOrEqual(14);
+    // S1 to S11 and S15 read a `.file` (S12 to S14, the scripts of schedules and endpoints, are the library's push now; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
+    expect(guarded.length).toBeGreaterThanOrEqual(12);
   });
 });
 
@@ -404,9 +404,6 @@ const PLACES = {
   'src/configManagerOps/FrConfigScriptOps.ts': {
     referencedFilePath: 2, // S10, S11
     objectFilePath: 1, // S20
-  },
-  'src/configManagerOps/FrConfigSchedulesOps.ts': {
-    referencedFilePath: 2, // S12, S13
   },
   'src/configManagerOps/FrConfigJourneysOps.ts': {
     referencedFilePath: 1, // S15

@@ -5870,7 +5870,9 @@ No schedules found to export.",
 exports[`the types with a folder for each object against a fake tenant schedules pull: a tenant that holds none: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "schedules",
+  ],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'schedule'",
   ],
@@ -5881,39 +5883,23 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
+schedules 'schedule/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+1 of 3 schedules failed:
+  - schedule/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: an id that holds a placeholder: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'schedule'",
   ],
   "untouched": [],
   "written": {
-    "schedules/\${ZION_ID}/\${ZION_ID}.js": "// x
-return { name: 'x' };
-",
-    "schedules/\${ZION_ID}/\${ZION_ID}.json": "{
-  "_id": "schedule/\${ZION_ID}",
-  "_rev": "00000000-0000-0000-0000-000000000001",
-  "enabled": true,
-  "invokeContext": {
-    "script": {
-      "file": "\${ZION_ID}.js",
-      "type": "text/javascript"
-    }
-  },
-  "invokeService": "script",
-  "persisted": true,
-  "schedule": "0 0 2 * * ?",
-  "type": "cron"
-}
-",
     "schedules/zion-run/zion-run.js": "// zion-run
 return { name: 'zion-run' };
 ",
@@ -5940,10 +5926,9 @@ return { name: 'zion-run' };
 exports[`the types with a folder for each object against a fake tenant schedules pull: an object named ..: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedule ..
-'..' does not name an object: an id or a name is not a path
-1 of 2 schedules failed:
-  - ..: '..' does not name an object: an id or a name is not a path",
+schedules 'schedule/..': its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 3 schedules failed:
+  - schedule/..: its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -6002,39 +5987,23 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: an object whose id holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
+schedules 'schedule/a/b': its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 3 schedules failed:
+  - schedule/a/b: its id is not an id of this type: it is not the prefix "schedule/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant schedules pull: an object whose id holds a slash: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'schedule'",
   ],
   "untouched": [],
   "written": {
-    "schedules/a/a.js": "// a/b
-return { name: 'a/b' };
-",
-    "schedules/a/a.json": "{
-  "_id": "schedule/a/b",
-  "_rev": "00000000-0000-0000-0000-000000000001",
-  "enabled": true,
-  "invokeContext": {
-    "script": {
-      "file": "a.js",
-      "type": "text/javascript"
-    }
-  },
-  "invokeService": "script",
-  "persisted": true,
-  "schedule": "0 0 2 * * ?",
-  "type": "cron"
-}
-",
     "schedules/zion-run/zion-run.js": "// zion-run
 return { name: 'zion-run' };
 ",
@@ -6312,7 +6281,9 @@ No schedules found to export.",
 exports[`the types with a folder for each object against a fake tenant schedules pull: only the settings of the scheduler: what the tenant and the tree saw 1`] = `
 {
   "code": 0,
-  "emptyFolders": [],
+  "emptyFolders": [
+    "schedules",
+  ],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'schedule'",
   ],
@@ -6343,7 +6314,7 @@ return { name: 'zion-run' };
     "schedules/zion-run/zion-run.json": "{
   "_id": "schedule/zion-run",
   "_rev": "00000000-0000-0000-0000-000000000001",
-  "description": "uses \${ZION_A} and \\\\\${ZION_B}",
+  "description": "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}",
   "enabled": true,
   "invokeContext": {
     "script": {
@@ -6405,11 +6376,14 @@ return { name: 'zion-run' };
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of one object is a file and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedule zion-scan
-Error saving schedules/zion-scan/zion-scan.js
-  EEXIST: file already exists, mkdir 'schedules/zion-scan'
-1 of 3 schedules failed:
-  - zion-scan: EEXIST: file already exists, mkdir 'schedules/zion-scan'
+Error exporting schedules
+Error writing schedules/zion-scan/zion-scan.js
+  The path 'schedules/zion-scan' is a file, not a folder.
+Error writing schedules/zion-scan/zion-scan.json
+  The path 'schedules/zion-scan' is a file, not a folder.
+2 of 5 schedules failed:
+  - schedules/zion-scan/zion-scan.js: The path 'schedules/zion-scan' is a file, not a folder.
+  - schedules/zion-scan/zion-scan.json: The path 'schedules/zion-scan' is a file, not a folder.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -6466,11 +6440,14 @@ return { name: 'zion-run' };
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of one object is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedule zion-scan
-Error saving schedules/zion-scan/zion-scan.js
-  EEXIST: file already exists, mkdir 'schedules/zion-scan'
-1 of 3 schedules failed:
-  - zion-scan: EEXIST: file already exists, mkdir 'schedules/zion-scan'",
+Error exporting schedules
+Error writing schedules/zion-scan/zion-scan.js
+  The path 'schedules/zion-scan' is a file, not a folder.
+Error writing schedules/zion-scan/zion-scan.json
+  The path 'schedules/zion-scan' is a file, not a folder.
+2 of 5 schedules failed:
+  - schedules/zion-scan/zion-scan.js: The path 'schedules/zion-scan' is a file, not a folder.
+  - schedules/zion-scan/zion-scan.json: The path 'schedules/zion-scan' is a file, not a folder.",
   "stdout": "",
 }
 `;
@@ -6608,16 +6585,25 @@ return { name: 'zion-scan' };
 exports[`the types with a folder for each object against a fake tenant schedules pull: the folder of the type is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedule zion-run
-ENOTDIR: not a directory, mkdir 'schedules/zion-run'
-Error exporting schedule zion-scan
-ENOTDIR: not a directory, mkdir 'schedules/zion-scan'
-Error exporting schedule zion-plain
-ENOTDIR: not a directory, mkdir 'schedules/zion-plain'
-3 of 3 schedules failed:
-  - zion-run: ENOTDIR: not a directory, mkdir 'schedules/zion-run'
-  - zion-scan: ENOTDIR: not a directory, mkdir 'schedules/zion-scan'
-  - zion-plain: ENOTDIR: not a directory, mkdir 'schedules/zion-plain'",
+Error exporting schedules
+Error writing schedules/zion-plain/zion-plain.json
+  The path 'schedules' is a file, not a folder.
+Error writing schedules/zion-run/zion-run.js
+  The path 'schedules' is a file, not a folder.
+Error writing schedules/zion-run/zion-run.json
+  The path 'schedules' is a file, not a folder.
+Error writing schedules/zion-scan/zion-scan.js
+  The path 'schedules' is a file, not a folder.
+Error writing schedules/zion-scan/zion-scan.json
+  The path 'schedules' is a file, not a folder.
+Error creating the folder schedules
+  The path 'schedules' is a file, not a folder.
+5 of 5 schedules failed:
+  - schedules/zion-plain/zion-plain.json: The path 'schedules' is a file, not a folder.
+  - schedules/zion-run/zion-run.js: The path 'schedules' is a file, not a folder.
+  - schedules/zion-run/zion-run.json: The path 'schedules' is a file, not a folder.
+  - schedules/zion-scan/zion-scan.js: The path 'schedules' is a file, not a folder.
+  - schedules/zion-scan/zion-scan.json: The path 'schedules' is a file, not a folder.",
   "stdout": "",
 }
 `;
@@ -6660,7 +6646,7 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "enabled": true,
   "invokeContext": {
     "scan": {
-      "_queryFilter": "(/activeDate le \\"\${Time.nowWithOffset}\\")",
+      "_queryFilter": "(/activeDate le \\"\\\\\${Time.nowWithOffset}\\")",
       "object": "managed/user"
     },
     "task": {
@@ -6722,7 +6708,7 @@ return { name: 'zion-run' };
 exports[`the types with a folder for each object against a fake tenant schedules pull: the tenant cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedules to files
+Error exporting schedules
 Error reading config entities by type
   Network error:
     URL: http://127.0.0.1:<port>/openidm/config?_queryFilter=_id%20sw%20'schedule'
@@ -6749,10 +6735,9 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull schedules'. This feature may change without notice.
-Error exporting schedule collide
-The path "schedules/collide" is the same as "schedules/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
-1 of 3 schedules failed:
-  - collide: The path "schedules/collide" is the same as "schedules/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+schedules 'schedule/collide': another object has the same folder name (the name is kept by 'schedule/Collide')
+1 of 5 schedules failed:
+  - schedule/collide: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -6835,18 +6820,22 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that holds no _id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
+Error importing schedules
+Error processing schedules/zion-scan/zion-scan.json
+  The file schedules/zion-scan/zion-scan.json holds no _id that is a text.
+1 of 2 schedules failed:
+  - schedules/zion-scan/zion-scan.json: The file schedules/zion-scan/zion-scan.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that holds no _id: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
-    "PUT /openidm/config/undefined {"enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"taskscanner","invokeContext":{"waitForCompletion":false,"scan":{"object":"managed/user","_queryFilter":"true"},"task":{"script":{"type":"text/javascript","source":"// zion-scan\\nreturn { name: 'zion-scan' };\\n"}}}}",
   ],
   "untouched": [
     "schedules/zion-run/zion-run.js",
@@ -6882,11 +6871,12 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that is not JSON next to the named object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error reading schedule broken
-Error parsing JSON from schedules/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing schedules
+Error processing schedules/broken/broken.json
+  Error parsing JSON from schedules/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 2 schedules failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - schedules/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -6910,11 +6900,12 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that is not JSON, all objects: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error reading schedule broken
-Error parsing JSON from schedules/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing schedules
+Error processing schedules/broken/broken.json
+  Error parsing JSON from schedules/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 schedules failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - schedules/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -6941,9 +6932,10 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules push: a file that is not JSON, and the named object is not there: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error reading schedule broken
-Error parsing JSON from schedules/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing schedules
+Error processing schedules/broken/broken.json
+  Error parsing JSON from schedules/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 Schedule 'no-such-object' not found in schedules",
   "stdout": "",
 }
@@ -6988,17 +6980,21 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file whose _id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
+Error importing schedules
+Error processing schedules/zion-scan/zion-scan.json
+  The file schedules/zion-scan/zion-scan.json cannot be used: its id does not start with the prefix: not an object of this type.
+1 of 2 schedules failed:
+  - schedules/zion-scan/zion-scan.json: The file schedules/zion-scan/zion-scan.json cannot be used: its id does not start with the prefix: not an object of this type.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant schedules push: a file whose _id is not an id of the type: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/other/zion {"_id":"other/zion","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"taskscanner","invokeContext":{"waitForCompletion":false,"scan":{"object":"managed/user","_queryFilter":"true"},"task":{"script":{"type":"text/javascript","source":"// zion-scan\\nreturn { name: 'zion-scan' };\\n"}}}}",
     "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
   ],
   "untouched": [
@@ -7163,10 +7159,11 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules push: a placeholder in the object has no value: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error reading schedule zion-run
-No value found for placeholder "ZION_MISSING"
+Error importing schedules
+Error processing schedules/zion-run/zion-run.json
+  No value found for placeholder "ZION_MISSING"
 1 of 1 schedule failed:
-  - zion-run: No value found for placeholder "ZION_MISSING"",
+  - schedules/zion-run/zion-run.json: No value found for placeholder "ZION_MISSING"",
   "stdout": "",
 }
 `;
@@ -7209,10 +7206,11 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules push: a reference that leaves the folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error reading schedule zion-scan
-The file reference '../../outside.js' must stay inside the config folder.
+Error importing schedules
+Error processing schedules/zion-scan/zion-scan.json
+  the script refers to a file that is not inside the folder of the object.
 1 of 2 schedules failed:
-  - zion-scan: The file reference '../../outside.js' must stay inside the config folder.",
+  - schedules/zion-scan/zion-scan.json: the script refers to a file that is not inside the folder of the object.",
   "stdout": "",
 }
 `;
@@ -7238,10 +7236,11 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules push: a reference to a file that is not there: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error reading schedule zion-scan
-ENOENT: no such file or directory, open 'schedules/zion-scan/missing.js'
+Error importing schedules
+Error processing schedules/zion-scan/zion-scan.json
+  The file of the script does not exist.
 1 of 2 schedules failed:
-  - zion-scan: ENOENT: no such file or directory, open 'schedules/zion-scan/missing.js'",
+  - schedules/zion-scan/zion-scan.json: The file of the script does not exist.",
   "stdout": "",
 }
 `;
@@ -7379,16 +7378,19 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules push: a write is refused by the tenant (403): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing idm config entity schedule/zion-run
-  Error updating config entity schedule/zion-run
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/schedule/zion-run
-      Status: 403
-      Code: ERR_BAD_REQUEST
-      Reason: Forbidden
-      Message: refused
+Error importing schedules
+Error processing schedule/zion-run
+  Error importing idm config entities
+    Error importing idm config entity schedule/zion-run
+      Error updating config entity schedule/zion-run
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/schedule/zion-run
+          Status: 403
+          Code: ERR_BAD_REQUEST
+          Reason: Forbidden
+          Message: refused
 1 of 1 schedule failed:
-  - zion-run: refused",
+  - schedule/zion-run: refused",
   "stdout": "",
 }
 `;
@@ -7411,16 +7413,19 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules push: a write is refused by the tenant and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing idm config entity schedule/zion-run
-  Error updating config entity schedule/zion-run
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/schedule/zion-run
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+Error importing schedules
+Error processing schedule/zion-run
+  Error importing idm config entities
+    Error importing idm config entity schedule/zion-run
+      Error updating config entity schedule/zion-run
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/schedule/zion-run
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
 1 of 2 schedules failed:
-  - zion-run: fake tenant operation failed
+  - schedule/zion-run: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -7447,16 +7452,19 @@ exports[`the types with a folder for each object against a fake tenant schedules
 exports[`the types with a folder for each object against a fake tenant schedules push: a write is refused by the tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
-Error importing idm config entity schedule/zion-run
-  Error updating config entity schedule/zion-run
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/schedule/zion-run
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+Error importing schedules
+Error processing schedule/zion-run
+  Error importing idm config entities
+    Error importing idm config entity schedule/zion-run
+      Error updating config entity schedule/zion-run
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/schedule/zion-run
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
 1 of 2 schedules failed:
-  - zion-run: fake tenant operation failed",
+  - schedule/zion-run: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -7690,14 +7698,19 @@ exports[`the types with a folder for each object against a fake tenant schedules
 
 exports[`the types with a folder for each object against a fake tenant schedules push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
+Error importing schedules
+Error processing schedules/zion-run/zion-run.json
+  The file schedules/zion-run/zion-run.json holds the same _id as the file schedules/twin/twin.json.
+1 of 2 schedules failed:
+  - schedules/zion-run/zion-run.json: The file schedules/zion-run/zion-run.json holds the same _id as the file schedules/twin/twin.json.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant schedules push: two folders that hold one id: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",

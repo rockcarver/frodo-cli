@@ -68660,7 +68660,7 @@ exports[`frodo config-manager pull all-static "frodo config-manager pull all-sta
   "invokeContext": {
     "numberOfThreads": 5,
     "scan": {
-      "_queryFilter": "((/activeDate le "\${Time.nowWithOffset}") AND (!(/inactiveDate pr) or /inactiveDate ge "\${Time.nowWithOffset}"))",
+      "_queryFilter": "((/activeDate le "\\\${Time.nowWithOffset}") AND (!(/inactiveDate pr) or /inactiveDate ge "\\\${Time.nowWithOffset}"))",
       "object": "managed/user",
       "recovery": {
         "timeout": "10m",
@@ -68703,7 +68703,7 @@ exports[`frodo config-manager pull all-static "frodo config-manager pull all-sta
   "invokeContext": {
     "numberOfThreads": 5,
     "scan": {
-      "_queryFilter": "((/inactiveDate lt "\${Time.nowWithOffset}") AND (!(/activeDate pr) or /activeDate le "\${Time.nowWithOffset}"))",
+      "_queryFilter": "((/inactiveDate lt "\\\${Time.nowWithOffset}") AND (!(/activeDate pr) or /activeDate le "\\\${Time.nowWithOffset}"))",
       "object": "managed/user",
       "recovery": {
         "timeout": "10m",

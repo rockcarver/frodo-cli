@@ -28,9 +28,10 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * The decision: a file reference must stay inside the config folder (the new record of this change).
  * The helper itself is in ConfigTreePath.test.js, that every read of a `file` goes through it is in
  * ConfigManagerFileReferenceSites.test.js, the real CLI against a fake tenant is in
- * ConfigManagerFileReferencesFakeTenant.test.js. The script of an endpoint (S14) is not a row here: `push endpoints` runs
- * through the file-set functions of the library, and the table of ConfigManagerObjectFoldersFakeTenant.test.js runs a
- * reference that leaves the folder, and one to a file that is not there, against the real command.
+ * ConfigManagerFileReferencesFakeTenant.test.js. The scripts of schedules and endpoints (S12 to S14) are not rows here: `push
+ * schedules` and `push endpoints` run through the file-set functions of the library, and the table of
+ * ConfigManagerObjectFoldersFakeTenant.test.js runs a reference that leaves the folder, and one to a file that is not there,
+ * against the real command.
  */
 
 const printed = [];
@@ -214,8 +215,6 @@ const { configManagerImportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
 const { configManagerImportScripts, importScriptFromFiles } =
   await import('../../src/configManagerOps/FrConfigScriptOps.ts');
-const { configManagerImportSchedules } =
-  await import('../../src/configManagerOps/FrConfigSchedulesOps.ts');
 const { configManagerImportJourneys } =
   await import('../../src/configManagerOps/FrConfigJourneysOps.ts');
 const { importCircleOfTrustFromFile } =
@@ -608,47 +607,6 @@ const ROW_LIST = [
     },
     missing: { ref: 'not-there.js', result: 'unreadable' },
   },
-  ...[
-    [
-      'S12',
-      'the script of a schedule that invokes a script, `push schedules`',
-      (ref) => ({
-        invokeService: 'script',
-        invokeContext: { script: { file: ref } },
-      }),
-    ],
-    [
-      'S13',
-      'the script of a task of a schedule that scans tasks, `push schedules`',
-      (ref) => ({
-        invokeService: 'taskscanner',
-        invokeContext: { task: { script: { file: ref } } },
-      }),
-    ],
-  ].map(([site, what, body]) => ({
-    site,
-    what,
-    container: 'schedules/sch1',
-    tree: (ref) => ({
-      'schedules/sch1/sch1.json': { _id: 'schedule/sch1', ...body(ref) },
-    }),
-    run: (allowFailures) =>
-      configManagerImportSchedules(undefined, undefined, allowFailures),
-    hostile: [up(2), up(3), upBackslash(2), ...colon(2)],
-    outcome: false,
-    control: { ref: 'sch1.js', files: ['schedules/sch1/sch1.js'] },
-    missing: { ref: 'not-there.js', result: 'unreadable' },
-    others: {
-      tree: {
-        'schedules/sch2/sch2.json': {
-          _id: 'schedule/sch2',
-          ...body('sch2.js'),
-        },
-        'schedules/sch2/sch2.js': `OTHER-${site}`,
-      },
-      sent: `OTHER-${site}`,
-    },
-  })),
   {
     site: 'S15',
     what: 'the text of the script of a journey node, `push journeys -D`',
@@ -988,8 +946,6 @@ const TAKE_ALLOW_FAILURES = new Set([
   'S8',
   'S9',
   'S10',
-  'S12',
-  'S13',
   'S15',
   'S16',
   'S17',

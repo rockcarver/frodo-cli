@@ -24,8 +24,8 @@ import {
  *
  * The library is a set of fakes, the file functions are real, and the files are in a temporary folder. The types that the
  * library turns into file sets are not in the rows of this file (their names are the library's, and the table of
- * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes and the endpoints: a name that is too
- * long, a folder that is renamed, two folders that hold one id).
+ * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
+ * name that is too long, a folder that is renamed, two folders that hold one id).
  */
 
 import { CLI_ONLY, GOLDEN } from './FileNameVectors.js';
@@ -84,7 +84,6 @@ const managedObjects = await ops('FrConfigManagedObjectsOps');
 const scripts = await ops('FrConfigScriptOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
-const schedules = await ops('FrConfigSchedulesOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
 const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const services = await ops('FrConfigServiceOps');
@@ -569,21 +568,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
   const pushedAgents = [];
 
   const FAMILIES = [
-    {
-      family: 'schedules',
-      arrange: (id = LONG) =>
-        facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-          {
-            _id: `schedule/${id}`,
-            invokeService: 'script',
-            invokeContext: { script: { source: 'run();' } },
-          },
-        ]),
-      pull: () => schedules.configManagerExportSchedules(),
-      push: (name) => schedules.configManagerImportSchedules(name),
-      sent: entities,
-      rename: () => renameFolders('schedules'),
-    },
     {
       family: 'email templates',
       arrange: (id = LONG) =>

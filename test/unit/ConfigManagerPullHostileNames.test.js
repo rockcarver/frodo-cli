@@ -23,9 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the custom nodes, the endpoints, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The locales, the custom nodes, the endpoints, the schedules, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes and the endpoints) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -108,7 +108,6 @@ const raw = await ops('FrConfigRawOps');
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
-const schedules = await ops('FrConfigSchedulesOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
@@ -856,25 +855,6 @@ const FAMILIES = [
     files: (n) => [`sync/mappings/m/m.${n}.js`],
     objectsAreKeys: true,
     others: ['sync/mappings/other/other.json'],
-  },
-  {
-    family: 'schedules',
-    under: 'schedules',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntitiesByType.mockResolvedValue(
-        values.map((name) => ({
-          _id: `schedule/${name}`,
-          invokeService: 'script',
-          invokeContext: { script: { source: 'run();' } },
-        }))
-      ),
-    run: () => schedules.configManagerExportSchedules(),
-    files: (n, stem = n) => [
-      `schedules/${n}/${n}.json`,
-      `schedules/${n}/${stem}.js`,
-    ],
-    stem: true,
-    skipValue: (value) => typeof value === 'string' && value.includes('/'),
   },
   {
     family: 'iga workflows',

@@ -13,8 +13,8 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `config-manager
- * push` of `secrets`, `service-objects` and `themes` (the custom nodes and the endpoints
- * run through the file-set functions of the library, and
+ * push` of `secrets`, `service-objects` and `themes` (the custom nodes, the endpoints and
+ * the schedules run through the file-set functions of the library, and
  * ConfigManagerObjectFoldersFakeTenant.test.js runs their failures against the real command). When one item fails, the others still run, one summary names the
  * failed one, and the command fails, unless --allow-failures was given. What
  * the command line names (the kind to push, a name, the file) must be there and
