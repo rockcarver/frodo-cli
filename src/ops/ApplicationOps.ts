@@ -17,7 +17,9 @@ import {
   updateProgressIndicator,
 } from '../utils/Console';
 import { importItemsOfFile } from '../utils/ImportItems';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import { secondsToMilliseconds } from '../utils/SecondsOption';
 import wordwrap from './utils/Wordwrap';
 
@@ -258,7 +260,8 @@ export async function disableApplication(
 }
 
 /**
- * Delete all applications
+ * Delete all applications. An application whose listed id is not a plain name is refused and no request is sent for it;
+ * the others are deleted, and one summary names the applications that failed.
  * @param {boolean} deep deep delete (include dependencies)
  * @param {boolean} allowFailures true to report applications that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
@@ -288,6 +291,20 @@ export async function deleteApplications(
     );
     const run = new OperationRun({ unit: 'application', allowFailures });
     for (const application of applications) {
+      // the id is put into the path of the delete as the tenant listed it (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+      // an id selector is a plain name in every command): an application whose id is not a plain name is a failed item,
+      // and no request is sent for it
+      if (
+        refuseListedId({
+          run,
+          subject: 'Application',
+          listedId: application._id,
+          label: `application ${printable(application.name)} (${printable(application._id)})`,
+          where: ` in realm '${printable(state.getRealm())}'`,
+        })
+      ) {
+        continue;
+      }
       await run.run(application.name || application._id, async () => {
         await _deleteApplication(application._id, deep);
         updateProgressIndicator(

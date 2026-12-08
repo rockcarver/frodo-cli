@@ -1245,7 +1245,9 @@ export async function pruneOrphanedNodesInRun(
     for (const nodeId of nodeIds) {
       if (failedIds.has(nodeId)) {
         const node = orphanedNodes.find((n) => n._id === nodeId);
-        run.recordFailure(`orphaned node ${nodeId} (${node?._type?._id})`);
+        run.recordFailure(
+          `orphaned node ${printable(nodeId)} (${printable(node?._type?._id)})`
+        );
       } else {
         run.recordSuccess();
       }

@@ -861,11 +861,12 @@ suite('push all-static against a fake tenant', () => {
       }
     });
 
-    it('there are four', () => {
-      expect(examples).toHaveLength(4);
+    it('there are five, the last one with --allow-unresolved-esv', () => {
+      expect(examples).toHaveLength(5);
+      expect(examples[4]).toContain('--allow-unresolved-esv');
     });
 
-    it.each([0, 1, 2, 3])(
+    it.each([0, 1, 2, 3, 4])(
       'example %i pushes the tree of ./config, exits 0 and asks nothing',
       async (index) => {
         write(cloudTree(), 'config');
