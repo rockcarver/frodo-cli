@@ -56,6 +56,10 @@ export default function setup() {
         `  Push one application of a realm:\n` +
         c.command(
           `  $ frodo config push apps -n "${s.pullApplicationName}" ${s.connId} ${s.realm}\n`
+        ) +
+        `  Push applications whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the push refuses such a script):\n` +
+        c.command(
+          `  $ frodo config push apps --allow-unresolved-esv ${s.connId} ${s.realm}\n`
         )
     )
     .multiOp()
