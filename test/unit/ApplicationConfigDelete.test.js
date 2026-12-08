@@ -619,6 +619,26 @@ describe('the dry run', () => {
     expect(order()).toEqual([]);
   });
 
+  test('the plan that comes before the question names an application whose id is not a plain name, as a run refuses it, and still succeeds', async () => {
+    world.apps.alpha = [app('a?b', 'Hostile'), app('a1', 'Zion Portal')];
+
+    expect(await showApplicationDeletePlan(undefined, 'alpha')).toBe(true);
+    expect(output()).toContain(
+      "Application 'a?b' is listed in realm 'alpha' with an id that is not a plain name"
+    );
+    expect(output()).toContain('Dry run: application "Zion Portal"');
+    expect(output()).not.toContain('Dry run: application "Hostile"');
+    expect(order()).toEqual([]);
+  });
+
+  test('the plan of one named application does not check its id: the application was looked up by its name, not listed', async () => {
+    world.apps.alpha = [app('a1', 'Zion Portal')];
+
+    expect(await showApplicationDeletePlan('Zion Portal', 'alpha')).toBe(true);
+    expect(output()).toContain('Dry run: application "Zion Portal"');
+    expect(output()).not.toContain('is listed');
+  });
+
   test('the plan fails when the applications cannot be read', async () => {
     world.apps.alpha = [];
     world.listFails = new Set(['alpha']);
