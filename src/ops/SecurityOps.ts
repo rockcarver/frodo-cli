@@ -1,0 +1,706 @@
+import { existsSync } from 'node:fs';
+import {
+  frodo,
+  state,
+  type SecurityBaseline,
+  type SecurityCatalogueDocument,
+  type SecurityComparedFinding,
+  type SecurityRisk,
+  type SecurityScanReport,
+  type SecuritySourceReader,
+} from '@rockcarver/frodo-lib';
+import sanitizeFilename from 'sanitize-filename';
+import packageJson from '../../package.json' with { type: 'json' };
+import {
+  createTable,
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../utils/Console';
+import { OperationRun } from '../utils/OperationRun';
+
+const { getFilePath, readJsonFile, saveTextToFile } = frodo.utils;
+const SecurityDirectory = '.frodo/security-scan';
+const DefaultConfigFile = `${SecurityDirectory}/config.json`;
+
+export interface SecurityOptions {
+  json?: boolean;
+  baseline?: string;
+  policy?: string;
+  catalogue?: string[];
+  allowCustomAutomatic?: boolean;
+  customLayerWarning?: boolean;
+  checks?: string[];
+  families?: string[];
+  findingId?: string;
+  failOn?: SecurityRisk;
+  risk?: SecurityRisk;
+  strictCatalogue?: boolean;
+  prune?: boolean;
+  id?: string;
+  check?: string;
+  reason?: string;
+  owner?: string;
+  expires?: string;
+  config?: string;
+  readSource?: SecuritySourceReader;
+  /** Test seam for host-independent multi-realm composition. */
+  readRealms?: () => Promise<{ name: string; parentPath: string }[]>;
+  realm?: string;
+  skipped?: boolean;
+  allRealms?: boolean;
+  allowFailures?: boolean;
+  references?: boolean;
+}
+
+interface LocalConfiguration {
+  customLayerWarnings?: boolean;
+  allowCustomAutomatic?: boolean;
+}
+
+function readJson<T>(file: string): T {
+  return readJsonFile(getFilePath(file, false), false) as T;
+}
+
+function pathExists(file: string): boolean {
+  return existsSync(getFilePath(file, false));
+}
+
+function runtimeVersions() {
+  return { lib: state.getFrodoVersion(), cli: packageJson.version };
+}
+
+function scanArguments(
+  local: ReturnType<typeof localOptions>,
+  options: SecurityOptions
+) {
+  return {
+    realm: options.realm ?? state.getRealm(),
+    layers: local.layers,
+    policy: local.policy,
+    allowCustomAutomatic: local.allowCustomAutomatic,
+    checks: options.checks,
+    families: options.families,
+    readSource: options.readSource,
+    versions: runtimeVersions(),
+  };
+}
+
+function localOptions(options: SecurityOptions): {
+  layers: SecurityCatalogueDocument[];
+  policy?: Record<string, unknown>;
+  allowCustomAutomatic: boolean;
+  customLayerWarnings: boolean;
+} {
+  const configFile = options.config ?? DefaultConfigFile;
+  const config = pathExists(configFile)
+    ? readJson<LocalConfiguration>(configFile)
+    : {};
+  const defaultPolicy = `${SecurityDirectory}/policy.json`;
+  const policyFile =
+    options.policy ?? (pathExists(defaultPolicy) ? defaultPolicy : undefined);
+  return {
+    layers: (options.catalogue ?? []).map((file) =>
+      readJson<SecurityCatalogueDocument>(file)
+    ),
+    policy: policyFile ? readJson(policyFile) : undefined,
+    allowCustomAutomatic:
+      options.allowCustomAutomatic || config.allowCustomAutomatic === true,
+    customLayerWarnings:
+      options.customLayerWarning !== false &&
+      config.customLayerWarnings !== false,
+  };
+}
+
+function baselineFile(options: SecurityOptions): string {
+  if (options.baseline) return options.baseline;
+  const alias = sanitizeFilename(state.getAlias() || 'default') || 'default';
+  return `${SecurityDirectory}/${alias}.baseline.json`;
+}
+
+function readBaseline(options: SecurityOptions): SecurityBaseline | null {
+  const file = baselineFile(options);
+  return pathExists(file) ? readJson<SecurityBaseline>(file) : null;
+}
+
+function saveBaseline(
+  baseline: SecurityBaseline,
+  options: SecurityOptions
+): string {
+  const file = getFilePath(baselineFile(options), true);
+  saveTextToFile(JSON.stringify(baseline, null, 2) + '\n', file);
+  return file;
+}
+
+function printCatalogueWarnings(
+  catalogue: Pick<
+    SecurityScanReport['catalogue'],
+    'layers' | 'notLoaded' | 'problems'
+  >,
+  customLayerWarnings: boolean
+): void {
+  if (customLayerWarnings) {
+    for (const layer of catalogue.layers.filter(
+      (layer) => layer.origin === 'custom'
+    )) {
+      printMessage(
+        `WARNING custom layer ${layer.name} is in use; findings remain marked origin=custom`,
+        'warn'
+      );
+    }
+  }
+  for (const entry of catalogue.notLoaded) {
+    printMessage(
+      `WARNING ${entry.scope} not loaded ${entry.id}: ${entry.reason}`,
+      'warn'
+    );
+  }
+  for (const problem of catalogue.problems) {
+    printMessage(`WARNING catalogue: ${problem}`, 'warn');
+  }
+}
+
+const RISK_ORDER: SecurityRisk[] = [
+  'critical',
+  'high',
+  'medium',
+  'low',
+  'review',
+  'info',
+];
+
+function publicScanReport(
+  report: SecurityScanReport,
+  minimumRisk?: SecurityRisk
+): Omit<SecurityScanReport, 'nextBaseline'> {
+  const output: Omit<SecurityScanReport, 'nextBaseline'> & {
+    nextBaseline?: SecurityScanReport['nextBaseline'];
+  } = { ...report };
+  if (minimumRisk)
+    output.findings = report.findings.filter(
+      (finding) =>
+        RISK_ORDER.indexOf(finding.risk) <= RISK_ORDER.indexOf(minimumRisk)
+    );
+  delete output.nextBaseline;
+  return output;
+}
+
+function printScanReport(
+  report: SecurityScanReport,
+  minimumRisk?: SecurityRisk,
+  references = false
+): void {
+  const groups = new Map<string, SecurityComparedFinding[]>();
+  for (const finding of report.findings) {
+    const group = groups.get(finding.check) ?? [];
+    group.push(finding);
+    groups.set(finding.check, group);
+  }
+  const rank: SecurityRisk[] = [
+    'critical',
+    'high',
+    'medium',
+    'low',
+    'review',
+    'info',
+  ];
+  for (const [check, findings] of groups) {
+    printMessage(`${check}: ${findings.length} finding(s)`, 'data');
+    for (const finding of findings) {
+      if (minimumRisk && rank.indexOf(finding.risk) > rank.indexOf(minimumRisk))
+        continue;
+      printMessage(
+        `  ${finding.id} [${finding.risk}/${finding.status}] ${finding.title}`,
+        'data'
+      );
+      if (references) {
+        for (const guide of finding.guide ?? [])
+          printMessage(`    Reference: ${guide}`, 'data');
+      }
+      if (finding.status === 'new' || finding.status === 'reopened') {
+        printMessage(
+          `    Next: frodo security describe -i ${finding.id}`,
+          'data'
+        );
+      }
+    }
+  }
+  printMessage(
+    `Summary: ${report.summary.total} finding(s), ${report.summary.byStatus.new} new, ${report.summary.byStatus.reopened} reopened, ${report.summary.byStatus.resolved} resolved`,
+    'data'
+  );
+  printMessage(
+    `Coverage: ${report.coverage.checksRun} checks run, ${report.coverage.checksNotLoaded} not loaded, ${report.coverage.checksSkipped} not applicable, ${report.coverage.sourcesUnreadable.length} sources unreadable, ${report.coverage.advisoryOnly} advisory-only`,
+    'data'
+  );
+}
+
+async function scanOneRealm(options: SecurityOptions): Promise<0 | 1 | 2> {
+  try {
+    const local = localOptions(options);
+    verboseMessage(
+      `Scanning security configuration in realm "${state.getRealm()}"...`
+    );
+    const report = await frodo.security.scan({
+      ...scanArguments(local, options),
+      baseline: readBaseline(options),
+      failOn: options.failOn,
+      strictCatalogue: options.strictCatalogue,
+    });
+    if (options.json) {
+      printMessage(
+        JSON.stringify(publicScanReport(report, options.risk), null, 2),
+        'data'
+      );
+    } else {
+      printScanReport(report, options.risk, options.references);
+    }
+    if (!report.deploymentValidated) {
+      printMessage(
+        'NOTICE this deployment type is best-effort and has not been validated for security scans',
+        'warn'
+      );
+    }
+    printCatalogueWarnings(report.catalogue, local.customLayerWarnings);
+    return report.exitCode;
+  } catch (error) {
+    printError(error, 'Error scanning security configuration');
+    return 1;
+  }
+}
+
+/** Scan one realm or compose independent scans across every realm. */
+export async function scanSecurity(
+  options: SecurityOptions
+): Promise<0 | 1 | 2> {
+  if (!options.allRealms) return scanOneRealm(options);
+  const discovered = await (options.readRealms ?? frodo.realm.readRealms)();
+  const reports: SecurityScanReport[] = [];
+  const run = new OperationRun({
+    unit: 'realm',
+    allowFailures: options.allowFailures,
+  });
+  let failed = false;
+  for (const realm of discovered) {
+    const parent = realm.parentPath === '/' ? '' : realm.parentPath;
+    const path = `${parent}/${realm.name}`.replace(/^\/\//, '/');
+    const succeeded = await run.run(path, async () => {
+      try {
+        const local = localOptions(options);
+        const report = await frodo.security.scan({
+          ...scanArguments(local, { ...options, realm: path }),
+          baseline: readBaseline(options),
+          failOn: options.failOn,
+          strictCatalogue: options.strictCatalogue,
+        });
+        reports.push(report);
+        printCatalogueWarnings(report.catalogue, local.customLayerWarnings);
+        if (!options.json)
+          printScanReport(report, options.risk, options.references);
+      } catch (error) {
+        printError(error, `Error scanning security configuration in ${path}`);
+        return false;
+      }
+    });
+    if (!succeeded) failed = true;
+  }
+  run.finish();
+  if (options.json) {
+    printMessage(
+      JSON.stringify(
+        reports.map((report) => publicScanReport(report, options.risk)),
+        null,
+        2
+      ),
+      'data'
+    );
+  }
+  if (failed) return options.allowFailures ? 0 : 1;
+  if (reports.some((report) => report.exitCode === 2)) return 2;
+  return reports.some((report) => report.exitCode === 1) ? 1 : 0;
+}
+
+/** Describe one finding in full by rescanning its current subject realm. */
+export async function describeSecurityFinding(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    if (!options.findingId) {
+      printMessage('A finding id is required', 'error');
+      return false;
+    }
+    const local = localOptions(options);
+    const report = await frodo.security.scan({
+      ...scanArguments(local, options),
+      baseline: readBaseline(options),
+      findingIds: [options.findingId],
+    });
+    printCatalogueWarnings(report.catalogue, local.customLayerWarnings);
+    if (!report.findings.length) {
+      printMessage(`Finding not found: ${options.findingId}`, 'error');
+      return false;
+    }
+    const description = frodo.security.describe(report.findings[0]);
+    if (options.json)
+      printMessage(JSON.stringify(description, null, 2), 'data');
+    else {
+      printMessage(`${description.id}: ${description.title}`, 'data');
+      printMessage(
+        `Check: ${description.check}; risk: ${description.risk}; origin: ${description.origin}`,
+        'data'
+      );
+      printMessage(
+        `Subject: ${description.subject.type}/${description.subject.id}`,
+        'data'
+      );
+      printMessage(
+        `Evidence: ${JSON.stringify(description.evidence, null, 2)}`,
+        'data'
+      );
+      printMessage(`Mitigation: ${description.mitigation.summary}`, 'data');
+      for (const step of description.mitigation.steps) {
+        printMessage(
+          `  ${step.op} ${step.path ?? step.list ?? ''}: ${JSON.stringify(step.from)} -> ${JSON.stringify(step.to)}`,
+          'data'
+        );
+      }
+      for (const precondition of description.mitigation.preconditions ?? []) {
+        printMessage(`  ${precondition.kind}: ${precondition.message}`, 'data');
+      }
+      if (description.mitigation.warning) {
+        printMessage(description.mitigation.warning, 'warn');
+      }
+      if (description.mitigation.manual) {
+        printMessage(
+          `Manual route: ${JSON.stringify(description.mitigation.manual)}`,
+          'data'
+        );
+      }
+    }
+    return true;
+  } catch (error) {
+    printError(error, `Error describing finding ${options.findingId}`);
+    return false;
+  }
+}
+
+/** List loaded security checks without contacting a tenant. */
+export async function listSecurityChecks(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const local = localOptions(options);
+    const loaded = frodo.security.checks.load({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: local.allowCustomAutomatic,
+      versions: runtimeVersions(),
+    });
+    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    if (options.json) {
+      printMessage(JSON.stringify(loaded, null, 2), 'data');
+      return true;
+    }
+    const table = createTable([
+      'Id',
+      'Family',
+      'Risk',
+      'Origin',
+      'Strategy',
+      'Min lib',
+    ]);
+    for (const check of loaded.checks) {
+      table.push([
+        check.id,
+        check.family,
+        check.risk,
+        check.origin ?? 'frodo',
+        check.mitigation.strategy,
+        check.requires.lib,
+      ]);
+    }
+    if (options.skipped) {
+      for (const entry of loaded.notLoaded) {
+        table.push([
+          entry.id,
+          '-',
+          '-',
+          entry.layer,
+          `not loaded (${entry.scope})`,
+          entry.reason,
+        ]);
+      }
+    }
+    printMessage(table.toString(), 'data');
+    return true;
+  } catch (error) {
+    printError(error, 'Error listing security checks');
+    return false;
+  }
+}
+
+/** Describe one loaded check, including its full data definition and tests. */
+export async function describeSecurityCheck(
+  id: string,
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const local = localOptions(options);
+    const loaded = frodo.security.checks.load({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: local.allowCustomAutomatic,
+      versions: runtimeVersions(),
+    });
+    const check = loaded.checks.find((entry) => entry.id === id);
+    if (!check) {
+      printMessage(`Check not found or not loaded: ${id}`, 'error');
+      return false;
+    }
+    printMessage(JSON.stringify(check, null, 2), 'data');
+    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    return true;
+  } catch (error) {
+    printError(error, `Error describing security check ${id}`);
+    return false;
+  }
+}
+
+/** Validate local catalogue layers and all inline mitigation simulations. */
+export async function validateSecurityChecks(
+  files: string[],
+  options: SecurityOptions
+): Promise<0 | 1> {
+  try {
+    const local = localOptions({ ...options, catalogue: files });
+    const result = await frodo.security.checks.validate({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: true,
+    });
+    printCatalogueWarnings(result, true);
+    if (options.json) printMessage(JSON.stringify(result, null, 2), 'data');
+    else {
+      for (const problem of result.problems) printMessage(problem, 'error');
+      for (const entry of result.notLoaded) {
+        printMessage(`WARNING ${entry.id}: ${entry.reason}`, 'warn');
+      }
+      for (const test of result.testResults) {
+        if (!test.ok) {
+          printMessage(
+            `FAIL ${test.check} :: ${test.name}: ${test.detail}`,
+            'error'
+          );
+        }
+      }
+      printMessage(
+        `${result.testResults.filter((test) => test.ok).length}/${result.testResults.length} inline tests passed; ${result.problems.length} definition problems`,
+        'data'
+      );
+    }
+    return result.ok ? 0 : 1;
+  } catch (error) {
+    printError(error, 'Error validating security catalogue');
+    return 1;
+  }
+}
+
+/** Report bundled catalogue and current tool-version status locally. */
+export async function statusSecurityChecks(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const local = localOptions(options);
+    const status = frodo.security.checks.status({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: local.allowCustomAutomatic,
+      versions: runtimeVersions(),
+    });
+    if (options.json) printMessage(JSON.stringify(status, null, 2), 'data');
+    else {
+      printMessage(`Catalogue: ${status.version}`, 'data');
+      printMessage(`Tool: ${JSON.stringify(status.versions)}`, 'data');
+      for (const layer of status.layers) {
+        printMessage(
+          `${layer.name} (${layer.origin}): ${layer.checks}/${layer.declared} checks; sha256 ${layer.sha256}`,
+          'data'
+        );
+      }
+      for (const entry of status.notLoaded) {
+        printMessage(`WARNING ${entry.id}: ${entry.reason}`, 'warn');
+      }
+    }
+    printCatalogueWarnings(
+      { ...status, problems: [] },
+      local.customLayerWarnings
+    );
+    return true;
+  } catch (error) {
+    printError(error, 'Error reading security catalogue status');
+    return false;
+  }
+}
+
+async function scanForBaseline(options: SecurityOptions) {
+  const local = localOptions(options);
+  const report = await frodo.security.scan({
+    ...scanArguments(local, options),
+    baseline: readBaseline(options),
+  });
+  printCatalogueWarnings(report.catalogue, local.customLayerWarnings);
+  return report;
+}
+
+/** Create a baseline from a fresh scan, refusing to overwrite an existing file. */
+export async function createSecurityBaseline(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const file = baselineFile(options);
+    if (pathExists(file)) {
+      printMessage(`Baseline already exists: ${file}`, 'error');
+      return false;
+    }
+    const report = await scanForBaseline(options);
+    if (report.exitCode === 2) {
+      printMessage(
+        'Refusing to create a baseline with incomplete coverage',
+        'error'
+      );
+      return false;
+    }
+    const saved = saveBaseline(report.nextBaseline, options);
+    printMessage(`Created security baseline: ${saved}`, 'data');
+    return true;
+  } catch (error) {
+    printError(error, 'Error creating security baseline');
+    return false;
+  }
+}
+
+/** Update an existing baseline from a fresh scan, optionally pruning resolved records. */
+export async function updateSecurityBaseline(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    if (!readBaseline(options)) {
+      printMessage(
+        `Baseline does not exist: ${baselineFile(options)}`,
+        'error'
+      );
+      return false;
+    }
+    const local = localOptions(options);
+    const report = await frodo.security.scan({
+      ...scanArguments(local, options),
+      baseline: readBaseline(options),
+      pruneBaseline: options.prune,
+    });
+    printCatalogueWarnings(report.catalogue, local.customLayerWarnings);
+    if (report.exitCode === 2) {
+      printMessage(
+        'Refusing to update a baseline with incomplete coverage',
+        'error'
+      );
+      return false;
+    }
+    const saved = saveBaseline(report.nextBaseline, options);
+    printMessage(`Updated security baseline: ${saved}`, 'data');
+    return true;
+  } catch (error) {
+    printError(error, 'Error updating security baseline');
+    return false;
+  }
+}
+
+function baselineMetadataChanges(
+  report: SecurityScanReport,
+  baseline: SecurityBaseline
+): string[] {
+  const changes: string[] = [];
+  const previousTool = baseline.tool as
+    { catalogue?: { layers?: { name: string; sha256: string }[] } } | undefined;
+  const previousLayers = new Map(
+    (previousTool?.catalogue?.layers ?? []).map((layer) => [
+      layer.name,
+      layer.sha256,
+    ])
+  );
+  for (const layer of report.catalogue.layers) {
+    const previous = previousLayers.get(layer.name);
+    if (previous && previous !== layer.sha256)
+      changes.push(`catalogue layer ${layer.name}`);
+    previousLayers.delete(layer.name);
+  }
+  for (const removed of previousLayers.keys())
+    changes.push(`catalogue layer ${removed} removed`);
+  if (
+    typeof baseline.policySha256 === 'string' &&
+    baseline.policySha256 !== report.nextBaseline.policySha256
+  )
+    changes.push('policy');
+  return changes;
+}
+
+/** Diff current findings against a baseline without modifying it. */
+export async function diffSecurityBaseline(
+  options: SecurityOptions
+): Promise<0 | 1 | 2> {
+  try {
+    if (!readBaseline(options)) {
+      printMessage(
+        `Baseline does not exist: ${baselineFile(options)}`,
+        'error'
+      );
+      return 1;
+    }
+    const previous = readBaseline(options);
+    const report = await scanForBaseline(options);
+    const changes = baselineMetadataChanges(report, previous!);
+    if (options.json) {
+      const output = publicScanReport(report) as ReturnType<
+        typeof publicScanReport
+      > & { metadataChanges: typeof changes };
+      output.metadataChanges = changes;
+      printMessage(JSON.stringify(output, null, 2), 'data');
+    } else {
+      printScanReport(report);
+      for (const change of changes)
+        printMessage(`Baseline metadata changed: ${change}`, 'warn');
+    }
+    return report.exitCode;
+  } catch (error) {
+    printError(error, 'Error diffing security baseline');
+    return 1;
+  }
+}
+
+/** Accept one finding or whole check in a local baseline file. */
+export async function acceptSecurityBaseline(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const baseline = readBaseline(options);
+    if (!baseline) {
+      printMessage(
+        `Baseline does not exist: ${baselineFile(options)}`,
+        'error'
+      );
+      return false;
+    }
+    const accepted = frodo.security.baseline.accept(baseline, {
+      id: options.id,
+      check: options.check,
+      reason: options.reason,
+      owner: options.owner,
+      expires: options.expires,
+    });
+    const saved = saveBaseline(accepted, options);
+    printMessage(`Accepted security finding(s) in: ${saved}`, 'success');
+    return true;
+  } catch (error) {
+    printError(error, 'Error accepting security finding');
+    return false;
+  }
+}

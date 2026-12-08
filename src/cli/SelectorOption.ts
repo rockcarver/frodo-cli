@@ -359,6 +359,7 @@ export const OPTIONS_THAT_NAME_AN_OBJECT: Readonly<
   'frodo idm schema relationship update::targetObject': 'id',
   'frodo node type describe::nodeType': 'id',
   'frodo node type describe::nodeTypeVersion': 'id',
+  'frodo security baseline accept::check': 'id',
   'frodo realm add-custom-domain::domain': 'name',
   'frodo realm remove-custom-domain::domain': 'name',
   'frodo script export::script': 'name',

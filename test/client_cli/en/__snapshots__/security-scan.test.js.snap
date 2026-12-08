@@ -1,0 +1,53 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security scan' should be expected english 1`] = `
+"Usage: frodo security scan [options] [host] [realm] [username] [password]
+
+Scan a realm for security posture findings (EXPERIMENTAL).
+
+Arguments:
+  host                       AM base URL, e.g.: https://cdk.iam.example.com/am.
+                             To use a connection profile, just specify a unique
+                             substring or alias.
+  realm                      Realm. Specify realm as '/' for the root realm or
+                             'realm' or '/parent/child' otherwise. (default:
+                             "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                   Username to login with. Must be an admin user with
+                             appropriate rights to manage authentication
+                             journeys/trees. If given without a password, and it
+                             matches the username already stored in the
+                             connection profile for the target host, frodo uses
+                             that profile's stored password instead of requiring
+                             it on the command line.
+  password                   Password.
+
+Options:
+  --all-realms               Scan every realm independently. (default: false)
+  --allow-custom-automatic   Enable explicitly declared custom automatic
+                             mitigation plans. (default: false)
+  --allow-failures           Report operations that fail, but still exit with
+                             code 0. Without this option the command runs every
+                             operation, prints a summary of what failed and
+                             exits with code 1.
+  -b, --baseline <file>      Baseline file to compare.
+  --catalogue <file...>      Customer catalogue layer JSON files.
+  --checks <id...>           Run only the named checks.
+  --fail-on <risk>           Fail on new or reopened findings at this risk.
+                             (choices: "critical", "high", "medium", "low",
+                             "review", "info", default: "high")
+  --families <name...>       Run only the named check families.
+  --json                     Output in JSON format.
+  --no-custom-layer-warning  Silence only run-level custom-layer warnings.
+  --policy <file>            Policy override JSON file.
+  --references               Show finding guide references. (default: false)
+  --risk <risk>              Display findings at or above this risk without
+                             changing counts. (choices: "critical", "high",
+                             "medium", "low", "review", "info")
+  --strict-catalogue         Exit 2 when any definition is not loaded. (default:
+                             false)
+  -h, --help                 Help
+  -hh, --help-more           Help with all options.
+  -hhh, --help-all           Help with all options, environment variables, and
+                             usage examples.
+"
+`;

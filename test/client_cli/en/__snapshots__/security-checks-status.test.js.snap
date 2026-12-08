@@ -1,0 +1,19 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security checks status' should be expected english 1`] = `
+"Usage: frodo security checks status [options]
+
+Show security catalogue versions, hashes, and coverage (EXPERIMENTAL).
+
+Options:
+  --allow-custom-automatic  Enable explicitly declared custom automatic
+                            mitigation plans. (default: false)
+  --catalogue <file...>     Customer catalogue layer JSON files.
+  --json                    Output in JSON format.
+  --policy <file>           Policy override JSON file.
+  -h, --help                Help
+  -hh, --help-more          Help with all options.
+  -hhh, --help-all          Help with all options, environment variables, and
+                            usage examples.
+"
+`;

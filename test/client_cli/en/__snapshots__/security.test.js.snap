@@ -1,0 +1,32 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security' should be expected english 1`] = `
+"Usage: frodo security [options] [command]
+
+Inspect security posture (EXPERIMENTAL).
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
+
+Commands:
+  baseline          Create, compare, update, and accept security baselines
+                    (EXPERIMENTAL).
+  checks            Inspect and validate security catalogue definitions
+                    (EXPERIMENTAL).
+  describe          Describe one current security finding and its mitigation
+                    plan (EXPERIMENTAL).
+  scan              Scan a realm for security posture findings (EXPERIMENTAL).
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode."
+`;

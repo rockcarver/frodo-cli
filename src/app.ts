@@ -5,7 +5,7 @@
 // during parse -- import TIME is irrelevant, first CALL is what counts.
 // (The eslint rule that wants imports first is disabled for the call's
 // placement, not the imports.)
-/* eslint-disable import-x/first */
+
 import { isatty } from 'node:tty';
 import { frodo, state } from '@rockcarver/frodo-lib';
 // commands
@@ -47,6 +47,7 @@ import role from './cli/role/role';
 import saml from './cli/saml/saml';
 import script from './cli/script/script';
 import secretstore from './cli/secretstore/secretstore';
+import security from './cli/security/security';
 import server from './cli/server/server';
 import service from './cli/service/service';
 import session from './cli/session/session';
@@ -163,6 +164,7 @@ process.argv = normalizeExpandedHelpArgv(process.argv);
     program.addCommand(saml());
     program.addCommand(script());
     program.addCommand(secretstore());
+    program.addCommand(security());
     program.addCommand(server());
     program.addCommand(service());
     program.addCommand(session().helpGroup(utilitiesCommandsHeading));

@@ -80,3 +80,12 @@ export const scopeName = 'Zion Operators';
 export const scopeFile = '5b0f2c1e-8d4a-4e63-9a17-c3f4d2e6b8a0.scope.json';
 export const allScopesFile = 'allScopes.scope.json';
 export const scopesDirectory = './scopes';
+export const securityFindingId = 'SEC-ATH-012ABCDE';
+export const securityCheckId = 'authn.lockout-disabled';
+export const securityBaselineFile =
+  './.frodo/security-scan/matrix.baseline.json';
+export const securityCatalogueFile = './custom-security-layer.json';
+export const securityPolicyFile = './security-policy.json';
+export const securityReason = 'Reviewed application exception';
+export const securityOwner = 'security-owner';
+export const securityExpiry = '2027-06-30';
