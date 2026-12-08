@@ -18,10 +18,15 @@
 // (an unknown setting, a value out of range): the default stays, so nothing stops, but the setting does not do what
 // the file says. It warns, and never fails, about an issue template or form that assigns every new issue
 // (`assignees:`): an issue assigned to a person is handled by that person and gets `no-auto-processing`.
+//
+// It prints a notice, never a warning or a failure, when a workflow file of the repository declares `pull_request_target`: in a public
+// repository GitHub blocks that event unless an Actions event policy allows it, and the run ends `startup_failure`. The check has no
+// network and no token, so it cannot see the policy or whether the repository is public: the notice says "if".
 import fs from 'node:fs';
 import { parseSettings, readSettingsText } from './issue-concierge-settings.mjs';
 import { parseRelatedRepos } from './dependency-watch.mjs';
 import { CONFIG_DIR, LEGACY_DIR, configPath, plannedMoves, readConfig } from './issue-concierge-paths.mjs';
+import { PULL_REQUEST_TARGET, declaredEvents, policyDocsUrl } from './issue-concierge-triggers.mjs';
 
 /** Warnings about the lines of a settings file that cannot be used; `null` when there is no file. */
 export function checkSettings(text) {
@@ -72,6 +77,38 @@ export function checkTemplates(files) {
     }
   }
   return warnings;
+}
+
+/** Where GitHub reads workflows from. */
+export const WORKFLOW_DIR = '.github/workflows';
+
+/**
+ * Notices (never warnings or errors) about workflow files that declare `pull_request_target`. `files`: { name: text } of the workflow
+ * folder. Only the YAML files count, the files that run: a gh-aw definition (`.md`) runs as its `.lock.yml`, which is listed, so the
+ * definition is not named twice. A file whose `on:` the reader does not read (a flow mapping, say) gets a notice of its own, because
+ * it may declare the event. The notice is an "if": the check cannot see whether the repository is public or has a policy.
+ */
+export function checkPullRequestTarget(files) {
+  const declaring = [];
+  const unreadable = [];
+  for (const name of Object.keys(files || {}).sort()) {
+    if (!/\.ya?ml$/i.test(name)) continue;
+    const events = declaredEvents(files[name], name);
+    if (events === null) unreadable.push(`${WORKFLOW_DIR}/${name}`);
+    else if (events.includes(PULL_REQUEST_TARGET)) declaring.push(`${WORKFLOW_DIR}/${name}`);
+  }
+  const notices = [];
+  if (declaring.length) {
+    notices.push(
+      `${declaring.join(', ')} ${declaring.length === 1 ? 'declares' : 'declare'} ${PULL_REQUEST_TARGET}. If this repository is public, GitHub blocks that event unless an Actions event policy allows it: the run ends startup_failure and the workflow does nothing. A repository admin creates the policy (a private or internal repository needs none); what it has to say and how to check it: ${policyDocsUrl()}`
+    );
+  }
+  if (unreadable.length) {
+    notices.push(
+      `The triggers of ${unreadable.join(', ')} could not be read, so ${unreadable.length === 1 ? 'it' : 'they'} may declare ${PULL_REQUEST_TARGET} (a public repository needs an Actions event policy for that event): ${policyDocsUrl()}`
+    );
+  }
+  return notices;
 }
 
 /** Safe outputs a related repository must be reachable through, per compiled workflow. */
@@ -246,6 +283,8 @@ export function main(cwd = process.cwd()) {
   for (const notice of checkGuidance((f) => isFile(`${cwd}/${f}`))) console.log(`::notice::${notice}`);
   for (const notice of checkDecisions((d) => isDirectory(`${cwd}/${d}`))) console.log(`::notice::${notice}`);
   const readFile = (p) => (isFile(`${cwd}/${p}`) ? fs.readFileSync(`${cwd}/${p}`, 'utf8') : null);
+  const workflows = Object.fromEntries(listFiles(`${cwd}/${WORKFLOW_DIR}`).map((name) => [name, readFile(`${WORKFLOW_DIR}/${name}`) ?? '']));
+  for (const notice of checkPullRequestTarget(workflows)) console.log(`::notice::${notice}`);
   const legacy = checkLegacyFolder((p) => isFile(`${cwd}/${p}`));
   for (const notice of legacy.notices) console.log(`::notice::${notice}`);
   for (const warning of legacy.warnings) console.log(`::warning::${warning}`);
