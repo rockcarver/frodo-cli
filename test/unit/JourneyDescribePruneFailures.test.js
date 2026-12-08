@@ -230,6 +230,21 @@ describe('journey prune', () => {
     );
   });
 
+  test('a node that the library could not delete is named in the summary with a joiner of its id and a text direction control of its type written out', async () => {
+    // a zero width joiner is part of a plain name, a text direction control of the type is no id: neither may be shown raw
+    const joined = node('a‍b', 'Type‮name');
+    findOrphanedNodes.mockResolvedValue([joined, node('n2')]);
+    removeOrphanedNodes.mockResolvedValue([joined]);
+
+    expect(await pruneOrphanedNodes(ask)).toBe(false);
+
+    expect(summary()).toContain('1 of 2 nodes failed:');
+    expect(summary()).toContain(
+      '  - orphaned node a\\u200db (Type\\u202ename)'
+    );
+    expect(summary()).not.toMatch(/[‍‮]/);
+  });
+
   test('--allow-failures reports the refused ids and succeeds', async () => {
     findOrphanedNodes.mockResolvedValue([node('n1'), node('a;b')]);
     removeOrphanedNodes.mockResolvedValue([]);
