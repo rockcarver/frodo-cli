@@ -563,6 +563,29 @@ describe('the folder of an application', () => {
     );
   });
 
+  // a disk that folds case in full takes these pairs for one folder (https://github.com/rockcarver/frodo-lib/issues/1159)
+  it.each([
+    ['a sharp s and two s', 'Stra\u00dfe', 'Strasse', 'strasse'],
+    ['the ligature of f and i and fi', '\ufb01nd', 'find', 'find'],
+    ['the ligature of f, f and i and ffi', 'o\ufb03ce', 'office', 'office'],
+    ['an n with a leading apostrophe and its two letters', '\u0149', '\u02bcn', '\u02bcn'],
+    ['a final sigma and a sigma', '\u03c2', '\u03c3', '\u03c3'],
+  ])('collides when two names are one folder on a disk that folds case in full: %s', (_what, one, other, folder) => {
+    expect(findApplicationFolderCollisions([one, 'unrelated', other])).toEqual([
+      { folder, names: [one, other].sort() },
+    ]);
+    expect(findApplicationFolderCollisions([other, one])).toEqual([
+      { folder, names: [one, other].sort() },
+    ]);
+  });
+
+  it('keeps the dotless i and i apart, and a sharp s and one s', () => {
+    expect(findApplicationFolderCollisions(['\u0131', 'i', 'I'])).toEqual([
+      { folder: 'i', names: ['I', 'i'] },
+    ]);
+    expect(findApplicationFolderCollisions(['\u00df', 's'])).toEqual([]);
+  });
+
   it('does not collide for distinct names, and counts a repeated name once', () => {
     expect(findApplicationFolderCollisions(['matrix', 'zion'])).toEqual([]);
     expect(findApplicationFolderCollisions(['zion', 'zion'])).toEqual([]);
