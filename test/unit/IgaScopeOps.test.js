@@ -9,6 +9,7 @@ import {
   jest,
   test,
 } from '@jest/globals';
+import { getTypedFilename as libTypedFilename } from '../utils/LibFilenames.js';
 
 /**
  * The ops of the `frodo iga scope` commands (src/ops/cloud/iga/IgaScopeOps.ts):
@@ -445,6 +446,142 @@ const failure = (message, cause) =>
   new FrodoError(message, [new Error(cause)]);
 /** The summary of the failed items, which is the one message printed. */
 const summary = () => printMessage.mock.calls.map(([text]) => text).join('\n');
+
+describe('export -A of two scopes whose names give one file name', () => {
+  // the file name is what the library makes of the name (it drops `/` and `\`, turns a blank into `-`),
+  // so two different names can be one file
+  const named = (...names) => ({
+    scope: Object.fromEntries(
+      names.map((name, i) => [`id-${i + 1}`, { id: `id-${i + 1}`, name }])
+    ),
+  });
+  const written = () =>
+    utils.saveToFile.mock.calls.map(([, item, , file]) => [item.name, file]);
+
+  beforeEach(() => {
+    utils.getTypedFilename.mockImplementation(libTypedFilename);
+  });
+  afterEach(() => {
+    utils.getTypedFilename.mockImplementation(
+      (name, type) => `${name}.${type}.json`
+    );
+  });
+
+  test('the later scope is not written, fails and names both, the others are written, and the run fails', async () => {
+    scope.exportScopes.mockResolvedValue(
+      named(
+        '../../evil',
+        'a/b',
+        '..\\..\\x',
+        'Zion Operators',
+        'Zion-Operators'
+      )
+    );
+
+    expect(await ops.exportScopesToFiles(true, false)).toBe(false);
+
+    // four files, none outside the folder, and the second `Zion-Operators.scope.json` is never written
+    expect(written()).toEqual([
+      ['../../evil', '....evil.scope.json'],
+      ['a/b', 'ab.scope.json'],
+      ['..\\..\\x', '....x.scope.json'],
+      ['Zion Operators', 'Zion-Operators.scope.json'],
+    ]);
+    const message =
+      'not exported: its file Zion-Operators.scope.json is already taken by the scope Zion Operators';
+    expect(summary()).toBe(
+      `Scope Zion-Operators ${message}\n` +
+        `1 of 5 scopes failed:\n  - Zion-Operators: ${message}`
+    );
+    expect(printMessage.mock.calls.map(([, level]) => level)).toEqual([
+      'error',
+      'error',
+    ]);
+  });
+
+  test('two names that differ only in case are one file on a file system that ignores case: the later one fails and says so', async () => {
+    scope.exportScopes.mockResolvedValue(named('Test', 'Other', 'test'));
+
+    expect(await ops.exportScopesToFiles(true, false)).toBe(false);
+
+    expect(written()).toEqual([
+      ['Test', 'Test.scope.json'],
+      ['Other', 'Other.scope.json'],
+    ]);
+    expect(summary()).toContain(
+      '1 of 3 scopes failed:\n  - test: not exported: its file test.scope.json is already taken by the scope Test (Test.scope.json, the same file on a file system that ignores case)'
+    );
+  });
+
+  test('every later scope of one file names the one that was written, not the one before it', async () => {
+    scope.exportScopes.mockResolvedValue(named('X y', 'X-y', 'x-y'));
+
+    expect(await ops.exportScopesToFiles(true, false)).toBe(false);
+
+    expect(written()).toEqual([['X y', 'X-y.scope.json']]);
+    expect(summary()).toContain(
+      '2 of 3 scopes failed:\n' +
+        '  - X-y: not exported: its file X-y.scope.json is already taken by the scope X y\n' +
+        '  - x-y: not exported: its file x-y.scope.json is already taken by the scope X y (X-y.scope.json, the same file on a file system that ignores case)'
+    );
+  });
+
+  test('names that give different files change nothing: every scope is written, nothing is printed and it succeeds', async () => {
+    scope.exportScopes.mockResolvedValue(
+      named('Zion Operators', 'Zion Operator', '../x', 'Alpha')
+    );
+
+    expect(await ops.exportScopesToFiles(true, false)).toBe(true);
+
+    expect(written()).toEqual([
+      ['Zion Operators', 'Zion-Operators.scope.json'],
+      ['Zion Operator', 'Zion-Operator.scope.json'],
+      ['../x', '..x.scope.json'],
+      ['Alpha', 'Alpha.scope.json'],
+    ]);
+    expect(printMessage).not.toHaveBeenCalled();
+    expect(printError).not.toHaveBeenCalled();
+  });
+
+  test('--allow-failures keeps its meaning: the later scope is still not written, the summary warns and the run succeeds', async () => {
+    scope.exportScopes.mockResolvedValue(
+      named('Zion Operators', 'Zion-Operators')
+    );
+
+    expect(await ops.exportScopesToFiles(true, true)).toBe(true);
+
+    expect(written()).toEqual([
+      ['Zion Operators', 'Zion-Operators.scope.json'],
+    ]);
+    expect(printMessage.mock.calls.map(([, level]) => level)).toEqual([
+      'error',
+      'warn',
+    ]);
+    expect(summary()).toContain('1 of 2 scopes failed');
+    expect(summary()).toContain(
+      'The exit code stays 0 because --allow-failures was given.'
+    );
+  });
+
+  test('a scope whose file could not be written does not take the file name: a later scope of it is written', async () => {
+    scope.exportScopes.mockResolvedValue(
+      named('Zion Operators', 'Zion-Operators')
+    );
+    utils.saveToFile.mockImplementationOnce(() => {
+      throw new FrodoError('Cannot write the file');
+    });
+
+    expect(await ops.exportScopesToFiles(true, false)).toBe(false);
+
+    expect(written()).toEqual([
+      ['Zion Operators', 'Zion-Operators.scope.json'],
+      ['Zion-Operators', 'Zion-Operators.scope.json'],
+    ]);
+    expect(summary()).toBe(
+      '1 of 2 scopes failed:\n  - Zion Operators: Cannot write the file'
+    );
+  });
+});
 
 describe('import of all scopes of one file (-a)', () => {
   test('reports every scope to the run, succeeds when none failed and prints no summary', async () => {

@@ -6,6 +6,7 @@ import {
   type ScopeSkeleton,
 } from '@rockcarver/frodo-lib';
 import c from '../../../utils/ColorTheme';
+import { sameOnAnyFileSystem } from '../../../utils/ConfigTreePath';
 import {
   buildConditionFilterTreeOutput,
   createKeyValueTable,
@@ -18,6 +19,7 @@ import {
   updateProgressIndicator,
 } from '../../../utils/Console';
 import { OperationRun } from '../../../utils/OperationRun';
+import { printable } from '../../../utils/PlainName';
 
 const {
   getTypedFilename,
@@ -265,7 +267,10 @@ export async function exportScopesToFile(
 }
 
 /**
- * Export all scopes to separate files named <scope-name>.scope.json (scope names are unique)
+ * Export all scopes to separate files named <scope-name>.scope.json. Scope names are unique, but two
+ * names can still give one file name (`Zion Operators` and `Zion-Operators`, `a/b` and `ab`, or `Test`
+ * and `test` on a file system that ignores case): the scope that comes second is not exported, so that
+ * it cannot silently replace the first one, and it is counted as failed with a message that names both.
  * A scope that cannot be saved is printed and counted, the others are still saved, and one summary
  * names the ones that failed. A failure to read the scopes fails the command whatever
  * `allowFailures` says.
@@ -280,16 +285,27 @@ export async function exportScopesToFiles(
   const run = new OperationRun({ unit: 'scope', allowFailures });
   try {
     const exportData = await exportScopes();
+    // the scope that each file of this run was written for, by the key of the file name on any file system
+    const written = new Map<string, { name: string; file: string }>();
     for (const scope of Object.values(exportData.scope)) {
       // a scope whose file cannot be written is recorded, and the others are still saved
       try {
-        saveToFile(
-          'scope',
-          scope,
-          'id',
-          getFilePath(getTypedFilename(scope.name, 'scope'), true),
-          includeMeta
-        );
+        const file = getTypedFilename(scope.name, 'scope');
+        const key = sameOnAnyFileSystem(file);
+        const first = written.get(key);
+        if (first) {
+          // another scope of this run has the file already: this one is not written, and fails with both names
+          const reason =
+            `not exported: its file ${file} is already taken by the scope ${printable(first.name)}` +
+            (file === first.file
+              ? ''
+              : ` (${first.file}, the same file on a file system that ignores case)`);
+          printMessage(`Scope ${printable(scope.name)} ${reason}`, 'error');
+          run.recordFailure(printable(scope.name), new Error(reason));
+          continue;
+        }
+        saveToFile('scope', scope, 'id', getFilePath(file, true), includeMeta);
+        written.set(key, { name: scope.name, file });
         run.recordSuccess();
       } catch (error) {
         printError(error);
