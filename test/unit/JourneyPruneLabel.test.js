@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
  * summary of the failed items names each one): the node id and the id of its type are written out, as every other name in
  * a message is. A zero width joiner is part of a plain name, so such an id is deleted and, when the tenant refuses it,
  * named; a text direction control is no part of an id, but the type id is what the tenant lists and is shown as it comes. A
- * raw character of either kind would reorder or hide what the terminal shows. The test file of the command itself
+ * raw character of either of them would reorder or hide what the terminal shows. The test file of the command itself
  * (`JourneyDescribePruneFailures.test.js`) holds the other rules of the command.
  *
  * The real import graph of the ops module pulls in all of frodo-lib, whose bundled ESM cannot load under jest's ESM runtime,
