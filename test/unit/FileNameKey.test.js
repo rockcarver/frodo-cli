@@ -466,6 +466,32 @@ describe('the pairs of the issue', () => {
   });
 });
 
+describe('names that only the last normalisation before the fold brings together', () => {
+  // The key puts the name in NFC, lower-cases it, puts it in NFC again, and only then folds each letter. A capital Greek letter
+  // with an iota below, followed by another mark, is lower-cased to the letter with an iota below followed by the mark, and it is
+  // the second NFC that puts the marks in their canonical order (the perispomeni before the iota below) and composes them. A key
+  // without that step splits the letter in the fold and leaves the iota in front of the mark, so it takes these names for two.
+  it.each([
+    ['\u1fbc\u0342', '\u1fb6\u03b9', 'a capital alpha with an iota below and a perispomeni, and the alpha with a perispomeni and an iota'],
+    ['\u1fcc\u0342', '\u1fc6\u03b9', 'a capital eta with an iota below and a perispomeni, and the eta with a perispomeni and an iota'],
+    ['\u1ffc\u0342', '\u1ff6\u03b9', 'a capital omega with an iota below and a perispomeni, and the omega with a perispomeni and an iota'],
+  ])('%j and %j (%s) have one key, in both orders, and are one file of a pull', (one, other) => {
+    expect(sameOnAnyFileSystem(one)).toBe(sameOnAnyFileSystem(other));
+    expect(sameOnAnyFileSystem(`${one}.json`)).toBe(sameOnAnyFileSystem(`${other}.json`));
+    for (const [first, second] of [
+      [one, other],
+      [other, one],
+    ]) {
+      const written = new PulledPaths();
+      pulledFilePath(`esvs/variables/${first}.json`, written);
+
+      expect(() => pulledFilePath(`esvs/variables/${second}.json`, written)).toThrow(
+        /is the same as .* on a file system that ignores case or Unicode form/
+      );
+    }
+  });
+});
+
 
 /** The letters that a full case folding changes: the first column of the first table and every member of the second. */
 const FOLDED_LETTERS = new Set([

@@ -46,10 +46,12 @@ import {
  * the look at the spelling of a link (the tests 'on a disk that ignores case the entry is there under another spelling,
  * and is still undefined' and 'a link that is spelled in another case than the entry is undefined' of
  * FsFileSetReader.test.js, and row 10 of FsFileSetContract.test.js), the refusal of a folder that is there under another
- * spelling (test 'a folder that is there under another spelling fails the file, naming both, and writes nothing'), and the
+ * spelling (test 'a folder that is there under another spelling fails the file, naming both, and writes nothing'), the
  * claim of a stale spelling that is a file of the set (the tests of FsFileSetWriterKeyGap.test.js, which give the writer a key
- * that lacks the fold of the pair, and need a disk that folds it). A Linux run cannot kill them; a run on a disk that
- * ignores case does, and a run on a disk that tells case apart skips the tests that need one that does not.
+ * that lacks the fold of the pair, and need a disk that folds it), and the two places that look up an entry of a clean or the
+ * spelling of a link by the key, for the pairs of the issue (the tests of 'two paths that one disk takes for one file' that
+ * say a clean keeps the entry, or that a link is replaced by the file with the spelling of the set). A Linux run cannot kill
+ * them; a run on a disk that ignores case does, and a run on a disk that tells case apart skips the tests that need one that does not.
  */
 
 const WINDOWS = process.platform === 'win32';
@@ -1302,6 +1304,53 @@ describe('two paths that one disk takes for one file', () => {
     // on a disk that takes the two names for one file the entry is the file that was written, and a clean keeps it
     expect(fs.readdirSync(path.join(root, 'd'))).toEqual([`${second}.json`]);
   });
+
+  // the two places of the clean that look an entry up by the key (`prune` and the map of the files of the set): the entry of the
+  // other name is the file just written, so the clean keeps it. It is still there under that name only when the stale spelling
+  // is not removed (made up here, as in the test of the case pair of 'the spelling of a name on the disk'), and on a disk that
+  // takes the two names for one file. Both orders, because the entry is looked up by the key of the one name and the map is made
+  // from the other.
+  for (const [first, second] of PAIRS) {
+    for (const [there, listed] of [
+      [first, second],
+      [second, first],
+    ]) {
+      (takenForOne(first, second) ? test : test.skip)(`${JSON.stringify(there)} is there and ${JSON.stringify(listed)} is written: a clean keeps the entry that is the file just written`, async () => {
+        put(`d/${there}.json`, 'old');
+        jest.spyOn(fs.promises, 'unlink').mockResolvedValue(undefined);
+
+        const result = await writer.write(set([file(`d/${listed}.json`, 'new')], ['d']), { clean: true });
+
+        expect(result.failed).toEqual([]);
+        expect(result.removed).toEqual([]);
+        const entries = fs.readdirSync(path.join(root, 'd'));
+        expect(entries).toHaveLength(1);
+        expect(fs.readFileSync(path.join(root, 'd', entries[0]), 'utf8')).toBe('new');
+      });
+    }
+  }
+
+  // the look at the spelling of a link (`spellingOnDisk`): the entry is a link that the disk takes for the file of the set, and
+  // the folder says how the link is spelled, so the entry that is left has the spelling of the set
+  for (const [first, second] of PAIRS) {
+    for (const [there, listed] of [
+      [first, second],
+      [second, first],
+    ]) {
+      (!WINDOWS && takenForOne(first, second) ? test : test.skip)(`a link ${JSON.stringify(there)} is there and ${JSON.stringify(listed)} is written: the link is replaced by the file, with the spelling of the set`, async () => {
+        put('real.json', 'real');
+        link(`d/${there}.json`, path.join(root, 'real.json'));
+
+        const result = await writer.write(set([file(`d/${listed}.json`, 'new')]));
+
+        expect(result.failed).toEqual([]);
+        expect(fs.readdirSync(path.join(root, 'd'))).toEqual([`${listed}.json`]);
+        expect(fs.lstatSync(path.join(root, 'd', `${listed}.json`)).isSymbolicLink()).toBe(false);
+        expect(text(`d/${listed}.json`)).toBe('new');
+        expect(text('real.json')).toBe('real');
+      });
+    }
+  }
 
   linkTest('two paths that lead to one file through a link: the later fails and the first keeps its text', async () => {
     link('alias', 'real');
