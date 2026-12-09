@@ -8,9 +8,7 @@ import { FrodoCommand } from '../FrodoCommand';
 export default function setup() {
   const program = new FrodoCommand('frodo security baseline diff');
   program
-    .description(
-      'Compare current security findings with a baseline (EXPERIMENTAL).'
-    )
+    .description('Compare current security findings with a baseline.')
     .addOption(new Option('-b, --baseline <file>', 'Baseline file to compare.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(

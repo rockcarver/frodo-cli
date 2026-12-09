@@ -6,7 +6,7 @@ import ValidateCmd from './security-checks-validate.js';
 
 export default function setup() {
   const program = new FrodoStubCommand('checks').description(
-    'Inspect and validate security catalogue definitions (EXPERIMENTAL).'
+    'Inspect and validate security catalogue definitions.'
   );
   program.addCommand(ListCmd().name('list'));
   program.addCommand(DescribeCmd().name('describe'));

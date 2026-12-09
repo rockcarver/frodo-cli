@@ -12,9 +12,7 @@ export default function setup() {
     { local: true }
   );
   program
-    .description(
-      'Accept one finding or a whole check in a local baseline (EXPERIMENTAL).'
-    )
+    .description('Accept one finding or a whole check in a local baseline.')
     .addOption(new Option('-i, --id <id>', 'Security finding id.'))
     .addOption(
       new Option('--check <id>', 'Accept every finding for this check id.')

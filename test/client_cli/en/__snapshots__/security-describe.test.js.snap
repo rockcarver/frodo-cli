@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security describe' should be expected english 1`] = `
 "Usage: frodo security describe [options] [host] [realm] [username] [password]
 
-Describe one current security finding and its mitigation plan (EXPERIMENTAL).
+[Experimental] Describe one current security finding and its mitigation plan.
 
 Arguments:
   host                       AM base URL, e.g.: https://cdk.iam.example.com/am.

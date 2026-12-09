@@ -288,6 +288,7 @@ gets its own row.
 | &emsp;`theme`       | 4.9.0  | Manage the CLI color theme (background, contrast, detection, preview).                                                                                             |
 | `frodo shell`       | 2.0.0  | [Experimental] Launch the frodo JS console (add `--web` to serve it as a local web page) — see [The frodo JS shell](../docs/SHELL.md).                              |
 | &emsp;`update-check`| 5.0.0  | Persist the switch for the automatic update check (show, enable, disable).                                                                                         |
+| `frodo security`    | 5.0.0  | [Experimental] Assess security posture across a tenant or one realm; inspect findings, catalogues, and baselines.                                                                                          |
 | `frodo mcp`         | 4.0.0  | [Experimental] Manage Model Context Protocol (MCP) integrations — see [MCP Server](#mcp-server).                                                                   |
 | &emsp;`server`      | 4.0.0  | Manage Frodo MCP server lifecycle and metadata.                                                                                                                    |
 | &emsp;&emsp;`start` | 4.0.0  | Start an MCP server session from frodo-lib capabilities.                                                                                                           |

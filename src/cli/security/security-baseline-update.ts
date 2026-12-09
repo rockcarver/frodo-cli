@@ -8,9 +8,7 @@ import { FrodoCommand } from '../FrodoCommand';
 export default function setup() {
   const program = new FrodoCommand('frodo security baseline update');
   program
-    .description(
-      'Update an existing baseline from a current security scan (EXPERIMENTAL).'
-    )
+    .description('Update an existing baseline from a current security scan.')
     .addOption(new Option('-b, --baseline <file>', 'Baseline file to update.'))
     .addOption(
       new Option(

@@ -12,9 +12,7 @@ export default function setup() {
     { local: true }
   );
   program
-    .description(
-      'Describe a security check and its inline tests (EXPERIMENTAL).'
-    )
+    .description('Describe a security check and its inline tests.')
     .argument('<id>', 'Security check id.')
     .addOption(new Option('--json', 'Output the complete definition as JSON.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))

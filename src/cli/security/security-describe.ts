@@ -9,7 +9,7 @@ export default function setup() {
   const program = new FrodoCommand('frodo security describe');
   program
     .description(
-      'Describe one current security finding and its mitigation plan (EXPERIMENTAL).'
+      'Describe one current security finding and its mitigation plan.'
     )
     .addOption(
       new Option(

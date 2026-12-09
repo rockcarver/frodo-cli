@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security baseline accept' should be expected english 1`] = `
 "Usage: frodo security baseline accept [options]
 
-Accept one finding or a whole check in a local baseline (EXPERIMENTAL).
+[Experimental] Accept one finding or a whole check in a local baseline.
 
 Options:
   -b, --baseline <file>  Baseline file to update.

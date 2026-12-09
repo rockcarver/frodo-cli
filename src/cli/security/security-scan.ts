@@ -14,7 +14,7 @@ export default function setup() {
   program.multiOp();
   program
     .description(
-      'Scan security posture across all realms or one selected realm (EXPERIMENTAL).'
+      'Scan security posture across all realms or one selected realm.'
     )
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(new Option('-b, --baseline <file>', 'Baseline file to compare.'))

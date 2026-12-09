@@ -6,7 +6,7 @@ import UpdateCmd from './security-baseline-update.js';
 
 export default function setup() {
   const program = new FrodoStubCommand('baseline').description(
-    'Create, compare, update, and accept security baselines (EXPERIMENTAL).'
+    'Create, compare, update, and accept security baselines.'
   );
   program.addCommand(CreateCmd().name('create'));
   program.addCommand(UpdateCmd().name('update'));

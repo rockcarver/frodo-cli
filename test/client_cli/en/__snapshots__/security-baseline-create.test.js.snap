@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security baseline create' should be expected english 1`] = `
 "Usage: frodo security baseline create [options] [host] [realm] [username] [password]
 
-Create a baseline from a current security scan (EXPERIMENTAL).
+[Experimental] Create a baseline from a current security scan.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.

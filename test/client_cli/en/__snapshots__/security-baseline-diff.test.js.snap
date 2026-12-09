@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security baseline diff' should be expected english 1`] = `
 "Usage: frodo security baseline diff [options] [host] [realm] [username] [password]
 
-Compare current security findings with a baseline (EXPERIMENTAL).
+[Experimental] Compare current security findings with a baseline.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.

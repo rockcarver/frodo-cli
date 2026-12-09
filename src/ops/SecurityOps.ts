@@ -429,22 +429,17 @@ export async function scanSecurity(
         ? '/'
         : `${realm.parentPath ?? ''}/${realm.name}`.replace(/^\/\//, '/');
     const succeeded = await run.run(path, async () => {
-      try {
-        const local = localOptions(options);
-        const report = await frodo.security.scan({
-          ...scanArguments(local, { ...options, realm: path }),
-          baseline: readBaseline(options),
-          failOn: options.failOn,
-          strictCatalogue: options.strictCatalogue,
-        });
-        reports.push(report);
-        printCatalogueWarnings(report.catalogue, local.customLayerWarnings);
-        if (!options.json)
-          printScanReport(report, options.risk, options.references);
-      } catch (error) {
-        printError(error, `Error scanning security configuration in ${path}`);
-        return false;
-      }
+      const local = localOptions(options);
+      const report = await frodo.security.scan({
+        ...scanArguments(local, { ...options, realm: path }),
+        baseline: readBaseline(options),
+        failOn: options.failOn,
+        strictCatalogue: options.strictCatalogue,
+      });
+      reports.push(report);
+      printCatalogueWarnings(report.catalogue, local.customLayerWarnings);
+      if (!options.json)
+        printScanReport(report, options.risk, options.references);
     });
     if (!succeeded) failed = true;
   }
@@ -460,7 +455,7 @@ export async function scanSecurity(
       'data'
     );
   }
-  if (failed) return options.allowFailures ? 0 : 1;
+  if (failed && !options.allowFailures) return 1;
   if (reports.some((report) => report.exitCode === 2)) return 2;
   return reports.some((report) => report.exitCode === 1) ? 1 : 0;
 }

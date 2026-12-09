@@ -13,7 +13,7 @@ export default function setup() {
   );
   program
     .description(
-      'Validate customer layers and run inline mitigation simulations (EXPERIMENTAL).'
+      'Validate customer layers and run inline mitigation simulations.'
     )
     .argument('<files...>', 'Customer check or layer JSON files.')
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))

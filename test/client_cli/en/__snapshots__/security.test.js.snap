@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security' should be expected english 1`] = `
 "Usage: frodo security [options] [command]
 
-Inspect security posture (EXPERIMENTAL).
+[Experimental] Inspect security posture.
 
 Options:
   -h, --help        Help
@@ -16,14 +16,14 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  baseline          Create, compare, update, and accept security baselines
-                    (EXPERIMENTAL).
-  checks            Inspect and validate security catalogue definitions
-                    (EXPERIMENTAL).
-  describe          Describe one current security finding and its mitigation
-                    plan (EXPERIMENTAL).
-  scan              Scan security posture across all realms or one selected
-                    realm (EXPERIMENTAL).
+  baseline          [Experimental] Create, compare, update, and accept security
+                    baselines.
+  checks            [Experimental] Inspect and validate security catalogue
+                    definitions.
+  describe          [Experimental] Describe one current security finding and its
+                    mitigation plan.
+  scan              [Experimental] Scan security posture across all realms or
+                    one selected realm.
 
 Utilities:
   help              display help for command

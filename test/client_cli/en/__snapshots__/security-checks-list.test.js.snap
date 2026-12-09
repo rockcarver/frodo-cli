@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security checks list' should be expected english 1`] = `
 "Usage: frodo security checks list [options]
 
-List bundled and custom security checks (EXPERIMENTAL).
+[Experimental] List bundled and custom security checks.
 
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic

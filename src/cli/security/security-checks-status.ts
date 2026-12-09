@@ -12,9 +12,7 @@ export default function setup() {
     { local: true }
   );
   program
-    .description(
-      'Show security catalogue versions, hashes, and coverage (EXPERIMENTAL).'
-    )
+    .description('Show security catalogue versions, hashes, and coverage.')
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(

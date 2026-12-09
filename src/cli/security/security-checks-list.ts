@@ -12,7 +12,7 @@ export default function setup() {
     { local: true }
   );
   program
-    .description('List bundled and custom security checks (EXPERIMENTAL).')
+    .description('List bundled and custom security checks.')
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(

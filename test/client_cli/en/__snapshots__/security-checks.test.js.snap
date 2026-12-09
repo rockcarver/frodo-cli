@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security checks' should be expected english 1`] = `
 "Usage: frodo security checks [options] [command]
 
-Inspect and validate security catalogue definitions (EXPERIMENTAL).
+[Experimental] Inspect and validate security catalogue definitions.
 
 Options:
   -h, --help        Help
@@ -16,13 +16,13 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  describe          Describe a security check and its inline tests
-                    (EXPERIMENTAL).
-  list              List bundled and custom security checks (EXPERIMENTAL).
-  status            Show security catalogue versions, hashes, and coverage
-                    (EXPERIMENTAL).
-  validate          Validate customer layers and run inline mitigation
-                    simulations (EXPERIMENTAL).
+  describe          [Experimental] Describe a security check and its inline
+                    tests.
+  list              [Experimental] List bundled and custom security checks.
+  status            [Experimental] Show security catalogue versions, hashes, and
+                    coverage.
+  validate          [Experimental] Validate customer layers and run inline
+                    mitigation simulations.
 
 Utilities:
   help              display help for command

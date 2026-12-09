@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security checks validate' should be expected english 1`] = `
 "Usage: frodo security checks validate [options] <files...>
 
-Validate customer layers and run inline mitigation simulations (EXPERIMENTAL).
+[Experimental] Validate customer layers and run inline mitigation simulations.
 
 Arguments:
   files             Customer check or layer JSON files.

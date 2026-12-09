@@ -428,6 +428,51 @@ test('baseline writes refuse incomplete coverage and leave existing data unchang
   expect(existsSync(options().baseline)).toBe(false);
 });
 
+test('multi-realm failures keep reasons, continue, and preserve other outcomes', async () => {
+  let calls = 0;
+  const run = (allowFailures, secondRealmUnreadable) =>
+    scanSecurity({
+      ...options(),
+      realm: undefined,
+      allowFailures,
+      readRealms: async () => [
+        { name: 'alpha', parentPath: '/' },
+        { name: 'bravo', parentPath: '/' },
+      ],
+      readSource: () => {
+        calls++;
+        if (calls === 1)
+          return {
+            get accountlockout() {
+              throw new Error('synthetic alpha failure');
+            },
+          };
+        if (secondRealmUnreadable) throw new Error('synthetic bravo outage');
+        return {
+          accountlockout: {
+            loginFailureLockoutMode: true,
+            loginFailureCount: 5,
+          },
+        };
+      },
+    });
+
+  await expect(run(false, true)).resolves.toBe(1);
+  expect(calls).toBe(2);
+  expect(stderr()).toMatch(/- \/alpha: synthetic alpha failure/);
+
+  logSpy.mockClear();
+  errorSpy.mockClear();
+  calls = 0;
+  await expect(run(true, true)).resolves.toBe(2);
+  expect(calls).toBe(2);
+  expect(stderr()).toMatch(/- \/alpha: synthetic alpha failure/);
+
+  calls = 0;
+  await expect(run(true, false)).resolves.toBe(0);
+  expect(calls).toBe(2);
+});
+
 test('an omitted realm composes independent JSON reports including root', async () => {
   const result = await scanSecurity({
     ...options(),

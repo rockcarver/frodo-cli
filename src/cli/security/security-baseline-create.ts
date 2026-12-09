@@ -8,9 +8,7 @@ import { FrodoCommand } from '../FrodoCommand';
 export default function setup() {
   const program = new FrodoCommand('frodo security baseline create');
   program
-    .description(
-      'Create a baseline from a current security scan (EXPERIMENTAL).'
-    )
+    .description('Create a baseline from a current security scan.')
     .addOption(new Option('-b, --baseline <file>', 'Baseline file to create.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(

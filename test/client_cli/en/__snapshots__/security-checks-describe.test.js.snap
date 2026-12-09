@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security checks describe' should be expected english 1`] = `
 "Usage: frodo security checks describe [options] <id>
 
-Describe a security check and its inline tests (EXPERIMENTAL).
+[Experimental] Describe a security check and its inline tests.
 
 Arguments:
   id                        Security check id.

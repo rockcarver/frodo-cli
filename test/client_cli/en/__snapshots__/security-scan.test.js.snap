@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security scan' should be expected english 1`] = `
 "Usage: frodo security scan [options] [host] [realm] [username] [password]
 
-Scan security posture across all realms or one selected realm (EXPERIMENTAL).
+[Experimental] Scan security posture across all realms or one selected realm.
 
 Arguments:
   host                       AM base URL, e.g.: https://cdk.iam.example.com/am.

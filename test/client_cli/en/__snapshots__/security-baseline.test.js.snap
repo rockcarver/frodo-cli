@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security baseline' should be expected english 1`] = `
 "Usage: frodo security baseline [options] [command]
 
-Create, compare, update, and accept security baselines (EXPERIMENTAL).
+[Experimental] Create, compare, update, and accept security baselines.
 
 Options:
   -h, --help        Help
@@ -16,14 +16,14 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  accept            Accept one finding or a whole check in a local baseline
-                    (EXPERIMENTAL).
-  create            Create a baseline from a current security scan
-                    (EXPERIMENTAL).
-  diff              Compare current security findings with a baseline
-                    (EXPERIMENTAL).
-  update            Update an existing baseline from a current security scan
-                    (EXPERIMENTAL).
+  accept            [Experimental] Accept one finding or a whole check in a
+                    local baseline.
+  create            [Experimental] Create a baseline from a current security
+                    scan.
+  diff              [Experimental] Compare current security findings with a
+                    baseline.
+  update            [Experimental] Update an existing baseline from a current
+                    security scan.
 
 Utilities:
   help              display help for command
