@@ -9,8 +9,9 @@
  * system with the default highlighted. The commands of `frodo config pull`,
  * `push`, `migrate` and `promote` (the config-manager family) that use
  * their realm positional are different: no realm means EVERY realm, because
- * the operations read the sentinel default as "all". Such a command declares
- * itself with `FrodoCommand.usesRealm()`:
+ * the operations read the sentinel default as "all". So are the commands of
+ * `frodo security` that scan realms. Such a command declares itself with
+ * `FrodoCommand.usesRealm()`:
  *
  * - the realm picker offers an `All realms` row first, and makes it the
  *   default, because that is what leaving the realm out does;

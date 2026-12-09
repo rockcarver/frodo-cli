@@ -4380,7 +4380,8 @@ export class FrodoCommand extends FrodoStubCommand {
 
   /**
    * Declares that the command uses its realm positional and reads "no realm"
-   * as "every realm" (the `config-manager` commands that loop over realms).
+   * as "every realm" (the `config-manager` commands that loop over realms, and
+   * the commands of `frodo security` that scan realms).
    * The post-auth realm picker then offers an `All realms` row first and makes
    * it the default, the command preview prints no realm token for the default,
    * and the command passes `realmOfRun(command, realm)` (not the stale `realm`

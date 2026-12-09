@@ -72,6 +72,9 @@ export const PATH_OPTIONS: Readonly<Record<string, PathOptionSpec>> = {
   // keys and configuration a command reads
   '--jwk-file': { kind: 'file', access: 'read', extensions: JSON_FILES },
   '--claims-config': { kind: 'file', access: 'read', extensions: JSON_FILES },
+  '--baseline': { kind: 'file', extensions: JSON_FILES },
+  '--catalogue': { kind: 'file', access: 'read', extensions: JSON_FILES },
+  '--policy': { kind: 'file', access: 'read', extensions: JSON_FILES },
   '--on-retrieve-script': { kind: 'file', access: 'read', extensions: ['.js'] },
   '--on-store-script': { kind: 'file', access: 'read', extensions: ['.js'] },
   // the application template catalog: the JSON that `app template download` saves, or the gzip file as the CDN serves it
@@ -89,6 +92,8 @@ export const PATH_OPTION_OVERRIDES: Readonly<
   // `app template download` writes the catalog to the file; a verb that is not
   // `export` or `pull` would make it a file to read
   'app template download --file': { access: 'write', extensions: JSON_FILES },
+  'security baseline create --baseline': { access: 'write' },
+  'security baseline update --baseline': { access: 'read' },
 };
 
 /**

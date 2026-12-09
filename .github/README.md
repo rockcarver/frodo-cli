@@ -288,6 +288,19 @@ gets its own row.
 | &emsp;`theme`       | 4.9.0  | Manage the CLI color theme (background, contrast, detection, preview).                                                                                             |
 | `frodo shell`       | 2.0.0  | [Experimental] Launch the frodo JS console (add `--web` to serve it as a local web page) — see [The frodo JS shell](../docs/SHELL.md).                              |
 | &emsp;`update-check`| 5.0.0  | Persist the switch for the automatic update check (show, enable, disable).                                                                                         |
+| `frodo security`    | 5.0.0  | [Experimental] Assess security posture across a tenant or one realm; inspect findings, catalogues, and baselines.                                                  |
+| &emsp;`scan`        | 5.0.0  | Scan every realm, or the one named, against the security checks and a baseline.                                                                                    |
+| &emsp;`describe`    | 5.0.0  | Describe one current finding and its mitigation plan.                                                                                                              |
+| &emsp;`checks`      | 5.0.0  | Inspect and validate security check definitions.                                                                                                                   |
+| &emsp;&emsp;`list`  | 5.0.0  | List the bundled and custom security checks.                                                                                                                       |
+| &emsp;&emsp;`describe` | 5.0.0  | Describe a security check and its inline tests.                                                                                                                 |
+| &emsp;&emsp;`status` | 5.0.0  | Show catalogue versions, hashes, and coverage.                                                                                                                    |
+| &emsp;&emsp;`validate` | 5.0.0  | Validate customer layers and run inline mitigation simulations.                                                                                                 |
+| &emsp;`baseline`    | 5.0.0  | Create, compare, update, and accept security baselines.                                                                                                            |
+| &emsp;&emsp;`create` | 5.0.0  | Create a baseline from a current security scan.                                                                                                                   |
+| &emsp;&emsp;`update` | 5.0.0  | Update an existing baseline from a current security scan.                                                                                                         |
+| &emsp;&emsp;`diff`  | 5.0.0  | Compare current security findings with a baseline.                                                                                                                 |
+| &emsp;&emsp;`accept` | 5.0.0  | Accept one finding or a whole check in a local baseline.                                                                                                          |
 | `frodo mcp`         | 4.0.0  | [Experimental] Manage Model Context Protocol (MCP) integrations — see [MCP Server](#mcp-server).                                                                   |
 | &emsp;`server`      | 4.0.0  | Manage Frodo MCP server lifecycle and metadata.                                                                                                                    |
 | &emsp;&emsp;`start` | 4.0.0  | Start an MCP server session from frodo-lib capabilities.                                                                                                           |

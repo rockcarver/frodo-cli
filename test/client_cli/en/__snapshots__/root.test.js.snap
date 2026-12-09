@@ -55,6 +55,7 @@ Utilities:
   login             Authenticate to a cloud, forgeops, or classic deployment.
   mcp               [Experimental] Manage Model Context Protocol (MCP)
                     integrations.
+  security          [Experimental] Inspect security posture.
   session           Manage sessions.
   settings          Manage CLI settings.
   shell             [Experimental] Launch the frodo JS console, a
