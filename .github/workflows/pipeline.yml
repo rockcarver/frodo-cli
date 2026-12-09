@@ -407,13 +407,18 @@ jobs:
         run: node tools/jest-shard-summary.mjs jest-shard-${{ matrix.shard }}.json jest-shard-${{ matrix.shard }}-plan.json >> "$GITHUB_STEP_SUMMARY"
 
       # The time of every suite, to refresh test/jest-timings.json from
-      # (docs/PIPELINE.md, "Test").
+      # (docs/PIPELINE.md, "Test"). A failed upload must not turn a shard that
+      # passed red (the file is a measuring aid, `Test gate` is a required
+      # check), hence continue-on-error. "Re-run failed jobs" runs one shard
+      # again inside the same run: overwrite lets the new attempt replace the
+      # file of the old one (by default the action refuses a name that exists).
       - name: Upload the Jest result of this shard
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: jest-results-node-${{ matrix.node-version }}-shard-${{ matrix.shard }}
+          overwrite: true
           path: |
             jest-shard-${{ matrix.shard }}.json
             jest-shard-${{ matrix.shard }}-plan.json

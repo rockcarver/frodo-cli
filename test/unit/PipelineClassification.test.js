@@ -163,6 +163,18 @@ describe('pipeline.yml splits the test job into shards', () => {
     expect(jest).toBeDefined();
     expect(jest).not.toMatch(/^\s+if:/m);
     expect(jest).not.toContain('continue-on-error');
+    // no other shell than the default one (which stops at the first failure)
+    expect(jest).not.toMatch(/^\s+shell:/m);
+  });
+
+  it('runs exactly one command in the Jest step, so that nothing is appended that hides its exit code', () => {
+    // `|| true`, `; true`, `|| exit 0`, `set +e` and a second line would all
+    // turn a red shard green. The command is compared as a whole on purpose.
+    const run = jestStep().match(/^\s+run: (.*)$/m)[1];
+    expect(run).toBe(
+      'npm run test:binary -- --shard=${{ matrix.shard }}/${{ env.SHARDS }} --json --outputFile=jest-shard-${{ matrix.shard }}.json'
+    );
+    expect(jestStep().match(/^\s+run:/gm)).toHaveLength(1);
   });
 
   it('runs the version check on every shard, because every shard builds its own binary', () => {
@@ -189,6 +201,27 @@ describe('pipeline.yml splits the test job into shards', () => {
     expect(versions.size).toBe(1);
   });
 
+  it('replaces the artifact of a shard that is run again (the action refuses an existing name by default)', () => {
+    // "Re-run failed jobs" repeats one shard inside the same run: without
+    // overwrite its upload fails (hidden by continue-on-error) and the red
+    // attempt's file stays instead of the green one.
+    expect(step('Upload the Jest result of this shard')).toMatch(/^ {10}overwrite: true\s*$/m);
+  });
+
+  it('gives the summary and the upload the file that the sequencer writes for this shard', () => {
+    const planned = jestStep().match(/^ {10}TIMING_SEQUENCER_REPORT: (.+?)\s*$/m);
+    expect(planned).not.toBeNull();
+    expect(planned[1]).toBe('jest-shard-${{ matrix.shard }}-plan.json');
+    expect(step('Summary of this shard')).toContain(` ${planned[1]} >>`);
+    expect(step('Upload the Jest result of this shard')).toMatch(
+      new RegExp(`^ {12}${planned[1].replace(/[.${}]/g, '\\$&')}\\s*$`, 'm')
+    );
+  });
+
+  it('starts the shards together (max-parallel would run them one after the other)', () => {
+    expect(strategy).not.toMatch(/max-parallel/);
+  });
+
   it('keeps the job name, its needs and its condition, and the gate and the binary job keep waiting for it', () => {
     expect(test).toContain("name: 'Test'");
     expect(test).toContain('needs: [build, changes]');
@@ -198,7 +231,16 @@ describe('pipeline.yml splits the test job into shards', () => {
     expect(job('test-gate')).toMatch(/needs: \[build, changes, test, guidance\]/);
     expect(job('test-gate')).toContain("name: 'Test gate'");
     expect(job('test-gate')).toContain('if: ${{ !cancelled() }}');
-    expect(job('linux-x64-binary-release')).toContain('needs: [build, test]');
+    // the five binary jobs (the release path and the gate's check) wait for every shard too
+    for (const id of [
+      'macos-intel-binary-release',
+      'macos-arm64-binary-release',
+      'linux-x64-binary-release',
+      'linux-arm64-binary-release',
+      'windows-x64-binary-release',
+    ]) {
+      expect(job(id)).toContain('needs: [build, test]');
+    }
     // nothing else reads the result of the test job (or of one shard) than the gate
     expect(WORKFLOW.match(/needs\.test\./g)).toHaveLength(1);
   });
