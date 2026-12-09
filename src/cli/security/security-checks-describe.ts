@@ -16,6 +16,7 @@ export default function setup() {
       'Describe a security check and its inline tests (EXPERIMENTAL).'
     )
     .argument('<id>', 'Security check id.')
+    .addOption(new Option('--json', 'Output the complete definition as JSON.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')

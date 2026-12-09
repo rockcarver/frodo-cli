@@ -14,6 +14,7 @@ import {
   acceptSecurityBaseline,
   createSecurityBaseline,
   describeSecurityFinding,
+  describeSecurityCheck,
   listSecurityChecks,
   scanSecurity,
   updateSecurityBaseline,
@@ -107,7 +108,13 @@ test('text reports lead with realm, outcome, coverage, severity, and one describ
   await expect(scanSecurity(options())).resolves.toBe(1);
   const output = stdout();
   expect(output.indexOf('Security scan: /alpha')).toBeLessThan(
-    output.indexOf('authn.lockout-disabled:')
+    output.indexOf('Account lockout disabled — 1 finding')
+  );
+  expect(output).toContain('Check: authn.lockout-disabled');
+  expect(output).toContain('Why this matters: This realm does not lock accounts');
+  expect(output).toContain('Why this severity (HIGH):');
+  expect(output).toContain(
+    'Learn: frodo security checks describe authn.lockout-disabled'
   );
   expect(output).toContain('Outcome: 1 finding(s), 1 new');
   expect(output).toContain('Coverage: 1 checks run');
@@ -180,6 +187,38 @@ test('describe obtains the current stable finding id', async () => {
     describeSecurityFinding({ ...options(), findingId: id, json: true })
   ).resolves.toBe(true);
   expect(JSON.parse(stdout()).id).toBe(id);
+  logSpy.mockClear();
+  await expect(
+    describeSecurityFinding({ ...options(), findingId: id })
+  ).resolves.toBe(true);
+  expect(stdout()).toContain('Why this matters: This realm does not lock accounts');
+  expect(stdout()).toContain('Why this severity (HIGH):');
+  expect(stdout()).toContain('Evidence:');
+  expect(stdout()).toContain('Mitigation:');
+});
+
+test('local check descriptions explain the issue or expose complete JSON', async () => {
+  await expect(
+    describeSecurityCheck('authn.lockout-disabled', options())
+  ).resolves.toBe(true);
+  const text = stdout();
+  expect(text).toContain('Account lockout disabled');
+  expect(text).toContain('Check: authn.lockout-disabled');
+  expect(text).toContain('Why this matters: This realm does not lock accounts');
+  expect(text).toContain('Why this severity (HIGH):');
+  expect(text).toContain('Source: authn-settings; tests: 2');
+
+  logSpy.mockClear();
+  await expect(
+    describeSecurityCheck('authn.lockout-disabled', {
+      ...options(),
+      json: true,
+    })
+  ).resolves.toBe(true);
+  const check = JSON.parse(stdout());
+  expect(check.name).toBe('Account lockout disabled');
+  expect(check.evaluate.type).toBe('property');
+  expect(check.tests).toHaveLength(2);
 });
 
 test('an unreadable source returns coverage exit 2', async () => {

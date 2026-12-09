@@ -4,6 +4,7 @@ import {
   state,
   type SecurityBaseline,
   type SecurityCatalogueInput,
+  type SecurityCheck,
   type SecurityComparedFinding,
   type SecurityComparisonStatus,
   type SecurityRisk,
@@ -202,6 +203,23 @@ function publicScanReport(
   return output;
 }
 
+function printRationale(
+  subject: Pick<SecurityCheck, 'explanation' | 'risk' | 'riskRationale'>
+): void {
+  if (subject.explanation)
+    printMessage(`  Why this matters: ${subject.explanation}`, 'data');
+  else
+    printMessage(
+      "  Why this matters: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
+      'warn'
+    );
+  if (subject.riskRationale)
+    printMessage(
+      `  Why this severity (${subject.risk.toUpperCase()}): ${subject.riskRationale}`,
+      'data'
+    );
+}
+
 function printScanReport(
   report: SecurityScanReport,
   minimumRisk?: SecurityRisk,
@@ -242,7 +260,23 @@ function printScanReport(
     return c.muted(label);
   };
   for (const [check, findings] of groups) {
-    printMessage(c.heading(`${check}: ${findings.length} finding(s)`), 'data');
+    const subject = findings[0];
+    const noun = findings.length === 1 ? 'finding' : 'findings';
+    printMessage(
+      c.heading(`${subject.name ?? check} — ${findings.length} ${noun}`),
+      'data'
+    );
+    printMessage(c.muted(`  Check: ${check}`), 'data');
+    printRationale(subject);
+    if (subject.origin === 'frodo')
+      printMessage(
+        c.muted(`  Learn: frodo security checks describe ${check}`),
+        'data'
+      );
+    if (references) {
+      for (const guide of subject.guide ?? [])
+        printMessage(c.muted(`  Reference: ${guide}`), 'data');
+    }
     for (const finding of findings) {
       if (
         minimumRisk &&
@@ -253,10 +287,6 @@ function printScanReport(
         `  ${finding.id} ${severity(finding)} ${finding.title}`,
         'data'
       );
-      if (references) {
-        for (const guide of finding.guide ?? [])
-          printMessage(c.muted(`    Reference: ${guide}`), 'data');
-      }
     }
   }
   if (
@@ -413,6 +443,7 @@ export async function describeSecurityFinding(
         `Check: ${description.check}; risk: ${description.risk}; origin: ${description.origin}`,
         'data'
       );
+      printRationale(description);
       printMessage(
         `Subject: ${description.subject.type}/${description.subject.id}`,
         'data'
@@ -466,6 +497,7 @@ export async function listSecurityChecks(
       return true;
     }
     const table = createTable([
+      'Name',
       'Id',
       'Family',
       'Risk',
@@ -475,6 +507,7 @@ export async function listSecurityChecks(
     ]);
     for (const check of loaded.checks) {
       table.push([
+        check.name ?? check.id,
         check.id,
         check.family,
         check.risk,
@@ -486,6 +519,7 @@ export async function listSecurityChecks(
     if (options.skipped) {
       for (const entry of loaded.notLoaded) {
         table.push([
+          entry.id,
           entry.id,
           '-',
           '-',
@@ -521,7 +555,33 @@ export async function describeSecurityCheck(
       printMessage(`Check not found or not loaded: ${id}`, 'error');
       return false;
     }
-    printMessage(JSON.stringify(check, null, 2), 'data');
+    if (options.json) {
+      printMessage(JSON.stringify(check, null, 2), 'data');
+    } else {
+      printMessage(c.heading(check.name ?? check.title), 'data');
+      printMessage(
+        `Check: ${check.id}; family: ${check.family}; risk: ${check.risk.toUpperCase()}; origin: ${check.origin ?? 'frodo'}`,
+        'data'
+      );
+      printRationale(check);
+      printMessage(
+        `Deployments: ${check.applies.deployments.join(', ')}; minimum frodo-lib: ${check.requires.lib}`,
+        'data'
+      );
+      for (const guide of check.guide ?? [])
+        printMessage(`Guide: ${guide}`, 'data');
+      if (check.basis) printMessage(`Review note: ${check.basis}`, 'data');
+      printMessage(`Mitigation: ${check.mitigation.summary}`, 'data');
+      if (check.mitigation.manual?.console)
+        printMessage(
+          `Console route: ${check.mitigation.manual.console}`,
+          'data'
+        );
+      printMessage(
+        `Source: ${check.read}; tests: ${check.tests?.length ?? 0}`,
+        'data'
+      );
+    }
     printCatalogueWarnings(loaded, local.customLayerWarnings);
     return true;
   } catch (error) {
