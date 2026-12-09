@@ -110,10 +110,10 @@ test('text reports lead with realm, outcome, coverage, severity, and one describ
   expect(output.indexOf('Security scan: /alpha')).toBeLessThan(
     output.indexOf('Account lockout disabled — 1 finding')
   );
-  expect(output).toContain('Check: authn.lockout-disabled');
-  expect(output).toContain('Why this matters: This realm does not lock accounts');
-  expect(output).toContain('Why this severity (HIGH):');
-  expect(output).toContain(
+  expect(output).not.toContain('Check: authn.lockout-disabled');
+  expect(output).not.toContain('Impact:');
+  expect(output).not.toContain('Severity:');
+  expect(output).not.toContain(
     'Learn: frodo security checks describe authn.lockout-disabled'
   );
   expect(output).toContain('Outcome: 1 finding(s), 1 new');
@@ -191,8 +191,8 @@ test('describe obtains the current stable finding id', async () => {
   await expect(
     describeSecurityFinding({ ...options(), findingId: id })
   ).resolves.toBe(true);
-  expect(stdout()).toContain('Why this matters: This realm does not lock accounts');
-  expect(stdout()).toContain('Why this severity (HIGH):');
+  expect(stdout()).toContain('Impact: This realm does not lock accounts');
+  expect(stdout()).toContain('Severity:');
   expect(stdout()).toContain('Evidence:');
   expect(stdout()).toContain('Mitigation:');
 });
@@ -204,8 +204,8 @@ test('local check descriptions explain the issue or expose complete JSON', async
   const text = stdout();
   expect(text).toContain('Account lockout disabled');
   expect(text).toContain('Check: authn.lockout-disabled');
-  expect(text).toContain('Why this matters: This realm does not lock accounts');
-  expect(text).toContain('Why this severity (HIGH):');
+  expect(text).toContain('Impact: This realm does not lock accounts');
+  expect(text).toContain('Severity:');
   expect(text).toContain('Source: authn-settings; tests: 2');
 
   logSpy.mockClear();

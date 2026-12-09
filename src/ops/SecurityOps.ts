@@ -203,21 +203,18 @@ function publicScanReport(
   return output;
 }
 
-function printRationale(
+function printExplanation(
   subject: Pick<SecurityCheck, 'explanation' | 'risk' | 'riskRationale'>
 ): void {
   if (subject.explanation)
-    printMessage(`  Why this matters: ${subject.explanation}`, 'data');
+    printMessage(`  Impact: ${subject.explanation}`, 'data');
   else
     printMessage(
-      "  Why this matters: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
+      "  Impact: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
       'warn'
     );
   if (subject.riskRationale)
-    printMessage(
-      `  Why this severity (${subject.risk.toUpperCase()}): ${subject.riskRationale}`,
-      'data'
-    );
+    printMessage(`  Severity: ${subject.riskRationale}`, 'data');
 }
 
 function printScanReport(
@@ -266,13 +263,6 @@ function printScanReport(
       c.heading(`${subject.name ?? check} — ${findings.length} ${noun}`),
       'data'
     );
-    printMessage(c.muted(`  Check: ${check}`), 'data');
-    printRationale(subject);
-    if (subject.origin === 'frodo')
-      printMessage(
-        c.muted(`  Learn: frodo security checks describe ${check}`),
-        'data'
-      );
     if (references) {
       for (const guide of subject.guide ?? [])
         printMessage(c.muted(`  Reference: ${guide}`), 'data');
@@ -443,7 +433,7 @@ export async function describeSecurityFinding(
         `Check: ${description.check}; risk: ${description.risk}; origin: ${description.origin}`,
         'data'
       );
-      printRationale(description);
+      printExplanation(description);
       printMessage(
         `Subject: ${description.subject.type}/${description.subject.id}`,
         'data'
@@ -563,7 +553,7 @@ export async function describeSecurityCheck(
         `Check: ${check.id}; family: ${check.family}; risk: ${check.risk.toUpperCase()}; origin: ${check.origin ?? 'frodo'}`,
         'data'
       );
-      printRationale(check);
+      printExplanation(check);
       printMessage(
         `Deployments: ${check.applies.deployments.join(', ')}; minimum frodo-lib: ${check.requires.lib}`,
         'data'
