@@ -230,10 +230,30 @@ function isBaseline(value: unknown): value is SecurityBaseline {
 }
 
 /**
+ * A baseline that the library refuses: a record of it is damaged or was edited by hand. The input of the
+ * command is at fault, not one realm, so the run ends before any realm is looked at, with exit code 2 (see
+ * https://github.com/rockcarver/frodo-lib/blob/v5.0.0-71/SPEC-security.md, section 5).
+ */
+class UnusableBaselineError extends FrodoError {
+  constructor(file: string, reason: unknown) {
+    super(
+      `Baseline file ${file} cannot be used: ${reason instanceof Error ? reason.message : String(reason)}`
+    );
+    this.name = 'UnusableBaselineError';
+  }
+}
+
+/** The exit code of a command that ended on an error before it looked at a realm. */
+function exitCodeOfError(error: unknown): 1 | 2 {
+  return error instanceof UnusableBaselineError ? 2 : 1;
+}
+
+/**
  * Reads the baseline file once, so that a run works with one copy of it.
  * @param options the options of the command
  * @returns the file and its content, or null when there is no such file
  * @throws {FrodoError} if the file is not JSON or is not a security baseline
+ * @throws {UnusableBaselineError} if the library refuses the baseline
  */
 function readBaseline(options: SecurityOptions): LoadedBaseline | null {
   const file = baselineFile(options);
@@ -241,6 +261,13 @@ function readBaseline(options: SecurityOptions): LoadedBaseline | null {
   const data = readJson<unknown>(file);
   if (!isBaseline(data))
     throw new FrodoError(`Baseline file ${file} is not a security baseline`);
+  try {
+    // the library checks the records of a baseline when it compares with it, and the same check here
+    // refuses a damaged file once, before the first realm, instead of once for every realm
+    frodo.security.baseline.compare([], { baseline: data });
+  } catch (error) {
+    throw new UnusableBaselineError(file, error);
+  }
   return { file, data };
 }
 
@@ -860,7 +887,7 @@ export async function scanSecurity(
     baseline = readBaseline(options);
   } catch (error) {
     printError(error, 'Error scanning security configuration');
-    return 1;
+    return exitCodeOfError(error);
   }
   if (baseline && !belongsToThisEnvironment(baseline, options)) return 1;
   const run = await scanRealms(options, local, {
@@ -1321,7 +1348,7 @@ export async function diffSecurityBaseline(
     baseline = readBaseline(options);
   } catch (error) {
     printError(error, 'Error diffing security baseline');
-    return 1;
+    return exitCodeOfError(error);
   }
   if (!baseline) {
     printMessage(`Baseline does not exist: ${baselineFile(options)}`, 'error');

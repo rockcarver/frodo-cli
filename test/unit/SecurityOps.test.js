@@ -2192,6 +2192,57 @@ describe('--json holds one JSON document, whatever happened', () => {
   });
 });
 
+describe('a baseline that the library refuses', () => {
+  const asked = [];
+  const run = (extra = {}) =>
+    everyRealm({
+      readRealms: async () => (asked.push('realms'), realmList),
+      readSource: (name) => (asked.push(name), source(name)),
+      ...extra,
+    });
+  const MESSAGE = 'has the status "bogus"';
+
+  beforeEach(async () => {
+    asked.length = 0;
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    const baseline = readBaselineFile();
+    const [id] = Object.keys(baseline.findings);
+    baseline.findings[id].status = 'bogus';
+    writeFileSync(options().baseline, JSON.stringify(baseline));
+    clear();
+  });
+
+  test('is an error of the command, not of a realm: said once, before any realm is looked at, exit 2 even with --allow-failures', async () => {
+    for (const allowFailures of [false, true]) {
+      clear();
+      await expect(scanSecurity(run({ allowFailures }))).resolves.toBe(2);
+      expect(count(stderr(), new RegExp(MESSAGE, 'g'))).toBe(1);
+      expect(stderr()).toContain(
+        `Baseline file ${options().baseline} cannot be used`
+      );
+      expect(stderr()).not.toContain('realms failed');
+    }
+    clear();
+    await expect(scanSecurity(run({ json: true }))).resolves.toBe(2);
+    expect(count(stderr(), new RegExp(MESSAGE, 'g'))).toBe(1);
+    expect(asked).toEqual([]);
+  });
+
+  test('is the same error of the command for diff, describe, update and accept', async () => {
+    await expect(diffSecurityBaseline(run())).resolves.toBe(2);
+    expect(count(stderr(), new RegExp(MESSAGE, 'g'))).toBe(1);
+    clear();
+    await expect(
+      describeSecurityFinding({ ...run(), findingId: 'SEC-ATH-B2116112' })
+    ).resolves.toBe(false);
+    expect(count(stderr(), new RegExp(MESSAGE, 'g'))).toBe(1);
+    clear();
+    await expect(updateSecurityBaseline(run())).resolves.toBe(false);
+    expect(count(stderr(), new RegExp(MESSAGE, 'g'))).toBe(1);
+    expect(asked).toEqual([]);
+  });
+});
+
 describe('a --checks or --families value that no check has', () => {
   test('is said once, before any realm is looked at, and ends the run with exit 1 whatever --allow-failures says', async () => {
     const asked = [];
