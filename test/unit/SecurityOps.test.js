@@ -2121,6 +2121,77 @@ describe('what the summary of a run says about --allow-failures', () => {
   });
 });
 
+describe('--json holds one JSON document, whatever happened', () => {
+  const empty = { realm: undefined, readRealms: async () => [] };
+  const failing = {
+    realm: undefined,
+    readRealms: async () => {
+      throw new Error('synthetic realm listing failure');
+    },
+  };
+  const json = { json: true };
+
+  test('a run over every realm prints an array of the reports of the realms that were scanned, and [] when there are none', async () => {
+    // the realm list cannot be read
+    await expect(
+      scanSecurity({ ...options(), ...failing, ...json })
+    ).resolves.toBe(1);
+    expect(JSON.parse(stdout())).toEqual([]);
+    clear();
+    // the realm list is empty
+    await expect(
+      scanSecurity({ ...options(), ...empty, ...json })
+    ).resolves.toBe(2);
+    expect(JSON.parse(stdout())).toEqual([]);
+    clear();
+    // every realm failed
+    scanThrowsOn([1, 2]);
+    await expect(
+      scanSecurity(everyRealm({ ...json, allowFailures: true }))
+    ).resolves.toBe(2);
+    expect(JSON.parse(stdout())).toEqual([]);
+    clear();
+    // a bad --checks value
+    await expect(
+      scanSecurity(everyRealm({ ...json, checks: ['nope.nothing'] }))
+    ).resolves.toBe(1);
+    expect(JSON.parse(stdout())).toEqual([]);
+    clear();
+    // one of two realms failed
+    scanThrowsOn([1]);
+    await scanSecurity(everyRealm({ ...json, allowFailures: true }));
+    expect(JSON.parse(stdout())).toHaveLength(1);
+  });
+
+  test('a baseline diff of every realm says the same', async () => {
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    for (const [change, exitCode] of [
+      [failing, 1],
+      [empty, 2],
+    ]) {
+      clear();
+      await expect(
+        diffSecurityBaseline({ ...everyRealm(), ...change, ...json })
+      ).resolves.toBe(exitCode);
+      expect(JSON.parse(stdout())).toEqual([]);
+    }
+    clear();
+    // every realm failed (a diff has no --allow-failures)
+    scanThrowsOn([1, 2]);
+    await expect(diffSecurityBaseline(everyRealm(json))).resolves.toBe(1);
+    expect(JSON.parse(stdout())).toEqual([]);
+  });
+
+  test('a run for the one realm that is named prints that report, and nothing when the realm could not be scanned', async () => {
+    await scanSecurity({ ...options(), ...json });
+    expect(JSON.parse(stdout()).environment.realms).toEqual(['/alpha']);
+    clear();
+    scanThrowsOn([1]);
+    await expect(scanSecurity({ ...options(), ...json })).resolves.toBe(1);
+    expect(stdout()).toBe('');
+  });
+});
+
 describe('a --checks or --families value that no check has', () => {
   test('is said once, before any realm is looked at, and ends the run with exit 1 whatever --allow-failures says', async () => {
     const asked = [];

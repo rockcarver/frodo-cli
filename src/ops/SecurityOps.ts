@@ -835,6 +835,20 @@ function exitCodeOf(run: RealmRun, allowFailures?: boolean): 0 | 1 | 2 {
   return run.reports.some((report) => report.exitCode === 1) ? 1 : 0;
 }
 
+/**
+ * Prints the reports of a run as JSON, by one rule: stdout holds one JSON array with the report of each realm
+ * that was scanned, `[]` when none was (the run could not list the realms, there were none, or every one failed);
+ * a run for the one realm that is named holds that report as an object, and nothing when it could not be scanned.
+ * @param options the options of the command
+ * @param reports the reports to print, in the order of the realms
+ */
+function printJsonReports(options: SecurityOptions, reports: object[]): void {
+  if (namedRealm(options)) {
+    if (reports.length)
+      printMessage(JSON.stringify(reports[0], null, 2), 'data');
+  } else printMessage(JSON.stringify(reports, null, 2), 'data');
+}
+
 /** Scan one realm or compose independent scans across every realm. */
 export async function scanSecurity(
   options: SecurityOptions
@@ -858,16 +872,15 @@ export async function scanSecurity(
     },
     allowFailures: options.allowFailures,
   });
-  if ('refused' in run) return run.refused;
+  if ('refused' in run) {
+    if (options.json) printJsonReports(options, []);
+    return run.refused;
+  }
   if (options.json) {
-    const reports = run.reports.map((report) =>
-      publicScanReport(report, options.risk)
+    printJsonReports(
+      options,
+      run.reports.map((report) => publicScanReport(report, options.risk))
     );
-    // one realm named: one report; otherwise one report for each realm
-    if (namedRealm(options)) {
-      if (reports.length)
-        printMessage(JSON.stringify(reports[0], null, 2), 'data');
-    } else printMessage(JSON.stringify(reports, null, 2), 'data');
   } else if (!namedRealm(options))
     printOverallScanReport(run.reports, run.total);
   printRunNotes(run.reports, local);
@@ -1321,19 +1334,21 @@ export async function diffSecurityBaseline(
       if (!options.json) printScanReport(report);
     },
   });
-  if ('refused' in run) return run.refused;
+  if ('refused' in run) {
+    if (options.json) printJsonReports(options, []);
+    return run.refused;
+  }
   const changes = run.reports.length
     ? baselineMetadataChanges(run.reports[0], baseline.data)
     : [];
   if (options.json) {
-    const reports = run.reports.map((report) => ({
-      ...publicScanReport(report),
-      metadataChanges: changes,
-    }));
-    if (namedRealm(options)) {
-      if (reports.length)
-        printMessage(JSON.stringify(reports[0], null, 2), 'data');
-    } else printMessage(JSON.stringify(reports, null, 2), 'data');
+    printJsonReports(
+      options,
+      run.reports.map((report) => ({
+        ...publicScanReport(report),
+        metadataChanges: changes,
+      }))
+    );
   } else {
     if (!namedRealm(options)) printOverallScanReport(run.reports, run.total);
     for (const change of changes)

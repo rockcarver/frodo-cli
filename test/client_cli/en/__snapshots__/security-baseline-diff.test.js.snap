@@ -31,7 +31,9 @@ Options:
                             made for another host or deployment type; a file
                             named here only gets a warning.
   --catalogue <file...>     Customer check or layer JSON files.
-  --json                    Output in JSON format.
+  --json                    Output in JSON format: an array with the report of
+                            each realm that was scanned ([] when none was), or
+                            the report itself when a realm is named.
   --policy <file>           Policy override JSON file.
   -h, --help                Help
   -hh, --help-more          Help with all options.

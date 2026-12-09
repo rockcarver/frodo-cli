@@ -22,7 +22,12 @@ export default function setup() {
         'A scan in which no realm could be scanned exits with code 2, also with --allow-failures: a run that looked at nothing says nothing about security. A realm that failed while another was scanned is forgiven by --allow-failures.'
     )
     .usesRealm()
-    .addOption(new Option('--json', 'Output in JSON format.'))
+    .addOption(
+      new Option(
+        '--json',
+        'Output in JSON format: an array with the report of each realm that was scanned ([] when none was), or the report itself when a realm is named.'
+      )
+    )
     .addOption(new Option('-b, --baseline <file>', BASELINE_HELP))
     .addOption(
       new Option(

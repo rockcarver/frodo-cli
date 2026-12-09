@@ -44,7 +44,9 @@ Options:
                              (choices: "critical", "high", "medium", "low",
                              "review", "info", default: "high")
   --families <name...>       Run only the named check families.
-  --json                     Output in JSON format.
+  --json                     Output in JSON format: an array with the report of
+                             each realm that was scanned ([] when none was), or
+                             the report itself when a realm is named.
   --no-custom-layer-warning  Silence only run-level custom-layer warnings.
   --policy <file>            Policy override JSON file.
   --references               Show finding guide references. (default: false)
