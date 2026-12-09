@@ -267,10 +267,28 @@ export async function exportScopesToFile(
 }
 
 /**
+ * Orders two scopes by id, then by name, as text (code units, so that the order does not depend on the
+ * language of the machine).
+ * @param {ScopeSkeleton} a the first scope
+ * @param {ScopeSkeleton} b the second scope
+ * @returns {number} negative if a comes first, positive if b does, 0 if neither
+ */
+function byIdThenName(a: ScopeSkeleton, b: ScopeSkeleton): number {
+  const compare = (x: unknown, y: unknown) => {
+    const left = String(x ?? '');
+    const right = String(y ?? '');
+    return left < right ? -1 : left > right ? 1 : 0;
+  };
+  return compare(a.id, b.id) || compare(a.name, b.name);
+}
+
+/**
  * Export all scopes to separate files named <scope-name>.scope.json. Scope names are unique, but two
  * names can still give one file name (`Zion Operators` and `Zion-Operators`, `a/b` and `ab`, or `Test`
  * and `test` on a file system that ignores case): the scope that comes second is not exported, so that
  * it cannot silently replace the first one, and it is counted as failed with a message that names both.
+ * The scopes are taken in the order of their ids (as text, then their names), not in the order in which
+ * the tenant lists them, so that the scope that is written is the same whatever the order of the listing.
  * A scope that cannot be saved is printed and counted, the others are still saved, and one summary
  * names the ones that failed. A failure to read the scopes fails the command whatever
  * `allowFailures` says.
@@ -287,7 +305,7 @@ export async function exportScopesToFiles(
     const exportData = await exportScopes();
     // the scope that each file of this run was written for, by the key of the file name on any file system
     const written = new Map<string, { name: string; file: string }>();
-    for (const scope of Object.values(exportData.scope)) {
+    for (const scope of Object.values(exportData.scope).sort(byIdThenName)) {
       // a scope whose file cannot be written is recorded, and the others are still saved
       try {
         const file = getTypedFilename(scope.name, 'scope');

@@ -582,6 +582,49 @@ describe('export -A of two scopes whose names give one file name', () => {
     );
   });
 
+  test('the scope that is written does not depend on the order in which the tenant lists the scopes: they are taken by id', async () => {
+    // the ids and the names are in opposite orders for the two pairs that clash, so that the order of the ids
+    // and the order of the names would not write the same scope
+    const tenant = [
+      { id: 'id-4', name: 'Test' },
+      { id: 'id-2', name: 'Zion Operators' },
+      { id: 'id-5', name: 'Alpha' },
+      { id: 'id-1', name: 'Zion-Operators' },
+      { id: 'id-3', name: 'test' },
+    ];
+    const listed = (order) => ({
+      scope: Object.fromEntries(order.map((item) => [item.id, item])),
+    });
+    const run = async (order) => {
+      jest.clearAllMocks();
+      scope.exportScopes.mockResolvedValue(listed(order));
+      const ok = await ops.exportScopesToFiles(true, false);
+      return { ok, files: written(), text: summary() };
+    };
+
+    const asListed = await run(tenant);
+    const reversed = await run([...tenant].reverse());
+    const sorted = await run(
+      [...tenant].sort((a, b) => a.id.localeCompare(b.id))
+    );
+
+    // the scope with the lower id keeps the file name, and the later one fails and names it
+    expect(asListed.ok).toBe(false);
+    expect(asListed.files).toEqual([
+      ['Zion-Operators', 'Zion-Operators.scope.json'],
+      ['test', 'test.scope.json'],
+      ['Alpha', 'Alpha.scope.json'],
+    ]);
+    expect(asListed.text).toContain(
+      '2 of 5 scopes failed:\n' +
+        '  - Zion Operators: not exported: its file Zion-Operators.scope.json is already taken by the scope Zion-Operators\n' +
+        '  - Test: not exported: its file Test.scope.json is already taken by the scope test (test.scope.json, the same file on a file system that ignores case)'
+    );
+    // the same files and the same failed items for every order of the listing
+    expect(reversed).toEqual(asListed);
+    expect(sorted).toEqual(asListed);
+  });
+
   test('a control character, a newline or an ANSI escape in a scope name is written out in the message and in the summary, not sent to the terminal', async () => {
     // the file name drops the escape and the bracket, the newline becomes a dash, the override of the text direction goes
     scope.exportScopes.mockResolvedValue(
