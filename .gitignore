@@ -145,3 +145,9 @@ temp
 # Claude Code personal settings
 .claude/settings.local.json
 dist-sea/
+
+# Build locks of test/e2e/utils/FrodoBinary.cjs: it creates one while it builds
+# the binary for the tests and removes it afterwards. One that gets committed
+# makes every fresh checkout wait ten minutes for a build that is not running.
+.dist-build.lock
+.dist-sea-build.lock
