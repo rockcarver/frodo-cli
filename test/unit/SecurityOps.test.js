@@ -2380,3 +2380,113 @@ describe('the risk filter leaves no heading without a line under it', () => {
     expect(stdout()).toContain('Outcome: 1 finding(s), 1 new');
   });
 });
+
+describe('the verbs that read only local files say each thing once', () => {
+  const customLayer = (extra = {}) => ({
+    schema: 1,
+    catalogue: 'acme',
+    namespace: 'acme',
+    checks: [
+      {
+        id: 'acme.lockout-count',
+        family: 'XAT',
+        title: 'Lockout count is high',
+        name: 'Lockout count',
+        risk: 'low',
+        explanation: 'The count of failures before a lockout is high.',
+        riskRationale: 'A high count lets an attacker try many passwords.',
+        requires: { lib: '5.0.0-71' },
+        applies: { deployments: ['cloud', 'forgeops', 'classic'] },
+        read: 'authn-settings',
+        evaluate: {
+          type: 'property',
+          path: 'accountlockout.loginFailureCount',
+          op: 'gt',
+          value: 20,
+        },
+        subject: { type: 'authn-settings', id: '{realm}' },
+        evidence: ['accountlockout.loginFailureCount'],
+        mitigation: {
+          strategy: 'automatic',
+          summary: 'Lower the count.',
+          reversible: true,
+          manual: { console: 'Realm > Authentication > Settings' },
+          preconditions: [],
+          script: [
+            { op: 'set', path: 'accountlockout.loginFailureCount', to: 5 },
+          ],
+        },
+        tests: [
+          {
+            name: 'a high count is a finding',
+            data: { accountlockout: { loginFailureCount: 30 } },
+            expect: 'finding',
+          },
+          {
+            name: 'a low count is clean',
+            data: { accountlockout: { loginFailureCount: 5 } },
+            expect: 'none',
+          },
+        ],
+      },
+    ],
+    ...extra,
+  });
+  const writeLayer = (extra) => {
+    const file = join(work, 'custom-layer.json');
+    writeFileSync(file, JSON.stringify(customLayer(extra)));
+    return file;
+  };
+  const local = { config: undefined, versions: { lib: '5.0.0-71' } };
+
+  test('checks validate accepts a layer that declares allowAutomatic, and refuses the same layer without it, naming the problem once', async () => {
+    local.config = missingConfig;
+    await expect(
+      validateSecurityChecks([writeLayer({ allowAutomatic: true })], local)
+    ).resolves.toBe(0);
+    expect(stdout()).toMatch(
+      /^(\d+)\/\1 inline tests passed; 0 definition problems$/m
+    );
+    expect(stderr()).not.toContain('allowAutomatic');
+    clear();
+    await expect(
+      validateSecurityChecks([writeLayer({ allowAutomatic: false })], local)
+    ).resolves.toBe(1);
+    const problem =
+      'acme.lockout-count: custom automatic mitigations require allowAutomatic on the layer';
+    expect(count(stderr(), new RegExp(problem, 'g'))).toBe(1);
+    expect(stdout()).toContain('1 definition problems');
+  });
+
+  test('checks validate says a definition that was not loaded once', async () => {
+    local.config = missingConfig;
+    const layer = writeLayer({ allowAutomatic: true });
+    await expect(
+      validateSecurityChecks([layer], {
+        ...local,
+        versions: { lib: '5.0.0-70' },
+      })
+    ).resolves.toBe(0);
+    expect(count(stderr(), /acme\.lockout-count/g)).toBe(1);
+  });
+
+  test('checks status warns about a custom layer, unless the configuration silences the warning', async () => {
+    const layer = writeLayer({ allowAutomatic: true });
+    await expect(
+      statusSecurityChecks({
+        ...local,
+        config: missingConfig,
+        catalogue: [layer],
+      })
+    ).resolves.toBe(true);
+    expect(count(stderr(), /WARNING custom layer acme is in use/g)).toBe(1);
+    clear();
+    const config = join(work, 'config.json');
+    writeFileSync(config, JSON.stringify({ customLayerWarnings: false }));
+    await expect(
+      statusSecurityChecks({ ...local, config, catalogue: [layer] })
+    ).resolves.toBe(true);
+    expect(stderr()).not.toContain('WARNING custom layer');
+    expect(stdout()).toContain('acme (custom)');
+  });
+});

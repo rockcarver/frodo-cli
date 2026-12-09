@@ -1168,7 +1168,12 @@ export async function validateSecurityChecks(
       allowCustomAutomatic: true,
       versions: runtimeVersions(options),
     });
-    printCatalogueWarnings(result, true);
+    // the problems and the definitions not loaded are what this command is for: the text prints each once, below,
+    // and not once more as a warning of the catalogue
+    printCatalogueWarnings(
+      options.json ? result : { ...result, problems: [], notLoaded: [] },
+      true
+    );
     if (options.json) printMessage(JSON.stringify(result, null, 2), 'data');
     else {
       for (const problem of result.problems) printMessage(problem, 'error');
