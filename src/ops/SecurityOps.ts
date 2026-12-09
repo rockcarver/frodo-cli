@@ -211,7 +211,7 @@ function printDetail(
   value: string,
   options: { indent?: string; type?: MessageType; width?: number } = {}
 ): void {
-  const indent = options.indent ?? '  ';
+  const indent = options.indent ?? '';
   const type = options.type ?? 'data';
   const prefix = `${indent}${label ? `${label}: ` : ''}`;
   const width = options.width ?? process.stdout.columns ?? 80;
@@ -232,7 +232,8 @@ function printGuides(guides: SecurityDocumentation[] | undefined): void {
   for (const guide of guides) {
     printDetail(
       '',
-      guide.title ?? `Unresolved documentation reference: ${guide.reference}`
+      guide.title ?? `Unresolved documentation reference: ${guide.reference}`,
+      { indent: '  ' }
     );
     if (guide.url) printMessage(`    ${c.command(guide.url)}`, 'data');
     else printMessage('    No URL is registered for this reference.', 'data');
@@ -243,14 +244,16 @@ function printManualMitigationRoute(
   manual: SecurityCheck['mitigation']['manual']
 ): void {
   if (!manual) return;
-  if (manual.console) printDetail('Console route', manual.console);
-  if (manual.rest) printDetail('REST route', manual.rest);
+  if (manual.console)
+    printDetail('Console route', manual.console, { indent: '  ' });
+  if (manual.rest) printDetail('REST route', manual.rest, { indent: '  ' });
   // manual.docs and check.guide are already de-duplicated into documentation.
 }
 
 function printExplanation(
   subject: Pick<SecurityCheck, 'explanation' | 'risk' | 'riskRationale'>
 ): void {
+  if (subject.riskRationale) printDetail('Severity', subject.riskRationale);
   if (subject.explanation) printDetail('Impact', subject.explanation);
   else
     printDetail(
@@ -258,7 +261,6 @@ function printExplanation(
       "No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
       { type: 'warn' }
     );
-  if (subject.riskRationale) printDetail('Severity', subject.riskRationale);
 }
 
 function formatRisk(risk: SecurityRisk, label: string): string {
@@ -495,28 +497,25 @@ export async function describeSecurityFinding(
       printDetail('Definition', definitionLabel(description.origin), {
         indent: '',
       });
-      printExplanation(description);
       printDetail(
         'Subject',
         `${description.subject.type}/${description.subject.id}`,
         { indent: '' }
       );
-      printGuides(
-        description.documentation ??
-          description.guide?.map((reference) => ({ reference }))
-      );
       printDetail('Evidence', JSON.stringify(description.evidence), {
         indent: '',
       });
+      printExplanation(description);
       printDetail('Mitigation', description.mitigation.summary);
       for (const step of description.mitigation.steps) {
         printDetail(
           step.op,
-          `${step.path ?? step.list ?? ''}: ${JSON.stringify(step.from)} -> ${JSON.stringify(step.to)}`
+          `${step.path ?? step.list ?? ''}: ${JSON.stringify(step.from)} -> ${JSON.stringify(step.to)}`,
+          { indent: '  ' }
         );
       }
       for (const precondition of description.mitigation.preconditions ?? []) {
-        printDetail(precondition.kind, precondition.message);
+        printDetail(precondition.kind, precondition.message, { indent: '  ' });
       }
       if (description.mitigation.warning) {
         printDetail('Warning', description.mitigation.warning, {
@@ -525,6 +524,10 @@ export async function describeSecurityFinding(
         });
       }
       printManualMitigationRoute(description.mitigation.manual);
+      printGuides(
+        description.documentation ??
+          description.guide?.map((reference) => ({ reference }))
+      );
     }
     return true;
   } catch (error) {
@@ -617,24 +620,26 @@ export async function describeSecurityCheck(
       printDetail('Family', check.familyLabel ?? check.family, { indent: '' });
       printRisk(check.risk);
       printDetail('Definition', definitionLabel(check.origin), { indent: '' });
+      printDetail('Configuration source', check.read, { indent: '' });
+      printDetail('Deployments', check.applies.deployments.join(', '), {
+        indent: '',
+      });
+      printDetail('Requires', `frodo-lib >= ${check.requires.lib}`, {
+        indent: '',
+      });
+      if (check.requires.cli)
+        printDetail('Requires', `frodo-cli >= ${check.requires.cli}`, {
+          indent: '',
+        });
+      printDetail('Inline tests', String(check.tests?.length ?? 0), {
+        indent: '',
+      });
       printExplanation(check);
-      printDetail(
-        'Deployments',
-        `${check.applies.deployments.join(', ')}; minimum frodo-lib: ${check.requires.lib}`,
-        { indent: '' }
-      );
-      printGuides(
-        check.documentation ?? check.guide?.map((reference) => ({ reference }))
-      );
-      if (check.basis) printDetail('Review note', check.basis);
       printDetail('Mitigation', check.mitigation.summary);
       printManualMitigationRoute(check.mitigation.manual);
-      printDetail(
-        'Source',
-        `${check.read}; tests: ${check.tests?.length ?? 0}`,
-        {
-          indent: '',
-        }
+      if (check.basis) printDetail('Review note', check.basis);
+      printGuides(
+        check.documentation ?? check.guide?.map((reference) => ({ reference }))
       );
     }
     printCatalogueWarnings(loaded, local.customLayerWarnings);

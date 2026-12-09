@@ -217,10 +217,10 @@ test('local check descriptions wrap text and resolve documentation references', 
   }
   const output = stdout();
   const lines = output.split('\n');
-  const impact = lines.findIndex((line) => line.startsWith('  Impact:'));
+  const impact = lines.findIndex((line) => line.startsWith('Impact:'));
   expect(impact).toBeGreaterThanOrEqual(0);
   expect(lines[impact].length).toBeLessThanOrEqual(60);
-  expect(lines[impact + 1]).toMatch(/^ {10}\S/);
+  expect(lines[impact + 1]).toMatch(/^ {8}\S/);
   expect(lines[impact + 1].length).toBeLessThanOrEqual(60);
   expect(lines[impact]).not.toContain('increasing');
   expect(output).toContain('Advanced Identity Cloud — Account lockout');
@@ -249,7 +249,12 @@ test('local check descriptions explain the issue or expose complete JSON', async
   expect(text).toContain('Check: authn.lockout-disabled');
   expect(text).toContain('Impact: This realm does not lock accounts');
   expect(text).toContain('Severity:');
-  expect(text).toContain('Source: authn-settings; tests: 2');
+  expect(text).toContain('Configuration source: authn-settings');
+  expect(text).toContain('Inline tests: 2');
+  expect(text).toContain('Requires: frodo-lib >= 5.0.0-71');
+  expect(text.indexOf('Severity:')).toBeLessThan(text.indexOf('Impact:'));
+  expect(text.indexOf('Impact:')).toBeLessThan(text.indexOf('Mitigation:'));
+  expect(text.indexOf('Inline tests:')).toBeLessThan(text.indexOf('Severity:'));
   expect(text).toContain('Family: Authentication (ATH)');
   expect(text).toContain('Risk: HIGH');
   expect(text).toContain('Definition: Bundled with Frodo');
@@ -343,6 +348,7 @@ test('custom origins survive warning suppression and JSON output', async () => {
   );
   expect(stdout()).toContain('No URL is registered for this reference.');
   expect(stdout()).toContain('Definition: Custom (customer-provided)');
+  expect(stdout()).toContain('Inline tests: 0');
   expect(stdout()).toContain('Family: Custom (XAT)');
   expect(stdout()).not.toContain('https://acme');
 
