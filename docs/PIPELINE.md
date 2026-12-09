@@ -355,21 +355,30 @@ titles and descriptions of what merged.
   of 1 to 9 December 2026) and 98 % of the 34.5 minutes of the `Test (26)` job
   was the Jest step; the suite grew by about 4 minutes a week for six weeks. A
   model from five runs predicted about 13.6 minutes for four shards balanced by
-  duration. The first run of the pull request that introduced the shards
-  (9 December 2026) took 574, 512, 484 and 543 seconds of jest (9.6, 8.5, 8.1 and
-  9.0 minutes) on its four shards and 12.2 minutes from the start of the run to
-  the last required check; the unsharded run of its base commit on `main`, half an
-  hour earlier, took 1,871 seconds of jest and 34.5 minutes. The suites, tests and
-  snapshots of the four shards add up to that run plus what the pull request
-  added. The slowest shard took 8.7 % more than the mean: the file was made from
-  runs on slower runners than this one drew (the fake-tenant suites ran at 0.81
-  of their recorded time, the PTY suites at 0.97), so the shards gained unequally.
-  Runner speed alone varied by a factor of 1.7 before the change, so a few runs
-  are not a distribution. Not measured: how the concurrency limit of the
-  organization (20 jobs on the Free plan, shared by all repositories) behaves
-  when several pull requests run at once, how long the balance of the first file
-  holds as the suite grows, and any effect on flaky PTY suites of drawing four
-  runners instead of one.
+  duration. Three runs of the change on 9 December 2026 (two of the pull request
+  that introduced the shards, one `ci-only` dispatch) took 12.2, 14.2 and 14.6
+  minutes from the start of the run to the last required check, and 574, 682 and
+  667 seconds of jest on their slowest shard; the unsharded run of the base
+  commit on `main`, half an hour before the first, took 34.5 minutes and 1,871
+  seconds. The suites, tests and snapshots of the four shards add up to that run
+  plus what the pull request added. The slowest shard took 9 to 20 % more than
+  the mean of its four. Two causes show in the data. The first file came from
+  runs on slower runners than the first run drew: the fake-tenant suites ran at
+  0.81 of their recorded time and the PTY suites at 0.97, so the shards gained
+  unequally. And one runner can be slow as a whole: the suites of shard 3 took
+  1,448, 1,430 and 1,995 seconds in the three runs. A file refreshed from the
+  artifacts of the first run would, in a simulation, have split the suite times
+  of the second run to within 2.5 % of equal and those of the third to within
+  5 %, which is the case for the refresh tool. Runner speed alone varied by a
+  factor of 1.7 before the change, so three runs are not a distribution. Not
+  measured: how the concurrency limit of the organization (20 jobs on the Free
+  plan, shared by all repositories) behaves when several pull requests run at
+  once, how long the balance of the first file holds as the suite grows, any
+  effect on flaky PTY suites of drawing four runners instead of one, and the
+  skipped matrix of a pull request that changes no code (a pull request to
+  `main` that changes only a skill file cannot show it before this change is
+  merged; the gate's reading of a skipped matrix is unchanged and covered by
+  `test/unit/PipelineClassification.test.js`).
 
 ### Test gate
 
