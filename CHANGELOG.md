@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `config pull` and `config push` of `access-config`, `audit`, `email-provider`, `ui-config`, `kba` and `locales`, and the steps of the same names in `config pull all`, `config pull all-static` and `config push all-static`, now run on the library's file-set functions (#1514, #1518, #1520). The requests and the names of the files stay the same. Differences, listed in MIGRATION.md: a push refuses a file whose `_id` is not the id of its type (exit 1, nothing sent; it used to write the entity that the `_id` named), a pull of locales leaves out a locale whose id is `uilocale/` followed by more than one name or by a name that cannot be a file name (a line and exit 1; an entry whose id does not start with `uilocale/` is a notice and exit 0), a pull writes `${` as `\${` and a push reads it back as text, and a push of locales reads only the `.json` files of its folder.
 - `config delete connector-definitions`, `config delete cors` and `config delete services` refuse a listed id that holds a semicolon (it counts as failed, the command exits 1 and no request is sent for it), and the delete of a connector definition gives the library the name as it is, without `encodeURIComponent` (#1521).
+- Updated `frodo-lib` to 5.0.0-61 (#1521; 5.0.0-58 in #1505, 5.0.0-59 in #1513 and 5.0.0-60 in #1516): `deleteMapping` writes the stored `sync` configuration back as it was; the file-set engine reports what a pull left out; file sets for the access, audit, UI and email-provider configuration, for the UI locales, for the IDM authentication configuration, for the connector servers and for the cookie domains; and the delete functions of services, IDM configuration, connectors, mappings and email templates refuse an id that is not one name.
 
 ### Fixed
 - Updated `config delete connector-definitions` to exit with code 1 during a dry run when a listed ID is refused for not being a plain name, aligning behavior with real run outcomes. The `--allow-failures` flag maintains an exit code of 0 as expected. (#1508)
@@ -52,18 +53,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Introduced `config-manager push all-static` command, which pushes all static configurations as written by `pull all-static`. This command ensures consistency across environments. (commit 91b58cf27)
 - Added `config-manager push oauth-clients` and `config-manager push agents` commands, replacing the deprecated `oauth2-agents` command. These commands allow for more granular management of OAuth2 clients and agents. (commit ad624646c)
 - Each history entry in the web console now carries a stable ID, displayed in front of the entry, enhancing traceability. (commit 9978f1b41)
-- History in the web console is now shared across connections and surfaces, with multi-line entries read as one. The terminal prompt now names the environment for clarity. (commit 9f22ebe81)
+- The terminal console of `frodo shell` now shares the history file of the web console, one for every connection and surface, and each entry carries the host it ran against. A line break of a multi-line entry shows as a paragraph mark in the terminal search, in `.history` and in the web search rows, and the terminal prompt names the connected environment. (commit 9f22ebe81)
 
 ### Changed
-- The web console UX has been improved to handle paste, history, search, and state resets more intuitively, enhancing user experience. (PR #1478)
+- The terminal console and the web console of `frodo shell` handle paste, history, search and state resets more intuitively: a paste into the terminal fills the prompt and runs as one unit on Enter, the history search draws a multi-line entry as one row, `.clear` resets the session state, and the web console keeps its header still and deletes one history entry (PR #1478).
 - Updated `frodo-lib` to 5.0.0-56 (#1484): the file set shapes, a builder, an in-memory reader and the engine for pulling and pushing file sets.
 
 ### Deprecated
 - The `config-manager oauth2-agents` command is now deprecated in favor of the new `oauth-clients` and `agents` commands. Users are encouraged to transition to the new commands for future compatibility. (commit ad624646c)
 
 ### Fixed
-- Corrected the web console to ensure that a pasted multi-line script is treated as a single history entry, preventing reverse line storage and reducing errors. (commit f967ba351)
-- Resolved an issue where the search buffer in the web console only carried the first line of a multi-line entry, ensuring complete entry visibility during search operations. (commit d8e21451f)
+- Corrected the terminal console of `frodo shell` so that a pasted multi-line script is stored as one history entry and not as its lines in reverse. (commit f967ba351)
+- While the history search (Ctrl+R) of the terminal console of `frodo shell` is open, the search buffer carries the first line of a multi-line entry only, so that scrolling the list leaves no rows of the previous frame on the screen; Enter and Tab still put the whole entry on the line. (commit d8e21451f)
 - Fixed the web console's Connect button positioning to sit correctly to the right of the profile dropdown, improving layout consistency. (commit 27ed68cb1)
 
 ## [v5.0.0-34] - 2026-11-25
