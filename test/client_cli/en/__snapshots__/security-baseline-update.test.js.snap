@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'security baseline update' should be expected english 1`] = `
 "Usage: frodo security baseline update [options] [host] [realm] [username] [password]
 
-[Experimental] Update an existing baseline from a current security scan.
+[Experimental] Update an existing baseline from a current security scan. Without
+a realm, every realm is scanned and updated; with a realm, only that one.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
@@ -24,7 +25,11 @@ Arguments:
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic
                             mitigation plans. (default: false)
-  -b, --baseline <file>     Baseline file to update.
+  -b, --baseline <file>     Baseline file to update. Default:
+                            .frodo/security-scan/<connection alias or
+                            host>.baseline.json, which is refused when it was
+                            made for another host or deployment type; a file
+                            named here only gets a warning.
   --catalogue <file...>     Customer check or layer JSON files.
   --policy <file>           Policy override JSON file.
   --prune                   Drop resolved findings from the baseline. (default:

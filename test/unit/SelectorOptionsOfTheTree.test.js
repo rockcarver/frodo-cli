@@ -307,6 +307,7 @@ const PINNED_OBJECT_ROWS = {
   'frodo node type describe::nodeType': 'id',
   'frodo node type describe::nodeTypeVersion': 'id',
   'frodo security baseline accept::check': 'id',
+  'frodo security baseline accept::realm': 'realm',
   'frodo realm add-custom-domain::domain': 'name',
   'frodo realm remove-custom-domain::domain': 'name',
   'frodo script export::script': 'name',
@@ -592,7 +593,7 @@ describe('the selector options of the command tree', () => {
     expect(inTable.length).toBe(Object.keys(PINNED_OBJECT_ROWS).length);
     expect(closed.length).toBeGreaterThan(300);
     expect(named.length).toBeGreaterThan(500);
-    expect(new Set(inTable.map((o) => o.option.flags)).size).toBe(21);
+    expect(new Set(inTable.map((o) => o.option.flags)).size).toBe(22);
     expect(new Set(named.map((o) => o.option.flags)).size).toBe(
       Object.keys(NOT_AN_OBJECT).length
     );

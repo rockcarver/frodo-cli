@@ -3,13 +3,22 @@ import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { createSecurityBaseline } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
+import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security baseline create');
   program
-    .description('Create a baseline from a current security scan.')
-    .addOption(new Option('-b, --baseline <file>', 'Baseline file to create.'))
+    .description(
+      'Create a baseline from a current security scan. Without a realm, the baseline holds every realm; with a realm, only that one.'
+    )
+    .usesRealm()
+    .addOption(
+      new Option(
+        '-b, --baseline <file>',
+        'Baseline file to create. Default: .frodo/security-scan/<connection alias or host>.baseline.json. A file that exists is never replaced.'
+      )
+    )
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
@@ -43,7 +52,12 @@ export default function setup() {
         process.exitCode = 1;
         return;
       }
-      if (!(await createSecurityBaseline(options))) {
+      if (
+        !(await createSecurityBaseline({
+          ...options,
+          realm: realmOfRun(command, realm),
+        }))
+      ) {
         process.exitCode = 1;
         return;
       }

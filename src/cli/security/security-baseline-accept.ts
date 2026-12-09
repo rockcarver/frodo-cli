@@ -3,6 +3,7 @@ import * as s from '../../help/SampleData';
 import { acceptSecurityBaseline } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import { withOptionAlias } from '../OptionAlias';
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -13,11 +14,27 @@ export default function setup() {
   );
   program
     .description('Accept one finding or a whole check in a local baseline.')
-    .addOption(new Option('-i, --id <id>', 'Security finding id.'))
+    .addOption(
+      withOptionAlias(
+        new Option('-i, --finding-id <id>', 'Security finding id.'),
+        ['--id']
+      )
+    )
     .addOption(
       new Option('--check <id>', 'Accept every finding for this check id.')
     )
-    .addOption(new Option('-b, --baseline <file>', 'Baseline file to update.'))
+    .addOption(
+      new Option(
+        '--realm <realm>',
+        'Accept only the findings of this realm. Needed with --check when the baseline holds that check in more than one realm.'
+      )
+    )
+    .addOption(
+      new Option(
+        '-b, --baseline <file>',
+        'Baseline file to update. This command has no connection to name a default file after.'
+      ).makeOptionMandatory()
+    )
     .addOption(
       new Option(
         '--reason <text>',
@@ -37,7 +54,7 @@ export default function setup() {
       )
     )
     .requireOneOf({
-      options: ['id', 'check'],
+      options: ['findingId', 'check'],
       purpose: 'select a finding or check to accept',
     })
     .addHelpText(

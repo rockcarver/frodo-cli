@@ -1,23 +1,29 @@
-import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { scanSecurity } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
+import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../FrodoCommand';
 
-const { DEFAULT_REALM_KEY } = frodo.utils.constants;
+const BASELINE_HELP =
+  'Baseline file to compare. Default: .frodo/security-scan/<connection alias or host>.baseline.json, which is refused when it was made for another host or deployment type; a file named here only gets a warning.';
 const risks = ['critical', 'high', 'medium', 'low', 'review', 'info'];
 
 export default function setup() {
   const program = new FrodoCommand('frodo security scan');
   program.multiOp();
   program
-    .description(
-      'Scan security posture across all realms or one selected realm.'
+    .summary(
+      'Scan security posture. Without a realm, every realm is scanned; with a realm, only that one.'
     )
+    .description(
+      'Scan security posture. Without a realm, every realm is scanned; with a realm, only that one.\n\n' +
+        'A scan in which no realm could be scanned exits with code 2, also with --allow-failures: a run that looked at nothing says nothing about security. A realm that failed while another was scanned is forgiven by --allow-failures.'
+    )
+    .usesRealm()
     .addOption(new Option('--json', 'Output in JSON format.'))
-    .addOption(new Option('-b, --baseline <file>', 'Baseline file to compare.'))
+    .addOption(new Option('-b, --baseline <file>', BASELINE_HELP))
     .addOption(
       new Option(
         '--fail-on <risk>',
@@ -90,10 +96,8 @@ export default function setup() {
       }
       const code = await scanSecurity({
         ...options,
-        realm:
-          realm && realm !== DEFAULT_REALM_KEY
-            ? realm
-            : (process.env.FRODO_REALM ?? undefined),
+        // the realm that the picker may have written, read now: the parameter is the one from before the login
+        realm: realmOfRun(command, realm),
         allowFailures: options.allowFailures,
       });
       if (code !== 0) {

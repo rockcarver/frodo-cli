@@ -21,9 +21,10 @@ Commands:
   checks            [Experimental] Inspect and validate security catalogue
                     definitions.
   describe          [Experimental] Describe one current security finding and its
-                    mitigation plan.
-  scan              [Experimental] Scan security posture across all realms or
-                    one selected realm.
+                    mitigation plan. Without a realm, every realm is searched
+                    for the finding; with a realm, only that one.
+  scan              [Experimental] Scan security posture. Without a realm, every
+                    realm is scanned; with a realm, only that one.
 
 Utilities:
   help              display help for command

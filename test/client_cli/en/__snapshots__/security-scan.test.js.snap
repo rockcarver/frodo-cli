@@ -3,7 +3,12 @@
 exports[`CLI help interface for 'security scan' should be expected english 1`] = `
 "Usage: frodo security scan [options] [host] [realm] [username] [password]
 
-[Experimental] Scan security posture across all realms or one selected realm.
+[Experimental] Scan security posture. Without a realm, every realm is scanned;
+with a realm, only that one.
+
+A scan in which no realm could be scanned exits with code 2, also with
+--allow-failures: a run that looked at nothing says nothing about security. A
+realm that failed while another was scanned is forgiven by --allow-failures.
 
 Arguments:
   host                       AM base URL, e.g.: https://cdk.iam.example.com/am.
@@ -28,7 +33,11 @@ Options:
                              code 0. Without this option the command runs every
                              operation, prints a summary of what failed and
                              exits with code 1.
-  -b, --baseline <file>      Baseline file to compare.
+  -b, --baseline <file>      Baseline file to compare. Default:
+                             .frodo/security-scan/<connection alias or
+                             host>.baseline.json, which is refused when it was
+                             made for another host or deployment type; a file
+                             named here only gets a warning.
   --catalogue <file...>      Customer check or layer JSON files.
   --checks <id...>           Run only the named checks.
   --fail-on <risk>           Fail on new or reopened findings at this risk.

@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'security baseline create' should be expected english 1`] = `
 "Usage: frodo security baseline create [options] [host] [realm] [username] [password]
 
-[Experimental] Create a baseline from a current security scan.
+[Experimental] Create a baseline from a current security scan. Without a realm,
+the baseline holds every realm; with a realm, only that one.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
@@ -24,7 +25,10 @@ Arguments:
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic
                             mitigation plans. (default: false)
-  -b, --baseline <file>     Baseline file to create.
+  -b, --baseline <file>     Baseline file to create. Default:
+                            .frodo/security-scan/<connection alias or
+                            host>.baseline.json. A file that exists is never
+                            replaced.
   --catalogue <file...>     Customer check or layer JSON files.
   --policy <file>           Policy override JSON file.
   -h, --help                Help

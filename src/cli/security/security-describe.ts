@@ -3,21 +3,28 @@ import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { describeSecurityFinding } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
+import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security describe');
   program
     .description(
-      'Describe one current security finding and its mitigation plan.'
+      'Describe one current security finding and its mitigation plan. Without a realm, every realm is searched for the finding; with a realm, only that one.'
     )
+    .usesRealm()
     .addOption(
       new Option(
         '-i, --finding-id <id>',
         'Security finding id.'
       ).makeOptionMandatory()
     )
-    .addOption(new Option('-b, --baseline <file>', 'Baseline file to compare.'))
+    .addOption(
+      new Option(
+        '-b, --baseline <file>',
+        'Baseline file to compare. Default: .frodo/security-scan/<connection alias or host>.baseline.json, which is refused when it was made for another host or deployment type; a file named here only gets a warning.'
+      )
+    )
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
@@ -60,7 +67,12 @@ export default function setup() {
         process.exitCode = 1;
         return;
       }
-      if (!(await describeSecurityFinding(options))) {
+      if (
+        !(await describeSecurityFinding({
+          ...options,
+          realm: realmOfRun(command, realm),
+        }))
+      ) {
         process.exitCode = 1;
         return;
       }

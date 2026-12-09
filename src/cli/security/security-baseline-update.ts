@@ -3,13 +3,22 @@ import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { updateSecurityBaseline } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
+import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security baseline update');
   program
-    .description('Update an existing baseline from a current security scan.')
-    .addOption(new Option('-b, --baseline <file>', 'Baseline file to update.'))
+    .description(
+      'Update an existing baseline from a current security scan. Without a realm, every realm is scanned and updated; with a realm, only that one.'
+    )
+    .usesRealm()
+    .addOption(
+      new Option(
+        '-b, --baseline <file>',
+        'Baseline file to update. Default: .frodo/security-scan/<connection alias or host>.baseline.json, which is refused when it was made for another host or deployment type; a file named here only gets a warning.'
+      )
+    )
     .addOption(
       new Option(
         '--prune',
@@ -49,7 +58,12 @@ export default function setup() {
         process.exitCode = 1;
         return;
       }
-      if (!(await updateSecurityBaseline(options))) {
+      if (
+        !(await updateSecurityBaseline({
+          ...options,
+          realm: realmOfRun(command, realm),
+        }))
+      ) {
         process.exitCode = 1;
         return;
       }

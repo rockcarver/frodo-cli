@@ -3,7 +3,8 @@
 exports[`CLI help interface for 'security baseline diff' should be expected english 1`] = `
 "Usage: frodo security baseline diff [options] [host] [realm] [username] [password]
 
-[Experimental] Compare current security findings with a baseline.
+[Experimental] Compare current security findings with a baseline. Without a
+realm, every realm is compared; with a realm, only that one.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
@@ -24,7 +25,11 @@ Arguments:
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic
                             mitigation plans. (default: false)
-  -b, --baseline <file>     Baseline file to compare.
+  -b, --baseline <file>     Baseline file to compare. Default:
+                            .frodo/security-scan/<connection alias or
+                            host>.baseline.json, which is refused when it was
+                            made for another host or deployment type; a file
+                            named here only gets a warning.
   --catalogue <file...>     Customer check or layer JSON files.
   --json                    Output in JSON format.
   --policy <file>           Policy override JSON file.

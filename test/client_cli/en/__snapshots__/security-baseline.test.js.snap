@@ -19,11 +19,14 @@ Commands:
   accept            [Experimental] Accept one finding or a whole check in a
                     local baseline.
   create            [Experimental] Create a baseline from a current security
-                    scan.
+                    scan. Without a realm, the baseline holds every realm; with
+                    a realm, only that one.
   diff              [Experimental] Compare current security findings with a
-                    baseline.
+                    baseline. Without a realm, every realm is compared; with a
+                    realm, only that one.
   update            [Experimental] Update an existing baseline from a current
-                    security scan.
+                    security scan. Without a realm, every realm is scanned and
+                    updated; with a realm, only that one.
 
 Utilities:
   help              display help for command

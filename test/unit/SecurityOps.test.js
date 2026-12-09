@@ -1,25 +1,33 @@
-import { jest } from '@jest/globals';
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { state } from '@rockcarver/frodo-lib';
+import { jest } from '@jest/globals';
+import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 import {
   acceptSecurityBaseline,
   createSecurityBaseline,
-  describeSecurityFinding,
   describeSecurityCheck,
+  describeSecurityFinding,
+  diffSecurityBaseline,
   listSecurityChecks,
   scanSecurity,
+  statusSecurityChecks,
   updateSecurityBaseline,
   validateSecurityChecks,
 } from '../../src/ops/SecurityOps.ts';
+
+const packageJson = JSON.parse(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
+);
 
 let work;
 let logSpy;
@@ -27,6 +35,9 @@ let errorSpy;
 let previousVersion;
 let missingConfig;
 let previousDirectory;
+let previousAlias;
+let previousHost;
+let previousDeployment;
 
 const source = (name) => {
   if (name === 'session-service') return {};
@@ -59,6 +70,9 @@ beforeEach(() => {
   missingConfig = join(work, 'missing-config.json');
   previousVersion = state.getFrodoVersion();
   previousDirectory = state.getDirectory();
+  previousAlias = state.getAlias();
+  previousHost = state.getHost();
+  previousDeployment = state.getDeploymentType();
   state.setDirectory('');
   state.setFrodoVersion('v5.0.0-70 [test-node]');
   state.setDeploymentType('cloud');
@@ -71,6 +85,9 @@ beforeEach(() => {
 afterEach(() => {
   state.setFrodoVersion(previousVersion);
   state.setDirectory(previousDirectory);
+  state.setAlias(previousAlias);
+  state.setHost(previousHost);
+  state.setDeploymentType(previousDeployment);
   logSpy.mockRestore();
   errorSpy.mockRestore();
   rmSync(work, { recursive: true, force: true });
@@ -97,11 +114,17 @@ test('default gating ignores the decorated native display version', async () => 
     })
   ).resolves.toBe(0);
   const report = JSON.parse(stdout());
-  expect(report.tool.lib).toBe('5.0.0-70');
-  expect(report.catalogue.notLoaded).toHaveLength(13);
-  expect(report.catalogue.notLoaded[0].reason).toBe(
-    'needs frodo-lib >= 5.0.0-71'
-  );
+  const library = frodo.security.checks.status().versions.lib;
+  // the version of the library package gates the catalogue, never the decorated display text of the state
+  expect(report.tool.lib).toBe(library);
+  expect(report.tool.lib).not.toContain('test-node');
+  expect(report.tool.cli).toBe(packageJson.version);
+  const prerelease = Number(library.split('-')[1]);
+  expect(report.catalogue.notLoaded).toHaveLength(prerelease < 71 ? 13 : 0);
+  if (prerelease < 71)
+    expect(report.catalogue.notLoaded[0].reason).toBe(
+      'needs frodo-lib >= 5.0.0-71'
+    );
 });
 
 test('text reports lead with realm, outcome, coverage, severity, and one describe hint', async () => {
@@ -150,7 +173,9 @@ test('tenant-wide text reports separate realm sections and name unreadable sourc
 test('baseline create, known scan, update, and accept persist pure data', async () => {
   await expect(createSecurityBaseline(options())).resolves.toBe(true);
   const created = JSON.parse(readFileSync(options().baseline, 'utf8'));
-  expect(created.findings[Object.keys(created.findings)[0]].status).toBe('open');
+  expect(created.findings[Object.keys(created.findings)[0]].status).toBe(
+    'open'
+  );
   expect(readFileSync(options().baseline, 'utf8')).not.toContain(
     'fake-secret-must-not-leak'
   );
@@ -158,15 +183,15 @@ test('baseline create, known scan, update, and accept persist pure data', async 
   logSpy.mockClear();
   await expect(scanSecurity({ ...options(), json: true })).resolves.toBe(0);
   expect(JSON.parse(stdout()).findings[0].status).toBe('known');
-  await expect(updateSecurityBaseline({ ...options(), prune: true })).resolves.toBe(
-    true
-  );
+  await expect(
+    updateSecurityBaseline({ ...options(), prune: true })
+  ).resolves.toBe(true);
 
   const id = Object.keys(created.findings)[0];
   await expect(
     acceptSecurityBaseline({
       ...options(),
-      id,
+      findingId: id,
       reason: 'Reviewed test exception',
       owner: 'security-owner',
       expires: '2027-03-31',
@@ -354,7 +379,10 @@ test('custom origins survive warning suppression and JSON output', async () => {
   const defaultLayer = join(work, '.frodo', 'security-scan', 'layers');
   mkdirSync(defaultLayer, { recursive: true });
   const standalone = JSON.parse(readFileSync(layerFile, 'utf8')).checks[0];
-  writeFileSync(join(defaultLayer, 'standalone.json'), JSON.stringify(standalone));
+  writeFileSync(
+    join(defaultLayer, 'standalone.json'),
+    JSON.stringify(standalone)
+  );
   state.setDirectory(work);
   logSpy.mockClear();
   const scanArguments = {
@@ -377,19 +405,28 @@ test('JSON risk filtering hides findings without changing counts', async () => {
   expect(report.findings).toEqual([]);
   expect(report.summary.total).toBe(1);
   expect(report.summary.byRisk.high).toBe(1);
-  expect(report.tool.cli).toBe('5.0.0-38');
+  expect(report.tool.cli).toBe(packageJson.version);
 });
 
 test('relative reads and writes honor the configured working directory', async () => {
   state.setDirectory(work);
   writeFileSync(join(work, 'policy.json'), JSON.stringify({}));
   await expect(
-    createSecurityBaseline({ ...options(), policy: 'policy.json', baseline: 'relative.json' })
+    createSecurityBaseline({
+      ...options(),
+      policy: 'policy.json',
+      baseline: 'relative.json',
+    })
   ).resolves.toBe(true);
   expect(existsSync(join(work, 'relative.json'))).toBe(true);
   logSpy.mockClear();
   await expect(
-    scanSecurity({ ...options(), policy: 'policy.json', baseline: 'relative.json', json: true })
+    scanSecurity({
+      ...options(),
+      policy: 'policy.json',
+      baseline: 'relative.json',
+      json: true,
+    })
   ).resolves.toBe(0);
   expect(JSON.parse(stdout()).environment.realms).toEqual(['/alpha']);
 });
@@ -550,7 +587,9 @@ test('baseline diff reports catalogue and policy metadata changes', async () => 
   writeFileSync(options().baseline, JSON.stringify(baseline));
   logSpy.mockClear();
   const { diffSecurityBaseline } = await import('../../src/ops/SecurityOps.ts');
-  await expect(diffSecurityBaseline({ ...options(), json: true })).resolves.toBe(0);
+  await expect(
+    diffSecurityBaseline({ ...options(), json: true })
+  ).resolves.toBe(0);
   expect(JSON.parse(stdout()).metadataChanges).toEqual([
     'catalogue layer 2026-12-08',
     'policy',
@@ -558,15 +597,1177 @@ test('baseline diff reports catalogue and policy metadata changes', async () => 
 });
 
 test('local list and validation use the unreleased catalogue only in the test state', async () => {
-  await expect(listSecurityChecks({ config: missingConfig, json: true, versions: { lib: '5.0.0-71' } })).resolves.toBe(
-    true
-  );
+  await expect(
+    listSecurityChecks({
+      config: missingConfig,
+      json: true,
+      versions: { lib: '5.0.0-71' },
+    })
+  ).resolves.toBe(true);
   expect(JSON.parse(stdout()).checks).toHaveLength(13);
   logSpy.mockClear();
-  await expect(validateSecurityChecks([], { config: missingConfig, json: true, versions: { lib: '5.0.0-71' } })).resolves.toBe(
-    0
-  );
+  await expect(
+    validateSecurityChecks([], {
+      config: missingConfig,
+      json: true,
+      versions: { lib: '5.0.0-71' },
+    })
+  ).resolves.toBe(0);
   const result = JSON.parse(stdout());
   expect(result.testResults).toHaveLength(23);
   expect(result.ok).toBe(true);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Review round 1 of the pull request: the realms of a run, the baseline file, the notices and the exit codes.
+// ---------------------------------------------------------------------------------------------------------------------
+
+const realmList = [
+  { name: 'alpha', parentPath: '/' },
+  { name: 'bravo', parentPath: '/' },
+];
+
+/** The options of a run over every realm: no realm is named and the tenant has alpha and bravo. */
+const everyRealm = (extra = {}) => ({
+  ...options(),
+  realm: undefined,
+  readRealms: async () => realmList,
+  ...extra,
+});
+
+const readBaselineFile = () =>
+  JSON.parse(readFileSync(options().baseline, 'utf8'));
+const clear = () => {
+  logSpy.mockClear();
+  errorSpy.mockClear();
+};
+const count = (text, pattern) => (text.match(pattern) ?? []).length;
+
+describe('a baseline covers the realms that the scan covers', () => {
+  test('create, scan, diff and update work on every realm when none is named', async () => {
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    const created = readBaselineFile();
+    expect(
+      Object.values(created.findings)
+        .map((f) => f.realm)
+        .sort()
+    ).toEqual(['/alpha', '/bravo']);
+
+    // the scan right after the create has nothing new in any realm
+    clear();
+    await expect(scanSecurity({ ...everyRealm(), json: true })).resolves.toBe(
+      0
+    );
+    expect(
+      JSON.parse(stdout()).map((report) => report.summary.byStatus.known)
+    ).toEqual([1, 1]);
+
+    clear();
+    await expect(
+      diffSecurityBaseline({ ...everyRealm(), json: true })
+    ).resolves.toBe(0);
+    const diffs = JSON.parse(stdout());
+    expect(diffs.map((report) => report.environment.realms)).toEqual([
+      ['/alpha'],
+      ['/bravo'],
+    ]);
+    expect(diffs.map((report) => report.metadataChanges)).toEqual([[], []]);
+
+    // the second realm is fixed: the update with --prune drops its record and keeps the first realm's
+    let reads = 0;
+    clear();
+    await expect(
+      updateSecurityBaseline({
+        ...everyRealm(),
+        prune: true,
+        readSource: (name) =>
+          ++reads === 2
+            ? { accountlockout: { loginFailureLockoutMode: true } }
+            : source(name),
+      })
+    ).resolves.toBe(true);
+    expect(reads).toBe(2);
+    expect(
+      Object.values(readBaselineFile().findings).map((f) => f.realm)
+    ).toEqual(['/alpha']);
+  });
+
+  test('diff of one named realm is one report, of every realm an array with the overall result', async () => {
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    clear();
+    await expect(
+      diffSecurityBaseline({ ...everyRealm({ realm: 'bravo' }), json: true })
+    ).resolves.toBe(0);
+    expect(JSON.parse(stdout()).environment.realms).toEqual(['/bravo']);
+    clear();
+    await expect(diffSecurityBaseline(everyRealm())).resolves.toBe(0);
+    expect(stdout()).toContain('Security scan: /alpha');
+    expect(stdout()).toContain('Security scan: /bravo');
+    expect(stdout()).toContain('Overall scan result');
+    expect(stdout()).toContain('Realms scanned: 2/2');
+  });
+
+  test('describe finds a finding in the realm it belongs to when no realm is named, and stops there', async () => {
+    let reads = 0;
+    const counting = (name) => {
+      reads++;
+      return source(name);
+    };
+    await expect(
+      scanSecurity({ ...everyRealm({ readSource: counting }), json: true })
+    ).resolves.toBe(1);
+    const ids = JSON.parse(stdout()).map((report) => report.findings[0].id);
+    expect(ids[0]).not.toBe(ids[1]);
+
+    for (const [index, expectedReads] of [
+      [0, 1],
+      [1, 2],
+    ]) {
+      clear();
+      reads = 0;
+      await expect(
+        describeSecurityFinding(
+          everyRealm({
+            readSource: counting,
+            findingId: ids[index],
+            json: true,
+          })
+        )
+      ).resolves.toBe(true);
+      expect(JSON.parse(stdout()).id).toBe(ids[index]);
+      // the realms are looked at in turn, and the run ends in the realm that has the finding
+      expect(reads).toBe(expectedReads);
+    }
+    clear();
+    await expect(
+      describeSecurityFinding(everyRealm({ findingId: 'SEC-ATH-00000000' }))
+    ).resolves.toBe(false);
+    expect(stderr()).toContain('Finding not found: SEC-ATH-00000000');
+  });
+
+  test('describe of a named realm looks in that realm only', async () => {
+    await expect(scanSecurity({ ...everyRealm(), json: true })).resolves.toBe(
+      1
+    );
+    const [, bravo] = JSON.parse(stdout()).map(
+      (report) => report.findings[0].id
+    );
+    clear();
+    await expect(
+      describeSecurityFinding(everyRealm({ realm: 'alpha', findingId: bravo }))
+    ).resolves.toBe(false);
+    expect(stderr()).toContain(`Finding not found: ${bravo}`);
+  });
+});
+
+describe('the notice for a deployment type that is not validated', () => {
+  beforeEach(() => state.setDeploymentType('forgeops'));
+
+  const noticeCount = () => count(stderr(), /NOTICE this deployment type/g);
+
+  test('is printed once for a scan over every realm, in text and in JSON, and once for one realm', async () => {
+    await expect(scanSecurity(everyRealm())).resolves.toBe(1);
+    expect(noticeCount()).toBe(1);
+    clear();
+    await expect(scanSecurity({ ...everyRealm(), json: true })).resolves.toBe(
+      1
+    );
+    expect(noticeCount()).toBe(1);
+    // the JSON on stdout is still one document
+    expect(() => JSON.parse(stdout())).not.toThrow();
+    clear();
+    await expect(scanSecurity(options())).resolves.toBe(1);
+    expect(noticeCount()).toBe(1);
+  });
+
+  test('is printed once by create, update, diff and describe', async () => {
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    expect(noticeCount()).toBe(1);
+    clear();
+    await expect(updateSecurityBaseline(everyRealm())).resolves.toBe(true);
+    expect(noticeCount()).toBe(1);
+    clear();
+    await expect(diffSecurityBaseline(everyRealm())).resolves.toBe(0);
+    expect(noticeCount()).toBe(1);
+    clear();
+    await expect(scanSecurity({ ...everyRealm(), json: true })).resolves.toBe(
+      0
+    );
+    const id = JSON.parse(stdout())[0].findings[0].id;
+    clear();
+    await expect(
+      describeSecurityFinding(everyRealm({ findingId: id }))
+    ).resolves.toBe(true);
+    expect(noticeCount()).toBe(1);
+  });
+
+  test('is not printed for a validated deployment type', async () => {
+    state.setDeploymentType('cloud');
+    await expect(scanSecurity(everyRealm())).resolves.toBe(1);
+    expect(noticeCount()).toBe(0);
+  });
+});
+
+describe('the baseline file of a run', () => {
+  const baselineFolder = () => join(work, '.frodo', 'security-scan');
+  const files = () => readdirSync(baselineFolder()).sort();
+
+  beforeEach(() => state.setDirectory(work));
+
+  const withoutBaselineOption = (extra = {}) => ({
+    ...options(),
+    baseline: undefined,
+    ...extra,
+  });
+
+  test('is named after the connection alias', async () => {
+    state.setAlias('matrix');
+    await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
+      true
+    );
+    expect(files()).toEqual(['matrix.baseline.json']);
+    clear();
+    await expect(
+      scanSecurity(withoutBaselineOption({ json: true }))
+    ).resolves.toBe(0);
+    expect(JSON.parse(stdout()).findings[0].status).toBe('known');
+  });
+
+  test('is named after the host when the run has no alias, so that two hosts never share a file', async () => {
+    state.setAlias('');
+    state.setHost('https://openam-matrix.example.com/am');
+    await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
+      true
+    );
+    state.setHost('https://openam-zion.example.com:8443/am/');
+    await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
+      true
+    );
+    expect(files()).toEqual([
+      'openam-matrix.example.com-am.baseline.json',
+      'openam-zion.example.com-8443-am.baseline.json',
+    ]);
+  });
+
+  test('is called default when the run has neither alias nor host', async () => {
+    state.setAlias('');
+    state.setHost('');
+    await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
+      true
+    );
+    expect(files()).toEqual(['default.baseline.json']);
+  });
+
+  test('never leaves its folder, whatever the alias holds', async () => {
+    state.setAlias('../outside/evil');
+    await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
+      true
+    );
+    expect(files()).toHaveLength(1);
+    expect(files()[0]).toMatch(/^[^/\\]+\.baseline\.json$/);
+    expect(existsSync(join(work, 'outside'))).toBe(false);
+    expect(readdirSync(join(work, '.frodo'))).toEqual(['security-scan']);
+  });
+
+  describe('made for another host or deployment type', () => {
+    const makeForMatrix = async () => {
+      state.setAlias('matrix');
+      state.setHost('https://openam-matrix.example.com/am');
+      await expect(
+        createSecurityBaseline(withoutBaselineOption())
+      ).resolves.toBe(true);
+      clear();
+    };
+    const countingSource = () => {
+      const reads = [];
+      return { reads, readSource: (name) => (reads.push(name), source(name)) };
+    };
+
+    test('is refused when its name was derived: nothing is read, scan, diff, update and describe fail', async () => {
+      await makeForMatrix();
+      state.setHost('https://openam-zion.example.com/am');
+      const { reads, readSource } = countingSource();
+      const run = withoutBaselineOption({ readSource });
+      await expect(scanSecurity(run)).resolves.toBe(1);
+      expect(stderr()).toContain('Refusing to use baseline');
+      expect(stderr()).toContain(
+        'https://openam-matrix.example.com/am (cloud)'
+      );
+      expect(stderr()).toContain('https://openam-zion.example.com/am (cloud)');
+      expect(stderr()).toContain('--baseline');
+      await expect(diffSecurityBaseline(run)).resolves.toBe(1);
+      await expect(updateSecurityBaseline(run)).resolves.toBe(false);
+      await expect(
+        describeSecurityFinding({ ...run, findingId: 'SEC-ATH-00000000' })
+      ).resolves.toBe(false);
+      expect(count(stderr(), /Refusing to use baseline/g)).toBe(4);
+      expect(reads).toEqual([]);
+    });
+
+    test('is refused for another deployment type of the same host', async () => {
+      await makeForMatrix();
+      state.setDeploymentType('forgeops');
+      await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(1);
+      expect(stderr()).toContain('(cloud)');
+      expect(stderr()).toContain('(forgeops)');
+      expect(stderr()).toContain('Refusing to use baseline');
+    });
+
+    test('is used with a warning when the file was named, and the run goes on', async () => {
+      await makeForMatrix();
+      const file = '.frodo/security-scan/matrix.baseline.json';
+      state.setHost('https://openam-zion.example.com/am');
+      await expect(
+        scanSecurity(withoutBaselineOption({ baseline: file, json: true }))
+      ).resolves.toBe(0);
+      expect(stderr()).toMatch(
+        /WARNING baseline .*matrix\.baseline\.json was made for https:\/\/openam-matrix\.example\.com\/am \(cloud\), not for https:\/\/openam-zion\.example\.com\/am \(cloud\)/
+      );
+      expect(JSON.parse(stdout()).findings[0].status).toBe('known');
+    });
+
+    test('is used when only the spelling of the host differs', async () => {
+      await makeForMatrix();
+      state.setHost('HTTPS://openam-matrix.example.com/am/');
+      await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(0);
+      expect(stderr()).not.toContain('Refusing');
+      expect(stderr()).not.toContain('was made for');
+    });
+
+    test('is used when it records nothing about its environment', async () => {
+      await makeForMatrix();
+      const file = join(baselineFolder(), 'matrix.baseline.json');
+      const baseline = JSON.parse(readFileSync(file, 'utf8'));
+      delete baseline.environment;
+      writeFileSync(file, JSON.stringify(baseline));
+      state.setHost('https://openam-zion.example.com/am');
+      await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(0);
+    });
+  });
+});
+
+describe('the exit code of a scan over realms', () => {
+  const failing = () => ({
+    get accountlockout() {
+      throw new Error('synthetic realm failure');
+    },
+  });
+
+  test('is 2 when no realm could be scanned and the failures are forgiven, 1 when they are not', async () => {
+    const run = (allowFailures) =>
+      scanSecurity(everyRealm({ allowFailures, readSource: failing }));
+    await expect(run(false)).resolves.toBe(1);
+    expect(stderr()).toContain('2 of 2 realms failed');
+    clear();
+    await expect(run(true)).resolves.toBe(2);
+    expect(stderr()).toContain(
+      'No realm was scanned; security coverage is incomplete'
+    );
+    // a realm that was named is a run of one realm
+    clear();
+    await expect(
+      scanSecurity({ ...options(), allowFailures: true, readSource: failing })
+    ).resolves.toBe(2);
+    clear();
+    await expect(
+      scanSecurity({ ...options(), allowFailures: false, readSource: failing })
+    ).resolves.toBe(1);
+  });
+
+  test('forgives a failed realm when another realm was scanned', async () => {
+    let reads = 0;
+    const run = (allowFailures) => {
+      reads = 0;
+      return scanSecurity(
+        everyRealm({
+          allowFailures,
+          readSource: (name) => (++reads === 1 ? failing() : source(name)),
+        })
+      );
+    };
+    await expect(run(true)).resolves.toBe(1);
+    expect(stdout()).toContain('Realms scanned: 1/2');
+    await expect(run(false)).resolves.toBe(1);
+  });
+
+  test('is 0 for a scan with no finding that fails and 1 for a diff with a new one', async () => {
+    const fixed = () => ({ accountlockout: { loginFailureLockoutMode: true } });
+    await expect(
+      createSecurityBaseline({ ...options(), readSource: fixed })
+    ).resolves.toBe(true);
+    await expect(
+      diffSecurityBaseline({ ...options(), readSource: fixed })
+    ).resolves.toBe(0);
+    await expect(diffSecurityBaseline(options())).resolves.toBe(1);
+    await expect(
+      diffSecurityBaseline({
+        ...options(),
+        readSource: () => {
+          throw new Error('synthetic outage');
+        },
+      })
+    ).resolves.toBe(2);
+  });
+});
+
+describe('local files are read once, before the first request', () => {
+  test('a policy file that is not JSON fails the run once, with exit 1, and nothing is asked of the tenant', async () => {
+    const policy = join(work, 'bad-policy.json');
+    writeFileSync(policy, '{ not json');
+    const asked = [];
+    const run = everyRealm({
+      policy,
+      readRealms: async () => (asked.push('realms'), realmList),
+      readSource: (name) => (asked.push(name), source(name)),
+    });
+    await expect(scanSecurity(run)).resolves.toBe(1);
+    expect(count(stderr(), /Error parsing JSON from/g)).toBe(1);
+    expect(asked).toEqual([]);
+    clear();
+    await expect(
+      describeSecurityFinding({ ...run, findingId: 'x' })
+    ).resolves.toBe(false);
+    await expect(createSecurityBaseline(run)).resolves.toBe(false);
+    await expect(diffSecurityBaseline(run)).resolves.toBe(1);
+    expect(asked).toEqual([]);
+  });
+
+  test('the layer and notice warnings of a run over several realms appear once', async () => {
+    const layerFile = join(work, 'custom-layer.json');
+    writeFileSync(
+      layerFile,
+      JSON.stringify({
+        schema: 1,
+        catalogue: 'unit-custom',
+        namespace: 'acme',
+        checks: [],
+      })
+    );
+    await expect(
+      scanSecurity(
+        everyRealm({ catalogue: [layerFile], versions: { lib: '5.0.0-70' } })
+      )
+    ).resolves.toBe(0);
+    expect(count(stderr(), /WARNING custom layer unit-custom is in use/g)).toBe(
+      1
+    );
+    expect(
+      count(stderr(), /WARNING check not loaded authn\.lockout-disabled/g)
+    ).toBe(1);
+  });
+
+  test('the baseline is read once: a file that goes away during the run is still the baseline', async () => {
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    clear();
+    await expect(
+      scanSecurity(
+        everyRealm({
+          json: true,
+          readRealms: async () => {
+            rmSync(options().baseline);
+            return realmList;
+          },
+        })
+      )
+    ).resolves.toBe(0);
+    expect(
+      JSON.parse(stdout()).map((report) => report.findings[0].status)
+    ).toEqual(['known', 'known']);
+  });
+});
+
+describe('a file that holds a byte order mark', () => {
+  test('is read: a policy, a layer and the baseline', async () => {
+    const bom = '﻿';
+    const policy = join(work, 'policy.json');
+    writeFileSync(
+      policy,
+      `${bom}${JSON.stringify({ session: { maxIdleMinutes: 1 } })}`
+    );
+    await expect(
+      scanSecurity({
+        ...options(),
+        policy,
+        checks: ['session.idle-timeout-long'],
+        readSource: () => ({ maxIdleTime: 30 }),
+        json: true,
+      })
+    ).resolves.toBe(0);
+    expect(JSON.parse(stdout()).findings).toHaveLength(1);
+
+    const layer = join(work, 'layer.json');
+    writeFileSync(
+      layer,
+      `${bom}${JSON.stringify({ schema: 1, catalogue: 'bom-layer', namespace: 'acme', checks: [] })}`
+    );
+    clear();
+    await expect(
+      listSecurityChecks({ ...options(), catalogue: [layer], json: true })
+    ).resolves.toBe(true);
+    expect(JSON.parse(stdout()).layers.map((entry) => entry.name)).toContain(
+      'bom-layer'
+    );
+
+    await expect(createSecurityBaseline(options())).resolves.toBe(true);
+    writeFileSync(
+      options().baseline,
+      `${bom}${readFileSync(options().baseline, 'utf8')}`
+    );
+    clear();
+    await expect(scanSecurity({ ...options(), json: true })).resolves.toBe(0);
+    expect(JSON.parse(stdout()).findings[0].status).toBe('known');
+  });
+});
+
+describe('a baseline file that is not a baseline', () => {
+  const shapes = {
+    'an array': '[]',
+    null: 'null',
+    'a string': '"text"',
+    'a schema that is not 1': '{"schema":99,"findings":{}}',
+    'findings that are a string': '{"schema":1,"findings":"x"}',
+    'findings that are an array': '{"schema":1,"findings":[]}',
+    'no findings': '{"schema":1}',
+  };
+
+  for (const [name, text] of Object.entries(shapes)) {
+    test(`${name} is named as such by every verb that reads it, and is never overwritten`, async () => {
+      writeFileSync(options().baseline, text);
+      const message = `Baseline file ${options().baseline} is not a security baseline`;
+      await expect(scanSecurity(options())).resolves.toBe(1);
+      expect(stderr()).toContain(message);
+      clear();
+      await expect(diffSecurityBaseline(options())).resolves.toBe(1);
+      expect(stderr()).toContain(message);
+      clear();
+      await expect(updateSecurityBaseline(options())).resolves.toBe(false);
+      expect(stderr()).toContain(message);
+      clear();
+      await expect(
+        describeSecurityFinding({ ...options(), findingId: 'SEC-ATH-00000000' })
+      ).resolves.toBe(false);
+      expect(stderr()).toContain(message);
+      clear();
+      await expect(
+        acceptSecurityBaseline({
+          ...options(),
+          findingId: 'SEC-ATH-00000000',
+          reason: 'r',
+          owner: 'o',
+        })
+      ).resolves.toBe(false);
+      expect(stderr()).toContain(message);
+      expect(stderr()).not.toContain('Unknown finding id');
+      expect(readFileSync(options().baseline, 'utf8')).toBe(text);
+    });
+  }
+
+  test('a file that is not JSON is named, with its path', async () => {
+    writeFileSync(options().baseline, '{ not json');
+    await expect(scanSecurity(options())).resolves.toBe(1);
+    expect(stderr()).toContain(`Error parsing JSON from ${options().baseline}`);
+  });
+});
+
+describe('a baseline is written only from a scan that looked at something', () => {
+  test('create and update refuse when no check ran', async () => {
+    const nothingRuns = { ...options(), versions: { lib: '5.0.0-70' } };
+    await expect(createSecurityBaseline(nothingRuns)).resolves.toBe(false);
+    expect(stderr()).toContain(
+      'Refusing to create a baseline: no check ran in /alpha'
+    );
+    expect(existsSync(options().baseline)).toBe(false);
+
+    await expect(createSecurityBaseline(options())).resolves.toBe(true);
+    const before = readFileSync(options().baseline, 'utf8');
+    clear();
+    await expect(updateSecurityBaseline(nothingRuns)).resolves.toBe(false);
+    expect(stderr()).toContain(
+      'Refusing to update a baseline: no check ran in /alpha'
+    );
+    expect(readFileSync(options().baseline, 'utf8')).toBe(before);
+  });
+
+  test('create and update refuse when a realm could not be scanned, and write nothing', async () => {
+    let reads = 0;
+    const secondRealmFails = (name) => {
+      if (++reads === 2)
+        return {
+          get accountlockout() {
+            throw new Error('synthetic bravo failure');
+          },
+        };
+      return source(name);
+    };
+    await expect(
+      createSecurityBaseline(everyRealm({ readSource: secondRealmFails }))
+    ).resolves.toBe(false);
+    expect(stderr()).toContain(
+      'Refusing to create a baseline with incomplete coverage'
+    );
+    expect(existsSync(options().baseline)).toBe(false);
+
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    const before = readFileSync(options().baseline, 'utf8');
+    reads = 0;
+    clear();
+    await expect(
+      updateSecurityBaseline(everyRealm({ readSource: secondRealmFails }))
+    ).resolves.toBe(false);
+    expect(stderr()).toContain(
+      'Refusing to update a baseline with incomplete coverage'
+    );
+    expect(readFileSync(options().baseline, 'utf8')).toBe(before);
+  });
+
+  test('create never replaces a baseline that exists', async () => {
+    await expect(createSecurityBaseline(options())).resolves.toBe(true);
+    const before = readFileSync(options().baseline, 'utf8');
+    writeFileSync(
+      options().baseline,
+      before.replace('"open"', '"acknowledged"')
+    );
+    const edited = readFileSync(options().baseline, 'utf8');
+    clear();
+    await expect(createSecurityBaseline(options())).resolves.toBe(false);
+    expect(stderr()).toContain(
+      `Baseline already exists: ${options().baseline}`
+    );
+    expect(readFileSync(options().baseline, 'utf8')).toBe(edited);
+  });
+});
+
+describe('writing the baseline', () => {
+  test('goes through a temporary file: nothing is left beside the baseline, and the file is the whole text', async () => {
+    await expect(createSecurityBaseline(options())).resolves.toBe(true);
+    await expect(updateSecurityBaseline(options())).resolves.toBe(true);
+    expect(readdirSync(work).filter((name) => name.endsWith('.tmp'))).toEqual(
+      []
+    );
+    const text = readFileSync(options().baseline, 'utf8');
+    expect(text.endsWith('}\n')).toBe(true);
+    expect(JSON.parse(text).schema).toBe(1);
+  });
+
+  const posix = process.platform === 'win32' ? test.skip : test;
+  posix('a write that fails leaves the baseline that was there', async () => {
+    const folder = join(work, 'locked');
+    mkdirSync(folder);
+    const baseline = join(folder, 'baseline.json');
+    await expect(
+      createSecurityBaseline({ ...options(), baseline })
+    ).resolves.toBe(true);
+    const before = readFileSync(baseline, 'utf8');
+    chmodSync(folder, 0o500);
+    try {
+      if (process.getuid?.() === 0) return; // root writes anywhere
+      clear();
+      await expect(
+        updateSecurityBaseline({ ...options(), baseline, prune: true })
+      ).resolves.toBe(false);
+      expect(stderr()).toContain('Error updating security baseline');
+      expect(readFileSync(baseline, 'utf8')).toBe(before);
+    } finally {
+      chmodSync(folder, 0o700);
+    }
+  });
+});
+
+describe('the options of the scan that the command does not declare for a verb are not passed on as filters', () => {
+  test('accept finds the finding by its id', async () => {
+    await expect(createSecurityBaseline(options())).resolves.toBe(true);
+    const id = Object.keys(readBaselineFile().findings)[0];
+    await expect(
+      acceptSecurityBaseline({
+        ...options(),
+        findingId: id,
+        reason: 'Reviewed',
+        owner: 'owner',
+        expires: '2999-01-01',
+      })
+    ).resolves.toBe(true);
+    expect(readBaselineFile().findings[id].status).toBe('acknowledged');
+    clear();
+    await expect(
+      acceptSecurityBaseline({
+        ...options(),
+        findingId: 'SEC-ATH-00000000',
+        reason: 'Reviewed',
+        owner: 'owner',
+      })
+    ).resolves.toBe(false);
+    expect(stderr()).toContain('Unknown finding id: SEC-ATH-00000000');
+  });
+});
+
+describe('the risk filter shows the findings at or above the risk, and never changes the counts', () => {
+  test('a finding at the risk is shown, in JSON and in text', async () => {
+    await expect(
+      scanSecurity({ ...options(), json: true, risk: 'high' })
+    ).resolves.toBe(1);
+    expect(JSON.parse(stdout()).findings).toHaveLength(1);
+    clear();
+    await expect(scanSecurity({ ...options(), risk: 'high' })).resolves.toBe(1);
+    expect(stdout()).toContain('[HIGH/new]');
+  });
+
+  test('a finding below the risk is hidden in text, with its counts', async () => {
+    await expect(
+      scanSecurity({ ...options(), risk: 'critical' })
+    ).resolves.toBe(1);
+    expect(stdout()).not.toContain('[HIGH/new]');
+    expect(stdout()).toContain('Outcome: 1 finding(s), 1 new');
+  });
+
+  test('a scan over every realm filters each report, in JSON too', async () => {
+    await expect(
+      scanSecurity(everyRealm({ json: true, risk: 'critical' }))
+    ).resolves.toBe(1);
+    const reports = JSON.parse(stdout());
+    expect(reports.map((report) => report.findings)).toEqual([[], []]);
+    expect(reports.map((report) => report.summary.total)).toEqual([1, 1]);
+    clear();
+    await expect(
+      scanSecurity(everyRealm({ json: true, risk: 'high' }))
+    ).resolves.toBe(1);
+    expect(
+      JSON.parse(stdout()).map((report) => report.findings.length)
+    ).toEqual([1, 1]);
+  });
+});
+
+describe('the realms of the tenant, as the library lists them', () => {
+  const pathsOf = async (realms) => {
+    clear();
+    await scanSecurity(
+      everyRealm({ json: true, readRealms: async () => realms })
+    );
+    return JSON.parse(stdout()).map((report) => report.environment.realms[0]);
+  };
+
+  test('a realm called root that has no parent is the root realm, one that has a parent is not', async () => {
+    await expect(
+      pathsOf([{ name: 'root', parentPath: null }])
+    ).resolves.toEqual(['/']);
+    await expect(
+      pathsOf([{ name: 'root', parentPath: '/team' }])
+    ).resolves.toEqual(['/team/root']);
+    await expect(pathsOf([{ name: '/', parentPath: null }])).resolves.toEqual([
+      '/',
+    ]);
+    await expect(
+      pathsOf([{ name: 'child', parentPath: '/parent' }])
+    ).resolves.toEqual(['/parent/child']);
+  });
+});
+
+describe('what describe prints', () => {
+  const describeText = async () => {
+    await scanSecurity({ ...options(), json: true });
+    const id = JSON.parse(stdout()).findings[0].id;
+    clear();
+    await expect(
+      describeSecurityFinding({ ...options(), findingId: id })
+    ).resolves.toBe(true);
+    return stdout().split('\n');
+  };
+
+  test('names the subject with one slash, though its id starts with the slash of a realm path', async () => {
+    const lines = await describeText();
+    expect(lines).toContain('Subject: authn-settings/alpha');
+  });
+
+  test('prints a step with the parts it has: a condition is a condition, not a change from nothing to nothing', async () => {
+    const lines = await describeText();
+    expect(lines).toContain(
+      '  set: accountlockout.loginFailureLockoutMode: false -> true'
+    );
+    expect(lines).toContain(
+      '  assert: accountlockout.loginFailureLockoutMode eq true'
+    );
+    expect(stdout()).not.toContain('undefined');
+  });
+});
+
+describe('the local verbs', () => {
+  test('checks list shows the definitions that were not loaded only when it is asked to', async () => {
+    const old = { config: missingConfig, versions: { lib: '5.0.0-70' } };
+    await expect(listSecurityChecks({ ...old, skipped: true })).resolves.toBe(
+      true
+    );
+    expect(stdout()).toContain('not loaded (check)');
+    expect(stdout()).toContain('needs frodo-lib >= 5.0.0-71');
+    clear();
+    await expect(listSecurityChecks({ ...old, skipped: false })).resolves.toBe(
+      true
+    );
+    expect(stdout()).not.toContain('not loaded (check)');
+  });
+
+  test('checks validate fails, with exit 1, for an inline test that does not hold', async () => {
+    const layer = join(work, 'failing-layer.json');
+    writeFileSync(
+      layer,
+      JSON.stringify({
+        schema: 1,
+        catalogue: 'unit-failing',
+        namespace: 'acme',
+        checks: [
+          {
+            id: 'acme.lockout-disabled',
+            family: 'XAT',
+            title: 'Custom lockout check',
+            risk: 'low',
+            requires: { lib: '5.0.0-71' },
+            applies: { deployments: ['cloud'] },
+            read: 'authn-settings',
+            evaluate: {
+              type: 'property',
+              path: 'accountlockout.loginFailureLockoutMode',
+              op: 'eq',
+              value: false,
+            },
+            subject: { type: 'authn-settings', id: '{realm}' },
+            evidence: ['accountlockout.loginFailureLockoutMode'],
+            mitigation: {
+              strategy: 'manual',
+              summary: 'Enable lockout manually after review.',
+              script: [],
+              reversible: true,
+              manual: { console: 'Realm > Authentication > Settings' },
+            },
+            tests: [
+              {
+                name: 'finds nothing where it should',
+                data: { accountlockout: { loginFailureLockoutMode: true } },
+                expect: 'finding',
+              },
+            ],
+          },
+        ],
+      })
+    );
+    await expect(
+      validateSecurityChecks([layer], {
+        config: missingConfig,
+        versions: { lib: '5.0.0-71' },
+      })
+    ).resolves.toBe(1);
+    expect(stderr()).toContain(
+      'FAIL acme.lockout-disabled :: finds nothing where it should: Expected a finding, got none'
+    );
+    expect(stdout()).toContain('inline tests passed');
+  });
+
+  test('checks status prints the catalogue, the runtime and every layer', async () => {
+    await expect(
+      statusSecurityChecks({
+        config: missingConfig,
+        versions: { lib: '5.0.0-71' },
+      })
+    ).resolves.toBe(true);
+    expect(stdout()).toMatch(/Catalogue: /);
+    expect(stdout()).toContain('"lib":"5.0.0-71"');
+    expect(stdout()).toMatch(/\(frodo\): 13\/13 checks; sha256 [0-9a-f]{64}/);
+  });
+
+  test('a folder of layers holds only the files that end in .json', async () => {
+    const layers = join(work, '.frodo', 'security-scan', 'layers');
+    mkdirSync(join(layers, 'folder.json'), { recursive: true });
+    writeFileSync(join(layers, 'notes.txt'), 'this is not a layer');
+    state.setDirectory(work);
+    await expect(scanSecurity({ ...options(), json: true })).resolves.toBe(1);
+    expect(
+      JSON.parse(stdout()).catalogue.layers.map((layer) => layer.origin)
+    ).toEqual(['frodo']);
+  });
+});
+
+describe('what the library reports beyond the findings', () => {
+  const realScan = frodo.security.scan;
+  const NOT_APPLICABLE_REASON =
+    'Not offered in the root realm of a Cloud deployment: the deployment refused the read';
+
+  /** Makes the library answer like the library of the pull request that adds these fields. */
+  const libraryReports = (change) => {
+    scanSpy?.mockRestore();
+    scanSpy = jest
+      .spyOn(frodo.security, 'scan')
+      .mockImplementation(async (scanOptions) =>
+        change(await realScan(scanOptions))
+      );
+  };
+  let scanSpy;
+  let statusSpy;
+
+  const withNotApplicableSource = (report) => ({
+    ...report,
+    notApplicable: [
+      {
+        check: 'authn.lockout-disabled',
+        source: 'authn-settings',
+        reason: NOT_APPLICABLE_REASON,
+      },
+      {
+        check: 'authn.demo-key-alias',
+        source: 'authn-settings',
+        reason: NOT_APPLICABLE_REASON,
+      },
+    ],
+    coverage: {
+      ...report.coverage,
+      checksNotApplicable: 2,
+      sourcesNotApplicable: [
+        {
+          source: 'authn-settings',
+          reason: NOT_APPLICABLE_REASON,
+          checks: ['authn.lockout-disabled', 'authn.demo-key-alias'],
+        },
+      ],
+    },
+  });
+
+  afterEach(() => {
+    scanSpy?.mockRestore();
+    statusSpy?.mockRestore();
+    scanSpy = undefined;
+    statusSpy = undefined;
+  });
+
+  test('a source that this deployment does not offer is printed as not applicable, counted with the checks that do not apply, and is not a failure', async () => {
+    await scanSecurity({ ...options(), realm: '/', json: true });
+    const { checksSkipped } = JSON.parse(stdout()).coverage;
+    clear();
+    libraryReports(withNotApplicableSource);
+    await expect(scanSecurity({ ...options(), realm: '/' })).resolves.toBe(1);
+    const text = stdout();
+    // 2 checks need the source that is not offered; the checks skipped for the deployment type are counted with them
+    const coverage = text
+      .split('\n')
+      .find((line) => line.includes('Coverage:'));
+    expect(coverage).toContain(
+      `${checksSkipped + 2} not applicable, 0 sources unreadable`
+    );
+    expect(text).toContain(
+      `Not applicable on this deployment: authn-settings (${NOT_APPLICABLE_REASON}); checks: authn.lockout-disabled, authn.demo-key-alias`
+    );
+    expect(text).not.toContain('Unreadable sources');
+    expect(stderr()).not.toContain('incomplete');
+  });
+
+  test('the exit code of the report stands: a source that is not applicable never makes it 2, an unreadable one does', async () => {
+    libraryReports((report) => ({
+      ...withNotApplicableSource(report),
+      findings: [],
+      summary: { ...report.summary, total: 0 },
+      exitCode: 0,
+    }));
+    await expect(scanSecurity({ ...options(), realm: '/' })).resolves.toBe(0);
+    clear();
+    libraryReports((report) => ({
+      ...withNotApplicableSource(report),
+      coverage: {
+        ...withNotApplicableSource(report).coverage,
+        sourcesUnreadable: [
+          { source: 'session-service', error: 'boom' },
+          {
+            source: 'oauth2-provider',
+            check: 'oauth2.provider-weak',
+            error: 'check oauth2.provider-weak: boom',
+          },
+        ],
+      },
+      exitCode: 2,
+    }));
+    await expect(scanSecurity({ ...options(), realm: '/' })).resolves.toBe(2);
+    expect(stdout()).toContain(
+      'Unreadable sources: session-service, oauth2-provider (oauth2.provider-weak)'
+    );
+  });
+
+  test('JSON carries the fields of the library unchanged', async () => {
+    libraryReports(withNotApplicableSource);
+    await expect(
+      scanSecurity({ ...options(), realm: '/', json: true })
+    ).resolves.toBe(1);
+    const report = JSON.parse(stdout());
+    expect(report.notApplicable.map((entry) => entry.check)).toEqual([
+      'authn.lockout-disabled',
+      'authn.demo-key-alias',
+    ]);
+    expect(report.coverage.sourcesNotApplicable[0].reason).toBe(
+      NOT_APPLICABLE_REASON
+    );
+  });
+
+  describe('the checks that a customer layer switched off or changed', () => {
+    const withLayerEffects = (report) => ({
+      ...report,
+      catalogue: {
+        ...report.catalogue,
+        disabled: [{ id: 'session.max-time-long', layer: 'acme-policy' }],
+        overridden: [
+          {
+            id: 'authn.lockout-disabled',
+            layer: 'acme-policy',
+            oldRisk: 'high',
+            newRisk: 'low',
+          },
+        ],
+      },
+      coverage: { ...report.coverage, checksDisabled: 1, checksOverridden: 1 },
+      findings: report.findings.map((finding) => ({
+        ...finding,
+        risk: 'low',
+        riskOverriddenBy: 'acme-policy',
+      })),
+    });
+
+    test('are warned about once for the run, however many realms it covers, and the switch silences them', async () => {
+      libraryReports(withLayerEffects);
+      await expect(scanSecurity(everyRealm())).resolves.toBe(1);
+      expect(
+        count(
+          stderr(),
+          /WARNING check session\.max-time-long is switched off by custom layer acme-policy/g
+        )
+      ).toBe(1);
+      expect(
+        count(
+          stderr(),
+          /WARNING check authn\.lockout-disabled has its risk changed from high to low by custom layer acme-policy/g
+        )
+      ).toBe(1);
+      clear();
+      await expect(
+        scanSecurity(everyRealm({ customLayerWarning: false }))
+      ).resolves.toBe(1);
+      expect(stderr()).not.toContain('switched off');
+      expect(stderr()).not.toContain('risk changed');
+    });
+
+    test('are counted in the coverage, and the finding says who set its risk', async () => {
+      libraryReports(withLayerEffects);
+      await expect(scanSecurity(options())).resolves.toBe(1);
+      expect(stdout()).toContain(
+        '1 switched off by a custom layer, 1 with a risk changed by a custom layer'
+      );
+      expect(stdout()).toContain(
+        '[LOW/new] Account lockout is not enabled for the realm (risk set by custom layer acme-policy)'
+      );
+    });
+
+    test('describe prints who set the risk', async () => {
+      libraryReports(withLayerEffects);
+      await scanSecurity({ ...options(), json: true });
+      const id = JSON.parse(stdout()).findings[0].id;
+      clear();
+      await expect(
+        describeSecurityFinding({ ...options(), findingId: id })
+      ).resolves.toBe(true);
+      expect(stdout().split('\n')).toContain(
+        'Risk: LOW (risk set by custom layer acme-policy)'
+      );
+    });
+
+    test('the checks verbs warn about them too, and a finding without an override says nothing', async () => {
+      const status = frodo.security.checks.status({
+        versions: { lib: '5.0.0-71' },
+      });
+      statusSpy = jest.spyOn(frodo.security.checks, 'status').mockReturnValue({
+        ...status,
+        disabled: [{ id: 'session.max-time-long', layer: 'acme-policy' }],
+        overridden: [],
+      });
+      await expect(
+        statusSecurityChecks({
+          config: missingConfig,
+          versions: { lib: '5.0.0-71' },
+        })
+      ).resolves.toBe(true);
+      expect(stderr()).toContain(
+        'WARNING check session.max-time-long is switched off by custom layer acme-policy'
+      );
+      statusSpy.mockRestore();
+      clear();
+      await expect(scanSecurity(options())).resolves.toBe(1);
+      expect(stdout()).not.toContain('risk set by custom layer');
+      expect(stdout()).not.toContain('switched off');
+    });
+  });
+});
+
+describe('accept hands the selector and the realm to the library, and shows its refusals', () => {
+  let acceptSpy;
+  afterEach(() => acceptSpy?.mockRestore());
+
+  const accepting = (extra = {}) => ({
+    ...options(),
+    reason: 'Reviewed',
+    owner: 'owner',
+    ...extra,
+  });
+
+  test('--finding-id is the id of the library, --check the check, and a realm that was named is the realm', async () => {
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    const id = Object.keys(readBaselineFile().findings)[0];
+    acceptSpy = jest.spyOn(frodo.security.baseline, 'accept');
+    await expect(
+      acceptSecurityBaseline(accepting({ realm: undefined, findingId: id }))
+    ).resolves.toBe(true);
+    expect(acceptSpy.mock.calls[0][1]).toMatchObject({
+      id,
+      check: undefined,
+      realm: undefined,
+    });
+    await expect(
+      acceptSecurityBaseline(
+        accepting({ realm: 'bravo', check: 'authn.lockout-disabled' })
+      )
+    ).resolves.toBe(true);
+    expect(acceptSpy.mock.calls[1][1]).toMatchObject({
+      id: undefined,
+      check: 'authn.lockout-disabled',
+      realm: 'bravo',
+    });
+    // the marker of "no realm" is no realm
+    await expect(
+      acceptSecurityBaseline(
+        accepting({
+          realm: frodo.utils.constants.DEFAULT_REALM_KEY,
+          check: 'authn.lockout-disabled',
+        })
+      )
+    ).resolves.toBe(true);
+    expect(acceptSpy.mock.calls[2][1].realm).toBeUndefined();
+  });
+
+  test('a refusal of the library is shown, and the baseline stays as it was', async () => {
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    const before = readFileSync(options().baseline, 'utf8');
+    for (const message of [
+      'Expiry date 2020-01-01 is in the past',
+      'Check authn.lockout-disabled has findings in more than one realm: name the realm',
+    ]) {
+      acceptSpy?.mockRestore();
+      acceptSpy = jest
+        .spyOn(frodo.security.baseline, 'accept')
+        .mockImplementation(() => {
+          throw new FrodoError(message);
+        });
+      clear();
+      await expect(
+        acceptSecurityBaseline(
+          accepting({
+            realm: undefined,
+            check: 'authn.lockout-disabled',
+            expires: '2020-01-01',
+          })
+        )
+      ).resolves.toBe(false);
+      expect(stderr()).toContain(`Error accepting security finding`);
+      expect(stderr()).toContain(message);
+      expect(readFileSync(options().baseline, 'utf8')).toBe(before);
+    }
+  });
 });

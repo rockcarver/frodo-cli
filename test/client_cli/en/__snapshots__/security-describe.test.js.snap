@@ -4,6 +4,8 @@ exports[`CLI help interface for 'security describe' should be expected english 1
 "Usage: frodo security describe [options] [host] [realm] [username] [password]
 
 [Experimental] Describe one current security finding and its mitigation plan.
+Without a realm, every realm is searched for the finding; with a realm, only
+that one.
 
 Arguments:
   host                       AM base URL, e.g.: https://cdk.iam.example.com/am.
@@ -24,7 +26,11 @@ Arguments:
 Options:
   --allow-custom-automatic   Enable explicitly declared custom automatic
                              mitigation plans. (default: false)
-  -b, --baseline <file>      Baseline file to compare.
+  -b, --baseline <file>      Baseline file to compare. Default:
+                             .frodo/security-scan/<connection alias or
+                             host>.baseline.json, which is refused when it was
+                             made for another host or deployment type; a file
+                             named here only gets a warning.
   --catalogue <file...>      Customer check or layer JSON files.
   -i, --finding-id <id>      Security finding id. (prompts if missing)
   --json                     Output in JSON format.

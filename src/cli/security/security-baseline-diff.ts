@@ -3,13 +3,22 @@ import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { diffSecurityBaseline } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
+import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security baseline diff');
   program
-    .description('Compare current security findings with a baseline.')
-    .addOption(new Option('-b, --baseline <file>', 'Baseline file to compare.'))
+    .description(
+      'Compare current security findings with a baseline. Without a realm, every realm is compared; with a realm, only that one.'
+    )
+    .usesRealm()
+    .addOption(
+      new Option(
+        '-b, --baseline <file>',
+        'Baseline file to compare. Default: .frodo/security-scan/<connection alias or host>.baseline.json, which is refused when it was made for another host or deployment type; a file named here only gets a warning.'
+      )
+    )
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
@@ -44,7 +53,10 @@ export default function setup() {
         process.exitCode = 1;
         return;
       }
-      const code = await diffSecurityBaseline(options);
+      const code = await diffSecurityBaseline({
+        ...options,
+        realm: realmOfRun(command, realm),
+      });
       if (code !== 0) {
         process.exitCode = code;
         return;
