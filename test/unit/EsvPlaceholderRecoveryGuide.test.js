@@ -187,6 +187,10 @@ describe('the recovery guide for ESV placeholders in script text', () => {
     expect(text).toContain(
       'on the commands that write script text and on the `config push` commands that push the files of a file set'
     );
+    // the commands whose library calls check script text only are named, so the page does not promise more than they do
+    expect(text).toContain(
+      'check script text only: a configuration file that they write is not checked'
+    );
   });
 
   test('7: says "can" and "if" about the cause of a 503, never "because"', () => {

@@ -10,10 +10,8 @@ import {
 import { isNeverSavedOption } from '../../src/utils/interactive/DefaultsStore.ts';
 import { ALLOW_FAILURES_HELP } from '../../src/utils/OperationRun.ts';
 import {
-  ALLOW_FAILURES_ESV_SENTENCE,
-  ALLOW_UNRESOLVED_ESV_HELP,
   ALLOW_UNRESOLVED_ESV_SERVER_HELP,
-  ESV_PLACEHOLDER_HELP_PARAGRAPH,
+  esvPlaceholderTexts,
 } from '../../src/utils/UnresolvedEsvOption.ts';
 import {
   fullName,
@@ -25,12 +23,14 @@ import {
  * `--allow-unresolved-esv` (core 0030, frodo-cli#1625): frodo-lib refuses to write a script text, or a configuration
  * object that a push of a file set writes, that names an ESV placeholder for an ESV the tenant does not hold, and
  * this one shared option lets a person write it anyway. One method of FrodoCommand, `writesEsvPlaceholders()`, adds
- * it to every command that can reach the guard.
+ * it to every command that can reach the guard; the commands that push a file set say so with its one argument
+ * (`{ files: true }`), and the help of every command says what the library does on that command and no more.
  *
  * This test checks what shows in the command tree and how the option reaches the library:
  * - exactly which commands have it (every command that can reach a library function that writes script text, and
  *   every `config push` command that pushes the files of a file set), and that no other command has it;
- * - that it is one flag with one help text, never saved as a default, and never `--allow-failures`;
+ * - that it is one flag, never saved as a default, and never `--allow-failures`, and that the texts of a command are
+ *   the texts of its class (script text only, or script text and configuration files; several items, or one object);
  * - that `handleDefaultArgsAndOpts` is the one place that sets the library's switch, from the option and from
  *   nothing else;
  * - that no source file calls a library function that writes script text unless this test knows it.
@@ -108,6 +108,42 @@ const WITHOUT_ALLOW_FAILURES = [
   'frodo config push terms-and-conditions',
   'frodo config push ui-config',
 ];
+
+/** The 13 commands whose library calls refuse script text only: a configuration file that they write is not checked. */
+const SCRIPT_TEXT_ONLY_COMMANDS = SCRIPT_TEXT_COMMANDS.filter(
+  (name) => !FILE_SET_COMMANDS.includes(name)
+);
+
+/**
+ * The class of a command, which decides its texts: whether the library also refuses the configuration files that it
+ * pushes (the 22 that push a file set), and whether it runs several items (it has `--allow-failures`).
+ */
+const classOf = (name) => ({
+  files: FILE_SET_COMMANDS.includes(name),
+  items: !WITHOUT_ALLOW_FAILURES.includes(name),
+});
+const textsOf = (name) => esvPlaceholderTexts(classOf(name));
+
+/**
+ * The texts that the 13 commands of script text only have had since the option was added (copied from main, so that
+ * a change of their words shows here and in their `-h` snapshots): they are the class of script text with several
+ * items, and no snapshot of these 13 commands differs from main.
+ */
+const ORIGINAL_SCRIPT_TEXT_TEXTS = {
+  optionHelp:
+    'Write script text that names an ESV placeholder (`&{esv.<name>}`) for an ESV that the tenant does not hold, or that could not be checked when the ESVs of the tenant could not be read. Without it such a script is refused: it counts as a failed item, the other items still run, and the command exits with code 1. A placeholder like that can stop AM from starting, so use this option only if you know the ESV will exist. It is not --allow-failures, which only changes the exit code and never writes a refused script. Never saved as a default.',
+  paragraph: `Script text must not name an ESV placeholder (\`&{esv.<name>}\`) of an ESV that does not exist, comments included: it can stop AM from starting. The command refuses such text as a failed item; --allow-unresolved-esv writes it anyway. See ${ESV_PLACEHOLDER_RECOVERY_DOC}`,
+  allowFailuresSentence:
+    'It does not write script text that names an ESV that does not exist: that is what --allow-unresolved-esv is for.',
+};
+
+/** The last paragraph of the description of a command. */
+const lastParagraph = (leaf) => {
+  const paragraphs = leaf.description().split('\n\n');
+  return paragraphs[paragraphs.length - 1];
+};
+const allowFailuresOf = (leaf) =>
+  leaf.options.find((o) => o.long === '--allow-failures');
 
 /**
  * The commands that pushed a file set with no usage example before they got the option: the examples of these are
@@ -296,11 +332,11 @@ describe('how --allow-unresolved-esv is declared', () => {
     }
   });
 
-  it('has one help text on every command that has it, and another on the MCP server', () => {
+  it('has the help of its class on every command that has it, and another on the MCP server', () => {
     for (const name of COMMANDS_WITH_THE_OPTION) {
       expect({ name, help: optionOf(byName.get(name)).description }).toEqual({
         name,
-        help: ALLOW_UNRESOLVED_ESV_HELP,
+        help: textsOf(name).optionHelp,
       });
     }
     expect(optionOf(byName.get(SERVER)).description).toBe(
@@ -308,21 +344,134 @@ describe('how --allow-unresolved-esv is declared', () => {
     );
   });
 
-  it('the help says what the option writes, what happens without it, and that it never saves', () => {
-    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain(
-      'Write a script text or a configuration file that names an ESV placeholder'
+  it('the help says what the option writes, what happens without it, and that it never saves, in the words of each class', () => {
+    for (const files of [false, true]) {
+      for (const items of [false, true]) {
+        const help = esvPlaceholderTexts({ files, items }).optionHelp;
+        const where = { files, items };
+        expect({
+          where,
+          start: help.startsWith(
+            files
+              ? 'Write a script text or a configuration file that names an ESV placeholder'
+              : 'Write script text that names an ESV placeholder'
+          ),
+        }).toEqual({ where, start: true });
+        for (const part of [
+          'an ESV that the tenant does not hold',
+          'exits with code 1',
+          'can stop AM from starting',
+          'Never saved as a default',
+        ]) {
+          expect({ where, part, has: help.includes(part) }).toEqual({
+            where,
+            part,
+            has: true,
+          });
+        }
+        // several items: a failed item, the others still run, and the sentence that it is not --allow-failures;
+        // one object: none of that, because there is no other item and no such option
+        for (const part of [
+          'failed item',
+          'the other items still run',
+          'It is not --allow-failures',
+        ]) {
+          expect({ where, part, has: help.includes(part) }).toEqual({
+            where,
+            part,
+            has: items,
+          });
+        }
+        // the class of both says one thing for either: no word that only script text or only a file can use
+        if (files) expect(help).not.toMatch(/\b(script|file)\b is\b/);
+        expect(help).not.toMatch(/\bbecause\b/i);
+      }
+    }
+  });
+
+  it('keeps the words of the 13 commands of script text only exactly as they were before this change', () => {
+    expect(esvPlaceholderTexts({ files: false, items: true })).toEqual(
+      ORIGINAL_SCRIPT_TEXT_TEXTS
     );
-    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain(
-      'an ESV that the tenant does not hold'
-    );
-    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain('failed item');
-    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain('exits with code 1');
-    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain('can stop AM from starting');
-    expect(ALLOW_UNRESOLVED_ESV_HELP).toContain('Never saved as a default');
-    // it does not point at an option that most of these commands do not have: --allow-failures says it for itself
-    expect(ALLOW_UNRESOLVED_ESV_HELP).not.toContain('--allow-failures');
-    // one text for script text and for configuration: no word that only one of the two can use
-    expect(ALLOW_UNRESOLVED_ESV_HELP).not.toMatch(/\b(script|file)\b is\b/);
+    for (const name of SCRIPT_TEXT_ONLY_COMMANDS) {
+      const leaf = byName.get(name);
+      expect({ name, help: optionOf(leaf).description }).toEqual({
+        name,
+        help: ORIGINAL_SCRIPT_TEXT_TEXTS.optionHelp,
+      });
+      expect({ name, last: lastParagraph(leaf) }).toEqual({
+        name,
+        last: ORIGINAL_SCRIPT_TEXT_TEXTS.paragraph,
+      });
+      expect({ name, help: allowFailuresOf(leaf).description }).toEqual({
+        name,
+        help: `${ALLOW_FAILURES_HELP} ${ORIGINAL_SCRIPT_TEXT_TEXTS.allowFailuresSentence}`,
+      });
+    }
+  });
+
+  it('the help of a command whose library calls refuse script text only never claims a configuration file: not in the option, not in the paragraph, not in --allow-failures', () => {
+    expect(SCRIPT_TEXT_ONLY_COMMANDS).toHaveLength(13);
+    for (const name of SCRIPT_TEXT_ONLY_COMMANDS) {
+      const leaf = byName.get(name);
+      const said = {
+        option: optionOf(leaf).description,
+        paragraph: lastParagraph(leaf),
+        allowFailures: allowFailuresOf(leaf).description,
+      };
+      for (const [where, text] of Object.entries(said)) {
+        expect({
+          name,
+          where,
+          claims: /configuration|\bfiles?\b/i.test(text),
+        }).toEqual({ name, where, claims: false });
+      }
+    }
+  });
+
+  it('the help of a command that pushes a file set says script text or configuration file, in the option, the paragraph and --allow-failures', () => {
+    expect(FILE_SET_COMMANDS).toHaveLength(22);
+    for (const name of FILE_SET_COMMANDS) {
+      const leaf = byName.get(name);
+      const said = {
+        option: optionOf(leaf).description,
+        paragraph: lastParagraph(leaf),
+        ...(WITHOUT_ALLOW_FAILURES.includes(name)
+          ? {}
+          : { allowFailures: allowFailuresOf(leaf).description }),
+      };
+      for (const [where, text] of Object.entries(said)) {
+        expect({
+          name,
+          where,
+          says: text
+            .toLowerCase()
+            .includes('a script text or a configuration file'),
+        }).toEqual({ name, where, says: true });
+      }
+    }
+  });
+
+  it('the help of a command that pushes one object does not speak of other items or of --allow-failures: it has no such option', () => {
+    expect(WITHOUT_ALLOW_FAILURES).toHaveLength(9);
+    for (const name of WITHOUT_ALLOW_FAILURES) {
+      const leaf = byName.get(name);
+      for (const [where, text] of Object.entries({
+        option: optionOf(leaf).description,
+        paragraph: lastParagraph(leaf),
+      })) {
+        expect({
+          name,
+          where,
+          speaks: /other items|failed item|--allow-failures/.test(text),
+        }).toEqual({ name, where, speaks: false });
+        expect({
+          name,
+          where,
+          exit: text.includes('exits with code 1'),
+        }).toEqual({ name, where, exit: true });
+      }
+    }
   });
 
   it('the help of the MCP server option says that only the person who starts the server can set it', () => {
@@ -334,20 +483,28 @@ describe('how --allow-unresolved-esv is declared', () => {
   it('the help of --allow-failures says in one sentence that it is not the other, on the commands that have both', () => {
     for (const name of COMMANDS_WITH_THE_OPTION) {
       if (WITHOUT_ALLOW_FAILURES.includes(name)) continue;
-      const allowFailures = byName
-        .get(name)
-        .options.find((o) => o.long === '--allow-failures');
-      expect({ name, help: allowFailures.description }).toEqual({
+      expect({
         name,
-        help: `${ALLOW_FAILURES_HELP} ${ALLOW_FAILURES_ESV_SENTENCE}`,
+        help: allowFailuresOf(byName.get(name)).description,
+      }).toEqual({
+        name,
+        help: `${ALLOW_FAILURES_HELP} ${textsOf(name).allowFailuresSentence}`,
       });
     }
-    expect(ALLOW_FAILURES_ESV_SENTENCE).toContain('--allow-unresolved-esv');
-    expect(ALLOW_FAILURES_ESV_SENTENCE).not.toContain('\n');
-    // the same two things as the help of the option: a script text or a configuration file
-    expect(ALLOW_FAILURES_ESV_SENTENCE).toContain(
-      'It does not write a script text or a configuration file that names an ESV'
-    );
+    for (const files of [false, true]) {
+      const { allowFailuresSentence } = esvPlaceholderTexts({
+        files,
+        items: true,
+      });
+      expect(allowFailuresSentence).toContain('--allow-unresolved-esv');
+      expect(allowFailuresSentence).not.toContain('\n');
+      // the same thing as the help of the option says it writes
+      expect(allowFailuresSentence).toContain(
+        files
+          ? 'It does not write a script text or a configuration file that names an ESV'
+          : 'It does not write script text that names an ESV'
+      );
+    }
   });
 
   it('the help of --allow-failures is untouched on the commands that can write neither script text nor a file set', () => {
@@ -365,104 +522,171 @@ describe('how --allow-unresolved-esv is declared', () => {
   });
 
   it('no help text holds a placeholder that frodo could import, or the word "because"', () => {
-    for (const text of [
-      ALLOW_UNRESOLVED_ESV_HELP,
-      ALLOW_UNRESOLVED_ESV_SERVER_HELP,
-      ALLOW_FAILURES_ESV_SENTENCE,
-    ]) {
-      expect(text).not.toMatch(/&\{esv\.[A-Za-z0-9_.-]/);
+    const texts = [ALLOW_UNRESOLVED_ESV_SERVER_HELP];
+    for (const files of [false, true]) {
+      for (const items of [false, true]) {
+        const t = esvPlaceholderTexts({ files, items });
+        texts.push(t.optionHelp, t.paragraph, t.allowFailuresSentence);
+      }
+    }
+    for (const text of texts) {
+      // the form that names none, `&{esv.<name>}`, is the only one that appears
+      expect(text.replace(/&\{esv\.<name>\}/g, '')).not.toMatch(
+        /&\{esv\.[A-Za-z0-9_.-]/
+      );
       expect(text).not.toMatch(/\bbecause\b/i);
     }
   });
 });
 
 describe('writesEsvPlaceholders on a command built here', () => {
-  const build = (order, description = 'Import things.') => {
+  /**
+   * `steps` are the calls in order; `writesEsvPlaceholders` gets `coverage` (its one optional argument).
+   */
+  const build = (steps, { description = 'Import things.', coverage } = {}) => {
     const command = new FrodoCommand('frodo group leaf', [], undefined, {
       local: true,
-    }).description(description);
-    for (const step of order) command[step]();
+    });
+    if (description) command.description(description);
+    for (const step of steps) {
+      if (step === 'writesEsvPlaceholders') command[step](coverage);
+      else command[step]();
+    }
     return command;
   };
   const optionsOf = (command) => command.options.map((o) => o.long);
-  const allowFailures = (command) =>
-    command.options.find((o) => o.long === '--allow-failures');
   const esvOption = (command) => command.options.find((o) => o.long === OPTION);
 
-  it('adds the override, tells the two options apart, and adds the paragraph, in either order of the calls', () => {
-    for (const order of [
-      ['multiOp', 'writesEsvPlaceholders'],
-      ['writesEsvPlaceholders', 'multiOp'],
-    ]) {
-      const command = build(order);
-      expect({ order, options: optionsOf(command) }).toEqual({
-        order,
-        options: expect.arrayContaining(['--allow-failures', OPTION]),
-      });
-      expect({ order, help: allowFailures(command).description }).toEqual({
-        order,
-        help: `${ALLOW_FAILURES_HELP} ${ALLOW_FAILURES_ESV_SENTENCE}`,
-      });
-      expect({ order, help: esvOption(command).description }).toEqual({
-        order,
-        help: ALLOW_UNRESOLVED_ESV_HELP,
-      });
-      expect({ order, description: command.description() }).toEqual({
-        order,
-        description: `Import things.\n\n${ESV_PLACEHOLDER_HELP_PARAGRAPH}`,
-      });
-      expect({ order, summary: command.summary() }).toEqual({
-        order,
-        summary: 'Import things.',
-      });
+  it('adds the override, tells the two options apart, and adds the paragraph, in either order of the calls, in the words of each class', () => {
+    for (const files of [false, true]) {
+      const texts = esvPlaceholderTexts({ files, items: true });
+      for (const order of [
+        ['multiOp', 'writesEsvPlaceholders'],
+        ['writesEsvPlaceholders', 'multiOp'],
+      ]) {
+        const command = build(order, { coverage: files ? { files } : {} });
+        const where = { files, order };
+        expect({ where, options: optionsOf(command) }).toEqual({
+          where,
+          options: expect.arrayContaining(['--allow-failures', OPTION]),
+        });
+        expect({
+          where,
+          help: allowFailuresOf(command).description,
+        }).toEqual({
+          where,
+          help: `${ALLOW_FAILURES_HELP} ${texts.allowFailuresSentence}`,
+        });
+        expect({ where, help: esvOption(command).description }).toEqual({
+          where,
+          help: texts.optionHelp,
+        });
+        expect({ where, description: command.description() }).toEqual({
+          where,
+          description: `Import things.\n\n${texts.paragraph}`,
+        });
+        expect({ where, summary: command.summary() }).toEqual({
+          where,
+          summary: 'Import things.',
+        });
+      }
     }
   });
 
-  it('is idempotent: a second call adds no second option and no second paragraph', () => {
-    const command = build([
-      'multiOp',
-      'writesEsvPlaceholders',
-      'writesEsvPlaceholders',
-    ]);
-    expect(optionsOf(command).filter((o) => o === OPTION)).toHaveLength(1);
-    expect(command.description()).toBe(
-      `Import things.\n\n${ESV_PLACEHOLDER_HELP_PARAGRAPH}`
+  it('with no argument the command says script text only, and with `files: true` it says script text or configuration file', () => {
+    const plain = build(['multiOp', 'writesEsvPlaceholders']);
+    const withFiles = build(['multiOp', 'writesEsvPlaceholders'], {
+      coverage: { files: true },
+    });
+    expect(esvOption(plain).description).toBe(
+      ORIGINAL_SCRIPT_TEXT_TEXTS.optionHelp
     );
+    expect(plain.description()).toBe(
+      `Import things.\n\n${ORIGINAL_SCRIPT_TEXT_TEXTS.paragraph}`
+    );
+    expect(esvOption(withFiles).description).toContain(
+      'a script text or a configuration file'
+    );
+    expect(withFiles.description()).toContain(
+      'A script text or a configuration file that names an ESV placeholder'
+    );
+    // `files: false` is the same as no argument
+    expect(
+      esvOption(
+        build(['multiOp', 'writesEsvPlaceholders'], {
+          coverage: { files: false },
+        })
+      ).description
+    ).toBe(ORIGINAL_SCRIPT_TEXT_TEXTS.optionHelp);
+  });
+
+  it('is idempotent: a second call adds no second option and no second paragraph', () => {
+    const texts = esvPlaceholderTexts({ files: true, items: true });
+    const command = build(
+      ['multiOp', 'writesEsvPlaceholders', 'writesEsvPlaceholders'],
+      { coverage: { files: true } }
+    );
+    expect(optionsOf(command).filter((o) => o === OPTION)).toHaveLength(1);
+    expect(command.description()).toBe(`Import things.\n\n${texts.paragraph}`);
   });
 
   it('a command that only has multiOp keeps the plain help and has no override', () => {
     const command = build(['multiOp']);
-    expect(allowFailures(command).description).toBe(ALLOW_FAILURES_HELP);
+    expect(allowFailuresOf(command).description).toBe(ALLOW_FAILURES_HELP);
     expect(optionsOf(command)).not.toContain(OPTION);
     expect(command.description()).toBe('Import things.');
   });
 
-  it('a command without --allow-failures has the override and no --allow-failures', () => {
-    const command = build(['writesEsvPlaceholders']);
-    expect(optionsOf(command)).toContain(OPTION);
-    expect(allowFailures(command)).toBeUndefined();
+  it('a command without --allow-failures has the override, no --allow-failures, and texts that speak of one object; multiOp afterwards turns them into the texts of several items', () => {
+    for (const files of [false, true]) {
+      const coverage = files ? { files } : {};
+      const one = esvPlaceholderTexts({ files, items: false });
+      const several = esvPlaceholderTexts({ files, items: true });
+      const command = build(['writesEsvPlaceholders'], { coverage });
+      expect(optionsOf(command)).toContain(OPTION);
+      expect(allowFailuresOf(command)).toBeUndefined();
+      expect(esvOption(command).description).toBe(one.optionHelp);
+      expect(command.description()).toBe(`Import things.\n\n${one.paragraph}`);
+      // the one-object texts do not speak of other items
+      expect(one.optionHelp).not.toMatch(/other items|failed item/);
+      expect(one.paragraph).not.toMatch(/failed item/);
+      command.multiOp();
+      expect(esvOption(command).description).toBe(several.optionHelp);
+      expect(command.description()).toBe(
+        `Import things.\n\n${several.paragraph}`
+      );
+      expect(allowFailuresOf(command).description).toBe(
+        `${ALLOW_FAILURES_HELP} ${several.allowFailuresSentence}`
+      );
+    }
   });
 
   it('a command without a description is not given an empty first paragraph, and a summary that the command has is kept', () => {
-    const bare = new FrodoCommand('frodo group leaf', [], undefined, {
-      local: true,
-    }).writesEsvPlaceholders();
+    const bare = build(['writesEsvPlaceholders'], { description: '' });
     expect(bare.description().startsWith('\n')).toBe(false);
-    expect(bare.description()).toBe(ESV_PLACEHOLDER_HELP_PARAGRAPH);
+    expect(bare.description()).toBe(
+      esvPlaceholderTexts({ files: false, items: false }).paragraph
+    );
+    // a command without a description whose items come later gets the paragraph of several items, still alone
+    bare.multiOp();
+    expect(bare.description()).toBe(
+      esvPlaceholderTexts({ files: false, items: true }).paragraph
+    );
 
     const summarised = new FrodoCommand('frodo group leaf', [], undefined, {
       local: true,
     })
       .summary('Short.')
       .description('Long text.')
+      .multiOp()
       .writesEsvPlaceholders();
     expect(summarised.summary()).toBe('Short.');
     expect(summarised.description()).toBe(
-      `Long text.\n\n${ESV_PLACEHOLDER_HELP_PARAGRAPH}`
+      `Long text.\n\n${ORIGINAL_SCRIPT_TEXT_TEXTS.paragraph}`
     );
   });
 
-  it('the old method is gone: there is one method, and no alias of the two that came before', () => {
+  it('the old methods are gone: there is one method, and no alias of the two that came before', () => {
     const command = new FrodoCommand('frodo group leaf', [], undefined, {
       local: true,
     });
@@ -530,17 +754,17 @@ const LISTED_AS = {
 };
 
 describe('the paragraph about ESV placeholders in the help of a command that writes script text or pushes a file set', () => {
-  it('every command that has the option says it in the same last paragraph of its description, once', () => {
+  it('every command that has the option says the paragraph of its class as the last paragraph of its description, once', () => {
     for (const name of COMMANDS_WITH_THE_OPTION) {
       const description = byName.get(name).description();
       const paragraphs = description.split('\n\n');
       expect({ name, last: paragraphs[paragraphs.length - 1] }).toEqual({
         name,
-        last: ESV_PLACEHOLDER_HELP_PARAGRAPH,
+        last: textsOf(name).paragraph,
       });
       expect(paragraphs.length).toBeGreaterThan(1);
       // once: not one paragraph for each call
-      expect(description.split('names an ESV placeholder').length - 1).toBe(1);
+      expect(description.split('&{esv.<name>}').length - 1).toBe(1);
     }
   });
 
@@ -596,37 +820,58 @@ describe('the paragraph about ESV placeholders in the help of a command that wri
     }
   });
 
-  it('says what is refused, what the command does with it, the option that writes it anyway, and links the guide', () => {
-    const text = ESV_PLACEHOLDER_HELP_PARAGRAPH;
-    expect(
-      text.startsWith(
-        'A script text or a configuration file that names an ESV placeholder (`&{esv.<name>}`) of an ESV that does not exist'
-      )
-    ).toBe(true);
-    expect(text).toContain('comments included');
-    expect(text).toContain('can stop AM from starting');
-    // "when the command finds one": true of a command whose library call checks script text only, and of one that checks files too
-    expect(text).toContain('When the command finds one, it does not write it');
-    expect(text).toContain('counts it as a failed item');
-    expect(text).toContain('--allow-unresolved-esv writes it anyway');
-    expect(text).toContain(ESV_PLACEHOLDER_RECOVERY_DOC);
-    expect(text).not.toMatch(/\bbecause\b/i);
-    // a placeholder only as the form that names none
-    expect(text.match(/&\{esv\.[^}\s]*\}?/g)).toEqual(['&{esv.<name>}']);
+  it('says what is refused, what the command does with it, the option that writes it anyway, and links the guide, in each class', () => {
+    for (const files of [false, true]) {
+      for (const items of [false, true]) {
+        const text = esvPlaceholderTexts({ files, items }).paragraph;
+        const where = { files, items };
+        expect({
+          where,
+          start: text.startsWith(
+            files
+              ? 'A script text or a configuration file that names an ESV placeholder (`&{esv.<name>}`) of an ESV that does not exist'
+              : 'Script text must not name an ESV placeholder (`&{esv.<name>}`) of an ESV that does not exist'
+          ),
+        }).toEqual({ where, start: true });
+        expect(text).toContain('comments included');
+        expect(text).toContain('can stop AM from starting');
+        expect(text).toContain('--allow-unresolved-esv writes it anyway');
+        expect(text).toContain(ESV_PLACEHOLDER_RECOVERY_DOC);
+        expect(text).not.toMatch(/\bbecause\b/i);
+        // several items: the refusal is a failed item of the run; one object: the command exits with code 1
+        expect({ where, failed: text.includes('as a failed item') }).toEqual({
+          where,
+          failed: items,
+        });
+        expect({
+          where,
+          exit: text.includes('and exits with code 1'),
+        }).toEqual({ where, exit: !items });
+        // a placeholder only as the form that names none
+        expect(text.match(/&\{esv\.[^}\s]*\}?/g)).toEqual(['&{esv.<name>}']);
+      }
+    }
   });
 
-  it('one text for script text and for configuration: the paragraph, the help of the option and the sentence of --allow-failures say the same two things in the same words', () => {
-    const SAME = 'a script text or a configuration file';
-    expect(ESV_PLACEHOLDER_HELP_PARAGRAPH.toLowerCase()).toContain(SAME);
-    expect(ALLOW_UNRESOLVED_ESV_HELP.toLowerCase()).toContain(SAME);
-    expect(ALLOW_FAILURES_ESV_SENTENCE.toLowerCase()).toContain(SAME);
-    // nothing in them that only one of the two can say
-    for (const text of [
-      ESV_PLACEHOLDER_HELP_PARAGRAPH,
-      ALLOW_UNRESOLVED_ESV_HELP,
-      ALLOW_FAILURES_ESV_SENTENCE,
-    ]) {
-      expect(text).not.toMatch(/\bpush(ed|es)?\b/i);
+  it('the texts of the class that refuses script text only never name a configuration file, and the texts of the class that pushes a file set always name both, in the same words', () => {
+    for (const items of [false, true]) {
+      const only = esvPlaceholderTexts({ files: false, items });
+      const both = esvPlaceholderTexts({ files: true, items });
+      for (const text of Object.values(only)) {
+        expect(text).not.toMatch(/configuration|\bfiles?\b/i);
+      }
+      const SAME = 'a script text or a configuration file';
+      expect(both.optionHelp.toLowerCase()).toContain(SAME);
+      expect(both.paragraph.toLowerCase()).toContain(SAME);
+      expect(both.allowFailuresSentence.toLowerCase()).toContain(SAME);
+    }
+    // nothing in any of them that is about how the command gets its input
+    for (const files of [false, true]) {
+      for (const text of Object.values(
+        esvPlaceholderTexts({ files, items: true })
+      )) {
+        expect(text).not.toMatch(/\bpush(ed|es)?\b/i);
+      }
     }
   });
 
@@ -915,28 +1160,35 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     );
   });
 
-  it('says that the help of all the commands is one text, counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
+  it('says that the help of each command says what the library does on it: the 13 of script text only keep their help, the 22 that push a file set say both, and counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
     const line = bullet(
-      '- **The help of all 35 commands that have the option says the same, in the same words**'
+      '- **The help says what the library does on each command, and no more**'
     );
     expect(COMMANDS_WITH_THE_OPTION).toHaveLength(35);
-    const twenty = FILE_SET_COMMANDS.filter(
-      (name) => !SCRIPT_TEXT_COMMANDS.includes(name)
+    expect(SCRIPT_TEXT_ONLY_COMMANDS).toHaveLength(13);
+    // the 13 are named, so that a reader finds the command that they run
+    for (const name of SCRIPT_TEXT_ONLY_COMMANDS) {
+      const short = name.replace(/^frodo /, '');
+      expect({ name, named: line.includes(`\`${short}\``) }).toEqual({
+        name,
+        named: true,
+      });
+    }
+    expect(line).toContain(
+      `the ${SCRIPT_TEXT_ONLY_COMMANDS.length} commands that write script text only`
     );
-    const withFailures = twenty.filter(
+    expect(line).toContain('keep exactly the help they had');
+    const withFailures = FILE_SET_COMMANDS.filter(
       (name) => !WITHOUT_ALLOW_FAILURES.includes(name)
     );
     expect(line).toContain(
-      `on the ${withFailures.length} of the 20 that have \`--allow-failures\``
+      `on the ${withFailures.length} of the ${FILE_SET_COMMANDS.length} that have \`--allow-failures\``
     );
     expect(line).toContain(
-      `the ${WITHOUT_ALLOW_FAILURES.length} that push one object have none`
+      `The ${WITHOUT_ALLOW_FAILURES.length} that push one object have no \`--allow-failures\``
     );
     expect(line).toContain(
       `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 20 that had no usage examples`
-    );
-    expect(line).toContain(
-      'The 15 commands of the entry above change their help too, only in those three places'
     );
   });
 
@@ -1176,8 +1428,10 @@ describe('the routes to the library functions that push a file set', () => {
     walk(path.join(root, 'src'));
     return found;
   };
+  // the name of a push function anywhere in a file, not only as `x.pushKbaConfig(...)`: a file that destructures it
+  // (`const { pushKbaConfig } = frodo.idm.config`) reaches the guard just the same
   const named =
-    /[a-z]\.push[A-Z][A-Za-z]*Config\b|\b(?:pushFromFolder|pushIntoFolder)\b/;
+    /\bpush[A-Z][A-Za-z]*Config\b|\b(?:pushFromFolder|pushIntoFolder)\b/;
   const HOW_TO_FIX =
     'A source file that pushes a file set through the library is a route to a tenant: ' +
     'the commands that reach it need `.writesEsvPlaceholders()` (it adds --allow-unresolved-esv; core 0030). ' +
@@ -1222,9 +1476,7 @@ describe('the routes to the library functions that push a file set', () => {
     const used = new Set();
     for (const file of Object.keys(FILE_SET_FILES)) {
       const text = fs.readFileSync(path.join(root, file), 'utf8');
-      for (const [, name] of text.matchAll(
-        /[a-z]\.(push[A-Z][A-Za-z]*Config)\b/g
-      )) {
+      for (const [, name] of text.matchAll(/\b(push[A-Z][A-Za-z]*Config)\b/g)) {
         used.add(name);
       }
     }

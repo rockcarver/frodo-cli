@@ -7,8 +7,8 @@ exports[`CLI help interface for 'config push locales' should be expected english
 
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
-from starting. When the command finds one, it does not write it and counts it as
-a failed item; --allow-unresolved-esv writes it anyway. See
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
 https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 
 Arguments:
@@ -42,7 +42,10 @@ Options:
                           the other items still run, and the command exits with
                           code 1. A placeholder like that can stop AM from
                           starting, so use this option only if you know the ESV
-                          will exist. Never saved as a default.
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
   -i, --locale-id <id>    Locale id, it only imports the locale with the
                           specified id (alias: -n, --name)
   -h, --help              Help

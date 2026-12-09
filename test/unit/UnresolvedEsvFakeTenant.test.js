@@ -16,12 +16,15 @@ const {
 /**
  * The ESV placeholder guard (core 0030, frodo-cli#1625) and its override `--allow-unresolved-esv`, with the REAL CLI of
  * this checkout against a fake tenant (test/utils/FakeAm.mjs, a separate process), through the real library: frodo-lib
- * refuses to write a script text that names an ESV placeholder for an ESV the tenant does not hold, and the log of the
- * requests that the tenant received says what was written.
+ * refuses to write a script text, and a configuration file that a push of a file set writes, that names an ESV
+ * placeholder for an ESV the tenant does not hold, and the log of the requests that the tenant received says what was
+ * written.
  *
  * For each command that reaches the library functions that write script text: a script that names a missing ESV is not
  * written, the run goes on with the others and exits with 1 (record 0040), `--allow-failures` alone does not write it
- * and the override does; an ESV that exists needs no override; ESVs that cannot be read refuse as well.
+ * and the override does; an ESV that exists needs no override; ESVs that cannot be read refuse as well. The table of
+ * the 22 `config push` commands that push a file set does the same for a configuration file; the ten imports and
+ * `config push` apps, journeys and scripts are not in it, because the library checks their script text only.
  *
  * A placeholder is built from parts here and written to the files of a temporary folder: it is never a literal of this
  * source, which could be imported by accident. No tenant, no secrets, no master key, no terminal; a temporary HOME and
