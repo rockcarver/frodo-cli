@@ -30,6 +30,7 @@ import {
 import { causeOf } from '../utils/ErrorCause';
 import { fsFileSetWriter } from '../utils/FsFileSetWriter';
 import { OperationRun } from '../utils/OperationRun';
+import { sameHost, savedConnectionProfiles } from '../utils/SavedProfiles';
 import { wrapText } from '../utils/TextLayout';
 
 const { getFilePath } = frodo.utils;
@@ -190,9 +191,25 @@ function baselineName(alias: string | undefined, host: string | undefined) {
   return sanitizeFilename(alias || fromHost || 'default') || 'default';
 }
 
+/**
+ * The alias of the connection of this run: the alias that was set in this process, else the alias of the saved
+ * connection profile that the host of the run belongs to. A command is given a profile by its alias or by a
+ * part of its host, and the library loads it without telling the alias, so the saved profiles are asked.
+ * @returns the alias, or undefined when the run has none (a host that is no saved profile, or a profile without alias)
+ */
+function connectionAlias(): string | undefined {
+  const alias = state.getAlias();
+  if (alias) return alias;
+  const host = state.getHost();
+  if (!host) return undefined;
+  return savedConnectionProfiles().find(
+    (profile) => profile.alias && sameHost(profile.host, host)
+  )?.alias;
+}
+
 function baselineFile(options: SecurityOptions): string {
   if (options.baseline) return options.baseline;
-  return `${SecurityDirectory}/${baselineName(state.getAlias(), state.getHost())}.baseline.json`;
+  return `${SecurityDirectory}/${baselineName(connectionAlias(), state.getHost())}.baseline.json`;
 }
 
 interface LoadedBaseline {

@@ -118,6 +118,8 @@ beforeEach(() => {
   previousHost = state.getHost();
   previousDeployment = state.getDeploymentType();
   state.setDirectory('');
+  // the connection profiles of the tests are the ones a test writes, never those of the machine
+  state.setConnectionProfilesPath(join(work, 'Connections.json'));
   state.setFrodoVersion('v5.0.0-70 [test-node]');
   state.setDeploymentType('cloud');
   state.setRealm('alpha');
@@ -131,6 +133,7 @@ afterEach(() => {
   scanSpy = undefined;
   state.setFrodoVersion(previousVersion);
   state.setDirectory(previousDirectory);
+  state.setConnectionProfilesPath(undefined);
   state.setAlias(previousAlias);
   state.setHost(previousHost);
   state.setDeploymentType(previousDeployment);
@@ -927,8 +930,19 @@ describe('the baseline file of a run', () => {
     ...extra,
   });
 
-  test('is named after the connection alias', async () => {
-    state.setAlias('matrix');
+  const matrixHost = 'https://openam-matrix.example.com/am';
+  const zionHost = 'https://openam-zion.example.com:8443/am';
+  const saveProfiles = (profiles) =>
+    writeFileSync(join(work, 'Connections.json'), JSON.stringify(profiles));
+
+  test('is named after the alias of the saved profile that the host belongs to: a run that uses a profile sets the host, not the alias', async () => {
+    saveProfiles({
+      [zionHost]: { tenant: zionHost, alias: 'zion' },
+      [matrixHost]: { tenant: matrixHost, alias: 'matrix' },
+    });
+    // what loading a saved connection profile does to the state of a run
+    state.setAlias('');
+    state.setHost(matrixHost);
     await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
       true
     );
@@ -938,6 +952,51 @@ describe('the baseline file of a run', () => {
       scanSecurity(withoutBaselineOption({ json: true }))
     ).resolves.toBe(0);
     expect(JSON.parse(stdout()).findings[0].status).toBe('known');
+    // the spelling of the host does not matter, and the alias does not name the file of another host
+    state.setHost(`${matrixHost}/`);
+    clear();
+    await expect(
+      scanSecurity(withoutBaselineOption({ json: true }))
+    ).resolves.toBe(0);
+    expect(JSON.parse(stdout()).findings[0].status).toBe('known');
+    state.setHost(zionHost);
+    await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
+      true
+    );
+    expect(files()).toEqual(['matrix.baseline.json', 'zion.baseline.json']);
+  });
+
+  test('is named after the host when the profile of the host has no alias, or the host is saved under none', async () => {
+    saveProfiles({
+      [matrixHost]: { tenant: matrixHost },
+      'https://openam-other.example.com/am': {
+        tenant: 'https://openam-other.example.com/am',
+        alias: 'other',
+      },
+    });
+    state.setAlias('');
+    state.setHost(matrixHost);
+    await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
+      true
+    );
+    state.setHost(zionHost);
+    await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
+      true
+    );
+    expect(files()).toEqual([
+      'openam-matrix.example.com-am.baseline.json',
+      'openam-zion.example.com-8443-am.baseline.json',
+    ]);
+  });
+
+  test('is named after the alias that this process set, which wins over a saved one (login --alias, conn save)', async () => {
+    saveProfiles({ [matrixHost]: { tenant: matrixHost, alias: 'saved' } });
+    state.setHost(matrixHost);
+    state.setAlias('matrix');
+    await expect(createSecurityBaseline(withoutBaselineOption())).resolves.toBe(
+      true
+    );
+    expect(files()).toEqual(['matrix.baseline.json']);
   });
 
   test('is named after the host when the run has no alias, so that two hosts never share a file', async () => {
