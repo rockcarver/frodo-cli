@@ -28,3 +28,24 @@ export function firstLine(text: string): string {
     text.split(/\r\n|\r|\n/).find((line) => line.trim() !== '') ?? ''
   );
 }
+
+/** Word-wrap plain text, breaking an overlong token when no shorter split exists. */
+export function wrapText(text: string, width: number): string[] {
+  const limit = Number.isFinite(width) ? Math.max(1, Math.floor(width)) : 1;
+  const lines: string[] = [];
+  let line = '';
+  for (const word of singleLine(text).split(' ')) {
+    if (!word) continue;
+    for (let offset = 0; offset < word.length; offset += limit) {
+      const part = word.slice(offset, offset + limit);
+      if (line && line.length + 1 + part.length > limit) {
+        lines.push(line);
+        line = '';
+      }
+      if (part.length > limit) lines.push(part);
+      else line = line ? `${line} ${part}` : part;
+    }
+  }
+  if (line || !lines.length) lines.push(line);
+  return lines;
+}

@@ -197,6 +197,49 @@ test('describe obtains the current stable finding id', async () => {
   expect(stdout()).toContain('Mitigation:');
 });
 
+test('local check descriptions wrap text and resolve documentation references', async () => {
+  const previousColumns = Object.getOwnPropertyDescriptor(
+    process.stdout,
+    'columns'
+  );
+  Object.defineProperty(process.stdout, 'columns', {
+    value: 60,
+    configurable: true,
+  });
+  try {
+    await expect(
+      describeSecurityCheck('authn.lockout-disabled', options())
+    ).resolves.toBe(true);
+  } finally {
+    if (previousColumns)
+      Object.defineProperty(process.stdout, 'columns', previousColumns);
+    else delete process.stdout.columns;
+  }
+  const output = stdout();
+  const lines = output.split('\n');
+  const impact = lines.findIndex((line) => line.startsWith('  Impact:'));
+  expect(impact).toBeGreaterThanOrEqual(0);
+  expect(lines[impact].length).toBeLessThanOrEqual(60);
+  expect(lines[impact + 1]).toMatch(/^ {10}\S/);
+  expect(lines[impact + 1].length).toBeLessThanOrEqual(60);
+  expect(lines[impact]).not.toContain('increasing');
+  expect(output).toContain('Advanced Identity Cloud — Account lockout');
+  expect(output).toContain('PingAM 8 — Account lockout');
+  expect(output).toContain(
+    'https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#account-lockout'
+  );
+  expect(output).toContain(
+    'https://docs.pingidentity.com/pingam/8/security/account-lockout.html'
+  );
+  expect(output).not.toContain('Guide: aic:');
+  expect(output).not.toContain('Guide: am:');
+  expect(
+    lines
+      .filter((line) => !line.includes('https://'))
+      .every((line) => line.length <= 60)
+  ).toBe(true);
+});
+
 test('local check descriptions explain the issue or expose complete JSON', async () => {
   await expect(
     describeSecurityCheck('authn.lockout-disabled', options())
@@ -245,6 +288,7 @@ test('custom origins survive warning suppression and JSON output', async () => {
           id: 'acme.lockout-disabled',
           family: 'XAT',
           title: 'Custom lockout check',
+          guide: ['acme:internal-guide'],
           risk: 'low',
           requires: { lib: '5.0.0-71' },
           applies: { deployments: ['cloud'] },
@@ -282,6 +326,19 @@ test('custom origins survive warning suppression and JSON output', async () => {
   expect(report.findings[0].origin).toBe('custom');
   expect(report.findings[0].mitigation.warning).toContain('Custom mitigation');
   expect(stderr()).not.toContain('custom layer unit-custom is in use');
+
+  logSpy.mockClear();
+  await expect(
+    describeSecurityCheck('acme.lockout-disabled', {
+      ...options(),
+      catalogue: [layerFile],
+    })
+  ).resolves.toBe(true);
+  expect(stdout()).toContain(
+    'Unresolved documentation reference: acme:internal-guide'
+  );
+  expect(stdout()).toContain('No URL is registered for this reference.');
+  expect(stdout()).not.toContain('https://acme');
 
   const defaultLayer = join(work, '.frodo', 'security-scan', 'layers');
   mkdirSync(defaultLayer, { recursive: true });
