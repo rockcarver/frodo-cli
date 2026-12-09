@@ -503,8 +503,9 @@ is missing, or when anything outside the allowlist is in it.
 manual `workflow_dispatch` only (prerelease/premajor/patch/minor/major, or `ci-only` for the
 validation without a release).
 
-Jobs: Build (version bump, manifest update, tsdown+tsc) → Test (Node 26
-matrix + cross-platform credential-file tests + live-tenant smoke)
+Jobs: Build (version bump, manifest update, tsdown+tsc) → Test (Node 26, the
+Jest suites in four shards in parallel; + cross-platform credential-file tests +
+live-tenant smoke)
 → 5 binary-release jobs → npm trusted publish → GitHub release → Homebrew
 prebuilt-formula push (generate + git push via `FRODO_CI_PAT`).
 
@@ -522,8 +523,8 @@ re-verify that setup before a release day if the policy tightens.
 **Branch protection**: ruleset `main-branch-protection` requires
 `Build`, `Test gate`, `linux-x64-binary-release` (cli) / `Cross-Platform
 Tests (Credential File Permissions)` (lib). The `Test gate` job is a
-stable-named aggregator over the versioned test matrix, so Node version
-changes never touch the ruleset. Admin-role bypass exists for release bot
+stable-named aggregator over the versioned and sharded test matrix, so Node
+version or shard changes never touch the ruleset. Admin-role bypass exists for release bot
 commits (`github-actions[bot]` cannot be a ruleset bypass actor — only
 org-owned apps or repository roles qualify).
 
@@ -670,4 +671,5 @@ is unaffected by the pkg→SEA migration (it builds `dist/` from source).
 | 2026-11-23 | The rule files of Claude Code in `.claude/rules/` are generated from `.github/instructions/` by `tools/generate-claude-rules.mjs` (core 0026), and `test/unit/ClaudeRules.test.js` compares them; `tools/run-guidance-tests.mjs` lists it. `.claude/rules/` is on neither list of the classifier, so a pull request that changes it runs the whole matrix. Required checks unchanged | — |
 | 2026-11-23 | The entry (`src/launch.ts`) no longer removes the `warning` listeners of the process. frodo-lib 5.0.0-51 imports its test recorder only when `FRODO_MOCK` is set, so the `localStorage` ExperimentalWarning that the removal hid on Node 26.5 is gone from a normal start. Measured on Node 26.5.0 with no flag: `frodo -v`, `-h`, `conn list` and a command that asks a fake tenant write the same bytes to stderr as before (no process warning; the one DEP0169 deprecation that a request prints stays silenced by `process.noDeprecation` in `src/app.ts`). `NODE_OPTIONS=--no-warnings` still silences warnings, the native binary keeps `--no-warnings` in `sea-config.json`, and a `FRODO_MOCK` run without that flag prints the `localStorage` line again. See 2.4. | — |
 | 2026-11-26 | The entry (`src/launch.ts`) turns on Node's compile cache in `<config folder>/compile-cache` (`FRODO_CONFIG_PATH`, else `~/.frodo`, only an absolute path, and an existing folder only when it is the user's own), unless `CI`, `FRODO_TEST`, `FRODO_MOCK`, `FRODO_NO_COMPILE_CACHE`, `NODE_DISABLE_COMPILE_CACHE` or `NODE_COMPILE_CACHE` says not to. A warm start of `frodo -v`, `-h` and `conn list` takes about 59 to 66 ms less CPU time, the first start about 34 to 37 ms more, once; the folder holds about 5.4 MB for each Node version and CLI build. The global setup of the tests and the Docker image switch it off. The native binary is unchanged. See 2.4 and the proposed decision record. | #1489                        |
+| 2026-12-09 | The `Test` job of `pipeline.yml` runs the Jest suites in four shards (`strategy.matrix.shard: [1, 2, 3, 4]`, `fail-fast: false`, `SHARDS: 4` in the workflow `env`, `--shard=<n>/4 --json --outputFile=jest-shard-<n>.json`), one runner each, instead of in one job: the `Test (26)` job had grown from 13 minutes (week of 2 November) to 35 (week of 7 December; median 34.5 since 1 December), 98 % of it the Jest step, and with the Build and binary jobs it made the required wall of a pull request 36.9 minutes (median). The shards are balanced by duration: `tools/TimingSequencer.cjs` (`jest.testSequencer`, replaces only `shard()`; `@jest/test-sequencer` is an exact devDependency) reads `test/jest-timings.json`, a hint of seconds per slow suite. Each shard writes a line to its step summary (`tools/jest-shard-summary.mjs`) and uploads its Jest result for 14 days. The jobs are now named `Test (26, 1)` to `Test (26, 4)`; no required check names them (`Test gate` reads their combined result), so the required checks are unchanged. `test/unit/PipelineClassification.test.js` fails when the matrix is not 1 to `SHARDS` or the Jest step divides by another number; `test/unit/TimingSequencer.test.js` checks that the shards are a partition of the suites for 1 to 8 shards | this PR                      |
 | planned    | Polly→nock (library repo) — DEFERRED 2026-10-04 (deep record-harness coupling; revisit on Node 28 or real breakage)                                                                                                                                                                                                                                                                                                                                                                                                                                                 | —                            |

@@ -22,13 +22,15 @@ npm run test:only -- test/unit/UsageExamples.test.js   # one file; the argument 
 npm run test:only -- test/e2e/agent-list --ci          # --ci stops Jest from writing snapshots
 npm test                                               # everything, replays recordings, no network
 npm run test:serial                                    # everything, one file at a time
-npm run test:binary                                    # everything against the SEA binary, as CI does
+npm run test:binary                                    # everything against the SEA binary, as CI's Test job does, but in one piece
+npm run test:binary -- --shard=2/4                     # one of the four shards that CI runs in parallel (the second quarter of the suites)
 ```
 
 ## 3. Read the result
 
 - **Local green is not always CI green.** CI runs `npm run test:binary` (the SEA binary); the default scripts run the npm build. When a test fails only in CI, or your change touches bundling, packaging or startup, run `npm run test:binary` locally too.
 - **Skipped suites are normal.** The master-key suites skip without a usable key, and some tests are skipped on purpose. A skipped test reads no recording.
+- **CI splits the suites over four runners** (`Test (26, 1)` to `Test (26, 4)`): a red shard names its failing test in its own log, and the other three finish. `--shard=i/N` gives you the same quarter as the runner, because the split (`tools/TimingSequencer.cjs`, by the recorded time of the suites in `test/jest-timings.json`) is computed from the list of suites and their file sizes alone, so it is the same on every machine for the same commit. Each shard prints a line `TimingSequencer: shard i/N ...` and writes a summary line (`tools/jest-shard-summary.mjs`) and the artifact `jest-results-node-26-shard-<n>`. When the shard times drift apart by more than a quarter, the timings file needs a refresh: [docs/PIPELINE.md](../../../docs/PIPELINE.md), "The shards of the Test job".
 - **Terminal (PTY) suites are slow and sensitive to load.** `test/unit/*.pty.test.js` drive a real terminal. When one fails, rerun it alone: if a different test in the same suite fails the next time, it is load, not your change.
 - **Progress output is not a source of timing noise.** The test scripts set `FRODO_TEST=1`, which switches off the live spinner redraw. The final lines (`Exported 12 variables.`) are deterministic, so a diff in them means the command or the library build really prints something else; look at the builds before the snapshot.
 - **Do not update a snapshot to get green** ([AGENTS.md](../../../AGENTS.md)). Read the diff first. If the change is expected, update that one file's snapshot and say why in the pull request.
