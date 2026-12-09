@@ -631,9 +631,6 @@ export async function describeSecurityCheck(
         printDetail('Requires', `frodo-cli >= ${check.requires.cli}`, {
           indent: '',
         });
-      printDetail('Inline tests', String(check.tests?.length ?? 0), {
-        indent: '',
-      });
       printExplanation(check);
       printDetail('Mitigation', check.mitigation.summary);
       printManualMitigationRoute(check.mitigation.manual);

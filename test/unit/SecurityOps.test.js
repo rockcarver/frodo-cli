@@ -250,11 +250,10 @@ test('local check descriptions explain the issue or expose complete JSON', async
   expect(text).toContain('Impact: This realm does not lock accounts');
   expect(text).toContain('Severity:');
   expect(text).toContain('Configuration source: authn-settings');
-  expect(text).toContain('Inline tests: 2');
+  expect(text).not.toContain('Inline tests:');
   expect(text).toContain('Requires: frodo-lib >= 5.0.0-71');
   expect(text.indexOf('Severity:')).toBeLessThan(text.indexOf('Impact:'));
   expect(text.indexOf('Impact:')).toBeLessThan(text.indexOf('Mitigation:'));
-  expect(text.indexOf('Inline tests:')).toBeLessThan(text.indexOf('Severity:'));
   expect(text).toContain('Family: Authentication (ATH)');
   expect(text).toContain('Risk: HIGH');
   expect(text).toContain('Definition: Bundled with Frodo');
@@ -348,7 +347,7 @@ test('custom origins survive warning suppression and JSON output', async () => {
   );
   expect(stdout()).toContain('No URL is registered for this reference.');
   expect(stdout()).toContain('Definition: Custom (customer-provided)');
-  expect(stdout()).toContain('Inline tests: 0');
+  expect(stdout()).not.toContain('Inline tests:');
   expect(stdout()).toContain('Family: Custom (XAT)');
   expect(stdout()).not.toContain('https://acme');
 
