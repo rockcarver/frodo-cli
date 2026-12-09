@@ -42,8 +42,7 @@ export function wrapText(text: string, width: number): string[] {
         lines.push(line);
         line = '';
       }
-      if (part.length > limit) lines.push(part);
-      else line = line ? `${line} ${part}` : part;
+      line = line ? `${line} ${part}` : part;
     }
   }
   if (line || !lines.length) lines.push(line);
