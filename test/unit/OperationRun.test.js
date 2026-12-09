@@ -90,6 +90,34 @@ describe('a failed operation', () => {
     expect(summary()).toBe('1 of 2 scripts failed:\n  - x: could not read it');
   });
 
+  it('keeps the reason that describeFailure gives, not the message of the library error that wraps it, for a thrown error', async () => {
+    const cause = httpError('Request failed with status code 409', '/x/a');
+    cause.httpMessage = 'Cannot delete node type that is in use';
+    const wrapped = libraryError('Error scanning realm /alpha', [cause]);
+    const run = new OperationRun({ unit: 'realm' });
+    expect(
+      await run.run('/alpha', async () => {
+        throw wrapped;
+      })
+    ).toBe(false);
+    run.finish();
+    expect(summary()).toBe(
+      '1 of 1 realm failed:\n  - /alpha: Cannot delete node type that is in use'
+    );
+    expect(summary()).not.toContain('Error scanning realm');
+  });
+
+  it('falls back to the first line of the message for a thrown error that has no reason of its own', async () => {
+    const run = new OperationRun({ unit: 'realm' });
+    await run.run('/alpha', async () => {
+      throw libraryError('Error scanning realm /alpha\nsecond line');
+    });
+    run.finish();
+    expect(summary()).toBe(
+      '1 of 1 realm failed:\n  - /alpha: Error scanning realm /alpha'
+    );
+  });
+
   it('counts a thrown value that is not an error', async () => {
     const run = new OperationRun();
     await run.run('x', async () => {

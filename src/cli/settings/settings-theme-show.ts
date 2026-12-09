@@ -24,6 +24,7 @@ const PREVIEW_INTENTS: CliIntent[] = [
   'command',
   'emphasis',
   'heading',
+  'realmHeading',
   'muted',
   'debug',
 ];
