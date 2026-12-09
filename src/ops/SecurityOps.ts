@@ -621,6 +621,13 @@ function printScanReport(
       `[${finding.risk.toUpperCase()}/${finding.status}]`
     );
   for (const [check, findings] of groups) {
+    // --risk hides lines, not counts; a group with no line left has no heading and no guides to show
+    const shown = findings.filter(
+      (finding) =>
+        !minimumRisk ||
+        RISK_ORDER.indexOf(finding.risk) <= RISK_ORDER.indexOf(minimumRisk)
+    );
+    if (!shown.length) continue;
     const subject = findings[0];
     const noun = findings.length === 1 ? 'finding' : 'findings';
     printMessage(
@@ -632,12 +639,7 @@ function printScanReport(
         subject.documentation ??
           subject.guide?.map((reference) => ({ reference }))
       );
-    for (const finding of findings) {
-      if (
-        minimumRisk &&
-        RISK_ORDER.indexOf(finding.risk) > RISK_ORDER.indexOf(minimumRisk)
-      )
-        continue;
+    for (const finding of shown) {
       printMessage(
         `  ${finding.id} ${severity(finding)} ${finding.title}${overrideMark(finding.riskOverriddenBy)}`,
         'data'

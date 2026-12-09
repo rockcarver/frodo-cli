@@ -2334,3 +2334,49 @@ describe('a --checks or --families value that no check has', () => {
     expect(stderr()).not.toContain('Unknown security check');
   });
 });
+
+describe('the risk filter leaves no heading without a line under it', () => {
+  const mixed = (name) =>
+    name === 'session-service' ? { maxIdleTime: 30 } : source(name);
+  const bothChecks = {
+    checks: ['authn.lockout-disabled', 'session.idle-timeout-long'],
+    readSource: mixed,
+  };
+
+  test('a check whose findings are all below the risk has no heading and no guides; its findings stay in the counts', async () => {
+    await expect(scanSecurity({ ...options(), ...bothChecks })).resolves.toBe(
+      1
+    );
+    const all = stdout();
+    expect(all).toContain('Account lockout disabled — 1 finding');
+    const idleHeading = all
+      .split('\n')
+      .find((line) => /session/i.test(line) && /finding/.test(line));
+    expect(idleHeading).toBeDefined();
+    clear();
+    await expect(
+      scanSecurity({
+        ...options(),
+        ...bothChecks,
+        risk: 'high',
+        references: true,
+      })
+    ).resolves.toBe(1);
+    const shown = stdout();
+    expect(shown).toContain('Account lockout disabled — 1 finding');
+    expect(shown).toContain('[HIGH/new]');
+    expect(shown).not.toContain(idleHeading);
+    expect(shown).toContain('Outcome: 2 finding(s), 2 new');
+    // the one group that is left has its guides: one block, not two
+    expect(count(shown, /Guides:/g)).toBe(1);
+  });
+
+  test('with a risk that hides every finding no heading is left at all', async () => {
+    await expect(
+      scanSecurity({ ...options(), risk: 'critical', references: true })
+    ).resolves.toBe(1);
+    expect(stdout()).not.toContain('Account lockout disabled');
+    expect(stdout()).not.toContain('Guides:');
+    expect(stdout()).toContain('Outcome: 1 finding(s), 1 new');
+  });
+});
