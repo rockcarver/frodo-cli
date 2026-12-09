@@ -1,7 +1,10 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { configManagerImportLocales } from '../../../configManagerOps/FrConfigLocalesOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -30,6 +33,17 @@ export default function setup() {
       )
     )
     .multiOp()
+    .writesEsvPlaceholders()
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the custom locales of the folder ./config using a connection profile:\n` +
+        c.command(`  $ frodo config push locales -D ./config ${s.connId}\n`) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push locales -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

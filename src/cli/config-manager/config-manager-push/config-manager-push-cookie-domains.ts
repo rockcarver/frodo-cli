@@ -1,7 +1,10 @@
 import { frodo } from '@rockcarver/frodo-lib';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { pushFromFolder } from '../../../ops/FileSetRuns';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
@@ -17,6 +20,19 @@ export default function setup() {
 
   program
     .description('Import cookie domains.')
+    .writesEsvPlaceholders()
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the cookie domains of the folder ./config using a connection profile:\n` +
+        c.command(
+          `  $ frodo config push cookie-domains -D ./config ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push cookie-domains -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

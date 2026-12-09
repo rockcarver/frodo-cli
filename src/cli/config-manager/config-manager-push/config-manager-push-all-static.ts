@@ -17,7 +17,7 @@ export default function setup() {
       )
     )
     .multiOp()
-    .writesScriptText()
+    .writesEsvPlaceholders()
     .addHelpText(
       'after',
       '\nNote: with a realm, the realm-specific config is pushed for that realm only. The command replaces the configuration it pushes and asks no question. A type whose folder is not in the tree is skipped with a warning; a tree that holds none of them is an error.\n'

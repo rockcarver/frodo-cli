@@ -4,6 +4,7 @@ import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import {
   KEY_SET_PUSH_SENTENCE,
   PLACEHOLDER_VALUES_RULE,
@@ -43,6 +44,10 @@ export default function setup() {
         `  Succeed although some agents could not be pushed (the failures are still summarised):\n` +
         c.command(
           `  $ frodo config push oauth2-agents --allow-failures ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push oauth2-agents -D ./config --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .addHelpText(
@@ -54,6 +59,7 @@ export default function setup() {
     )
     .addHelpText('after', ownedObjectsPushHelp('OAuth2 clients'))
     .multiOp()
+    .writesEsvPlaceholders()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

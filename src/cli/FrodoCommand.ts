@@ -3967,10 +3967,12 @@ export class FrodoCommand extends FrodoStubCommand {
   private placeholdersFromProcessEnvironment = false;
 
   /**
-   * Whether this command can write script text (see `writesScriptText`). It
-   * decides which help text `--allow-failures` has on the command.
+   * Whether this command writes text or files that can name an ESV
+   * placeholder (see `writesEsvPlaceholders`). It decides which help text
+   * `--allow-failures` has on the command, whichever of the two calls comes
+   * first.
    */
-  private writesScriptTextFlag = false;
+  private writesEsvPlaceholdersFlag = false;
 
   /**
    * Deferred mandatory handling (see FrodoStubCommand's implementation
@@ -4233,7 +4235,7 @@ export class FrodoCommand extends FrodoStubCommand {
       this.addOption(
         new Option(
           ALLOW_FAILURES_OPTION,
-          this.writesScriptTextFlag
+          this.writesEsvPlaceholdersFlag
             ? allowFailuresHelpWithEsv()
             : ALLOW_FAILURES_HELP
         )
@@ -4243,21 +4245,33 @@ export class FrodoCommand extends FrodoStubCommand {
   }
 
   /**
-   * Marks the command as one that can write script text (an AM script, a
-   * custom node script, or anything that holds them) and adds the shared
-   * `--allow-unresolved-esv` option (core 0030). frodo-lib refuses a script
-   * text that names an ESV placeholder for an ESV that the tenant does not
-   * hold, because it can stop AM from starting; the option lets a person write
-   * it anyway. It is not `--allow-failures`, which only changes the exit code:
-   * on a command that has both, the help of each says so. A command never
-   * declares the option itself, so its flag and help text exist once, and
-   * `handleDefaultArgsAndOpts` is the one place that sets the library's switch
-   * from it. A refused script is a failed item of the run (record 0040), so a
-   * command that writes script text is also a `multiOp()` command.
+   * Marks the command as one that can write text or files that name an ESV
+   * placeholder (a script text: an AM script, a custom node script, or
+   * anything that holds them; a configuration file that a push writes) and
+   * adds the shared `--allow-unresolved-esv` option (core 0030). frodo-lib
+   * refuses such a script text or file when it names an ESV placeholder for an
+   * ESV that the tenant does not hold, because it can stop AM from starting;
+   * the option lets a person write it anyway. It is not `--allow-failures`,
+   * which only changes the exit code: on a command that has both, the help of
+   * `--allow-failures` says so. A command never declares the option itself, so
+   * its flag and help text exist once, and `handleDefaultArgsAndOpts` is the
+   * one place that sets the library's switch from it. A refused script or
+   * file is a failed item of the run (record 0040), so a command that writes
+   * them is usually also a `multiOp()` command; the order of the two calls
+   * does not matter.
+   *
+   * The paragraph about the guard is added once, as the last paragraph of the
+   * description. The text the command had stays the one line of the list of
+   * its group (`summary()` wins over the description there) and the first line
+   * of the description, which the menus of a group show.
+   *
+   * `test/unit/UnresolvedEsvOption.test.js` lists every command that can
+   * reach the guard and every `config push` command, and fails for one that
+   * lacks this call and has no reason named there.
    * @returns This command for chaining.
    */
-  writesScriptText(): this {
-    this.writesScriptTextFlag = true;
+  writesEsvPlaceholders(): this {
+    this.writesEsvPlaceholdersFlag = true;
     if (!this.hasDefaultOption(ALLOW_UNRESOLVED_ESV_ATTRIBUTE)) {
       this.addOption(unresolvedEsvOption());
     }
@@ -4265,9 +4279,6 @@ export class FrodoCommand extends FrodoStubCommand {
       (option) => option.attributeName() === 'allowFailures'
     );
     if (allowFailures) allowFailures.description = allowFailuresHelpWithEsv();
-    // The guard is said once, as the last paragraph of the description. The text the command had stays the one
-    // line of the list of its group (`summary()` wins over the description there), and the first line of the
-    // description, which the menus of a group show.
     const described = this.description();
     if (!described.includes(ESV_PLACEHOLDER_HELP_PARAGRAPH)) {
       if (described) {

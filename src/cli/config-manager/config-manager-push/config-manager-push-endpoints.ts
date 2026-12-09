@@ -1,8 +1,11 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { configManagerImportEndpoints } from '../../../configManagerOps/FrConfigEndpointsOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -37,6 +40,17 @@ export default function setup() {
       )
     )
     .multiOp()
+    .writesEsvPlaceholders()
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the custom endpoints of the folder ./config using a connection profile:\n` +
+        c.command(`  $ frodo config push endpoints -D ./config ${s.connId}\n`) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push endpoints -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

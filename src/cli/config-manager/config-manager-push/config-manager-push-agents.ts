@@ -3,6 +3,7 @@ import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import {
   KEY_SET_PUSH_SENTENCE,
   PLACEHOLDER_VALUES_RULE,
@@ -25,7 +26,13 @@ export default function setup() {
         `  Push from a config directory other than the working directory:\n` +
         c.command(`  $ frodo config push agents -D ./config ${s.connId}\n`) +
         `  Succeed although some agents could not be pushed (the failures are still summarised):\n` +
-        c.command(`  $ frodo config push agents --allow-failures ${s.connId}\n`)
+        c.command(
+          `  $ frodo config push agents --allow-failures ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push agents -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
     )
     .addHelpText(
       'after',
@@ -36,6 +43,7 @@ export default function setup() {
         'A file you push is a request: if the deployment cannot serve its type (SoapSTSAgent outside a classic deployment, OAuth2Thing where it is not enabled), that file fails with the text of the library or of the server, the other files are still pushed, and the command exits with 1 unless --allow-failures is given.\n'
     )
     .multiOp()
+    .writesEsvPlaceholders()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

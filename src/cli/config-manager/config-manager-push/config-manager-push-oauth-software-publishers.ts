@@ -3,6 +3,7 @@ import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportSoftwarePublishers } from '../../../ops/SoftwarePublisherConfigOps';
 import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import {
   KEY_SET_PUSH_SENTENCE,
@@ -49,9 +50,14 @@ export default function setup() {
         `  Push from a config directory other than the working directory:\n` +
         c.command(
           `  $ frodo config push oauth-software-publishers -D ./config ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push oauth-software-publishers -D ./config --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .multiOp()
+    .writesEsvPlaceholders()
     .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(

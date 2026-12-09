@@ -24,8 +24,8 @@ import { AIR_GAPPED_HINT } from './AirGapHint';
 import { printMessage } from './Console';
 import {
   ESV_PLACEHOLDER_RECOVERY_DOC,
-  ESV_PLACEHOLDER_UNRESOLVED_HINT,
-  ESV_PLACEHOLDER_UNVERIFIED_HINT,
+  ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
+  ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
 } from './EsvPlaceholderHint';
 
 /** The identity of an error condition, as frodo-lib names it (`FrodoError.code`). */
@@ -66,8 +66,8 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   AIR_GAPPED: AIR_GAPPED_HINT,
   REQUEST_PATH_REFUSED: `A value that was given (an id, a name or a path) would have made a request leave its route: the request was not sent. Give an id or a name as the tenant lists it, without a . or .. part, a slash, a backslash, a ? or a #.`,
   OPERATION_NOT_AVAILABLE: `PingOne Advanced Identity Cloud does not offer this operation in this realm, for example SAML2 providers, agents or OAuth2 clients in the root realm. The realm is not empty and your credential is not at fault: choose another realm, or leave this type out.`,
-  ESV_PLACEHOLDER_UNRESOLVED: ESV_PLACEHOLDER_UNRESOLVED_HINT,
-  ESV_PLACEHOLDER_UNVERIFIED: ESV_PLACEHOLDER_UNVERIFIED_HINT,
+  ESV_PLACEHOLDER_UNRESOLVED: ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
+  ESV_PLACEHOLDER_UNVERIFIED: ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
 };
 
 /** How deep to look through the errors that wrap errors. */

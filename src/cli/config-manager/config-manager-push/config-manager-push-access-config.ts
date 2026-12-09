@@ -1,7 +1,10 @@
 import { frodo } from '@rockcarver/frodo-lib';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { pushFromFolder } from '../../../ops/FileSetRuns';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =
@@ -21,6 +24,19 @@ export default function setup() {
 
   program
     .description('Import access configuration.')
+    .writesEsvPlaceholders()
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the access configuration of the folder ./config using a connection profile:\n` +
+        c.command(
+          `  $ frodo config push access-config -D ./config ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push access-config -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
