@@ -106,7 +106,7 @@ suite('the realm picker of the security commands, on a real terminal', () => {
 
   /**
    * `frodo security <command> --type cloud` with no host: the host is asked for, the pass logs in, and the
-   * connection page opens with the realm row (record 0046), which is answered, and then the Ready step with Run.
+   * connection page opens with the realm row (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0046-the-realm-is-a-row-of-the-connection-page.md), which is answered, and then the Ready step with Run.
    * `choose` are the keys in the box of the realms that Enter opens on the row; `waitFor` is the request that
    * proves the run got as far as it should; `settleMs` lets any request that must NOT happen show up before
    * the log is read.

@@ -224,7 +224,7 @@ describe('what the help says', () => {
     );
     // the group list shows the one line
     expect(program.summary()).not.toContain('--allow-failures');
-    // the option keeps the one help text of the shared option (record 0040)
+    // the option keeps the one help text of the shared option (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)
     expect(textOf(program, '--allow-failures')).toBe(ALLOW_FAILURES_HELP);
   });
 
