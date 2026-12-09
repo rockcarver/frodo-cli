@@ -250,10 +250,7 @@ export class OperationRun {
       this.failures.push({ name });
     } catch (error) {
       printError(error);
-      this.failures.push({
-        name,
-        reason: describeFailure(error).reason ?? reasonOf(error),
-      });
+      this.failures.push({ name, reason: reasonOf(error) });
     }
     if (dependent) this.stopped = true;
     return false;

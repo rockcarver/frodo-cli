@@ -27,6 +27,7 @@ import {
   verboseMessage,
   type MessageType,
 } from '../utils/Console';
+import { causeOf } from '../utils/ErrorCause';
 import { fsFileSetWriter } from '../utils/FsFileSetWriter';
 import { OperationRun } from '../utils/OperationRun';
 import { wrapText } from '../utils/TextLayout';
@@ -636,7 +637,7 @@ async function scanRealms(
   });
   let baseline = settings.baseline;
   for (const path of paths) {
-    await run.run(path, async () => {
+    try {
       verboseMessage(`Scanning security configuration in realm "${path}"...`);
       const report = await frodo.security.scan({
         ...scanArguments(local, options, path),
@@ -646,7 +647,12 @@ async function scanRealms(
       reports.push(report);
       if (settings.chain) baseline = report.nextBaseline;
       settings.onReport?.(report);
-    });
+      run.recordSuccess();
+    } catch (error) {
+      // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
+      printError(error);
+      run.recordFailure(path, causeOf(error));
+    }
     if (reports.length && settings.stopWhen?.(reports[reports.length - 1]))
       break;
   }

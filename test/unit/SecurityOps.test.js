@@ -1053,6 +1053,28 @@ describe('the baseline file of a run', () => {
 });
 
 describe('the exit code of a scan over realms', () => {
+  test('the summary of a realm that failed names what went wrong at the bottom of the error, not what the library was doing', async () => {
+    const cause = Object.assign(
+      new Error('Request failed with status code 503'),
+      {
+        httpMessage: 'The identity store is unavailable',
+      }
+    );
+    scanSpy?.mockRestore();
+    scanSpy = jest
+      .spyOn(frodo.security, 'scan')
+      .mockRejectedValue(new FrodoError('Error scanning realm /alpha', cause));
+    await expect(
+      scanSecurity({ ...options(), allowFailures: false })
+    ).resolves.toBe(1);
+    expect(stderr()).toContain(
+      '1 of 1 realm failed:\n  - alpha: The identity store is unavailable'
+    );
+    expect(stderr()).not.toContain(
+      '1 of 1 realm failed:\n  - alpha: Error scanning'
+    );
+  });
+
   test('is 2 when no realm could be scanned and the failures are forgiven, 1 when they are not', async () => {
     const run = (allowFailures) => {
       scanThrowsOn([1, 2]);
