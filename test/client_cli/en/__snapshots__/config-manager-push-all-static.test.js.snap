@@ -5,6 +5,12 @@ exports[`CLI help interface for 'config push all-static' should be expected engl
 
 [Experimental] Import all static configuration.
 
+The check described below is not made on every step: the files of the steps
+connectors, connector-mappings, cors, email-templates, managed-objects,
+org-privileges, password-policy, remote-proxies, themes, secretstore-mappings,
+authn and services are written without this check, and the journeys step checks
+only the script text in a journey.
+
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
 from starting. The command refuses it as a failed item; --allow-unresolved-esv

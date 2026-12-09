@@ -23,8 +23,10 @@ const {
  * For each command that reaches the library functions that write script text: a script that names a missing ESV is not
  * written, the run goes on with the others and exits with 1 (record 0040), `--allow-failures` alone does not write it
  * and the override does; an ESV that exists needs no override; ESVs that cannot be read refuse as well. The table of
- * the 22 `config push` commands that push a file set does the same for a configuration file; the ten imports and
- * `config push` apps, journeys and scripts are not in it, because the library checks their script text only.
+ * the 22 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
+ * each; the ten imports and `config push` apps, journeys and scripts are not in it, because the library checks their
+ * script text only. A second table shows the paths of `config push all-static` and `config push oauth2-agents` that the
+ * library does not check yet (ten steps, and the OAuth2 clients): their files are written, which their help says.
  *
  * A placeholder is built from parts here and written to the files of a temporary folder: it is never a literal of this
  * source, which could be imported by accident. No tenant, no secrets, no master key, no terminal; a temporary HOME and
@@ -981,6 +983,246 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         TIMEOUT
       );
     });
+  });
+
+  /**
+   * The paths of two commands that push a file set which the library does NOT check yet (core 0030 lists them as a later
+   * step): `config push all-static` runs steps whose library calls do not reach the guard, and `config push
+   * oauth2-agents` pushes its OAuth2 clients with `importAgent`. Their help says so ("are written without this check"),
+   * and each row writes a file that names an ESV the tenant does not hold, with the ESV lists empty, and shows that the
+   * file is written, that the tenant is not asked for its ESVs, and that nothing is refused. THE DAY THE LIBRARY GUARDS
+   * ONE OF THESE PATHS ITS ROW FAILS: take the step out of ALL_STATIC_STEPS_WITHOUT_ESV_CHECK (or the sentence of
+   * oauth2-agents), classify it in test/unit/UnresolvedEsvOption.test.js, turn the row into a refused row of the table
+   * above, and let the help change with it. Ten of the twelve steps without the check are driven here; `themes` (the
+   * fake tenant does not serve the theme configuration) and `remote-proxies` (no remote proxy API in it) stand on the
+   * call graph of the library.
+   */
+  describe('config push of files that the library does not check yet', () => {
+    const NONE = { esvs: { variables: [], secrets: [] } };
+    const uses = `uses ${MISSING}`;
+    const UNCHECKED_PATHS = [
+      {
+        command: 'all-static',
+        step: 'connectors',
+        files: {
+          'sync/connectors/c.json': {
+            _id: 'provisioner.openicf/zion',
+            name: 'zion',
+            description: uses,
+          },
+        },
+        writes: [['PUT', '/openidm/config/provisioner.openicf/zion']],
+      },
+      {
+        command: 'all-static',
+        step: 'connector-mappings',
+        files: {
+          'sync/mappings/m1/m1.json': {
+            name: 'm1',
+            source: 'a',
+            target: 'b',
+            description: uses,
+          },
+        },
+        writes: [['PUT', '/openidm/config/sync']],
+      },
+      {
+        command: 'all-static',
+        step: 'cors',
+        files: {
+          'cors/cors-config.json': {
+            idmCorsConfig: { _id: 'servletfilter/cors', description: uses },
+            corsServices: [],
+            corsServiceGlobal: {
+              _id: '',
+              _type: { _id: 'CorsService', name: 'CORS Service' },
+              description: uses,
+            },
+          },
+        },
+        writes: [
+          ['PUT', '/openidm/config/servletfilter/cors'],
+          ['PUT', '/am/json/global-config/services/CorsService'],
+        ],
+      },
+      {
+        command: 'all-static',
+        step: 'email-templates',
+        files: {
+          'email-templates/t1/t1.json': {
+            _id: 'emailTemplate/t1',
+            displayName: uses,
+            enabled: true,
+          },
+        },
+        writes: [['PUT', '/openidm/config/emailTemplate/t1']],
+      },
+      {
+        command: 'all-static',
+        step: 'managed-objects',
+        files: {
+          'managed-objects/x/x.json': { _id: 'x', description: uses },
+        },
+        writes: [['PUT', '/openidm/config/managed']],
+      },
+      {
+        command: 'all-static',
+        step: 'org-privileges',
+        files: {
+          'org-privileges/privilegeAssignments.json': {
+            _id: 'privilegeAssignments',
+            description: uses,
+          },
+        },
+        writes: [['PUT', '/openidm/config/privilegeAssignments']],
+      },
+      {
+        command: 'all-static',
+        step: 'password-policy',
+        files: {
+          'realms/alpha/password-policy/alpha_user-password-policy.json': {
+            _id: 'policy',
+            description: uses,
+          },
+        },
+        writes: [['PUT', '/openidm/config/policy']],
+      },
+      {
+        command: 'all-static',
+        step: 'secretstore-mappings',
+        files: {
+          'realms/alpha/secret-mappings/s.json': {
+            _id: 'esv-zion-mapping',
+            secretId: 'zion',
+            aliases: ['zion'],
+            description: uses,
+          },
+        },
+        writes: [
+          [
+            'PUT',
+            `${ALPHA}/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/zion`,
+          ],
+        ],
+      },
+      {
+        command: 'all-static',
+        step: 'authn',
+        files: {
+          'realms/alpha/realm-config/authentication.json': {
+            _id: '',
+            _type: { _id: 'EMPTY' },
+            description: uses,
+            core: { orgConfig: 'x' },
+          },
+        },
+        writes: [['PUT', `${ALPHA}/realm-config/authentication`]],
+      },
+      {
+        command: 'all-static',
+        step: 'services',
+        files: {
+          'realms/alpha/services/svc.json': {
+            _id: 'svc',
+            _type: { _id: 'svc' },
+            description: uses,
+          },
+        },
+        writes: [['PUT', `${ALPHA}/realm-config/services/svc`]],
+      },
+      {
+        command: 'oauth2-agents',
+        step: 'OAuth2 clients',
+        files: agentFiles('OAuth2Client', 'zion-client', {
+          coreOAuth2ClientConfig: {
+            clientName: { inherited: false, value: [uses] },
+          },
+        }),
+        writes: agentWrite('OAuth2Client', 'zion-client'),
+      },
+    ];
+
+    /** Whether any request of the run carries the placeholder in its body. */
+    const carriedPlaceholder = () =>
+      requests().some(({ body }) =>
+        JSON.stringify(body ?? '').includes(MISSING)
+      );
+
+    it('the table names ten steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
+      const names = UNCHECKED_PATHS.map(
+        ({ command, step }) => `${command}: ${step}`
+      );
+      expect(names).toHaveLength(11);
+      expect(new Set(names).size).toBe(11);
+      expect(
+        UNCHECKED_PATHS.filter((row) => row.command === 'all-static')
+      ).toHaveLength(10);
+    });
+
+    describe.each(UNCHECKED_PATHS)('config push $command: $step', (row) => {
+      it(
+        'writes a file that names an ESV the tenant does not hold: exit 0, written with the placeholder, the ESV lists not read, nothing refused',
+        async () => {
+          write(row.files);
+
+          const { code, output } = await run(
+            ['config', 'push', row.command, '-D', work],
+            NONE
+          );
+
+          expect(code).toBe(0);
+          for (const [method, urlPath] of row.writes) {
+            expect({
+              method,
+              urlPath,
+              written: wrote(method, urlPath),
+            }).toEqual({ method, urlPath, written: true });
+          }
+          expect(carriedPlaceholder()).toBe(true);
+          expect(readEsvs()).toBe(false);
+          expect(output).not.toContain(NOT_WRITTEN);
+          expect(output).not.toContain(MISSING_ID);
+        },
+        TIMEOUT
+      );
+    });
+
+    describe.each(['all-static', 'oauth2-agents'])(
+      'the help of config push %s',
+      (command) => {
+        it('says what the rows show: the steps or the clients that are written without this check', () => {
+          const help = cp
+            .spawnSync(binaryPath, ['config', 'push', command, '-h'], {
+              env: {
+                ...process.env,
+                HOME: home,
+                USERPROFILE: home,
+                FRODO_NO_CACHE: 'true',
+                FRODO_NO_PROMPT: '1',
+                FRODO_NO_UPDATE_CHECK: '1',
+                NODE_OPTIONS: '',
+                NO_COLOR: '1',
+              },
+              encoding: 'utf8',
+            })
+            .stdout.replace(/\s+/g, ' ');
+          const rows = UNCHECKED_PATHS.filter((row) => row.command === command);
+          expect(rows.length).toBeGreaterThan(0);
+          for (const { step } of rows) {
+            expect({ command, step, named: help.includes(step) }).toEqual({
+              command,
+              step,
+              named: true,
+            });
+          }
+          expect(help).toContain(
+            command === 'all-static'
+              ? 'are written without this check'
+              : 'OAuth2 clients are written without this check'
+          );
+        });
+      }
+    );
   });
 
   describe('journey import of one journey (-i)', () => {

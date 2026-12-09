@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ALL_STATIC_STEPS_WITHOUT_ESV_CHECK } from '../../src/cli/config-manager/config-manager-push/config-manager-push-all-static.ts';
 import { fullName, loadCommandTree } from '../utils/CommandExamples.js';
 
 /**
@@ -190,6 +191,16 @@ describe('the recovery guide for ESV placeholders in script text', () => {
     // the commands whose library calls check script text only are named, so the page does not promise more than they do
     expect(text).toContain(
       'check script text only: a configuration file that they write is not checked'
+    );
+    // the two commands that push a file set and check some of their paths only say which, in the words of their help
+    const steps = ALL_STATIC_STEPS_WITHOUT_ESV_CHECK.map(
+      (step) => `\`${step}\``
+    );
+    expect(text).toContain(
+      `\`config push all-static\` writes the files of the steps ${steps.slice(0, -1).join(', ')} and ${steps[steps.length - 1]} without a refusal (and its \`journeys\` step checks only the script text in a journey)`
+    );
+    expect(text).toContain(
+      '`config push oauth2-agents` refuses an agent but writes an OAuth2 client without a refusal'
     );
   });
 

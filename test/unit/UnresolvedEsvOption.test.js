@@ -2,7 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from '@jest/globals';
 import { frodo, state } from '@rockcarver/frodo-lib';
+import {
+  ALL_STATIC_ESV_UNCHECKED_SENTENCE,
+  ALL_STATIC_STEPS_WITHOUT_ESV_CHECK,
+} from '../../src/cli/config-manager/config-manager-push/config-manager-push-all-static.ts';
+import { OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE } from '../../src/cli/config-manager/config-manager-push/config-manager-push-oauth2-agents.ts';
 import { FrodoCommand } from '../../src/cli/FrodoCommand.ts';
+import { deploymentMapAllStatic } from '../../src/configManagerOps/FrConfigAllOps.ts';
 import {
   ESV_OVERRIDE_EXAMPLE,
   ESV_PLACEHOLDER_RECOVERY_DOC,
@@ -620,6 +626,37 @@ describe('writesEsvPlaceholders on a command built here', () => {
     ).toBe(ORIGINAL_SCRIPT_TEXT_TEXTS.optionHelp);
   });
 
+  it('an argument that is not `{ files: true }` is ignored and gives the words of script text only, which says less than the library does and is never untrue', () => {
+    const odd = [
+      null,
+      undefined,
+      {},
+      { files: false },
+      { files: 'yes' },
+      { files: 1 },
+      { files: 'true' },
+      { file: true },
+      { foo: 1 },
+      true,
+      'files',
+      0,
+    ];
+    for (const coverage of odd) {
+      const command = build(['multiOp', 'writesEsvPlaceholders'], {
+        coverage,
+      });
+      const where = { coverage };
+      expect({ where, option: esvOption(command).description }).toEqual({
+        where,
+        option: ORIGINAL_SCRIPT_TEXT_TEXTS.optionHelp,
+      });
+      expect({ where, description: command.description() }).toEqual({
+        where,
+        description: `Import things.\n\n${ORIGINAL_SCRIPT_TEXT_TEXTS.paragraph}`,
+      });
+    }
+  });
+
   it('is idempotent: a second call adds no second option and no second paragraph', () => {
     const texts = esvPlaceholderTexts({ files: true, items: true });
     const command = build(
@@ -897,6 +934,133 @@ describe('the paragraph about ESV placeholders in the help of a command that wri
     expect(esv.description()).toContain(ESV_PLACEHOLDER_RECOVERY_DOC);
     expect(esv.description()).toContain('can stop AM from starting');
     expect(esv.description()).not.toMatch(/\bbecause\b/i);
+  });
+});
+
+/**
+ * Every step that `config push all-static` runs, by what the library does with the file of the step. The sentence in
+ * the description of the command names the steps of `unchecked` and says that the journeys step checks script text
+ * only; this list is typed here and not read from the command, so that a step cannot move from one class to another,
+ * or be added, without a person looking at the library call that it makes. `unchecked` are the steps whose library call
+ * the guard of frodo-lib does not reach (`importConnectors`, `importSubConfigEntity`, `importConfigEntities`,
+ * `importEmailTemplates`, `importThemes`, `updateSecretStoreMapping`, `importAuthenticationSettings`, `importServices`,
+ * and the remote proxies); UnresolvedEsvFakeTenant.test.js drives ten of the twelve and shows that each writes a file
+ * that names an ESV the tenant does not hold, with no read of the ESV lists. If the library guards one of them, that
+ * row fails, and the step moves to `checked` here, out of the sentence, and the help changes with it.
+ */
+const ALL_STATIC_STEP_CLASSES = {
+  // the push of the file set (`push<Type>Config`) or `pushCustomNodesConfig`: refused
+  checked: [
+    'access-config',
+    'audit',
+    'connector-servers',
+    'cookie-domains',
+    'csp',
+    'email-provider',
+    'endpoints',
+    'idm-authentication',
+    'kba',
+    'locales',
+    'nodes',
+    'schedules',
+    'terms-and-conditions',
+    'ui-config',
+  ],
+  // the guard of script text: scripts are script text, and a journey is checked for the scripts in it
+  scriptTextOnly: ['scripts', 'journeys'],
+  // what -M gives is written to the metadata of the tenant: a value of the command line, not a file of the tree
+  notAFile: ['config-metadata'],
+  unchecked: [
+    'connectors',
+    'connector-mappings',
+    'cors',
+    'email-templates',
+    'managed-objects',
+    'org-privileges',
+    'password-policy',
+    'remote-proxies',
+    'themes',
+    'secretstore-mappings',
+    'authn',
+    'services',
+  ],
+};
+
+describe('the two commands that push a file set and check some of its paths only say which', () => {
+  const PARTLY_CHECKED = [
+    'frodo config push all-static',
+    'frodo config push oauth2-agents',
+  ];
+  const mentions = (text, word) =>
+    new RegExp(`(?<![\\w-])${word}(?![\\w-])`).test(text);
+
+  it('every step of push all-static is classified once, and no class names a step that the table does not have', () => {
+    const inTable = [
+      ...new Set(
+        Object.values(deploymentMapAllStatic).flatMap((steps) =>
+          steps.filter((step) => step.import).map((step) => step.name)
+        )
+      ),
+    ].sort();
+    const classified = Object.values(ALL_STATIC_STEP_CLASSES).flat();
+    expect(new Set(classified).size).toBe(classified.length);
+    expect([...classified].sort()).toEqual(inTable);
+  });
+
+  it('the sentence of push all-static names the steps without the check and no other step but journeys, and says that they are written without this check', () => {
+    expect([...ALL_STATIC_STEPS_WITHOUT_ESV_CHECK].sort()).toEqual(
+      [...ALL_STATIC_STEP_CLASSES.unchecked].sort()
+    );
+    for (const name of Object.values(ALL_STATIC_STEP_CLASSES).flat()) {
+      expect({
+        name,
+        named: mentions(ALL_STATIC_ESV_UNCHECKED_SENTENCE, name),
+      }).toEqual({
+        name,
+        named:
+          ALL_STATIC_STEP_CLASSES.unchecked.includes(name) ||
+          name === 'journeys',
+      });
+    }
+    expect(ALL_STATIC_ESV_UNCHECKED_SENTENCE).toContain(
+      'are written without this check'
+    );
+    expect(ALL_STATIC_ESV_UNCHECKED_SENTENCE).toContain(
+      'the journeys step checks only the script text in a journey'
+    );
+    // one sentence
+    expect(ALL_STATIC_ESV_UNCHECKED_SENTENCE.match(/\. /g)).toBeNull();
+  });
+
+  it('the help of push all-static holds the sentence before the paragraph of its class, and its summary is the old text of the list', () => {
+    const leaf = byName.get('frodo config push all-static');
+    expect(leaf.description()).toBe(
+      `Import all static configuration.\n\n${ALL_STATIC_ESV_UNCHECKED_SENTENCE}\n\n${textsOf('frodo config push all-static').paragraph}`
+    );
+    expect(leaf.summary()).toBe('Import all static configuration.');
+  });
+
+  it('the help of push oauth2-agents says that OAuth2 clients are written without this check, before the paragraph of its class, and keeps its summary', () => {
+    expect(OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE).toContain(
+      'OAuth2 clients are written without this check'
+    );
+    const leaf = byName.get('frodo config push oauth2-agents');
+    const own =
+      'Deprecated: pushes what "push oauth-clients" and "push agents" push together.';
+    expect(leaf.description()).toBe(
+      `${own}\n\n${OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE}\n\n${textsOf('frodo config push oauth2-agents').paragraph}`
+    );
+    expect(leaf.summary()).toBe(own);
+  });
+
+  it('no other command says that it writes something without this check: the other 20 that push a file set reach the guard on every path they take', () => {
+    for (const name of COMMANDS_WITH_THE_OPTION) {
+      const text = byName.get(name).description();
+      expect({
+        name,
+        without: text.includes('without this check'),
+      }).toEqual({ name, without: PARTLY_CHECKED.includes(name) });
+    }
   });
 });
 
@@ -1189,6 +1353,19 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     );
     expect(line).toContain(
       `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 20 that had no usage examples`
+    );
+    // the two that check some of their paths only say which, and name the steps that the help of all-static names
+    const steps = ALL_STATIC_STEPS_WITHOUT_ESV_CHECK.map(
+      (step) => `\`${step}\``
+    );
+    expect(line).toContain(
+      `Two of the 22 check only some of what they push, and the description of each says which: \`config push all-static\` writes the files of the steps ${steps.slice(0, -1).join(', ')} and ${steps[steps.length - 1]} without this check`
+    );
+    expect(line).toContain(
+      'its `journeys` step checks only the script text in a journey; `config push oauth2-agents` checks its agents and writes OAuth2 clients without this check'
+    );
+    expect(line).toContain(
+      'The other 20 reach the check on every path they take'
     );
   });
 

@@ -6,6 +6,9 @@ exports[`CLI help interface for 'frodo config push oauth2-agents' should be expe
 [Deprecated] Deprecated: pushes what "push oauth-clients" and "push agents" push
 together.
 
+The check described below covers the agents and not the OAuth2 clients: OAuth2
+clients are written without this check.
+
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
 from starting. The command refuses it as a failed item; --allow-unresolved-esv
