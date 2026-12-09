@@ -208,7 +208,7 @@ function printScanReport(
   references = false
 ): void {
   const path = report.environment.realms.join(', ');
-  printMessage(c.heading(`Security scan: ${path}`), 'data');
+  printMessage(c.realmHeading(`Security scan: ${path}`), 'data');
   printMessage(
     `  Outcome: ${report.summary.total} finding(s), ${report.summary.byStatus.new} new, ${report.summary.byStatus.reopened} reopened, ${report.summary.byStatus.resolved} resolved`,
     'data'
