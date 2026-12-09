@@ -65,6 +65,50 @@ const options = () => ({
 const stdout = () => logSpy.mock.calls.map((call) => call[0]).join('\n');
 const stderr = () => errorSpy.mock.calls.map((call) => call[0]).join('\n');
 
+const realmList = [
+  { name: 'alpha', parentPath: '/' },
+  { name: 'bravo', parentPath: '/' },
+];
+
+const realScan = frodo.security.scan;
+let scanSpy;
+
+/** Makes the library answer like the library of the pull request that adds the fields these tests show. */
+const libraryReports = (change) => {
+  scanSpy?.mockRestore();
+  scanSpy = jest
+    .spyOn(frodo.security, 'scan')
+    .mockImplementation(async (scanOptions) =>
+      change(await realScan(scanOptions))
+    );
+};
+
+/**
+ * Makes the scan of the library throw on the turns that are listed (1 is the first realm that is scanned) and
+ * answer as it does on the others. A library may or may not throw for a source that cannot be read, so the
+ * tests that need a realm that failed do not depend on which.
+ */
+const scanThrowsOn = (turns, message = 'synthetic realm failure') => {
+  let turn = 0;
+  scanSpy?.mockRestore();
+  scanSpy = jest
+    .spyOn(frodo.security, 'scan')
+    .mockImplementation(async (scanOptions) => {
+      if (turns.includes(++turn)) throw new FrodoError(message);
+      return realScan(scanOptions);
+    });
+};
+
+/** A report in which a source could not be read: exit code 2, as the library reports it. */
+const withUnreadableSource = (report) => ({
+  ...report,
+  coverage: {
+    ...report.coverage,
+    sourcesUnreadable: [{ source: 'session-service', error: 'synthetic' }],
+  },
+  exitCode: 2,
+});
+
 beforeEach(() => {
   work = mkdtempSync(join(tmpdir(), 'frodo-security-cli-'));
   missingConfig = join(work, 'missing-config.json');
@@ -83,6 +127,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  scanSpy?.mockRestore();
+  scanSpy = undefined;
   state.setFrodoVersion(previousVersion);
   state.setDirectory(previousDirectory);
   state.setAlias(previousAlias);
@@ -466,48 +512,48 @@ test('baseline writes refuse incomplete coverage and leave existing data unchang
 });
 
 test('multi-realm failures keep reasons, continue, and preserve other outcomes', async () => {
-  let calls = 0;
-  const run = (allowFailures, secondRealmUnreadable) =>
-    scanSecurity({
+  const run = (allowFailures, secondRealmUnreadable) => {
+    if (secondRealmUnreadable) {
+      // the first realm fails to be scanned, the second reports a source that it could not read
+      let turn = 0;
+      scanSpy?.mockRestore();
+      scanSpy = jest
+        .spyOn(frodo.security, 'scan')
+        .mockImplementation(async (scanOptions) => {
+          if (++turn === 1) throw new FrodoError('synthetic alpha failure');
+          return withUnreadableSource(await realScan(scanOptions));
+        });
+    } else scanThrowsOn([1], 'synthetic alpha failure');
+    return scanSecurity({
       ...options(),
       realm: undefined,
       allowFailures,
-      readRealms: async () => [
-        { name: 'alpha', parentPath: '/' },
-        { name: 'bravo', parentPath: '/' },
-      ],
-      readSource: () => {
-        calls++;
-        if (calls === 1)
-          return {
-            get accountlockout() {
-              throw new Error('synthetic alpha failure');
-            },
-          };
-        if (secondRealmUnreadable) throw new Error('synthetic bravo outage');
-        return {
-          accountlockout: {
-            loginFailureLockoutMode: true,
-            loginFailureCount: 5,
-          },
-        };
-      },
+      readRealms: async () => realmList,
     });
+  };
 
   await expect(run(false, true)).resolves.toBe(1);
-  expect(calls).toBe(2);
+  expect(scanSpy).toHaveBeenCalledTimes(2);
   expect(stderr()).toMatch(/- \/alpha: synthetic alpha failure/);
 
   logSpy.mockClear();
   errorSpy.mockClear();
-  calls = 0;
   await expect(run(true, true)).resolves.toBe(2);
-  expect(calls).toBe(2);
+  expect(scanSpy).toHaveBeenCalledTimes(2);
   expect(stderr()).toMatch(/- \/alpha: synthetic alpha failure/);
 
-  calls = 0;
-  await expect(run(true, false)).resolves.toBe(0);
-  expect(calls).toBe(2);
+  // a realm that failed while another one was scanned is forgiven; the other realm has no finding that fails
+  scanThrowsOn([1], 'synthetic alpha failure');
+  await expect(
+    scanSecurity({
+      ...options(),
+      realm: undefined,
+      allowFailures: true,
+      readRealms: async () => realmList,
+      readSource: () => ({ accountlockout: { loginFailureLockoutMode: true } }),
+    })
+  ).resolves.toBe(0);
+  expect(scanSpy).toHaveBeenCalledTimes(2);
 });
 
 test('an omitted realm composes independent JSON reports including root', async () => {
@@ -536,21 +582,86 @@ test('an omitted realm composes independent JSON reports including root', async 
   ]);
 });
 
-test('empty and failed realm discovery return explicit nonzero outcomes', async () => {
-  await expect(
-    scanSecurity({ ...options(), realm: undefined, readRealms: async () => [] })
-  ).resolves.toBe(2);
-  expect(stderr()).toContain('security coverage is incomplete');
-  await expect(
-    scanSecurity({
-      ...options(),
-      realm: undefined,
-      readRealms: async () => {
-        throw new Error('synthetic realm listing failure');
-      },
-    })
-  ).resolves.toBe(1);
-  expect(stderr()).toContain('synthetic realm listing failure');
+describe('realm discovery that finds nothing or fails', () => {
+  const empty = { realm: undefined, readRealms: async () => [] };
+  const failing = {
+    realm: undefined,
+    readRealms: async () => {
+      throw new Error('synthetic realm listing failure');
+    },
+  };
+
+  test('scan: an empty list is exit 2 with its own message, a failed listing exit 1 with its reason', async () => {
+    await expect(scanSecurity({ ...options(), ...empty })).resolves.toBe(2);
+    expect(stderr()).toContain(
+      'No realms found; security coverage is incomplete'
+    );
+    clear();
+    await expect(scanSecurity({ ...options(), ...failing })).resolves.toBe(1);
+    expect(stderr()).toContain('Error listing realms for security scan');
+    expect(stderr()).toContain('synthetic realm listing failure');
+  });
+
+  test('every other verb that covers the realms says the same, writes nothing and fails', async () => {
+    await expect(
+      createSecurityBaseline({ ...options(), ...empty })
+    ).resolves.toBe(false);
+    expect(stderr()).toContain(
+      'No realms found; security coverage is incomplete'
+    );
+    expect(existsSync(options().baseline)).toBe(false);
+    clear();
+    await expect(
+      createSecurityBaseline({ ...options(), ...failing })
+    ).resolves.toBe(false);
+    expect(stderr()).toContain('synthetic realm listing failure');
+    expect(existsSync(options().baseline)).toBe(false);
+
+    await expect(createSecurityBaseline(options())).resolves.toBe(true);
+    const before = readFileSync(options().baseline, 'utf8');
+    clear();
+    await expect(
+      updateSecurityBaseline({ ...options(), ...empty })
+    ).resolves.toBe(false);
+    expect(stderr()).toContain(
+      'No realms found; security coverage is incomplete'
+    );
+    await expect(
+      updateSecurityBaseline({ ...options(), ...failing })
+    ).resolves.toBe(false);
+    expect(readFileSync(options().baseline, 'utf8')).toBe(before);
+    clear();
+    await expect(
+      diffSecurityBaseline({ ...options(), ...empty })
+    ).resolves.toBe(2);
+    expect(stderr()).toContain(
+      'No realms found; security coverage is incomplete'
+    );
+    clear();
+    await expect(
+      diffSecurityBaseline({ ...options(), ...failing })
+    ).resolves.toBe(1);
+    clear();
+    await expect(
+      describeSecurityFinding({
+        ...options(),
+        ...empty,
+        findingId: 'SEC-ATH-00000000',
+      })
+    ).resolves.toBe(false);
+    expect(stderr()).toContain(
+      'No realms found; security coverage is incomplete'
+    );
+    clear();
+    await expect(
+      describeSecurityFinding({
+        ...options(),
+        ...failing,
+        findingId: 'SEC-ATH-00000000',
+      })
+    ).resolves.toBe(false);
+    expect(stderr()).toContain('synthetic realm listing failure');
+  });
 });
 
 test('whole-environment baseline comparison never resolves another realm', async () => {
@@ -621,11 +732,6 @@ test('local list and validation use the unreleased catalogue only in the test st
 // ---------------------------------------------------------------------------------------------------------------------
 // Review round 1 of the pull request: the realms of a run, the baseline file, the notices and the exit codes.
 // ---------------------------------------------------------------------------------------------------------------------
-
-const realmList = [
-  { name: 'alpha', parentPath: '/' },
-  { name: 'bravo', parentPath: '/' },
-];
 
 /** The options of a run over every realm: no realm is named and the tenant has alpha and bravo. */
 const everyRealm = (extra = {}) => ({
@@ -947,15 +1053,11 @@ describe('the baseline file of a run', () => {
 });
 
 describe('the exit code of a scan over realms', () => {
-  const failing = () => ({
-    get accountlockout() {
-      throw new Error('synthetic realm failure');
-    },
-  });
-
   test('is 2 when no realm could be scanned and the failures are forgiven, 1 when they are not', async () => {
-    const run = (allowFailures) =>
-      scanSecurity(everyRealm({ allowFailures, readSource: failing }));
+    const run = (allowFailures) => {
+      scanThrowsOn([1, 2]);
+      return scanSecurity(everyRealm({ allowFailures }));
+    };
     await expect(run(false)).resolves.toBe(1);
     expect(stderr()).toContain('2 of 2 realms failed');
     clear();
@@ -965,33 +1067,32 @@ describe('the exit code of a scan over realms', () => {
     );
     // a realm that was named is a run of one realm
     clear();
+    scanThrowsOn([1]);
     await expect(
-      scanSecurity({ ...options(), allowFailures: true, readSource: failing })
+      scanSecurity({ ...options(), allowFailures: true })
     ).resolves.toBe(2);
     clear();
+    scanThrowsOn([1]);
     await expect(
-      scanSecurity({ ...options(), allowFailures: false, readSource: failing })
+      scanSecurity({ ...options(), allowFailures: false })
     ).resolves.toBe(1);
   });
 
   test('forgives a failed realm when another realm was scanned', async () => {
-    let reads = 0;
     const run = (allowFailures) => {
-      reads = 0;
-      return scanSecurity(
-        everyRealm({
-          allowFailures,
-          readSource: (name) => (++reads === 1 ? failing() : source(name)),
-        })
-      );
+      scanThrowsOn([1]);
+      return scanSecurity(everyRealm({ allowFailures }));
     };
     await expect(run(true)).resolves.toBe(1);
     expect(stdout()).toContain('Realms scanned: 1/2');
     await expect(run(false)).resolves.toBe(1);
   });
 
-  test('is 0 for a scan with no finding that fails and 1 for a diff with a new one', async () => {
+  test('a source that could not be read is exit 2, in a scan and in a diff, a clean scan is 0 and a diff with a new finding 1', async () => {
     const fixed = () => ({ accountlockout: { loginFailureLockoutMode: true } });
+    await expect(
+      scanSecurity({ ...options(), readSource: fixed })
+    ).resolves.toBe(0);
     await expect(
       createSecurityBaseline({ ...options(), readSource: fixed })
     ).resolves.toBe(true);
@@ -999,13 +1100,12 @@ describe('the exit code of a scan over realms', () => {
       diffSecurityBaseline({ ...options(), readSource: fixed })
     ).resolves.toBe(0);
     await expect(diffSecurityBaseline(options())).resolves.toBe(1);
+    libraryReports(withUnreadableSource);
     await expect(
-      diffSecurityBaseline({
-        ...options(),
-        readSource: () => {
-          throw new Error('synthetic outage');
-        },
-      })
+      diffSecurityBaseline({ ...options(), readSource: fixed })
+    ).resolves.toBe(2);
+    await expect(
+      scanSecurity({ ...options(), readSource: fixed })
     ).resolves.toBe(2);
   });
 });
@@ -1188,36 +1288,36 @@ describe('a baseline is written only from a scan that looked at something', () =
     expect(readFileSync(options().baseline, 'utf8')).toBe(before);
   });
 
-  test('create and update refuse when a realm could not be scanned, and write nothing', async () => {
-    let reads = 0;
-    const secondRealmFails = (name) => {
-      if (++reads === 2)
-        return {
-          get accountlockout() {
-            throw new Error('synthetic bravo failure');
-          },
-        };
-      return source(name);
-    };
-    await expect(
-      createSecurityBaseline(everyRealm({ readSource: secondRealmFails }))
-    ).resolves.toBe(false);
-    expect(stderr()).toContain(
-      'Refusing to create a baseline with incomplete coverage'
-    );
-    expect(existsSync(options().baseline)).toBe(false);
+  test('create and update refuse when a realm could not be scanned, or a source could not be read, and write nothing', async () => {
+    for (const [name, arrange] of [
+      ['a realm failed', () => scanThrowsOn([2])],
+      [
+        'a source could not be read',
+        () => libraryReports(withUnreadableSource),
+      ],
+    ]) {
+      scanSpy?.mockRestore();
+      scanSpy = undefined;
+      rmSync(options().baseline, { force: true });
+      clear();
+      arrange();
+      await expect(createSecurityBaseline(everyRealm())).resolves.toBe(false);
+      expect(stderr()).toContain(
+        'Refusing to create a baseline with incomplete coverage'
+      );
+      expect(existsSync(options().baseline)).toBe(false);
 
-    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
-    const before = readFileSync(options().baseline, 'utf8');
-    reads = 0;
-    clear();
-    await expect(
-      updateSecurityBaseline(everyRealm({ readSource: secondRealmFails }))
-    ).resolves.toBe(false);
-    expect(stderr()).toContain(
-      'Refusing to update a baseline with incomplete coverage'
-    );
-    expect(readFileSync(options().baseline, 'utf8')).toBe(before);
+      scanSpy.mockRestore();
+      await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+      const before = readFileSync(options().baseline, 'utf8');
+      clear();
+      arrange();
+      await expect(updateSecurityBaseline(everyRealm())).resolves.toBe(false);
+      expect(stderr()).toContain(
+        'Refusing to update a baseline with incomplete coverage'
+      );
+      expect(readFileSync(options().baseline, 'utf8')).toBe(before);
+    }
   });
 
   test('create never replaces a baseline that exists', async () => {
@@ -1484,20 +1584,8 @@ describe('the local verbs', () => {
 });
 
 describe('what the library reports beyond the findings', () => {
-  const realScan = frodo.security.scan;
   const NOT_APPLICABLE_REASON =
     'Not offered in the root realm of a Cloud deployment: the deployment refused the read';
-
-  /** Makes the library answer like the library of the pull request that adds these fields. */
-  const libraryReports = (change) => {
-    scanSpy?.mockRestore();
-    scanSpy = jest
-      .spyOn(frodo.security, 'scan')
-      .mockImplementation(async (scanOptions) =>
-        change(await realScan(scanOptions))
-      );
-  };
-  let scanSpy;
   let statusSpy;
 
   const withNotApplicableSource = (report) => ({
@@ -1528,9 +1616,7 @@ describe('what the library reports beyond the findings', () => {
   });
 
   afterEach(() => {
-    scanSpy?.mockRestore();
     statusSpy?.mockRestore();
-    scanSpy = undefined;
     statusSpy = undefined;
   });
 
