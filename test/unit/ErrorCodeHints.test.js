@@ -594,12 +594,14 @@ describe('the hints for a script text that names an ESV placeholder', () => {
     );
   });
 
-  test('34: the hint of a missing ESV says the text was not written, and names the two ways out: create the ESV, or take the placeholder out', () => {
+  test('34: the hint of a missing ESV says the text or object was not written, and names the two ways out: create the ESV, or take the placeholder out', () => {
     const hint = ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNRESOLVED;
     expect(hint).toContain('was not written');
     expect(hint).toContain('can stop AM from starting');
     expect(hint).toContain('Create the ESV');
-    expect(hint).toContain('take the placeholder out of the text');
+    expect(hint).toContain(
+      'take the placeholder out of the script text or the configuration'
+    );
     expect(hint).toContain('comments included');
   });
 

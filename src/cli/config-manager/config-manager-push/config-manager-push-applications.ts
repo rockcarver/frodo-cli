@@ -63,7 +63,7 @@ export default function setup() {
         )
     )
     .multiOp()
-    .writesScriptText()
+    .writesEsvPlaceholders()
     .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(

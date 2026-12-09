@@ -5,6 +5,12 @@ exports[`CLI help interface for 'config push internal-roles' should be expected 
 
 [Experimental] Import internal roles.
 
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+
 Arguments:
   host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
                           use a connection profile, just specify a unique
@@ -25,7 +31,21 @@ Options:
   --allow-failures        Report operations that fail, but still exit with code
                           0. Without this option the command runs every
                           operation, prints a summary of what failed and exits
-                          with code 1.
+                          with code 1. It does not write a script text or a
+                          configuration file that names an ESV that does not
+                          exist: that is what --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
   -i, --role-id <id>      Internal role id, imports the specified role id.
                           Cannot be used with -n.
   -n, --role-name <name>  Internal role name, imports the specified role name.

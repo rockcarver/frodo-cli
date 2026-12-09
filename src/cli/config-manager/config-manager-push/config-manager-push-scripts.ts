@@ -46,7 +46,7 @@ export default function setup() {
       )
   );
 
-  program.multiOp().writesScriptText();
+  program.multiOp().writesEsvPlaceholders();
 
   program.usesRealm();
 
