@@ -581,6 +581,53 @@ describe('export -A of two scopes whose names give one file name', () => {
       '1 of 2 scopes failed:\n  - Zion Operators: Cannot write the file'
     );
   });
+
+  test('a control character, a newline or an ANSI escape in a scope name is written out in the message and in the summary, not sent to the terminal', async () => {
+    // the file name drops the escape and the bracket, the newline becomes a dash, the override of the text direction goes
+    scope.exportScopes.mockResolvedValue(
+      named(
+        'a2Jb',
+        'a\u001b[2Jb',
+        'Zion-Operators',
+        'Zion\nOperators',
+        'Testname',
+        'Test\u202ename'
+      )
+    );
+
+    expect(await ops.exportScopesToFiles(true, false)).toBe(false);
+
+    expect(written().map(([name]) => name)).toEqual([
+      'a2Jb',
+      'Zion-Operators',
+      'Testname',
+    ]);
+    const lines = summary().split('\n');
+    // nothing that moves the cursor or changes the text direction is left in what is printed, and one scope is one line
+    expect(summary()).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f\u202e]/);
+    expect(lines).toEqual([
+      'Scope a\\u001b[2Jb not exported: its file a2Jb.scope.json is already taken by the scope a2Jb',
+      'Scope Zion\\u000aOperators not exported: its file Zion-Operators.scope.json is already taken by the scope Zion-Operators',
+      'Scope Test\\u202ename not exported: its file Testname.scope.json is already taken by the scope Testname',
+      '3 of 6 scopes failed:',
+      '  - a\\u001b[2Jb: not exported: its file a2Jb.scope.json is already taken by the scope a2Jb',
+      '  - Zion\\u000aOperators: not exported: its file Zion-Operators.scope.json is already taken by the scope Zion-Operators',
+      '  - Test\\u202ename: not exported: its file Testname.scope.json is already taken by the scope Testname',
+    ]);
+  });
+
+  test('the name of the scope that keeps the file is written out too, when it holds an escape', async () => {
+    scope.exportScopes.mockResolvedValue(named('a\u001b[2Jb', 'a2Jb'));
+
+    expect(await ops.exportScopesToFiles(true, false)).toBe(false);
+
+    expect(summary()).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f]/);
+    expect(summary()).toBe(
+      'Scope a2Jb not exported: its file a2Jb.scope.json is already taken by the scope a\\u001b[2Jb\n' +
+        '1 of 2 scopes failed:\n' +
+        '  - a2Jb: not exported: its file a2Jb.scope.json is already taken by the scope a\\u001b[2Jb'
+    );
+  });
 });
 
 describe('import of all scopes of one file (-a)', () => {
