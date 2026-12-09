@@ -313,9 +313,9 @@ export function printError(error: Error, message?: string) {
         const hint = airGappedHintFor(error);
         if (hint) printMessage(hint, 'info');
       }
-      // A script text that names an ESV placeholder for an ESV the tenant does
-      // not hold, or that could not be checked, was not written (core 0030): the
-      // library states the facts, the way out is ours.
+      // A script text or a configuration object that names an ESV placeholder
+      // for an ESV the tenant does not hold, or that could not be checked, was
+      // not written (core 0030): the library states the facts, the way out is ours.
       {
         const hint = esvPlaceholderHintOnce(error);
         if (hint) printMessage(hint, 'info');

@@ -6,10 +6,41 @@ import { verboseMessage } from '../../../utils/Console';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand, ObjectOption } from '../../FrodoCommand';
 
+/**
+ * The steps of `push all-static` that write a configuration file without the ESV check: the library calls they make
+ * (`importConnectors`, `importSubConfigEntity`, `importConfigEntities`, `importEmailTemplates`, `importThemes`,
+ * `updateSecretStoreMapping`, `importAuthenticationSettings`, `importServices` and the remote proxies of the
+ * deployment) do not reach the guard of frodo-lib. The steps of the other files (the 14 that push a file set and
+ * `nodes`) reach it, and `scripts` and `journeys` check script text only. `test/unit/UnresolvedEsvOption.test.js`
+ * lists every step of the table in `FrConfigAllOps.ts` with its class and fails for a step that it does not know,
+ * so a new step has to be classified before this sentence can be true again.
+ */
+export const ALL_STATIC_STEPS_WITHOUT_ESV_CHECK = [
+  'connectors',
+  'connector-mappings',
+  'cors',
+  'email-templates',
+  'managed-objects',
+  'org-privileges',
+  'password-policy',
+  'remote-proxies',
+  'themes',
+  'secretstore-mappings',
+  'authn',
+  'services',
+] as const;
+
+/** The sentence in the description of `push all-static` that says which steps the ESV check does not cover. */
+export const ALL_STATIC_ESV_UNCHECKED_SENTENCE = `The check described below is not made on every step: the files of the steps ${ALL_STATIC_STEPS_WITHOUT_ESV_CHECK.slice(0, -1).join(', ')} and ${ALL_STATIC_STEPS_WITHOUT_ESV_CHECK[ALL_STATIC_STEPS_WITHOUT_ESV_CHECK.length - 1]} are written without this check, and the journeys step checks only the script text in a journey.`;
+
 export default function setup() {
   const program = new FrodoCommand('frodo config push all-static');
   program
-    .description('Import all static configuration.')
+    // the list of the group shows the short text, not the sentence below it
+    .summary('Import all static configuration.')
+    .description(
+      `Import all static configuration.\n\n${ALL_STATIC_ESV_UNCHECKED_SENTENCE}`
+    )
     .addOption(
       new ObjectOption(
         '-M, --metadata <value>',
@@ -17,7 +48,7 @@ export default function setup() {
       )
     )
     .multiOp()
-    .writesScriptText()
+    .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
       '\nNote: with a realm, the realm-specific config is pushed for that realm only. The command replaces the configuration it pushes and asks no question. A type whose folder is not in the tree is skipped with a warning; a tree that holds none of them is an error.\n'

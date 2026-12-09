@@ -4,6 +4,7 @@ import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import {
   KEY_SET_PUSH_SENTENCE,
   PLACEHOLDER_VALUES_RULE,
@@ -19,12 +20,24 @@ export const PUSH_OAUTH2_AGENTS_DEPRECATION_MESSAGE =
   'This command is deprecated and will be removed in a future major release. ' +
   'It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.';
 
+/**
+ * The sentence in the description of `push oauth2-agents` that says what the ESV check does not cover: the agents go
+ * through the push of the agents of the library, which it guards, and the OAuth2 clients through `importAgent`, which it
+ * does not.
+ */
+export const OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE =
+  'The check described below covers the agents and not the OAuth2 clients: OAuth2 clients are written without this check.';
+
 export default function setup() {
   const program = new FrodoCommand('frodo config push oauth2-agents');
 
   program
-    .description(
+    // the list of the group shows the short text, not the sentence below it
+    .summary(
       'Deprecated: pushes what "push oauth-clients" and "push agents" push together.'
+    )
+    .description(
+      `Deprecated: pushes what "push oauth-clients" and "push agents" push together.\n\n${OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE}`
     )
     .withStability(
       'deprecated',
@@ -43,6 +56,10 @@ export default function setup() {
         `  Succeed although some agents could not be pushed (the failures are still summarised):\n` +
         c.command(
           `  $ frodo config push oauth2-agents --allow-failures ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push oauth2-agents -D ./config --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .addHelpText(
@@ -54,6 +71,7 @@ export default function setup() {
     )
     .addHelpText('after', ownedObjectsPushHelp('OAuth2 clients'))
     .multiOp()
+    .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
