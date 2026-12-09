@@ -38,14 +38,16 @@ const TIMINGS_FILE = path.join(__dirname, '..', 'test', 'jest-timings.json');
 const BASE_SECONDS = 1;
 /**
  * ... plus this many per KB of its file. The file lists only the suites of 2
- * seconds or more, so most absent suites are fast ones (median 1.6 KB, about a
- * second); file size predicts the time of the suites that start the CLI many
- * times (fake tenant and PTY suites, r about 0.7) and of nothing else (r about
- * 0). A quarter second keeps the estimate of the whole tree near the measured
- * total, so the expected load that this prints can be compared with the real
- * suite time, and still puts a large new suite ahead of the small ones.
- * In a simulation over five CI runs, every slope from 0.1 to 1 second per KB
- * balanced the shards the same within the noise between runs (docs/PIPELINE.md).
+ * seconds or more, so most absent suites are fast ones (median 1.6 KB, 0.85
+ * seconds on average in the first runs); file size predicts the time of the
+ * suites that start the CLI many times (fake tenant and PTY suites, r about
+ * 0.7) and hardly of any other (r about 0.2 among the absent ones). It is a
+ * weak hint, and the quarter second is a choice, not a fit: it puts a large new
+ * suite ahead of the small ones. In a simulation over the CI runs, every slope
+ * from 0 to 1.5 seconds per KB balanced the shards alike within the noise
+ * between runs (docs/PIPELINE.md). The loads that the line prints are for
+ * comparing the shards with each other: their sum is larger than the suite
+ * time that a run measures.
  */
 const SECONDS_PER_KB = 0.25;
 

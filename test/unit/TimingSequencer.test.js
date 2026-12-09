@@ -415,6 +415,13 @@ describe('readTimings: the file is a hint that can be wrong', () => {
     fs.writeFileSync(file, 'null');
     expect(readTimings(file).size).toBe(0);
   });
+
+  it('skips a number that JSON.parse turns into Infinity (1e999), which would swallow a whole shard', () => {
+    const file = path.join(dir, 'huge.json');
+    fs.writeFileSync(file, '{ "ok": 3, "huge": 1e999 }');
+    expect(JSON.parse(fs.readFileSync(file, 'utf8')).huge).toBe(Infinity);
+    expect([...readTimings(file)]).toEqual([['ok', 3]]);
+  });
 });
 
 describe('test/jest-timings.json', () => {
