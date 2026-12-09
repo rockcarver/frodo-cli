@@ -355,12 +355,21 @@ titles and descriptions of what merged.
   of 1 to 9 December 2026) and 98 % of the 34.5 minutes of the `Test (26)` job
   was the Jest step; the suite grew by about 4 minutes a week for six weeks. A
   model from five runs predicted about 13.6 minutes for four shards balanced by
-  duration. How the real runs compare is in the pull request that introduced
-  the shards. Not measured: how the concurrency limit of the organization (20
-  jobs on the Free plan, shared by all repositories) behaves when several pull
-  requests run at once, how long the balance of the first file holds as the
-  suite grows, and any effect on flaky PTY suites of drawing four runners instead
-  of one.
+  duration. The first run of the pull request that introduced the shards
+  (9 December 2026) took 574, 512, 484 and 543 seconds of jest (9.6, 8.5, 8.1 and
+  9.0 minutes) on its four shards and 12.2 minutes from the start of the run to
+  the last required check; the unsharded run of its base commit on `main`, half an
+  hour earlier, took 1,871 seconds of jest and 34.5 minutes. The suites, tests and
+  snapshots of the four shards add up to that run plus what the pull request
+  added. The slowest shard took 8.7 % more than the mean: the file was made from
+  runs on slower runners than this one drew (the fake-tenant suites ran at 0.81
+  of their recorded time, the PTY suites at 0.97), so the shards gained unequally.
+  Runner speed alone varied by a factor of 1.7 before the change, so a few runs
+  are not a distribution. Not measured: how the concurrency limit of the
+  organization (20 jobs on the Free plan, shared by all repositories) behaves
+  when several pull requests run at once, how long the balance of the first file
+  holds as the suite grows, and any effect on flaky PTY suites of drawing four
+  runners instead of one.
 
 ### Test gate
 
