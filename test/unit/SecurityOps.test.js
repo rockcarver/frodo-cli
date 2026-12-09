@@ -2243,6 +2243,61 @@ describe('a baseline that the library refuses', () => {
   });
 });
 
+describe('a baseline that was named and does not exist', () => {
+  const NOT_FOUND = /No baseline at nope\.json: every finding is new/g;
+
+  test('scan and describe say so once, on stderr, and go on with every finding new', async () => {
+    await expect(
+      scanSecurity({ ...options(), baseline: 'nope.json', json: true })
+    ).resolves.toBe(1);
+    expect(count(stderr(), NOT_FOUND)).toBe(1);
+    expect(JSON.parse(stdout()).findings[0].status).toBe('new');
+    clear();
+    await expect(
+      describeSecurityFinding({
+        ...options(),
+        baseline: 'nope.json',
+        findingId: 'SEC-ATH-B2116112',
+      })
+    ).resolves.toBe(true);
+    expect(count(stderr(), NOT_FOUND)).toBe(1);
+    clear();
+    // a run over every realm says it once, not once for each realm
+    await expect(
+      scanSecurity(everyRealm({ baseline: 'nope.json' }))
+    ).resolves.toBe(1);
+    expect(count(stderr(), NOT_FOUND)).toBe(1);
+  });
+
+  test('says nothing when the baseline was not named: the first scan of a host has none', async () => {
+    state.setDirectory(work);
+    await expect(
+      scanSecurity({ ...options(), baseline: undefined })
+    ).resolves.toBe(1);
+    expect(stderr()).not.toContain('No baseline');
+  });
+
+  test('is an error for update, diff and accept', async () => {
+    await expect(
+      updateSecurityBaseline({ ...options(), baseline: 'nope.json' })
+    ).resolves.toBe(false);
+    await expect(
+      diffSecurityBaseline({ ...options(), baseline: 'nope.json' })
+    ).resolves.toBe(1);
+    await expect(
+      acceptSecurityBaseline({
+        ...options(),
+        baseline: 'nope.json',
+        findingId: 'SEC-ATH-B2116112',
+        reason: 'r',
+        owner: 'o',
+      })
+    ).resolves.toBe(false);
+    expect(count(stderr(), /Baseline does not exist: nope\.json/g)).toBe(3);
+    expect(stderr()).not.toContain('No baseline at');
+  });
+});
+
 describe('a --checks or --families value that no check has', () => {
   test('is said once, before any realm is looked at, and ends the run with exit 1 whatever --allow-failures says', async () => {
     const asked = [];

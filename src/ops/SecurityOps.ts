@@ -271,6 +271,23 @@ function readBaseline(options: SecurityOptions): LoadedBaseline | null {
   return { file, data };
 }
 
+/**
+ * Reads the baseline of a scan or a describe, which also run without one. A baseline that was named and
+ * does not exist is said once, because a typo in a file name must not pass as a baseline in which
+ * every finding is new.
+ * @param options the options of the command
+ * @returns the baseline, or null when there is none
+ */
+function readBaselineIfAny(options: SecurityOptions): LoadedBaseline | null {
+  const loaded = readBaseline(options);
+  if (!loaded && options.baseline)
+    printMessage(
+      `No baseline at ${options.baseline}: every finding is new`,
+      'warn'
+    );
+  return loaded;
+}
+
 /** The user information of a URL (`https://user:password@host/am`) after its scheme. */
 const USER_INFO = /^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i;
 
@@ -884,7 +901,7 @@ export async function scanSecurity(
   let baseline: LoadedBaseline | null;
   try {
     local = localOptions(options);
-    baseline = readBaseline(options);
+    baseline = readBaselineIfAny(options);
   } catch (error) {
     printError(error, 'Error scanning security configuration');
     return exitCodeOfError(error);
@@ -959,7 +976,7 @@ export async function describeSecurityFinding(
   let baseline: LoadedBaseline | null;
   try {
     local = localOptions(options);
-    baseline = readBaseline(options);
+    baseline = readBaselineIfAny(options);
   } catch (error) {
     printError(error, `Error describing finding ${options.findingId}`);
     return false;
