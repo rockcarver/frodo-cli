@@ -3921,6 +3921,31 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 }
 `;
 
+exports[`the types with a folder for each object against a fake tenant endpoints push: a name that is only the end of the name of an object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
+Endpoint 'ping' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant endpoints push: a name that is only the end of the name of an object: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "endpoints/matrix-groovy/matrix-groovy.groovy",
+    "endpoints/matrix-groovy/matrix-groovy.json",
+    "endpoints/zion-echo/zion-echo.js",
+    "endpoints/zion-echo/zion-echo.json",
+    "endpoints/zion-ping/zion-ping.js",
+    "endpoints/zion-ping/zion-ping.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the types with a folder for each object against a fake tenant endpoints push: a name with a right-to-left override: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.",
@@ -4056,6 +4081,31 @@ exports[`the types with a folder for each object against a fake tenant endpoints
 }
 `;
 
+exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
+Endpoint 'no-such-object' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "endpoints/matrix-groovy/matrix-groovy.groovy",
+    "endpoints/matrix-groovy/matrix-groovy.json",
+    "endpoints/zion-echo/zion-echo.js",
+    "endpoints/zion-echo/zion-echo.json",
+    "endpoints/zion-ping/zion-ping.js",
+    "endpoints/zion-ping/zion-ping.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour that is JSON only once filled but has no value for it, one object named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
@@ -4132,6 +4182,34 @@ exports[`the types with a folder for each object against a fake tenant endpoints
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n","type":"text/javascript"}",
+  ],
+  "untouched": [
+    "endpoints/zion-echo/zion-echo.json",
+    "endpoints/zion-ping/zion-ping.js",
+    "endpoints/zion-ping/zion-ping.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour whose JSON is no object, one object named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push endpoints'. This feature may change without notice.
+Error importing custom endpoints
+Error processing endpoints/zion-echo/zion-echo.json
+  The file endpoints/zion-echo/zion-echo.json does not hold an object.
+1 of 2 endpoints failed:
+  - endpoints/zion-echo/zion-echo.json: The file endpoints/zion-echo/zion-echo.json does not hold an object.",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant endpoints push: a neighbour whose JSON is no object, one object named: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/endpoint/zion-ping {"_id":"endpoint/zion-ping","context":"endpoint/zion-ping","type":"text/javascript","source":"// zion-ping\\nreturn { name: 'zion-ping' };\\n"}",
   ],
   "untouched": [
     "endpoints/zion-echo/zion-echo.json",
@@ -6917,6 +6995,31 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 }
 `;
 
+exports[`the types with a folder for each object against a fake tenant nodes push: a name that is only the end of the name of an object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
+Custom node not found: Check",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant nodes push: a name that is only the end of the name of an object: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "custom-nodes/nodes/Matrix Check/Matrix Check.js",
+    "custom-nodes/nodes/Matrix Check/Matrix Check.json",
+    "custom-nodes/nodes/Oracle Check/Oracle Check.js",
+    "custom-nodes/nodes/Oracle Check/Oracle Check.json",
+    "custom-nodes/nodes/Zion Check/Zion Check.js",
+    "custom-nodes/nodes/Zion Check/Zion Check.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the types with a folder for each object against a fake tenant nodes push: a name with a right-to-left override: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.",
@@ -7046,6 +7149,31 @@ exports[`the types with a folder for each object against a fake tenant nodes pus
 }
 `;
 
+exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
+Custom node not found: no-such-object",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "custom-nodes/nodes/Matrix Check/Matrix Check.js",
+    "custom-nodes/nodes/Matrix Check/Matrix Check.json",
+    "custom-nodes/nodes/Oracle Check/Oracle Check.js",
+    "custom-nodes/nodes/Oracle Check/Oracle Check.json",
+    "custom-nodes/nodes/Zion Check/Zion Check.js",
+    "custom-nodes/nodes/Zion Check/Zion Check.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is JSON only once filled but has no value for it, one object named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
@@ -7117,6 +7245,34 @@ Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
 `;
 
 exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour that is no JSON even when filled, one object named: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/node-designer/node-type {"_id":"5a696f6e20436865636b000000000000-1","description":"the node Zion Check","displayName":"Zion Check","outcomes":["yes","no"],"script":"// Zion Check\\nreturn { name: 'Zion Check' };\\n","serviceName":"5a696f6e20436865636b000000000000"}",
+  ],
+  "untouched": [
+    "custom-nodes/nodes/Matrix Check/Matrix Check.json",
+    "custom-nodes/nodes/Zion Check/Zion Check.js",
+    "custom-nodes/nodes/Zion Check/Zion Check.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour whose JSON is no object, one object named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push nodes'. This feature may change without notice.
+Error importing custom nodes
+Error processing custom-nodes/nodes/Matrix Check/Matrix Check.json
+  The file custom-nodes/nodes/Matrix Check/Matrix Check.json does not hold an object.
+1 of 2 custom nodes failed:
+  - custom-nodes/nodes/Matrix Check/Matrix Check.json: The file custom-nodes/nodes/Matrix Check/Matrix Check.json does not hold an object.",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant nodes push: a neighbour whose JSON is no object, one object named: what the tenant and the tree saw 1`] = `
 {
   "code": 1,
   "emptyFolders": [],
@@ -9967,6 +10123,30 @@ exports[`the types with a folder for each object against a fake tenant schedules
 }
 `;
 
+exports[`the types with a folder for each object against a fake tenant schedules push: a name that is only the end of the name of an object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
+Schedule 'run' not found in schedules",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant schedules push: a name that is only the end of the name of an object: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "schedules/zion-plain/zion-plain.json",
+    "schedules/zion-run/zion-run.js",
+    "schedules/zion-run/zion-run.json",
+    "schedules/zion-scan/zion-scan.js",
+    "schedules/zion-scan/zion-scan.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the types with a folder for each object against a fake tenant schedules push: a name with a right-to-left override: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.",
@@ -10099,6 +10279,30 @@ exports[`the types with a folder for each object against a fake tenant schedules
 }
 `;
 
+exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
+Schedule 'no-such-object' not found in schedules",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "schedules/zion-plain/zion-plain.json",
+    "schedules/zion-run/zion-run.js",
+    "schedules/zion-run/zion-run.json",
+    "schedules/zion-scan/zion-scan.js",
+    "schedules/zion-scan/zion-scan.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour that is JSON only once filled but has no value for it, one object named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
@@ -10173,6 +10377,34 @@ exports[`the types with a folder for each object against a fake tenant schedules
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"invokeContext":{"script":{"source":"// zion-run\\nreturn { name: 'zion-run' };\\n","type":"text/javascript"}},"invokeService":"script","persisted":true,"schedule":"0 0 2 * * ?","type":"cron"}",
+  ],
+  "untouched": [
+    "schedules/zion-run/zion-run.js",
+    "schedules/zion-run/zion-run.json",
+    "schedules/zion-scan/zion-scan.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour whose JSON is no object, one object named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push schedules'. This feature may change without notice.
+Error importing schedules
+Error processing schedules/zion-scan/zion-scan.json
+  The file schedules/zion-scan/zion-scan.json does not hold an object.
+1 of 2 schedules failed:
+  - schedules/zion-scan/zion-scan.json: The file schedules/zion-scan/zion-scan.json does not hold an object.",
+  "stdout": "",
+}
+`;
+
+exports[`the types with a folder for each object against a fake tenant schedules push: a neighbour whose JSON is no object, one object named: what the tenant and the tree saw 1`] = `
+{
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/schedule/zion-run {"_id":"schedule/zion-run","enabled":true,"persisted":true,"type":"cron","schedule":"0 0 2 * * ?","invokeService":"script","invokeContext":{"script":{"type":"text/javascript","source":"// zion-run\\nreturn { name: 'zion-run' };\\n"}}}",
   ],
   "untouched": [
     "schedules/zion-run/zion-run.js",

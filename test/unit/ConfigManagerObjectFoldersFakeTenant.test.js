@@ -1058,6 +1058,25 @@ for (const spec of Object.values(SPECS)) {
           ...filesOf(spec, [first]),
           [jsonOf(second)]: '{ "zz": ${ZION_NUM}, \n',
         },
+      },
+      {
+        // -E fills the neighbour in, so that it is left out; the value of the process environment, which is no number, does not
+        id: `${k} push: a neighbour that is JSON only once -E has filled it, the environment of the process holds another value for it, a name that no folder holds`,
+        args: ['push', k, '-E', 'ZION_NUM=1', ...select('no-such-object')],
+        files: filledFiles(second),
+        env: { ZION_NUM: 'nonsense' },
+      },
+      {
+        // a file that is JSON but holds no object: the library fails it, as it fails a file that is no JSON
+        id: `${k} push: a neighbour whose JSON is no object, one object named`,
+        args: ['push', k, ...select(first)],
+        files: { ...filesOf(spec, [first]), [jsonOf(second)]: '5\n' },
+      },
+      {
+        // the name of one object ends the way the name that was given ends: only the object of that name is the named one
+        id: `${k} push: a name that is only the end of the name of an object`,
+        args: ['push', k, ...select(first.split(/[- ]/).pop())],
+        files: filesOf(spec, spec.names),
       }
     );
     // what the tenant may answer to the list that a pull reads

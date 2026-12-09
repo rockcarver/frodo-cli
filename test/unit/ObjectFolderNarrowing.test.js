@@ -572,6 +572,34 @@ describe('readerOfObjectFolders', () => {
       }
     });
 
+    it('fills from the state first: the value of -E wins over the value of the process environment, with the switch on', async () => {
+      process.env.OBJECT_FOLDER_NARROWING_X = 'nonsense';
+      try {
+        const reader = readerOfObjectFolders(
+          memoryReader({
+            ...treeOf(['zion-echo']),
+            [`${FOLDER}/nb/nb.json`]: unquoted(
+              'neighbour',
+              '${OBJECT_FOLDER_NARROWING_X}'
+            ),
+          }),
+          FOLDER,
+          chooseNamed('zion-echo'),
+          nothingSeen(),
+          surroundings({
+            values: { OBJECT_FOLDER_NARROWING_X: '1' },
+            useProcessEnvironment: true,
+          })
+        );
+        // filled with 1 the neighbour is JSON and is left out; filled with `nonsense` it would be no JSON and be kept
+        expect(
+          (await reader.listDirectory(FOLDER)).map(({ name }) => name)
+        ).toEqual(['zion-echo']);
+      } finally {
+        delete process.env.OBJECT_FOLDER_NARROWING_X;
+      }
+    });
+
     it('decodes a BASE64 placeholder, and does not fill an escaped one', async () => {
       const reader = readerOfObjectFolders(
         memoryReader({
@@ -744,6 +772,9 @@ describe('the copies of the library against the library', () => {
     '\\\\',
     'plain',
     'line\n${X}\n\\${X}',
+    // an escaped opener that is never closed on its line: at the end of the text, and before a placeholder of a later line
+    '\\\\${X',
+    '\\\\${a\n${Y}',
   ];
 
   it('unescapes as frodo.utils.unescapePlaceholders does', async () => {
@@ -793,6 +824,36 @@ describe('the copies of the library against the library', () => {
           }
           expect({ text, ...fromCopy }).toEqual({ text, ...fromLibrary });
         }
+      }
+    } finally {
+      state.setEnvs(before, true);
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('unescapes an opener that is never closed on its line, between two placeholders and after the last, as the library does', async () => {
+    const { frodo, state } = await import('@rockcarver/frodo-lib');
+    const folder = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'frodo-narrowing-pin-')
+    );
+    const before = { ...state.getEnvs() };
+    // a JSON whose strings hold `\\${...` (the text that a pull writes for a name that holds `${`) with no `}` on their line
+    const texts = [
+      // after the last placeholder, and with no placeholder at all
+      '{\n  "a": "\\\\${a",\n  "b": ${Y}\n}\n',
+      '{\n  "b": ${Y},\n  "a": "\\\\${a"\n}\n',
+      '{\n  "a": "\\\\${a"\n}\n',
+      // between two placeholders
+      '{\n  "b": ${Y},\n  "a": "\\\\${a",\n  "c": ${Y}\n}\n',
+    ];
+    try {
+      state.setEnvs({ Y: '2' }, true);
+      for (const text of texts) {
+        const file = path.join(folder, 'pin.json');
+        fs.writeFileSync(file, text);
+        const fromLibrary = frodo.utils.readJsonFile(file);
+        expect(fromLibrary.a).toBe('${a');
+        expect(JSON.parse(filledText(text, state))).toEqual(fromLibrary);
       }
     } finally {
       state.setEnvs(before, true);
