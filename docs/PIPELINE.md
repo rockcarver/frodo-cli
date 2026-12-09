@@ -308,31 +308,74 @@ titles and descriptions of what merged.
   fixture and over the real list of suites. Without `--shard` (`npm test`) the
   sequencer changes nothing.
 - **The timings file** `test/jest-timings.json` maps a suite (posix path from the
-  repository root) to seconds, for the suites of 2 seconds or more (about 220 of
-  1,300). It is a **hint, never a fact**: a wrong, old or missing number costs
-  balance, never correctness (a path that no longer exists is ignored, a file
-  that cannot be read gives a warning and a split by file size). A suite that
-  the file does not list is estimated at 1 second plus a quarter second per KB
-  of its file, so most suites are estimated that way by design (the file lists
-  only the slow ones); the estimate puts a large new suite ahead of the small
-  ones, and nothing more can be said for it: file size predicts the time of the
-  fake-tenant and PTY suites (correlation about 0.7) and of no other kind; in a
-  simulation over five runs every slope from 0.1 to 1 second per KB balanced the
-  shards alike within the noise, and what moves the balance is how old the file is. The
-  first file is the median of the slow-suite times of five CI runs of 2 to 9
-  December 2026 (suites that Jest listed at 5 seconds or more in at least three
-  of them, plus the large new ones), on runners that differed by a factor of
-  1.7 from each other.
-- **Refreshing it** is done by hand for now (a tool, `tools/update-test-timings.mjs`,
-  is a follow-up): download the artifacts of a recent green run on `main`
-  (`gh run download <run id> -R rockcarver/frodo-cli -p 'jest-results-node-26-shard-*'`),
-  take `endTime - startTime` of every entry of `testResults` in the four
-  `jest-shard-<n>.json` files (the JSON of Jest has no `perfStats`), round to 0.1
-  second, keep the suites of 2 seconds or more, and write the file with sorted
-  keys through `JSON.stringify(timings, null, 2)` and a newline (the test checks
-  that format, so that a refresh shows only what changed). Refresh it when the
-  step summaries show that the lightest and the heaviest shard differ by more
-  than a quarter, and after a few large new suites; at the latest monthly.
+  repository root) to seconds, for the suites of 2 seconds or more (343 of
+  1,323 in December 2026). It is a **hint, never a fact**: a wrong, old or
+  missing number costs balance, never correctness (a path that no longer exists
+  is ignored, a file that cannot be read gives a warning and a split by file
+  size). A suite that the file does not list is estimated at 1 second plus a
+  quarter second per KB of its file, so about three quarters of the suites are
+  estimated that way by design (the file lists only the slow ones). The
+  estimate is a weak hint: a suite that is not listed took 0.85 seconds on
+  average in the first runs, file size predicts the time of the fake-tenant and
+  PTY suites (correlation about 0.7) and hardly of any other kind (0.2), and in
+  a simulation over the CI runs every slope from 0 to 1.5 seconds per KB
+  balanced the shards alike within the noise. What moves the balance is how old
+  the file is. The quarter second is a choice, not a fit: it puts a large new
+  suite ahead of the small ones, and it makes the printed loads (see "Reading
+  the balance") larger than the suite time that a run measures. The file in
+  the repository was made by the recipe below from the Jest results of four CI
+  runs of 9 December 2026 (three runs of the pull request that introduced the
+  shards and one `ci-only` dispatch of it); its first version, from five runs
+  of 2 to 9 December on earlier code, listed 221 suites.
+- **Refreshing it** is done by hand for now. A tool for it,
+  `tools/update-test-timings.mjs`, is a follow-up: it does not exist yet.
+  Use the median of **at least three runs**, never one: runners differ in
+  speed by a factor of up to 1.7 from one run to the next (shard 3 took 1,448,
+  1,430 and 1,995 seconds of suite time in three runs of the same code), and a
+  file made from one run bakes that runner's speed in. The artifacts of a run
+  live 14 days. For each run (a green run of `main`, or of a pull request, of
+  the code that you want to balance), download them into a folder of their own:
+  `gh run download <run id> -R rockcarver/frodo-cli -p 'jest-results-node-26-shard-*' -D run-<n>`.
+  The Jest JSON has no `perfStats`: the time of a suite is `endTime - startTime`
+  of its entry in `testResults`, and its `name` is an absolute path on the
+  runner (`/home/runner/work/frodo-cli/frodo-cli/test/unit/X.test.js`), which
+  must be made relative to the repository root. Per suite take the median over
+  the runs, round it to 0.1 second, keep the suites of 2 seconds or more that
+  were seen in at least three runs, and write the file with sorted keys through
+  `JSON.stringify(timings, null, 2)` and a newline (the test checks that format,
+  so that a refresh shows only what changed). This script, saved outside the
+  repository and run from its root as
+  `node refresh-timings.mjs run-*/jest-results-node-26-shard-*/jest-shard-?.json`,
+  made the file that is in the repository:
+
+  ```js
+  import fs from 'node:fs';
+
+  const runner = '/home/runner/work/frodo-cli/frodo-cli/'; // $GITHUB_WORKSPACE of the job
+  const seconds = {};
+  for (const file of process.argv.slice(2)) {
+    for (const t of JSON.parse(fs.readFileSync(file, 'utf8')).testResults) {
+      (seconds[t.name.replace(runner, '')] ??= []).push((t.endTime - t.startTime) / 1000);
+    }
+  }
+  const median = (a) => {
+    const s = [...a].sort((x, y) => x - y);
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  };
+  const timings = {};
+  for (const name of Object.keys(seconds).sort()) {
+    const rounded = Math.round(median(seconds[name]) * 10) / 10;
+    if (seconds[name].length >= 3 && rounded >= 2) timings[name] = rounded;
+  }
+  fs.writeFileSync('test/jest-timings.json', JSON.stringify(timings, null, 2) + '\n');
+  console.log(`${Object.keys(timings).length} suites of ${Object.keys(seconds).length}`);
+  ```
+
+  Refresh it when the step summaries show that the heaviest shard took more
+  than a quarter longer than the lightest, and after a few large new suites; at
+  the latest monthly. The next run is the check: a refreshed file is in-sample
+  for the runs it was made from.
 - **Reading the balance.** Every shard writes one line to its step summary
   (`tools/jest-shard-summary.mjs`): its suites and tests, the jest time, the
   suite time (the sum of the time of its suites), and what the sequencer
