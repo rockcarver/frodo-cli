@@ -20,12 +20,24 @@ export const PUSH_OAUTH2_AGENTS_DEPRECATION_MESSAGE =
   'This command is deprecated and will be removed in a future major release. ' +
   'It does what "frodo config push oauth-clients" and "frodo config push agents" do together; use them instead.';
 
+/**
+ * The sentence in the description of `push oauth2-agents` that says what the ESV check does not cover: the agents go
+ * through the push of the agents of the library, which it guards, and the OAuth2 clients through `importAgent`, which it
+ * does not.
+ */
+export const OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE =
+  'The check described below covers the agents and not the OAuth2 clients: OAuth2 clients are written without this check.';
+
 export default function setup() {
   const program = new FrodoCommand('frodo config push oauth2-agents');
 
   program
-    .description(
+    // the list of the group shows the short text, not the sentence below it
+    .summary(
       'Deprecated: pushes what "push oauth-clients" and "push agents" push together.'
+    )
+    .description(
+      `Deprecated: pushes what "push oauth-clients" and "push agents" push together.\n\n${OAUTH2_CLIENTS_ESV_UNCHECKED_SENTENCE}`
     )
     .withStability(
       'deprecated',

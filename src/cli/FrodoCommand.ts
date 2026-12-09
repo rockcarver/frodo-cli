@@ -4274,6 +4274,11 @@ export class FrodoCommand extends FrodoStubCommand {
    * `--allow-failures`, so its help does not speak of other items (the texts
    * are `esvPlaceholderTexts` in `src/utils/UnresolvedEsvOption.ts`).
    *
+   * A command that reaches the guard on some of its paths only (`config push
+   * all-static`, `config push oauth2-agents`) keeps the words of its class and
+   * says which paths it does not check in a sentence of its own description,
+   * before this paragraph.
+   *
    * The paragraph about the guard is added once, as the last paragraph of the
    * description. The text the command had stays the one line of the list of
    * its group (`summary()` wins over the description there) and the first line
@@ -4285,12 +4290,15 @@ export class FrodoCommand extends FrodoStubCommand {
    * more than the library does.
    * @param coverage `files: true` on a command that pushes the files of a file
    *   set, whose configuration objects the library also refuses; leave it out
-   *   on a command whose library calls refuse script text only
+   *   on a command whose library calls refuse script text only. Anything else
+   *   (`null`, `{ files: 'yes' }`, `true`) is ignored and gives the words of
+   *   script text only: a help that says less than the library does is never
+   *   untrue.
    * @returns This command for chaining.
    */
   writesEsvPlaceholders(coverage: { files?: boolean } = {}): this {
     this.writesEsvPlaceholdersFlag = true;
-    this.esvPlaceholdersInFiles = coverage.files === true;
+    this.esvPlaceholdersInFiles = coverage?.files === true;
     if (!this.hasDefaultOption(ALLOW_UNRESOLVED_ESV_ATTRIBUTE)) {
       this.addOption(unresolvedEsvOption(this.esvPlaceholderCoverage()));
     }
