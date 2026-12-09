@@ -57,7 +57,7 @@ beforeEach(() => {
   previousVersion = state.getFrodoVersion();
   previousDirectory = state.getDirectory();
   state.setDirectory('');
-  state.setFrodoVersion('5.0.0-71');
+  state.setFrodoVersion('v5.0.0-70 [test-node]');
   state.setDeploymentType('cloud');
   state.setRealm('alpha');
   state.setHost('https://example.invalid/am');

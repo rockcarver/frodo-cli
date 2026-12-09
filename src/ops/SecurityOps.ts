@@ -68,7 +68,9 @@ function pathExists(file: string): boolean {
 }
 
 function runtimeVersions() {
-  return { lib: state.getFrodoVersion(), cli: packageJson.version };
+  const versions = frodo.security.checks.status().versions;
+  if (!versions) throw new Error('Unable to determine frodo-lib version');
+  return { ...versions, cli: packageJson.version };
 }
 
 function scanArguments(
