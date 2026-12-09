@@ -164,7 +164,7 @@ process.argv = normalizeExpandedHelpArgv(process.argv);
     program.addCommand(saml());
     program.addCommand(script());
     program.addCommand(secretstore());
-    program.addCommand(security());
+    program.addCommand(security().helpGroup(utilitiesCommandsHeading));
     program.addCommand(server());
     program.addCommand(service());
     program.addCommand(session().helpGroup(utilitiesCommandsHeading));
