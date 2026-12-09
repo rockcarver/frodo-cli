@@ -261,6 +261,22 @@ function printExplanation(
   if (subject.riskRationale) printDetail('Severity', subject.riskRationale);
 }
 
+function formatRisk(risk: SecurityRisk, label: string): string {
+  if (risk === 'critical' || risk === 'high') return c.error(label);
+  if (risk === 'medium') return c.warning(label);
+  return c.muted(label);
+}
+
+function printRisk(risk: SecurityRisk): void {
+  printMessage(`Risk: ${formatRisk(risk, risk.toUpperCase())}`, 'data');
+}
+
+function definitionLabel(origin: SecurityCheck['origin']): string {
+  return origin === 'custom'
+    ? 'Custom (customer-provided)'
+    : 'Bundled with Frodo';
+}
+
 function printScanReport(
   report: SecurityScanReport,
   minimumRisk?: SecurityRisk,
@@ -293,13 +309,11 @@ function printScanReport(
     group.push(finding);
     groups.set(finding.check, group);
   }
-  const severity = (finding: SecurityComparedFinding): string => {
-    const label = `[${finding.risk.toUpperCase()}/${finding.status}]`;
-    if (finding.risk === 'critical' || finding.risk === 'high')
-      return c.error(label);
-    if (finding.risk === 'medium') return c.warning(label);
-    return c.muted(label);
-  };
+  const severity = (finding: SecurityComparedFinding): string =>
+    formatRisk(
+      finding.risk,
+      `[${finding.risk.toUpperCase()}/${finding.status}]`
+    );
   for (const [check, findings] of groups) {
     const subject = findings[0];
     const noun = findings.length === 1 ? 'finding' : 'findings';
@@ -474,11 +488,13 @@ export async function describeSecurityFinding(
       printMessage(JSON.stringify(description, null, 2), 'data');
     else {
       printDetail(description.id, description.title, { indent: '' });
-      printDetail(
-        'Check',
-        `${description.check}; risk: ${description.risk}; origin: ${description.origin}`,
-        { indent: '' }
-      );
+      printDetail('Check', description.check, { indent: '' });
+      if (description.familyLabel)
+        printDetail('Family', description.familyLabel, { indent: '' });
+      printRisk(description.risk);
+      printDetail('Definition', definitionLabel(description.origin), {
+        indent: '',
+      });
       printExplanation(description);
       printDetail(
         'Subject',
@@ -597,11 +613,10 @@ export async function describeSecurityCheck(
       printMessage(JSON.stringify(check, null, 2), 'data');
     } else {
       printMessage(c.heading(check.name ?? check.title), 'data');
-      printDetail(
-        'Check',
-        `${check.id}; family: ${check.family}; risk: ${check.risk.toUpperCase()}; origin: ${check.origin ?? 'frodo'}`,
-        { indent: '' }
-      );
+      printDetail('Check', check.id, { indent: '' });
+      printDetail('Family', check.familyLabel ?? check.family, { indent: '' });
+      printRisk(check.risk);
+      printDetail('Definition', definitionLabel(check.origin), { indent: '' });
       printExplanation(check);
       printDetail(
         'Deployments',

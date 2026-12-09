@@ -250,6 +250,10 @@ test('local check descriptions explain the issue or expose complete JSON', async
   expect(text).toContain('Impact: This realm does not lock accounts');
   expect(text).toContain('Severity:');
   expect(text).toContain('Source: authn-settings; tests: 2');
+  expect(text).toContain('Family: Authentication (ATH)');
+  expect(text).toContain('Risk: HIGH');
+  expect(text).toContain('Definition: Bundled with Frodo');
+  expect(text).not.toContain('origin: frodo');
 
   logSpy.mockClear();
   await expect(
@@ -338,6 +342,8 @@ test('custom origins survive warning suppression and JSON output', async () => {
     'Unresolved documentation reference: acme:internal-guide'
   );
   expect(stdout()).toContain('No URL is registered for this reference.');
+  expect(stdout()).toContain('Definition: Custom (customer-provided)');
+  expect(stdout()).toContain('Family: Custom (XAT)');
   expect(stdout()).not.toContain('https://acme');
 
   const defaultLayer = join(work, '.frodo', 'security-scan', 'layers');
