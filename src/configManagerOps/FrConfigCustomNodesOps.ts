@@ -1,35 +1,45 @@
-import fs from 'fs';
+import { frodo, FrodoError } from '@rockcarver/frodo-lib';
 import {
-  frodo,
-  FrodoError,
-  type CustomNodeSkeleton,
-} from '@rockcarver/frodo-lib';
+  pullToFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
 import {
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-} from '../utils/ConfigTreePath';
+  narrowedObjectPull,
+  nothingSeen,
+  readerOfObjectFolders,
+  textOf,
+  withoutNotOfType,
+} from '../ops/ObjectFolderNarrowing';
+import { nameInFolder } from '../utils/ConfigTreePath';
 import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
 import { fileFilter } from '../utils/FrConfig';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 
-const {
-  saveJsonToFile,
-  getFilePath,
-  saveTextToFile,
-  readJsonFile,
-  getWorkingDirectory,
-} = frodo.utils;
-const {
-  readCustomNode,
-  readCustomNodes,
-  importCustomNodes,
-  deleteCustomNode,
-  deleteCustomNodes,
-} = frodo.authn.node;
+const { getWorkingDirectory } = frodo.utils;
+const { readCustomNode, readCustomNodes, deleteCustomNode, deleteCustomNodes } =
+  frodo.authn.node;
+
+/**
+ * The custom nodes: pull, push and delete.
+ *
+ * The pull and the push of the custom nodes are the library's file-set functions (`pullCustomNodesConfig`,
+ * `pushCustomNodesConfig`), run through `pullToFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the steps of
+ * the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the
+ * names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static`
+ * call, for two reasons: the file holds the delete, which is not a file-set function and stays, and the library has no way
+ * to name one custom node (`-i`, `-n`) or to filter the scripts of a push, so the CLI narrows what the library gives
+ * (a pull keeps the folder and the findings of the named node) and what the library may read (a push lists the folders
+ * of the nodes that the command chose). The narrowing is `src/ops/ObjectFolderNarrowing.ts`, and goes when the library
+ * takes the name itself.
+ */
+
+/** The folder of the custom nodes in the file set of the library. */
+const NODES_FOLDER = 'custom-nodes/nodes';
 
 /**
  * Export all custom nodes to 'custom-nodes/nodes' directory.
@@ -48,82 +58,40 @@ export async function configManagerExportCustomNodes(
   allowFailures: boolean = false,
   id?: string
 ): Promise<boolean> {
-  try {
-    const customNodes =
-      id !== undefined
-        ? (await readCustomNodes()).filter((node) => node._id === id)
-        : name
-          ? [await readCustomNode(undefined, name)]
-          : await readCustomNodes();
-    if (id !== undefined && customNodes.length === 0) {
+  let named = true;
+  const succeeded = await pullToFolder(
+    async () => {
+      const pulled = withoutNotOfType(
+        await frodo.authn.node.pullCustomNodesConfig()
+      );
+      if (id === undefined && !name) return pulled;
+      const narrowed = narrowedObjectPull(
+        pulled,
+        NODES_FOLDER,
+        id !== undefined
+          ? { matches: (node) => node._id === id, findingId: id }
+          : { matches: (node) => node.displayName === name }
+      );
+      named = narrowed.fileSet.files.length + narrowed.findings.length > 0;
+      return narrowed;
+    },
+    'custom nodes',
+    { unit: 'custom node', allowFailures, objectFolder: NODES_FOLDER }
+  );
+  if (!named) {
+    if (id !== undefined) {
       printMessage(`Custom node with id '${id}' not found.`, 'error');
-      return false;
+    } else {
+      printError(
+        new FrodoError(
+          `Error reading custom node ${name}`,
+          new FrodoError(`Custom node '${name}' not found`)
+        )
+      );
     }
-    const run = new OperationRun({ unit: 'custom node', allowFailures });
-    const pulledPaths = new PulledPaths();
-    for (const node of customNodes) {
-      try {
-        // the tenant names the custom node: its display name is the name of its folder and its files here, never a path
-        pulledPaths.owner = node.displayName;
-        const nodeName = nameInFolder(node.displayName);
-        const nodeFolder = `custom-nodes/nodes/${nodeName}`;
-        const scriptFileName = `${nodeName}.js`;
-        const jsonFileName = `${nodeName}.json`;
-        // both files are checked before the first one is written
-        pulledFilePath(`${nodeFolder}/${scriptFileName}`, pulledPaths);
-        pulledFilePath(`${nodeFolder}/${jsonFileName}`, pulledPaths);
-
-        saveTextToFile(
-          `${node.script}`,
-          getFilePath(
-            pulledFilePath(`${nodeFolder}/${scriptFileName}`, pulledPaths),
-            true
-          )
-        );
-        (node as any).script = { file: scriptFileName };
-
-        saveJsonToFile(
-          node,
-          getFilePath(
-            pulledFilePath(`${nodeFolder}/${jsonFileName}`, pulledPaths),
-            true
-          ),
-          false
-        );
-        run.recordSuccess();
-      } catch (error) {
-        printError(error, `Error exporting custom node ${node.displayName}`);
-        run.recordFailure(node.displayName, causeOf(error));
-      }
-    }
-
-    return run.finish();
-  } catch (error) {
-    printError(error);
     return false;
   }
-}
-
-/**
- * A result callback for the library that records the outcome of one custom node
- * on the run. The library names a failed custom node in no way that fits the
- * summary, so the caller names it, and the reason is the cause of the error.
- * @param {OperationRun} run the run to record the outcome on
- * @param {string} name the display name of the custom node the callback is for
- * @returns {(error?: FrodoError) => void} the callback to hand to the library
- */
-function recordResultOf(
-  run: OperationRun,
-  name: string
-): (error?: FrodoError) => void {
-  return (error?: FrodoError) => {
-    if (!error) {
-      run.recordSuccess();
-      return;
-    }
-    printError(error, `Error importing custom node ${name}`);
-    run.recordFailure(name, causeOf(error));
-  };
+  return succeeded;
 }
 
 /**
@@ -147,74 +115,62 @@ export async function configManagerImportCustomNodes(
   try {
     // `.` and `..` name no custom node: the words of a pull
     if (nodeName) nameInFolder(nodeName);
-    const nodesDir = `${getWorkingDirectory()}/custom-nodes/nodes`;
-    if (!fs.existsSync(nodesDir)) {
-      printMessage(
-        `No custom nodes to import: the folder '${nodesDir}' does not exist.`,
-        'error'
-      );
-      return false;
-    }
-    const nodeFolders = fs.readdirSync(nodesDir);
-    const nodesToImport: CustomNodeSkeleton[] = [];
-
-    let nodeFound = false;
-
-    for (const nodeFolder of nodeFolders) {
-      try {
-        const importData = readJsonFile(
-          `${nodesDir}/${nodeFolder}/${nodeFolder}.json`
-        ) as CustomNodeSkeleton;
-        if (
-          id !== undefined
-            ? importData._id !== id
-            : nodeName && nodeName !== importData.displayName
-        )
-          continue;
-
-        if (!fileFilter((importData.script as any)?.file, filenameFilter)) {
-          continue;
-        }
-
-        const scriptFilePath = `${nodesDir}/${nodeFolder}/${nodeFolder}.js`;
-        importData.script = fs.readFileSync(scriptFilePath, 'utf8');
-        nodesToImport.push(importData);
-        nodeFound = true;
-      } catch (error) {
-        printError(error, `Error reading custom node ${nodeFolder}`);
-        run.recordFailure(nodeFolder, causeOf(error));
-      }
-    }
-
-    // a folder that could not be read may have been the named one: its failure says so
-    if ((id !== undefined || nodeName) && !nodeFound && !run.hasFailures) {
-      printError(
-        new FrodoError(
-          id !== undefined
-            ? `Custom node with id '${id}' not found`
-            : `Custom node not found: ${nodeName}`
-        )
-      );
-      return false;
-    }
-
-    // one call per custom node, so that a failure can be named by its display name
-    for (const node of nodesToImport) {
-      await importCustomNodes(
-        undefined,
-        undefined,
-        { nodeTypes: { [node._id]: node } },
-        undefined,
-        recordResultOf(run, node.displayName)
-      );
-    }
-
-    return run.finish();
   } catch (error) {
-    printError(error, `Error importing custom nodes`);
-    if (run.hasFailures) run.finish();
+    printError(error, 'Error importing custom nodes');
+    return false;
   }
-  return false;
+  const seen = nothingSeen();
+  const narrowed =
+    id !== undefined || !!nodeName || filenameFilter !== undefined;
+  const succeeded = await pushIntoFolder(
+    (reader) =>
+      frodo.authn.node.pushCustomNodesConfig(
+        readerOfObjectFolders(
+          reader,
+          NODES_FOLDER,
+          narrowed
+            ? (node) => {
+                // the name or the id that was given, and then the filter on the file of the script
+                const chosen =
+                  (id !== undefined
+                    ? node._id === id
+                    : !nodeName || node.displayName === nodeName) &&
+                  fileFilter(
+                    textOf(
+                      (node.script as { file?: unknown } | undefined)?.file
+                    ),
+                    filenameFilter
+                  );
+                return { keep: chosen, found: chosen };
+              }
+            : undefined,
+          seen,
+          pushSurroundings()
+        )
+      ),
+    'custom nodes',
+    run
+  );
+  if (succeeded === undefined) return false;
+  if (seen.folderMissing) {
+    printMessage(
+      `No custom nodes to import: the folder '${getWorkingDirectory()}/${NODES_FOLDER}' does not exist.`,
+      'error'
+    );
+    return false;
+  }
+  // a folder that could not be read may have been the named one: its failure says so
+  if ((id !== undefined || nodeName) && !seen.found && !run.hasFailures) {
+    printError(
+      new FrodoError(
+        id !== undefined
+          ? `Custom node with id '${id}' not found`
+          : `Custom node not found: ${nodeName}`
+      )
+    );
+    return false;
+  }
+  return run.finish();
 }
 
 /**

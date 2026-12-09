@@ -576,6 +576,51 @@ describe('a failure of one file does not stop the others', () => {
     expect(text('b.json')).toBe('next');
   });
 
+  unprivilegedTest('the words of a failure to open the temporary file name the file that was to be written, never the temporary one', async () => {
+    put('locked/old.json', 'old');
+    fs.chmodSync(path.join(root, 'locked'), 0o500);
+    try {
+      const result = await writer.write(set([file('locked/new.json')]));
+
+      const cause = result.failed[0].error.originalErrors[0];
+      expect(cause.code).toBe('EACCES');
+      expect(cause.syscall).toBe('open');
+      expect(cause.message).toBe("EACCES: permission denied, open './locked/new.json'");
+      expect(cause.message).not.toContain('.frodo-');
+      expect(cause.message).not.toContain('.tmp');
+    } finally {
+      fs.chmodSync(path.join(root, 'locked'), 0o700);
+    }
+  });
+
+  test('the words of a failure to rename name the one file that was to be written, and keep the code of the system', async () => {
+    jest.spyOn(fs.promises, 'rename').mockImplementationOnce(async (from, to) => {
+      throw Object.assign(new Error(`EXDEV: cross-device link not permitted, rename '${from}' -> '${to}'`), {
+        code: 'EXDEV',
+        errno: -18,
+        syscall: 'rename',
+      });
+    });
+
+    const result = await writer.write(set([file('a.json', 'new')]));
+
+    const cause = result.failed[0].error.originalErrors[0];
+    expect(cause.code).toBe('EXDEV');
+    expect(cause.errno).toBe(-18);
+    expect(cause.syscall).toBe('rename');
+    expect(cause.message).toBe("EXDEV: cross-device link not permitted, rename './a.json'");
+    expect(cause.message).not.toContain('.frodo-');
+  });
+
+  test('an error that does not name the temporary file is thrown as it is', async () => {
+    const raised = failure('ENOSPC');
+    jest.spyOn(fs.promises, 'open').mockRejectedValueOnce(raised);
+
+    const result = await writer.write(set([file('a.json')]));
+
+    expect(result.failed[0].error.originalErrors[0]).toBe(raised);
+  });
+
   test('a failure to open the temporary file fails the file', async () => {
     jest.spyOn(fs.promises, 'open').mockRejectedValueOnce(failure('ENOSPC'));
 

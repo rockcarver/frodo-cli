@@ -611,6 +611,7 @@ const WRITERS = [
   'importScripts',
   'updateCustomNode',
   'importCustomNodes',
+  'pushCustomNodesConfig',
   'importFullConfiguration',
   'importJourney',
   'importJourneys',

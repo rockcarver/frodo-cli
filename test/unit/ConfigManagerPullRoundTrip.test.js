@@ -13,14 +13,14 @@ import {
 /**
  * What a pull writes for a name that holds a character of a path, a push finds again: the file or
  * folder has the name as `%XX` (`a/b` is `a%2Fb`), and the push imports the object whose name is the
- * name that the tenant gave, by listing the folder and by naming the object. A file that a file of
- * the tree refers to (`endpoints/<name>/<name>.js`) is the file that the reference in the JSON says,
- * also for a name that starts with a letter and a colon, which a reference could not name before.
+ * name that the tenant gave, by listing the folder and by naming the object.
  *
  * ConfigManagerPullHostileNames.test.js is the table of what a pull writes; ConfigManagerPushHostileSelectors.test.js
  * is the table of what a push looks for. The locales are not in the rows of this file: they run through the file-set
  * functions of the library, and their round trip of the same names (and the refusal of `C:\x` and `a\b`) is in
- * ConfigManagerLocalesFakeTenant.test.js; only the refusal of `.` and `..` by a push stays here. The library is a set of fakes here, the file functions are
+ * ConfigManagerLocalesFakeTenant.test.js; only the refusal of `.` and `..` by a push stays here. The custom nodes, the endpoints and the
+ * schedules are only in the refusal of `.` and `..`: they run through the file-set functions too, and the round trip of their
+ * names is in ConfigManagerObjectFoldersFakeTenant.test.js. The library is a set of fakes here, the file functions are
  * real, and the files are in a temporary folder.
  */
 
@@ -101,7 +101,6 @@ beforeEach(() => {
   realLib.state.setDirectory(tree);
   printed.length = 0;
   facade.authn.journey.importJourneys.mockReset();
-  facade.authn.node.importCustomNodes.mockReset();
   facade.idm.config.importConfigEntities
     .mockReset()
     .mockImplementation(async (_data, _id, _options, callback) => {
@@ -111,82 +110,6 @@ beforeEach(() => {
 afterEach(() => {
   realLib.state.setDirectory(directoryBefore);
   fs.rmSync(root, { recursive: true, force: true });
-});
-
-/** The ids that were imported, by every call of `importConfigEntities`. */
-const importedEntities = () =>
-  facade.idm.config.importConfigEntities.mock.calls.flatMap(([data]) =>
-    Object.entries(data.idm)
-  );
-
-describe.each(NAMES)('the name %j', (name) => {
-  test('an endpoint is imported with the text of its script, by listing and by name', async () => {
-    facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-      {
-        _id: `endpoint/${name}`,
-        type: 'text/javascript',
-        source: 'return 42;',
-      },
-    ]);
-    expect(await endpoints.configManagerExportEndpoints()).toBe(true);
-
-    expect(await endpoints.configManagerImportEndpoints()).toBe(true);
-    expect(await endpoints.configManagerImportEndpoints(name)).toBe(true);
-
-    const imported = importedEntities();
-    expect(imported.map(([id]) => id)).toEqual([
-      `endpoint/${name}`,
-      `endpoint/${name}`,
-    ]);
-    for (const [, endpoint] of imported) {
-      expect(endpoint.source.trimEnd()).toBe('return 42;');
-    }
-  });
-
-  test('a schedule is imported with the text of its script, by listing and by name', async () => {
-    facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-      {
-        _id: `schedule/${name}`,
-        invokeService: 'script',
-        invokeContext: { script: { source: 'run();' } },
-      },
-    ]);
-    expect(await schedules.configManagerExportSchedules()).toBe(true);
-
-    expect(await schedules.configManagerImportSchedules()).toBe(true);
-    expect(await schedules.configManagerImportSchedules(name)).toBe(true);
-
-    const imported = importedEntities();
-    expect(imported.map(([id]) => id)).toEqual([
-      `schedule/${name}`,
-      `schedule/${name}`,
-    ]);
-    for (const [, schedule] of imported) {
-      expect(schedule.invokeContext.script.source.trimEnd()).toBe('run();');
-    }
-  });
-
-  test('a custom node is imported with the text of its script', async () => {
-    facade.authn.node.readCustomNodes.mockResolvedValue([
-      { _id: 'n1', displayName: name, script: 'node();' },
-    ]);
-    expect(await customNodes.configManagerExportCustomNodes()).toBe(true);
-    facade.authn.node.importCustomNodes
-      .mockReset()
-      .mockImplementation(async (_a, _b, data, _c, callback) => {
-        callback?.(undefined, {});
-        return data;
-      });
-
-    expect(await customNodes.configManagerImportCustomNodes()).toBe(true);
-    expect(await customNodes.configManagerImportCustomNodes(name)).toBe(true);
-
-    const nodes = facade.authn.node.importCustomNodes.mock.calls.map(
-      ([, , data]) => Object.values(data.nodeTypes)[0]
-    );
-    expect(nodes.map((node) => node.displayName)).toEqual([name, name]);
-    for (const node of nodes) expect(node.script.trimEnd()).toBe('node();');
-  });
 });
 
 describe('a journey', () => {

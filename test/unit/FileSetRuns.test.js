@@ -887,6 +887,254 @@ describe('pullToFolder with the options of a run', () => {
   });
 });
 
+/**
+ * A type whose objects each have a folder (`objectFolder`): the run counts one operation for each object, however many files
+ * the object has, and not one for each file. A file that fails marks its object once, the summary names the object by the
+ * name of its folder and tells the first error of its files, a finding that fails is an object of its own, and a folder of
+ * the type that cannot be made fails every object that the set holds.
+ */
+const OBJECTS = {
+  unit: 'widget',
+  allowFailures: false,
+  objectFolder: 'widgets',
+};
+const widgets = (...names) => ({
+  files: names.flatMap((name) => [
+    {
+      path: `widgets/${name}/${name}.json`,
+      content: `{ "_id": "${name}" }\n`,
+    },
+    { path: `widgets/${name}/${name}.js`, content: `// ${name}\n` },
+    { path: `widgets/${name}/${name}.css`, content: `/* ${name} */\n` },
+  ]),
+  ownedFolders: ['widgets'],
+});
+const inTheWay = (relative) => {
+  fs.mkdirSync(path.dirname(at(relative)), { recursive: true });
+  fs.writeFileSync(at(relative), 'in the way\n');
+};
+
+describe('pullToFolder with the options of a run and the folder of the objects', () => {
+  test('an object with three files is one operation that succeeded: nothing is printed and the run succeeds', async () => {
+    const outcome = await pullToFolder(
+      async () => pulled([], widgets('a', 'b')),
+      'widgets',
+      OBJECTS
+    );
+
+    expect(outcome).toBe(true);
+    expect(read('widgets/a/a.css')).toContain('a');
+    expect(lines()).toEqual([]);
+  });
+
+  test('the folder of one object is a file: its three files fail and the object is one failed operation of three, named by its folder', async () => {
+    inTheWay('widgets/b');
+
+    const outcome = await pullToFolder(
+      async () => pulled([], widgets('a', 'b', 'c')),
+      'widgets',
+      OBJECTS
+    );
+
+    expect(outcome).toBe(false);
+    expect(read('widgets/a/a.json')).toContain('"a"');
+    expect(read('widgets/c/c.json')).toContain('"c"');
+    expect(messages().at(-1)).toEqual([
+      [
+        '1 of 3 widgets failed:',
+        "  - b: The path 'widgets/b' is a file, not a folder.",
+      ].join('\n'),
+      'error',
+    ]);
+  });
+
+  test('every file of the failed object is still printed with its own error, before the one summary', async () => {
+    inTheWay('widgets/b');
+
+    await pullToFolder(
+      async () => pulled([], widgets('b')),
+      'widgets',
+      OBJECTS
+    );
+
+    const texts = messages().map(([text]) => text);
+    expect(texts).toHaveLength(5);
+    expect(texts[0]).toBe('Error exporting widgets');
+    expect(
+      texts
+        .slice(1, 4)
+        .every((text) => text.startsWith('Error writing widgets/b/b.'))
+    ).toBe(true);
+    expect(texts[4]).toMatch(/^1 of 1 widget failed:\n  - b: /);
+  });
+
+  test('a failing finding is an object of its own next to the objects that were written, and a failed object counts once beside it', async () => {
+    inTheWay('widgets/b');
+    const finding = {
+      kind: 'refused',
+      id: 'widget/x/y',
+      message: 'The id is refused.',
+    };
+
+    const outcome = await pullToFolder(
+      async () => pulled([finding], widgets('a', 'b', 'c')),
+      'widgets',
+      OBJECTS
+    );
+
+    expect(outcome).toBe(false);
+    expect(messages().at(-1)).toEqual([
+      [
+        '2 of 4 widgets failed:',
+        '  - widget/x/y: The id is refused.',
+        "  - b: The path 'widgets/b' is a file, not a folder.",
+      ].join('\n'),
+      'error',
+    ]);
+  });
+
+  test('the folder of the type is a file: every object that the set holds fails, with the error of the folder, and the files are not counted', async () => {
+    inTheWay('widgets');
+
+    const outcome = await pullToFolder(
+      async () => pulled([], widgets('a', 'b', 'c')),
+      'widgets',
+      OBJECTS
+    );
+
+    expect(outcome).toBe(false);
+    expect(messages().at(-1)).toEqual([
+      [
+        '3 of 3 widgets failed:',
+        "  - a: The path 'widgets' is a file, not a folder.",
+        "  - b: The path 'widgets' is a file, not a folder.",
+        "  - c: The path 'widgets' is a file, not a folder.",
+      ].join('\n'),
+      'error',
+    ]);
+  });
+
+  test('a folder above the folder of the objects that is a file fails every object as well', async () => {
+    inTheWay('parent');
+
+    await pullToFolder(
+      async () =>
+        pulled([], {
+          files: widgets('a', 'b').files.map(({ path: file, content }) => ({
+            path: `parent/${file}`,
+            content,
+          })),
+          ownedFolders: ['parent/widgets'],
+        }),
+      'widgets',
+      { ...OBJECTS, objectFolder: 'parent/widgets' }
+    );
+
+    expect(messages().at(-1)[0]).toMatch(
+      /^2 of 2 widgets failed:\n  - a: .*\n  - b: /
+    );
+  });
+
+  test('a file outside the folder of the objects is an operation of its own, named by its path', async () => {
+    fs.mkdirSync(at('widgets/readme.txt'), { recursive: true });
+    const set = widgets('a');
+    set.files.push({ path: 'widgets/readme.txt', content: 'read me\n' });
+
+    const outcome = await pullToFolder(async () => pulled([], set), 'widgets', {
+      ...OBJECTS,
+      objectFolder: 'widgets/items',
+    });
+
+    expect(outcome).toBe(false);
+    expect(messages().at(-1)[0]).toMatch(
+      /^1 of 4 widgets failed:\n  - widgets\/readme\.txt: /
+    );
+  });
+
+  test('a folder that is a file above a file outside the folder of the objects is one failed operation, not two', async () => {
+    inTheWay('widgets');
+    const set = {
+      files: [{ path: 'widgets/readme.txt', content: 'read me\n' }],
+      ownedFolders: [],
+    };
+
+    await pullToFolder(async () => pulled([], set), 'widgets', {
+      ...OBJECTS,
+      objectFolder: 'widgets/items',
+    });
+
+    expect(messages().at(-1)[0]).toMatch(
+      /^1 of 1 widget failed:\n  - widgets\/readme\.txt: /
+    );
+  });
+
+  test('a file that lies deeper below the folder of an object belongs to that object: one operation, whatever the depth', async () => {
+    inTheWay('widgets/a/img');
+    const set = widgets('a');
+    set.files.push({ path: 'widgets/a/img/x.png', content: 'png\n' });
+
+    const outcome = await pullToFolder(
+      async () => pulled([], set),
+      'widgets',
+      OBJECTS
+    );
+
+    expect(outcome).toBe(false);
+    expect(messages().at(-1)[0]).toMatch(/^1 of 1 widget failed:\n {2}- a: /);
+  });
+
+  test('a folder that failed is not covered by a failed file of another object whose folder name starts the same way', async () => {
+    inTheWay('widgets/b');
+    inTheWay('widgets/bb');
+    const set = {
+      files: [{ path: 'widgets/bb/bb.json', content: '{ "_id": "bb" }\n' }],
+      ownedFolders: ['widgets', 'widgets/b'],
+    };
+
+    const outcome = await pullToFolder(
+      async () => pulled([], set),
+      'widgets',
+      OBJECTS
+    );
+
+    expect(outcome).toBe(false);
+    const summary = messages().at(-1)[0];
+    expect(summary).toMatch(/^2 of 2 widgets failed:/);
+    expect(summary).toContain('  - b: ');
+    expect(summary).toContain('  - bb: ');
+  });
+
+  test('--allow-failures keeps the answer true for a failed object and still prints the summary of the objects', async () => {
+    inTheWay('widgets/b');
+
+    const outcome = await pullToFolder(
+      async () => pulled([], widgets('a', 'b')),
+      'widgets',
+      { ...OBJECTS, allowFailures: true }
+    );
+
+    expect(outcome).toBe(true);
+    const [summary, level] = messages().at(-1);
+    expect(level).toBe('warn');
+    expect(summary).toContain('1 of 2 widgets failed:');
+    expect(summary).toContain(KEPT);
+  });
+
+  test('the name of an object is written out: no control or format character reaches the summary raw', async () => {
+    inTheWay('widgets/a‮b');
+
+    await pullToFolder(
+      async () => pulled([], widgets('a‮b')),
+      'widgets',
+      OBJECTS
+    );
+
+    const summary = messages().at(-1)[0];
+    expect(summary).toContain('  - a\\u202eb: ');
+    expect(summary.replaceAll('\n', '')).not.toMatch(/[\p{Cc}\p{Cf}]/u);
+  });
+});
+
 describe('pushFromFolder with the options of a run', () => {
   const failing = (id, reason) => ({
     id,
