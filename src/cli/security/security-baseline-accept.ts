@@ -55,7 +55,7 @@ export default function setup() {
     )
     .requireOneOf({
       options: ['findingId', 'check'],
-      purpose: 'select a finding or check to accept',
+      purpose: 'a finding or a check to accept',
     })
     .addHelpText(
       'after',

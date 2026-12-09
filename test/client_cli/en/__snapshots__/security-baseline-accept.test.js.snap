@@ -22,7 +22,7 @@ Options:
                          examples.
 
 Rule:
-  one of -i, --finding-id <id> | --check <id> is required -- choose select a finding or check to accept
+  one of -i, --finding-id <id> | --check <id> is required -- choose a finding or a check to accept
 
 "
 `;
