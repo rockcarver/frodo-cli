@@ -1,0 +1,32 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'iga scope' should be expected english 1`] = `
+"Usage: frodo iga scope [options] [command]
+
+[Cloud-only] Manage scopes.
+
+Deployment: Cloud-only
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
+
+Commands:
+  delete            [Cloud-only] Delete scopes.
+  describe          [Cloud-only] Describe scope.
+  export            [Cloud-only] Export scopes.
+  import            [Cloud-only] Import scopes.
+  list              [Cloud-only] List scopes.
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode."
+`;

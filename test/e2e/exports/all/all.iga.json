@@ -10079,6 +10079,250 @@
         }
       }
     },
+    "scope": {
+      "223dedf5-dc95-4017-9f8f-495c6d0bddbe": {
+        "description": "",
+        "id": "223dedf5-dc95-4017-9f8f-495c6d0bddbe",
+        "metadata": {},
+        "name": "Test Nothing",
+        "sourceCondition": {
+          "user": {
+            "filter": {
+              "or": [
+                {
+                  "starts_with": {
+                    "prefix": {
+                      "literal": ""
+                    },
+                    "value": "user.after."
+                  }
+                }
+              ]
+            },
+            "version": "v2"
+          }
+        },
+        "status": "active",
+        "targetCondition": {}
+      },
+      "94a84b27-3de7-4f15-93b3-713a15bce479": {
+        "description": "",
+        "id": "94a84b27-3de7-4f15-93b3-713a15bce479",
+        "metadata": {},
+        "name": "Test Empty",
+        "sourceCondition": {
+          "user": {
+            "filter": {
+              "or": [
+                {
+                  "starts_with": {
+                    "prefix": {
+                      "literal": ""
+                    },
+                    "value": "user.after."
+                  }
+                }
+              ]
+            },
+            "version": "v2"
+          }
+        },
+        "status": "inactive",
+        "targetCondition": {}
+      },
+      "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c": {
+        "description": "Test Scope",
+        "id": "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c",
+        "metadata": {},
+        "name": "Test",
+        "permissions": {
+          "createEntitlement": true,
+          "createRole": true,
+          "createUser": true,
+          "deleteRole": true,
+          "deleteUser": true,
+          "modifyEntitlement": true,
+          "modifyRole": true,
+          "modifyUser": true,
+          "publishRole": true,
+          "viewGrants": true,
+          "viewUserAccess": true
+        },
+        "sourceCondition": {
+          "user": {
+            "filter": {
+              "and": [
+                {
+                  "contains": {
+                    "in_string": "user._id",
+                    "search_string": {
+                      "literal": "1"
+                    }
+                  }
+                },
+                {
+                  "not_contains": {
+                    "in_string": "user.accountStatus",
+                    "search_string": {
+                      "literal": "2"
+                    }
+                  }
+                },
+                {
+                  "or": [
+                    {
+                      "gte": {
+                        "left": "user.frIndexedInteger1",
+                        "right": {
+                          "literal": 1
+                        }
+                      }
+                    },
+                    {
+                      "gt": {
+                        "left": "user.frIndexedInteger1",
+                        "right": {
+                          "literal": 2
+                        }
+                      }
+                    },
+                    {
+                      "lte": {
+                        "left": "user.frIndexedInteger1",
+                        "right": {
+                          "literal": 3
+                        }
+                      }
+                    },
+                    {
+                      "lt": {
+                        "left": "user.frIndexedInteger1",
+                        "right": {
+                          "literal": 4
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "and": [
+                    {
+                      "equals": {
+                        "left": "user.accountStatus",
+                        "right": {
+                          "literal": "3"
+                        }
+                      }
+                    },
+                    {
+                      "not_equals": {
+                        "left": "user.accountStatus",
+                        "right": {
+                          "literal": "4"
+                        }
+                      }
+                    },
+                    {
+                      "or": [
+                        {
+                          "starts_with": {
+                            "prefix": {
+                              "literal": "5"
+                            },
+                            "value": "user.city"
+                          }
+                        },
+                        {
+                          "ends_with": {
+                            "suffix": {
+                              "literal": "6"
+                            },
+                            "value": "user.country"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "version": "v2"
+          }
+        },
+        "status": "active",
+        "targetCondition": {
+          "application": {
+            "filter": {
+              "or": [
+                {
+                  "starts_with": {
+                    "prefix": {
+                      "literal": ""
+                    },
+                    "value": "application.after."
+                  }
+                }
+              ]
+            },
+            "version": "v2"
+          },
+          "entitlement": {
+            "filter": {},
+            "version": "v2"
+          },
+          "role": {
+            "filter": {
+              "or": [
+                {
+                  "starts_with": {
+                    "prefix": {
+                      "literal": "1"
+                    },
+                    "value": "catalog.role._id"
+                  }
+                },
+                {
+                  "equals": {
+                    "left": "catalog.role.glossary.Test Boolean",
+                    "right": {
+                      "literal": false
+                    }
+                  }
+                }
+              ]
+            },
+            "version": "v2"
+          },
+          "user": {
+            "filter": {
+              "or": [
+                {
+                  "not_equals": {
+                    "left": "user.city",
+                    "right": {
+                      "literal": "a"
+                    }
+                  }
+                },
+                {
+                  "and": [
+                    {
+                      "not_equals": {
+                        "left": "user.country",
+                        "right": {
+                          "literal": "b"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "version": "v2"
+          }
+        }
+      }
+    },
     "secret": {},
     "server": null,
     "service": {},

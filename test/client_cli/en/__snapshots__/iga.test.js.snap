@@ -18,6 +18,7 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
+  scope             [Cloud-only] Manage scopes.
   workflow          [Cloud-only] Manage workflows.
 
 Utilities:
