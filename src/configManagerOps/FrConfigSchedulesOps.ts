@@ -1,17 +1,17 @@
-import fs from 'fs';
+import { frodo, type IdObjectSkeletonInterface } from '@rockcarver/frodo-lib';
 import {
-  frodo,
-  type FrodoError,
-  type IdObjectSkeletonInterface,
-} from '@rockcarver/frodo-lib';
-import { extractFrConfigDataToFile } from '../utils/Config';
+  pullToFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
 import {
-  nameInFolder,
-  nameInStem,
-  pulledFilePath,
-  PulledPaths,
-  referencedFilePath,
-} from '../utils/ConfigTreePath';
+  narrowedObjectPull,
+  nothingSeen,
+  readerOfObjectFolders,
+  textOf,
+  withoutNotOfType,
+} from '../ops/ObjectFolderNarrowing';
+import { nameInFolder } from '../utils/ConfigTreePath';
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { fileFilter } from '../utils/FrConfig';
@@ -19,18 +19,39 @@ import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 
-const { readConfigEntitiesByType, importConfigEntities, deleteConfigEntity } =
-  frodo.idm.config;
-const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
+const { readConfigEntitiesByType, deleteConfigEntity } = frodo.idm.config;
+const { getFilePath } = frodo.utils;
 
 /**
- * The schedule that the library names in the error of an entity it could not update.
- * @param {FrodoError} error the error the library reported for one entity
- * @returns {string | undefined} the schedule name, or undefined if the message has another shape
+ * The schedules: pull, push and delete.
+ *
+ * The pull and the push of the schedules are the library's file-set functions (`pullSchedulesConfig`,
+ * `pushSchedulesConfig`), run through `pullToFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the steps of the
+ * other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the
+ * names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static`
+ * call, for two reasons: the file holds the delete, which is not a file-set function and stays, and the library has no way
+ * to name one schedule or to filter the scripts of a push, so the CLI narrows what the library gives (a pull keeps the
+ * folder and the findings of the named schedule) and what the library may read (a push lists the folders of the
+ * schedules that the command chose). The narrowing is `src/ops/ObjectFolderNarrowing.ts`, and goes when the library takes
+ * the name itself.
  */
-function importedScheduleNameOf(error: FrodoError): string | undefined {
-  return error.message?.match(/ config entity schedule\/(.+)$/)?.[1];
-}
+
+/** The folder of the schedules in the file set of the library. */
+const SCHEDULES_FOLDER = 'schedules';
+
+/** The id of the schedule that a name stands for: `schedule/taskscan_activate`. */
+const idOfSchedule = (name: string): string => `schedule/${name}`;
+
+/** The parts of the JSON of a schedule that say which script it runs: where a pull puts the reference to the file of the script. */
+type ScheduleScripts = {
+  invokeService?: unknown;
+  invokeContext?: {
+    script?: { file?: unknown };
+    task?: { script?: { file?: unknown } };
+  };
+};
 
 /**
  * Export schedules in fr-config-manager format.
@@ -42,78 +63,34 @@ export async function configManagerExportSchedules(
   name?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    const schedules = (await readConfigEntitiesByType('schedule')).filter(
-      (schedule: any) =>
-        schedule._id !== 'scheduler' &&
-        (!name || schedule._id.split('/')[1] === name)
-    );
-    if (name && schedules.length === 0) {
-      printMessage(`Schedule '${name}' not found.`, 'error');
-      return false;
-    }
-    if (schedules.length === 0) {
-      printMessage('No schedules found to export.');
-      return true;
-    }
-    const run = new OperationRun({ unit: 'schedule', allowFailures });
-    const pulledPaths = new PulledPaths();
-    for (const schedule of schedules as any[]) {
-      const scheduleName = schedule._id.split('/')[1];
-      try {
-        // the tenant names the schedule: its name is the name of its folder and its files here, never a path
-        pulledPaths.owner = scheduleName;
-        const folderName = nameInFolder(scheduleName);
-        const scheduleDir = `schedules/${folderName}`;
-        // the reference starts with the name, so a leading drive letter is written as `%3A`
-        const scriptFilename = `${nameInStem(scheduleName)}.js`;
-        const scheduleFilename = `${scheduleDir}/${folderName}.json`;
-        // both files are checked before the first one is written
-        pulledFilePath(`${scheduleDir}/${scriptFilename}`, pulledPaths);
-        pulledFilePath(scheduleFilename, pulledPaths);
-        if (
-          schedule.invokeService === 'script' &&
-          schedule.invokeContext?.script?.source
-        ) {
-          extractFrConfigDataToFile(
-            schedule.invokeContext.script.source,
-            scriptFilename,
-            scheduleDir,
-            pulledPaths
-          );
-          delete schedule.invokeContext.script.source;
-          schedule.invokeContext.script.file = scriptFilename;
-        } else if (
-          schedule.invokeService === 'taskscanner' &&
-          schedule.invokeContext?.task?.script?.source
-        ) {
-          extractFrConfigDataToFile(
-            schedule.invokeContext.task.script.source,
-            scriptFilename,
-            scheduleDir,
-            pulledPaths
-          );
-          delete schedule.invokeContext.task.script.source;
-          schedule.invokeContext.task.script.file = scriptFilename;
-        }
-
-        saveJsonToFile(
-          schedule,
-          getFilePath(pulledFilePath(scheduleFilename, pulledPaths), true),
-          false,
-          true
-        );
-        run.recordSuccess();
-      } catch (error) {
-        printError(error, `Error exporting schedule ${scheduleName}`);
-        run.recordFailure(scheduleName, causeOf(error));
+  let named = true;
+  let none = false;
+  const succeeded = await pullToFolder(
+    async () => {
+      const pulled = withoutNotOfType(
+        await frodo.idm.config.pullSchedulesConfig()
+      );
+      if (!name) {
+        none = pulled.fileSet.files.length + pulled.findings.length === 0;
+        return pulled;
       }
-    }
-    return run.finish();
-  } catch (error) {
-    printError(error, `Error exporting schedules to files`);
+      const wanted = idOfSchedule(name);
+      const narrowed = narrowedObjectPull(pulled, SCHEDULES_FOLDER, {
+        matches: (schedule) => schedule._id === wanted,
+        findingId: wanted,
+      });
+      named = narrowed.fileSet.files.length + narrowed.findings.length > 0;
+      return narrowed;
+    },
+    'schedules',
+    { unit: 'schedule', allowFailures, objectFolder: SCHEDULES_FOLDER }
+  );
+  if (!named) {
+    printMessage(`Schedule '${name}' not found.`, 'error');
+    return false;
   }
-  return false;
+  if (none) printMessage('No schedules found to export.');
+  return succeeded;
 }
 
 /**
@@ -131,100 +108,74 @@ export async function configManagerImportSchedules(
   try {
     // `.` and `..` name no schedule: the words of a pull
     if (schedulesName) nameInFolder(schedulesName);
-    const schedulesPath = getFilePath('schedules');
-    if (!fs.existsSync(schedulesPath)) {
-      printMessage(`Schedules folder not found: ${schedulesPath}`, 'error');
-      return false;
-    }
-    const schedulesFiles = fs.readdirSync(schedulesPath);
-    const run = new OperationRun({ unit: 'schedule', allowFailures });
-    const importScheduleData = { idm: {} };
-    let nameFound = false;
-    for (const schedulesFile of schedulesFiles) {
-      try {
-        const jsonFilePath = getFilePath(
-          `schedules/${schedulesFile}/${schedulesFile}.json`
-        );
-        if (!fs.existsSync(jsonFilePath)) continue;
-        const importData = readJsonFile(jsonFilePath) as any;
-        const id = importData._id;
-        if (schedulesName && id !== `schedule/${schedulesName}`) {
-          continue;
-        }
-        nameFound = true;
-        if (
-          importData.invokeService === 'script' &&
-          importData.invokeContext?.script?.file
-        ) {
-          if (
-            !fileFilter(importData.invokeContext.script.file, filenameFilter)
-          ) {
-            continue;
-          }
-          const scriptPath = getFilePath(
-            referencedFilePath(
-              `schedules/${schedulesFile}`,
-              importData.invokeContext.script.file
-            )
-          );
-          importData.invokeContext.script.source = fs.readFileSync(
-            scriptPath,
-            'utf8'
-          );
-          delete importData.invokeContext.script.file;
-        } else if (
-          importData.invokeService === 'taskscanner' &&
-          importData.invokeContext?.task?.script?.file
-        ) {
-          if (
-            !fileFilter(
-              importData.invokeContext.task.script.file,
-              filenameFilter
-            )
-          ) {
-            continue;
-          }
-          const scriptPath = getFilePath(
-            referencedFilePath(
-              `schedules/${schedulesFile}`,
-              importData.invokeContext.task.script.file
-            )
-          );
-          importData.invokeContext.task.script.source = fs.readFileSync(
-            scriptPath,
-            'utf8'
-          );
-          delete importData.invokeContext.task.script.file;
-        }
-        importScheduleData.idm[id] = importData;
-      } catch (error) {
-        // a schedule that cannot be read or parsed is a failed schedule
-        printError(error, `Error reading schedule ${schedulesFile}`);
-        run.recordFailure(schedulesFile, causeOf(error));
-      }
-    }
-    if (schedulesName && !nameFound) {
-      printMessage(
-        `Schedule '${schedulesName}' not found in ${schedulesPath}`,
-        'error'
-      );
-      return false;
-    }
-    if (Object.keys(importScheduleData.idm).length === 0 && !run.hasFailures) {
-      printMessage(`No schedules found to import in ${schedulesPath}`);
-      return true;
-    }
-    await importConfigEntities(
-      importScheduleData,
-      undefined,
-      undefined,
-      run.resultCallback(importedScheduleNameOf)
-    );
-    return run.finish();
   } catch (error) {
-    printError(error, `Error importing schedules`);
+    printError(error, 'Error importing schedules');
+    return false;
   }
-  return false;
+  const run = new OperationRun({ unit: 'schedule', allowFailures });
+  const seen = nothingSeen();
+  const narrowed = !!schedulesName || filenameFilter !== undefined;
+  let pushed = 0;
+  const succeeded = await pushIntoFolder(
+    async (reader) => {
+      const outcomes = await frodo.idm.config.pushSchedulesConfig(
+        readerOfObjectFolders(
+          reader,
+          SCHEDULES_FOLDER,
+          narrowed
+            ? (schedule) => {
+                // the name that was given is found even when the filter leaves the schedule out
+                const named =
+                  !schedulesName ||
+                  schedule._id === idOfSchedule(schedulesName);
+                // a schedule that runs no script has no file to filter, and is kept
+                const { invokeService, invokeContext } =
+                  schedule as ScheduleScripts;
+                return {
+                  keep:
+                    named &&
+                    fileFilter(
+                      textOf(
+                        invokeService === 'script'
+                          ? invokeContext?.script?.file
+                          : invokeService === 'taskscanner'
+                            ? invokeContext?.task?.script?.file
+                            : undefined
+                      ),
+                      filenameFilter
+                    ),
+                  found: named,
+                };
+              }
+            : undefined,
+          seen,
+          pushSurroundings()
+        )
+      );
+      pushed = outcomes.length;
+      return outcomes;
+    },
+    'schedules',
+    run
+  );
+  if (succeeded === undefined) return false;
+  const schedulesPath = getFilePath(SCHEDULES_FOLDER);
+  if (seen.folderMissing) {
+    printMessage(`Schedules folder not found: ${schedulesPath}`, 'error');
+    return false;
+  }
+  if (schedulesName && !seen.found) {
+    printMessage(
+      `Schedule '${schedulesName}' not found in ${schedulesPath}`,
+      'error'
+    );
+    return false;
+  }
+  if (pushed === 0 && !run.hasFailures) {
+    printMessage(`No schedules found to import in ${schedulesPath}`);
+    return true;
+  }
+  return run.finish();
 }
 
 /** The start of the id of a schedule in the IDM configuration: `schedule/taskscan_activate`. */

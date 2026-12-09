@@ -21,8 +21,9 @@ const {
  * requests the tenant received says what would have reached it:
  *
  * - a reference that goes up out of the folder (one or two levels, with `/` and with `\`) is
- *   refused: the command exits with 1, says which reference, and the tenant receives no write that
- *   holds what the decoy file outside the folder holds;
+ *   refused: the command exits with 1, says which reference (the endpoints and the schedules run through
+ *   the file-set functions of the library, whose words name the file of the object and not the reference),
+ *   and the tenant receives no write that holds what the decoy file outside the folder holds;
  * - the same command with a reference as pull writes it sends one write whose body holds the text of
  *   the file, and exits with 0.
  *
@@ -55,6 +56,10 @@ const colon = (levels) => [
 ];
 /** The references that go up with `/` and with `\`, two levels. */
 const up2 = ['../../decoy-two.txt', '..\\..\\decoy-three.txt'];
+
+/** What the library says when the script of an endpoint or a schedule is not inside the folder of the object (those two run through its file-set functions). */
+const LIBRARY_REFUSAL =
+  'the script refers to a file that is not inside the folder of the object.';
 
 const COMMANDS = [
   {
@@ -107,6 +112,8 @@ const COMMANDS = [
     }),
     control: { ref: 'e1.js', file: 'endpoints/e1/e1.js' },
     hostile: [...up2, ...colon(2)],
+    // the library's reader refuses the reference, in its own words
+    refusal: LIBRARY_REFUSAL,
   },
   ...[
     [
@@ -138,6 +145,7 @@ const COMMANDS = [
     }),
     control: { ref: 'sch1.js', file: 'schedules/sch1/sch1.js' },
     hostile: [...up2, ...colon(2)],
+    refusal: LIBRARY_REFUSAL,
   })),
   ...['html', 'message', 'styles'].map((field) => ({
     command: `email-templates (${field})`,
@@ -304,7 +312,8 @@ suite(
           const { code, output } = await push();
 
           expect(output).toContain(
-            `The file reference '${c.says ? c.says(reference) : reference}' must stay inside the config folder.`
+            c.refusal ??
+              `The file reference '${c.says ? c.says(reference) : reference}' must stay inside the config folder.`
           );
           expect(JSON.stringify(readRequests(record))).not.toContain(MARKER);
           expect(writes()).toEqual([]);
