@@ -4,8 +4,10 @@ import { Command, Option } from 'commander';
 import { registerEntityPickFamilies } from './EntityPickFamilies';
 import { familyEntityPicks } from './EntityPickRegistry';
 
-// The entity picks of the `iga scope` command family (decision record 0038):
-// which commands inherit them, and what the picker offers.
+// The entity picks of the `iga scope` command family
+// (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0038-an-entity-named-by-i-or-n-gets-its-picker-from-the-framework.md,
+// an entity named by -i or -n gets its picker from the framework): which commands
+// inherit them, and what the picker offers.
 
 registerEntityPickFamilies();
 
