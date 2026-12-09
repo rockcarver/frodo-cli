@@ -2381,6 +2381,50 @@ describe('the risk filter leaves no heading without a line under it', () => {
   });
 });
 
+describe('the overall line and the coverage line of a scan', () => {
+  const clean = () => ({ accountlockout: { loginFailureLockoutMode: true } });
+
+  test('the overall line counts the realms whose coverage is incomplete (exit code 2), not the realms with a finding', async () => {
+    let turn = 0;
+    libraryReports((report) =>
+      ++turn === 1 ? withUnreadableSource(report) : report
+    );
+    await expect(scanSecurity(everyRealm({ readSource: clean }))).resolves.toBe(
+      2
+    );
+    expect(stderr()).toContain('incomplete coverage: 1 realm(s)');
+    clear();
+    libraryReports((report) => report);
+    await expect(scanSecurity(everyRealm())).resolves.toBe(1);
+    expect(stdout()).toContain('incomplete coverage: 0 realm(s)');
+  });
+
+  test('the coverage line goes to stderr when the coverage is incomplete, so that it is seen when stdout is a file, and to stdout when it is complete', async () => {
+    libraryReports(withUnreadableSource);
+    await expect(scanSecurity(options())).resolves.toBe(2);
+    expect(stderr()).toContain('Coverage: 1 checks run');
+    expect(stdout()).not.toContain('Coverage:');
+    clear();
+    libraryReports((report) => report);
+    await expect(scanSecurity(options())).resolves.toBe(1);
+    expect(stdout()).toContain('Coverage: 1 checks run');
+    expect(stderr()).not.toContain('Coverage:');
+  });
+
+  test('a baseline diff of one named realm prints no overall result, of every realm it does', async () => {
+    await expect(createSecurityBaseline(everyRealm())).resolves.toBe(true);
+    clear();
+    await expect(
+      diffSecurityBaseline(everyRealm({ realm: 'bravo' }))
+    ).resolves.toBe(0);
+    expect(stdout()).toContain('Security scan: /bravo');
+    expect(stdout()).not.toContain('Overall scan result');
+    clear();
+    await expect(diffSecurityBaseline(everyRealm())).resolves.toBe(0);
+    expect(count(stdout(), /Overall scan result/g)).toBe(1);
+  });
+});
+
 describe('the verbs that read only local files say each thing once', () => {
   const customLayer = (extra = {}) => ({
     schema: 1,
