@@ -1,3 +1,4 @@
+import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
@@ -5,6 +6,7 @@ import { scanSecurity } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 const risks = ['critical', 'high', 'medium', 'low', 'review', 'info'];
 
 export default function setup() {
@@ -88,7 +90,10 @@ export default function setup() {
       }
       const code = await scanSecurity({
         ...options,
-        realm: realm ?? process.env.FRODO_REALM ?? undefined,
+        realm:
+          realm && realm !== DEFAULT_REALM_KEY
+            ? realm
+            : (process.env.FRODO_REALM ?? undefined),
         allowFailures: options.allowFailures,
       });
       if (code !== 0) {
