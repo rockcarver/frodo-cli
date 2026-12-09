@@ -240,13 +240,13 @@ titles and descriptions of what merged.
 ### Test
 
 - **Test (26, 1) to Test (26, 4)**: the full jest suite (about 1,300 suites,
-  25,000 tests and 10,000 snapshots in December 2026) on Node 26 — the version
+  25,000 tests and 11,500 snapshots in December 2026) on Node 26 — the version
   the shipped SEA binary embeds, and the only one the CLI supports (engines
   ≥26 since #741). frodo-lib keeps the full 22/24/26 matrix in its own
   pipeline. The suites are split over **four shards**, one runner each, all
   four in parallel; inside a runner Jest runs its suites in parallel workers
   (one fewer than the cores). Uses Python 3.11 for the PTY-based shell tests.
-  Every shard builds the freshly built SEA binary itself (13 seconds, pinned
+  Every shard builds the freshly built SEA binary itself (about 15 seconds, pinned
   via `tools/with-frodo-bin.mjs`) and tests that one, not an npm install and
   not a binary handed over by another job: a built binary passed through an
   artifact could not be cheaper than building it, and it would let a shard test
@@ -291,9 +291,10 @@ titles and descriptions of what merged.
   `test/unit/PipelineClassification.test.js` fails when the list is not 1 to
   `SHARDS`, when the step divides by anything else, when `fail-fast` is not
   `false` (every red shard is reported, and "Re-run failed jobs" repeats only
-  the red ones) and when the gate or the binary job no longer waits for the
-  job. To change the number, change both places and this page; no repository
-  setting is involved.
+  the red ones), when anything is appended to the Jest command (a `|| true`
+  would turn a red shard green), and when the gate or the binary jobs no longer
+  wait for the job. To change the number, change both places and this page; no
+  repository setting is involved.
 - **How the suites are split.** Jest's own `--shard` cuts the list of suites,
   sorted by the hash of their path, into slices of equal *count*. A handful of
   suites of 100 to 370 seconds (the fake-tenant and PTY suites) decides how long a
@@ -380,9 +381,12 @@ titles and descriptions of what merged.
   (`tools/jest-shard-summary.mjs`): its suites and tests, the jest time, the
   suite time (the sum of the time of its suites), and what the sequencer
   expected of it as seconds and as a share of all shards. Four equal jest times
-  mean a good balance. The expected seconds are an estimate that is calibrated
-  only roughly to the real suite time, which differs by a factor of up to 1.7
-  from one runner to the next; compare the shares and the jest times. The same
+  mean a good balance. The expected seconds are the sequencer's own estimates
+  added up: the split makes the four expected loads equal by construction (they
+  print as 25.0 % each), so the line states the plan and cannot show that it
+  went wrong, and their sum is larger than the suite time that a run measures
+  (the real suite time differs by a factor of up to 1.7 from one runner to the
+  next). Compare the jest times of the four shards, not the expected shares. The same
   file, `jest-shard-<n>.json`, and the sequencer's report are uploaded as the
   artifact `jest-results-node-26-shard-<n>` (14 days). The summary and the
   upload may fail without changing the result of the job.
@@ -390,9 +394,17 @@ titles and descriptions of what merged.
   the log as it was: the failing test is printed in the log of its shard, with
   its name and its message, and `Test gate` is red. The other shards run to the
   end.
-- **One shard on your machine:** `npm run test:binary -- --shard=2/4` runs the
-  second quarter of the suites (and prints the sequencer's line). Without
-  `--shard` everything runs, as before.
+- **One shard on your machine:** `npm run test:only -- --shard=2/4` runs the
+  second of the four sets of suites that CI runs (and prints the sequencer's
+  line); the sets are balanced by time, not quarters of a list in path order.
+  The split does not depend on the test mode, so the set is the same for
+  `npm run test:binary`, but that script needs `dist-sea/frodo`: run
+  `npm run build:binary` first. On a fresh clone `test:binary` otherwise waits
+  ten minutes and fails, because `.dist-sea-build.lock` is committed and its
+  presence is read as another process building the binary
+  (`test/e2e/utils/FrodoBinary.cjs`); removing the file by hand is the other way
+  out until [#1660](https://github.com/rockcarver/frodo-cli/pull/1660) stops
+  tracking it. Without `--shard` everything runs, as before.
 - **What was measured, and what not.** Before the change the required wall of a
   pull request was 36.9 minutes (median, 90th percentile 44.7, 21 pull requests
   of 1 to 9 December 2026) and 98 % of the 34.5 minutes of the `Test (26)` job
