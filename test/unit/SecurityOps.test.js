@@ -42,6 +42,8 @@ const source = (name) => {
 };
 
 const options = () => ({
+  realm: 'alpha',
+  versions: { lib: '5.0.0-71' },
   baseline: join(work, 'baseline.json'),
   config: missingConfig,
   checks: ['authn.lockout-disabled'],
@@ -81,6 +83,61 @@ test('scan emits one parseable JSON document and no raw secrets', async () => {
   expect(report.findings[0].status).toBe('new');
   expect(report.nextBaseline).toBeUndefined();
   expect(stdout()).not.toContain('fake-secret-must-not-leak');
+});
+
+test('default gating ignores the decorated native display version', async () => {
+  await expect(
+    scanSecurity({
+      ...options(),
+      versions: undefined,
+      checks: ['authn.demo-key-alias'],
+      json: true,
+      readSource: () => ({ security: { keyAlias: 'production' } }),
+    })
+  ).resolves.toBe(0);
+  const report = JSON.parse(stdout());
+  expect(report.tool.lib).toBe('5.0.0-70');
+  expect(report.catalogue.notLoaded).toHaveLength(13);
+  expect(report.catalogue.notLoaded[0].reason).toBe(
+    'needs frodo-lib >= 5.0.0-71'
+  );
+});
+
+test('text reports lead with realm, outcome, coverage, severity, and one describe hint', async () => {
+  await expect(scanSecurity(options())).resolves.toBe(1);
+  const output = stdout();
+  expect(output.indexOf('Security scan: /alpha')).toBeLessThan(
+    output.indexOf('authn.lockout-disabled:')
+  );
+  expect(output).toContain('Outcome: 1 finding(s), 1 new');
+  expect(output).toContain('Coverage: 1 checks run');
+  expect(output).toContain('[HIGH/new]');
+  expect(output.match(/Describe: frodo security describe/g)).toHaveLength(1);
+  expect(output).not.toContain('Next:');
+  expect(output).not.toContain('Overall scan result');
+});
+
+test('tenant-wide text reports separate realm sections and name unreadable sources', async () => {
+  await expect(
+    scanSecurity({
+      ...options(),
+      realm: undefined,
+      readSource: () => {
+        throw new Error('synthetic source outage');
+      },
+      readRealms: async () => [
+        { name: 'alpha', parentPath: '/' },
+        { name: 'bravo', parentPath: '/' },
+      ],
+    })
+  ).resolves.toBe(2);
+  const output = stdout();
+  expect(output).toContain('Security scan: /alpha');
+  expect(output).toContain('Security scan: /bravo');
+  expect(output).toContain('Overall scan result');
+  expect(output.match(/Outcome: 0 finding\(s\)/g)).toHaveLength(2);
+  expect(output).toContain('Unreadable sources: authn-settings');
+  expect(stderr()).not.toContain('Next:');
 });
 
 test('baseline create, known scan, update, and accept persist pure data', async () => {
@@ -227,7 +284,7 @@ test('relative reads and writes honor the configured working directory', async (
   await expect(
     scanSecurity({ ...options(), policy: 'policy.json', baseline: 'relative.json', json: true })
   ).resolves.toBe(0);
-  expect(JSON.parse(stdout()).environment.realms).toEqual(['alpha']);
+  expect(JSON.parse(stdout()).environment.realms).toEqual(['/alpha']);
 });
 
 test('the default policy file is loaded from the security directory', async () => {
@@ -264,14 +321,15 @@ test('baseline writes refuse incomplete coverage and leave existing data unchang
   expect(existsSync(options().baseline)).toBe(false);
 });
 
-test('all-realms composes independent JSON reports with explicit realms', async () => {
+test('an omitted realm composes independent JSON reports including root', async () => {
   const result = await scanSecurity({
     ...options(),
-    allRealms: true,
+    realm: undefined,
     json: true,
     readRealms: async () => [
       { name: 'alpha', parentPath: '/' },
       { name: 'child', parentPath: '/parent' },
+      { name: '/', parentPath: null },
     ],
   });
   expect(result).toBe(1);
@@ -279,8 +337,57 @@ test('all-realms composes independent JSON reports with explicit realms', async 
   expect(reports.map((report) => report.environment.realms)).toEqual([
     ['/alpha'],
     ['/parent/child'],
+    ['/'],
   ]);
-  expect(new Set(reports.map((report) => report.findings[0].id)).size).toBe(2);
+  expect(new Set(reports.map((report) => report.findings[0].id)).size).toBe(3);
+  expect(reports.map((report) => report.findings[0].realm)).toEqual([
+    '/alpha',
+    '/parent/child',
+    '/',
+  ]);
+});
+
+test('empty and failed realm discovery return explicit nonzero outcomes', async () => {
+  await expect(
+    scanSecurity({ ...options(), realm: undefined, readRealms: async () => [] })
+  ).resolves.toBe(2);
+  expect(stderr()).toContain('security coverage is incomplete');
+  await expect(
+    scanSecurity({
+      ...options(),
+      realm: undefined,
+      readRealms: async () => {
+        throw new Error('synthetic realm listing failure');
+      },
+    })
+  ).resolves.toBe(1);
+  expect(stderr()).toContain('synthetic realm listing failure');
+});
+
+test('whole-environment baseline comparison never resolves another realm', async () => {
+  await expect(createSecurityBaseline(options())).resolves.toBe(true);
+  const savedBaseline = readFileSync(options().baseline, 'utf8');
+  logSpy.mockClear();
+  await expect(
+    scanSecurity({
+      ...options(),
+      realm: undefined,
+      json: true,
+      readRealms: async () => [
+        { name: 'alpha', parentPath: '/' },
+        { name: 'child', parentPath: '/parent' },
+        { name: '/', parentPath: null },
+      ],
+    })
+  ).resolves.toBe(1);
+  const reports = JSON.parse(stdout());
+  expect(reports.map((report) => report.summary.byStatus.resolved)).toEqual([
+    0, 0, 0,
+  ]);
+  expect(reports[0].findings[0].status).toBe('known');
+  expect(reports[1].findings[0].status).toBe('new');
+  expect(reports[2].findings[0].status).toBe('new');
+  expect(readFileSync(options().baseline, 'utf8')).toBe(savedBaseline);
 });
 
 test('baseline diff reports catalogue and policy metadata changes', async () => {
@@ -299,12 +406,12 @@ test('baseline diff reports catalogue and policy metadata changes', async () => 
 });
 
 test('local list and validation use the unreleased catalogue only in the test state', async () => {
-  await expect(listSecurityChecks({ config: missingConfig, json: true })).resolves.toBe(
+  await expect(listSecurityChecks({ config: missingConfig, json: true, versions: { lib: '5.0.0-71' } })).resolves.toBe(
     true
   );
   expect(JSON.parse(stdout()).checks).toHaveLength(13);
   logSpy.mockClear();
-  await expect(validateSecurityChecks([], { config: missingConfig, json: true })).resolves.toBe(
+  await expect(validateSecurityChecks([], { config: missingConfig, json: true, versions: { lib: '5.0.0-71' } })).resolves.toBe(
     0
   );
   const result = JSON.parse(stdout());

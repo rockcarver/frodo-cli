@@ -11,7 +11,9 @@ export default function setup() {
   const program = new FrodoCommand('frodo security scan');
   program.multiOp();
   program
-    .description('Scan a realm for security posture findings (EXPERIMENTAL).')
+    .description(
+      'Scan security posture across all realms or one selected realm (EXPERIMENTAL).'
+    )
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(new Option('-b, --baseline <file>', 'Baseline file to compare.'))
     .addOption(
@@ -31,11 +33,6 @@ export default function setup() {
     .addOption(new Option('--checks <id...>', 'Run only the named checks.'))
     .addOption(
       new Option('--families <name...>', 'Run only the named check families.')
-    )
-    .addOption(
-      new Option('--all-realms', 'Scan every realm independently.').default(
-        false
-      )
     )
     .addOption(
       new Option('--references', 'Show finding guide references.').default(
@@ -67,8 +64,10 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Scan a realm using a connection profile:\n` +
+        `  Scan every realm using a connection profile:\n` +
         c.command(`  $ frodo security scan ${s.connId}\n`) +
+        `  Scan only the selected realm:\n` +
+        c.command(`  $ frodo security scan ${s.connId} ${s.realm}\n`) +
         `  Emit JSON and compare a baseline:\n` +
         c.command(
           `  $ frodo security scan --json -b ${s.securityBaselineFile} ${s.connId}\n`
@@ -89,6 +88,7 @@ export default function setup() {
       }
       const code = await scanSecurity({
         ...options,
+        realm: realm ?? process.env.FRODO_REALM ?? undefined,
         allowFailures: options.allowFailures,
       });
       if (code !== 0) {

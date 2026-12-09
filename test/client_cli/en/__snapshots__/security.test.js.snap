@@ -22,7 +22,8 @@ Commands:
                     (EXPERIMENTAL).
   describe          Describe one current security finding and its mitigation
                     plan (EXPERIMENTAL).
-  scan              Scan a realm for security posture findings (EXPERIMENTAL).
+  scan              Scan security posture across all realms or one selected
+                    realm (EXPERIMENTAL).
 
 Utilities:
   help              display help for command

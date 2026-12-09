@@ -5,12 +5,15 @@ import {
   type SecurityBaseline,
   type SecurityCatalogueInput,
   type SecurityComparedFinding,
+  type SecurityComparisonStatus,
   type SecurityRisk,
   type SecurityScanReport,
   type SecuritySourceReader,
+  type SecurityVersions,
 } from '@rockcarver/frodo-lib';
 import sanitizeFilename from 'sanitize-filename';
 import packageJson from '../../package.json' with { type: 'json' };
+import c from '../utils/ColorTheme';
 import {
   createTable,
   printError,
@@ -46,12 +49,13 @@ export interface SecurityOptions {
   config?: string;
   readSource?: SecuritySourceReader;
   /** Test seam for host-independent multi-realm composition. */
-  readRealms?: () => Promise<{ name: string; parentPath: string }[]>;
+  readRealms?: () => Promise<{ name: string; parentPath: string | null }[]>;
   realm?: string;
   skipped?: boolean;
-  allRealms?: boolean;
   allowFailures?: boolean;
   references?: boolean;
+  /** Test seam for unreleased catalogue version gates. */
+  versions?: SecurityVersions;
 }
 
 interface LocalConfiguration {
@@ -67,7 +71,9 @@ function pathExists(file: string): boolean {
   return existsSync(getFilePath(file, false));
 }
 
-function runtimeVersions() {
+function runtimeVersions(options: SecurityOptions) {
+  if (options.versions)
+    return { ...options.versions, cli: packageJson.version };
   const versions = frodo.security.checks.status().versions;
   if (!versions) throw new Error('Unable to determine frodo-lib version');
   return { ...versions, cli: packageJson.version };
@@ -85,7 +91,7 @@ function scanArguments(
     checks: options.checks,
     families: options.families,
     readSource: options.readSource,
-    versions: runtimeVersions(),
+    versions: runtimeVersions(options),
   };
 }
 
@@ -201,48 +207,82 @@ function printScanReport(
   minimumRisk?: SecurityRisk,
   references = false
 ): void {
+  const path = report.environment.realms.join(', ');
+  printMessage(c.heading(`Security scan: ${path}`), 'data');
+  printMessage(
+    `  Outcome: ${report.summary.total} finding(s), ${report.summary.byStatus.new} new, ${report.summary.byStatus.reopened} reopened, ${report.summary.byStatus.resolved} resolved`,
+    'data'
+  );
+  printMessage(
+    `  Coverage: ${report.coverage.checksRun} checks run, ${report.coverage.checksNotLoaded} not loaded, ${report.coverage.checksSkipped} not applicable, ${report.coverage.sourcesUnreadable.length} sources unreadable${report.coverage.advisoryOnly ? `, ${report.coverage.advisoryOnly} checks unevaluated` : ''}`,
+    report.exitCode === 2 ? 'warn' : 'data'
+  );
+  if (report.coverage.sourcesUnreadable.length) {
+    printMessage(
+      c.warning(
+        `  Unreadable sources: ${report.coverage.sourcesUnreadable
+          .map((source) => source.source)
+          .join(', ')}`
+      ),
+      'data'
+    );
+  }
+
   const groups = new Map<string, SecurityComparedFinding[]>();
   for (const finding of report.findings) {
     const group = groups.get(finding.check) ?? [];
     group.push(finding);
     groups.set(finding.check, group);
   }
-  const rank: SecurityRisk[] = [
-    'critical',
-    'high',
-    'medium',
-    'low',
-    'review',
-    'info',
-  ];
+  const severity = (finding: SecurityComparedFinding): string => {
+    const label = `[${finding.risk.toUpperCase()}/${finding.status}]`;
+    if (finding.risk === 'critical' || finding.risk === 'high')
+      return c.error(label);
+    if (finding.risk === 'medium') return c.warning(label);
+    return c.muted(label);
+  };
   for (const [check, findings] of groups) {
-    printMessage(`${check}: ${findings.length} finding(s)`, 'data');
+    printMessage(c.heading(`${check}: ${findings.length} finding(s)`), 'data');
     for (const finding of findings) {
-      if (minimumRisk && rank.indexOf(finding.risk) > rank.indexOf(minimumRisk))
+      if (
+        minimumRisk &&
+        RISK_ORDER.indexOf(finding.risk) > RISK_ORDER.indexOf(minimumRisk)
+      )
         continue;
       printMessage(
-        `  ${finding.id} [${finding.risk}/${finding.status}] ${finding.title}`,
+        `  ${finding.id} ${severity(finding)} ${finding.title}`,
         'data'
       );
       if (references) {
         for (const guide of finding.guide ?? [])
-          printMessage(`    Reference: ${guide}`, 'data');
-      }
-      if (finding.status === 'new' || finding.status === 'reopened') {
-        printMessage(
-          `    Next: frodo security describe -i ${finding.id}`,
-          'data'
-        );
+          printMessage(c.muted(`    Reference: ${guide}`), 'data');
       }
     }
   }
+  if (
+    report.findings.some(
+      (finding) => finding.status === 'new' || finding.status === 'reopened'
+    )
+  ) {
+    printMessage(
+      c.muted(
+        `  Describe: frodo security describe -i <finding-id> <connection> ${path}`
+      ),
+      'data'
+    );
+  }
+}
+
+function printOverallScanReport(
+  reports: SecurityScanReport[],
+  discoveredRealms: number
+): void {
+  const total = (status: SecurityComparisonStatus) =>
+    reports.reduce((sum, report) => sum + report.summary.byStatus[status], 0);
+  printMessage(c.heading('Overall scan result'), 'data');
   printMessage(
-    `Summary: ${report.summary.total} finding(s), ${report.summary.byStatus.new} new, ${report.summary.byStatus.reopened} reopened, ${report.summary.byStatus.resolved} resolved`,
-    'data'
-  );
-  printMessage(
-    `Coverage: ${report.coverage.checksRun} checks run, ${report.coverage.checksNotLoaded} not loaded, ${report.coverage.checksSkipped} not applicable, ${report.coverage.sourcesUnreadable.length} sources unreadable, ${report.coverage.advisoryOnly} advisory-only`,
-    'data'
+    `  Realms scanned: ${reports.length}/${discoveredRealms}; findings: ${reports.reduce((sum, report) => sum + report.summary.total, 0)} (${total('new')} new, ${total('reopened')} reopened, ${total('resolved')} resolved); incomplete coverage: ${reports.filter((report) => report.exitCode === 2).length} realm(s)`,
+    reports.some((report) => report.exitCode === 2) ? 'warn' : 'data'
   );
 }
 
@@ -284,8 +324,18 @@ async function scanOneRealm(options: SecurityOptions): Promise<0 | 1 | 2> {
 export async function scanSecurity(
   options: SecurityOptions
 ): Promise<0 | 1 | 2> {
-  if (!options.allRealms) return scanOneRealm(options);
-  const discovered = await (options.readRealms ?? frodo.realm.readRealms)();
+  if (options.realm) return scanOneRealm(options);
+  let discovered: { name: string; parentPath: string | null }[];
+  try {
+    discovered = await (options.readRealms ?? frodo.realm.readRealms)();
+  } catch (error) {
+    printError(error, 'Error listing realms for security scan');
+    return 1;
+  }
+  if (!discovered.length) {
+    printMessage('No realms found; security coverage is incomplete', 'error');
+    return 2;
+  }
   const reports: SecurityScanReport[] = [];
   const run = new OperationRun({
     unit: 'realm',
@@ -293,8 +343,10 @@ export async function scanSecurity(
   });
   let failed = false;
   for (const realm of discovered) {
-    const parent = realm.parentPath === '/' ? '' : realm.parentPath;
-    const path = `${parent}/${realm.name}`.replace(/^\/\//, '/');
+    const path =
+      realm.name === '/' || (realm.name === 'root' && !realm.parentPath)
+        ? '/'
+        : `${realm.parentPath ?? ''}/${realm.name}`.replace(/^\/\//, '/');
     const succeeded = await run.run(path, async () => {
       try {
         const local = localOptions(options);
@@ -316,6 +368,7 @@ export async function scanSecurity(
     if (!succeeded) failed = true;
   }
   run.finish();
+  if (!options.json) printOverallScanReport(reports, discovered.length);
   if (options.json) {
     printMessage(
       JSON.stringify(
@@ -405,7 +458,7 @@ export async function listSecurityChecks(
       layers: local.layers,
       policy: local.policy,
       allowCustomAutomatic: local.allowCustomAutomatic,
-      versions: runtimeVersions(),
+      versions: runtimeVersions(options),
     });
     printCatalogueWarnings(loaded, local.customLayerWarnings);
     if (options.json) {
@@ -461,7 +514,7 @@ export async function describeSecurityCheck(
       layers: local.layers,
       policy: local.policy,
       allowCustomAutomatic: local.allowCustomAutomatic,
-      versions: runtimeVersions(),
+      versions: runtimeVersions(options),
     });
     const check = loaded.checks.find((entry) => entry.id === id);
     if (!check) {
@@ -488,6 +541,7 @@ export async function validateSecurityChecks(
       layers: local.layers,
       policy: local.policy,
       allowCustomAutomatic: true,
+      versions: runtimeVersions(options),
     });
     printCatalogueWarnings(result, true);
     if (options.json) printMessage(JSON.stringify(result, null, 2), 'data');
@@ -526,7 +580,7 @@ export async function statusSecurityChecks(
       layers: local.layers,
       policy: local.policy,
       allowCustomAutomatic: local.allowCustomAutomatic,
-      versions: runtimeVersions(),
+      versions: runtimeVersions(options),
     });
     if (options.json) printMessage(JSON.stringify(status, null, 2), 'data');
     else {

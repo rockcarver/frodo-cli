@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'security scan' should be expected english 1`] = `
 "Usage: frodo security scan [options] [host] [realm] [username] [password]
 
-Scan a realm for security posture findings (EXPERIMENTAL).
+Scan security posture across all realms or one selected realm (EXPERIMENTAL).
 
 Arguments:
   host                       AM base URL, e.g.: https://cdk.iam.example.com/am.
@@ -22,7 +22,6 @@ Arguments:
   password                   Password.
 
 Options:
-  --all-realms               Scan every realm independently. (default: false)
   --allow-custom-automatic   Enable explicitly declared custom automatic
                              mitigation plans. (default: false)
   --allow-failures           Report operations that fail, but still exit with
