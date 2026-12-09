@@ -244,8 +244,55 @@ function readBaseline(options: SecurityOptions): LoadedBaseline | null {
   return { file, data };
 }
 
+/** The user information of a URL (`https://user:password@host/am`) after its scheme. */
+const USER_INFO = /^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i;
+
+/**
+ * A host as the comparison of environments reads it: the user information is no part of the identity of a tenant
+ * (a baseline made with one password is the baseline of the same host typed with another), the case and a trailing
+ * slash are none either.
+ */
 function normalizedHost(host: string): string {
-  return host.trim().replace(/\/+$/, '').toLowerCase();
+  return host.replace(USER_INFO, '$1').trim().replace(/\/+$/, '').toLowerCase();
+}
+
+/**
+ * A host without the user information that a URL may carry (`https://user:password@host/am`), which is
+ * written `***@` the way the library writes the user information of a redirect URI. A secret that was typed
+ * into the host must not reach a report or a baseline, which are made to be shared.
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md
+ * @param host the host as it was given
+ * @returns the host with the user information masked
+ */
+function maskedUserInfo(host: string): string {
+  return host.replace(USER_INFO, '$1***@');
+}
+
+/**
+ * The report with the host of its environment, and of the baseline that it holds, without user information.
+ * The library records the host exactly as given.
+ * @param report the report of one realm
+ * @returns the same report with the host masked
+ */
+function withMaskedHost(report: SecurityScanReport): SecurityScanReport {
+  const masked = <T>(environment: T): T => {
+    const { host } = (environment ?? {}) as { host?: unknown };
+    return typeof host === 'string' && maskedUserInfo(host) !== host
+      ? { ...environment, host: maskedUserInfo(host) }
+      : environment;
+  };
+  return {
+    ...report,
+    environment: masked(report.environment),
+    ...(report.nextBaseline
+      ? {
+          nextBaseline: {
+            ...report.nextBaseline,
+            environment: masked(report.nextBaseline.environment),
+          },
+        }
+      : {}),
+  };
 }
 
 /**
@@ -277,8 +324,13 @@ function belongsToThisEnvironment(
   if (!otherHost && !otherDeployment) return true;
   const describe = (where: unknown, kind: unknown) =>
     `${typeof where === 'string' ? where : 'an unknown host'} (${typeof kind === 'string' ? kind : 'unknown deployment type'})`;
-  const was = describe(recorded?.host, recorded?.deployment);
-  const now = describe(host, deployment);
+  const was = describe(
+    typeof recorded?.host === 'string'
+      ? maskedUserInfo(recorded.host)
+      : recorded?.host,
+    recorded?.deployment
+  );
+  const now = describe(host ? maskedUserInfo(host) : host, deployment);
   if (options.baseline) {
     printMessage(
       `WARNING baseline ${loaded.file} was made for ${was}, not for ${now}; its records are compared anyway`,
@@ -656,11 +708,13 @@ async function scanRealms(
   for (const path of paths) {
     try {
       verboseMessage(`Scanning security configuration in realm "${path}"...`);
-      const report = await frodo.security.scan({
-        ...scanArguments(local, options, path),
-        ...settings.scan,
-        baseline,
-      });
+      const report = withMaskedHost(
+        await frodo.security.scan({
+          ...scanArguments(local, options, path),
+          ...settings.scan,
+          baseline,
+        })
+      );
       reports.push(report);
       if (settings.chain) baseline = report.nextBaseline;
       settings.onReport?.(report);

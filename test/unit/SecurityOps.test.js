@@ -1092,6 +1092,19 @@ describe('the baseline file of a run', () => {
       expect(JSON.parse(stdout()).findings[0].status).toBe('known');
     });
 
+    test('is refused for the same host with another path: the path is part of the host', async () => {
+      await makeForMatrix();
+      state.setHost('https://openam-matrix.example.com/other');
+      await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(1);
+      expect(stderr()).toContain('Refusing to use baseline');
+      expect(stderr()).toContain(
+        'https://openam-matrix.example.com/am (cloud)'
+      );
+      expect(stderr()).toContain(
+        'https://openam-matrix.example.com/other (cloud)'
+      );
+    });
+
     test('is used when only the spelling of the host differs', async () => {
       await makeForMatrix();
       state.setHost('HTTPS://openam-matrix.example.com/am/');
@@ -1108,6 +1121,113 @@ describe('the baseline file of a run', () => {
       writeFileSync(file, JSON.stringify(baseline));
       state.setHost('https://openam-zion.example.com/am');
       await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(0);
+    });
+  });
+
+  describe('when the host was typed with a user name and a password', () => {
+    const canary = 'CANARYHOSTPASSWORD123';
+    const typed = (password, host = 'openam-matrix.example.com') =>
+      `https://admin:${password}@${host}/am`;
+    const masked = 'https://***@openam-matrix.example.com/am';
+    const everythingPrinted = () => `${stdout()}\n${stderr()}`;
+    const baselineFile = () =>
+      join(baselineFolder(), 'openam-matrix.example.com-am.baseline.json');
+
+    beforeEach(() => {
+      state.setAlias('');
+      state.setHost(typed(canary));
+    });
+
+    test('the password reaches neither the baseline nor the name of its file nor any output of scan, diff, update and describe', async () => {
+      const everywhere = (extra = {}) =>
+        withoutBaselineOption({
+          realm: undefined,
+          readRealms: async () => realmList,
+          ...extra,
+        });
+      await expect(createSecurityBaseline(everywhere())).resolves.toBe(true);
+      expect(files()).toEqual(['openam-matrix.example.com-am.baseline.json']);
+      const text = readFileSync(baselineFile(), 'utf8');
+      expect(text).not.toContain(canary);
+      expect(text).not.toContain('admin');
+      expect(JSON.parse(text).environment.host).toBe(masked);
+      clear();
+      await expect(scanSecurity(everywhere({ json: true }))).resolves.toBe(0);
+      expect(
+        JSON.parse(stdout()).map((report) => report.environment.host)
+      ).toEqual([masked, masked]);
+      clear();
+      await expect(
+        scanSecurity(withoutBaselineOption({ json: true }))
+      ).resolves.toBe(0);
+      expect(JSON.parse(stdout()).environment.host).toBe(masked);
+      clear();
+      await expect(
+        diffSecurityBaseline(everywhere({ json: true }))
+      ).resolves.toBe(0);
+      expect(
+        JSON.parse(stdout()).map((report) => report.environment.host)
+      ).toEqual([masked, masked]);
+      await expect(updateSecurityBaseline(everywhere())).resolves.toBe(true);
+      await expect(scanSecurity(everywhere())).resolves.toBe(0);
+      await expect(
+        describeSecurityFinding({
+          ...withoutBaselineOption(),
+          findingId: 'SEC-ATH-B2116112',
+        })
+      ).resolves.toBe(true);
+      expect(readFileSync(baselineFile(), 'utf8')).not.toContain(canary);
+      expect(everythingPrinted()).not.toContain(canary);
+      expect(everythingPrinted()).not.toContain('admin:');
+    });
+
+    test('a baseline that was made with one password is the baseline of the same host typed with another, or with none', async () => {
+      await expect(
+        createSecurityBaseline(withoutBaselineOption())
+      ).resolves.toBe(true);
+      state.setHost(typed('ANOTHERCANARY456'));
+      clear();
+      await expect(
+        scanSecurity(withoutBaselineOption({ json: true }))
+      ).resolves.toBe(0);
+      expect(stderr()).not.toContain('Refusing');
+      expect(stderr()).not.toContain('was made for');
+      expect(JSON.parse(stdout()).findings[0].status).toBe('known');
+      state.setHost('https://openam-matrix.example.com/am');
+      await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(0);
+      expect(stderr()).not.toContain('Refusing');
+    });
+
+    test('a baseline of another host is refused, and the refusal and the warning name the hosts without the user information', async () => {
+      await expect(
+        createSecurityBaseline(withoutBaselineOption())
+      ).resolves.toBe(true);
+      const other = typed('ZIONCANARY789', 'openam-zion.example.com');
+      state.setHost(other);
+      // the file of the other host is the file of this host, copied: only its content says where it was made
+      writeFileSync(
+        join(baselineFolder(), 'openam-zion.example.com-am.baseline.json'),
+        readFileSync(baselineFile())
+      );
+      clear();
+      await expect(scanSecurity(withoutBaselineOption())).resolves.toBe(1);
+      expect(stderr()).toContain(
+        `it was made for ${masked} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+      );
+      clear();
+      await expect(
+        scanSecurity(
+          withoutBaselineOption({
+            baseline:
+              '.frodo/security-scan/openam-matrix.example.com-am.baseline.json',
+          })
+        )
+      ).resolves.toBe(0);
+      expect(stderr()).toContain(
+        `was made for ${masked} (cloud), not for https://***@openam-zion.example.com/am (cloud)`
+      );
+      expect(everythingPrinted()).not.toContain(canary);
+      expect(everythingPrinted()).not.toContain('ZIONCANARY789');
     });
   });
 });
