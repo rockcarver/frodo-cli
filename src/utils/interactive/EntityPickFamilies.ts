@@ -22,6 +22,7 @@ import {
   type PolicySkeleton,
   type RemoteProxySkeleton,
   type ResourceTypeSkeleton,
+  type ScopeSkeleton,
   type ScriptSkeleton,
   type SecretSkeleton,
   type SecretStoreMappingSkeleton,
@@ -374,6 +375,39 @@ export function registerEntityPickFamilies(): void {
         label: (type) => type.name,
         value: (type) => type.uuid,
         description: (type) => type.uuid,
+      }),
+    ],
+  });
+
+  // IGA scopes: the scope that `-i` or `-n` names. A tenant without IGA has no scopes to offer:
+  // the commands say so themselves once the pick is satisfied.
+  registerEntityPickFamily({
+    family: 'iga scope',
+    picks: [
+      entityPick<ScopeSkeleton>({
+        name: 'scopeId',
+        kind: 'scope',
+        load: async () =>
+          state.getIsIGA()
+            ? (await frodo.cloud.iga.scope.readScopes()).sort((a, b) =>
+                a.id.localeCompare(b.id)
+              )
+            : [],
+        label: (scope) => scope.name || scope.id || '',
+        value: (scope) => scope.id ?? '',
+        description: (scope) => scope.description,
+      }),
+      entityPick<ScopeSkeleton>({
+        name: 'scopeName',
+        kind: 'scope',
+        load: async () =>
+          state.getIsIGA()
+            ? (await frodo.cloud.iga.scope.readScopes()).sort((a, b) =>
+                a.name.localeCompare(b.name)
+              )
+            : [],
+        label: (scope) => scope.name ?? '',
+        description: (scope) => scope.description,
       }),
     ],
   });

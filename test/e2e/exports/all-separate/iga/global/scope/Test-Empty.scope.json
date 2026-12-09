@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "exportDate": "2026-12-02T20:23:25.867Z",
+    "exportTool": "frodo",
+    "exportToolVersion": "v5.0.0-65 [v26.11.1]",
+    "origin": "https://openam-trivir-fairfax.forgeblocks.com/am",
+    "originAmVersion": "9.0.0"
+  },
+  "scope": {
+    "94a84b27-3de7-4f15-93b3-713a15bce479": {
+      "description": "",
+      "id": "94a84b27-3de7-4f15-93b3-713a15bce479",
+      "metadata": {},
+      "name": "Test Empty",
+      "sourceCondition": {
+        "user": {
+          "filter": {
+            "or": [
+              {
+                "starts_with": {
+                  "prefix": {
+                    "literal": ""
+                  },
+                  "value": "user.after."
+                }
+              }
+            ]
+          },
+          "version": "v2"
+        }
+      },
+      "status": "inactive",
+      "targetCondition": {}
+    }
+  }
+}

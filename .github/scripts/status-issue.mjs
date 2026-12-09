@@ -18,8 +18,9 @@ import { PIN_PATH, readConfig, readPin as readPinFile } from './issue-concierge-
 import { SETTINGS_PATH, parseSettings, readSettingsText } from './issue-concierge-settings.mjs';
 import {
   AGENT_QUIET_MINUTES, BOT, QUEUES, STUCK_AFTER_MINUTES, GATE_LABELS, agentPullFor, ago, assignedAt, classify, compareVersions, isAnalysis, labelledAt,
-  latestRelease, pausedBy, readPin, reporterReplies, runHealth, safeText, shortGateName, spend, tokenExpiry,
+  latestRelease, pausedBy, policyBlocked, readPin, reporterReplies, runHealth, safeText, shortGateName, spend, tokenExpiry,
 } from './issue-concierge-state.mjs';
+import { policyDocsUrl } from './issue-concierge-triggers.mjs';
 import { LABEL_OPT_OUT, labelNames } from './opt-out.mjs';
 import { LABEL_CANONICAL, verifyOriginal } from './related-repo-closer.mjs';
 import { isBotLogin, relatedRepos } from './reporter-notify.mjs';
@@ -103,7 +104,7 @@ export function summarize(raw, settings, now) {
     unchecked: Boolean(raw.roles) && !raw.roles.get(r.login),
   }));
 
-  const health = runHealth(raw.runs, { now });
+  const health = { ...runHealth(raw.runs, { now }), blocked: policyBlocked(raw.runs, { now }) };
   const pinned = raw.pin;
   const behind = pinned.version && raw.latest && compareVersions(raw.latest, pinned.version) > 0 ? raw.latest : null;
   return {
@@ -124,6 +125,12 @@ function waitingList(m, queue) {
   const lines = shown.map((i) => issueLine(m, i, ` · waiting ${ago(m.now - i.since)}`));
   if (queue.items.length > shown.length) lines.push(`- and ${queue.items.length - shown.length} more: [all ${queue.items.length}](${URL_OF(m.repo, `is:issue is:open label:${queue.label}`)})`);
   return lines;
+}
+
+/** The workflows of the refused runs, "4a ▸ Janitor (3), Records integrity (2)": at most three, then how many more. */
+function blockedNames({ workflows }) {
+  const shown = workflows.slice(0, 3).map((w) => `${safeText(shortGateName(w.name))} (${w.count})`);
+  return workflows.length > 3 ? `${shown.join(', ')} and ${workflows.length - 3} more` : shown.join(', ');
 }
 
 /** The page. Everything a person reads is built here from the numbers summarize gave; nothing in it is a model's. */
@@ -200,6 +207,8 @@ export function render(m) {
     L.push(`- Failed runs in the last 7 days: ${m.health.failures.length}`);
     for (const f of m.health.failures.slice(0, 5)) L.push(`  - [${safeText(shortGateName(f.name))}](${f.url}) ${ago(m.now - f.at)} ago`);
   }
+  // Only when there is something to say. Any workflow counts, not only the Concierge's: the failures above are the gates' alone.
+  if (m.health.blocked.count > 0) L.push(`- ⚠ ${plural(m.health.blocked.count, 'run')} of \`pull_request_target\` ended \`startup_failure\` in the last 7 days (${blockedNames(m.health.blocked)}): GitHub did not start ${m.health.blocked.count === 1 ? 'it' : 'them'}. In a public repository the usual cause is GitHub's default policy for that event, and a repository admin lifts it with an Actions event policy: [what to do](${policyDocsUrl()})`);
   if (m.pin.version) {
     L.push(`- Pinned: \`${m.pin.version}\` (${m.pin.channel}) from \`${m.pin.source}\`${m.behind ? ` · ⚠ ${m.behind} is available, the updater opens a pull request` : m.latest ? ' · up to date' : ''}`);
   } else L.push(`- No pin file (\`${PIN_PATH}\`) was found.`);
@@ -220,7 +229,7 @@ export function render(m) {
     open: counts.open, managed: counts.managed, optedOut: counts.optedOut, botAuthored: counts.botAuthored, notPickedUp: counts.notPickedUp,
     queues: Object.fromEntries(m.queues.map((q) => [q.id, q.items.length])), inFlight: m.stages['in-flight'].length, stuck: stuck.length,
     withAgent: m.stages['with-agent'].length, elsewhere: m.stages.elsewhere, settled: m.stages.settled,
-    replies: m.replies.length, repliesFromReporter: m.replies.filter((r) => r.reporter).length, failedRuns7d: m.health.failures.length, pinned: m.pin.version, behind: m.behind,
+    replies: m.replies.length, repliesFromReporter: m.replies.filter((r) => r.reporter).length, failedRuns7d: m.health.failures.length, notStartedRuns7d: m.health.blocked.count, pinned: m.pin.version, behind: m.behind,
     aic7d: m.spend.total, aic24h: m.spend.last24h,
   };
   L.push('<details><summary>The same numbers for a dashboard</summary>', '', '```json', JSON.stringify(data, null, 2), '```', '', '</details>');

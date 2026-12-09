@@ -255,12 +255,14 @@ const CASES = [
     file: 'src/configManagerOps/FrConfigOauth2AgentOps.ts',
     summaryName: (id) => `alpha/OAuth2Client/${id}.json`,
     unit: 'agent',
-    arrange({ failing, attempted }) {
+    arrange({ failing, attempted, spy }) {
       for (const id of IDS) {
         write(`realms/alpha/realm-config/agents/OAuth2Client/${id}.json`, {
           _id: id,
         });
       }
+      // the agents of every other type are the library's push of them: nothing in this tree is one
+      spy('src/ops/FileSetRuns').pushIntoFolder.mockReset().mockResolvedValue(true);
       frodo.agent.importAgent.mockReset().mockImplementation(async (id) => {
         attempted.push(id);
         if (failing.has(id)) throw boom(id);
@@ -1028,6 +1030,7 @@ describe('config-manager pull and push of the other kinds on a Cloud tenant', ()
     write('realms/root/realm-config/agents/OAuth2Client/r.json', { _id: 'r' });
     write('realms/alpha/realm-config/agents/OAuth2Client/a.json', { _id: 'a' });
     const attempted = [];
+    spy('src/ops/FileSetRuns').pushIntoFolder.mockReset().mockResolvedValue(true);
     frodo.agent.importAgent.mockReset().mockImplementation(async (id) => {
       attempted.push(id);
     });

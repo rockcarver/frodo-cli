@@ -19,6 +19,8 @@ Runtime Options:
 Commands:
   access-config              [Experimental] Export access-config objects.
   agents                     [Experimental] Export agents, one file per agent.
+  aiagents                   [Experimental] Export AI agents, one file per AI
+                             agent.
   all                        [Experimental] Export all config.
   all-static                 [Experimental] Export all static config.
   apps                       [Experimental] Export applications, one folder per

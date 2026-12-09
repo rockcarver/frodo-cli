@@ -46,6 +46,10 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
     multiOp() {
       return this;
     }
+    // adds --allow-unresolved-esv on a command that writes script text; the mock only lets the chain go on
+    writesScriptText() {
+      return this;
+    }
   },
 }));
 // journey import logs in through trackLogin(), which hands out getTokens and remembers a failed login

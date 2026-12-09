@@ -5,6 +5,5 @@
     "_id": "SocialIdentityProviders",
     "collection": false,
     "name": "Social Identity Provider Service"
-  },
-  "enabled": true
+  }
 }

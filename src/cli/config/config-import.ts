@@ -128,6 +128,10 @@ export default function setup() {
         c.command(
           `  $ frodo config import -a -f Alpha.everything.json --dynamic ${s.connId}\n`
         ) +
+        `  Import configuration whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the import refuses such a script):\n` +
+        c.command(
+          `  $ frodo config import -a -f Alpha.everything.json --allow-unresolved-esv ${s.connId}\n`
+        ) +
         `  Import global and active realm configuration including active secret values, wich were exported from another environment using the --include-active-values option but without using the --target parameter, therefore requiring the --source parameter on import:\n` +
         `  The --source parameter instructs frodo to decrypt the secret values during import using the source environment, which was used to encrypt them.\n` +
         `  Using the --source parameter, the source environment must be available at the time of import and the person performing the import must have a connection profile for the source environment.\n` +
@@ -140,6 +144,7 @@ export default function setup() {
       purpose: 'what to import',
     })
     .multiOp()
+    .writesScriptText()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

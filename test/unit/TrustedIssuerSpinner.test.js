@@ -36,19 +36,15 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     },
     oauth2oidc: {
       issuer: {
-        deleteOAuth2TrustedJwtIssuers: async (resultCallback) => {
-          timersWhileDeleting = jest.getTimerCount();
+        // the issuers are read and deleted one by one, with a request of their own
+        readOAuth2TrustedJwtIssuers: async () => {
           if (readFailure) throw readFailure;
-          const deleted = [];
-          for (const issuer of stored) {
-            if (failing.has(issuer._id)) {
-              resultCallback(new Error(`the server refused ${issuer._id}`));
-            } else {
-              deleted.push(issuer);
-              resultCallback(undefined, issuer);
-            }
-          }
-          return deleted;
+          return stored;
+        },
+        deleteOAuth2TrustedJwtIssuer: async (id) => {
+          timersWhileDeleting = jest.getTimerCount();
+          if (failing.has(id)) throw new Error(`the server refused ${id}`);
+          return { _id: id };
         },
       },
     },

@@ -6,7 +6,7 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgebloc
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo agent describe -i banking-assistant --json
 */
 
-import { getEnv, normalizeSnapshotText, exec } from './utils/TestUtils';
+import { getEnv, normalizeSnapshotText, exec, testFail } from './utils/TestUtils';
 import { connection as c } from './utils/TestConfig';
 
 
@@ -26,9 +26,11 @@ describe('frodo agent describe', () => {
     expect(normalizeSnapshotText(stdout)).toMatchSnapshot();
   });
 
-  test('"frodo agent describe -i banking-assistant --json": should describe one agent by ID in JSON format', async () => {
+  // banking-assistant is an AI agent. frodo-lib 5.0.0-69 moved the AI agents out of its agent functions, so the agent
+  // commands no longer find one: the command fails with "Agent not found" (frodo aiagent describe finds it). The recording
+  // of the earlier run of this command serves the requests of the failing run.
+  test('"frodo agent describe -i banking-assistant --json": should fail, because the agent commands do not find an AI agent any more', async () => {
     const CMD = 'frodo agent describe -i banking-assistant --json';
-    const { stdout } = await exec(CMD, env);
-    expect(normalizeSnapshotText(stdout)).toMatchSnapshot();
+    await testFail(CMD, env);
   });
 });

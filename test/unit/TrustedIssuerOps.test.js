@@ -123,45 +123,28 @@ const lib = {
       ),
     };
   },
+  // the issuers are read and deleted one by one: the library function that deletes one reports its own failure
   deleteOAuth2TrustedJwtIssuer: async (id) => {
     calls.push(['deleteOAuth2TrustedJwtIssuer', id]);
+    if (rawDeleteFailures.has(id)) {
+      // an error that is not wrapped by the library: it names the issuer only by its URL
+      throw Object.assign(new Error('Request failed with status code 500'), {
+        config: {
+          url: `${HOST}/json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/${id}`,
+        },
+      });
+    }
+    if (failingDelete.has(id)) {
+      throw Object.assign(
+        new Error(`Error deleting alpha realm trusted issuer ${id}`),
+        { originalErrors: [new Error(`the server refused ${id}`)] }
+      );
+    }
     if (!stored.some((entry) => entry._id === id)) {
       throw new Error(`Error deleting alpha realm trusted issuer ${id}`);
     }
     stored = stored.filter((entry) => entry._id !== id);
     return { _id: id };
-  },
-  // the library reads the issuers itself and reports every one to the callback; it throws when it cannot read them
-  deleteOAuth2TrustedJwtIssuers: async (resultCallback) => {
-    calls.push(['deleteOAuth2TrustedJwtIssuers']);
-    if (readFailure) throw readFailure;
-    const deleted = [];
-    for (const issuer of structuredClone(stored)) {
-      if (rawDeleteFailures.has(issuer._id)) {
-        // an error that is not wrapped by the library: it names the issuer only by its URL
-        resultCallback(
-          Object.assign(new Error('Request failed with status code 500'), {
-            config: {
-              url: `${HOST}/json/realms/root/realms/alpha/realm-config/agents/TrustedJwtIssuer/${issuer._id}`,
-            },
-          })
-        );
-      } else if (failingDelete.has(issuer._id)) {
-        resultCallback(
-          Object.assign(
-            new Error(
-              `Error deleting alpha realm trusted issuer ${issuer._id}`
-            ),
-            { originalErrors: [new Error(`the server refused ${issuer._id}`)] }
-          )
-        );
-      } else {
-        stored = stored.filter((entry) => entry._id !== issuer._id);
-        deleted.push(issuer);
-        resultCallback(undefined, issuer);
-      }
-    }
-    return deleted;
   },
   // what the library does with an import file: its own key, and the issuers among the entries of an agent export
   importOAuth2TrustedJwtIssuer: async (id, data) => {
@@ -1211,11 +1194,12 @@ describe('deleteOAuth2TrustedJwtIssuers', () => {
   });
 
   test('a failure to read the issuers fails whatever --allow-failures says', async () => {
-    readFailure = new Error('Error deleting alpha realm trusted issuers');
+    readFailure = new Error('Error reading alpha realm trusted issuers');
 
     await expect(deleteOAuth2TrustedJwtIssuers(true)).resolves.toBe(false);
 
     expect(stored).toHaveLength(4);
+    expect(libCalls('deleteOAuth2TrustedJwtIssuer')).toEqual([]);
   });
 
   test('a realm without issuers (which the library answers for the Cloud root realm) is nothing to delete, not a failure', async () => {
@@ -1236,7 +1220,6 @@ describe('deleteOAuth2TrustedJwtIssuers', () => {
       true
     );
 
-    expect(libCalls('deleteOAuth2TrustedJwtIssuers')).toEqual([]);
     expect(libCalls('deleteOAuth2TrustedJwtIssuer')).toEqual([]);
     expect(stored).toHaveLength(2);
     expect(messages('data')).toEqual([

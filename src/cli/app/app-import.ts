@@ -84,6 +84,10 @@ export default function setup() {
         `  Import only the application 'myApp' from a file with an export file containing multiple applications:\n` +
         c.command(
           `  $ frodo app import -i myApp -f ./allAlphaApplications.application.json ${s.connId}\n`
+        ) +
+        `  Import applications whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the import refuses such a script):\n` +
+        c.command(
+          `  $ frodo app import -a -f ./allAlphaApplications.application.json --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .requireOneOf({
@@ -91,6 +95,7 @@ export default function setup() {
       purpose: 'what to import',
     })
     .multiOp()
+    .writesScriptText()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

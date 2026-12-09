@@ -544,21 +544,47 @@ export class PulledPaths {
   readonly claims = new Map<string, { spelled: string; owner?: string }>();
 }
 
+/** The dotless i. Its capital is the `I` of every other `i`, but it is not the same letter, and a file system that folds case keeps it apart. */
+const DOTLESS_I = '\u0131';
+
 /**
- * What two names share when a file system takes them for one: case and Unicode form do not count.
+ * The folded form of one code point: its capital, then the lower case of that, which is what the full case folding of Unicode
+ * gives for it (the `C` and `F` entries of CaseFolding.txt, with no Turkic mapping): the sharp s is `ss`, the long s is `s`,
+ * the final sigma is the sigma, a ligature such as the one of `f` and `i` is its letters. The dotless i is the one letter
+ * that is left alone.
+ * @param {string} character one code point
+ * @returns {string} its folded form, which can be more than one code point
+ */
+function foldedCodePoint(character: string): string {
+  return character === DOTLESS_I
+    ? character
+    : character.toUpperCase().toLowerCase();
+}
+
+/**
+ * What two names share when a file system takes them for one: case and Unicode form do not count (`A.json` and `a.json`, or
+ * a name in two Unicode forms, are one file on a file system that ignores the difference, and a character that is not text,
+ * a lone surrogate, is written as U+FFFD, so two of them are one name). Case is folded as such a file system folds it, in
+ * full: the sharp s and `ss`, the ligature of `f` and `i` and `fi`, the `n` with a leading apostrophe and its two letters,
+ * the final sigma and the sigma, the long s and `s` are one name, and the dotless i and `i` are not. Two paths that have the
+ * same value here would lose one of them on such a file system. The value is only compared: it is not a file name, no name
+ * is made from it and no checksum is taken of it, so it decides which names collide and never what a name is.
+ *
+ * This is the key that the file-set code of frodo-lib uses for the same question, kept here because the library does not export
+ * it; `test/unit/FileNameKey.test.js` holds the rows of the library's tests that pin the two together
+ * (https://github.com/rockcarver/frodo-lib/issues/1159). Every place of the command line that asks whether two names are one
+ * file or one folder on such a disk uses this function and no other.
  * @param {string} name the name or the path
  * @returns {string} the name in one form
  */
 export function sameOnAnyFileSystem(name: string): string {
-  // a lone surrogate is written as U+FFFD, so two of them are one name
-  return name
-    .replace(
-      /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g,
-      '\ufffd'
-    )
+  const lowered = toWellFormed(name)
     .normalize('NFC')
     .toLowerCase()
     .normalize('NFC');
+  // an ASCII name is folded by `toLowerCase` alone
+  if (/^\p{ASCII}*$/u.test(lowered)) return lowered;
+  return Array.from(lowered, foldedCodePoint).join('').normalize('NFC');
 }
 
 /**
