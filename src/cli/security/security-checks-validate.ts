@@ -15,7 +15,7 @@ export default function setup() {
     .description(
       'Validate customer layers and run inline mitigation simulations (EXPERIMENTAL).'
     )
-    .argument('<files...>', 'Customer catalogue layer JSON files.')
+    .argument('<files...>', 'Customer check or layer JSON files.')
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addHelpText(

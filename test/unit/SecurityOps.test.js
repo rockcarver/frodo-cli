@@ -186,6 +186,23 @@ test('custom origins survive warning suppression and JSON output', async () => {
   expect(report.findings[0].origin).toBe('custom');
   expect(report.findings[0].mitigation.warning).toContain('Custom mitigation');
   expect(stderr()).not.toContain('custom layer unit-custom is in use');
+
+  const defaultLayer = join(work, '.frodo', 'security-scan', 'layers');
+  mkdirSync(defaultLayer, { recursive: true });
+  const standalone = JSON.parse(readFileSync(layerFile, 'utf8')).checks[0];
+  writeFileSync(join(defaultLayer, 'standalone.json'), JSON.stringify(standalone));
+  state.setDirectory(work);
+  logSpy.mockClear();
+  const scanArguments = {
+    ...options(),
+    checks: ['acme.lockout-disabled'],
+  };
+  delete scanArguments.catalogue;
+  await expect(scanSecurity({ ...scanArguments, json: true })).resolves.toBe(0);
+  expect(JSON.parse(stdout()).findings[0]).toMatchObject({
+    check: 'acme.lockout-disabled',
+    origin: 'custom',
+  });
 });
 
 test('JSON risk filtering hides findings without changing counts', async () => {

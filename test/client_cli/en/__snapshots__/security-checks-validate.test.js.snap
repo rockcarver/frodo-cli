@@ -6,7 +6,7 @@ exports[`CLI help interface for 'security checks validate' should be expected en
 Validate customer layers and run inline mitigation simulations (EXPERIMENTAL).
 
 Arguments:
-  files             Customer catalogue layer JSON files.
+  files             Customer check or layer JSON files.
 
 Options:
   --json            Output in JSON format.

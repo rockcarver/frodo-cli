@@ -30,7 +30,7 @@ Options:
                              operation, prints a summary of what failed and
                              exits with code 1.
   -b, --baseline <file>      Baseline file to compare.
-  --catalogue <file...>      Customer catalogue layer JSON files.
+  --catalogue <file...>      Customer check or layer JSON files.
   --checks <id...>           Run only the named checks.
   --fail-on <risk>           Fail on new or reopened findings at this risk.
                              (choices: "critical", "high", "medium", "low",

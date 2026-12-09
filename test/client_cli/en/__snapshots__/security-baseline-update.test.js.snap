@@ -25,7 +25,7 @@ Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic
                             mitigation plans. (default: false)
   -b, --baseline <file>     Baseline file to update.
-  --catalogue <file...>     Customer catalogue layer JSON files.
+  --catalogue <file...>     Customer check or layer JSON files.
   --policy <file>           Policy override JSON file.
   --prune                   Drop resolved findings from the baseline. (default:
                             false)

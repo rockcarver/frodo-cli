@@ -8,7 +8,7 @@ Show security catalogue versions, hashes, and coverage (EXPERIMENTAL).
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic
                             mitigation plans. (default: false)
-  --catalogue <file...>     Customer catalogue layer JSON files.
+  --catalogue <file...>     Customer check or layer JSON files.
   --json                    Output in JSON format.
   --policy <file>           Policy override JSON file.
   -h, --help                Help

@@ -25,7 +25,7 @@ Options:
   --allow-custom-automatic   Enable explicitly declared custom automatic
                              mitigation plans. (default: false)
   -b, --baseline <file>      Baseline file to compare.
-  --catalogue <file...>      Customer catalogue layer JSON files.
+  --catalogue <file...>      Customer check or layer JSON files.
   -i, --finding-id <id>      Security finding id. (prompts if missing)
   --json                     Output in JSON format.
   --no-custom-layer-warning  Silence only run-level custom-layer warnings.

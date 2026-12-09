@@ -20,10 +20,7 @@ export default function setup() {
     )
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(
-      new Option(
-        '--catalogue <file...>',
-        'Customer catalogue layer JSON files.'
-      )
+      new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
     )
     .addOption(
       new Option(

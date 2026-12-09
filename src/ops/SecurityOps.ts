@@ -1,9 +1,9 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import {
   frodo,
   state,
   type SecurityBaseline,
-  type SecurityCatalogueDocument,
+  type SecurityCatalogueInput,
   type SecurityComparedFinding,
   type SecurityRisk,
   type SecurityScanReport,
@@ -22,6 +22,7 @@ import { OperationRun } from '../utils/OperationRun';
 const { getFilePath, readJsonFile, saveTextToFile } = frodo.utils;
 const SecurityDirectory = '.frodo/security-scan';
 const DefaultConfigFile = `${SecurityDirectory}/config.json`;
+const DefaultLayerDirectory = `${SecurityDirectory}/layers`;
 
 export interface SecurityOptions {
   json?: boolean;
@@ -87,7 +88,7 @@ function scanArguments(
 }
 
 function localOptions(options: SecurityOptions): {
-  layers: SecurityCatalogueDocument[];
+  layers: SecurityCatalogueInput[];
   policy?: Record<string, unknown>;
   allowCustomAutomatic: boolean;
   customLayerWarnings: boolean;
@@ -99,9 +100,17 @@ function localOptions(options: SecurityOptions): {
   const defaultPolicy = `${SecurityDirectory}/policy.json`;
   const policyFile =
     options.policy ?? (pathExists(defaultPolicy) ? defaultPolicy : undefined);
+  const defaultLayers = pathExists(DefaultLayerDirectory)
+    ? readdirSync(getFilePath(DefaultLayerDirectory, false), {
+        withFileTypes: true,
+      })
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+        .map((entry) => `${DefaultLayerDirectory}/${entry.name}`)
+        .sort()
+    : [];
   return {
-    layers: (options.catalogue ?? []).map((file) =>
-      readJson<SecurityCatalogueDocument>(file)
+    layers: [...defaultLayers, ...(options.catalogue ?? [])].map((file) =>
+      readJson<SecurityCatalogueInput>(file)
     ),
     policy: policyFile ? readJson(policyFile) : undefined,
     allowCustomAutomatic:
