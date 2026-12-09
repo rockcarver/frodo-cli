@@ -300,6 +300,8 @@ export const OPTIONS_THAT_NAME_NO_OBJECT: Readonly<
  *   of `app template describe` and `-u --server-url` of `server export|import`: names that the command writes
  *   into a body or looks up in what the tenant or the catalog lists, never a segment of a path.
  * - `--target-realm` of `idm remote-proxy setup`: the realm of the OAuth2 client on the receiving tenant.
+ * - `--realm` of `security baseline accept`: the realm whose findings the command accepts (a baseline holds the findings of
+ *   every realm).
  *
  * What the command does with the value of every option that is in no table is in
  * `test/unit/SelectorOptionsOfTheTree.test.js`, next to the reason that the option names no object.
@@ -359,6 +361,8 @@ export const OPTIONS_THAT_NAME_AN_OBJECT: Readonly<
   'frodo idm schema relationship update::targetObject': 'id',
   'frodo node type describe::nodeType': 'id',
   'frodo node type describe::nodeTypeVersion': 'id',
+  'frodo security baseline accept::check': 'id',
+  'frodo security baseline accept::realm': 'realm',
   'frodo realm add-custom-domain::domain': 'name',
   'frodo realm remove-custom-domain::domain': 'name',
   'frodo script export::script': 'name',

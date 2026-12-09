@@ -19,6 +19,9 @@ const { theme: libTheme, resolveThemeMode } = frodo.utils.terminal;
  *   white/near-white, so bold+whiteBright rendered indistinguishably from
  *   plain bold text -- a color choice that passes contrast math but fails
  *   the actual point of adding a color.
+ * - `realmHeading` -- standout boundaries for realm-scoped reports. Bold,
+ *   `cyanBright` on dark and AA-compliant `blue` on light, deliberately
+ *   distinct from ordinary `heading` sections within each realm.
  * - `positive` -- status values that are good/active/enabled/true-in-a-
  *   good-sense.
  * - `negative` -- status values that are bad/inactive/disabled/false-in-a-
@@ -39,13 +42,19 @@ const { theme: libTheme, resolveThemeMode } = frodo.utils.terminal;
  * directly (enforced by an ESLint rule), same as before.
  */
 export type CliIntent =
-  LibIntent | 'heading' | 'positive' | 'negative' | 'muted' | 'debug';
+  | LibIntent
+  | 'heading'
+  | 'realmHeading'
+  | 'positive'
+  | 'negative'
+  | 'muted'
+  | 'debug';
 
 // `unknown` input, matching frodo-lib's base theme and tinyrainbow's own
 // `Formatter` type -- callers routinely color values whose static type is
 // wider than `string` (e.g. a status field typed as `string | number | ...`).
 type CliOnlyColors = Record<
-  'heading' | 'positive' | 'negative' | 'muted' | 'debug',
+  'heading' | 'realmHeading' | 'positive' | 'negative' | 'muted' | 'debug',
   (text: unknown) => string
 >;
 
@@ -70,6 +79,7 @@ const plain = (text: unknown) => String(text);
 // via a plain, unwrapped hue name (see `HUE_NAME_TO_FUNCTION`).
 const DARK_ADDITIONS: CliOnlyColors = {
   heading: c.blueBright,
+  realmHeading: c.cyanBright,
   positive: c.greenBright,
   negative: c.redBright,
   muted: c.blackBright,
@@ -99,6 +109,7 @@ const DARK_ADDITIONS: CliOnlyColors = {
  */
 const LIGHT_ADDITIONS: CliOnlyColors = {
   heading: c.magentaBright,
+  realmHeading: c.blue,
   positive: plain,
   negative: c.red,
   muted: c.blackBright,
@@ -186,19 +197,17 @@ function intent(
   return { get: () => customOverrides[name] ?? fallback(), enumerable: true };
 }
 
-// `heading` is always bold, regardless of whether its hue comes from the
-// built-in fallback or a custom theme file's override -- a theme only ever
-// supplies the hue (see DARK_ADDITIONS/LIGHT_ADDITIONS above and
-// HUE_NAME_TO_FUNCTION), never the weight, so this can't be expressed via
-// the generic `intent()` helper, which would let an override silently drop
-// the bold wrapping.
-function boldHeadingIntent(): {
+// Both section-heading roles are always bold, regardless of whether their
+// hues come from built-in fallbacks or custom theme overrides. Both separate
+// a heading from its content by weight as well as hue, so neither is expressed
+// via the generic `intent()` helper, whose override would drop the bold getter.
+function boldHeadingIntent(name: 'heading' | 'realmHeading'): {
   get: () => (text: unknown) => string;
   enumerable: true;
 } {
   return {
     get: () => {
-      const hue = customOverrides.heading ?? currentCliAdditions().heading;
+      const hue = customOverrides[name] ?? currentCliAdditions()[name];
       return (text: unknown) => c.bold(hue(text));
     },
     enumerable: true,
@@ -211,7 +220,8 @@ Object.defineProperties(theme, {
   warning: intent('warning', () => libTheme(state).warning),
   command: intent('command', () => libTheme(state).command),
   emphasis: intent('emphasis', () => libTheme(state).emphasis),
-  heading: boldHeadingIntent(),
+  heading: boldHeadingIntent('heading'),
+  realmHeading: boldHeadingIntent('realmHeading'),
   positive: intent('positive', () => currentCliAdditions().positive),
   negative: intent('negative', () => currentCliAdditions().negative),
   muted: intent('muted', () => currentCliAdditions().muted),

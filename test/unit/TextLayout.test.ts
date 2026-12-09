@@ -5,6 +5,7 @@ import {
   padCell,
   singleLine,
   truncate,
+  wrapText,
 } from '../../src/utils/TextLayout';
 
 describe('truncate', () => {
@@ -64,6 +65,42 @@ describe('firstLine', () => {
   it('is empty for empty or blank text', () => {
     expect(firstLine('')).toBe('');
     expect(firstLine('\n \n')).toBe('');
+  });
+});
+
+describe('wrapText', () => {
+  it('wraps prose at word boundaries', () => {
+    expect(
+      wrapText('The configuration grants access to other realms', 20)
+    ).toEqual(['The configuration', 'grants access to', 'other realms']);
+  });
+
+  it('keeps a line that is exactly as wide as the limit, and wraps one column more', () => {
+    expect(wrapText('ab cd', 5)).toEqual(['ab cd']);
+    expect(wrapText('ab cde', 5)).toEqual(['ab', 'cde']);
+    expect(wrapText('abcde fghij', 5)).toEqual(['abcde', 'fghij']);
+  });
+
+  it('breaks an overlong token without discarding characters', () => {
+    const parts = wrapText('abcdefghijkl', 4);
+    expect(parts).toEqual(['abcd', 'efgh', 'ijkl']);
+    expect(parts.every((part) => part.length <= 4)).toBe(true);
+    expect(parts.join('')).toBe('abcdefghijkl');
+  });
+
+  it('starts the words that follow an overlong token on the line that it leaves open', () => {
+    expect(wrapText('abcdef gh', 4)).toEqual(['abcd', 'ef', 'gh']);
+  });
+
+  it('reads line breaks and runs of blanks as one space, and gives one empty line for no text', () => {
+    expect(wrapText('a\n\n  b\tc', 20)).toEqual(['a b c']);
+    expect(wrapText('', 10)).toEqual(['']);
+    expect(wrapText('   ', 10)).toEqual(['']);
+  });
+
+  it('wraps at one column for a width that is not usable', () => {
+    expect(wrapText('ab c', 0)).toEqual(['a', 'b', 'c']);
+    expect(wrapText('ab', Number.NaN)).toEqual(['a', 'b']);
   });
 });
 

@@ -1,0 +1,28 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security baseline accept' should be expected english 1`] = `
+"Usage: frodo security baseline accept [options]
+
+[Experimental] Accept one finding or a whole check in a local baseline.
+
+Options:
+  -b, --baseline <file>  Baseline file to update. This command has no connection
+                         to name a default file after. (prompts if missing)
+  --check <id>           Accept every finding for this check id.
+  --expires <date>       Expiry date (YYYY-MM-DD); defaults to 90 days.
+  -i, --finding-id <id>  Security finding id. (alias: --id)
+  --owner <who>          Accountable acknowledgement owner. (prompts if missing)
+  --realm <realm>        Accept only the findings of this realm. Needed with
+                         --check when the baseline holds that check in more than
+                         one realm.
+  --reason <text>        Reason for accepting the risk. (prompts if missing)
+  -h, --help             Help
+  -hh, --help-more       Help with all options.
+  -hhh, --help-all       Help with all options, environment variables, and usage
+                         examples.
+
+Rule:
+  one of -i, --finding-id <id> | --check <id> is required -- choose a finding or a check to accept
+
+"
+`;
