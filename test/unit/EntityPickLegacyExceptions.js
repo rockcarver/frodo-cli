@@ -45,6 +45,8 @@ export const ENTITY_OPTIONS_THAT_NAME_NO_EXISTING_ENTITY = [
   'frodo idm remote-proxy update::basicUserName',
   'frodo idm remote-proxy update::clientId',
   'frodo idp import::idpId',
+  'frodo iga scope import::scopeId',
+  'frodo iga scope import::scopeName',
   'frodo iga workflow import::workflowId',
   'frodo journey import::journeyId',
   'frodo mapping import::mappingId',

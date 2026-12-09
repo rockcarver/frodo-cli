@@ -1,5 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { FrodoStubCommand } from '../FrodoCommand';
+import ScopeCmd from './scope/iga-scope';
 import WorkflowCmd from './workflow/iga-workflow';
 
 export default function setup() {
@@ -9,6 +10,7 @@ export default function setup() {
     CLOUD_DEPLOYMENT_TYPE_KEY,
   ]).description('Manage IGA configuration.');
 
+  program.addCommand(ScopeCmd().name('scope').showHelpAfterError());
   program.addCommand(WorkflowCmd().name('workflow').showHelpAfterError());
 
   program.showHelpAfterError();
