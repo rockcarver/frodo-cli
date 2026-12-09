@@ -682,6 +682,14 @@ async function scanRealms(
   local: LocalOptions,
   settings: RealmRunSettings
 ): Promise<RealmRun | { refused: 1 | 2 }> {
+  const unknown = unknownSelection(options, local);
+  if (unknown.length) {
+    printMessage(
+      `Unknown security check or family: ${unknown.join(', ')}`,
+      'error'
+    );
+    return { refused: 1 };
+  }
   const named = namedRealm(options);
   let paths: string[];
   if (named) paths = [named];
@@ -700,10 +708,7 @@ async function scanRealms(
     paths = discovered.map(realmPathOf);
   }
   const reports: SecurityScanReport[] = [];
-  const run = new OperationRun({
-    unit: 'realm',
-    allowFailures: settings.allowFailures,
-  });
+  const outcomes: { path: string; failure?: string }[] = [];
   let baseline = settings.baseline;
   for (const path of paths) {
     try {
@@ -718,17 +723,74 @@ async function scanRealms(
       reports.push(report);
       if (settings.chain) baseline = report.nextBaseline;
       settings.onReport?.(report);
-      run.recordSuccess();
+      outcomes.push({ path });
     } catch (error) {
       // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
       printError(error);
-      run.recordFailure(path, causeOf(error));
+      outcomes.push({ path, failure: causeOf(error) });
     }
     if (reports.length && settings.stopWhen?.(reports[reports.length - 1]))
       break;
   }
+  // The summary says that --allow-failures keeps the exit code at 0 only when it does: a realm that failed is
+  // forgiven only when another realm was scanned (see exitCodeOf), and a finding or an unreadable source of
+  // a realm that was scanned still decides the exit code.
+  const run = new OperationRun({
+    unit: 'realm',
+    allowFailures:
+      !!settings.allowFailures &&
+      reports.length > 0 &&
+      reports.every((report) => report.exitCode === 0),
+  });
+  for (const outcome of outcomes)
+    if (outcome.failure === undefined) run.recordSuccess();
+    else run.recordFailure(outcome.path, outcome.failure);
   run.finish();
   return { reports, total: paths.length, failed: run.hasFailures };
+}
+
+/**
+ * The ids of `--checks` and the families of `--families` that no check has, so that a mistyped one is said once
+ * before any realm is looked at, not once for every realm. The library checks the same on every scan; this asks
+ * it the same question with the checks it would load. A family that the library may know and this cannot (all its
+ * checks are not loaded or are switched off) is left to the library.
+ * @param options the options of the command
+ * @param local the local files of the run
+ * @returns the unknown ids and families
+ */
+function unknownSelection(
+  options: SecurityOptions,
+  local: LocalOptions
+): string[] {
+  if (!options.checks?.length && !options.families?.length) return [];
+  try {
+    const loaded = frodo.security.checks.load({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: local.allowCustomAutomatic,
+      versions: runtimeVersions(options),
+    });
+    const knownIds = new Set([
+      ...loaded.checks.map((check) => check.id),
+      ...loaded.notLoaded.map((entry) => entry.id),
+      ...(loaded.disabled ?? []).map((entry) => entry.id),
+    ]);
+    const unknown = (options.checks ?? []).filter((id) => !knownIds.has(id));
+    if (!loaded.notLoaded.length && !loaded.disabled?.length) {
+      const knownFamilies = new Set(
+        loaded.checks.map((check) => check.family.toUpperCase())
+      );
+      unknown.push(
+        ...(options.families ?? []).filter(
+          (family) => !knownFamilies.has(family.toUpperCase())
+        )
+      );
+    }
+    return unknown;
+  } catch {
+    // what the library refuses here, it refuses in the scan, which says why
+    return [];
+  }
 }
 
 /**
@@ -764,7 +826,7 @@ function exitCodeOf(run: RealmRun, allowFailures?: boolean): 0 | 1 | 2 {
   if (run.failed && !allowFailures) return 1;
   if (!run.reports.length) {
     printMessage(
-      'No realm was scanned; security coverage is incomplete',
+      `No realm was scanned; security coverage is incomplete.${allowFailures ? ' --allow-failures does not apply to that: the exit code is 2.' : ''}`,
       'error'
     );
     return 2;

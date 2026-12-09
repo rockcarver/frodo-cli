@@ -2066,3 +2066,94 @@ describe('accept hands the selector and the realm to the library, and shows its 
     }
   });
 });
+
+describe('what the summary of a run says about --allow-failures', () => {
+  const clean = () => ({ accountlockout: { loginFailureLockoutMode: true } });
+  const STAYS_ZERO =
+    'The exit code stays 0 because --allow-failures was given.';
+
+  test('says that the exit code stays 0 when it does: a realm failed, another was scanned and nothing else is wrong', async () => {
+    scanThrowsOn([1]);
+    await expect(
+      scanSecurity(everyRealm({ allowFailures: true, readSource: clean }))
+    ).resolves.toBe(0);
+    expect(count(stderr(), /The exit code stays 0/g)).toBe(1);
+    expect(stderr()).toContain(STAYS_ZERO);
+  });
+
+  test('does not say it when no realm was scanned: that run exits 2, and the one sentence says why the option does not apply', async () => {
+    scanThrowsOn([1, 2]);
+    await expect(
+      scanSecurity(everyRealm({ allowFailures: true }))
+    ).resolves.toBe(2);
+    expect(stderr()).not.toContain('The exit code stays 0');
+    expect(stderr()).toContain('2 of 2 realms failed');
+    expect(stderr()).toContain(
+      'No realm was scanned; security coverage is incomplete. --allow-failures does not apply to that: the exit code is 2.'
+    );
+    clear();
+    // without the option the sentence about the option has no place
+    scanThrowsOn([1, 2]);
+    await expect(scanSecurity(everyRealm())).resolves.toBe(1);
+    expect(stderr()).not.toContain('--allow-failures');
+  });
+
+  test('does not say it when a finding or an unreadable source of the realm that was scanned decides the exit code', async () => {
+    scanThrowsOn([1]);
+    await expect(
+      scanSecurity(everyRealm({ allowFailures: true }))
+    ).resolves.toBe(1);
+    expect(stderr()).toContain('1 of 2 realms failed');
+    expect(stderr()).not.toContain('The exit code stays 0');
+    clear();
+    scanSpy?.mockRestore();
+    scanSpy = jest
+      .spyOn(frodo.security, 'scan')
+      .mockImplementation(async (scanOptions) => {
+        if (scanOptions.realm === '/alpha') throw new FrodoError('synthetic');
+        return withUnreadableSource(await realScan(scanOptions));
+      });
+    await expect(
+      scanSecurity(everyRealm({ allowFailures: true, readSource: clean }))
+    ).resolves.toBe(2);
+    expect(stderr()).toContain('1 of 2 realms failed');
+    expect(stderr()).not.toContain('The exit code stays 0');
+  });
+});
+
+describe('a --checks or --families value that no check has', () => {
+  test('is said once, before any realm is looked at, and ends the run with exit 1 whatever --allow-failures says', async () => {
+    const asked = [];
+    const run = (extra) =>
+      everyRealm({
+        readRealms: async () => (asked.push('realms'), realmList),
+        readSource: (name) => (asked.push(name), source(name)),
+        ...extra,
+      });
+    for (const allowFailures of [false, true]) {
+      clear();
+      await expect(
+        scanSecurity(run({ checks: ['nope.nothing'], allowFailures }))
+      ).resolves.toBe(1);
+      expect(
+        count(stderr(), /Unknown security check or family: nope\.nothing/g)
+      ).toBe(1);
+      expect(stderr()).not.toContain('The exit code stays 0');
+      expect(stderr()).not.toContain('No realm was scanned');
+    }
+    clear();
+    await expect(
+      scanSecurity(run({ checks: undefined, families: ['NOPE'] }))
+    ).resolves.toBe(1);
+    expect(count(stderr(), /Unknown security check or family: NOPE/g)).toBe(1);
+    expect(asked).toEqual([]);
+    clear();
+    // a check that exists is no problem, and neither is its family in any spelling
+    await expect(
+      scanSecurity(
+        run({ checks: ['authn.lockout-disabled'], families: ['ath'] })
+      )
+    ).resolves.toBe(1);
+    expect(stderr()).not.toContain('Unknown security check');
+  });
+});
