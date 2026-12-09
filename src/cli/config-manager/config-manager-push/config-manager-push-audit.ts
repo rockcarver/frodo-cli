@@ -24,7 +24,7 @@ export default function setup() {
 
   program
     .description('Import audit configuration.')
-    .writesEsvPlaceholders()
+    .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
       `Usage Examples:\n` +

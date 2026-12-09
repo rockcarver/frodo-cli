@@ -40,7 +40,7 @@ export default function setup() {
       )
     )
     .multiOp()
-    .writesEsvPlaceholders()
+    .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
       `Usage Examples:\n` +

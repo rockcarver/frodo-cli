@@ -61,7 +61,7 @@ import {
 import {
   ALLOW_UNRESOLVED_ESV_ATTRIBUTE,
   allowFailuresHelpWithEsv,
-  ESV_PLACEHOLDER_HELP_PARAGRAPH,
+  esvPlaceholderTexts,
   unresolvedEsvOption,
 } from '../utils/UnresolvedEsvOption.js';
 import { assertAliasesFree, copyOptionAliases } from './OptionAlias.js';
@@ -3975,6 +3975,19 @@ export class FrodoCommand extends FrodoStubCommand {
   private writesEsvPlaceholdersFlag = false;
 
   /**
+   * Whether the library also refuses the configuration files that this
+   * command pushes, not only script text (the `files` argument of
+   * `writesEsvPlaceholders`). It decides what the help of the option says.
+   */
+  private esvPlaceholdersInFiles = false;
+
+  /**
+   * The paragraph about the guard that was added to the description, so that
+   * a later call (or `multiOp()` after it) can put the right one in its place.
+   */
+  private esvPlaceholderParagraph = '';
+
+  /**
    * Deferred mandatory handling (see FrodoStubCommand's implementation
    * for the verbatim-commander default): record the violation instead of
    * throwing, so the preAction resolution pass can prompt for the value
@@ -4232,14 +4245,9 @@ export class FrodoCommand extends FrodoStubCommand {
    */
   multiOp(): this {
     if (!this.hasDefaultOption('allowFailures')) {
-      this.addOption(
-        new Option(
-          ALLOW_FAILURES_OPTION,
-          this.writesEsvPlaceholdersFlag
-            ? allowFailuresHelpWithEsv()
-            : ALLOW_FAILURES_HELP
-        )
-      );
+      this.addOption(new Option(ALLOW_FAILURES_OPTION, ALLOW_FAILURES_HELP));
+      // a command that already writes ESV placeholders now has several items: its texts say so
+      if (this.writesEsvPlaceholdersFlag) this.applyEsvPlaceholderTexts();
     }
     return this;
   }
@@ -4254,11 +4262,17 @@ export class FrodoCommand extends FrodoStubCommand {
    * the option lets a person write it anyway. It is not `--allow-failures`,
    * which only changes the exit code: on a command that has both, the help of
    * `--allow-failures` says so. A command never declares the option itself, so
-   * its flag and help text exist once, and `handleDefaultArgsAndOpts` is the
-   * one place that sets the library's switch from it. A refused script or
-   * file is a failed item of the run (record 0040), so a command that writes
-   * them is usually also a `multiOp()` command; the order of the two calls
-   * does not matter.
+   * its flag exists once, and `handleDefaultArgsAndOpts` is the one place that
+   * sets the library's switch from it. A refused script or file is a failed
+   * item of the run (record 0040), so a command that writes several of them is
+   * also a `multiOp()` command; the order of the two calls does not matter.
+   *
+   * The help says what the library does on this command, and no more: a
+   * command that reaches the guard of script text only says script text, and
+   * a command that pushes a file set (`files: true`) says script text or
+   * configuration file. A command that pushes one object has no
+   * `--allow-failures`, so its help does not speak of other items (the texts
+   * are `esvPlaceholderTexts` in `src/utils/UnresolvedEsvOption.ts`).
    *
    * The paragraph about the guard is added once, as the last paragraph of the
    * description. The text the command had stays the one line of the list of
@@ -4267,28 +4281,67 @@ export class FrodoCommand extends FrodoStubCommand {
    *
    * `test/unit/UnresolvedEsvOption.test.js` lists every command that can
    * reach the guard and every `config push` command, and fails for one that
-   * lacks this call and has no reason named there.
+   * lacks this call and has no reason named there, and for one whose help says
+   * more than the library does.
+   * @param coverage `files: true` on a command that pushes the files of a file
+   *   set, whose configuration objects the library also refuses; leave it out
+   *   on a command whose library calls refuse script text only
    * @returns This command for chaining.
    */
-  writesEsvPlaceholders(): this {
+  writesEsvPlaceholders(coverage: { files?: boolean } = {}): this {
     this.writesEsvPlaceholdersFlag = true;
+    this.esvPlaceholdersInFiles = coverage.files === true;
     if (!this.hasDefaultOption(ALLOW_UNRESOLVED_ESV_ATTRIBUTE)) {
-      this.addOption(unresolvedEsvOption());
+      this.addOption(unresolvedEsvOption(this.esvPlaceholderCoverage()));
     }
-    const allowFailures = this.options.find(
-      (option) => option.attributeName() === 'allowFailures'
-    );
-    if (allowFailures) allowFailures.description = allowFailuresHelpWithEsv();
-    const described = this.description();
-    if (!described.includes(ESV_PLACEHOLDER_HELP_PARAGRAPH)) {
-      if (described) {
-        if (!this.summary()) this.summary(described);
-        this.description(`${described}\n\n${ESV_PLACEHOLDER_HELP_PARAGRAPH}`);
-      } else {
-        this.description(ESV_PLACEHOLDER_HELP_PARAGRAPH);
+    this.applyEsvPlaceholderTexts();
+    return this;
+  }
+
+  /**
+   * What the library guard covers on this command and whether it runs several
+   * items, which decide the help of the override.
+   * @returns the class of this command
+   */
+  private esvPlaceholderCoverage(): { files: boolean; items: boolean } {
+    return {
+      files: this.esvPlaceholdersInFiles,
+      items: this.hasDefaultOption('allowFailures'),
+    };
+  }
+
+  /**
+   * Puts the help of the override, the sentence of `--allow-failures` and the
+   * last paragraph of the description in agreement with the class of this
+   * command. Called by `writesEsvPlaceholders` and by `multiOp`, so that the
+   * order of the two does not matter.
+   */
+  private applyEsvPlaceholderTexts(): void {
+    const coverage = this.esvPlaceholderCoverage();
+    const texts = esvPlaceholderTexts(coverage);
+    for (const option of this.options) {
+      if (option.attributeName() === ALLOW_UNRESOLVED_ESV_ATTRIBUTE) {
+        option.description = texts.optionHelp;
+      } else if (option.attributeName() === 'allowFailures') {
+        option.description = allowFailuresHelpWithEsv(coverage);
       }
     }
-    return this;
+    let described = this.description();
+    if (
+      this.esvPlaceholderParagraph &&
+      described.endsWith(this.esvPlaceholderParagraph)
+    ) {
+      described = described
+        .slice(0, described.length - this.esvPlaceholderParagraph.length)
+        .replace(/\n\n$/, '');
+    }
+    this.esvPlaceholderParagraph = texts.paragraph;
+    if (described) {
+      if (!this.summary()) this.summary(described);
+      this.description(`${described}\n\n${texts.paragraph}`);
+    } else {
+      this.description(texts.paragraph);
+    }
   }
 
   /**
@@ -4436,8 +4489,9 @@ export class FrodoCommand extends FrodoStubCommand {
       command.readsProcessEnvironmentForPlaceholders?.() === true
     );
 
-    // The library refuses a script text that names an ESV placeholder for an ESV
-    // that the tenant does not hold (core 0030). `--allow-unresolved-esv` is the
+    // The library refuses a script text, and on the commands that push a file
+    // set a configuration file, that names an ESV placeholder for an ESV that
+    // the tenant does not hold (core 0030). `--allow-unresolved-esv` is the
     // only way to switch that off, here and for the MCP server (whose
     // request-scoped instances take it from this state). It is set on every
     // call, so that a command never inherits the switch of another one that ran

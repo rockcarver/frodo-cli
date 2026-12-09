@@ -32,7 +32,7 @@ export default function setup() {
     )
     .description('Import content security policy.')
     .multiOp()
-    .writesEsvPlaceholders()
+    .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
       `Usage Examples:\n` +

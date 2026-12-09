@@ -40,7 +40,7 @@ export default function setup() {
       ).conflicts(['roleId'])
     )
     .multiOp()
-    .writesEsvPlaceholders()
+    .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
       `Usage Examples:\n` +
