@@ -482,20 +482,24 @@ test('relative reads and writes honor the configured working directory', async (
 
 test('the default policy file is loaded from the security directory', async () => {
   state.setDirectory(work);
-  const directory = join(work, '.frodo', 'security-scan');
-  mkdirSync(directory, { recursive: true });
-  writeFileSync(
-    join(directory, 'policy.json'),
-    JSON.stringify({ session: { maxIdleMinutes: 1 } })
-  );
-  const result = await scanSecurity({
+  // 30 minutes of idle time is over the built-in limit of 15, and within a limit of 60
+  const idleScan = {
     ...options(),
     checks: ['session.idle-timeout-long'],
     readSource: () => ({ maxIdleTime: 30 }),
     json: true,
-  });
-  expect(result).toBe(0);
+  };
+  await expect(scanSecurity(idleScan)).resolves.toBe(0);
   expect(JSON.parse(stdout()).findings).toHaveLength(1);
+  clear();
+  const directory = join(work, '.frodo', 'security-scan');
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(
+    join(directory, 'policy.json'),
+    JSON.stringify({ session: { maxIdleMinutes: 60 } })
+  );
+  await expect(scanSecurity(idleScan)).resolves.toBe(0);
+  expect(JSON.parse(stdout()).findings).toEqual([]);
 });
 
 test('baseline writes refuse incomplete coverage and leave existing data unchanged', async () => {
