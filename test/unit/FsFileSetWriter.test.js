@@ -585,7 +585,7 @@ describe('a failure of one file does not stop the others', () => {
       const cause = result.failed[0].error.originalErrors[0];
       expect(cause.code).toBe('EACCES');
       expect(cause.syscall).toBe('open');
-      expect(cause.message).toMatch(/^EACCES: permission denied, open '.*locked\/new\.json'$/);
+      expect(cause.message).toBe("EACCES: permission denied, open './locked/new.json'");
       expect(cause.message).not.toContain('.frodo-');
       expect(cause.message).not.toContain('.tmp');
     } finally {
@@ -608,7 +608,7 @@ describe('a failure of one file does not stop the others', () => {
     expect(cause.code).toBe('EXDEV');
     expect(cause.errno).toBe(-18);
     expect(cause.syscall).toBe('rename');
-    expect(cause.message).toMatch(/^EXDEV: cross-device link not permitted, rename '.*a\.json'$/);
+    expect(cause.message).toBe("EXDEV: cross-device link not permitted, rename './a.json'");
     expect(cause.message).not.toContain('.frodo-');
   });
 
