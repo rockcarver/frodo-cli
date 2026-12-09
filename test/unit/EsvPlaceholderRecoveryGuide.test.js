@@ -172,6 +172,23 @@ describe('the recovery guide for ESV placeholders in script text', () => {
     );
   });
 
+  test('6e: says that a configuration object is refused in the same way, that the option is on the commands that push a file set, and that a missing ESV in configuration was not measured', () => {
+    const text = guide();
+    expect(text).toContain(
+      '**It refuses a configuration object in the same way**'
+    );
+    expect(text).toContain(
+      '`config push` command pushes the files of a file set'
+    );
+    // what the guard does for configuration rests on what a wrong guess costs, and the guide says that it was not measured
+    expect(text).toMatch(
+      /That a missing ESV in a configuration value stops AM was not measured \(\*\*UNVERIFIED\*\*\)/
+    );
+    expect(text).toContain(
+      'on the commands that write script text and on the `config push` commands that push the files of a file set'
+    );
+  });
+
   test('7: says "can" and "if" about the cause of a 503, never "because"', () => {
     const text = guide();
     expect(text).toContain('that can be the reason');

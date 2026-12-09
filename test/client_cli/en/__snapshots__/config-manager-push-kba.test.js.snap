@@ -5,25 +5,41 @@ exports[`CLI help interface for 'config push kba' should be expected english 1`]
 
 [Experimental] Import kba configuration.
 
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. When the command finds one, it does not write it and counts it as
+a failed item; --allow-unresolved-esv writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
 
 Options:
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. Never saved as a default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.
 "
 `;

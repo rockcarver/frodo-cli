@@ -34,6 +34,9 @@ const TIMEOUT = 120000;
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
+/** How the advice of the guard starts: it is the same for script text and for a configuration object. */
+const NOT_WRITTEN = 'The script text or configuration object was not written';
+
 const placeholder = (name) => `&${'{'}esv.${name}}`;
 const MISSING = placeholder('example.name');
 const MISSING_ID = 'esv-example-name';
@@ -83,9 +86,9 @@ suite('the ESV placeholder guard against a fake tenant', () => {
   /**
    * Starts the fake, which takes every write, and runs the CLI once against it, without a terminal. `esvs` says what
    * the tenant holds: `{ variables, secrets }` (lists of ids), or nothing for a tenant whose ESV routes answer 404, so
-   * that the lists cannot be read.
+   * that the lists cannot be read. `tenant` adds options of `startFakeAm` for what a command needs besides the ESVs.
    */
-  async function run(args, { esvs, home: environment = {} } = {}) {
+  async function run(args, { esvs, home: environment = {}, tenant = {} } = {}) {
     fakeAm = await startFakeAm({
       journey: 'service-account',
       recordPath: record,
@@ -93,6 +96,8 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       emptyCollections: true,
       realms: ['alpha', 'bravo'],
       ...(esvs ? { variables: esvs.variables, secrets: esvs.secrets } : {}),
+      // what a command needs of the tenant besides the ESVs (the agents of a realm, for example)
+      ...tenant,
     });
     const host = `http://127.0.0.1:${fakeAm.port}/am`;
     const argv = [...args, host, 'alpha', '--type', 'cloud'];
@@ -214,9 +219,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
           output.split(`(id ${MISSING_ID})`).length - 1
         ).toBeGreaterThanOrEqual(2);
         // the way out is printed once for the whole run
-        expect(output.split('The script text was not written').length - 1).toBe(
-          1
-        );
+        expect(output.split(NOT_WRITTEN).length - 1).toBe(1);
         expect(output.split('--allow-unresolved-esv').length - 1).toBe(1);
       },
       TIMEOUT
@@ -250,7 +253,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         expect(output).toContain("with a '-' in the name");
         expect(output).not.toContain('does not exist in this tenant');
         // the advice offers the correction of the name and does not claim that the ESV is missing
-        expect(output).toContain('The script text was not written');
+        expect(output).toContain(NOT_WRITTEN);
         expect(output).toContain(
           "correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name)"
         );
@@ -588,6 +591,395 @@ suite('the ESV placeholder guard against a fake tenant', () => {
     );
   });
 
+  /**
+   * The commands of `config push` that push the files of a file set (core 0030): the library refuses an object whose
+   * file names an ESV placeholder for an ESV that the tenant does not hold, and each of these commands has the
+   * option that writes it anyway. For each: the files of a push of one object that names the missing ESV (the
+   * placeholder stands in a text member of the object, which is what the guard reads), the requests that write it,
+   * and what the fake tenant needs besides the ESVs (the agents of a realm).
+   */
+  const MISSING_IN = (what) => `${what} ${MISSING}`;
+  const agentFiles = (agentType, id, extra = {}) => ({
+    [`realms/alpha/realm-config/agents/${agentType}/${id}.json`]: {
+      _id: id,
+      _type: { _id: agentType, name: agentType, collection: true },
+      description: MISSING_IN('uses'),
+      ...extra,
+    },
+  });
+  const agentWrite = (agentType, id) => [
+    ['PUT', `${ALPHA}/realm-config/agents/${agentType}/${id}`],
+  ];
+  const kbaFiles = {
+    'kba/selfservice.kba.json': {
+      _id: 'selfservice.kba',
+      minimumAnswersToDefine: 1,
+      questions: { 1: { en: MISSING_IN('what is') } },
+    },
+  };
+  const FILE_SET_COMMANDS = [
+    {
+      command: 'access-config',
+      files: {
+        'access-config/access.json': {
+          _id: 'access',
+          configs: [
+            {
+              pattern: 'info/*',
+              roles: '*',
+              methods: 'read',
+              actions: '*',
+              description: MISSING_IN('uses'),
+            },
+          ],
+        },
+      },
+      writes: [['PUT', '/openidm/config/access']],
+    },
+    {
+      command: 'audit',
+      files: {
+        'audit/audit.json': {
+          _id: 'audit',
+          auditServiceConfig: { description: MISSING_IN('uses') },
+        },
+      },
+      writes: [['PUT', '/openidm/config/audit']],
+    },
+    {
+      command: 'cookie-domains',
+      files: {
+        'cookie-domains/cookie-domains.json': {
+          domains: ['example.com'],
+          description: MISSING_IN('uses'),
+        },
+      },
+      writes: [['PUT', '/environment/cookie-domains']],
+    },
+    {
+      command: 'csp',
+      files: {
+        'csp/csp.json': {
+          enforced: {
+            active: false,
+            directives: { 'frame-ancestors': [MISSING] },
+          },
+          'report-only': {
+            active: true,
+            directives: { 'frame-ancestors': [MISSING] },
+          },
+        },
+      },
+      writes: [
+        ['PUT', '/environment/content-security-policy/enforced'],
+        ['PUT', '/environment/content-security-policy/report-only'],
+      ],
+    },
+    {
+      command: 'email-provider',
+      files: {
+        'email-provider/external.email.json': {
+          _id: 'external.email',
+          host: 'smtp.example.com',
+          port: 25,
+          description: MISSING_IN('uses'),
+        },
+      },
+      writes: [['PUT', '/openidm/config/external.email']],
+    },
+    {
+      command: 'endpoints',
+      files: {
+        'endpoints/e1/e1.json': {
+          _id: 'endpoint/e1',
+          context: 'endpoint/e1',
+          type: 'text/javascript',
+          file: 'e1.js',
+          description: MISSING_IN('uses'),
+        },
+        'endpoints/e1/e1.js': 'var x = 1;',
+      },
+      writes: [['PUT', '/openidm/config/endpoint/e1']],
+    },
+    {
+      command: 'idm-authentication',
+      files: {
+        'idm-authentication-config/authentication.json': {
+          _id: 'authentication',
+          rsFilter: { description: MISSING_IN('uses') },
+        },
+      },
+      writes: [['PUT', '/openidm/config/authentication']],
+    },
+    {
+      command: 'internal-roles',
+      files: {
+        'internal-roles/zz-role.json': {
+          _id: 'zz-role',
+          name: 'zz-role',
+          description: MISSING_IN('uses'),
+          privileges: [
+            {
+              name: 'zz',
+              path: 'managed/alpha_user',
+              actions: [],
+              permissions: ['VIEW'],
+            },
+          ],
+        },
+      },
+      writes: [['PUT', '/openidm/internal/role/zz-role']],
+    },
+    {
+      command: 'kba',
+      files: kbaFiles,
+      writes: [['PUT', '/openidm/config/selfservice.kba']],
+    },
+    {
+      command: 'locales',
+      files: {
+        'locales/fr.json': {
+          _id: 'uilocale/fr',
+          admin: { title: MISSING_IN('uses') },
+        },
+      },
+      writes: [['PUT', '/openidm/config/uilocale/fr']],
+    },
+    {
+      command: 'connector-servers',
+      files: {
+        'sync/rcs/provisioner.openicf.connectorinfoprovider.json': {
+          _id: 'provisioner.openicf.connectorinfoprovider',
+          connectorsLocation: 'connectors',
+          remoteConnectorServers: [
+            { name: 'rcs', host: 'rcs.example.com', port: 8759, key: MISSING },
+          ],
+        },
+      },
+      writes: [
+        ['PUT', '/openidm/config/provisioner.openicf.connectorinfoprovider'],
+      ],
+    },
+    {
+      command: 'schedules',
+      files: {
+        'schedules/sch1/sch1.json': {
+          _id: 'schedule/sch1',
+          enabled: false,
+          persisted: true,
+          type: 'cron',
+          schedule: '0 0 * * * ?',
+          description: MISSING_IN('uses'),
+          invokeService: 'script',
+          invokeContext: {
+            script: { type: 'text/javascript', file: 'sch1.js' },
+          },
+        },
+        'schedules/sch1/sch1.js': 'var y = 2;',
+      },
+      writes: [['PUT', '/openidm/config/schedule/sch1']],
+    },
+    {
+      command: 'terms-and-conditions',
+      files: {
+        'terms-conditions/terms-conditions.json': {
+          _id: 'selfservice.terms',
+          active: '0.1',
+          description: MISSING_IN('uses'),
+          versions: [
+            {
+              version: '0.1',
+              termsTranslations: { en: { file: '0.1/en.html' } },
+            },
+          ],
+        },
+        'terms-conditions/0.1/en.html': '<p>terms</p>',
+      },
+      writes: [['PUT', '/openidm/config/selfservice.terms']],
+    },
+    {
+      command: 'ui-config',
+      files: {
+        'ui/ui-configuration.json': {
+          _id: 'ui/configuration',
+          configuration: { lang: 'en', description: MISSING_IN('uses') },
+        },
+      },
+      writes: [['PUT', '/openidm/config/ui/configuration']],
+    },
+    {
+      command: 'nodes',
+      files: {
+        'custom-nodes/nodes/n1/n1.json': {
+          _id: 'n1',
+          displayName: 'n1',
+          description: MISSING_IN('uses'),
+          script: { file: 'n1.js' },
+        },
+        'custom-nodes/nodes/n1/n1.js': 'outcome = "true";',
+      },
+      writes: [['POST', '/am/json/node-designer/node-type']],
+    },
+    {
+      command: 'agents',
+      files: agentFiles('WebAgent', 'web-a'),
+      writes: agentWrite('WebAgent', 'web-a'),
+    },
+    {
+      command: 'oauth2-agents',
+      files: agentFiles('WebAgent', 'web-a'),
+      writes: agentWrite('WebAgent', 'web-a'),
+    },
+    {
+      command: 'aiagents',
+      files: agentFiles('AIAgent', 'ai-a'),
+      tenant: { agents: { alpha: { AIAgent: [] } } },
+      writes: agentWrite('AIAgent', 'ai-a'),
+    },
+    {
+      command: 'oauth-cimd-profiles',
+      files: agentFiles('CIMDProfile', 'zion-agents'),
+      tenant: { agents: { alpha: { CIMDProfile: [] } } },
+      writes: agentWrite('CIMDProfile', 'zion-agents'),
+    },
+    {
+      command: 'oauth-issuers',
+      files: agentFiles('TrustedJwtIssuer', 'zion-issuer', {
+        issuer: 'https://zion-issuer.example.com',
+        allowedSubjects: ['zion-subject'],
+      }),
+      writes: agentWrite('TrustedJwtIssuer', 'zion-issuer'),
+    },
+    {
+      command: 'oauth-software-publishers',
+      files: agentFiles('SoftwarePublisher', 'zion-publisher', {
+        issuer: 'https://zion-publisher.example.com',
+      }),
+      tenant: { agents: { alpha: { SoftwarePublisher: [] } } },
+      writes: agentWrite('SoftwarePublisher', 'zion-publisher'),
+    },
+    {
+      command: 'all-static',
+      files: kbaFiles,
+      writes: [['PUT', '/openidm/config/selfservice.kba']],
+    },
+  ];
+
+  describe('config push of the files of a file set', () => {
+    const NONE = { esvs: { variables: [], secrets: [] } };
+    const OVERRIDE = '--allow-unresolved-esv';
+
+    /** Whether the requests of this run include every write of the table row. */
+    const wroteAll = (row) =>
+      row.writes.every(([method, urlPath]) => wrote(method, urlPath));
+    const wroteNone = (row) =>
+      row.writes.every(([method, urlPath]) => !wrote(method, urlPath));
+    /** The requests that asked the tenant for its ESV lists, as the paths of the two reads. */
+    const esvReads = () =>
+      requests()
+        .filter(
+          ({ method, url }) =>
+            method === 'GET' && /\/environment\/(variables|secrets)/.test(url)
+        )
+        .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
+
+    it('the table names 22 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(22);
+      const names = FILE_SET_COMMANDS.map(({ command }) => command);
+      expect(new Set(names).size).toBe(22);
+    });
+
+    describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
+      const args = (...more) => [
+        'config',
+        'push',
+        row.command,
+        '-D',
+        work,
+        ...more,
+      ];
+      const tenant = row.tenant ?? {};
+
+      it(
+        'refuses an object that names an ESV the tenant does not hold: exit 1, nothing written, the message and the way out name the option, the ESVs are read once',
+        async () => {
+          write(row.files);
+
+          const { code, output } = await run(args(), { ...NONE, tenant });
+
+          expect(code).toBe(1);
+          expect(wroteNone(row)).toBe(true);
+          expect(output).toContain(`(id ${MISSING_ID})`);
+          expect(output).toContain(NOT_WRITTEN);
+          expect(output).toContain(OVERRIDE);
+          expect(output.split(NOT_WRITTEN).length - 1).toBe(1);
+          expect(esvReads()).toEqual(['variables', 'secrets']);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'writes it with --allow-unresolved-esv, without asking the tenant for its ESVs',
+        async () => {
+          write(row.files);
+
+          const { code, output } = await run(args(OVERRIDE), {
+            ...NONE,
+            tenant,
+          });
+
+          expect(code).toBe(0);
+          expect(wroteAll(row)).toBe(true);
+          expect(esvReads()).toEqual([]);
+          expect(output).not.toContain(NOT_WRITTEN);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'writes it when the ESV is listed, with no option',
+        async () => {
+          write(row.files);
+
+          const { code } = await run(args(), {
+            esvs: { variables: [MISSING_ID], secrets: [] },
+            tenant,
+          });
+
+          expect(code).toBe(0);
+          expect(wroteAll(row)).toBe(true);
+          expect(esvReads()).toEqual(['variables', 'secrets']);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'refuses as unverified when the ESVs of the tenant cannot be read, and writes with the option',
+        async () => {
+          write(row.files);
+
+          const refused = await run(args(), { tenant });
+
+          expect(refused.code).toBe(1);
+          expect(wroteNone(row)).toBe(true);
+          expect(refused.output).toContain('cannot be read');
+          expect(refused.output).toContain('fr:idc:esv:read');
+          expect(refused.output).toContain(NOT_WRITTEN);
+          expect(refused.output).toContain(OVERRIDE);
+          fakeAm.stop();
+          fs.rmSync(record, { force: true });
+
+          const allowed = await run(args(OVERRIDE), { tenant });
+
+          expect(allowed.code).toBe(0);
+          expect(wroteAll(row)).toBe(true);
+          expect(esvReads()).toEqual([]);
+        },
+        TIMEOUT
+      );
+    });
+  });
+
   describe('journey import of one journey (-i)', () => {
     const NONE = { esvs: { variables: [], secrets: [] } };
 
@@ -639,9 +1031,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         expect(wrote('PUT', `${ALPHA}/scripts/${scriptId}`)).toBe(false);
         expect(refused.output).toContain(`(id ${MISSING_ID})`);
         // the same advice as the commands that print the error themselves, once
-        expect(
-          refused.output.split('The script text was not written').length - 1
-        ).toBe(1);
+        expect(refused.output.split(NOT_WRITTEN).length - 1).toBe(1);
         expect(refused.output).toContain('Create the ESV first');
         expect(refused.output).toContain('--allow-unresolved-esv');
         fakeAm.stop();
@@ -663,7 +1053,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
 
         expect(allowed.code).toBe(0);
         expect(wrote('PUT', `${ALPHA}/scripts/${scriptId}`)).toBe(true);
-        expect(allowed.output).not.toContain('The script text was not written');
+        expect(allowed.output).not.toContain(NOT_WRITTEN);
       },
       TIMEOUT
     );

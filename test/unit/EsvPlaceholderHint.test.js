@@ -9,18 +9,21 @@ import {
 import {
   ESV_PLACEHOLDER_RECOVERY_DOC,
   ESV_PLACEHOLDER_UNRESOLVED_HINT,
+  ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
   ESV_PLACEHOLDER_UNVERIFIED_HINT,
+  ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
   esvPlaceholderHintFor,
   esvPlaceholderHintOnce,
   startHintRun,
 } from '../../src/utils/EsvPlaceholderHint.ts';
 
-// frodo-lib refuses to write a script text that names an ESV placeholder for an
-// ESV the tenant does not hold (ESV_PLACEHOLDER_UNRESOLVED), or whose ESVs it
-// cannot read (ESV_PLACEHOLDER_UNVERIFIED), and its message names no option of
-// this command line. The advice is ours: printError prints it after the error
-// of a command that wrote script text (the same way as the air-gapped advice),
-// and the table of hints gives it to the result of an MCP tool.
+// frodo-lib refuses to write a script text, or a configuration object that a push
+// of a file set writes, that names an ESV placeholder for an ESV the tenant does
+// not hold (ESV_PLACEHOLDER_UNRESOLVED), or whose ESVs it cannot read
+// (ESV_PLACEHOLDER_UNVERIFIED), and its message names no option of this command
+// line. The advice is ours: printError prints it after the error of a command
+// that wrote script text or pushed a file set (the same way as the air-gapped
+// advice), and the table of hints gives its variant to the result of an MCP tool.
 //
 // A placeholder is never written here as a literal that frodo could import:
 // the messages are built from parts.
@@ -105,32 +108,78 @@ describe('recognising a refusal of the ESV placeholder guard', () => {
     expect(esvPlaceholderHintFor(loop)).toBeUndefined();
   });
 
-  test('5: the table of hints by code (MCP tool results) has the same advice, found through a wrapper', () => {
+  test('5: the table of hints by code (MCP tool results) has the advice of the MCP variant, found through a wrapper', () => {
     expect(ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNRESOLVED).toBe(
-      ESV_PLACEHOLDER_UNRESOLVED_HINT
+      ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT
     );
     expect(ERROR_CODE_HINTS.ESV_PLACEHOLDER_UNVERIFIED).toBe(
-      ESV_PLACEHOLDER_UNVERIFIED_HINT
+      ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT
     );
     expect(errorHintFor(new FrodoError('wrapper', unresolved()))).toBe(
-      ESV_PLACEHOLDER_UNRESOLVED_HINT
+      ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT
     );
+  });
+
+  test('5b: the variants differ in the way out only: the command line names the option, the MCP table says who can set it', () => {
+    const WAY_OUT = ' a person can write it anyway with --allow-unresolved-esv';
+    const MCP_WAY_OUT =
+      "(on 'frodo mcp server start' for the tools of an MCP server; no tool call can set it)";
+    for (const [cli, mcp] of [
+      [ESV_PLACEHOLDER_UNRESOLVED_HINT, ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT],
+      [ESV_PLACEHOLDER_UNVERIFIED_HINT, ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT],
+    ]) {
+      // the advice before the way out is the same words
+      expect(mcp.split(WAY_OUT)[0]).toBe(cli.split(WAY_OUT)[0]);
+      expect(cli).toContain(`${WAY_OUT}. See ${ESV_PLACEHOLDER_RECOVERY_DOC}`);
+      expect(mcp).toContain(
+        `${WAY_OUT} ${MCP_WAY_OUT}. See ${ESV_PLACEHOLDER_RECOVERY_DOC}`
+      );
+      // the command line never names the MCP server: its commands have the option and no tool is involved
+      expect(cli).not.toMatch(/MCP|mcp/);
+    }
   });
 });
 
 describe('what the advice says', () => {
   test('6: the advice for a missing ESV names the ways out: create the ESV, take the placeholder out, or the override of a person', () => {
-    const hint = ESV_PLACEHOLDER_UNRESOLVED_HINT;
-    expect(hint).toContain('Create the ESV first if it does not exist');
-    expect(hint).toContain(
-      'take the placeholder out of the text, comments included'
+    for (const hint of [
+      ESV_PLACEHOLDER_UNRESOLVED_HINT,
+      ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
+    ]) {
+      expect(hint).toContain('Create the ESV first if it does not exist');
+      expect(hint).toContain(
+        'take the placeholder out of the script text or the configuration, comments included'
+      );
+      expect(hint).toContain('--allow-unresolved-esv');
+      // "if", never "because"
+      expect(hint).toContain('If you know the ESV will exist');
+      expect(hint).not.toMatch(/\bbecause\b/i);
+    }
+    // the tools of an MCP server cannot set the option: the table says who can
+    expect(ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT).toContain(
+      "'frodo mcp server start'"
     );
-    expect(hint).toContain('--allow-unresolved-esv');
-    expect(hint).toContain("'frodo mcp server start'");
-    expect(hint).toContain('no tool call can set it');
-    // "if", never "because"
-    expect(hint).toContain('If you know the ESV will exist');
-    expect(hint).not.toMatch(/\bbecause\b/i);
+    expect(ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT).toContain(
+      'no tool call can set it'
+    );
+  });
+
+  test('6a: both pieces of advice are true for script text and for a configuration object: they say what was not written in words that fit both, never "the script text was not written"', () => {
+    for (const hint of [
+      ESV_PLACEHOLDER_UNRESOLVED_HINT,
+      ESV_PLACEHOLDER_UNVERIFIED_HINT,
+      ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
+      ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
+    ]) {
+      expect(
+        hint.startsWith(
+          'The script text or configuration object was not written: '
+        )
+      ).toBe(true);
+      expect(hint).not.toContain('The script text was not written');
+      // the way out writes "it", which is the text or the object
+      expect(hint).not.toContain('write the text anyway');
+    }
   });
 
   test('6b: the advice for an unresolved placeholder is true in each of the three cases of the refusal: the ESV does not exist, the typed name has a - in it, the ESV is a secret that placeholders may not name', () => {
@@ -150,11 +199,15 @@ describe('what the advice says', () => {
   });
 
   test('7: the advice for a list that could not be read names the scope and the override, and says "if"', () => {
-    const hint = ESV_PLACEHOLDER_UNVERIFIED_HINT;
-    expect(hint).toContain('fr:idc:esv:read');
-    expect(hint).toContain('--allow-unresolved-esv');
-    expect(hint).toContain('If you know that every ESV');
-    expect(hint).not.toMatch(/\bbecause\b/i);
+    for (const hint of [
+      ESV_PLACEHOLDER_UNVERIFIED_HINT,
+      ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
+    ]) {
+      expect(hint).toContain('fr:idc:esv:read');
+      expect(hint).toContain('--allow-unresolved-esv');
+      expect(hint).toContain('If you know that every ESV it names exists');
+      expect(hint).not.toMatch(/\bbecause\b/i);
+    }
   });
 
   test('7b: both end with a link to the recovery guide, which exists in this repository', async () => {
@@ -162,6 +215,8 @@ describe('what the advice says', () => {
     for (const hint of [
       ESV_PLACEHOLDER_UNRESOLVED_HINT,
       ESV_PLACEHOLDER_UNVERIFIED_HINT,
+      ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
+      ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
     ]) {
       expect(hint.endsWith(` See ${ESV_PLACEHOLDER_RECOVERY_DOC}`)).toBe(true);
     }
@@ -176,6 +231,8 @@ describe('what the advice says', () => {
     for (const hint of [
       ESV_PLACEHOLDER_UNRESOLVED_HINT,
       ESV_PLACEHOLDER_UNVERIFIED_HINT,
+      ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
+      ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
     ]) {
       expect(hint).not.toContain('&{');
     }
