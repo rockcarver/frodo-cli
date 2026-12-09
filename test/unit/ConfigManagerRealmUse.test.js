@@ -12,6 +12,18 @@ import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
 import { ALL_RENAMES } from '../utils/ConfigManagerRenames.js';
 
 /**
+ * The commands outside the config tree that also read "no realm" as "every realm" and declare it with
+ * `.usesRealm()`: the read-only security scan and the commands that compare with it.
+ */
+const USES_REALM_OUTSIDE_THE_CONFIG_TREE = [
+  'frodo security baseline create',
+  'frodo security baseline diff',
+  'frodo security baseline update',
+  'frodo security describe',
+  'frodo security scan',
+];
+
+/**
  * Every config-manager command is one of two kinds, and must say which:
  *
  * - it USES its realm positional: no realm means every realm, the post-auth
@@ -146,8 +158,21 @@ describe('config pull, push, migrate and promote commands and their realm', () =
     expect(others.map(fullName)).toContain('frodo journey list');
     expect(others.map(fullName)).toContain('frodo config export');
     expect(others.map(fullName)).toContain('frodo config import');
-    expect(others.some((leaf) => realmUseOf(leaf))).toBe(false);
+    // the realm picker closes only for a command of the config tree that ignores its realm
     expect(others.some((leaf) => ignoresRealm(leaf))).toBe(false);
+  });
+
+  it('knows the commands outside config pull, push, migrate and promote that use their realm: the ones of frodo security that cover every realm', () => {
+    const others = leaves.filter((leaf) => !isConfigManagerCommand(leaf));
+    expect(
+      others
+        .filter((leaf) => realmUseOf(leaf))
+        .map(fullName)
+        .sort()
+    ).toEqual(USES_REALM_OUTSIDE_THE_CONFIG_TREE);
+    expect(
+      others.filter((leaf) => realmUseOf(leaf)?.tenantWide).map(fullName)
+    ).toEqual([]);
   });
 
   it('declares .usesRealm() on exactly the commands that use their realm', () => {
