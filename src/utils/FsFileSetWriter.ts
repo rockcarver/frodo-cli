@@ -347,7 +347,9 @@ async function writeOne(
       );
       break;
     } catch (error) {
-      if (codeOf(error) !== 'EEXIST' || attempt >= 4) throw error;
+      if (codeOf(error) !== 'EEXIST' || attempt >= 4) {
+        throw namingTheTarget(error, temporary, target);
+      }
     }
   }
   try {
@@ -364,9 +366,49 @@ async function writeOne(
     claimed.set(target, file.path);
   } catch (error) {
     await fs.promises.rm(temporary, { force: true }).catch(() => undefined);
-    throw error;
+    throw namingTheTarget(error, temporary, target);
   }
   return target;
+}
+
+/**
+ * An error of the system for the temporary file, as an error for the file that was to be written. The name of the temporary
+ * file is made up for each write (`.frodo-<8 hex digits>.tmp`), so it is not a file that the person knows and it is not the
+ * same in two runs: `EACCES: permission denied, open '.frodo-a2a2f1fc.tmp'` says nothing that the person can look for, and a
+ * report of it cannot be compared with another. The words of the system stay, with the file that was to be written in its place.
+ * @param {unknown} error what the system threw
+ * @param {string} temporary the path of the temporary file
+ * @param {string} target the path of the file that was to be written
+ * @returns {unknown} the error as it is when its words do not name the temporary file; otherwise a copy that names the target (with the code, the number and the call of the system)
+ */
+function namingTheTarget(
+  error: unknown,
+  temporary: string,
+  target: string
+): unknown {
+  // `instanceof Error` is false for an error of the system when the code runs in another realm (a test)
+  const { message, name } = (error ?? {}) as {
+    message?: unknown;
+    name?: unknown;
+  };
+  if (typeof message !== 'string' || !message.includes(temporary)) return error;
+  // a rename names both files: `rename 'temporary' -> 'target'` is the one file that was to be written
+  const copy = new Error(
+    message
+      .split(`'${temporary}' -> '${target}'`)
+      .join(`'${target}'`)
+      .split(temporary)
+      .join(target)
+  );
+  if (typeof name === 'string') copy.name = name;
+  for (const key of ['code', 'errno', 'syscall']) {
+    if (key in (error as object)) {
+      (copy as unknown as Record<string, unknown>)[key] = (
+        error as unknown as Record<string, unknown>
+      )[key];
+    }
+  }
+  return copy;
 }
 
 /**

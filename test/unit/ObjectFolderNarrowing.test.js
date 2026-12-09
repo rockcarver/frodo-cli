@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it, jest } from '@jest/globals';
 
 /**
@@ -8,8 +11,10 @@ import { describe, expect, it, jest } from '@jest/globals';
  * so that a broken file next to the named one still fails the run). Pure but for the reader: files here are in memory.
  */
 const {
+  filledText,
   narrowedObjectPull,
   readerOfObjectFolders,
+  unescapedText,
   withoutNotOfType,
   nothingSeen,
 } = await import('../../src/ops/ObjectFolderNarrowing.ts');
@@ -221,6 +226,23 @@ describe('withoutNotOfType', () => {
   });
 });
 
+/**
+ * What the reader of a push is given besides the files: the values of the placeholders (`values`, by name; the process
+ * environment is used for a name only when `useProcessEnvironment` is true, as the state of the library does) and the paths
+ * that are links that cannot be followed.
+ */
+const surroundings = ({
+  values = {},
+  useProcessEnvironment = false,
+  links = [],
+} = {}) => ({
+  values: {
+    getEnv: (name) => values[name],
+    getUseProcessEnvironmentForPlaceholders: () => useProcessEnvironment,
+  },
+  isLinkThatCannotBeFollowed: async (setPath) => links.includes(setPath),
+});
+
 /** A reader over files in memory: the folders are the first names of the paths. */
 function memoryReader(files) {
   const reader = {
@@ -266,7 +288,8 @@ describe('readerOfObjectFolders', () => {
       memoryReader(treeOf(['zion-ping', 'zion-echo', 'matrix-groovy'])),
       FOLDER,
       chooseNamed('zion-echo'),
-      seen
+      seen,
+      surroundings()
     );
     expect(await reader.listDirectory(FOLDER)).toEqual([
       { name: 'zion-echo', isDirectory: true },
@@ -285,7 +308,8 @@ describe('readerOfObjectFolders', () => {
       }),
       FOLDER,
       chooseNamed('zion-echo'),
-      seen
+      seen,
+      surroundings()
     );
     expect(
       (await reader.listDirectory(FOLDER)).map(({ name }) => name)
@@ -304,7 +328,9 @@ describe('readerOfObjectFolders', () => {
         keep: object.displayName === 'a${X}b',
         found: object.displayName === 'a${X}b',
       }),
-      seen
+      seen,
+      // the neighbour holds a placeholder that a value fills: it is the text that the library will push
+      surroundings({ values: { Y: 'filled' } })
     );
     expect(
       (await reader.listDirectory(FOLDER)).map(({ name }) => name)
@@ -320,7 +346,8 @@ describe('readerOfObjectFolders', () => {
       }),
       FOLDER,
       chooseNamed('no-such-object'),
-      nothingSeen()
+      nothingSeen(),
+      surroundings()
     );
     expect(
       (await reader.listDirectory(FOLDER)).map(({ name }) => name)
@@ -332,7 +359,8 @@ describe('readerOfObjectFolders', () => {
       memoryReader({ ...treeOf(['zion-ping']), [`${FOLDER}/stray.txt`]: 'x' }),
       FOLDER,
       chooseNamed('no-such-object'),
-      nothingSeen()
+      nothingSeen(),
+      surroundings()
     );
     expect(await reader.listDirectory(FOLDER)).toEqual([
       { name: 'stray.txt', isDirectory: false },
@@ -345,7 +373,8 @@ describe('readerOfObjectFolders', () => {
       memoryReader({}),
       FOLDER,
       chooseNamed('zion-echo'),
-      seen
+      seen,
+      surroundings()
     );
     expect(await reader.listDirectory('other-folder')).toBeUndefined();
     expect(seen.folderMissing).toBe(false);
@@ -360,7 +389,8 @@ describe('readerOfObjectFolders', () => {
       memoryReader(treeOf(['zion-ping', 'zion-echo'])),
       FOLDER,
       (object) => ({ keep: false, found: object._id === 'endpoint/zion-echo' }),
-      seen
+      seen,
+      surroundings()
     );
     expect(await reader.listDirectory(FOLDER)).toEqual([]);
     expect(seen.found).toBe(true);
@@ -372,7 +402,8 @@ describe('readerOfObjectFolders', () => {
       memoryReader(treeOf(['zion-ping'])),
       FOLDER,
       chooseNamed('zion-echo'),
-      seen
+      seen,
+      surroundings()
     );
     expect(await reader.listDirectory(FOLDER)).toEqual([]);
     expect(seen.found).toBe(false);
@@ -384,7 +415,8 @@ describe('readerOfObjectFolders', () => {
       inner,
       FOLDER,
       chooseNamed('zion-echo'),
-      nothingSeen()
+      nothingSeen(),
+      surroundings()
     );
     await reader.listDirectory(FOLDER);
     expect(inner.readFile.mock.calls.map(([path]) => path)).toEqual([
@@ -396,7 +428,13 @@ describe('readerOfObjectFolders', () => {
   it('lists everything and reads no file when nothing narrows the push', async () => {
     const inner = memoryReader(treeOf(['zion-ping', 'zion-echo']));
     const seen = nothingSeen();
-    const reader = readerOfObjectFolders(inner, FOLDER, undefined, seen);
+    const reader = readerOfObjectFolders(
+      inner,
+      FOLDER,
+      undefined,
+      seen,
+      surroundings()
+    );
     expect(
       (await reader.listDirectory(FOLDER)).map(({ name }) => name)
     ).toEqual(['zion-echo', 'zion-ping']);
@@ -410,10 +448,375 @@ describe('readerOfObjectFolders', () => {
       inner,
       FOLDER,
       chooseNamed('zion-ping'),
-      nothingSeen()
+      nothingSeen(),
+      surroundings()
     );
     expect(await reader.readFile('endpoints/zion-ping/zion-ping.js')).toBe(
       '// zion-ping\n'
     );
+  });
+
+  describe('the text that a folder holds is filled before it is read, as the library fills it', () => {
+    /** The text of an object file whose `"zz"` holds a placeholder where a number stands: it is no JSON until a value fills it. */
+    const unquoted = (name, placeholder = '${X}') =>
+      `{ "_id": "endpoint/${name}", "zz": ${placeholder} }`;
+
+    it('leaves out a neighbour whose JSON is JSON only once -E has filled an unquoted placeholder, and finds the named object', async () => {
+      const seen = nothingSeen();
+      const reader = readerOfObjectFolders(
+        memoryReader({
+          ...treeOf(['zion-echo']),
+          [`${FOLDER}/nb/nb.json`]: unquoted('neighbour'),
+        }),
+        FOLDER,
+        chooseNamed('zion-echo'),
+        seen,
+        surroundings({ values: { X: '1' } })
+      );
+      expect(
+        (await reader.listDirectory(FOLDER)).map(({ name }) => name)
+      ).toEqual(['zion-echo']);
+      expect(seen.found).toBe(true);
+    });
+
+    it('finds the named object although its JSON is JSON only once the placeholder is filled', async () => {
+      const seen = nothingSeen();
+      const reader = readerOfObjectFolders(
+        memoryReader({
+          [`${FOLDER}/nb/nb.json`]: unquoted('zion-echo'),
+          ...treeOf(['zion-ping']),
+        }),
+        FOLDER,
+        chooseNamed('zion-echo'),
+        seen,
+        surroundings({ values: { X: '1' } })
+      );
+      expect(
+        (await reader.listDirectory(FOLDER)).map(({ name }) => name)
+      ).toEqual(['nb']);
+      expect(seen.found).toBe(true);
+    });
+
+    it('says nothing was found, and lists no folder, when the only folder that holds the placeholder is not the named object', async () => {
+      const seen = nothingSeen();
+      const reader = readerOfObjectFolders(
+        memoryReader({ [`${FOLDER}/nb/nb.json`]: unquoted('neighbour') }),
+        FOLDER,
+        chooseNamed('absent'),
+        seen,
+        surroundings({ values: { X: '1' } })
+      );
+      expect(await reader.listDirectory(FOLDER)).toEqual([]);
+      expect(seen.found).toBe(false);
+    });
+
+    it('keeps a folder whose placeholder has no value, so that the library fails it with the name of the placeholder', async () => {
+      const reader = readerOfObjectFolders(
+        memoryReader({
+          ...treeOf(['zion-echo']),
+          [`${FOLDER}/nb/nb.json`]: unquoted('neighbour'),
+        }),
+        FOLDER,
+        chooseNamed('zion-echo'),
+        nothingSeen(),
+        surroundings()
+      );
+      expect(
+        (await reader.listDirectory(FOLDER)).map(({ name }) => name)
+      ).toEqual(['nb', 'zion-echo']);
+    });
+
+    it('keeps a folder whose JSON is no JSON even when its placeholder is filled', async () => {
+      const reader = readerOfObjectFolders(
+        memoryReader({
+          ...treeOf(['zion-echo']),
+          [`${FOLDER}/nb/nb.json`]: '{ "zz": ${X}, ',
+        }),
+        FOLDER,
+        chooseNamed('zion-echo'),
+        nothingSeen(),
+        surroundings({ values: { X: '1' } })
+      );
+      expect(
+        (await reader.listDirectory(FOLDER)).map(({ name }) => name)
+      ).toEqual(['nb', 'zion-echo']);
+    });
+
+    it('fills from the process environment only when the switch of the state is on', async () => {
+      process.env.OBJECT_FOLDER_NARROWING_X = '1';
+      try {
+        const files = {
+          ...treeOf(['zion-echo']),
+          [`${FOLDER}/nb/nb.json`]: unquoted(
+            'neighbour',
+            '${OBJECT_FOLDER_NARROWING_X}'
+          ),
+        };
+        const names = async (around) =>
+          (
+            await readerOfObjectFolders(
+              memoryReader(files),
+              FOLDER,
+              chooseNamed('zion-echo'),
+              nothingSeen(),
+              around
+            ).listDirectory(FOLDER)
+          ).map(({ name }) => name);
+
+        expect(
+          await names(surroundings({ useProcessEnvironment: true }))
+        ).toEqual(['zion-echo']);
+        expect(await names(surroundings())).toEqual(['nb', 'zion-echo']);
+      } finally {
+        delete process.env.OBJECT_FOLDER_NARROWING_X;
+      }
+    });
+
+    it('decodes a BASE64 placeholder, and does not fill an escaped one', async () => {
+      const reader = readerOfObjectFolders(
+        memoryReader({
+          [`${FOLDER}/nb/nb.json`]:
+            '{ "_id": "endpoint/${BASE64:ID}", "note": "\\\\${X}" }',
+        }),
+        FOLDER,
+        (object) => ({
+          keep: object._id === 'endpoint/decoded' && object.note === '${X}',
+          found: true,
+        }),
+        nothingSeen(),
+        surroundings({
+          values: { ID: Buffer.from('decoded').toString('base64') },
+        })
+      );
+      expect(
+        (await reader.listDirectory(FOLDER)).map(({ name }) => name)
+      ).toEqual(['nb']);
+    });
+  });
+
+  describe('a link that cannot be followed', () => {
+    it('is listed as a folder, so that the library lists it and fails it, when nothing narrows the push', async () => {
+      const reader = readerOfObjectFolders(
+        memoryReader({
+          ...treeOf(['zion-echo']),
+          [`${FOLDER}/linked`]: 'a link that leaves the folder',
+          [`${FOLDER}/stray.txt`]: 'a file',
+        }),
+        FOLDER,
+        undefined,
+        nothingSeen(),
+        surroundings({ links: [`${FOLDER}/linked`] })
+      );
+      // the memory reader lists a file of the folder of the type as a name that is not a directory
+      expect(await reader.listDirectory(FOLDER)).toEqual([
+        { name: 'linked', isDirectory: true },
+        { name: 'stray.txt', isDirectory: false },
+        { name: 'zion-echo', isDirectory: true },
+      ]);
+    });
+
+    it('is kept when an object is named, because it cannot be read to tell which object it is', async () => {
+      const reader = readerOfObjectFolders(
+        memoryReader({
+          ...treeOf(['zion-echo', 'zion-ping']),
+          [`${FOLDER}/linked`]: new Error('the link leaves the folder'),
+        }),
+        FOLDER,
+        chooseNamed('zion-echo'),
+        nothingSeen(),
+        surroundings({ links: [`${FOLDER}/linked`] })
+      );
+      expect(
+        (await reader.listDirectory(FOLDER)).map(({ name }) => name)
+      ).toEqual(['linked', 'zion-echo']);
+    });
+
+    it('is left as a name that is not a directory when the test for it fails', async () => {
+      const reader = readerOfObjectFolders(
+        memoryReader({ [`${FOLDER}/linked`]: 'x' }),
+        FOLDER,
+        undefined,
+        nothingSeen(),
+        {
+          ...surroundings(),
+          isLinkThatCannotBeFollowed: async () => {
+            throw new Error('cannot look');
+          },
+        }
+      );
+      expect(await reader.listDirectory(FOLDER)).toEqual([
+        { name: 'linked', isDirectory: false },
+      ]);
+    });
+
+    it('is asked about nothing else than an entry of the folder of the type that is not a directory', async () => {
+      const asked = [];
+      const reader = readerOfObjectFolders(
+        memoryReader({
+          ...treeOf(['zion-echo']),
+          [`${FOLDER}/stray.txt`]: 'a file',
+          'elsewhere/x.txt': 'x',
+        }),
+        FOLDER,
+        undefined,
+        nothingSeen(),
+        {
+          ...surroundings(),
+          isLinkThatCannotBeFollowed: async (setPath) => {
+            asked.push(setPath);
+            return false;
+          },
+        }
+      );
+      await reader.listDirectory(FOLDER);
+      await reader.listDirectory('elsewhere');
+      expect(asked).toEqual([`${FOLDER}/stray.txt`]);
+    });
+  });
+});
+
+describe('the escape of a name that holds `${`', () => {
+  it('is undone once, not twice: a literal backslash before the placeholder stays', () => {
+    const text = '{ "displayName": "a\\\\\\\\${X}b" }';
+    const narrowed = narrowedObjectPull(
+      {
+        fileSet: {
+          files: [{ path: `${FOLDER}/a/a.json`, content: text }],
+          ownedFolders: [FOLDER],
+        },
+        findings: [],
+      },
+      FOLDER,
+      { matches: (object) => object.displayName === 'a\\${X}b' }
+    );
+    expect(narrowed.fileSet.files).toHaveLength(1);
+    // four backslashes on disk: two are the escape, two stay
+    expect(unescapedText('a\\\\\\\\${X}b')).toBe('a\\\\${X}b');
+    expect(filledText('a\\\\\\\\${X}b', surroundings().values)).toBe(
+      'a\\\\${X}b'
+    );
+  });
+
+  it('is undone in the push as well: a literal backslash before the placeholder is found by the name that holds it', async () => {
+    const reader = readerOfObjectFolders(
+      memoryReader({
+        [`${FOLDER}/a/a.json`]: '{ "displayName": "a\\\\\\\\${X}b" }',
+      }),
+      FOLDER,
+      (object) => ({
+        keep: object.displayName === 'a\\${X}b',
+        found: object.displayName === 'a\\${X}b',
+      }),
+      nothingSeen(),
+      surroundings()
+    );
+    expect(
+      (await reader.listDirectory(FOLDER)).map(({ name }) => name)
+    ).toEqual(['a']);
+  });
+});
+
+/**
+ * The copies of two functions of the library that this module keeps (it takes only the types of the library) are held to
+ * the library's own behaviour here, on the spellings of the table of ConfigManagerObjectFoldersFakeTenant.test.js: a `${`, an
+ * escaped one, a literal backslash before one, a placeholder that stands for a number, a Base64 value, a name with no value, a
+ * placeholder that is never closed. The real library is used, so a change of the escape or of the fill in the library turns
+ * a case red.
+ */
+describe('the copies of the library against the library', () => {
+  const SPELLINGS = [
+    'a${X}b',
+    'a\\${X}b',
+    'a\\\\${X}b',
+    'a\\\\\\${X}b',
+    'a\\\\\\\\${X}b',
+    '${X}',
+    '\\${X}',
+    '\\\\${X}',
+    '${X}${Y}',
+    '${X} \\${Y} ${Z}',
+    '${BASE64:B}',
+    '\\${BASE64:B}',
+    '${MISSING}',
+    '${X',
+    '${}',
+    '$ {X}',
+    '\\\\',
+    'plain',
+    'line\n${X}\n\\${X}',
+  ];
+
+  it('unescapes as frodo.utils.unescapePlaceholders does', async () => {
+    const { frodo } = await import('@rockcarver/frodo-lib');
+    for (const spelling of SPELLINGS) {
+      expect(unescapedText(spelling)).toBe(
+        frodo.utils.unescapePlaceholders(spelling)
+      );
+    }
+  });
+
+  it('fills a text as the library fills the text of a file that it reads, or fails where the library fails', async () => {
+    const { frodo, state } = await import('@rockcarver/frodo-lib');
+    const folder = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'frodo-narrowing-pin-')
+    );
+    const before = { ...state.getEnvs() };
+    const values = {
+      X: 'one',
+      Y: '2',
+      Z: 'a "quoted" \\ value',
+      B: Buffer.from('decoded').toString('base64'),
+    };
+    try {
+      state.setEnvs(values, true);
+      for (const spelling of SPELLINGS) {
+        for (const wrap of [
+          (text) => `"${text}"`,
+          (text) => `{ "k": "${text}" }`,
+          (text) => `[${text.replace(/"/g, '')}]`,
+          (text) => text,
+        ]) {
+          const text = wrap(spelling);
+          const file = path.join(folder, 'pin.json');
+          fs.writeFileSync(file, text);
+          let fromLibrary;
+          try {
+            fromLibrary = { value: frodo.utils.readJsonFile(file) };
+          } catch (error) {
+            fromLibrary = { failed: true };
+          }
+          let fromCopy;
+          try {
+            fromCopy = { value: JSON.parse(filledText(text, state)) };
+          } catch (error) {
+            fromCopy = { failed: true };
+          }
+          expect({ text, ...fromCopy }).toEqual({ text, ...fromLibrary });
+        }
+      }
+    } finally {
+      state.setEnvs(before, true);
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('finds the display name `a${X}b` in the text that the library writes for it in a pull', async () => {
+    const { frodo } = await import('@rockcarver/frodo-lib');
+    const written = JSON.stringify(
+      frodo.utils.escapePlaceholders({ _id: 'x', displayName: 'a${X}b' })
+    );
+    const narrowed = narrowedObjectPull(
+      {
+        fileSet: {
+          files: [{ path: `${FOLDER}/a/a.json`, content: written }],
+          ownedFolders: [FOLDER],
+        },
+        findings: [],
+      },
+      FOLDER,
+      { matches: (object) => object.displayName === 'a${X}b' }
+    );
+    expect(written).not.toBe('{"_id":"x","displayName":"a${X}b"}');
+    expect(narrowed.fileSet.files).toHaveLength(1);
   });
 });

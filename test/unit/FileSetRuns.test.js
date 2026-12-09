@@ -1068,6 +1068,42 @@ describe('pullToFolder with the options of a run and the folder of the objects',
     );
   });
 
+  test('a file that lies deeper below the folder of an object belongs to that object: one operation, whatever the depth', async () => {
+    inTheWay('widgets/a/img');
+    const set = widgets('a');
+    set.files.push({ path: 'widgets/a/img/x.png', content: 'png\n' });
+
+    const outcome = await pullToFolder(
+      async () => pulled([], set),
+      'widgets',
+      OBJECTS
+    );
+
+    expect(outcome).toBe(false);
+    expect(messages().at(-1)[0]).toMatch(/^1 of 1 widget failed:\n {2}- a: /);
+  });
+
+  test('a folder that failed is not covered by a failed file of another object whose folder name starts the same way', async () => {
+    inTheWay('widgets/b');
+    inTheWay('widgets/bb');
+    const set = {
+      files: [{ path: 'widgets/bb/bb.json', content: '{ "_id": "bb" }\n' }],
+      ownedFolders: ['widgets', 'widgets/b'],
+    };
+
+    const outcome = await pullToFolder(
+      async () => pulled([], set),
+      'widgets',
+      OBJECTS
+    );
+
+    expect(outcome).toBe(false);
+    const summary = messages().at(-1)[0];
+    expect(summary).toMatch(/^2 of 2 widgets failed:/);
+    expect(summary).toContain('  - b: ');
+    expect(summary).toContain('  - bb: ');
+  });
+
   test('--allow-failures keeps the answer true for a failed object and still prints the summary of the objects', async () => {
     inTheWay('widgets/b');
 

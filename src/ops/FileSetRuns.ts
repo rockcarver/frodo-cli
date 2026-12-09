@@ -9,13 +9,17 @@ import {
 } from '@rockcarver/frodo-lib';
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
-import { fsFileSetReader } from '../utils/FsFileSetReader';
+import {
+  fsFileSetReader,
+  isLinkThatCannotBeFollowed,
+} from '../utils/FsFileSetReader';
 import {
   fsFileSetWriter,
   type FileSetWriteResult,
 } from '../utils/FsFileSetWriter';
 import { OperationRun, type OperationRunOptions } from '../utils/OperationRun';
 import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
+import { type PushSurroundings } from './ObjectFolderNarrowing';
 
 /**
  * The two functions that carry a configuration type's pull and push of the library to and from the working
@@ -105,6 +109,19 @@ function printFailedFile(error: FrodoError): void {
     String(error.getCombinedMessage()).split('\n').map(printable).join('\n'),
     'error'
   );
+}
+
+/**
+ * What `readerOfObjectFolders` needs from the library and the working directory for a push: the values of the state that fill
+ * a placeholder (`-E`, `--env-file`), and the test for a link of the working directory that cannot be followed.
+ * @returns {PushSurroundings} the values and the test
+ */
+export function pushSurroundings(): PushSurroundings {
+  return {
+    values: frodo.state,
+    isLinkThatCannotBeFollowed: (setPath) =>
+      isLinkThatCannotBeFollowed(frodo.utils.getWorkingDirectory(), setPath),
+  };
 }
 
 /** The options of a pull that counts what it did: the options of an `OperationRun` and where the objects are. */

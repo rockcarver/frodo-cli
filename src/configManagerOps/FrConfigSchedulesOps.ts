@@ -1,5 +1,9 @@
 import { frodo, type IdObjectSkeletonInterface } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import {
+  pullToFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
 import {
   narrowedObjectPull,
   nothingSeen,
@@ -144,7 +148,8 @@ export async function configManagerImportSchedules(
                 };
               }
             : undefined,
-          seen
+          seen,
+          pushSurroundings()
         )
       );
       pushed = outcomes.length;

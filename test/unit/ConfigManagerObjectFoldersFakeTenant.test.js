@@ -275,9 +275,10 @@ function worldOf(spec, names = spec.names, extra = {}) {
 }
 
 /**
- * The scenarios. Each is `{ id, args, files?, dirs?, world?, fake?, env?, sortOutput? }`: `args` follow `frodo config`,
- * the host is added. `files` is a tree that exists in the working directory before the run, `dirs` empty folders that exist,
- * `world` the objects that the
+ * The scenarios. Each is `{ id, args, files?, dirs?, outside?, links?, world?, fake?, env?, sortOutput? }`: `args` follow
+ * `frodo config`, the host is added. `files` is a tree that exists in the working directory before the run, `dirs` empty
+ * folders that exist, `outside` a tree in a folder beside the working directory (what a link may lead to; the snapshot shows
+ * what it holds after the run), `links` the links in the working directory (`{ path: target below outside }`), `world` the objects that the
  * tenant holds (a list of objects, as `worldOf` makes it; the default is the three objects of the type).
  */
 const SCENARIOS = [];
@@ -1008,6 +1009,107 @@ for (const spec of Object.values(SPECS)) {
       }
     }
   }
+  if (!isEmail) {
+    // a file that is JSON only once a value has filled a placeholder that stands where a number does: the push decides which
+    // object a folder holds on the text as the library will parse it, filled
+    const unquoted = (text) =>
+      text.replace(/\n}\n$/, ',\n  "zz": ${ZION_NUM}\n}\n');
+    const filledFiles = (...names) => {
+      const files = filesOf(spec, spec.names);
+      for (const name of names) files[jsonOf(name)] = unquoted(files[jsonOf(name)]);
+      return files;
+    };
+    SCENARIOS.push(
+      {
+        id: `${k} push: a neighbour that is JSON only once -E has filled it, one object named`,
+        args: ['push', k, '-E', 'ZION_NUM=1', ...select(first)],
+        files: filledFiles(second),
+      },
+      {
+        id: `${k} push: a neighbour that is JSON only once the environment of the process has filled it, one object named`,
+        args: ['push', k, ...select(first)],
+        files: filledFiles(second),
+        env: { ZION_NUM: '1' },
+      },
+      {
+        id: `${k} push: a neighbour that is JSON only once -E has filled it, a name that no folder holds`,
+        args: ['push', k, '-E', 'ZION_NUM=1', ...select('no-such-object')],
+        files: filledFiles(second),
+      },
+      {
+        id: `${k} push: the named object is JSON only once -E has filled it`,
+        args: ['push', k, '-E', 'ZION_NUM=1', ...select(first)],
+        files: filledFiles(first),
+      },
+      {
+        id: `${k} push: a neighbour that is JSON only once -E has filled it, every object`,
+        args: ['push', k, '-E', 'ZION_NUM=1'],
+        files: filledFiles(second),
+      },
+      {
+        id: `${k} push: a neighbour that is JSON only once filled but has no value for it, one object named`,
+        args: ['push', k, ...select(first)],
+        files: filledFiles(second),
+      },
+      {
+        id: `${k} push: a neighbour that is no JSON even when filled, one object named`,
+        args: ['push', k, '-E', 'ZION_NUM=1', ...select(first)],
+        files: {
+          ...filesOf(spec, [first]),
+          [jsonOf(second)]: '{ "zz": ${ZION_NUM}, \n',
+        },
+      }
+    );
+    // what the tenant may answer to the list that a pull reads
+    SCENARIOS.push({
+      id: `${k} pull: the tenant answers with something that is no list`,
+      args: ['pull', k],
+      fake: {
+        answerRequests: [
+          {
+            method: 'GET',
+            path: isNodes ? '/json/node-designer/node-type' : '/openidm/config?',
+            body: isNodes ? { result: 'x' } : {},
+          },
+        ],
+      },
+    });
+    // links: a link at the place of a file is replaced, never followed; the folder of an object that is a link out is one failed object
+    const elsewhere = Object.fromEntries(
+      Object.entries(filesOf(spec, [second])).map(([file, text]) => [
+        file.slice(spec.folder.length + 1),
+        text,
+      ])
+    );
+    SCENARIOS.push(
+      {
+        id: `${k} pull: a link at the place of the JSON file of an object`,
+        args: ['pull', k],
+        outside: { 'victim.txt': 'not to be written\n' },
+        links: { [jsonOf(first)]: 'victim.txt' },
+      },
+      {
+        id: `${k} pull: the folder of an object is a link that leaves the working folder`,
+        args: ['pull', k],
+        outside: { 'kept.txt': 'kept\n' },
+        links: { [folderOf(second)]: '.' },
+      },
+      {
+        id: `${k} push: the folder of an object is a link that leaves the working folder`,
+        args: ['push', k],
+        files: filesOf(spec, [first]),
+        outside: elsewhere,
+        links: { [folderOf(second)]: second },
+      },
+      {
+        id: `${k} push: one object is named and the folder of another is a link that leaves the working folder`,
+        args: ['push', k, ...select(first)],
+        files: filesOf(spec, [first]),
+        outside: elsewhere,
+        links: { [folderOf(second)]: second },
+      }
+    );
+  }
   if (isNodes) {
     // the display name of a custom node narrows a command, and the text on disk holds `${` as `\\${`
     const placeholderName = 'Zion ${X}';
@@ -1108,6 +1210,7 @@ function emptyFoldersOf(root) {
 suite('the types with a folder for each object against a fake tenant', () => {
   let home;
   let work;
+  let outsideDir;
   let fakeAm;
 
   beforeAll(() => {
@@ -1124,6 +1227,8 @@ suite('the types with a folder for each object against a fake tenant', () => {
     fakeAm = undefined;
     fs.rmSync(home, { recursive: true, force: true });
     fs.rmSync(work, { recursive: true, force: true });
+    if (outsideDir) fs.rmSync(outsideDir, { recursive: true, force: true });
+    outsideDir = undefined;
   });
 
   /** Runs one scenario and answers what it did, in a form that does not depend on the machine. */
@@ -1166,6 +1271,22 @@ suite('the types with a folder for each object against a fake tenant', () => {
     }
     for (const dir of scenario.dirs ?? []) {
       fs.mkdirSync(path.join(work, dir), { recursive: true });
+    }
+    if (scenario.outside || scenario.links) {
+      // a folder beside the working directory: what a link may lead out to
+      outsideDir = fs.mkdtempSync(
+        path.join(os.tmpdir(), 'frodo-folders-outside-')
+      );
+      for (const [file, text] of Object.entries(scenario.outside ?? {})) {
+        fs.mkdirSync(path.dirname(path.join(outsideDir, file)), {
+          recursive: true,
+        });
+        fs.writeFileSync(path.join(outsideDir, file), text);
+      }
+      for (const [link, target] of Object.entries(scenario.links ?? {})) {
+        fs.mkdirSync(path.dirname(path.join(work, link)), { recursive: true });
+        fs.symlinkSync(path.join(outsideDir, target), path.join(work, link));
+      }
     }
     const before = treeOf(work);
     const foldersBefore = emptyFoldersOf(work);
@@ -1222,7 +1343,14 @@ suite('the types with a folder for each object against a fake tenant', () => {
       Object.entries(after).filter(([file, text]) => before[file] !== text)
     );
     const scrub = (text) =>
-      text
+      (outsideDir
+        ? text
+            .split(fs.realpathSync(outsideDir))
+            .join('<outside>')
+            .split(outsideDir)
+            .join('<outside>')
+        : text
+      )
         .split(fs.realpathSync(work))
         .join('<work>')
         .split(work)
@@ -1250,6 +1378,7 @@ suite('the types with a folder for each object against a fake tenant', () => {
       files,
       emptyFolders,
       untouched: Object.keys(before).filter((file) => after[file] === before[file]),
+      outside: scenario.outside ? treeOf(outsideDir) : undefined,
       stdout: lines(result.stdout),
       stderr: lines(result.stderr),
     };
@@ -1270,6 +1399,8 @@ suite('the types with a folder for each object against a fake tenant', () => {
         written: done.files,
         emptyFolders: done.emptyFolders,
         untouched: done.untouched,
+        // what a link led out to, for the scenarios that have one
+        ...(done.outside ? { outside: done.outside } : {}),
       }).toMatchSnapshot('what the tenant and the tree saw');
       expect({ stdout: done.stdout, stderr: done.stderr }).toMatchSnapshot(
         'what the command printed'
