@@ -310,7 +310,7 @@ titles and descriptions of what merged.
   sequencer changes nothing.
 - **The timings file** `test/jest-timings.json` maps a suite (posix path from the
   repository root) to seconds, for the suites of 2 seconds or more (343 of
-  1,342 in December 2026). It is a **hint, never a fact**: a wrong, old or
+  1,343 in December 2026). It is a **hint, never a fact**: a wrong, old or
   missing number costs balance, never correctness (a path that no longer exists
   is ignored, a file that cannot be read gives a warning and a split by file
   size). A suite that the file does not list is estimated at 1 second plus a
@@ -324,10 +324,12 @@ titles and descriptions of what merged.
   the file is. The quarter second is a choice, not a fit: it puts a large new
   suite ahead of the small ones, and it makes the printed loads (see "Reading
   the balance") larger than the suite time that a run measures. The file in
-  the repository was made by the recipe below from the Jest results of four CI
-  runs of 9 December 2026 (three runs of the pull request that introduced the
-  shards and one `ci-only` dispatch of it); its first version, from five runs
-  of 2 to 9 December on earlier code, listed 221 suites.
+  the repository was made by the recipe below from the Jest results of eight CI
+  runs of 9 and 10 December 2026 (five runs of the pull request that introduced
+  the shards, two runs of `main` after it was merged, one run of the pull request
+  that stopped tracking the build lock); its first
+  version, from five runs of 2 to 9 December on earlier code, listed 221 suites,
+  its second, from four runs of 9 December, 343.
 - **Refreshing it** is done by hand for now. A tool for it,
   `tools/update-test-timings.mjs`, is a follow-up: it does not exist yet.
   Use the median of **at least three runs**, never one: runners differ in
@@ -380,11 +382,12 @@ titles and descriptions of what merged.
   adds a fake-tenant or PTY suite is the usual cause); at the latest monthly.
   Why these numbers: runner speed alone moves one shard by 20 % or more in some
   runs (two of the three runs of one and the same split: 9.6, 27.5 and 21.9 %),
-  so one run never decides; none of the seven runs of this pull request had
+  so one run never decides; none of the eight runs of this pull request had
   three in a row above 25 %, so the rule stays quiet on noise and fires when
-  the same shard is heavy again and again. 30 seconds is a suite that the
+  the split is bad run after run. 30 seconds is a suite that the
   estimate from the file size (a few seconds) gets wrong by a factor of ten;
-  the 49-second PTY suite that came with `main` is the example. The next run is
+  the 49-second PTY suite that came with `main` was the example before the refresh
+  of 10 December, which lists it. The next run is
   the check: a refreshed file is in-sample for the runs it was made from.
 - **Reading the balance.** Every shard writes one line to its step summary
   (`tools/jest-shard-summary.mjs`): its suites and tests, the jest time, the
@@ -408,7 +411,7 @@ titles and descriptions of what merged.
   its name and its message, and `Test gate` is red. The other shards run to the
   end.
 - **A hung shard.** The `test` job has `timeout-minutes: 30`; the slowest shard
-  job in 28 jobs of seven runs took 13.1 minutes, so a healthy shard needs less
+  job in 32 jobs of eight runs took 13.1 minutes, so a healthy shard needs less
   than half of it even on a slow runner. A shard that hangs (a PTY child that
   keeps Jest's worker open, a test that never ends) fails when the 30 minutes
   are over instead of after GitHub's default of 360, the gate goes red, and the
@@ -423,25 +426,20 @@ titles and descriptions of what merged.
   Give it no path pattern: the pattern is applied before the split, so a
   shard of the few suites that match can be empty and Jest then says "No tests
   found" and exits 1. The split does not depend on the test mode, so the set
-  is the same for `npm run test:binary`, but that script needs `dist-sea/frodo`: run
-  `npm run build:binary` first. On a fresh clone `test:binary` otherwise waits
-  ten minutes and fails, because `.dist-sea-build.lock` is committed and its
-  presence is read as another process building the binary
-  (`test/e2e/utils/FrodoBinary.cjs`); removing the file by hand is the other way
-  out until [#1660](https://github.com/rockcarver/frodo-cli/pull/1660) stops
-  tracking it. Without `--shard` everything runs, as before.
+  is the same for `npm run test:binary`, which builds `dist-sea/frodo` first
+  when it is missing. Without `--shard` everything runs, as before.
 - **What was measured, and what not.** Before the change the required wall of a
   pull request was 36.9 minutes (median, 90th percentile 44.7, 21 pull requests
   of 1 to 9 December 2026) and 98 % of the 34.5 minutes of the `Test (26)` job
   was the Jest step; the suite grew by about 4 minutes a week for six weeks. A
   model from five runs predicted about 13.6 minutes for four shards balanced by
-  duration. Seven runs of the change on 9 and 10 December 2026 (six of the pull
+  duration. Eight runs of the change on 9 and 10 December 2026 (seven of the pull
   request that introduced the shards, one a `ci-only` dispatch of it) took
-  12.2, 14.2, 14.6, 13.4, 13.2, 15.3 and 15.1 minutes from the start of the run
-  to the last required check (mean 14.0), and 574 to 738 seconds of jest on
+  12.2, 14.2, 14.6, 13.4, 13.2, 15.3, 15.1 and 14.3 minutes from the start of
+  the run to the last required check (mean 14.0), and 574 to 738 seconds of jest on
   their slowest shard. The unsharded run of the base commit
   on `main` took 34.5 minutes and 1,871 seconds of jest, and the unsharded run
-  of `main` that ran beside the fifth of the seven (the same code, without the
+  of `main` that ran beside the fifth of them (the same code, without the
   pull request) took 38.8 minutes (the `Test (26)` job 36.7 minutes, 2,160
   seconds of jest): the unsharded job varies with the runner it draws, and so
   does each shard. The suites, tests, snapshots, skipped and todo tests of the
@@ -464,8 +462,8 @@ titles and descriptions of what merged.
   So the split is as good as the simulation said, and what the 9.6, 27.5 and
   21.9 % measure is the runner, which a static plan cannot see. The second cause
   is new suites: all three runs included a PTY suite of 49 seconds that came
-  with `main` and is not in the file (it is estimated at a few seconds from its
-  size). A simulation (not a run) said that a file made from the first
+  with `main` and was not in the file then (it was estimated at a few seconds
+  from its size; the refresh of 10 December lists it). A simulation (not a run) said that a file made from the first
   run splits the suite times of the next runs to within 2.5 to 5 % of equal; one
   run is not a distribution, and the refresh recipe above has to be repeated as
   the suite grows. Not measured: how the concurrency limit of the organization
