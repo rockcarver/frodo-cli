@@ -630,6 +630,117 @@ describe.each(Object.keys(STEPS))(
   }
 );
 
+/**
+ * The one question of the run: the `connector-mappings` step replaces the `sync` configuration of the tenant and deletes the
+ * mappings that the folder lacks, so the step has a `preflight` that the runner asks BEFORE the first step writes
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md,
+ * a command that can delete more than the one object it names asks first). What the question is, and when it is not asked, is
+ * pinned against a fake tenant in ConfigManagerPushAllStaticSyncGuard.test.js; these tests pin the table (both deployment types
+ * that import the mappings) and the order, with the guard as a spy.
+ */
+describe('the guard of the connector mappings step', () => {
+  const guard = () =>
+    spyOf('FrConfigConnectorMappingOps', 'guardPushOfAllMappings');
+  const withMappings = Object.keys(STEPS).filter((type) =>
+    STEPS[type].includes('connector-mappings')
+  );
+
+  test('the connector mappings step of every deployment that has it carries the guard, and no other step does', () => {
+    expect(withMappings).toEqual(['cloud', 'forgeops']);
+    for (const type of Object.keys(STEPS)) {
+      const guarded = deploymentMapAllStatic[type]
+        .filter((step) => step.preflight)
+        .map((step) => step.name);
+      expect(guarded).toEqual(
+        withMappings.includes(type) ? ['connector-mappings'] : []
+      );
+    }
+  });
+
+  describe.each(withMappings)('on a %s deployment', (type) => {
+    beforeEach(() => {
+      deploymentType = type;
+    });
+
+    /** Records the order in which the guard and the imports of the steps run. */
+    const recordOrder = (answer = true) => {
+      const order = [];
+      guard().mockImplementation(async () => {
+        order.push('guard');
+        return answer;
+      });
+      for (const name of STEPS[type]) {
+        importOf(name).mockImplementation(async () => {
+          order.push(name);
+          return true;
+        });
+      }
+      return order;
+    };
+
+    test('is asked once, with what the command line said and no dry run to name, before the first step runs', async () => {
+      workingDirectory = fullTree(type);
+      const order = recordOrder();
+
+      expect(await configManagerImportAllStatic({ realm: 'alpha' })).toBe(true);
+
+      expect(order[0]).toBe('guard');
+      expect(order.filter((entry) => entry === 'guard')).toHaveLength(1);
+      expect(order).toHaveLength(
+        1 + STEPS[type].filter((name) => name !== 'config-metadata').length
+      );
+      expect(guard().mock.calls).toEqual([
+        [{ yes: undefined, dryRunAvailable: false }],
+      ]);
+    });
+
+    test('is given -y when the run has it', async () => {
+      workingDirectory = fullTree(type);
+
+      await configManagerImportAllStatic({ realm: 'alpha', yes: true });
+
+      expect(guard().mock.calls).toEqual([
+        [{ yes: true, dryRunAvailable: false }],
+      ]);
+    });
+
+    test('a refusal runs no step at all, not even the metadata, and the run fails, whatever --allow-failures says', async () => {
+      workingDirectory = fullTree(type);
+      const order = recordOrder(false);
+
+      const outcome = await configManagerImportAllStatic({
+        realm: 'alpha',
+        metadata: { pushedAt: 'x' },
+        allowFailures: true,
+      });
+
+      expect(outcome).toBe(false);
+      expect(order).toEqual(['guard']);
+      expect(namesCalled(type)).toEqual([]);
+    });
+
+    test('is not asked when the step is skipped because the folder of the mappings is not in the tree', async () => {
+      workingDirectory = treeWith('cors/cors-config.json');
+      const order = recordOrder(false);
+
+      expect(await configManagerImportAllStatic({ realm: 'alpha' })).toBe(true);
+
+      expect(guard()).not.toHaveBeenCalled();
+      expect(order).not.toContain('guard');
+      expect(namesCalled(type)).toContain('cors');
+    });
+  });
+
+  test('a classic deployment has no mappings step and never asks', async () => {
+    deploymentType = 'classic';
+    workingDirectory = fullTree('classic');
+
+    expect(await configManagerImportAllStatic({ realm: 'alpha' })).toBe(true);
+
+    expect(guard()).not.toHaveBeenCalled();
+  });
+});
+
 describe('a working directory that cannot hold a tree', () => {
   test('one that does not exist is one error, and no step runs (the metadata included)', async () => {
     workingDirectory = path.join(os.tmpdir(), 'cm-push-all-does-not-exist');
