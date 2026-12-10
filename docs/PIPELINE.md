@@ -310,7 +310,7 @@ titles and descriptions of what merged.
   sequencer changes nothing.
 - **The timings file** `test/jest-timings.json` maps a suite (posix path from the
   repository root) to seconds, for the suites of 2 seconds or more (343 of
-  1,342 in December 2026). It is a **hint, never a fact**: a wrong, old or
+  1,343 in December 2026). It is a **hint, never a fact**: a wrong, old or
   missing number costs balance, never correctness (a path that no longer exists
   is ignored, a file that cannot be read gives a warning and a split by file
   size). A suite that the file does not list is estimated at 1 second plus a
@@ -324,10 +324,12 @@ titles and descriptions of what merged.
   the file is. The quarter second is a choice, not a fit: it puts a large new
   suite ahead of the small ones, and it makes the printed loads (see "Reading
   the balance") larger than the suite time that a run measures. The file in
-  the repository was made by the recipe below from the Jest results of four CI
-  runs of 9 December 2026 (three runs of the pull request that introduced the
-  shards and one `ci-only` dispatch of it); its first version, from five runs
-  of 2 to 9 December on earlier code, listed 221 suites.
+  the repository was made by the recipe below from the Jest results of eight CI
+  runs of 9 and 10 December 2026 (five runs of the pull request that introduced
+  the shards, two runs of `main` after it was merged, one run of the pull request
+  that stopped tracking the build lock); its first
+  version, from five runs of 2 to 9 December on earlier code, listed 221 suites,
+  its second, from four runs of 9 December, 343.
 - **Refreshing it** is done by hand for now. A tool for it,
   `tools/update-test-timings.mjs`, is a follow-up: it does not exist yet.
   Use the median of **at least three runs**, never one: runners differ in
@@ -384,7 +386,8 @@ titles and descriptions of what merged.
   three in a row above 25 %, so the rule stays quiet on noise and fires when
   the split is bad run after run. 30 seconds is a suite that the
   estimate from the file size (a few seconds) gets wrong by a factor of ten;
-  the 49-second PTY suite that came with `main` is the example. The next run is
+  the 49-second PTY suite that came with `main` was the example before the refresh
+  of 10 December, which lists it. The next run is
   the check: a refreshed file is in-sample for the runs it was made from.
 - **Reading the balance.** Every shard writes one line to its step summary
   (`tools/jest-shard-summary.mjs`): its suites and tests, the jest time, the
@@ -459,8 +462,8 @@ titles and descriptions of what merged.
   So the split is as good as the simulation said, and what the 9.6, 27.5 and
   21.9 % measure is the runner, which a static plan cannot see. The second cause
   is new suites: all three runs included a PTY suite of 49 seconds that came
-  with `main` and is not in the file (it is estimated at a few seconds from its
-  size). A simulation (not a run) said that a file made from the first
+  with `main` and was not in the file then (it was estimated at a few seconds
+  from its size; the refresh of 10 December lists it). A simulation (not a run) said that a file made from the first
   run splits the suite times of the next runs to within 2.5 to 5 % of equal; one
   run is not a distribution, and the refresh recipe above has to be repeated as
   the suite grows. Not measured: how the concurrency limit of the organization
