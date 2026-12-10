@@ -1,25 +1,48 @@
-import fs from 'fs';
+import { frodo } from '@rockcarver/frodo-lib';
 import {
-  frodo,
-  type ConfigEntityExportInterface,
-  type FrodoError,
-} from '@rockcarver/frodo-lib';
-import { extractFrConfigDataToFile } from '../utils/Config';
+  pullToFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
 import {
-  nameInFolder,
-  nameInStem,
-  pulledFilePath,
-  PulledPaths,
-  referencedFilePath,
-} from '../utils/ConfigTreePath';
+  narrowedObjectPull,
+  nothingSeen,
+  readerOfObjectFolders,
+  textOf,
+  withoutNotOfType,
+} from '../ops/ObjectFolderNarrowing';
+import { nameInFolder } from '../utils/ConfigTreePath';
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { fileFilter } from '../utils/FrConfig';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
-const { readConfigEntitiesByType, importConfigEntities, deleteConfigEntity } =
-  frodo.idm.config;
-const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
+const { readConfigEntitiesByType, deleteConfigEntity } = frodo.idm.config;
+const { getFilePath } = frodo.utils;
+
+/**
+ * The custom endpoints: pull, push and delete.
+ *
+ * The pull and the push of the custom endpoints are the library's file-set functions (`pullEndpointsConfig`,
+ * `pushEndpointsConfig`), run through `pullToFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the steps of
+ * the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the
+ * names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static`
+ * call, for two reasons: the file holds the delete, which is not a file-set function and stays, and the library has no way
+ * to name one endpoint or to filter the scripts of a push, so the CLI narrows what the library gives (a pull keeps the
+ * folder and the findings of the named endpoint) and what the library may read (a push lists the folders of the
+ * endpoints that the command chose). The narrowing is `src/ops/ObjectFolderNarrowing.ts`, and goes when the library takes
+ * the name itself.
+ */
+
+/** The folder of the custom endpoints in the file set of the library. */
+const ENDPOINTS_FOLDER = 'endpoints';
+
+/** The id of the endpoint that a name stands for: `endpoint/zion-ping`. */
+const idOfEndpoint = (name: string): string => `endpoint/${name}`;
 
 /**
  * Export custom endpoints in fr-config-manager format.
@@ -34,89 +57,29 @@ export async function configManagerExportEndpoints(
   name?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    const endpoints = (await readConfigEntitiesByType('endpoint')).filter(
-      (endpoint) =>
-        !endpoint.file &&
-        endpoint._id.startsWith('endpoint') &&
-        (!endpoint.context ||
-          typeof endpoint.context !== 'string' ||
-          !endpoint.context.startsWith('util')) &&
-        endpoint._id !== 'endpoint/linkedView'
-    );
-    const targets = name
-      ? endpoints.filter((endpoint) => endpoint._id.split('/')[1] === name)
-      : endpoints;
-    if (name && targets.length === 0) {
-      printMessage(`Endpoint '${name}' not found.`, 'error');
-      return false;
-    }
-    const run = new OperationRun({ unit: 'endpoint', allowFailures });
-    const pulledPaths = new PulledPaths();
-    for (const endpoint of targets) {
-      const endpointName = endpoint._id.split('/')[1];
-      try {
-        // the tenant names the endpoint: its name is the name of its folder and its files here, never a path
-        pulledPaths.owner = endpointName;
-        // the name is made once, with the longest ending of the two files: `.json`, or `.groovy` for a script of Groovy
-        const extension = endpoint.type === 'groovy' ? 'groovy' : 'js';
-        const ending = extension === 'groovy' ? '.groovy' : '.json';
-        const folderName = nameInFolder(endpointName, ending);
-        const endpointDir = `endpoints/${folderName}`;
-        // the reference starts with the name, so a leading drive letter is written as `%3A`
-        const scriptFilename = `${nameInStem(endpointName, ending)}.${extension}`;
-        const endpointFilename = `${endpointDir}/${folderName}.json`;
-        // both files are checked before the first one is written
-        pulledFilePath(`${endpointDir}/${scriptFilename}`, pulledPaths);
-        pulledFilePath(endpointFilename, pulledPaths);
-
-        extractFrConfigDataToFile(
-          endpoint.source,
-          scriptFilename,
-          endpointDir,
-          pulledPaths
-        );
-        delete endpoint.source;
-        endpoint.file = `${scriptFilename}`;
-        saveJsonToFile(
-          endpoint,
-          getFilePath(pulledFilePath(endpointFilename, pulledPaths), true),
-          false,
-          true
-        );
-        run.recordSuccess();
-      } catch (error) {
-        printError(error, `Error exporting custom endpoint ${endpointName}`);
-        run.recordFailure(endpointName, causeOf(error));
-      }
-    }
-    return run.finish();
-  } catch (error) {
-    printError(error, `Error exporting custom endpoints`);
+  let named = true;
+  const succeeded = await pullToFolder(
+    async () => {
+      const pulled = withoutNotOfType(
+        await frodo.idm.config.pullEndpointsConfig()
+      );
+      if (!name) return pulled;
+      const wanted = idOfEndpoint(name);
+      const narrowed = narrowedObjectPull(pulled, ENDPOINTS_FOLDER, {
+        matches: (endpoint) => endpoint._id === wanted,
+        findingId: wanted,
+      });
+      named = narrowed.fileSet.files.length + narrowed.findings.length > 0;
+      return narrowed;
+    },
+    'custom endpoints',
+    { unit: 'endpoint', allowFailures, objectFolder: ENDPOINTS_FOLDER }
+  );
+  if (!named) {
+    printMessage(`Endpoint '${name}' not found.`, 'error');
+    return false;
   }
-  return false;
-}
-
-/**
- * A result callback for the library that records the outcome of one endpoint on
- * the run. The caller names the endpoint, and the reason is the cause of the
- * error.
- * @param {OperationRun} run the run to record the outcome on
- * @param {string} name the name of the endpoint the callback is for
- * @returns {(error?: FrodoError) => void} the callback to hand to the library
- */
-function recordResultOf(
-  run: OperationRun,
-  name: string
-): (error?: FrodoError) => void {
-  return (error?: FrodoError) => {
-    if (!error) {
-      run.recordSuccess();
-      return;
-    }
-    printError(error, `Error importing custom endpoint ${name}`);
-    run.recordFailure(name, causeOf(error));
-  };
+  return succeeded;
 }
 
 /**
@@ -138,65 +101,51 @@ export async function configManagerImportEndpoints(
   try {
     // `.` and `..` name no endpoint: the words of a pull
     if (endpointName) nameInFolder(endpointName);
-    const endpointsDir = getFilePath(`endpoints`);
-    if (!fs.existsSync(endpointsDir)) {
-      printMessage(
-        `No endpoints to import: the folder '${endpointsDir}' does not exist.`,
-        'error'
-      );
-      return false;
-    }
-    const endpointsFiles = fs.readdirSync(endpointsDir);
-    const importEndpointData = { idm: {} };
-    let endpointFound = false;
-    for (const endpointsFile of endpointsFiles) {
-      try {
-        const endpoint = readJsonFile(
-          getFilePath(`endpoints/${endpointsFile}/${endpointsFile}.json`)
-        ) as any;
-
-        if (endpointName && endpoint._id !== `endpoint/${endpointName}`) {
-          continue;
-        }
-        endpointFound = true;
-
-        if (!fileFilter(endpoint.file, filenameFilter)) {
-          continue;
-        }
-
-        if (endpoint.file) {
-          const scriptPath = getFilePath(
-            referencedFilePath(`endpoints/${endpointsFile}`, endpoint.file)
-          );
-          endpoint.source = fs.readFileSync(scriptPath, 'utf8');
-          delete endpoint.file;
-        }
-
-        importEndpointData.idm[endpoint._id] = endpoint;
-      } catch (error) {
-        printError(error, `Error reading custom endpoint ${endpointsFile}`);
-        run.recordFailure(endpointsFile, causeOf(error));
-      }
-    }
-    if (endpointName && !endpointFound && !run.hasFailures) {
-      printMessage(`Endpoint '${endpointName}' not found.`, 'error');
-      return false;
-    }
-    // one call per endpoint, so that a failure can be named by the endpoint
-    for (const [id, endpoint] of Object.entries(importEndpointData.idm)) {
-      await importConfigEntities(
-        { idm: { [id]: endpoint } } as ConfigEntityExportInterface,
-        undefined,
-        undefined,
-        recordResultOf(run, id.split('/')[1])
-      );
-    }
-    return run.finish();
   } catch (error) {
-    printError(error, `Error importing custom endpoints`);
-    if (run.hasFailures) run.finish();
+    printError(error, 'Error importing custom endpoints');
+    return false;
   }
-  return false;
+  const seen = nothingSeen();
+  const narrowed = !!endpointName || filenameFilter !== undefined;
+  const succeeded = await pushIntoFolder(
+    (reader) =>
+      frodo.idm.config.pushEndpointsConfig(
+        readerOfObjectFolders(
+          reader,
+          ENDPOINTS_FOLDER,
+          narrowed
+            ? (endpoint) => {
+                // the name that was given is found even when the filter leaves the endpoint out
+                const named =
+                  !endpointName || endpoint._id === idOfEndpoint(endpointName);
+                return {
+                  keep:
+                    named && fileFilter(textOf(endpoint.file), filenameFilter),
+                  found: named,
+                };
+              }
+            : undefined,
+          seen,
+          pushSurroundings()
+        )
+      ),
+    'custom endpoints',
+    run
+  );
+  if (succeeded === undefined) return false;
+  if (seen.folderMissing) {
+    printMessage(
+      `No endpoints to import: the folder '${getFilePath(ENDPOINTS_FOLDER)}' does not exist.`,
+      'error'
+    );
+    return false;
+  }
+  // a folder that could not be read may have been the named one: its failure says so
+  if (endpointName && !seen.found && !run.hasFailures) {
+    printMessage(`Endpoint '${endpointName}' not found.`, 'error');
+    return false;
+  }
+  return run.finish();
 }
 
 /**
@@ -239,6 +188,18 @@ export async function configManagerDeleteEndpoints(
     const run = new OperationRun({ unit: 'endpoint', allowFailures });
     for (const endpoint of targets) {
       const name = endpoint._id.split('/')[1];
+      // the id after `endpoint/` is one name: `endpoint/a/b` would be read as `a` here and deleted as `a/b`
+      if (
+        refuseListedId({
+          run,
+          subject: 'Endpoint',
+          listedId: endpoint._id,
+          pathId: endpoint._id.slice('endpoint/'.length),
+          label: `endpoint ${printable(endpoint._id.slice('endpoint/'.length))}`,
+        })
+      ) {
+        continue;
+      }
       if (dryRun) {
         printMessage(`Dry run: Deleting endpoint: ${name}`);
         continue;

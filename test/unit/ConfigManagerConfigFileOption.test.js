@@ -11,7 +11,7 @@ import { isGroupLeaf } from '../utils/OptionLetters.js';
 
 /**
  * The config file of the `config pull` commands is `--config-file <file>`, with no short
- * form and no other spelling, on the eleven commands that take one:
+ * form and no other spelling, on the twelve commands that take one:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md
  * (options of the configuration commands). Six of them took `-f, --file` (`pull raw`: `-f,
  * --config-file`) and gave it up at once, with no alias; the other three had `--config-file`
@@ -28,9 +28,10 @@ const migrationPath = fileURLToPath(
   new URL('../../MIGRATION.md', import.meta.url)
 );
 
-/** The eleven pull commands that take a config file, and whether the file is mandatory (`pull raw` needs it or --path). */
+/** The twelve pull commands that take a config file, and whether the file is mandatory (`pull raw` needs it or --path). */
 const COMMANDS = [
   ['agents', false],
+  ['aiagents', false],
   ['authz-policies', false],
   ['csp', false],
   ['oauth-cimd-profiles', false],
@@ -84,9 +85,9 @@ afterAll(() => {
 });
 
 describe('the config file of the pull commands', () => {
-  test('finds the eleven commands', () => {
+  test('finds the twelve commands', () => {
     for (const [verb] of COMMANDS) expect(leafOf(verb)).toBeDefined();
-    expect(COMMANDS).toHaveLength(11);
+    expect(COMMANDS).toHaveLength(12);
   });
 
   test.each(COMMANDS)(

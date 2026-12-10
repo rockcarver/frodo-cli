@@ -8,8 +8,8 @@
  * - `agents`: every other agent type that has no command of its own (today `IdentityGatewayAgent`,
  *   `J2EEAgent`, `WebAgent`, `2.2_Agent`, `SharedAgent`, `RemoteConsentAgent`, `SoapSTSAgent` and
  *   `OAuth2Thing`), and any type that a later deployment adds.
- * The three types that have a command of their own (`CIMDProfile`, `TrustedJwtIssuer`,
- * `SoftwarePublisher`, see {@link DEDICATED_AGENT_KINDS}) belong to neither family.
+ * The four types that have a command of their own (`CIMDProfile`, `TrustedJwtIssuer`,
+ * `SoftwarePublisher`, `AIAgent`, see {@link DEDICATED_AGENT_KINDS}) belong to neither family.
  *
  * The old command `oauth2-agents`, which stays as a deprecated command, handles both families:
  * `both` in {@link AgentFamilySelection}. The two families never overlap and together are exactly

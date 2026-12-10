@@ -169,6 +169,21 @@ describe('one custom node by id', () => {
     ]);
   });
 
+  test('the dry run writes out a text direction control and a line separator of the display name', async () => {
+    nodes = [node('rtl-1', 'bidi\u202etxt'), node('ls-1', 'ls\u2028sep')];
+
+    for (const id of ['rtl-1', 'ls-1']) {
+      expect(
+        await configManagerDeleteCustomNodes(undefined, true, false, id)
+      ).toBe(true);
+    }
+
+    expect(messages(undefined)).toEqual([
+      'Dry run: Deleting node with displayName bidi\\u202etxt',
+      'Dry run: Deleting node with displayName ls\\u2028sep',
+    ]);
+  });
+
   test('a node that cannot be deleted fails the command, and --allow-failures lets it pass', async () => {
     failingIds = new Set(['alu-1']);
 

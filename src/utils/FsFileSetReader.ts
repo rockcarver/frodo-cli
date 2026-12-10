@@ -203,3 +203,38 @@ async function isFolderInside(
     return false;
   }
 }
+
+/**
+ * Whether an entry of a file set is a link that the reader cannot follow: it leaves the folder of the set, leads nowhere or
+ * loops. The reader lists such a link as a name that is not a directory, and a library function that lists a folder takes it
+ * for a file that is not its own and leaves it alone; a caller that must not do that asks here, and lists the link as a folder
+ * so that the listing of it rejects with the words of the reader.
+ * @param {string} root the folder that holds the set, as the reader of it was given
+ * @param {string} setPath the path of the entry in the set
+ * @returns {Promise<boolean>} true if the entry is there, is a link and cannot be followed; false for every other entry and for an entry that is not there
+ */
+export async function isLinkThatCannotBeFollowed(
+  root: string,
+  setPath: string
+): Promise<boolean> {
+  const container = await containerOf(resolveRoot(root), false);
+  if (container === undefined) return false;
+  const parts = setPath.split('/');
+  try {
+    if (
+      !(
+        await fs.promises.lstat(path.join(container, ...parts))
+      ).isSymbolicLink()
+    ) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  try {
+    await walk(container, parts);
+    return false;
+  } catch {
+    return true;
+  }
+}

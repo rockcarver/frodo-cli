@@ -787,16 +787,16 @@ describe('the selectors of the configuration commands', () => {
   }, 120000);
 
   it('lists the commands that have been renamed: the 24 pull commands of C4a, the 25 push commands of C4b, the three pull commands that got a selector with C5 and the two pull commands that split `pull oauth2-agents`, and every row is a command', () => {
-    // a floor that grew with each step: 24 (pull), 49 (push), 52 (the three pulls of C5), 54 (pull oauth-clients and pull agents); the delete commands of the types left the group, so they have no rows
+    // a floor that grew with each step: 24 (pull), 49 (push), 52 (the three pulls of C5), 54 (pull oauth-clients and pull agents), and the two commands for AI agents; the delete commands of the types left the group, so they have no rows
     expect(EXPECTED_SELECTORS.length).toBeGreaterThanOrEqual(54);
     expect(checked.rows).toBe(EXPECTED_SELECTORS.length);
     expect(checked.rowsMatched).toBe(EXPECTED_SELECTORS.length);
     expect(
       EXPECTED_SELECTORS.filter((row) => row.command.includes(' pull ')).length
-    ).toBe(29);
+    ).toBe(30);
     expect(
       EXPECTED_SELECTORS.filter((row) => row.command.includes(' push ')).length
-    ).toBe(25);
+    ).toBe(26);
     // the group has no delete command: a row of one would be a stale row
     expect(
       EXPECTED_SELECTORS.filter((row) => row.command.includes(' delete '))

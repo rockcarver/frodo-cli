@@ -1,4 +1,5 @@
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { trackLogin } from '../../ops/AuthenticateOps';
 import {
   importCustomNodeFromFile,
@@ -6,6 +7,7 @@ import {
   importCustomNodesFromFiles,
   importFirstCustomNodeFromFile,
 } from '../../ops/NodeOps';
+import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -53,7 +55,22 @@ export default function setup() {
       options: ['all', 'allSeparate', 'file', 'nodeId', 'nodeName'],
       purpose: 'what to import',
     })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Import all custom nodes from separate files in the current directory using a connection profile:\n` +
+        c.command(`  $ frodo node import -A ${s.connId}\n`) +
+        `  Import them and log in with AM base URL, username, and password:\n` +
+        c.command(
+          `  $ frodo node import -A ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Import custom nodes whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the import refuses such a script):\n` +
+        c.command(
+          `  $ frodo node import -A --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .multiOp()
+    .writesEsvPlaceholders()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

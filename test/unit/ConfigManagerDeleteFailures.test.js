@@ -507,34 +507,28 @@ const CASES = [
     summaryName: nameOf,
     unit: 'script',
     arrange({ failing, attempted, spy }) {
-      spy('src/ops/utils/ScriptFilters')
-        .hasScriptFilters.mockReset()
-        .mockReturnValue(false);
-      frodo.script.deleteScripts
+      const filters = spy('src/ops/utils/ScriptFilters');
+      filters.hasScriptFilters.mockReset().mockReturnValue(false);
+      filters.filterScripts
         .mockReset()
-        .mockImplementation(async (callback) => {
-          const deleted = [];
-          for (const id of IDS) {
-            attempted.push(id);
-            if (failing.has(id)) {
-              callback(
-                new FrodoError(
-                  `Error deleting alpha realm script ${id}`,
-                  new Error(`could not delete ${id}`)
-                ),
-                undefined
-              );
-            } else {
-              callback(undefined, { name: id });
-              deleted.push({ name: id });
-            }
-          }
-          return deleted;
+        .mockImplementation((scripts) => scripts);
+      // the scripts are read and deleted one by one (an id that is not a plain name is refused before a request is sent)
+      frodo.script.readScripts
+        .mockReset()
+        .mockResolvedValue(
+          IDS.map((id) => ({ _id: `id-${id}`, name: id, default: false }))
+        );
+      frodo.script.deleteScript
+        .mockReset()
+        .mockImplementation(async (scriptId) => {
+          const name = scriptId.replace(/^id-/, '');
+          attempted.push(name);
+          if (failing.has(name)) throw new Error(`could not delete ${name}`);
         });
     },
-    empty: () => frodo.script.deleteScripts.mockReset().mockResolvedValue([]),
+    empty: () => frodo.script.readScripts.mockReset().mockResolvedValue([]),
     failToRead: () =>
-      frodo.script.deleteScripts
+      frodo.script.readScripts
         .mockReset()
         .mockRejectedValue(new Error('read failed')),
     run: (m, allowFailures) => m.deleteAllScripts({}, allowFailures),

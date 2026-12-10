@@ -27,6 +27,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { jest } from '@jest/globals';
+import { listingPush } from '../utils/ObjectFolderFileSets.js';
 
 const printed = [];
 const messages = (type) =>
@@ -45,6 +46,8 @@ const deep = (impl = {}) =>
   });
 
 let tmp;
+/** The custom nodes that the push of the library read, as the push reads them: folder by folder. */
+const pushedNodes = [];
 let deployment = 'forgeops';
 let currentRealm;
 
@@ -58,9 +61,17 @@ const lib = {
     getFilePath: (file) => path.join(tmp, file),
     getWorkingDirectory: () => tmp,
     readJsonFile: (file) => JSON.parse(fs.readFileSync(file, 'utf8')),
+    // the reader of the working directory asks the library whether a path is a path of a file set
+    assertFileSetPath: () => {},
   },
   script: { updateScript: jest.fn(async (id, data) => data) },
-  authn: { node: { importCustomNodes: jest.fn(async () => undefined) } },
+  authn: {
+    node: {
+      pushCustomNodesConfig: jest.fn(
+        listingPush('custom-nodes/nodes', pushedNodes)
+      ),
+    },
+  },
   cloud: {
     iga: { workflow: { updateWorkflow: jest.fn(async () => undefined) } },
   },
@@ -149,10 +160,7 @@ function writeTheme(realm, id, name) {
 
 const updatedScripts = () =>
   lib.script.updateScript.mock.calls.map(([id]) => id).sort();
-const importedNodes = () =>
-  lib.authn.node.importCustomNodes.mock.calls
-    .flatMap((call) => Object.keys(call[2].nodeTypes))
-    .sort();
+const importedNodes = () => pushedNodes.map((node) => node._id).sort();
 const updatedWorkflows = () =>
   lib.cloud.iga.workflow.updateWorkflow.mock.calls.map(([id]) => id).sort();
 const importedThemes = () =>
@@ -163,6 +171,7 @@ const importedThemes = () =>
 beforeEach(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-push-selectors-'));
   printed.length = 0;
+  pushedNodes.length = 0;
   deployment = 'forgeops';
   currentRealm = undefined;
   jest.clearAllMocks();
@@ -347,11 +356,11 @@ describe('push custom-nodes -i', () => {
     await configManagerImportCustomNodes('user-1');
     expect(importedNodes()).toEqual(['dec-1']);
 
-    lib.authn.node.importCustomNodes.mockClear();
+    pushedNodes.length = 0;
     await configManagerImportCustomNodes('SendMail');
     expect(importedNodes()).toEqual(['mail-1']);
 
-    lib.authn.node.importCustomNodes.mockClear();
+    pushedNodes.length = 0;
     await configManagerImportCustomNodes();
     expect(importedNodes()).toEqual(['dec-1', 'mail-1', 'mail-12', 'user-1']);
   });

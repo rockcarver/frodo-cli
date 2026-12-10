@@ -6,7 +6,6 @@
     "collection": false,
     "name": "Self Service Trees"
   },
-  "enabled": true,
   "treeMapping": {
     "forgottenUsername": "ForgottenUsername",
     "registration": "Registration",

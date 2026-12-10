@@ -815,6 +815,35 @@ describe('failures name the application and do not stop the others', () => {
     );
     expect(summary()).toMatch(/collides with the application/);
   });
+
+  // a disk that folds case in full takes these pairs for one folder (https://github.com/rockcarver/frodo-lib/issues/1159)
+  test.each([
+    ['a sharp s and two s', 'Stra\u00dfe', 'Strasse'],
+    ['the ligature of f and i and fi', '\ufb01nd', 'find'],
+    ['the ligature of f, f and i and ffi', 'o\ufb03ce', 'office'],
+    ['an n with a leading apostrophe and its two letters', '\u0149', '\u02bcn'],
+    ['a final sigma and a sigma', '\u03c2', '\u03c3'],
+  ])('names that a disk that folds case in full takes for one folder are a collision: %s', async (_what, one, other) => {
+    world.apps.alpha = [app(one), app(other)];
+
+    expect(await configManagerExportApplications(undefined, 'alpha')).toBe(
+      false
+    );
+
+    expect(summary()).toMatch(/1 of 2 applications failed/);
+    expect(summary()).toMatch(/collides with the application/);
+    expect(fs.readdirSync(path.join(tmp, APPS('alpha'))).length).toBe(1);
+  });
+
+  test('a dotless i and an i are two folders, as on a disk that folds case', async () => {
+    world.apps.alpha = [app('K\u0131z'), app('Kiz')];
+
+    expect(await configManagerExportApplications(undefined, 'alpha')).toBe(
+      true
+    );
+
+    expect(fs.readdirSync(path.join(tmp, APPS('alpha'))).sort()).toEqual(['Kiz', 'K\u0131z']);
+  });
 });
 
 // ---- the layout of the tree ---------------------------------------------------

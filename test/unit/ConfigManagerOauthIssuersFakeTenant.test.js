@@ -286,7 +286,8 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(output).toContain('No trusted JWT issuers found.');
-        expect(fs.existsSync(path.join(work, 'realms'))).toBe(false);
+        // no file: the folder of the type is the library's to own, so it is created and left empty
+        expect(fs.readdirSync(issuersOf('alpha'))).toEqual([]);
       },
       TIMEOUT
     );
@@ -375,7 +376,7 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
         expect(code).toBe(1);
         expect(output).toContain('1 of 2 trusted JWT issuers failed');
         expect(output).toContain(
-          "alpha/zion-agent.json: its _type is 'WebAgent', not 'TrustedJwtIssuer'"
+          'alpha/zion-agent: The _type of the file is not the agent type TrustedJwtIssuer.'
         );
         expect(puts().map(idOf)).not.toContain('zion-agent');
         expect(puts().map(idOf)).toContain('zion-new');
@@ -435,22 +436,19 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
         expect(failed.code).toBe(1);
         for (const id of ['zion-old', 'zion-new']) {
           expect(failed.output).toContain(
-            `Trusted JWT issuer '${id}' of realm 'alpha': the server refused the attributes zzUnknown; they were not stored.`
-          );
-          expect(failed.output).toContain(
-            `alpha/${id}: the server refused the attributes zzUnknown; the issuer is stored without them`
+            `alpha/${id}: The server refused the attributes zzUnknown: the issuer is stored without them`
           );
         }
         expect(failed.output).toContain('2 of 3 trusted JWT issuers failed');
         // an issuer that was stored whole is not named
-        expect(failed.output).not.toContain("'zion-whole' of realm");
+        expect(failed.output).not.toContain('alpha/zion-whole');
         expect(puts().map(idOf)).toContain('zion-whole');
 
         // the user may allow it: the line is still printed, the exit code is 0
         const allowed = await push('--allow-failures');
         expect(allowed.code).toBe(0);
         expect(allowed.output).toContain(
-          "Trusted JWT issuer 'zion-old' of realm 'alpha': the server refused the attributes zzUnknown"
+          'alpha/zion-old: The server refused the attributes zzUnknown'
         );
         expect(allowed.output).toContain('The exit code stays 0');
 
@@ -551,7 +549,7 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(output).toContain(
-          "Trusted JWT issuer 'zion-issuer' of realm 'alpha' holds private or secret key material in jwkSet: it is not written. The file has ${ZION_ISSUER_JWKSET} in its place; set that variable to the key set when you push."
+          "trusted JWT issuers 'alpha/zion-issuer': jwkSet holds private or secret key material, so it is not written: the file has ${ZION_ISSUER_JWKSET} in its place, and a push fills it from the variable of that name"
         );
         expect(output).not.toContain('private-');
         const text = fs.readFileSync(file(), 'utf8');
@@ -616,7 +614,7 @@ suite('config-manager oauth-issuers against a fake tenant', () => {
           'No value found for placeholder "ZION_ISSUER_JWKSET"'
         );
         expect(output).toContain(
-          '- alpha/zion-issuer.json: No value found for placeholder "ZION_ISSUER_JWKSET"'
+          '- realms/alpha/realm-config/agents/TrustedJwtIssuer/zion-issuer.json: No value found for placeholder "ZION_ISSUER_JWKSET"'
         );
         expect(puts()).toEqual([]);
       },

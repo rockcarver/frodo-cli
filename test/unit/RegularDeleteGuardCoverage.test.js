@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { refuseEmptySelector } from '../../src/cli/SelectorOption.ts';
+import { refuseInvalidSelectors } from '../../src/cli/SelectorOption.ts';
 import {
   extractExamples,
   fullName,
@@ -12,8 +12,8 @@ import {
  * The regular `delete` commands that have the guard of the delete commands
  * (they ask first: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md; it runs every operation and then fails if any failed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md; the code sets the exit code: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0033-code-sets-the-exit-code-and-returns-instead-of-exiting.md): `-d, --dry-run`, `-y, --yes`, `-a`,
  * `--allow-failures`, the refusal before the login that names `--dry-run`, the
- * plan before the question, an empty selector refused while the command line is
- * parsed, usage examples that carry `-y` or `-d` on every `-a`. The guard
+ * plan before the question, an empty selector refused before the login by the
+ * check of the selectors, usage examples that carry `-y` or `-d` on every `-a`. The guard
  * itself is checked through the real CLI by
  * test/client_cli/en/bulk-delete-guard.test.js and the cases of
  * RegularDeleteCommands.test.js and RegularDeleteFakeTenant.test.js; this file
@@ -120,6 +120,11 @@ const AT_PAR = {
   'frodo saml cot delete': {
     file: 'saml/saml-cot-delete.ts',
     selectors: ['-i'],
+    all: ['-a', '--all'],
+  },
+  'frodo iga scope delete': {
+    file: 'iga/scope/iga-scope-delete.ts',
+    selectors: ['-i', '-n'],
     all: ['-a', '--all'],
   },
 };
@@ -240,9 +245,11 @@ describe('the regular delete commands that have the guard', () => {
   });
 
   test.each(rows)(
-    '%s refuses an empty value of its selector options while the command line is parsed',
+    '%s refuses an empty value of its selector options before the login, with the one message of an empty value',
     (name, row) => {
       const command = commandOf(name);
+      command.exitOverride();
+      command.configureOutput({ writeOut: () => {}, writeErr: () => {} });
       for (const selector of row.selectors) {
         const option = command.options.find(
           (candidate) => candidate.short === selector
@@ -252,10 +259,38 @@ describe('the regular delete commands that have the guard', () => {
           selector,
           option: true,
         });
-        expect({ name, selector, parser: option.parseArg }).toEqual({
+        // selectorOption() leaves the empty value to the check, which says it once, on every command that is checked
+        expect({ name, selector, parser: option.parseArg?.name }).toEqual({
           name,
           selector,
-          parser: refuseEmptySelector,
+          parser: 'emptyValueIsLeftToTheCheck',
+        });
+        const attribute = option.attributeName();
+        const previous = command.getOptionValue(attribute);
+        const source = command.getOptionValueSource(attribute);
+        command.setOptionValueWithSource(attribute, '', 'cli');
+        let refusal;
+        try {
+          refuseInvalidSelectors(command);
+        } catch (error) {
+          refusal = error;
+        } finally {
+          command.setOptionValueWithSource(attribute, previous, source);
+        }
+        expect({
+          name,
+          selector,
+          code: refusal?.code,
+          exitCode: refusal?.exitCode,
+          says: /The value must not be empty or blank/.test(
+            refusal?.message ?? ''
+          ),
+        }).toEqual({
+          name,
+          selector,
+          code: 'commander.invalidArgument',
+          exitCode: 1,
+          says: true,
         });
       }
     }

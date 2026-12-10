@@ -26,7 +26,7 @@ import {
   printError,
   printMessage,
 } from '../utils/Console';
-import { OperationRun } from '../utils/OperationRun';
+import { OperationRun, printSkippedBuiltInRoles } from '../utils/OperationRun';
 import { saveServersToFiles } from './classic/ServerOps';
 import { extractWorkflowScriptsToFiles } from './cloud/iga/IgaWorkflowOps';
 import {
@@ -452,6 +452,7 @@ export async function importEverythingFromFile(
       options,
       run.resultCallbackSkippingBuiltInRoles()
     );
+    printSkippedBuiltInRoles(run.skippedBuiltInRoles);
     if (!importedEntities.length) {
       printMessage('No configuration was imported.', 'warn');
     }
@@ -459,6 +460,7 @@ export async function importEverythingFromFile(
   } catch (error) {
     // not an item failure: the file could not be read or the import could not start
     cleanupProgressIndicators();
+    printSkippedBuiltInRoles(run.skippedBuiltInRoles);
     printError(error);
     if (run.hasFailures) run.finish();
   }
@@ -499,6 +501,7 @@ export async function importEverythingFromFiles(
       options,
       run.resultCallbackSkippingBuiltInRoles()
     );
+    printSkippedBuiltInRoles(run.skippedBuiltInRoles);
     if (!importedEntities.length) {
       printMessage('No configuration was imported.', 'warn');
     }
@@ -506,6 +509,7 @@ export async function importEverythingFromFiles(
   } catch (error) {
     // not an item failure: the directory could not be read or the import could not start
     cleanupProgressIndicators();
+    printSkippedBuiltInRoles(run.skippedBuiltInRoles);
     printError(error);
     if (run.hasFailures) run.finish();
   }

@@ -2,7 +2,9 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { realmList } from '../utils/FrConfig';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
@@ -118,6 +120,31 @@ function refusal(candidate: Candidate): string {
 }
 
 /**
+ * Refuse a listed application whose id is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+ * an id selector is a plain name in every command), before any request is sent for it: the id is put into the path of the
+ * delete as the tenant listed it.
+ * @param {OperationRun} run the run that counts the failed item
+ * @param {ApplicationRecord} record the listed application
+ * @param {string} realmName the realm it is listed in, for the message and the summary
+ * @param {boolean} inSummary true to name the realm in the summary too (a run in more than one realm)
+ * @returns {boolean} true when the application was refused (it is a failed item of the run and the caller skips it)
+ */
+function refuseListedApplication(
+  run: OperationRun,
+  record: ApplicationRecord,
+  realmName: string,
+  inSummary: boolean
+): boolean {
+  return refuseListedId({
+    run,
+    subject: 'Application',
+    listedId: record._id,
+    label: `application ${printable(record.name)} (${printable(record._id)})${inSummary ? ` in realm ${printable(realmName)}` : ''}`,
+    where: ` in realm '${printable(realmName)}'`,
+  });
+}
+
+/**
  * Names the other applications that still name an owned object.
  * @param {{ applicationName: string }[]} owners the other owners
  * @returns {string} the names, quoted
@@ -195,17 +222,24 @@ function skippedRealm(realm: string): boolean {
  * @param {Candidate[]} candidates the applications of the realm
  * @param {string} realmName the realm, for the lines
  * @param {() => Promise<ApplicationOwnership>} readOwnership reads the ownership of the realm, once
- * @returns {Promise<number>} how many applications a run would refuse
+ * @param {OperationRun | undefined} run the run of the plan of a delete of all applications: an application whose id is not a plain name is named as the delete names it, and counted as a failed item of it. Undefined for one named application, which has no check of its id
+ * @param {boolean} inSummary true to name the realm in the summary of the failed items (a plan for more than one realm)
+ * @returns {Promise<number>} how many applications a run would refuse because their connector is active
  */
 async function printPlan(
   candidates: Candidate[],
   realmName: string,
-  readOwnership: () => Promise<ApplicationOwnership>
+  readOwnership: () => Promise<ApplicationOwnership>,
+  run: OperationRun | undefined,
+  inSummary: boolean
 ): Promise<number> {
   let refused = 0;
   let ownership: ApplicationOwnership | undefined;
   for (const candidate of candidates) {
     const { record } = candidate;
+    if (run && refuseListedApplication(run, record, realmName, inSummary)) {
+      continue;
+    }
     const head = `Dry run: application "${record.name}" in realm ${realmName}`;
     if (candidate.status === 'active') {
       refused++;
@@ -241,12 +275,14 @@ async function printPlan(
 
 /**
  * Look at what a delete of applications would do, without deleting anything.
+ * @param {OperationRun} run the run of the plan, which counts the applications whose id is not a plain name
  * @param {string} name optional name: only that application (needs a single realm)
  * @param {string} realm optional realm. Default: every realm (the root realm of a Cloud tenant has no applications)
  * @param {string} id optional id of one application instead of a name (needs a single realm too)
- * @returns {Promise<Preview>} whether the applications could be read, and how many a run would refuse
+ * @returns {Promise<Preview>} whether the applications could be read, and how many a run would refuse because their connector is active
  */
 async function preview(
+  run: OperationRun,
   name?: string,
   realm?: string,
   id?: string
@@ -284,7 +320,9 @@ async function preview(
       refused += await printPlan(
         candidates,
         currentRealm,
-        async () => (ownership ??= await frodo.app.readApplicationOwnership())
+        async () => (ownership ??= await frodo.app.readApplicationOwnership()),
+        name || id ? undefined : run,
+        realms.length > 1
       );
     }
     if (found === 0) printMessage('No applications found to delete.');
@@ -297,8 +335,9 @@ async function preview(
 
 /**
  * Print what a delete of applications would do, for the question that asks
- * before a bulk delete. Applications that a run would refuse are shown, and do
- * not make the plan fail.
+ * before a bulk delete. Applications that a run would refuse (their connector
+ * is active, or their id is not a plain name) are shown, and do not make the
+ * plan fail.
  * @param {string} name optional name: only that application
  * @param {string} realm optional realm. Default: every realm
  * @returns {Promise<boolean>} true if the plan could be made
@@ -307,7 +346,9 @@ export async function showApplicationDeletePlan(
   name?: string,
   realm?: string
 ): Promise<boolean> {
-  return (await preview(name, realm)).ok;
+  // an application whose id is not a plain name is named, as one that a run refuses; it does not make the plan fail
+  return (await preview(new OperationRun({ unit: 'application' }), name, realm))
+    .ok;
 }
 
 /**
@@ -341,16 +382,19 @@ export async function configManagerDeleteApplications(
   // what the command line names: an id, or a name (an empty name means all applications)
   const selected = id ?? (name || undefined);
   if (dryRun) {
-    const outcome = await preview(name, realm, id);
+    // an application whose id is not a plain name is a failed item of the plan, as it is of the run
+    const planRun = new OperationRun({ unit: 'application', allowFailures });
+    const outcome = await preview(planRun, name, realm, id);
+    const idsAreFine = planRun.finish();
     if (!outcome.ok) return false;
-    if (outcome.refused === 0) return true;
+    if (outcome.refused === 0) return idsAreFine;
     const message = `${outcome.refused} application${outcome.refused === 1 ? '' : 's'} would be refused because the connector is active; a run exits with code 1 for that.`;
     if (allowFailures) {
       printMessage(
         `${message} The exit code stays 0 because --allow-failures was given.`,
         'warn'
       );
-      return true;
+      return idsAreFine;
     }
     printMessage(message, 'error');
     return false;
@@ -392,6 +436,14 @@ export async function configManagerDeleteApplications(
           realms.length > 1
             ? `application ${record.name} in realm ${currentRealm}`
             : `application ${record.name}`;
+        // a delete of all applications puts each id into the path of the delete as the tenant listed it: no request is
+        // sent for one that is not a plain name
+        if (
+          !selected &&
+          refuseListedApplication(run, record, currentRealm, realms.length > 1)
+        ) {
+          continue;
+        }
         if (candidate.status === 'active') {
           printMessage(
             `Application "${record.name}" is not deleted: ${refusal(candidate)}.`,

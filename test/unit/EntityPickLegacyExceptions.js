@@ -19,6 +19,11 @@
  * Options that name a NEW entity or one that is in a file, not one that exists
  * on the system (`create`, `import`): a picker would have nothing to offer.
  * A new command may be added here only when that is true of the option.
+ *
+ * `--finding-id` of `security describe` and `security baseline accept` is listed
+ * for a related reason: a finding is no entity of the deployment but a result of
+ * a scan, and its id is the id that the scan computes for it. There is nothing
+ * to list until a scan has run, so a picker would have to run one.
  */
 export const ENTITY_OPTIONS_THAT_NAME_NO_EXISTING_ENTITY = [
   'frodo admin federation import::idpId',
@@ -45,6 +50,8 @@ export const ENTITY_OPTIONS_THAT_NAME_NO_EXISTING_ENTITY = [
   'frodo idm remote-proxy update::basicUserName',
   'frodo idm remote-proxy update::clientId',
   'frodo idp import::idpId',
+  'frodo iga scope import::scopeId',
+  'frodo iga scope import::scopeName',
   'frodo iga workflow import::workflowId',
   'frodo journey import::journeyId',
   'frodo mapping import::mappingId',
@@ -59,6 +66,8 @@ export const ENTITY_OPTIONS_THAT_NAME_NO_EXISTING_ENTITY = [
   'frodo saml import::entityId',
   'frodo secretstore import::secretstoreId',
   'frodo secretstore mapping create::secretId',
+  'frodo security baseline accept::findingId',
+  'frodo security describe::findingId',
   'frodo server import::serverId',
   'frodo service import::serviceId',
   'frodo theme import::themeId',

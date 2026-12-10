@@ -1,0 +1,36 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security baseline' should be expected english 1`] = `
+"Usage: frodo security baseline [options] [command]
+
+[Experimental] Create, compare, update, and accept security baselines.
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
+
+Commands:
+  accept            [Experimental] Accept one finding or a whole check in a
+                    local baseline.
+  create            [Experimental] Create a baseline from a current security
+                    scan. Without a realm, the baseline holds every realm; with
+                    a realm, only that one.
+  diff              [Experimental] Compare current security findings with a
+                    baseline. Without a realm, every realm is compared; with a
+                    realm, only that one.
+  update            [Experimental] Update an existing baseline from a current
+                    security scan. Without a realm, every realm is scanned and
+                    updated; with a realm, only that one.
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode."
+`;

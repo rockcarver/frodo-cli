@@ -34,6 +34,7 @@ import { createMcpSessionKeeper } from '../../../ops/McpSessionKeeper.js';
 import c from '../../../utils/ColorTheme';
 import { printMessage } from '../../../utils/Console';
 import { setNeverPrompt } from '../../../utils/interactive/PromptGate';
+import { unresolvedEsvServerOption } from '../../../utils/UnresolvedEsvOption';
 import { FrodoCommand } from '../../FrodoCommand';
 import { resolveMcpAuthTokenValue } from './server-auth';
 import {
@@ -151,6 +152,13 @@ type McpStartOptions = {
   json?: boolean;
   /** MCP protocol logging threshold. */
   mcpLogLevel: McpLogLevel;
+  /**
+   * The person who starts the server lets its tools write script text that
+   * names an ESV that does not exist (`--allow-unresolved-esv`). The library
+   * carries the setting to the instances it makes for a request; no tool call
+   * can set it.
+   */
+  allowUnresolvedEsv?: boolean;
 };
 
 /**
@@ -328,6 +336,7 @@ export default function setup() {
         .choices([...MCP_LOG_LEVELS])
         .default('info')
     )
+    .addOption(unresolvedEsvServerOption())
     .addHelpText(
       'after',
       `Usage Examples:\n` +
@@ -664,6 +673,9 @@ export default function setup() {
           discovery: 1,
         },
         skillCount: service.manifest.backingDescriptorCount,
+        // Present only when the person who started the server switched the ESV
+        // placeholder guard off (--allow-unresolved-esv)
+        ...(opts.allowUnresolvedEsv ? { allowUnresolvedEsv: true } : {}),
         importExportExposed: {
           export: service.capabilities.some(
             (descriptor) => descriptor.operationType === 'export'
@@ -820,6 +832,9 @@ type StartupSummary = {
   toolCounts: { total: number; canonical: number; discovery: number };
   skillCount: number;
   importExportExposed: { export: boolean; import: boolean };
+  // Present only with --allow-unresolved-esv: the tools of this server can
+  // write script text that names an ESV that does not exist (core 0030).
+  allowUnresolvedEsv?: boolean;
   // Only present in --oauth-resource-server mode. `source: 'explicit'` is
   // fixed for every request (--public-url); `'derived-from-bind-host'` is
   // only the startup-time fallback -- a live request whose own (allow-
@@ -888,6 +903,11 @@ function formatStartupMessages(summary: StartupSummary): string[] {
     `Tools: ${summary.toolCounts.total} total (${summary.toolCounts.canonical} canonical, ${summary.toolCounts.discovery} discovery)`,
     `Backing skills: ${summary.skillCount}`,
     `Import/export exposed: export=${summary.importExportExposed.export}, import=${summary.importExportExposed.import}`,
+    ...(summary.allowUnresolvedEsv
+      ? [
+          `ESV placeholder guard: OFF (--allow-unresolved-esv). The tools can write script text that names an ESV that does not exist, which can stop AM from starting.`,
+        ]
+      : []),
     ...(summary.externalIdp
       ? [
           `External IDP issuer: ${summary.externalIdp.issuer}`,
@@ -912,6 +932,14 @@ function logStartupSummary(logger: McpLogger, summary: StartupSummary): void {
   );
   for (const message of formatStartupMessages(summary).slice(2)) {
     logger.debug('startup.configuration', message);
+  }
+  // A guard that was switched off is not a debug detail: the person who reads
+  // the log of the server sees it at the default level
+  if (summary.allowUnresolvedEsv) {
+    logger.warn(
+      'startup',
+      'ESV placeholder guard is OFF (--allow-unresolved-esv): the tools can write script text that names an ESV that does not exist, which can stop AM from starting.'
+    );
   }
 }
 

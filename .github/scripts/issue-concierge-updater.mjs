@@ -29,6 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { compareSemver, parseRelatedRepos } from './dependency-watch.mjs';
 import { LEGACY_DIR, LEGACY_PIN_PATH, PIN_PATH, configPath, plannedMoves, readConfig, readPin } from './issue-concierge-paths.mjs';
+import { PULL_REQUEST_TARGET, declaredEvents, policyDocsUrl } from './issue-concierge-triggers.mjs';
 
 export const CONFIG_PATH = PIN_PATH;
 export const LEGACY_CONFIG_PATH = LEGACY_PIN_PATH;
@@ -233,12 +234,54 @@ export function renderMoved(moves, pin) {
   ];
 }
 
+/**
+ * The files of a release that declare `pull_request_target`, as the paths GitHub knows them by: a plain workflow by its own path,
+ * a definition by its compiled lock file, because that is the file that runs. `desired` is what buildDesired gives. `unreadable`
+ * lists the files whose `on:` the reader could not read (see issue-concierge-triggers.mjs): they may declare it, and the pull
+ * request says so instead of staying silent about them.
+ */
+export function pullRequestTargetFiles(desired) {
+  const files = [];
+  const unreadable = [];
+  for (const [dest, { content, kind }] of desired) {
+    if (kind !== 'workflow' && kind !== 'definition') continue;
+    const events = declaredEvents(content.toString('utf8'), dest);
+    const runs = kind === 'definition' ? lockOf(dest) : dest;
+    if (events === null) unreadable.push(runs);
+    else if (events.includes(PULL_REQUEST_TARGET)) files.push(runs);
+  }
+  return { files: files.sort(), unreadable: unreadable.sort() };
+}
+
+/**
+ * The section of a pull request body about GitHub's default policy for `pull_request_target`, modelled on the secrets section: what
+ * the release needs that the updater cannot see. `policy` is `pullRequestTargetFiles` of the release and the link to the docs of that
+ * release. Empty when no file declares the event and none was unreadable.
+ */
+export function renderEventPolicy(policy) {
+  const { files = [], unreadable = [], docs } = policy || {};
+  if (!files.length && !unreadable.length) return [];
+  const list = (items) => [...items.map((f) => `- \`${f}\``), ''];
+  return [
+    '## Actions event policy this release needs',
+    '',
+    `GitHub blocks the \`${PULL_REQUEST_TARGET}\` event in a public repository that has no Actions event policy that allows it: the run ends \`startup_failure\`, with no jobs and no log. A private or internal repository is not affected.`,
+    '',
+    ...(files.length ? ['These files of this release declare it:', '', ...list(files)] : []),
+    ...(unreadable.length ? ['The triggers of these files could not be read, so they may declare it too:', '', ...list(unreadable)] : []),
+    'If this repository is public, a repository admin has to create a policy that allows the event for these paths, and the policy has to list every event these workflows use, because it blocks the events it does not list. The updater cannot see policies. The policy to create, how to check that it works, and what is not confirmed:',
+    '',
+    docs,
+    '',
+  ];
+}
+
 export function missingLabels(existingNames, required) {
   const have = new Set(existingNames);
   return (required || []).filter((l) => !have.has(l.name));
 }
 
-export function renderPrBody({ from, to, notes, plan, drift, labels, requires, ghAw, previousGhAw, warnings, moves = [], pinMoved = false }) {
+export function renderPrBody({ from, to, notes, plan, drift, labels, requires, ghAw, previousGhAw, warnings, moves = [], pinMoved = false, eventPolicy = null }) {
   const list = (items) => items.map((f) => `- \`${f}\``).join('\n');
   const out = [`Updates Issue Concierge ${from ? `from ${from} ` : ''}to **${to}**.`];
   if (notes && notes.trim()) out.push('', '## Release notes', '', notes.trim());
@@ -279,6 +322,7 @@ export function renderPrBody({ from, to, notes, plan, drift, labels, requires, g
       ''
     );
   }
+  out.push(...renderEventPolicy(eventPolicy));
   if (warnings.length) out.push('## Warnings', '', ...warnings.map((w) => `- ${w}`), '');
   out.push(
     '---',
@@ -402,6 +446,7 @@ export async function run(opts, ctx) {
     warnings,
     moves,
     pinMoved: pin.legacy,
+    eventPolicy: { ...pullRequestTargetFiles(desired), docs: policyDocsUrl(target.tag, source) },
   });
   const pr = await ctx.upsertPr({ head: BRANCH, title, body });
   log(`pull request ${pr.html_url || pr.number}`);
