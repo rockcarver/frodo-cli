@@ -561,6 +561,8 @@ describe('pull connector-definitions', () => {
       'connector Entra is owned by application "Zion Directory" (realm bravo) and is pulled by "pull apps".'
     );
     expect(messages()).not.toContain('No connector definitions found');
+    // an entry that is not a connector definition is left out without a word, as the commands always did
+    expect(messages()).not.toContain('connectorinfoprovider');
   });
 
   test('the applications of every realm are asked once, and the root realm of a Cloud tenant is not', async () => {

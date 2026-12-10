@@ -207,4 +207,42 @@ describe('a tenant with a sync configuration', () => {
     expect(filesWritten()).toEqual(['managedUser_b', 'systemLdapAccounts']);
     expect(messages('info')).toEqual([]);
   });
+
+  test('a named mapping that the library refuses is told as that mapping, not as missing, and nothing is written for it', async () => {
+    const refused = {
+      fileSet: { files: [], ownedFolders: [] },
+      findings: [
+        {
+          kind: 'refused',
+          id: '..',
+          message: 'the name is not one name of a file',
+        },
+      ],
+    };
+    pullConnectorMappingsConfig.mockResolvedValue(refused);
+
+    expect(await configManagerExportMappings('..')).toBe(false);
+
+    expect(messages('error').join('\n')).toContain('the name is not one name');
+    expect(messages('error')).not.toContain('Mapping .. not found.');
+    expect(filesWritten()).toEqual([]);
+  });
+
+  test('a finding about another mapping is not told on a named pull', async () => {
+    pullConnectorMappingsConfig.mockResolvedValue({
+      ...mappings('a'),
+      findings: [
+        {
+          kind: 'refused',
+          id: '..',
+          message: 'the name is not one name of a file',
+        },
+      ],
+    });
+
+    expect(await configManagerExportMappings('a')).toBe(true);
+
+    expect(messages('error')).toEqual([]);
+    expect(filesWritten()).toEqual(['a']);
+  });
 });
