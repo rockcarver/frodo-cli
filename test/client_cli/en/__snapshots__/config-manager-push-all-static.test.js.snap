@@ -6,7 +6,7 @@ exports[`CLI help interface for 'config push all-static' should be expected engl
 [Experimental] Import all static configuration.
 
 The check described below is not made on every step: the files of the steps
-cors, email-templates, managed-objects, org-privileges, password-policy, themes,
+cors, email-templates, managed-objects, org-privileges, themes,
 secretstore-mappings and services are written without this check, and the
 journeys step checks only the script text in a journey.
 

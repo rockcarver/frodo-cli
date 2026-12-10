@@ -111,7 +111,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo config push email-templates',
   'frodo config push iga-workflows',
   'frodo config push org-privileges',
-  'frodo config push password-policy',
   'frodo config push raw',
   'frodo config push restart',
   'frodo config push saml',

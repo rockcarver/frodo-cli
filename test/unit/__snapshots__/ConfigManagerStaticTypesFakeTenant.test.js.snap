@@ -13206,7 +13206,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: a policy that holds the id of another entity: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
+password policies 'alpha': its _id is not the id that the object of this type has in a realm: a push would refuse the file
+1 of 1 realm failed:
+  - alpha: its _id is not the id that the object of this type has in a realm: a push would refuse the file",
   "stdout": "",
 }
 `;
@@ -13214,54 +13217,22 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: a policy that holds the id of another entity: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/fieldPolicy/alpha_user",
   ],
   "untouched": [],
-  "written": {
-    "realms/alpha/password-policy/alpha_user-password-policy.json": "{
-  "_id": "fieldPolicy/zion_user",
-  "_rev": "3",
-  "properties": {
-    "password": {
-      "policies": [
-        {
-          "params": {
-            "minLength": 8
-          },
-          "policyId": "minimum-length"
-        },
-        {
-          "params": {
-            "numCaps": 1
-          },
-          "policyId": "at-least-X-capitals"
-        }
-      ]
-    }
-  },
-  "type": "object"
-}
-",
-  },
+  "written": {},
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: a realm that holds no policy (the tenant answers 404): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'bravo'
-Error reading config entity fieldPolicy/bravo_user
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/bravo_user
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+password policies 'bravo': the realm could not be read: Error reading config entity fieldPolicy/bravo_user | Network error: | URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/bravo_user | Status: 404 | Code: ERR_BAD_REQUEST | Reason: Not Found | Message: Not Found
 1 of 2 realms failed:
-  - bravo: Not Found",
+  - bravo: the realm could not be read: Error reading config entity fieldPolicy/bravo_user | Network error: | URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/bravo_user | Status: 404 | Code: ERR_BAD_REQUEST | Reason: Not Found | Message: Not Found",
   "stdout": "",
 }
 `;
@@ -13309,16 +13280,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: a realm that the tenant does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'nosuch'
-Error reading config entity fieldPolicy/nosuch_user
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/nosuch_user
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+password policies 'nosuch': the realm could not be read: Error reading config entity fieldPolicy/nosuch_user | Network error: | URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/nosuch_user | Status: 404 | Code: ERR_BAD_REQUEST | Reason: Not Found | Message: Not Found
 1 of 1 realm failed:
-  - nosuch: Not Found",
+  - nosuch: the realm could not be read: Error reading config entity fieldPolicy/nosuch_user | Network error: | URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/nosuch_user | Status: 404 | Code: ERR_BAD_REQUEST | Reason: Not Found | Message: Not Found",
   "stdout": "",
 }
 `;
@@ -13339,11 +13303,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: a realm whose name holds a slash: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'a/b'
-Error reading config entity fieldPolicy/a/b_user
-  The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.
+password policies 'a/b': the realm could not be read: Error reading config entity fieldPolicy/a/b_user | The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.
 1 of 2 realms failed:
-  - a/b: The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.",
+  - a/b: the realm could not be read: Error reading config entity fieldPolicy/a/b_user | The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.",
   "stdout": "",
 }
 `;
@@ -13390,10 +13352,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: a realm with a very long name: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
-The file name 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...' is longer than 255 bytes, extension included, so it cannot be the name of a file.
+password policies 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': it is not the name of a realm: a request is never sent for it
 1 of 2 realms failed:
-  - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: The file name 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...' is longer than 255 bytes, extension included, so it cannot be the name of a file.",
+  - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -13406,7 +13367,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/config/fieldPolicy/alpha_user",
-    "GET /openidm/config/fieldPolicy/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_user",
   ],
   "untouched": [],
   "written": {
@@ -13645,7 +13605,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
     "realms/alpha/password-policy/alpha_user-password-policy.json": "{
   "_id": "fieldPolicy/alpha_user",
   "_rev": "3",
-  "description": "uses \${ZION_A} and \\\\\${ZION_B}",
+  "description": "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}",
   "properties": {
     "password": {
       "policies": [
@@ -13674,11 +13634,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the file of a realm is a folder and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'bravo'
-Error saving realms/bravo/password-policy/bravo_user-password-policy.json
-  EISDIR: illegal operation on a directory, open 'realms/bravo/password-policy/bravo_user-password-policy.json'
+Error exporting password policies
+Error writing realms/bravo/password-policy/bravo_user-password-policy.json
+  The path 'realms/bravo/password-policy/bravo_user-password-policy.json' is a folder, not a file.
 1 of 2 realms failed:
-  - bravo: EISDIR: illegal operation on a directory, open 'realms/bravo/password-policy/bravo_user-password-policy.json'
+  - realms/bravo/password-policy/bravo_user-password-policy.json: The path 'realms/bravo/password-policy/bravo_user-password-policy.json' is a folder, not a file.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -13727,11 +13687,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the file of a realm is a folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'bravo'
-Error saving realms/bravo/password-policy/bravo_user-password-policy.json
-  EISDIR: illegal operation on a directory, open 'realms/bravo/password-policy/bravo_user-password-policy.json'
+Error exporting password policies
+Error writing realms/bravo/password-policy/bravo_user-password-policy.json
+  The path 'realms/bravo/password-policy/bravo_user-password-policy.json' is a folder, not a file.
 1 of 2 realms failed:
-  - bravo: EISDIR: illegal operation on a directory, open 'realms/bravo/password-policy/bravo_user-password-policy.json'",
+  - realms/bravo/password-policy/bravo_user-password-policy.json: The path 'realms/bravo/password-policy/bravo_user-password-policy.json' is a folder, not a file.",
   "stdout": "",
 }
 `;
@@ -13899,16 +13859,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the policy of one realm cannot be read and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'alpha'
-Error reading config entity fieldPolicy/alpha_user
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+password policies 'alpha': the realm could not be read: Error reading config entity fieldPolicy/alpha_user | Network error: | URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user | Status: 500 | Code: ERR_BAD_RESPONSE | Reason: Internal Server Error | Message: fake tenant operation failed
 1 of 2 realms failed:
-  - alpha: fake tenant operation failed
+  - alpha: the realm could not be read: Error reading config entity fieldPolicy/alpha_user | Network error: | URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user | Status: 500 | Code: ERR_BAD_RESPONSE | Reason: Internal Server Error | Message: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -13957,16 +13910,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the policy of one realm cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'alpha'
-Error reading config entity fieldPolicy/alpha_user
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+password policies 'alpha': the realm could not be read: Error reading config entity fieldPolicy/alpha_user | Network error: | URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user | Status: 500 | Code: ERR_BAD_RESPONSE | Reason: Internal Server Error | Message: fake tenant operation failed
 1 of 2 realms failed:
-  - alpha: fake tenant operation failed",
+  - alpha: the realm could not be read: Error reading config entity fieldPolicy/alpha_user | Network error: | URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user | Status: 500 | Code: ERR_BAD_RESPONSE | Reason: Internal Server Error | Message: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -14014,10 +13960,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm "%2e%2e": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm '%2e%2e'
-The realm '%2e%2e' is not '/', a name or a path of names.
+password policies '%2e%2e': it is not the name of a realm: a request is never sent for it
 1 of 2 realms failed:
-  - %2e%2e: The realm '%2e%2e' is not '/', a name or a path of names.",
+  - %2e%2e: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -14064,10 +14009,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm ".": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm '.'
-The realm '.' is not '/', a name or a path of names.
+password policies '.': it is not the name of a realm: a request is never sent for it
 1 of 2 realms failed:
-  - .: The realm '.' is not '/', a name or a path of names.",
+  - .: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -14114,10 +14058,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm "..": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm '..'
-The realm '..' is not '/', a name or a path of names.
+password policies '..': it is not the name of a realm: a request is never sent for it
 1 of 2 realms failed:
-  - ..: The realm '..' is not '/', a name or a path of names.",
+  - ..: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -14164,10 +14107,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm "../x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm '../x'
-The realm '../x' is not '/', a name or a path of names.
+password policies '../x': it is not the name of a realm: a request is never sent for it
 1 of 2 realms failed:
-  - ../x: The realm '../x' is not '/', a name or a path of names.",
+  - ../x: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -14214,11 +14156,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm "/etc/x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm '/etc/x'
-Error reading config entity fieldPolicy//etc/x_user
-  The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.
+password policies 'etc/x': the realm could not be read: Error reading config entity fieldPolicy//etc/x_user | The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.
 1 of 2 realms failed:
-  - /etc/x: The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.",
+  - etc/x: the realm could not be read: Error reading config entity fieldPolicy//etc/x_user | The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.",
   "stdout": "",
 }
 `;
@@ -14265,10 +14205,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm "C:\\\\x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'C:\\x'
-The realm 'C:\\x' is not '/', a name or a path of names.
+password policies 'C:\\x': it is not the name of a realm: a request is never sent for it
 1 of 2 realms failed:
-  - C:\\x: The realm 'C:\\x' is not '/', a name or a path of names.",
+  - C:\\x: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -14385,7 +14324,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm "a ": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
+password policies 'a ': it is not the name of a realm: a request is never sent for it
+1 of 2 realms failed:
+  - a : it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -14393,39 +14335,14 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm "a ": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/config/fieldPolicy/alpha_user",
-    "GET /openidm/config/fieldPolicy/a _user",
   ],
   "untouched": [],
   "written": {
-    "realms/a /password-policy/a _user-password-policy.json": "{
-  "_id": "fieldPolicy/a _user",
-  "_rev": "3",
-  "properties": {
-    "password": {
-      "policies": [
-        {
-          "params": {
-            "minLength": 8
-          },
-          "policyId": "minimum-length"
-        },
-        {
-          "params": {
-            "numCaps": 1
-          },
-          "policyId": "at-least-X-capitals"
-        }
-      ]
-    }
-  },
-  "type": "object"
-}
-",
     "realms/alpha/password-policy/alpha_user-password-policy.json": "{
   "_id": "fieldPolicy/alpha_user",
   "_rev": "3",
@@ -14528,10 +14445,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm "a\\\\b": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'a\\b'
-The realm 'a\\b' is not '/', a name or a path of names.
+password policies 'a\\b': it is not the name of a realm: a request is never sent for it
 1 of 2 realms failed:
-  - a\\b: The realm 'a\\b' is not '/', a name or a path of names.",
+  - a\\b: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -14578,13 +14494,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realm "a\\nb": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'a
-b'
-The realm 'a
-b' is not '/', a name or a path of names.
+password policies 'a\\u000ab': it is not the name of a realm: a request is never sent for it
 1 of 2 realms failed:
-  - a
-b: The realm 'a",
+  - a\\u000ab: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -14773,11 +14685,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the realms cannot be listed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting password policies
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed",
+password policies 'realms': the list of realms could not be read (HTTP 500)
+1 of 1 realm failed:
+  - realms: the list of realms could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -14797,7 +14707,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: the root realm is named (a Cloud tenant has no password policy for it): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
+password policies 'root': the root realm of a Cloud deployment has no objects of this type",
   "stdout": "",
 }
 `;
@@ -14816,10 +14727,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy pull: two realms whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull password-policy'. This feature may change without notice.
-Error exporting the password policy of realm 'collide'
-The path "realms/collide" is the same as "realms/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+password policies 'collide': another realm has the same file name (the name is kept by 'Collide')
 1 of 3 realms failed:
-  - collide: The path "realms/collide" is the same as "realms/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - collide: another realm has the same file name",
   "stdout": "",
 }
 `;
@@ -14893,10 +14803,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-Error importing the password policy of realm 'alpha'
-Invalid password policy payload in 'realms/alpha/password-policy/alpha_user-password-policy.json': expected either an 'idm' map or top-level '_id'.
+Error importing password policies
+The file realms/alpha/password-policy/alpha_user-password-policy.json does not hold a JSON object.
 1 of 1 realm failed:
-  - alpha: Invalid password policy payload in 'realms/alpha/password-policy/alpha_user-password-policy.json': expected either an 'idm' map or top-level '_id'.",
+  - realms/alpha/password-policy/alpha_user-password-policy.json: The file realms/alpha/password-policy/alpha_user-password-policy.json does not hold a JSON object.",
   "stdout": "",
 }
 `;
@@ -15018,10 +14928,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-Error importing the password policy of realm 'alpha'
+Error importing password policies
 No value found for placeholder "ZION_NOT_SET"
 1 of 1 realm failed:
-  - alpha: No value found for placeholder "ZION_NOT_SET"",
+  - realms/alpha/password-policy/alpha_user-password-policy.json: No value found for placeholder "ZION_NOT_SET"",
   "stdout": "",
 }
 `;
@@ -15093,10 +15003,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-Error importing the password policy of realm 'alpha'
-Invalid password policy payload in 'realms/alpha/password-policy/alpha_user-password-policy.json': expected either an 'idm' map or top-level '_id'.
+Error importing password policies
+The file realms/alpha/password-policy/alpha_user-password-policy.json holds no _id that is a text.
 1 of 1 realm failed:
-  - alpha: Invalid password policy payload in 'realms/alpha/password-policy/alpha_user-password-policy.json': expected either an 'idm' map or top-level '_id'.",
+  - realms/alpha/password-policy/alpha_user-password-policy.json: The file realms/alpha/password-policy/alpha_user-password-policy.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
@@ -15117,26 +15027,21 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that holds the id of another entity: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
-Updating password policy",
+Updating password policy
+Error importing password policies
+The file realms/alpha/password-policy/alpha_user-password-policy.json does not hold the id of this type in this realm, "fieldPolicy/alpha_user".
+1 of 1 realm failed:
+  - realms/alpha/password-policy/alpha_user-password-policy.json: The file realms/alpha/password-policy/alpha_user-password-policy.json does not hold the id of this type in this realm, "fieldPolicy/alpha_user".",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that holds the id of another entity: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/sync #8059729b0c": {
-        "_id": "sync",
-        "mappings": [],
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/sync #8059729b0c",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/password-policy/alpha_user-password-policy.json",
   ],
@@ -15147,45 +15052,21 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that holds the policy of another realm: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
-Updating password policy",
+Updating password policy
+Error importing password policies
+The file realms/alpha/password-policy/alpha_user-password-policy.json does not hold the id of this type in this realm, "fieldPolicy/alpha_user".
+1 of 1 realm failed:
+  - realms/alpha/password-policy/alpha_user-password-policy.json: The file realms/alpha/password-policy/alpha_user-password-policy.json does not hold the id of this type in this realm, "fieldPolicy/alpha_user".",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that holds the policy of another realm: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/fieldPolicy/bravo_user #19599752ef": {
-        "_id": "fieldPolicy/bravo_user",
-        "_rev": "3",
-        "properties": {
-          "password": {
-            "policies": [
-              {
-                "params": {
-                  "minLength": 8,
-                },
-                "policyId": "minimum-length",
-              },
-              {
-                "params": {
-                  "numCaps": 1,
-                },
-                "policyId": "at-least-X-capitals",
-              },
-            ],
-          },
-        },
-        "type": "object",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/fieldPolicy/bravo_user #19599752ef",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/password-policy/alpha_user-password-policy.json",
   ],
@@ -15197,11 +15078,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-Error importing the password policy of realm 'bravo'
+Error importing password policies
 Error parsing JSON from realms/bravo/password-policy/bravo_user-password-policy.json
   The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 2 realms failed:
-  - bravo: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - realms/bravo/password-policy/bravo_user-password-policy.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -15253,11 +15134,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-Error importing the password policy of realm 'bravo'
+Error importing password policies
 Error parsing JSON from realms/bravo/password-policy/bravo_user-password-policy.json
   The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 2 realms failed:
-  - bravo: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - realms/bravo/password-policy/bravo_user-password-policy.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -15306,57 +15187,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that names an ESV and --allow-unresolved-esv is given: what the command printed 1`] = `
 {
-  "stderr": "error: unknown option '--allow-unresolved-esv'
-Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
-[Experimental] Import password-policy objects.
-Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
-Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.",
-  "stdout": "",
-}
-`;
-
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that names an ESV and --allow-unresolved-esv is given: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 1,
-  "emptyFolders": [],
-  "requests": [],
-  "untouched": [
-    "realms/alpha/password-policy/alpha_user-password-policy.json",
-  ],
-  "written": {},
-}
-`;
-
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
-{
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy",
   "stdout": "",
 }
 `;
 
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that names an ESV and --allow-unresolved-esv is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -15390,6 +15227,36 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/fieldPolicy/alpha_user #4237993ccb",
+  ],
+  "untouched": [
+    "realms/alpha/password-policy/alpha_user-password-policy.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
+Updating password policy
+Error importing password policies
+Error processing alpha
+  Configuration names an ESV that does not exist in this tenant: &{esv.zion.description} (id esv-zion-description).
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 realm failed:
+  - alpha: Configuration names an ESV that does not exist in this tenant: &{esv.zion.description} (id esv-zion-description).",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "realms/alpha/password-policy/alpha_user-password-policy.json",
@@ -15439,6 +15306,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
     "PUT /openidm/config/fieldPolicy/alpha_user #4237993ccb",
   ],
   "untouched": [
@@ -15451,52 +15320,21 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that wraps the policy and another entity: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
-Updating password policy",
+Updating password policy
+Error importing password policies
+The file realms/alpha/password-policy/alpha_user-password-policy.json holds no _id that is a text.
+1 of 1 realm failed:
+  - realms/alpha/password-policy/alpha_user-password-policy.json: The file realms/alpha/password-policy/alpha_user-password-policy.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: a file that wraps the policy and another entity: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/fieldPolicy/alpha_user #fb8f2162eb": {
-        "_id": "fieldPolicy/alpha_user",
-        "_rev": "3",
-        "properties": {
-          "password": {
-            "policies": [
-              {
-                "params": {
-                  "minLength": 8,
-                },
-                "policyId": "minimum-length",
-              },
-              {
-                "params": {
-                  "numCaps": 1,
-                },
-                "policyId": "at-least-X-capitals",
-              },
-            ],
-          },
-        },
-        "type": "object",
-      },
-    },
-    {
-      "PUT /openidm/config/sync #8059729b0c": {
-        "_id": "sync",
-        "mappings": [],
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/fieldPolicy/alpha_user #fb8f2162eb",
-    "PUT /openidm/config/sync #8059729b0c",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/password-policy/alpha_user-password-policy.json",
   ],
@@ -15557,7 +15395,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-Skipping realm 'bravo': no password policy file 'realms/bravo/password-policy/bravo_user-password-policy.json'.",
+password policies 'bravo': the file set has no file realms/bravo/password-policy/bravo_user-password-policy.json for this realm",
   "stdout": "",
 }
 `;
@@ -15869,28 +15707,49 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "stderr": "error: command-argument value '%2e%2e' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
 Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.",
+  --allow-failures        Report operations that fail, but still exit with code
+                          0. Without this option the command runs every
+                          operation, prints a summary of what failed and exits
+                          with code 1. It does not write a script text or a
+                          configuration file that names an ESV that does not
+                          exist: that is what --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.",
   "stdout": "",
 }
 `;
@@ -15913,28 +15772,49 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "stderr": "error: command-argument value '.' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
 Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.",
+  --allow-failures        Report operations that fail, but still exit with code
+                          0. Without this option the command runs every
+                          operation, prints a summary of what failed and exits
+                          with code 1. It does not write a script text or a
+                          configuration file that names an ESV that does not
+                          exist: that is what --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.",
   "stdout": "",
 }
 `;
@@ -15957,28 +15837,49 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "stderr": "error: command-argument value '..' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
 Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.",
+  --allow-failures        Report operations that fail, but still exit with code
+                          0. Without this option the command runs every
+                          operation, prints a summary of what failed and exits
+                          with code 1. It does not write a script text or a
+                          configuration file that names an ESV that does not
+                          exist: that is what --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.",
   "stdout": "",
 }
 `;
@@ -16001,28 +15902,49 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "stderr": "error: command-argument value '../x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
 Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.",
+  --allow-failures        Report operations that fail, but still exit with code
+                          0. Without this option the command runs every
+                          operation, prints a summary of what failed and exits
+                          with code 1. It does not write a script text or a
+                          configuration file that names an ESV that does not
+                          exist: that is what --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.",
   "stdout": "",
 }
 `;
@@ -16044,7 +15966,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-There is no password policy file for realm '/etc/x': expected 'realms//etc/x/password-policy/%2Fetc%2Fx_user-password-policy.json'.",
+There is no password policy file for realm '/etc/x': expected 'realms/etc/x/password-policy/%2Fetc%2Fx_user-password-policy.json'.",
   "stdout": "",
 }
 `;
@@ -16067,28 +15989,49 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "stderr": "error: command-argument value 'C:\\x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
 Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.",
+  --allow-failures        Report operations that fail, but still exit with code
+                          0. Without this option the command runs every
+                          operation, prints a summary of what failed and exits
+                          with code 1. It does not write a script text or a
+                          configuration file that names an ESV that does not
+                          exist: that is what --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.",
   "stdout": "",
 }
 `;
@@ -16177,28 +16120,49 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "stderr": "error: command-argument value 'a\\b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
 Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.",
+  --allow-failures        Report operations that fail, but still exit with code
+                          0. Without this option the command runs every
+                          operation, prints a summary of what failed and exits
+                          with code 1. It does not write a script text or a
+                          configuration file that names an ESV that does not
+                          exist: that is what --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.",
   "stdout": "",
 }
 `;
@@ -16222,28 +16186,49 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push password-policy [options] [host] [realm] [username] [password]
 [Experimental] Import password-policy objects.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
 Arguments:
-  host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
-                    connection profile, just specify a unique substring or
-                    alias.
-  realm             Realm. Specify realm as '/' for the root realm or 'realm' or
-                    '/parent/child' otherwise. (default: "alpha" for Identity
-                    Cloud tenants, "/" otherwise.)
-  username          Username to login with. Must be an admin user with
-                    appropriate rights to manage authentication journeys/trees.
-                    If given without a password, and it matches the username
-                    already stored in the connection profile for the target
-                    host, frodo uses that profile's stored password instead of
-                    requiring it on the command line.
-  password          Password.
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
 Options:
-  --allow-failures  Report operations that fail, but still exit with code 0.
-                    Without this option the command runs every operation, prints
-                    a summary of what failed and exits with code 1.
-  -h, --help        Help
-  -hh, --help-more  Help with all options.
-  -hhh, --help-all  Help with all options, environment variables, and usage
-                    examples.",
+  --allow-failures        Report operations that fail, but still exit with code
+                          0. Without this option the command runs every
+                          operation, prints a summary of what failed and exits
+                          with code 1. It does not write a script text or a
+                          configuration file that names an ESV that does not
+                          exist: that is what --allow-unresolved-esv is for.
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it: it counts as a failed item,
+                          the other items still run, and the command exits with
+                          code 1. A placeholder like that can stop AM from
+                          starting, so use this option only if you know the ESV
+                          will exist. It is not --allow-failures, which only
+                          changes the exit code and never writes a refused
+                          script text or configuration file. Never saved as a
+                          default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.",
   "stdout": "",
 }
 `;
@@ -16309,16 +16294,17 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-Error importing the password policy of realm 'alpha'
-Error importing idm config entities
-  Error importing idm config entity fieldPolicy/alpha_user
-    Error updating config entity fieldPolicy/alpha_user
-      Network error:
-        URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
+Error importing password policies
+Error processing alpha
+  Error importing idm config entities
+    Error importing idm config entity fieldPolicy/alpha_user
+      Error updating config entity fieldPolicy/alpha_user
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
 1 of 2 realms failed:
   - alpha: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
@@ -16398,16 +16384,17 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
 Updating password policy
-Error importing the password policy of realm 'alpha'
-Error importing idm config entities
-  Error importing idm config entity fieldPolicy/alpha_user
-    Error updating config entity fieldPolicy/alpha_user
-      Network error:
-        URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
+Error importing password policies
+Error processing alpha
+  Error importing idm config entities
+    Error importing idm config entity fieldPolicy/alpha_user
+      Error updating config entity fieldPolicy/alpha_user
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/fieldPolicy/alpha_user
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
 1 of 2 realms failed:
   - alpha: fake tenant operation failed",
   "stdout": "",

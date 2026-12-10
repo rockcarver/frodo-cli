@@ -26,7 +26,8 @@ import {
  * library turns into file sets are not in the rows of this file (their names are the library's, and the table of
  * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
  * name that is too long, a folder that is renamed, two folders that hold one id; the table of ConfigManagerConnectorSideFakeTenant.test.js
- * does the same for the connector definitions and the connector mappings).
+ * does the same for the connector definitions and the connector mappings, and the table of ConfigManagerStaticTypesFakeTenant.test.js for the
+ * authentication settings and the password policy: a realm with a very long name).
  */
 
 import { CLI_ONLY, GOLDEN } from './FileNameVectors.js';
@@ -92,7 +93,6 @@ const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const oauth2Agents = await ops('FrConfigOauth2AgentOps');
 const saml = await ops('FrConfigSamlOps');
-const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const journeys = await ops('FrConfigJourneysOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
@@ -888,21 +888,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       // query), and not the name of the file
       expectedSent: JSON.stringify(['alpha_user', 'one']),
       rename: () => renameFiles('service-objects/alpha_user'),
-    },
-    {
-      // the name of the file is made of the realm and a fixed end; a realm is a folder that is written as typed, so only a
-      // realm of 252 bytes can be one
-      family: 'password policy (a realm)',
-      onlyIds: ['252 bytes'],
-      arrange: (id = LONG) => {
-        facade.realm.readRealms.mockResolvedValue([{ name: id }]);
-        facade.idm.config.readConfigEntity.mockImplementation(
-          async (entityId) => ({ _id: entityId })
-        );
-      },
-      pull: () => passwordPolicy.configManagerExportPasswordPolicy(),
-      push: (realm) => passwordPolicy.configManagerImportPasswordPolicy(realm),
-      sent: entities,
     },
     {
       // a realm has no folder here (`org-privileges/<realm>OrgPrivileges.json`), so a realm of any length makes a file name

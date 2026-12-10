@@ -23,9 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings: the section `hostile spellings`) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings and the password policy: the section `hostile spellings`) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -108,7 +108,6 @@ const raw = await ops('FrConfigRawOps');
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
-const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
@@ -1141,21 +1140,6 @@ const REALM_FAMILIES = [
     run: () => agents.configManagerExportOAuth2Agents(null),
     files: (realm) => [
       `realms/${realm}/realm-config/agents/OAuth2Client/one.json`,
-    ],
-  },
-  {
-    family: 'password policy',
-    arrange: () =>
-      facade.idm.config.readConfigEntity.mockResolvedValue({ _id: 'x' }),
-    run: () => passwordPolicy.configManagerExportPasswordPolicy(),
-    // the realm is part of the name of the file as well, where `/` is `%2F`
-    files: (realm, raw) => [
-      `realms/${realm}/password-policy/${(raw ?? realm).replaceAll('/', '%2F')}_user-password-policy.json`,
-    ],
-    // a realm of 255 bytes is a folder, and the name of its file does not fit: it is shortened
-    shortenedAlso: ['n'.repeat(255)],
-    shortenedFiles: (realm) => [
-      `realms/${realm}/password-policy/${SHORTENED.policy255['.json']}.json`,
     ],
   },
   {

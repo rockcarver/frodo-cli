@@ -816,6 +816,16 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       writes: [['PUT', `${ALPHA}/realm-config/authentication`]],
     },
     {
+      command: 'password-policy',
+      files: {
+        'realms/alpha/password-policy/alpha_user-password-policy.json': {
+          _id: 'fieldPolicy/alpha_user',
+          description: MISSING_IN('uses'),
+        },
+      },
+      writes: [['PUT', '/openidm/config/fieldPolicy/alpha_user']],
+    },
+    {
       command: 'schedules',
       files: {
         'schedules/sch1/sch1.json': {
@@ -938,10 +948,10 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         )
         .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
 
-    it('the table names 26 commands, each of them once, and all of them are commands of config push that have the option', async () => {
-      expect(FILE_SET_COMMANDS).toHaveLength(26);
+    it('the table names 27 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(27);
       const names = FILE_SET_COMMANDS.map(({ command }) => command);
-      expect(new Set(names).size).toBe(26);
+      expect(new Set(names).size).toBe(27);
     });
 
     describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
@@ -1043,7 +1053,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
    * file is written, that the tenant is not asked for its ESVs, and that nothing is refused. THE DAY THE LIBRARY GUARDS
    * ONE OF THESE PATHS ITS ROW FAILS: take the step out of ALL_STATIC_STEPS_WITHOUT_ESV_CHECK (or the sentence of
    * oauth2-agents), classify it in test/unit/UnresolvedEsvOption.test.js, turn the row into a refused row of the table
-   * above, and let the help change with it. Seven of the eight steps without the check are driven here; `themes` (the
+   * above, and let the help change with it. Six of the seven steps without the check are driven here; `themes` (the
    * fake tenant does not serve the theme configuration) stands on the call graph of the library.
    */
   describe('config push of files that the library does not check yet', () => {
@@ -1102,17 +1112,6 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       },
       {
         command: 'all-static',
-        step: 'password-policy',
-        files: {
-          'realms/alpha/password-policy/alpha_user-password-policy.json': {
-            _id: 'policy',
-            description: uses,
-          },
-        },
-        writes: [['PUT', '/openidm/config/policy']],
-      },
-      {
-        command: 'all-static',
         step: 'secretstore-mappings',
         files: {
           'realms/alpha/secret-mappings/s.json': {
@@ -1159,15 +1158,15 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         JSON.stringify(body ?? '').includes(MISSING)
       );
 
-    it('the table names seven steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
+    it('the table names six steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
       const names = UNCHECKED_PATHS.map(
         ({ command, step }) => `${command}: ${step}`
       );
-      expect(names).toHaveLength(8);
-      expect(new Set(names).size).toBe(8);
+      expect(names).toHaveLength(7);
+      expect(new Set(names).size).toBe(7);
       expect(
         UNCHECKED_PATHS.filter((row) => row.command === 'all-static')
-      ).toHaveLength(7);
+      ).toHaveLength(6);
     });
 
     describe.each(UNCHECKED_PATHS)('config push $command: $step', (row) => {

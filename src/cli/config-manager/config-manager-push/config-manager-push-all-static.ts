@@ -20,7 +20,6 @@ export const ALL_STATIC_STEPS_WITHOUT_ESV_CHECK = [
   'email-templates',
   'managed-objects',
   'org-privileges',
-  'password-policy',
   'themes',
   'secretstore-mappings',
   'services',
