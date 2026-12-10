@@ -75,10 +75,20 @@ export type StepContext = {
  * names, so what those objects name is still named. `spared` is the ids of the
  * objects that the step kept on purpose and that may name something (the
  * identity of the run): the step counts as having run, and only what those
- * objects name stays named.
+ * objects name stays named. `keptNameNothing` says that what the step kept names
+ * no other object (a circle of trust): it is still a refusal and fails the run,
+ * but it does not hold back what the step deleted, so the step counts as having
+ * run.
  */
 export type StepResult =
-  boolean | { ok: boolean; kept: string[]; left?: number; spared?: string[] };
+  | boolean
+  | {
+      ok: boolean;
+      kept: string[];
+      left?: number;
+      spared?: string[];
+      keptNameNothing?: boolean;
+    };
 
 export type StepRun = (context: StepContext) => Promise<StepResult>;
 

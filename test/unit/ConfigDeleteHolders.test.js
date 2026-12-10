@@ -1043,7 +1043,7 @@ describe('the candidates', () => {
       ).toEqual([
         {
           id: 'c',
-          keep: "it still lists the SAML provider 'urn:sp:b', which was not deleted and the provider 'urn:wsfed:rp|wsfed', which is not SAML 2.0 and cannot be looked up, so it counts as one that exists. Use --force to delete it anyway, the providers stay",
+          keep: "it still lists the SAML provider 'urn:sp:b', which was not deleted, and the provider 'urn:wsfed:rp|wsfed', which is not SAML 2.0 and cannot be looked up, so it counts as one that exists. Use --force to delete it anyway, the providers stay",
         },
       ]);
     });
@@ -1147,6 +1147,20 @@ describe('the candidates', () => {
       expect(text()).toContain(
         "Dry run: would delete circle of trust 'wsfed-only' in realm 'alpha' (trusted providers: urn:wsfed:rp|wsfed; it still lists"
       );
+    });
+
+    test('a kept circle names nothing: the step says so, so that the providers that it deleted still count as deleted', async () => {
+      const kept = await run(deleteSamlProvidersOfRealm);
+
+      expect(kept.kept).toEqual([
+        "circle of trust 'wsfed-only' in realm 'alpha'",
+      ]);
+      expect(kept.keptNameNothing).toBe(true);
+
+      tenant.circles = [{ _id: 'none', trustedProviders: [] }];
+      const none = await run(deleteSamlProvidersOfRealm);
+      expect(none.kept).toEqual([]);
+      expect(none.keptNameNothing).toBeFalsy();
     });
 
     test('with --force the providers that cannot be read still keep every circle', async () => {

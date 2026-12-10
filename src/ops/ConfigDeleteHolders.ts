@@ -175,7 +175,7 @@ export function circleOfTrustCandidates(
         : '',
     ]
       .filter(Boolean)
-      .join(' and ');
+      .join(', and ');
     const stays =
       existing.length === 1 ? 'the provider stays' : 'the providers stay';
     return force
@@ -437,5 +437,7 @@ export async function deleteSamlProvidersOfRealm({
     kept: keptCircles,
     left: providers.left + circles.left,
     spared: [],
+    // a circle lists providers and names no journey: the providers were deleted, so the journeys that they named are free
+    ...(keptCircles.length > 0 ? { keptNameNothing: true } : {}),
   };
 }

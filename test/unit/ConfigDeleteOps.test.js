@@ -310,6 +310,56 @@ describe('a failed step and a kept object', () => {
     expect(journeys.stillThere.size).toBe(0);
   });
 
+  test('a step that answers an explicit undefined for what it spared and left is a step that spared and left none: it counts as having run, and the run goes on', async () => {
+    const { contexts, deps } = recorder({
+      'oauth-clients@alpha': {
+        ok: true,
+        kept: [],
+        left: undefined,
+        spared: undefined,
+      },
+    });
+
+    const outcome = await runConfigDelete(request({ realms: ['alpha'] }), deps);
+
+    const journeys = contexts.find((c) => c.name === 'journeys');
+    expect(journeys.before.has('oauth-clients')).toBe(true);
+    expect(journeys.stillThere.size).toBe(0);
+    expect(text()).not.toContain('is not iterable');
+    expect(text()).not.toContain('steps failed');
+    expect(outcome.ok).toBe(true);
+  });
+
+  test('a step that kept an object that names nothing (a circle of trust) fails the run, and still counts as having deleted what it found: the objects that it deleted no longer name anything', async () => {
+    const answer = (extra) => ({
+      'saml@alpha': {
+        ok: true,
+        kept: ["circle of trust 'c' in realm 'alpha'"],
+        left: 0,
+        spared: [],
+        ...extra,
+      },
+    });
+    const named = recorder(answer({ keptNameNothing: true }));
+    const other = recorder(answer({}));
+
+    const outcome = await runConfigDelete(
+      request({ realms: ['alpha'] }),
+      named.deps
+    );
+    await runConfigDelete(request({ realms: ['alpha'] }), other.deps);
+
+    expect(outcome.ok).toBe(false);
+    expect(text()).toContain("kept circle of trust 'c' in realm 'alpha'");
+    expect(
+      named.contexts.find((c) => c.name === 'journeys').before.has('saml')
+    ).toBe(true);
+    // a step that kept something that may name another object still holds that back
+    expect(
+      other.contexts.find((c) => c.name === 'journeys').before.has('saml')
+    ).toBe(false);
+  });
+
   test('what a step spares does not make it fail', async () => {
     const { deps } = recorder({
       'oauth-clients@alpha': { ok: true, kept: [], left: 0, spared: ['idm'] },

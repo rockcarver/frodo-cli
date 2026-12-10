@@ -205,19 +205,28 @@ function framedWarning(lines: string[]): string {
 
 /**
  * What a step answered, as what the runner works with: whether it went well,
- * what it kept, how many objects its failed deletes left on the tenant, and
- * which objects it spared (a step that answers a boolean, or does not count
- * them, left and spared none that it knows).
+ * what it kept, how many objects its failed deletes left on the tenant, which
+ * objects it spared (a step that answers a boolean, or does not count them, left
+ * and spared none that it knows), and whether what it kept names nothing (a key
+ * that a step leaves out or sets to `undefined` has its default, as if it were
+ * not there).
  */
 function resultOf(result: StepResult): {
   ok: boolean;
   kept: string[];
   left: number;
   spared: string[];
+  keptNameNothing: boolean;
 } {
   return typeof result === 'boolean'
-    ? { ok: result, kept: [], left: 0, spared: [] }
-    : { left: 0, spared: [], ...result };
+    ? { ok: result, kept: [], left: 0, spared: [], keptNameNothing: false }
+    : {
+        ok: result.ok,
+        kept: result.kept,
+        left: result.left ?? 0,
+        spared: result.spared ?? [],
+        keptNameNothing: result.keptNameNothing === true,
+      };
 }
 
 /**
@@ -361,8 +370,14 @@ export async function runConfigDelete(
       // journeys step; the failure is forgiven, the kept journey is not. An
       // object that the step spared (the identity of the run) is still there
       // too, but the step did delete the others, so it counts as having run and
-      // names the spared objects: only the journeys that they name are kept
-      if (result.ok && result.kept.length === 0 && result.left === 0) {
+      // names the spared objects: only the journeys that they name are kept. What
+      // a step kept does not hold that back when it names nothing (a circle of
+      // trust lists providers and names no journey, and the providers were deleted)
+      if (
+        result.ok &&
+        result.left === 0 &&
+        (result.kept.length === 0 || result.keptNameNothing)
+      ) {
         ran.add(step.name);
         for (const id of result.spared) stillThere.add(`${step.name}:${id}`);
       }

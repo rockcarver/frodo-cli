@@ -76,6 +76,8 @@ export type StepOutcome = {
   kept: string[];
   left: number;
   spared: string[];
+  /** True when what the step kept names no other object (a circle of trust): the step still counts as having deleted what it found. */
+  keptNameNothing?: boolean;
 };
 
 /**

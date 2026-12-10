@@ -2203,6 +2203,24 @@ describe('a circle of trust that lists a provider that is not SAML 2.0', () => {
     expect(keptLines(run.output)).toHaveLength(4);
   });
 
+  test('a kept circle does not hold back the journey that a deleted provider names: the plan and the run both delete Checkout, and only the step of the SAML providers fails', () => {
+    const plan = tenant.run('config delete --all -d');
+    const run = tenant.run('config delete --all -y');
+
+    expect(plan.status).toBe(1);
+    expect(run.status).toBe(1);
+    expect(plan.output).toContain(
+      "Dry run: would delete journey 'Checkout' in realm 'alpha'"
+    );
+    expect(plan.output).not.toContain("Kept: journey 'Checkout'");
+    expect(
+      tenant.writes().some((write) => /\/trees\/Checkout$/.test(write))
+    ).toBe(true);
+    for (const output of [plan.output, run.output]) {
+      expect(output).toMatch(/\b1 of \d+ steps failed/);
+    }
+  });
+
   test('-y --force: every circle is deleted, the providers stay, the lines name them and say why, exit 0', () => {
     const result = tenant.run('config delete --all -y --force');
 
