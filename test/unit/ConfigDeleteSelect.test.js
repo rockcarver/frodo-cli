@@ -81,7 +81,9 @@ describe('a delete', () => {
     expect(text()).toContain(
       "Deleted OAuth2 client 'one' in realm 'alpha' (trusted providers: a, b)."
     );
-    expect(text()).toContain("Dry run: would delete OAuth2 client 'two' in realm 'alpha'.");
+    expect(text()).toContain(
+      "Dry run: would delete OAuth2 client 'two' in realm 'alpha'."
+    );
     expect(text()).toContain("Deleted OAuth2 client 'two' in realm 'alpha'.");
   });
 
@@ -185,6 +187,65 @@ describe('a delete', () => {
       keptIds: ['me'],
     });
     expect(text()).toContain('--allow-failures');
+  });
+
+  test('an id that is not a plain name is refused before any delete: it is named, it counts as one failed item that is still there, and the others are still tried', async () => {
+    const { options, removed } = step({
+      list: async () => [
+        { id: 'one' },
+        { id: 'a?b' },
+        { id: 7 },
+        { id: 'two' },
+      ],
+    });
+
+    const outcome = await selectPlanDelete(options);
+
+    expect(removed).toEqual(['one', 'two']);
+    expect(outcome).toEqual({
+      ok: false,
+      selected: 4,
+      left: 2,
+      leftIds: ['a?b', 7],
+      unread: false,
+      keptIds: [],
+    });
+    expect(text()).toContain(
+      "OAuth2 client 'a?b' is listed in realm 'alpha' with an id that is not a plain name"
+    );
+    expect(text()).toContain(
+      "OAuth2 client '7' is listed in realm 'alpha' with an id that is not a plain name"
+    );
+    expect(text()).toMatch(/2 of 4 OAuth2 clients failed/);
+  });
+
+  test('a plan refuses the same ids as a run, and allowFailures forgives the refusal as it forgives a failed delete', async () => {
+    const list = async () => [{ id: 'one' }, { id: 'a/b' }];
+
+    const plan = await selectPlanDelete(step({ list, dryRun: true }).options);
+    const forgiven = await selectPlanDelete(
+      step({ list, allowFailures: true }).options
+    );
+
+    expect(plan.ok).toBe(false);
+    expect(plan.leftIds).toEqual(['a/b']);
+    expect(text()).toContain("Dry run: would delete OAuth2 client 'one'");
+    expect(text()).not.toContain("would delete OAuth2 client 'a/b'");
+    expect(forgiven.ok).toBe(true);
+    expect(forgiven.leftIds).toEqual(['a/b']);
+  });
+
+  test('a step whose delete does not put the id into a path says so, and its ids are not held to a plain name', async () => {
+    const { options, removed } = step({
+      list: async () => [{ id: 'https://sp.example.com/a?b' }],
+      idInPath: false,
+    });
+
+    const outcome = await selectPlanDelete(options);
+
+    expect(removed).toEqual(['https://sp.example.com/a?b']);
+    expect(outcome.ok).toBe(true);
+    expect(text()).not.toContain('not a plain name');
   });
 
   test('a delete that answers false or nothing is a success: only a throw fails', async () => {

@@ -189,14 +189,16 @@ describe('the remote proxies', () => {
     expect(deletes()).toEqual(['delete proxy alpha', 'delete proxy beta']);
   });
 
-  test('a proxy whose name IDM cannot address is a failed delete, as it is for the regular command: the others are deleted, the step fails, and --allow-failures forgives it', async () => {
+  test('a proxy whose name is not a plain name is refused before any delete, as a failed item: the others are deleted, the step fails, and --allow-failures forgives it', async () => {
     tenant.proxies.push({ _id: 'external.idm/a;b' });
 
     const outcome = await run(deleteRemoteProxiesOfTenant);
 
     expect(outcome).toEqual({ ok: false, kept: [], left: 1, spared: [] });
     expect(deletes()).toEqual(['delete proxy alpha', 'delete proxy beta']);
-    expect(text()).toContain('Remote proxy name "a;b" is not allowed');
+    expect(text()).toContain(
+      "Remote proxy 'a;b' is listed with an id that is not a plain name"
+    );
     expect(text()).not.toContain("Keeping remote proxy 'a;b'");
 
     printed.length = 0;

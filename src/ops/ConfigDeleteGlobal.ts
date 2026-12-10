@@ -84,7 +84,8 @@ export async function deleteIgaWorkflows({
  * names that it cannot read back or delete again): the delete of such a name is
  * refused, and it is one failed item, as it is for `frodo idm remote-proxy
  * delete -a`. The whole configuration is not deleted with exit code 0 while a
- * proxy is left that the regular command would have reported.
+ * proxy is left that the regular command would have reported. A name that is
+ * not a plain name is refused by the step before any request is sent.
  * @param {{ _id?: string }[]} proxies the remote proxies the tenant holds
  * @param {string} prefix the prefix of the id of a remote proxy, up to and including the slash
  * @returns {DeleteCandidate[]} the candidates, in the order of the names
@@ -93,17 +94,25 @@ export function remoteProxyCandidates(
   proxies: { _id?: string }[],
   prefix: string
 ): DeleteCandidate[] {
-  return proxies
-    .map((proxy) => (proxy._id as string).replace(prefix, ''))
-    .sort((a, b) => a.localeCompare(b))
-    .map((name) => ({ id: name }));
+  return (
+    proxies
+      // an id that is no text is passed on as it is: the step refuses it as a failed item, and it ends no read
+      .map((proxy) =>
+        typeof proxy._id === 'string'
+          ? proxy._id.replace(prefix, '')
+          : (proxy._id as string)
+      )
+      .sort((a, b) => String(a).localeCompare(String(b)))
+      .map((name) => ({ id: name }))
+  );
 }
 
 /**
  * Deletes, or plans to delete, the remote proxies of the tenant. A plan cannot
- * know that IDM will refuse the name of a proxy, so it lists it like any other;
- * a run reports it as a failed delete (exit code 1, forgiven by
- * `--allow-failures` as any failed delete is).
+ * know that IDM will refuse a name that is a plain name, so it lists it like any
+ * other; a run reports it as a failed delete (exit code 1, forgiven by
+ * `--allow-failures` as any failed delete is). A name that is not a plain name is
+ * refused in the plan and in the run alike, and no request is sent for it.
  * @param {object} run what to do
  * @param {boolean} run.dryRun true to say what would be deleted and delete nothing
  * @param {boolean} run.allowFailures true to forgive a failed delete

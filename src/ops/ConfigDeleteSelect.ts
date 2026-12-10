@@ -1,4 +1,5 @@
 import { printError, printMessage } from '../utils/Console';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 
@@ -14,6 +15,16 @@ import { printable } from '../utils/PlainName';
  * says: nothing was tried, and "nothing found" would be a guess. A failed delete
  * is one failed item, the others are still tried, and `allowFailures` forgives
  * it and nothing else.
+ *
+ * A listed id goes into the path of the delete, so it must be a plain name
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+ * a listed id is a plain name too): an id that is not one would name another
+ * object than the one that was listed, so no request is sent for it, the plan and
+ * the run name it, and it counts as one failed item that is still there, as a
+ * failed delete does. A step whose delete does not put the id into a path says
+ * so with `idInPath: false` (the SAML providers: the library finds a provider by a
+ * query on its entity id, which is a URL as a rule, and puts the base64 id that the
+ * tenant minted into the path).
  */
 
 /** One object of a type, as the step lists it. */
@@ -78,6 +89,7 @@ export type StepOutcome = {
  * @param {Function} what.remove deletes one object
  * @param {boolean} what.dryRun true to say what would be deleted and delete nothing
  * @param {boolean} what.allowFailures true to forgive a failed delete
+ * @param {boolean} [what.idInPath] false when the delete does not put the id into the path of a request (default: true, and the id must be a plain name)
  * @returns {Promise<SelectOutcome>} whether it went well, how many objects it deleted or would delete, and how many are still there
  */
 export async function selectPlanDelete<Item = unknown>({
@@ -88,6 +100,7 @@ export async function selectPlanDelete<Item = unknown>({
   remove,
   dryRun,
   allowFailures,
+  idInPath = true,
 }: {
   noun: string;
   nouns: string;
@@ -96,6 +109,7 @@ export async function selectPlanDelete<Item = unknown>({
   remove: (candidate: DeleteCandidate<Item>) => Promise<unknown>;
   dryRun: boolean;
   allowFailures: boolean;
+  idInPath?: boolean;
 }): Promise<SelectOutcome> {
   const where = realm !== undefined ? ` in realm '${realm}'` : '';
   let candidates: DeleteCandidate<Item>[];
@@ -137,10 +151,26 @@ export async function selectPlanDelete<Item = unknown>({
   const leftIds: string[] = [];
   for (const candidate of selected) {
     const name = shown(candidate);
+    if (
+      idInPath &&
+      refuseListedId({
+        run,
+        subject: `${noun.charAt(0).toUpperCase()}${noun.slice(1)}`,
+        listedId: candidate.id,
+        label: `${noun} '${name}'${where}`,
+        where,
+      })
+    ) {
+      // the object is still there: what it names is still named, as for a delete that failed
+      leftIds.push(candidate.id);
+      continue;
+    }
     if (dryRun) {
       printMessage(
         `Dry run: would delete ${noun} '${name}'${where}${candidate.note ?? ''}.`
       );
+      // counted as a run counts a delete, so that the summary of a refused id says the same in a plan as in a run
+      run.recordSuccess();
       continue;
     }
     // a delete that answers is a success whatever it answers: only a throw fails

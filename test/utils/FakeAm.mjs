@@ -1595,6 +1595,12 @@ const server = http.createServer((req, res) => {
         answer();
       }
     };
+    // a path that cannot be decoded (a lone `%`) is a bad request for any server that routes by path: the fake answers 400 and goes on
+    try {
+      decodeURIComponent(new URL(req.url, 'http://fake').pathname);
+    } catch {
+      return send(400, { code: 400, reason: 'Bad Request', message: 'Bad Request' });
+    }
     const failing = failRequests.find((entry) => {
       if (req.method !== entry.method || !req.url.includes(entry.path)) {
         return false;

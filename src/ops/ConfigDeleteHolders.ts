@@ -398,6 +398,9 @@ export async function deleteSamlProvidersOfRealm({
       frodo.saml2.entityProvider.deleteSaml2Provider(candidate.id),
     dryRun,
     allowFailures,
+    // the library finds the provider by a query on its entity id (a URL as a rule) and puts the id that the tenant
+    // minted for it into the path: the entity id is never a path segment, so it is not held to a plain name
+    idInPath: false,
   });
   if (providers.unread) {
     printMessage(
