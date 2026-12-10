@@ -310,7 +310,7 @@ titles and descriptions of what merged.
   sequencer changes nothing.
 - **The timings file** `test/jest-timings.json` maps a suite (posix path from the
   repository root) to seconds, for the suites of 2 seconds or more (343 of
-  1,323 in December 2026). It is a **hint, never a fact**: a wrong, old or
+  1,342 in December 2026). It is a **hint, never a fact**: a wrong, old or
   missing number costs balance, never correctness (a path that no longer exists
   is ignored, a file that cannot be read gives a warning and a split by file
   size). A suite that the file does not list is estimated at 1 second plus a
@@ -331,8 +331,8 @@ titles and descriptions of what merged.
 - **Refreshing it** is done by hand for now. A tool for it,
   `tools/update-test-timings.mjs`, is a follow-up: it does not exist yet.
   Use the median of **at least three runs**, never one: runners differ in
-  speed by a factor of up to 1.7 from one run to the next (shard 3 took 1,448,
-  1,430 and 1,995 seconds of suite time in three runs of the same code), and a
+  speed (up to 1.6 times between two shards of one run, and the suite time of
+  one shard moved by 1.45 times between two runs of the same split), and a
   file made from one run bakes that runner's speed in. The artifacts of a run
   live 14 days. For each run (a green run of `main`, or of a pull request, of
   the code that you want to balance), download them into a folder of their own:
@@ -373,10 +373,19 @@ titles and descriptions of what merged.
   console.log(`${Object.keys(timings).length} suites of ${Object.keys(seconds).length}`);
   ```
 
-  Refresh it when the step summaries show that the heaviest shard took more
-  than a quarter longer than the lightest, and after a few large new suites; at
-  the latest monthly. The next run is the check: a refreshed file is in-sample
-  for the runs it was made from.
+  Refresh it when the slowest shard took more than 25 % longer jest time than
+  the mean of the four in each of three runs in a row (the step summaries show
+  the jest time of every shard), or when a suite of 30 seconds or more that the
+  file does not list shows up in the uploaded Jest results (a pull request that
+  adds a fake-tenant or PTY suite is the usual cause); at the latest monthly.
+  Why these numbers: runner speed alone moves one shard by 20 % or more in some
+  runs (two of the three runs of one and the same split: 9.6, 27.5 and 21.9 %),
+  so one run never decides; none of the seven runs of this pull request had
+  three in a row above 25 %, so the rule stays quiet on noise and fires when
+  the same shard is heavy again and again. 30 seconds is a suite that the
+  estimate from the file size (a few seconds) gets wrong by a factor of ten;
+  the 49-second PTY suite that came with `main` is the example. The next run is
+  the check: a refreshed file is in-sample for the runs it was made from.
 - **Reading the balance.** Every shard writes one line to its step summary
   (`tools/jest-shard-summary.mjs`): its suites and tests, the jest time, the
   suite time (the sum of the time of its suites), and what the sequencer
@@ -385,20 +394,36 @@ titles and descriptions of what merged.
   added up: the split makes the four expected loads equal by construction (they
   print as 25.0 % each), so the line states the plan and cannot show that it
   went wrong, and their sum is larger than the suite time that a run measures
-  (the real suite time differs by a factor of up to 1.7 from one runner to the
-  next). Compare the jest times of the four shards, not the expected shares. The same
-  file, `jest-shard-<n>.json`, and the sequencer's report are uploaded as the
-  artifact `jest-results-node-26-shard-<n>` (14 days). The summary and the
-  upload may fail without changing the result of the job.
+  (the real suite time of a shard moves by up to 1.6 times from one runner to
+  the next). Compare the jest times of the four shards, not the expected shares.
+  The same file, `jest-shard-<n>.json`, and the sequencer's report are uploaded
+  as the artifact `jest-results-node-26-shard-<n>` (14 days). The Jest file
+  holds the path, status, start and end time of every suite and the title,
+  status and duration of every test (about 3 MB per shard, 200 KB zipped), and
+  in a red shard the failure messages; nothing else. Unlike a log, an artifact
+  is not masked, so no test may print a secret. The summary and the upload may
+  fail without changing the result of the job.
 - **A red shard.** `--json --outputFile` writes the result to a file and leaves
   the log as it was: the failing test is printed in the log of its shard, with
   its name and its message, and `Test gate` is red. The other shards run to the
   end.
+- **A hung shard.** The `test` job has `timeout-minutes: 30`; the slowest shard
+  job in 28 jobs of seven runs took 13.1 minutes, so a healthy shard needs less
+  than half of it even on a slow runner. A shard that hangs (a PTY child that
+  keeps Jest's worker open, a test that never ends) fails when the 30 minutes
+  are over instead of after GitHub's default of 360, the gate goes red, and the
+  other shards still run to the end because `fail-fast` is `false`. "Re-run
+  failed jobs" repeats that one shard. Without the limit, `Test gate` and
+  `linux-x64-binary-release` wait for the whole matrix and the pull request
+  cannot merge for up to six hours, and on `main` the next push queues behind
+  the hung run.
 - **One shard on your machine:** `npm run test:only -- --shard=2/4` runs the
   second of the four sets of suites that CI runs (and prints the sequencer's
   line); the sets are balanced by time, not quarters of a list in path order.
-  The split does not depend on the test mode, so the set is the same for
-  `npm run test:binary`, but that script needs `dist-sea/frodo`: run
+  Give it no path pattern: the pattern is applied before the split, so a
+  shard of the few suites that match can be empty and Jest then says "No tests
+  found" and exits 1. The split does not depend on the test mode, so the set
+  is the same for `npm run test:binary`, but that script needs `dist-sea/frodo`: run
   `npm run build:binary` first. On a fresh clone `test:binary` otherwise waits
   ten minutes and fails, because `.dist-sea-build.lock` is committed and its
   presence is read as another process building the binary
@@ -410,42 +435,43 @@ titles and descriptions of what merged.
   of 1 to 9 December 2026) and 98 % of the 34.5 minutes of the `Test (26)` job
   was the Jest step; the suite grew by about 4 minutes a week for six weeks. A
   model from five runs predicted about 13.6 minutes for four shards balanced by
-  duration. Six runs of the change on 9 and 10 December 2026 (five of the pull
-  request that introduced the shards, one a `ci-only` dispatch of it) took 12.2,
-  14.2, 14.6, 13.4, 13.2 and 15.3 minutes from the start of the run to the last
-  required check (mean 13.8), and 574 to 738 seconds of jest on their slowest
-  shard. The unsharded run of the base commit on `main` took 34.5 minutes and
-  1,871 seconds of jest, and the unsharded run of `main` that ran beside the last
-  of the five (the same code, without the pull request) took 38.8 minutes
-  (the `Test (26)` job 36.7 minutes, 2,160 seconds of jest): the unsharded job
-  varies with the runner it draws, and so does each shard. The suites,
-  tests, snapshots, skipped and todo tests of the four shards add up to that
-  run plus what the pull request added (1,342 suites = 1,340 + 2, 25,408 tests
-  = 25,344 + 64).
+  duration. Seven runs of the change on 9 and 10 December 2026 (six of the pull
+  request that introduced the shards, one a `ci-only` dispatch of it) took
+  12.2, 14.2, 14.6, 13.4, 13.2, 15.3 and 15.1 minutes from the start of the run
+  to the last required check (mean 14.0), and 574 to 738 seconds of jest on
+  their slowest shard. The unsharded run of the base commit
+  on `main` took 34.5 minutes and 1,871 seconds of jest, and the unsharded run
+  of `main` that ran beside the fifth of the seven (the same code, without the
+  pull request) took 38.8 minutes (the `Test (26)` job 36.7 minutes, 2,160
+  seconds of jest): the unsharded job varies with the runner it draws, and so
+  does each shard. The suites, tests, snapshots, skipped and todo tests of the
+  four shards add up to that run plus what the pull request added (1,342 suites
+  = 1,340 + 2, 25,408 tests = 25,344 + 64).
   The slowest shard took 8.7 to 20.3 % more jest time than the mean of its four
-  with the first timings file (four runs), and 9.5 % and 27.4 % with the
-  refreshed one (the last two runs: 0.29 and 0.34 of the jest time of the
-  unsharded run of the same code, where the model said 0.26). Runner speed is
-  the main cause. The last two runs ran the same split (same code, same file);
-  the suite time of their shards was 1,878, 1,644, 1,527 and 1,809 seconds, then
-  1,919, 1,339, 2,210 and 1,464: shard 3 took 1.45 times as long the second time
-  and shards 2 and 4 0.81 times, for every kind of suite alike, so one runner was
-  1.9 times as slow as another in the same run. The suites that the file lists
-  ran at 1.16, 1.03, 0.92 and 1.09 of their recorded seconds in the shards of
-  the first of the two runs and at 1.19, 0.84, 1.33 and 0.89 in the second;
-  divided by that speed, the shards of both are within 1.6 and 2.1 % of equal.
-  So the split is as good as the simulation said, and what the 9.5 and 27.4 %
-  measure is the runner, which a static plan cannot see (before the change the
-  speed of a runner alone varied by a factor of 1.7). The second cause is new
-  suites: the fifth run included a PTY suite of 49 seconds that came with `main`
-  and is not in the file (it is estimated at a few seconds from its size). A
-  simulation (not a run) said that a file made from the first run splits the
-  suite times of the next runs to within 2.5 to 5 % of equal; one run is not a
-  distribution, and the refresh recipe above has to be repeated as the suite
-  grows. Not measured: how the concurrency limit of the organization (20 jobs on the Free
-  plan, shared by all repositories) behaves when several pull requests run at
+  with the first timings file (four runs), and about 9.6, 27.5 and 21.9 % with
+  the refreshed one (the last three runs: 0.29, 0.34 and 0.34 of the jest time
+  of the unsharded run of the same code, where the model said 0.26). Runner
+  speed is the main cause. The last three runs ran the same split (same code,
+  same file); the suite time of their shards was 1,878, 1,644, 1,527 and 1,809
+  seconds, then 1,919, 1,339, 2,210 and 1,464, then 1,712, 1,686, 2,195 and
+  1,607: shard 3 took 1.45 times as long in the second run as in the first and
+  shards 2 and 4 0.81 times, for every kind of suite alike. The suites that the
+  file lists ran at 1.16, 1.03, 0.92 and 1.09 of their recorded seconds in the
+  shards of the first of the three runs, at 1.19, 0.84, 1.33 and 0.89 in the
+  second and at 1.06, 1.05, 1.32 and 0.97 in the third, so the slowest runner of
+  a run was 1.26, 1.58 and 1.36 times as slow as its fastest. Divided by that
+  speed, the shards of the three runs are within 1.6, 2.1 and 1.8 % of equal.
+  So the split is as good as the simulation said, and what the 9.6, 27.5 and
+  21.9 % measure is the runner, which a static plan cannot see. The second cause
+  is new suites: all three runs included a PTY suite of 49 seconds that came
+  with `main` and is not in the file (it is estimated at a few seconds from its
+  size). A simulation (not a run) said that a file made from the first
+  run splits the suite times of the next runs to within 2.5 to 5 % of equal; one
+  run is not a distribution, and the refresh recipe above has to be repeated as
+  the suite grows. Not measured: how the concurrency limit of the organization
+  (20 jobs on the Free plan, shared by all repositories) behaves when several pull requests run at
   once (a run now holds four runners, and the four shard jobs add up to 38 to
-  42 minutes of runner time against 32 to 37 for the one job, so throughput at the
+  43 minutes of runner time against 32 to 37 for the one job, so throughput at the
   limit falls by that factor); how long the balance of a refreshed file holds
   as the suite grows; any effect on flaky PTY suites of drawing four runners
   instead of one; and the skipped matrix of a pull request that changes no

@@ -23,7 +23,7 @@ npm run test:only -- test/e2e/agent-list --ci          # --ci stops Jest from wr
 npm test                                               # everything, replays recordings, no network
 npm run test:serial                                    # everything, one file at a time
 npm run test:binary                                    # everything against the SEA binary, as CI's Test job does, but in one piece
-npm run test:only -- --shard=2/4                       # one of the four sets that CI runs in parallel (the second of the four, not a quarter of the list)
+npm run test:only -- --shard=2/4                       # one of the four sets that CI runs in parallel (the second of the four, not a quarter of the list); no path pattern with it: a shard of the few matching suites can be empty ("No tests found")
 ```
 
 ## 3. Read the result
