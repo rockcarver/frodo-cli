@@ -885,6 +885,30 @@ describe('an application that cannot be written', () => {
     expect(exists(MARKER)).toBe(false);
   });
 
+  // a disk that folds case in full takes these pairs for one folder (https://github.com/rockcarver/frodo-lib/issues/1159)
+  test.each([
+    ['a sharp s and two s', 'Stra\u00dfe', 'Strasse'],
+    ['the ligature of f and i and fi', '\ufb01nd', 'find'],
+    ['the ligature of f, f and i and ffi', 'o\ufb03ce', 'office'],
+    ['an n with a leading apostrophe and its two letters', '\u0149', '\u02bcn'],
+    ['a final sigma and a sigma', '\u03c2', '\u03c3'],
+  ])('names that a disk that folds case in full takes for one folder are a collision, and one is not moved: %s', async (_what, one, other) => {
+    tenant();
+    legacyTree();
+    const first = app(one);
+    const second = app(other);
+    world.apps.alpha = [first, second];
+    refs(first, [owned('connector', 'One', 'connectorId')]);
+    refs(second, [owned('connector', 'Two', 'connectorId')]);
+    put('sync/connectors/One.json', {});
+    put('sync/connectors/Two.json', {});
+
+    expect(await configManagerMigrateApplications()).toBe(false);
+
+    expect(messages()).toMatch(/its folder name collides with the application '/);
+    expect(exists(MARKER)).toBe(false);
+  });
+
   test('a file that cannot be removed fails the command, names the file, and the marker is not written', async () => {
     tenant();
     legacyTree();

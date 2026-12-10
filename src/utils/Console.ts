@@ -13,6 +13,7 @@ import { stderr as logUpdateStderr } from 'log-update';
 import { accessAdviceFor } from './AccessErrorAdvice';
 import { airGappedHintFor } from './AirGapHint';
 import c from './ColorTheme';
+import { esvPlaceholderHintOnce } from './EsvPlaceholderHint';
 import { clearTransientFrame } from './interactive/TransientFrame';
 
 const arcSpinner = {
@@ -310,6 +311,13 @@ export function printError(error: Error, message?: string) {
       // option of this command line: the advice is ours (cli#1307).
       {
         const hint = airGappedHintFor(error);
+        if (hint) printMessage(hint, 'info');
+      }
+      // A script text or a configuration object that names an ESV placeholder
+      // for an ESV the tenant does not hold, or that could not be checked, was
+      // not written (core 0030): the library states the facts, the way out is ours.
+      {
+        const hint = esvPlaceholderHintOnce(error);
         if (hint) printMessage(hint, 'info');
       }
       // An interactive login that lacks the reach for the command: name the
@@ -762,4 +770,66 @@ export function getTableRowsFromArray(
   for (let i = 1; i < array.length; ++i) {
     table.push(['', array[i]]);
   }
+}
+
+/**
+ * Helper that builds an IGA condition filter into a tree for better readability
+ * @param {any} filter the filter
+ * @returns {string[]} the tree representation string
+ */
+export function buildConditionFilterTreeOutput(
+  filter: string | object,
+  prefix = '',
+  isFirst = true,
+  isLast = false
+): string[] {
+  if (typeof filter !== 'object' || filter === null) return [String(filter)];
+  const op = Object.keys(filter)[0];
+  if (!op) return [];
+  if (Array.isArray(filter)) {
+    return Object.values(filter).flatMap((v, i, arr) => {
+      return [
+        ...buildConditionFilterTreeOutput(
+          v,
+          prefix,
+          false,
+          i === arr.length - 1
+        ),
+      ];
+    });
+  }
+  if (op === 'and' || op === 'or') {
+    return Object.entries(filter).flatMap(([k, v]) => {
+      return [
+        ...[isFirst ? k : prefix + (isLast ? '└── ' : '├── ') + k],
+        ...buildConditionFilterTreeOutput(
+          v,
+          isFirst ? '' : prefix + (isLast ? '    ' : '│   '),
+          false
+        ),
+      ];
+    });
+  }
+  return Object.values(filter).map((v) => {
+    const left = getConditionFilterValue(v.left ?? v.value ?? v.in_string);
+    const right = getConditionFilterValue(
+      v.right ?? v.prefix ?? v.suffix ?? v.search_string
+    );
+    return (
+      prefix + (isLast ? '└── ' : '├── ') + String(`${left} ${op} ${right}`)
+    );
+  });
+}
+
+/**
+ * The text of one side of a condition: a path as it is, a literal as its value.
+ * A literal can be `false` or `0`, which are values and not an empty side.
+ * @param {unknown} val the left or right side of the condition
+ * @returns {unknown} what is printed for it
+ */
+function getConditionFilterValue(val: unknown) {
+  if (typeof val === 'object' && val !== null) {
+    return (val as { literal?: unknown }).literal ?? '';
+  }
+  return val;
 }

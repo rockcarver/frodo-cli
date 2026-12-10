@@ -20,7 +20,9 @@ import {
   friendlyTimestamp,
 } from '../utils/FrConfig';
 import { countItems, recordImportOfFile } from '../utils/ImportItems';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
 const { readVariables, importVariables, deleteVariable } = frodo.cloud.variable;
@@ -340,6 +342,16 @@ export async function configManagerDeleteVariables(
     return true;
   }
   for (const variable of selectedVariables) {
+    if (
+      refuseListedId({
+        run,
+        subject: 'Variable',
+        listedId: variable._id,
+        label: `variable ${printable(variable._id)}`,
+      })
+    ) {
+      continue;
+    }
     if (dryRun) {
       printMessage(`Dry run: Deleting variable: ${variable._id}`);
       continue;

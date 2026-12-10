@@ -1,0 +1,50 @@
+import { Option } from 'commander';
+import * as s from '../../help/SampleData';
+import { listSecurityChecks } from '../../ops/SecurityOps';
+import c from '../../utils/ColorTheme';
+import { FrodoCommand } from '../FrodoCommand';
+
+export default function setup() {
+  const program = new FrodoCommand(
+    'frodo security checks list',
+    ['host', 'realm', 'username', 'password', 'curlirize'],
+    undefined,
+    { local: true }
+  );
+  program
+    .description('List bundled and custom security checks.')
+    .addOption(new Option('--json', 'Output in JSON format.'))
+    .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
+    .addOption(
+      new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
+    )
+    .addOption(
+      new Option('--skipped', 'Show definitions not loaded and why.').default(
+        false
+      )
+    )
+    .addOption(
+      new Option(
+        '--allow-custom-automatic',
+        'Enable explicitly declared custom automatic mitigation plans.'
+      ).default(false)
+    )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  List the bundled checks:\n` +
+        c.command(`  $ frodo security checks list\n`) +
+        `  List checks including a customer layer:\n` +
+        c.command(
+          `  $ frodo security checks list --catalogue ${s.securityCatalogueFile}\n`
+        )
+    )
+    .action(async (options, command) => {
+      command.handleDefaultArgsAndOpts(options, command);
+      if (!(await listSecurityChecks(options))) {
+        process.exitCode = 1;
+        return;
+      }
+    });
+  return program;
+}

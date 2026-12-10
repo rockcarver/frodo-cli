@@ -23,10 +23,10 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the internal roles and the terms and conditions (a version, a language) are not families of this table: they run
- * through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales) and of ConfigManagerSmallTypesFakeTenant.test.js, the describe `names:
- * the spellings ...` (the roles and the terms), which run the real command.
+ * The locales, the custom nodes, the endpoints, the schedules, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules) and of
+ * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
  * - `encoded`: one name that holds a character of a path; it is written as one file or folder with the
@@ -106,11 +106,8 @@ const agents = await ops('FrConfigOauth2AgentOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const raw = await ops('FrConfigRawOps');
 const managedObjects = await ops('FrConfigManagedObjectsOps');
-const endpoints = await ops('FrConfigEndpointsOps');
 const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
-const customNodes = await ops('FrConfigCustomNodesOps');
-const schedules = await ops('FrConfigSchedulesOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
@@ -671,8 +668,11 @@ const FAMILIES = [
     run: () => saml.configManagerExportSaml(ctx.saml),
     files: (n) => [`realms/alpha/realm-config/saml/remote/${n}.json`],
   },
+  // the OAuth2 clients are the files that this command names itself; the agents of every other type are the library's pull, and
+  // the names of their files (and the ids and types that it refuses) are rows of its tests and of the fake-tenant table of the
+  // agents family (ConfigManagerAgentsFamilyFakeTenant.test.js)
   {
-    family: 'oauth2 agents (an id)',
+    family: 'oauth2 agents (an OAuth2 client id)',
     under: 'realms/alpha/realm-config/agents',
     arrange: (values) => {
       facade.agent.readAgentByTypeAndId.mockImplementation(
@@ -682,30 +682,11 @@ const FAMILIES = [
         })
       );
       ctx.agents = json('agents.json', {
-        alpha: { WebAgent: values.map((id) => ({ id })) },
+        alpha: { OAuth2Client: values.map((id) => ({ id })) },
       });
     },
     run: () => agents.configManagerExportOAuth2Agents(ctx.agents),
-    files: (n) => [`realms/alpha/realm-config/agents/WebAgent/${n}.json`],
-  },
-  {
-    family: 'oauth2 agents (a type)',
-    under: 'realms/alpha/realm-config/agents',
-    arrange: (values) => {
-      facade.agent.readAgentByTypeAndId.mockImplementation(
-        async (type, id) => ({
-          _id: id,
-          _type: { _id: type },
-        })
-      );
-      ctx.agents = json('agents.json', {
-        alpha: Object.fromEntries(
-          values.map((type) => [type, [{ id: 'one' }]])
-        ),
-      });
-    },
-    run: () => agents.configManagerExportOAuth2Agents(ctx.agents),
-    files: (n) => [`realms/alpha/realm-config/agents/${n}/one.json`],
+    files: (n) => [`realms/alpha/realm-config/agents/OAuth2Client/${n}.json`],
   },
   {
     family: 'email templates',
@@ -818,25 +799,6 @@ const FAMILIES = [
     others: ['managed-objects/other/other.json'],
   },
   {
-    family: 'endpoints',
-    under: 'endpoints',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntitiesByType.mockResolvedValue(
-        values.map((name) => ({
-          _id: `endpoint/${name}`,
-          type: 'text/javascript',
-          source: 'run();',
-        }))
-      ),
-    run: () => endpoints.configManagerExportEndpoints(),
-    files: (n, stem = n) => [
-      `endpoints/${n}/${n}.json`,
-      `endpoints/${n}/${stem}.js`,
-    ],
-    stem: true,
-    skipValue: (value) => typeof value === 'string' && value.includes('/'),
-  },
-  {
     family: 'connector definitions',
     under: 'sync/connectors',
     arrange: (values) =>
@@ -893,42 +855,6 @@ const FAMILIES = [
     files: (n) => [`sync/mappings/m/m.${n}.js`],
     objectsAreKeys: true,
     others: ['sync/mappings/other/other.json'],
-  },
-  {
-    family: 'custom nodes',
-    under: 'custom-nodes',
-    arrange: (values) =>
-      facade.authn.node.readCustomNodes.mockResolvedValue(
-        values.map((displayName, index) => ({
-          _id: `n${index}`,
-          displayName,
-          script: 'x();',
-        }))
-      ),
-    run: () => customNodes.configManagerExportCustomNodes(),
-    files: (n) => [
-      `custom-nodes/nodes/${n}/${n}.json`,
-      `custom-nodes/nodes/${n}/${n}.js`,
-    ],
-  },
-  {
-    family: 'schedules',
-    under: 'schedules',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntitiesByType.mockResolvedValue(
-        values.map((name) => ({
-          _id: `schedule/${name}`,
-          invokeService: 'script',
-          invokeContext: { script: { source: 'run();' } },
-        }))
-      ),
-    run: () => schedules.configManagerExportSchedules(),
-    files: (n, stem = n) => [
-      `schedules/${n}/${n}.json`,
-      `schedules/${n}/${stem}.js`,
-    ],
-    stem: true,
-    skipValue: (value) => typeof value === 'string' && value.includes('/'),
   },
   {
     family: 'iga workflows',
@@ -1260,17 +1186,23 @@ const REALM_FAMILIES = [
     family: 'oauth2 agents',
     derives: true,
     arrange: () => {
-      facade.agent.readAgents.mockResolvedValue([
-        { _id: 'one', _type: { _id: 'WebAgent' } },
+      // the agents of the realm are the library's pull: it is given the realm, and gives nothing here
+      facade.agent.pullAgentsConfig.mockResolvedValue({
+        fileSet: { files: [], ownedFolders: [] },
+        findings: [],
+      });
+      facade.oauth2oidc.client.readOAuth2Clients.mockResolvedValue([
+        { _id: 'one' },
       ]);
-      facade.oauth2oidc.client.readOAuth2Clients.mockResolvedValue([]);
       facade.agent.readAgentByTypeAndId.mockResolvedValue({
         _id: 'one',
-        _type: { _id: 'WebAgent' },
+        _type: { _id: 'OAuth2Client' },
       });
     },
     run: () => agents.configManagerExportOAuth2Agents(null),
-    files: (realm) => [`realms/${realm}/realm-config/agents/WebAgent/one.json`],
+    files: (realm) => [
+      `realms/${realm}/realm-config/agents/OAuth2Client/one.json`,
+    ],
   },
   {
     family: 'authentication',

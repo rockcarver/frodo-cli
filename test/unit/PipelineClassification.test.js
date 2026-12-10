@@ -106,6 +106,170 @@ describe('pipeline.yml facts that rulesets and records rely on', () => {
   });
 });
 
+/**
+ * The `test` job runs the Jest suites in SHARDS shards, one runner each
+ * (`jest --shard=i/N`, balanced by tools/TimingSequencer.cjs). A matrix cannot
+ * read `env`, so the list of shards and the number the Jest step divides by are
+ * written twice, and nothing else would notice them drifting apart: a shard
+ * that no job runs silently drops its share of the suites, and a job whose
+ * shard is larger than the count fails only on that runner. The required checks
+ * do not name these jobs; `Test gate` reads their combined result.
+ * docs/PIPELINE.md, "Test" and "Test gate".
+ */
+describe('pipeline.yml splits the test job into shards', () => {
+  const topEnv = WORKFLOW.slice(WORKFLOW.indexOf('\nenv:\n'), WORKFLOW.indexOf('\npermissions:\n'));
+  const shardsDeclared = [...topEnv.matchAll(/^ {2}SHARDS: (\S+)\s*$/gm)].map((m) => m[1]);
+  const SHARDS = Number(shardsDeclared[0]);
+  const test = job('test');
+  const strategy = test.slice(test.indexOf('    strategy:'), test.indexOf('    steps:'));
+  const step = (name) => steps('test').find((text) => text.split('\n')[0].trim() === `- name: ${name}`);
+  const jestStep = () => step('CLI Tests');
+
+  it('declares the number of shards once, as a whole number of 2 or more, in the workflow env', () => {
+    expect(shardsDeclared).toHaveLength(1);
+    expect(Number.isInteger(SHARDS)).toBe(true);
+    expect(SHARDS).toBeGreaterThanOrEqual(2);
+    expect(WORKFLOW.match(/^\s+SHARDS:/gm)).toHaveLength(1);
+  });
+
+  it('lists exactly the shards 1 to SHARDS in the matrix of the test job', () => {
+    const listed = [...strategy.matchAll(/^ {8}shard: \[([^\]]*)\]\s*$/gm)];
+    expect(listed).toHaveLength(1);
+    const shards = listed[0][1].split(',').map((n) => Number(n.trim()));
+    expect(shards).toEqual(Array.from({ length: SHARDS }, (_, i) => i + 1));
+  });
+
+  it('does not take a shard out of the matrix by an exclude, or add one by an include', () => {
+    expect(strategy).not.toMatch(/^\s+(exclude|include):/m);
+  });
+
+  it('reports every red shard (fail-fast is false)', () => {
+    expect(strategy).toMatch(/^ {6}fail-fast: false\s*$/m);
+    expect(strategy).not.toMatch(/fail-fast: true/);
+  });
+
+  it('hands the Jest step its shard and the same number of shards as the matrix has', () => {
+    const jest = jestStep();
+    expect(jest).toContain('run: npm run test:binary -- ');
+    expect(jest).toContain('--shard=${{ matrix.shard }}/${{ env.SHARDS }}');
+    expect(jest).toContain('--json --outputFile=jest-shard-${{ matrix.shard }}.json');
+    // no second, hand-written count that could differ from the env one
+    expect(jest).not.toMatch(/matrix\.shard \}\}\/\d/);
+    expect(jest.match(/--shard=/g)).toHaveLength(1);
+  });
+
+  it('lets only the Jest step decide the result: it is not skipped, not allowed to fail', () => {
+    const jest = jestStep();
+    expect(jest).toBeDefined();
+    expect(jest).not.toMatch(/^\s+if:/m);
+    expect(jest).not.toContain('continue-on-error');
+    // no other shell than the default one (which stops at the first failure)
+    expect(jest).not.toMatch(/^\s+shell:/m);
+  });
+
+  it('runs exactly one command in the Jest step, so that nothing is appended that hides its exit code', () => {
+    // `|| true`, `; true`, `|| exit 0`, `set +e` and a second line would all
+    // turn a red shard green. The command is compared as a whole on purpose.
+    const run = jestStep().match(/^\s+run: (.*)$/m)[1];
+    expect(run).toBe(
+      'npm run test:binary -- --shard=${{ matrix.shard }}/${{ env.SHARDS }} --json --outputFile=jest-shard-${{ matrix.shard }}.json'
+    );
+    expect(jestStep().match(/^\s+run:/gm)).toHaveLength(1);
+  });
+
+  it('does not let the job as a whole pass when a shard fails (no continue-on-error on the job, whatever its value)', () => {
+    // At job level a failed job reaches `needs.test.result` as success. The
+    // steps have their own `continue-on-error` (eight spaces), the job has none.
+    expect(test).not.toMatch(/^ {4}continue-on-error:/m);
+  });
+
+  it('ends a hung shard after a time that no healthy shard comes near (timeout-minutes between 20 and 45)', () => {
+    // The slowest of 28 shard jobs took 13.1 minutes; GitHub's default is 360,
+    // and a hung shard keeps `Test gate` and the release path pending that long.
+    const limit = test.match(/^ {4}timeout-minutes: (\d+)\s*$/m);
+    expect(limit).not.toBeNull();
+    expect(Number(limit[1])).toBeGreaterThanOrEqual(20);
+    expect(Number(limit[1])).toBeLessThanOrEqual(45);
+  });
+
+  it('runs the version check on every shard, because every shard builds its own binary', () => {
+    expect(step('Build SEA binary')).toContain('npm run build:binary');
+    expect(step('Version Test')).toContain('./dist-sea/frodo -v');
+    expect(step('Version Test')).not.toMatch(/^\s+if:/m);
+  });
+
+  it('reports and uploads after a red shard too, under names that differ per shard, without deciding the result', () => {
+    const summary = step('Summary of this shard');
+    expect(summary).toContain('if: always()');
+    expect(summary).toContain('continue-on-error: true');
+    expect(summary).toContain('node tools/jest-shard-summary.mjs jest-shard-${{ matrix.shard }}.json');
+    expect(summary).toContain('>> "$GITHUB_STEP_SUMMARY"');
+    const upload = step('Upload the Jest result of this shard');
+    expect(upload).toContain('if: always()');
+    expect(upload).toContain('continue-on-error: true');
+    expect(upload).toMatch(/uses: actions\/upload-artifact@v\d+/);
+    expect(upload).toMatch(/^ {10}name: jest-results-.*shard-\$\{\{ matrix\.shard \}\}\s*$/m);
+    expect(upload).toContain('jest-shard-${{ matrix.shard }}.json');
+    expect(upload).toContain('retention-days: 14');
+    // the same version of the action as every other upload in the file
+    const versions = new Set([...WORKFLOW.matchAll(/uses: actions\/upload-artifact@(v\d+)/g)].map((m) => m[1]));
+    expect(versions.size).toBe(1);
+  });
+
+  it('replaces the artifact of a shard that is run again (the action refuses an existing name by default)', () => {
+    // "Re-run failed jobs" repeats one shard inside the same run: without
+    // overwrite its upload fails (hidden by continue-on-error) and the red
+    // attempt's file stays instead of the green one.
+    expect(step('Upload the Jest result of this shard')).toMatch(/^ {10}overwrite: true\s*$/m);
+  });
+
+  it('gives the summary and the upload the file that the sequencer writes for this shard', () => {
+    const planned = jestStep().match(/^ {10}TIMING_SEQUENCER_REPORT: (.+?)\s*$/m);
+    expect(planned).not.toBeNull();
+    expect(planned[1]).toBe('jest-shard-${{ matrix.shard }}-plan.json');
+    expect(step('Summary of this shard')).toContain(` ${planned[1]} >>`);
+    expect(step('Upload the Jest result of this shard')).toMatch(
+      new RegExp(`^ {12}${planned[1].replace(/[.${}]/g, '\\$&')}\\s*$`, 'm')
+    );
+  });
+
+  it('starts the shards together (max-parallel would run them one after the other)', () => {
+    expect(strategy).not.toMatch(/max-parallel/);
+  });
+
+  it('keeps the job name, its needs and its condition, and the gate and the binary job keep waiting for it', () => {
+    expect(test).toContain("name: 'Test'");
+    expect(test).toContain('needs: [build, changes]');
+    // the whole line: `... || true` would run the tests for every pull request
+    expect(test).toMatch(/^ {4}if: needs\.changes\.outputs\.code == 'true'\s*$/m);
+    expect(test).toContain('node-version: [26]');
+    expect(job('test-gate')).toContain("result='${{ needs.test.result }}'");
+    expect(job('test-gate')).toMatch(/needs: \[build, changes, test, guidance\]/);
+    expect(job('test-gate')).toContain("name: 'Test gate'");
+    expect(job('test-gate')).toContain('if: ${{ !cancelled() }}');
+    // the five binary jobs (the release path and the gate's check) wait for every shard too
+    for (const id of [
+      'macos-intel-binary-release',
+      'macos-arm64-binary-release',
+      'linux-x64-binary-release',
+      'linux-arm64-binary-release',
+      'windows-x64-binary-release',
+    ]) {
+      expect(job(id)).toContain('needs: [build, test]');
+    }
+    // nothing else reads the result of the test job (or of one shard) than the gate
+    expect(WORKFLOW.match(/needs\.test\./g)).toHaveLength(1);
+  });
+
+  it('keeps the sequencer, the file it reads and its base class where the Jest step expects them', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    expect(pkg.jest.testSequencer).toBe('<rootDir>/tools/TimingSequencer.cjs');
+    expect(fs.existsSync(path.join(ROOT, 'tools/TimingSequencer.cjs'))).toBe(true);
+    expect(fs.existsSync(path.join(ROOT, 'test/jest-timings.json'))).toBe(true);
+    expect(fs.existsSync(path.join(ROOT, 'tools/jest-shard-summary.mjs'))).toBe(true);
+  });
+});
+
 /** The entries of `paths-ignore` under the push trigger (comments left out). */
 function pushIgnored() {
   const push = WORKFLOW.slice(WORKFLOW.indexOf('  push:'), WORKFLOW.indexOf('  workflow_dispatch:'));

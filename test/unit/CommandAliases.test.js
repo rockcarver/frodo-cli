@@ -750,9 +750,10 @@ describe('the old words of the planned renames (cli#1264)', () => {
   });
 
   describe('-n, --name, which stays a permanent alias', () => {
-    // the 45 commands of config-manager that take -n today (the decision of cli#1264 counted 61, 16 of them delete commands that were removed)
+    // the 47 commands of config-manager that take -n today (the decision of cli#1264 counted 61, 16 of them delete commands that were removed; `aiagents` came later with the alias)
     const withName = {
       pull: [
+        'aiagents',
         'applications',
         'connector-definitions',
         'custom-nodes',
@@ -774,6 +775,7 @@ describe('the old words of the planned renames (cli#1264)', () => {
         'telemetry',
       ],
       push: [
+        'aiagents',
         'applications',
         'connector-definitions',
         'connector-mappings',
@@ -818,8 +820,8 @@ describe('the old words of the planned renames (cli#1264)', () => {
           getOptionAliases(option).includes(flag)
       );
 
-    it('lists 44 commands with -n, --name and 1 with -n, --script-name', () => {
-      expect(named.length).toBe(44);
+    it('lists 46 commands with -n, --name and 1 with -n, --script-name', () => {
+      expect(named.length).toBe(46);
       expect(withScriptName.length).toBe(1);
     });
 

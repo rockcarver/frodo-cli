@@ -46,10 +46,12 @@ import {
  * the look at the spelling of a link (the tests 'on a disk that ignores case the entry is there under another spelling,
  * and is still undefined' and 'a link that is spelled in another case than the entry is undefined' of
  * FsFileSetReader.test.js, and row 10 of FsFileSetContract.test.js), the refusal of a folder that is there under another
- * spelling (test 'a folder that is there under another spelling fails the file, naming both, and writes nothing'), and the
- * claim of a stale spelling that is a file of the set (the tests of 'two paths that one disk takes for one file, though the
- * key of the set does not say so' that need a disk that folds the pair). A Linux run cannot kill them; a run on a disk that
- * ignores case does, and a run on a disk that tells case apart skips the tests that need one that does not.
+ * spelling (test 'a folder that is there under another spelling fails the file, naming both, and writes nothing'), the
+ * claim of a stale spelling that is a file of the set (the tests of FsFileSetWriterKeyGap.test.js, which give the writer a key
+ * that lacks the fold of the pair, and need a disk that folds it), and the two places that look up an entry of a clean or the
+ * spelling of a link by the key, for the pairs of the issue (the tests of 'two paths that one disk takes for one file' that
+ * say a clean keeps the entry, or that a link is replaced by the file with the spelling of the set). A Linux run cannot kill
+ * them; a run on a disk that ignores case does, and a run on a disk that tells case apart skips the tests that need one that does not.
  */
 
 const WINDOWS = process.platform === 'win32';
@@ -572,6 +574,51 @@ describe('a failure of one file does not stop the others', () => {
     expect(result.failed[0].error.originalErrors[0].code).toBe('EXDEV');
     expect(text('a.json')).toBe('old');
     expect(text('b.json')).toBe('next');
+  });
+
+  unprivilegedTest('the words of a failure to open the temporary file name the file that was to be written, never the temporary one', async () => {
+    put('locked/old.json', 'old');
+    fs.chmodSync(path.join(root, 'locked'), 0o500);
+    try {
+      const result = await writer.write(set([file('locked/new.json')]));
+
+      const cause = result.failed[0].error.originalErrors[0];
+      expect(cause.code).toBe('EACCES');
+      expect(cause.syscall).toBe('open');
+      expect(cause.message).toBe("EACCES: permission denied, open './locked/new.json'");
+      expect(cause.message).not.toContain('.frodo-');
+      expect(cause.message).not.toContain('.tmp');
+    } finally {
+      fs.chmodSync(path.join(root, 'locked'), 0o700);
+    }
+  });
+
+  test('the words of a failure to rename name the one file that was to be written, and keep the code of the system', async () => {
+    jest.spyOn(fs.promises, 'rename').mockImplementationOnce(async (from, to) => {
+      throw Object.assign(new Error(`EXDEV: cross-device link not permitted, rename '${from}' -> '${to}'`), {
+        code: 'EXDEV',
+        errno: -18,
+        syscall: 'rename',
+      });
+    });
+
+    const result = await writer.write(set([file('a.json', 'new')]));
+
+    const cause = result.failed[0].error.originalErrors[0];
+    expect(cause.code).toBe('EXDEV');
+    expect(cause.errno).toBe(-18);
+    expect(cause.syscall).toBe('rename');
+    expect(cause.message).toBe("EXDEV: cross-device link not permitted, rename './a.json'");
+    expect(cause.message).not.toContain('.frodo-');
+  });
+
+  test('an error that does not name the temporary file is thrown as it is', async () => {
+    const raised = failure('ENOSPC');
+    jest.spyOn(fs.promises, 'open').mockRejectedValueOnce(raised);
+
+    const result = await writer.write(set([file('a.json')]));
+
+    expect(result.failed[0].error.originalErrors[0]).toBe(raised);
   });
 
   test('a failure to open the temporary file fails the file', async () => {
@@ -1194,8 +1241,9 @@ describe('what a path of the root may meet', () => {
   });
 });
 
-describe('two paths that one disk takes for one file, though the key of the set does not say so', () => {
-  // the pairs that APFS takes for one file and `sameOnAnyFileSystem` does not fold (a sharp s, ligatures, a final sigma)
+describe('two paths that one disk takes for one file', () => {
+  // the pairs that APFS takes for one file and that the key of the set folds in full (a sharp s, ligatures, a final sigma:
+  // https://github.com/rockcarver/frodo-lib/issues/1159): the check before the write refuses a set that holds both
   const PAIRS = [
     ['\u00df', 'ss'],
     ['\ufb01', 'fi'],
@@ -1203,6 +1251,7 @@ describe('two paths that one disk takes for one file, though the key of the set 
     ['\u0149', '\u02bcn'],
     ['\u03c2', '\u03c3'],
   ];
+  const SAME = /is the same as ".*" on a file system that ignores case or Unicode form\.$/;
 
   /** Whether the disk of the temporary folder takes the two names for one file. */
   const takenForOne = (first, second) => {
@@ -1215,33 +1264,58 @@ describe('two paths that one disk takes for one file, though the key of the set 
     }
   };
 
-  /** The invariant of the writer: a file that is reported as written is there, under its own spelling, with its own text. */
-  const expectWrittenAreThere = (result, folder) => {
-    for (const written of result.written) {
-      expect(fs.readdirSync(path.join(root, folder))).toContain(written.split('/').pop());
-      expect(text(written)).toBe(`text of ${written}`);
-    }
-  };
-
-  test.each(PAIRS)('%j and %j: the later file fails, the first is not lost, and nothing that is reported as written is missing', async (first, second) => {
-    const together = takenForOne(first, second);
-    for (const [index, [one, other]] of [[first, second], [second, first]].entries()) {
-      const folder = `d${index}`;
-      const result = await writer.write(
-        set([file(`${folder}/${one}.json`, `text of ${folder}/${one}.json`), file(`${folder}/${other}.json`, `text of ${folder}/${other}.json`)])
-      );
-
-      expectWrittenAreThere(result, folder);
-      expect(result.written.length + result.failed.length).toBe(2);
-      if (together) {
-        expect(result.written).toEqual([`${folder}/${one}.json`]);
-        expect(result.failed.map((one) => one.path)).toEqual([`${folder}/${other}.json`]);
-        expect(result.failed[0].error.getCombinedMessage()).toMatch(/is the same file as/);
-      } else {
-        expect(result.failed).toEqual([]);
-      }
+  test.each(PAIRS)('%j and %j: the set is refused before anything is written, in both orders, on every disk', async (first, second) => {
+    put('keep/other.json', 'kept');
+    const before = entriesOf(root);
+    for (const [one, other] of [
+      [first, second],
+      [second, first],
+    ]) {
+      // a good file in front of the pair and another behind it: neither is written
+      await expect(writer.write(set([file('good.json'), file(`d/${one}.json`), file(`d/${other}.json`), file('later.json')]))).rejects.toThrow(SAME);
+      expect(entriesOf(root)).toEqual(before);
+      expect(text('keep/other.json')).toBe('kept');
     }
   });
+
+  test.each(PAIRS)('%j and %j: two folders on the way, and two folders that the set owns, are refused as well', async (first, second) => {
+    const before = entriesOf(root);
+
+    await expect(writer.write(set([file(`${first}/a.json`), file(`${second}/b.json`)]))).rejects.toThrow(SAME);
+    await expect(writer.write(set([file('x.json')], [first, second]))).rejects.toThrow(SAME);
+    await expect(writer.write(set([file(`d/${first}/a.json`)], [`d/${second}`]))).rejects.toThrow(SAME);
+    expect(entriesOf(root)).toEqual(before);
+  });
+
+  test.each(PAIRS)('%j and %j: a file and a folder of one name are refused, and each name on its own is written as it is', async (first, second) => {
+    await expect(writer.write(set([file(`d/${first}`), file(`d/${second}/x.json`)]))).rejects.toThrow(SAME);
+    expect(exists('d')).toBe(false);
+
+    const result = await writer.write(set([file(`d/${first}.json`, 'first'), file(`d/${first}-two.json`, 'two'), file(`e/${second}.json`, 'second')]));
+
+    expect(result.failed).toEqual([]);
+    expect(result.written).toEqual([`d/${first}.json`, `d/${first}-two.json`, `e/${second}.json`]);
+    expect(fs.readdirSync(path.join(root, 'd')).sort()).toEqual([`${first}-two.json`, `${first}.json`].sort());
+    expect(text(`e/${second}.json`)).toBe('second');
+  });
+
+  // what the check keeps a pull from doing: on a disk that folds case in full the two names are one file, and the later one
+  // would replace the first without a word
+  for (const [first, second] of PAIRS) {
+    (takenForOne(first, second) ? test : test.skip)(`${JSON.stringify(first)} and ${JSON.stringify(second)}: this disk takes them for one file, and the set that holds both is refused`, async () => {
+      const folder = path.join(root, 'by-hand');
+      fs.mkdirSync(folder);
+      fs.writeFileSync(path.join(folder, `${first}.json`), 'first');
+      fs.writeFileSync(path.join(folder, `${second}.json`), 'second');
+
+      // by hand one file was lost
+      expect(fs.readdirSync(folder)).toHaveLength(1);
+      expect(fs.readFileSync(path.join(folder, `${first}.json`), 'utf8')).toBe('second');
+      // the writer does not do it
+      await expect(writer.write(set([file(`d/${first}.json`, 'first'), file(`d/${second}.json`, 'second')]))).rejects.toThrow(SAME);
+      expect(exists('d')).toBe(false);
+    });
+  }
 
   test.each(PAIRS)('%j and %j: a file that is there under the other name is replaced when only one of them is in the set', async (first, second) => {
     put(`d/${first}.json`, 'old');
@@ -1254,23 +1328,74 @@ describe('two paths that one disk takes for one file, though the key of the set 
   });
 
   test.each(PAIRS)('%j and %j: a file of the set that is already there is not removed to make room for another of the set', async (first, second) => {
-    const together = takenForOne(first, second);
     put(`d/${first}.json`, 'old first');
+    const before = entriesOf(root);
 
-    const result = await writer.write(set([file(`d/${second}.json`, 'new second'), file(`d/${first}.json`, 'new first')]));
+    await expect(writer.write(set([file(`d/${second}.json`, 'new second'), file(`d/${first}.json`, 'new first')]))).rejects.toThrow(SAME);
 
-    expect(result.written.length + result.failed.length).toBe(2);
-    for (const written of result.written) {
-      expect(fs.readdirSync(path.join(root, 'd'))).toContain(written.split('/').pop());
-    }
-    if (together) {
-      // the first file of the set that meets the entry under the name of the other fails, the other is written
-      expect(result.failed.map((one) => one.path)).toEqual([`d/${second}.json`]);
-      expect(text(`d/${first}.json`)).toBe('new first');
-    } else {
-      expect(result.failed).toEqual([]);
-    }
+    expect(entriesOf(root)).toEqual(before);
+    expect(text(`d/${first}.json`)).toBe('old first');
   });
+
+  test.each(PAIRS)('%j and %j: a clean removes the entry of the other name that the set does not list, and keeps the file that it wrote', async (first, second) => {
+    put(`d/${first}.json`, 'old');
+    put('d/stay.json', 'stay');
+
+    const result = await writer.write(set([file(`d/${second}.json`, 'new')], ['d']), { clean: true });
+
+    expect(result.failed).toEqual([]);
+    expect(text(`d/${second}.json`)).toBe('new');
+    expect(exists('d/stay.json')).toBe(false);
+    // on a disk that takes the two names for one file the entry is the file that was written, and a clean keeps it
+    expect(fs.readdirSync(path.join(root, 'd'))).toEqual([`${second}.json`]);
+  });
+
+  // the two places of the clean that look an entry up by the key (`prune` and the map of the files of the set): the entry of the
+  // other name is the file just written, so the clean keeps it. It is still there under that name only when the stale spelling
+  // is not removed (made up here, as in the test of the case pair of 'the spelling of a name on the disk'), and on a disk that
+  // takes the two names for one file. Both orders, because the entry is looked up by the key of the one name and the map is made
+  // from the other.
+  for (const [first, second] of PAIRS) {
+    for (const [there, listed] of [
+      [first, second],
+      [second, first],
+    ]) {
+      (takenForOne(first, second) ? test : test.skip)(`${JSON.stringify(there)} is there and ${JSON.stringify(listed)} is written: a clean keeps the entry that is the file just written`, async () => {
+        put(`d/${there}.json`, 'old');
+        jest.spyOn(fs.promises, 'unlink').mockResolvedValue(undefined);
+
+        const result = await writer.write(set([file(`d/${listed}.json`, 'new')], ['d']), { clean: true });
+
+        expect(result.failed).toEqual([]);
+        expect(result.removed).toEqual([]);
+        const entries = fs.readdirSync(path.join(root, 'd'));
+        expect(entries).toHaveLength(1);
+        expect(fs.readFileSync(path.join(root, 'd', entries[0]), 'utf8')).toBe('new');
+      });
+    }
+  }
+
+  // the look at the spelling of a link (`spellingOnDisk`): the entry is a link that the disk takes for the file of the set, and
+  // the folder says how the link is spelled, so the entry that is left has the spelling of the set
+  for (const [first, second] of PAIRS) {
+    for (const [there, listed] of [
+      [first, second],
+      [second, first],
+    ]) {
+      (!WINDOWS && takenForOne(first, second) ? test : test.skip)(`a link ${JSON.stringify(there)} is there and ${JSON.stringify(listed)} is written: the link is replaced by the file, with the spelling of the set`, async () => {
+        put('real.json', 'real');
+        link(`d/${there}.json`, path.join(root, 'real.json'));
+
+        const result = await writer.write(set([file(`d/${listed}.json`, 'new')]));
+
+        expect(result.failed).toEqual([]);
+        expect(fs.readdirSync(path.join(root, 'd'))).toEqual([`${listed}.json`]);
+        expect(fs.lstatSync(path.join(root, 'd', `${listed}.json`)).isSymbolicLink()).toBe(false);
+        expect(text(`d/${listed}.json`)).toBe('new');
+        expect(text('real.json')).toBe('real');
+      });
+    }
+  }
 
   linkTest('two paths that lead to one file through a link: the later fails and the first keeps its text', async () => {
     link('alias', 'real');

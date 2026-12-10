@@ -3,6 +3,7 @@ import { Command, Option } from 'commander';
 import { FrodoCommand } from '../../src/cli/FrodoCommand.ts';
 import { getOptionAliases } from '../../src/cli/OptionAlias.ts';
 import {
+  emptySelectorParserOf,
   refuseEmptySelector,
   selectorOption,
 } from '../../src/cli/SelectorOption.ts';
@@ -23,8 +24,8 @@ const strict = (command) =>
     .configureOutput({ writeErr: () => {}, writeOut: () => {} });
 
 /** A command with the identifier selector and the alias `-n, --name`. */
-function commandWith(Base = Command) {
-  const command = strict(new Base('frodo test pull journeys'));
+function commandWith(Base = Command, name = 'frodo test pull journeys') {
+  const command = strict(new Base(name));
   command.addOption(
     selectorOption('-i, --journey-id <id>', 'Journey id.', ['-n', '--name'])
   );
@@ -48,6 +49,21 @@ describe('refuseEmptySelector', () => {
     expect(() => refuseEmptySelector('')).toThrow(
       /An empty value never selects all objects/
     );
+  });
+});
+
+describe('emptySelectorParserOf', () => {
+  it('refuses an empty value for a command under config pull, push, promote and migrate, and lets any value through for another command', () => {
+    const configCommand = new Command('frodo config pull journeys');
+    const other = new Command('frodo journey delete');
+
+    expect(() => emptySelectorParserOf(configCommand)('')).toThrow(
+      /An empty value never selects all objects/
+    );
+    expect(emptySelectorParserOf(configCommand)('x')).toBe('x');
+    expect(emptySelectorParserOf(other)('')).toBe('');
+    expect(emptySelectorParserOf(other)(' ')).toBe(' ');
+    expect(emptySelectorParserOf(other)('x')).toBe('x');
   });
 });
 
@@ -110,9 +126,90 @@ describe('selectorOption', () => {
     }
   );
 
-  it('refuses it through FrodoCommand, which clones every option', () => {
-    expect(() => parse(commandWith(FrodoCommand), ['-n', ''])).toThrow(
-      /An empty value never selects all objects/
+  it('refuses it through FrodoCommand, which clones every option, at once for a command under config pull', () => {
+    expect(() =>
+      parse(commandWith(FrodoCommand, 'frodo config pull journeys'), ['-n', ''])
+    ).toThrow(/An empty value never selects all objects: leave the option out/);
+  });
+
+  it('leaves an empty value to the check of the selectors on a FrodoCommand that is not under config pull, push, promote or migrate, which says the one message', () => {
+    // the value is parsed as it was typed; refuseInvalidSelectors refuses it in the hook, before the action
+    for (const verb of ['pull', 'push', 'promote', 'migrate']) {
+      expect(() =>
+        parse(commandWith(FrodoCommand, `frodo config ${verb} journeys`), [
+          '-i',
+          '',
+        ])
+      ).toThrow(
+        /An empty value never selects all objects: leave the option out/
+      );
+    }
+    for (const name of [
+      'frodo journey delete',
+      'frodo journey import',
+      'frodo config export journeys',
+      'frodo test pull journeys',
+    ]) {
+      const command = commandWith(FrodoCommand, name);
+      command.addOption(new Option('-a, --all', 'All.'));
+      expect(() => parse(command, ['-i', ''])).toThrow(
+        "error: option '-i, --journey-id <id>' argument is invalid. The value must not be empty or blank: an empty value never selects all objects, so use -a to select all."
+      );
+      expect(() =>
+        parse(commandWith(FrodoCommand, name), ['--name', ' '])
+      ).toThrow(
+        "error: option '-i, --journey-id <id>' argument is invalid. The value must not be empty or blank."
+      );
+    }
+  });
+
+  describe('with the path of the command made of its parents', () => {
+    // the option is added to the leaf before the leaf is added to its parents, as src/app.ts builds the tree, so the
+    // parser has to read the path of the command when it runs
+    const chain = (names) => {
+      let child = strict(new FrodoCommand(names[names.length - 1]));
+      child.addOption(selectorOption('-i, --journey-id <id>', 'Journey id.'));
+      child.action(() => {});
+      const leaf = child;
+      for (const name of names.slice(0, -1).reverse()) {
+        const parent = strict(new Command(name));
+        parent.addCommand(child);
+        child = parent;
+      }
+      return { root: child, leaf };
+    };
+
+    it.each(['pull', 'push', 'promote', 'migrate'])(
+      'refuses an empty value under config %s, with the older text of the parser',
+      (verb) => {
+        const { root } = chain(['frodo', 'config', verb, 'journeys']);
+
+        expect(() =>
+          root.parse(['config', verb, 'journeys', '-i', ''], { from: 'user' })
+        ).toThrow(
+          /An empty value never selects all objects: leave the option out/
+        );
+      }
+    );
+
+    it.each([
+      ['frodo journey delete', ['frodo', 'journey', 'delete']],
+      [
+        'frodo config export journeys',
+        ['frodo', 'config', 'export', 'journeys'],
+      ],
+      ['frodo test pull journeys', ['frodo', 'test', 'pull', 'journeys']],
+    ])(
+      'passes an empty value under %s on to the check of the selectors, which says the one message',
+      (label, names) => {
+        const { root } = chain(names);
+
+        expect(() =>
+          root.parse([...names.slice(1), '-i', ''], { from: 'user' })
+        ).toThrow(
+          "error: option '-i, --journey-id <id>' argument is invalid. The value must not be empty or blank."
+        );
+      }
     );
   });
 

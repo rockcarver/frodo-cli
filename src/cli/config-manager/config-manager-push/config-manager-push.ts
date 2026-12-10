@@ -1,6 +1,7 @@
 import { FrodoCommand, FrodoStubCommand } from '../../FrodoCommand';
 import AccessConfig from './config-manager-push-access-config';
 import Agents from './config-manager-push-agents';
+import AiAgents from './config-manager-push-aiagents';
 import AllStatic from './config-manager-push-all-static';
 import Applications from './config-manager-push-applications';
 import Audit from './config-manager-push-audit';
@@ -69,6 +70,7 @@ export default function setup() {
   program.addCommand(OAuth2Agents().name('oauth2-agents'));
   program.addCommand(OauthClients().name('oauth-clients'));
   program.addCommand(Agents().name('agents'));
+  program.addCommand(AiAgents().name('aiagents'));
   program.addCommand(ManagedObjects().name('managed-objects'));
   program.addCommand(AccessConfig().name('access-config'));
   program.addCommand(

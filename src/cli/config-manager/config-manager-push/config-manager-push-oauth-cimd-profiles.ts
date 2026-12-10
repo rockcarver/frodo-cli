@@ -3,6 +3,7 @@ import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportCIMDProfiles } from '../../../ops/CIMDProfileConfigOps';
 import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
@@ -38,9 +39,14 @@ export default function setup() {
         `  Push from a config directory other than the working directory:\n` +
         c.command(
           `  $ frodo config push oauth-cimd-profiles -D ./config ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push oauth-cimd-profiles -D ./config --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .multiOp()
+    .writesEsvPlaceholders({ files: true })
     .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(

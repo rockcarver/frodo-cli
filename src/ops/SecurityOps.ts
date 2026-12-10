@@ -1,0 +1,1440 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
+import {
+  frodo,
+  FrodoError,
+  state,
+  type ScanSecurityOptions,
+  type SecurityBaseline,
+  type SecurityCatalogueInput,
+  type SecurityCheck,
+  type SecurityComparedFinding,
+  type SecurityComparisonStatus,
+  type SecurityDocumentation,
+  type SecurityResolvedWrite,
+  type SecurityRisk,
+  type SecurityScanReport,
+  type SecuritySourceReader,
+  type SecurityVersions,
+} from '@rockcarver/frodo-lib';
+import sanitizeFilename from 'sanitize-filename';
+import packageJson from '../../package.json' with { type: 'json' };
+import c from '../utils/ColorTheme';
+import {
+  createTable,
+  printError,
+  printMessage,
+  verboseMessage,
+  type MessageType,
+} from '../utils/Console';
+import { causeOf } from '../utils/ErrorCause';
+import { fsFileSetWriter } from '../utils/FsFileSetWriter';
+import { OperationRun } from '../utils/OperationRun';
+import { sameHost, savedConnectionProfiles } from '../utils/SavedProfiles';
+import { wrapText } from '../utils/TextLayout';
+
+const { getFilePath } = frodo.utils;
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
+const SecurityDirectory = '.frodo/security-scan';
+const DefaultConfigFile = `${SecurityDirectory}/config.json`;
+const DefaultLayerDirectory = `${SecurityDirectory}/layers`;
+
+export interface SecurityOptions {
+  json?: boolean;
+  baseline?: string;
+  policy?: string;
+  catalogue?: string[];
+  allowCustomAutomatic?: boolean;
+  customLayerWarning?: boolean;
+  checks?: string[];
+  families?: string[];
+  findingId?: string;
+  failOn?: SecurityRisk;
+  risk?: SecurityRisk;
+  strictCatalogue?: boolean;
+  prune?: boolean;
+  check?: string;
+  reason?: string;
+  owner?: string;
+  expires?: string;
+  config?: string;
+  readSource?: SecuritySourceReader;
+  /** Test seam for host-independent multi-realm composition. */
+  readRealms?: () => Promise<{ name: string; parentPath: string | null }[]>;
+  /** The realm to look at. Without one (or with the default that stands for none), every realm is. */
+  realm?: string;
+  skipped?: boolean;
+  allowFailures?: boolean;
+  references?: boolean;
+  /** Test seam for unreleased catalogue version gates. */
+  versions?: SecurityVersions;
+}
+
+interface LocalConfiguration {
+  customLayerWarnings?: boolean;
+  allowCustomAutomatic?: boolean;
+}
+
+/**
+ * Reads a JSON file of the working directory. A byte order mark at the start of the text (an editor
+ * on Windows puts one there) is not part of the JSON.
+ * @param file the file, relative to the working directory or absolute
+ * @returns the parsed JSON
+ * @throws {FrodoError} if the file cannot be read or is not JSON; the message names the file
+ */
+function readJson<T>(file: string): T {
+  const path = getFilePath(file, false);
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch (error) {
+    throw new FrodoError(`Error reading file ${path}`, error);
+  }
+  try {
+    return JSON.parse(text.replace(/^\uFEFF/, '')) as T;
+  } catch (error) {
+    throw new FrodoError(`Error parsing JSON from ${path}`, error);
+  }
+}
+
+function pathExists(file: string): boolean {
+  return existsSync(getFilePath(file, false));
+}
+
+/** The realm that the command was told to look at, or undefined when it was not told one: every realm then. */
+function namedRealm(options: SecurityOptions): string | undefined {
+  return options.realm && options.realm !== DEFAULT_REALM_KEY
+    ? options.realm
+    : undefined;
+}
+
+function runtimeVersions(options: SecurityOptions) {
+  if (options.versions)
+    return { ...options.versions, cli: packageJson.version };
+  const versions = frodo.security.checks.status().versions;
+  if (!versions) throw new Error('Unable to determine frodo-lib version');
+  return { ...versions, cli: packageJson.version };
+}
+
+type LocalOptions = ReturnType<typeof localOptions>;
+
+function scanArguments(
+  local: LocalOptions,
+  options: SecurityOptions,
+  realm: string
+): ScanSecurityOptions {
+  return {
+    realm,
+    layers: local.layers,
+    policy: local.policy,
+    allowCustomAutomatic: local.allowCustomAutomatic,
+    checks: options.checks,
+    families: options.families,
+    readSource: options.readSource,
+    versions: runtimeVersions(options),
+  };
+}
+
+function localOptions(options: SecurityOptions): {
+  layers: SecurityCatalogueInput[];
+  policy?: Record<string, unknown>;
+  allowCustomAutomatic: boolean;
+  customLayerWarnings: boolean;
+} {
+  const configFile = options.config ?? DefaultConfigFile;
+  const config = pathExists(configFile)
+    ? readJson<LocalConfiguration>(configFile)
+    : {};
+  const defaultPolicy = `${SecurityDirectory}/policy.json`;
+  const policyFile =
+    options.policy ?? (pathExists(defaultPolicy) ? defaultPolicy : undefined);
+  const defaultLayers = pathExists(DefaultLayerDirectory)
+    ? readdirSync(getFilePath(DefaultLayerDirectory, false), {
+        withFileTypes: true,
+      })
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+        .map((entry) => `${DefaultLayerDirectory}/${entry.name}`)
+        .sort()
+    : [];
+  return {
+    layers: [...defaultLayers, ...(options.catalogue ?? [])].map((file) =>
+      readJson<SecurityCatalogueInput>(file)
+    ),
+    policy: policyFile ? readJson(policyFile) : undefined,
+    allowCustomAutomatic:
+      options.allowCustomAutomatic || config.allowCustomAutomatic === true,
+    customLayerWarnings:
+      options.customLayerWarning !== false &&
+      config.customLayerWarnings !== false,
+  };
+}
+
+/**
+ * The part of a name that says which environment a baseline file belongs to: the connection alias,
+ * else the host of the connection (without scheme, with the port and the path), else `default`.
+ * The name is safe as a file name: nothing in it leaves the folder.
+ * @param alias the alias of the connection profile, if the run used one
+ * @param host the host of the connection
+ * @returns the name, without the extension
+ */
+function baselineName(alias: string | undefined, host: string | undefined) {
+  let fromHost: string | undefined;
+  if (host) {
+    try {
+      const url = new URL(host);
+      fromHost = `${url.host}${url.pathname}`;
+    } catch {
+      fromHost = host;
+    }
+    fromHost = fromHost.replace(/\/+$/, '').replace(/[/:]/g, '-');
+  }
+  return sanitizeFilename(alias || fromHost || 'default') || 'default';
+}
+
+/**
+ * The alias of the connection of this run: the alias that was set in this process, else the alias of the saved
+ * connection profile that the host of the run belongs to. A command is given a profile by its alias or by a
+ * part of its host, and the library loads it without telling the alias, so the saved profiles are asked.
+ * @returns the alias, or undefined when the run has none (a host that is no saved profile, or a profile without alias)
+ */
+function connectionAlias(): string | undefined {
+  const alias = state.getAlias();
+  if (alias) return alias;
+  const host = state.getHost();
+  if (!host) return undefined;
+  return savedConnectionProfiles().find(
+    (profile) => profile.alias && sameHost(profile.host, host)
+  )?.alias;
+}
+
+function baselineFile(options: SecurityOptions): string {
+  if (options.baseline) return options.baseline;
+  return `${SecurityDirectory}/${baselineName(connectionAlias(), state.getHost())}.baseline.json`;
+}
+
+interface LoadedBaseline {
+  file: string;
+  data: SecurityBaseline;
+}
+
+function isBaseline(value: unknown): value is SecurityBaseline {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return false;
+  const { schema, findings } = value as Record<string, unknown>;
+  return (
+    schema === 1 &&
+    typeof findings === 'object' &&
+    findings !== null &&
+    !Array.isArray(findings)
+  );
+}
+
+/**
+ * A baseline that the library refuses: a record of it is damaged or was edited by hand. The input of the
+ * command is at fault, not one realm, so the run ends before any realm is looked at, with exit code 2 (see
+ * https://github.com/rockcarver/frodo-lib/blob/v5.0.0-71/SPEC-security.md, section 5).
+ */
+class UnusableBaselineError extends FrodoError {
+  constructor(file: string, reason: unknown) {
+    super(
+      `Baseline file ${file} cannot be used: ${reason instanceof Error ? reason.message : String(reason)}`
+    );
+    this.name = 'UnusableBaselineError';
+  }
+}
+
+/** The exit code of a command that ended on an error before it looked at a realm. */
+function exitCodeOfError(error: unknown): 1 | 2 {
+  return error instanceof UnusableBaselineError ? 2 : 1;
+}
+
+/**
+ * Reads the baseline file once, so that a run works with one copy of it.
+ * @param options the options of the command
+ * @returns the file and its content, or null when there is no such file
+ * @throws {FrodoError} if the file is not JSON or is not a security baseline
+ * @throws {UnusableBaselineError} if the library refuses the baseline
+ */
+function readBaseline(options: SecurityOptions): LoadedBaseline | null {
+  const file = baselineFile(options);
+  if (!pathExists(file)) return null;
+  const data = readJson<unknown>(file);
+  if (!isBaseline(data))
+    throw new FrodoError(`Baseline file ${file} is not a security baseline`);
+  try {
+    // the library checks the records of a baseline when it compares with it, and the same check here
+    // refuses a damaged file once, before the first realm, instead of once for every realm
+    frodo.security.baseline.compare([], { baseline: data });
+  } catch (error) {
+    throw new UnusableBaselineError(file, error);
+  }
+  return { file, data };
+}
+
+/**
+ * Reads the baseline of a scan or a describe, which also run without one. A baseline that was named and
+ * does not exist is said once, because a typo in a file name must not pass as a baseline in which
+ * every finding is new.
+ * @param options the options of the command
+ * @returns the baseline, or null when there is none
+ */
+function readBaselineIfAny(options: SecurityOptions): LoadedBaseline | null {
+  const loaded = readBaseline(options);
+  if (!loaded && options.baseline)
+    printMessage(
+      `No baseline at ${options.baseline}: every finding is new`,
+      'warn'
+    );
+  return loaded;
+}
+
+/** The user information of a URL (`https://user:password@host/am`) after its scheme. */
+const USER_INFO = /^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i;
+
+/**
+ * A host as the comparison of environments reads it: the user information is no part of the identity of a tenant
+ * (a baseline made with one password is the baseline of the same host typed with another), the case and a trailing
+ * slash are none either.
+ */
+function normalizedHost(host: string): string {
+  return host.replace(USER_INFO, '$1').trim().replace(/\/+$/, '').toLowerCase();
+}
+
+/**
+ * A host without the user information that a URL may carry (`https://user:password@host/am`), which is
+ * written `***@` the way the library writes the user information of a redirect URI. A secret that was typed
+ * into the host must not reach a report or a baseline, which are made to be shared.
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0013-secrets-are-never-exported-in-the-clear.md
+ * @param host the host as it was given
+ * @returns the host with the user information masked
+ */
+function maskedUserInfo(host: string): string {
+  return host.replace(USER_INFO, '$1***@');
+}
+
+/**
+ * The report with the host of its environment, and of the baseline that it holds, without user information.
+ * The library records the host exactly as given.
+ * @param report the report of one realm
+ * @returns the same report with the host masked
+ */
+function withMaskedHost(report: SecurityScanReport): SecurityScanReport {
+  const masked = <T>(environment: T): T => {
+    const { host } = (environment ?? {}) as { host?: unknown };
+    return typeof host === 'string' && maskedUserInfo(host) !== host
+      ? { ...environment, host: maskedUserInfo(host) }
+      : environment;
+  };
+  return {
+    ...report,
+    environment: masked(report.environment),
+    ...(report.nextBaseline
+      ? {
+          nextBaseline: {
+            ...report.nextBaseline,
+            environment: masked(report.nextBaseline.environment),
+          },
+        }
+      : {}),
+  };
+}
+
+/**
+ * Whether a baseline file may be compared with what this run scans. A baseline records the host and
+ * the deployment type it was made for; the finding ids do not hold either, so the findings of one
+ * tenant would count as known in another tenant's baseline. A file found by its derived name
+ * (no `--baseline`) that belongs to another environment is refused. A file that was named is the
+ * person's choice: the difference is a warning.
+ * @param loaded the baseline
+ * @param options the options of the command
+ * @returns false after it printed why the run must not go on
+ */
+function belongsToThisEnvironment(
+  loaded: LoadedBaseline,
+  options: SecurityOptions
+): boolean {
+  const recorded = loaded.data.environment as
+    { host?: unknown; deployment?: unknown } | undefined;
+  const host = state.getHost();
+  const deployment = state.getDeploymentType();
+  const otherHost =
+    typeof recorded?.host === 'string' &&
+    !!host &&
+    normalizedHost(recorded.host) !== normalizedHost(host);
+  const otherDeployment =
+    typeof recorded?.deployment === 'string' &&
+    !!deployment &&
+    recorded.deployment !== deployment;
+  if (!otherHost && !otherDeployment) return true;
+  const describe = (where: unknown, kind: unknown) =>
+    `${typeof where === 'string' ? where : 'an unknown host'} (${typeof kind === 'string' ? kind : 'unknown deployment type'})`;
+  const was = describe(
+    typeof recorded?.host === 'string'
+      ? maskedUserInfo(recorded.host)
+      : recorded?.host,
+    recorded?.deployment
+  );
+  const now = describe(host ? maskedUserInfo(host) : host, deployment);
+  if (options.baseline) {
+    printMessage(
+      `WARNING baseline ${loaded.file} was made for ${was}, not for ${now}; its records are compared anyway`,
+      'warn'
+    );
+    return true;
+  }
+  printMessage(
+    `Refusing to use baseline ${loaded.file}: it was made for ${was}, not for ${now}. Name a baseline file with --baseline to use it anyway.`,
+    'error'
+  );
+  return false;
+}
+
+/**
+ * Writes the baseline so that a crash never leaves half a file: the text goes to a temporary file in
+ * the folder of the baseline, which is then renamed onto it (the writer of file sets does that).
+ * @param baseline the baseline
+ * @param options the options of the command
+ * @returns the path of the file
+ * @throws {FrodoError} if the file cannot be written
+ */
+async function saveBaseline(
+  baseline: SecurityBaseline,
+  options: SecurityOptions
+): Promise<string> {
+  const file = getFilePath(baselineFile(options), true);
+  const result = await fsFileSetWriter(dirname(file)).write({
+    files: [
+      {
+        path: basename(file),
+        content: JSON.stringify(baseline, null, 2) + '\n',
+      },
+    ],
+    ownedFolders: [],
+  });
+  if (result.failed.length) throw result.failed[0].error;
+  return file;
+}
+
+function printCatalogueWarnings(
+  catalogue: Pick<
+    SecurityScanReport['catalogue'],
+    'layers' | 'notLoaded' | 'problems'
+  > &
+    Partial<Pick<SecurityScanReport['catalogue'], 'disabled' | 'overridden'>>,
+  customLayerWarnings: boolean
+): void {
+  if (customLayerWarnings) {
+    for (const layer of catalogue.layers.filter(
+      (layer) => layer.origin === 'custom'
+    )) {
+      printMessage(
+        `WARNING custom layer ${layer.name} is in use; findings remain marked origin=custom`,
+        'warn'
+      );
+    }
+    for (const entry of catalogue.disabled ?? []) {
+      printMessage(
+        `WARNING check ${entry.id} is switched off by custom layer ${entry.layer}`,
+        'warn'
+      );
+    }
+    for (const entry of catalogue.overridden ?? []) {
+      printMessage(
+        `WARNING check ${entry.id} has its risk changed from ${entry.oldRisk} to ${entry.newRisk} by custom layer ${entry.layer}`,
+        'warn'
+      );
+    }
+  }
+  for (const entry of catalogue.notLoaded) {
+    printMessage(
+      `WARNING ${entry.scope} not loaded ${entry.id}: ${entry.reason}`,
+      'warn'
+    );
+  }
+  for (const problem of catalogue.problems) {
+    printMessage(`WARNING catalogue: ${problem}`, 'warn');
+  }
+}
+
+const RISK_ORDER: SecurityRisk[] = [
+  'critical',
+  'high',
+  'medium',
+  'low',
+  'review',
+  'info',
+];
+
+function publicScanReport(
+  report: SecurityScanReport,
+  minimumRisk?: SecurityRisk
+): Omit<SecurityScanReport, 'nextBaseline'> {
+  const output: Omit<SecurityScanReport, 'nextBaseline'> & {
+    nextBaseline?: SecurityScanReport['nextBaseline'];
+  } = { ...report };
+  if (minimumRisk)
+    output.findings = report.findings.filter(
+      (finding) =>
+        RISK_ORDER.indexOf(finding.risk) <= RISK_ORDER.indexOf(minimumRisk)
+    );
+  delete output.nextBaseline;
+  return output;
+}
+
+function printDetail(
+  label: string,
+  value: string,
+  options: { indent?: string; type?: MessageType; width?: number } = {}
+): void {
+  const indent = options.indent ?? '';
+  const type = options.type ?? 'data';
+  const prefix = `${indent}${label ? `${label}${value ? ': ' : ''}` : ''}`;
+  const width = options.width ?? process.stdout.columns ?? 80;
+  // Measure uncolored text before Console applies any message styling.
+  for (const [index, line] of wrapText(
+    value,
+    Math.max(1, width - prefix.length)
+  ).entries())
+    printMessage(
+      `${index === 0 ? prefix : ' '.repeat(prefix.length)}${line}`,
+      type
+    );
+}
+
+function printGuides(guides: SecurityDocumentation[] | undefined): void {
+  if (!guides?.length) return;
+  printMessage('Guides:', 'data');
+  for (const guide of guides) {
+    printDetail(
+      '',
+      guide.title ?? `Unresolved documentation reference: ${guide.reference}`,
+      { indent: '  ' }
+    );
+    if (guide.url) printMessage(`    ${c.command(guide.url)}`, 'data');
+    else printMessage('    No URL is registered for this reference.', 'data');
+  }
+}
+
+function printManualMitigationRoute(
+  manual: SecurityCheck['mitigation']['manual']
+): void {
+  if (!manual) return;
+  if (manual.console)
+    printDetail('Console route', manual.console, { indent: '  ' });
+  if (manual.rest) printDetail('REST route', manual.rest, { indent: '  ' });
+  // manual.docs and check.guide are already de-duplicated into documentation.
+}
+
+function printExplanation(
+  subject: Pick<SecurityCheck, 'explanation' | 'risk' | 'riskRationale'>
+): void {
+  if (subject.riskRationale) printDetail('Severity', subject.riskRationale);
+  if (subject.explanation) printDetail('Impact', subject.explanation);
+  else
+    printDetail(
+      'Impact',
+      "No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
+      { type: 'warn' }
+    );
+}
+
+function formatRisk(risk: SecurityRisk, label: string): string {
+  if (risk === 'critical' || risk === 'high') return c.error(label);
+  if (risk === 'medium') return c.warning(label);
+  return c.muted(label);
+}
+
+/** Names the custom layer that changed a risk, so that nobody reads it as the risk of the bundled catalogue. */
+function overrideMark(layer: string | undefined): string {
+  return layer ? ` (risk set by custom layer ${layer})` : '';
+}
+
+function printRisk(risk: SecurityRisk, overriddenBy?: string): void {
+  printMessage(
+    `Risk: ${formatRisk(risk, risk.toUpperCase())}${overrideMark(overriddenBy)}`,
+    'data'
+  );
+}
+
+function definitionLabel(origin: SecurityCheck['origin']): string {
+  return origin === 'custom'
+    ? 'Custom (customer-provided)'
+    : 'Bundled with Frodo';
+}
+
+function printScanReport(
+  report: SecurityScanReport,
+  minimumRisk?: SecurityRisk,
+  references = false
+): void {
+  const path = report.environment.realms.join(', ');
+  printMessage(c.realmHeading(`Security scan: ${path}`), 'data');
+  printMessage(
+    `  Outcome: ${report.summary.total} finding(s), ${report.summary.byStatus.new} new, ${report.summary.byStatus.reopened} reopened, ${report.summary.byStatus.resolved} resolved`,
+    'data'
+  );
+  const { coverage } = report;
+  // a check that is skipped for the deployment type and one whose source this deployment does not offer are both
+  // "not applicable here": neither is a failure and neither is counted as run
+  const notApplicable =
+    coverage.checksSkipped + (coverage.checksNotApplicable ?? 0);
+  const layerEffects = [
+    coverage.checksDisabled
+      ? `${coverage.checksDisabled} switched off by a custom layer`
+      : '',
+    coverage.checksOverridden
+      ? `${coverage.checksOverridden} with a risk changed by a custom layer`
+      : '',
+  ].filter(Boolean);
+  printMessage(
+    `  Coverage: ${coverage.checksRun} checks run, ${coverage.checksNotLoaded} not loaded, ${notApplicable} not applicable, ${coverage.sourcesUnreadable.length} sources unreadable${coverage.advisoryOnly ? `, ${coverage.advisoryOnly} checks unevaluated` : ''}${layerEffects.map((effect) => `, ${effect}`).join('')}`,
+    report.exitCode === 2 ? 'warn' : 'data'
+  );
+  for (const source of coverage.sourcesNotApplicable ?? []) {
+    printMessage(
+      `  Not applicable on this deployment: ${source.source} (${source.reason}); checks: ${source.checks.join(', ')}`,
+      'data'
+    );
+  }
+  if (coverage.sourcesUnreadable.length) {
+    printMessage(
+      c.warning(
+        `  Unreadable sources: ${coverage.sourcesUnreadable
+          .map((source) =>
+            source.check ? `${source.source} (${source.check})` : source.source
+          )
+          .join(', ')}`
+      ),
+      'data'
+    );
+  }
+
+  const groups = new Map<string, SecurityComparedFinding[]>();
+  for (const finding of report.findings) {
+    const group = groups.get(finding.check) ?? [];
+    group.push(finding);
+    groups.set(finding.check, group);
+  }
+  const severity = (finding: SecurityComparedFinding): string =>
+    formatRisk(
+      finding.risk,
+      `[${finding.risk.toUpperCase()}/${finding.status}]`
+    );
+  for (const [check, findings] of groups) {
+    // --risk hides lines, not counts; a group with no line left has no heading and no guides to show
+    const shown = findings.filter(
+      (finding) =>
+        !minimumRisk ||
+        RISK_ORDER.indexOf(finding.risk) <= RISK_ORDER.indexOf(minimumRisk)
+    );
+    if (!shown.length) continue;
+    const subject = findings[0];
+    const noun = findings.length === 1 ? 'finding' : 'findings';
+    printMessage(
+      c.heading(`${subject.name ?? check} — ${findings.length} ${noun}`),
+      'data'
+    );
+    if (references)
+      printGuides(
+        subject.documentation ??
+          subject.guide?.map((reference) => ({ reference }))
+      );
+    for (const finding of shown) {
+      printMessage(
+        `  ${finding.id} ${severity(finding)} ${finding.title}${overrideMark(finding.riskOverriddenBy)}`,
+        'data'
+      );
+    }
+  }
+  if (
+    report.findings.some(
+      (finding) => finding.status === 'new' || finding.status === 'reopened'
+    )
+  ) {
+    printMessage(
+      c.muted(
+        `  Describe: frodo security describe -i <finding-id> <connection> ${path}`
+      ),
+      'data'
+    );
+  }
+}
+
+function printOverallScanReport(
+  reports: SecurityScanReport[],
+  discoveredRealms: number
+): void {
+  const total = (status: SecurityComparisonStatus) =>
+    reports.reduce((sum, report) => sum + report.summary.byStatus[status], 0);
+  printMessage(c.heading('Overall scan result'), 'data');
+  printMessage(
+    `  Realms scanned: ${reports.length}/${discoveredRealms}; findings: ${reports.reduce((sum, report) => sum + report.summary.total, 0)} (${total('new')} new, ${total('reopened')} reopened, ${total('resolved')} resolved); incomplete coverage: ${reports.filter((report) => report.exitCode === 2).length} realm(s)`,
+    reports.some((report) => report.exitCode === 2) ? 'warn' : 'data'
+  );
+}
+
+/** The path of a realm that the library lists: `/` for the root realm, else `/parent/child`. */
+function realmPathOf(realm: {
+  name: string;
+  parentPath: string | null;
+}): string {
+  return realm.name === '/' || (realm.name === 'root' && !realm.parentPath)
+    ? '/'
+    : `${realm.parentPath ?? ''}/${realm.name}`.replace(/^\/\//, '/');
+}
+
+/** What a run over the realms did. */
+interface RealmRun {
+  /** The report of every realm that was scanned, in the order of the realms. */
+  reports: SecurityScanReport[];
+  /** How many realms the run was to scan. */
+  total: number;
+  /** Whether a realm could not be scanned: its error is printed and named in the summary. */
+  failed: boolean;
+}
+
+/** What a run over the realms asks of each scan. */
+interface RealmRunSettings {
+  /** The baseline the scans compare with. */
+  baseline: SecurityBaseline | null;
+  /**
+   * Hands the baseline that the scan of a realm returns to the scan of the next realm, so that the baseline of
+   * the last one holds the records of every realm. A baseline that is written needs it.
+   */
+  chain?: boolean;
+  /** What the library is told besides the common arguments. */
+  scan?: Pick<
+    ScanSecurityOptions,
+    'failOn' | 'strictCatalogue' | 'pruneBaseline' | 'findingIds'
+  >;
+  /** Called with the report of a realm right after the realm was scanned. */
+  onReport?: (report: SecurityScanReport) => void;
+  /** The run stops after the first realm whose report this accepts. */
+  stopWhen?: (report: SecurityScanReport) => boolean;
+  allowFailures?: boolean;
+}
+
+/**
+ * Scans the realms, one after the other: the realm that is named, or every realm of the tenant when none is.
+ * The scan of one realm is independent of the others: one that fails does not stop the run, and the
+ * run ends in one summary of what failed (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
+ * @param options the options of the command
+ * @param local the local files, read once before the run
+ * @param settings what each scan asks for
+ * @returns what the run did, or the exit code of a run that could not start
+ */
+async function scanRealms(
+  options: SecurityOptions,
+  local: LocalOptions,
+  settings: RealmRunSettings
+): Promise<RealmRun | { refused: 1 | 2 }> {
+  const unknown = unknownSelection(options, local);
+  if (unknown.length) {
+    printMessage(
+      `Unknown security check or family: ${unknown.join(', ')}`,
+      'error'
+    );
+    return { refused: 1 };
+  }
+  const named = namedRealm(options);
+  let paths: string[];
+  if (named) paths = [named];
+  else {
+    let discovered: { name: string; parentPath: string | null }[];
+    try {
+      discovered = await (options.readRealms ?? frodo.realm.readRealms)();
+    } catch (error) {
+      printError(error, 'Error listing realms for security scan');
+      return { refused: 1 };
+    }
+    if (!discovered.length) {
+      printMessage('No realms found; security coverage is incomplete', 'error');
+      return { refused: 2 };
+    }
+    paths = discovered.map(realmPathOf);
+  }
+  const reports: SecurityScanReport[] = [];
+  const outcomes: { path: string; failure?: string }[] = [];
+  let baseline = settings.baseline;
+  for (const path of paths) {
+    try {
+      verboseMessage(`Scanning security configuration in realm "${path}"...`);
+      const report = withMaskedHost(
+        await frodo.security.scan({
+          ...scanArguments(local, options, path),
+          ...settings.scan,
+          baseline,
+        })
+      );
+      reports.push(report);
+      if (settings.chain) baseline = report.nextBaseline;
+      settings.onReport?.(report);
+      outcomes.push({ path });
+    } catch (error) {
+      // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
+      printError(error);
+      outcomes.push({ path, failure: causeOf(error) });
+    }
+    if (reports.length && settings.stopWhen?.(reports[reports.length - 1]))
+      break;
+  }
+  // The summary says that --allow-failures keeps the exit code at 0 only when it does: a realm that failed is
+  // forgiven only when another realm was scanned (see exitCodeOf), and a finding or an unreadable source of
+  // a realm that was scanned still decides the exit code.
+  const run = new OperationRun({
+    unit: 'realm',
+    allowFailures:
+      !!settings.allowFailures &&
+      reports.length > 0 &&
+      reports.every((report) => report.exitCode === 0),
+  });
+  for (const outcome of outcomes)
+    if (outcome.failure === undefined) run.recordSuccess();
+    else run.recordFailure(outcome.path, outcome.failure);
+  run.finish();
+  return { reports, total: paths.length, failed: run.hasFailures };
+}
+
+/**
+ * The ids of `--checks` and the families of `--families` that no check has, so that a mistyped one is said once
+ * before any realm is looked at, not once for every realm. The library checks the same on every scan; this asks
+ * it the same question with the checks it would load. A family that the library may know and this cannot (all its
+ * checks are not loaded or are switched off) is left to the library.
+ * @param options the options of the command
+ * @param local the local files of the run
+ * @returns the unknown ids and families
+ */
+function unknownSelection(
+  options: SecurityOptions,
+  local: LocalOptions
+): string[] {
+  if (!options.checks?.length && !options.families?.length) return [];
+  try {
+    const loaded = frodo.security.checks.load({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: local.allowCustomAutomatic,
+      versions: runtimeVersions(options),
+    });
+    const knownIds = new Set([
+      ...loaded.checks.map((check) => check.id),
+      ...loaded.notLoaded.map((entry) => entry.id),
+      ...(loaded.disabled ?? []).map((entry) => entry.id),
+    ]);
+    const unknown = (options.checks ?? []).filter((id) => !knownIds.has(id));
+    if (!loaded.notLoaded.length && !loaded.disabled?.length) {
+      const knownFamilies = new Set(
+        loaded.checks.map((check) => check.family.toUpperCase())
+      );
+      unknown.push(
+        ...(options.families ?? []).filter(
+          (family) => !knownFamilies.has(family.toUpperCase())
+        )
+      );
+    }
+    return unknown;
+  } catch {
+    // what the library refuses here, it refuses in the scan, which says why
+    return [];
+  }
+}
+
+/**
+ * What the run says once, however many realms it scanned: the deployment type that no security scan has been
+ * validated for, and what the custom layers do to the catalogue.
+ * @param reports the reports of the realms that were scanned
+ * @param local the local files of the run
+ */
+function printRunNotes(
+  reports: SecurityScanReport[],
+  local: LocalOptions
+): void {
+  if (reports.some((report) => !report.deploymentValidated)) {
+    printMessage(
+      'NOTICE this deployment type is best-effort and has not been validated for security scans',
+      'warn'
+    );
+  }
+  if (reports.length)
+    printCatalogueWarnings(reports[0].catalogue, local.customLayerWarnings);
+}
+
+/**
+ * The exit code of a scan over realms (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md):
+ * 1 when a realm could not be scanned, unless the run was told to go on; 2 when a source could not be read
+ * (coverage is incomplete) and when no realm was scanned at all, whatever the option says, because
+ * a run that looked at nothing says nothing about security; else 1 for a finding that fails and 0.
+ * @param run what the run did
+ * @param allowFailures whether a failed realm is forgiven
+ * @returns the exit code
+ */
+function exitCodeOf(run: RealmRun, allowFailures?: boolean): 0 | 1 | 2 {
+  if (run.failed && !allowFailures) return 1;
+  if (!run.reports.length) {
+    printMessage(
+      `No realm was scanned; security coverage is incomplete.${allowFailures ? ' --allow-failures does not apply to that: the exit code is 2.' : ''}`,
+      'error'
+    );
+    return 2;
+  }
+  if (run.reports.some((report) => report.exitCode === 2)) return 2;
+  return run.reports.some((report) => report.exitCode === 1) ? 1 : 0;
+}
+
+/**
+ * Prints the reports of a run as JSON, by one rule: stdout holds one JSON array with the report of each realm
+ * that was scanned, `[]` when none was (the run could not list the realms, there were none, or every one failed);
+ * a run for the one realm that is named holds that report as an object, and nothing when it could not be scanned.
+ * @param options the options of the command
+ * @param reports the reports to print, in the order of the realms
+ */
+function printJsonReports(options: SecurityOptions, reports: object[]): void {
+  if (namedRealm(options)) {
+    if (reports.length)
+      printMessage(JSON.stringify(reports[0], null, 2), 'data');
+  } else printMessage(JSON.stringify(reports, null, 2), 'data');
+}
+
+/** Scan one realm or compose independent scans across every realm. */
+export async function scanSecurity(
+  options: SecurityOptions
+): Promise<0 | 1 | 2> {
+  let local: LocalOptions;
+  let baseline: LoadedBaseline | null;
+  try {
+    local = localOptions(options);
+    baseline = readBaselineIfAny(options);
+  } catch (error) {
+    printError(error, 'Error scanning security configuration');
+    return exitCodeOfError(error);
+  }
+  if (baseline && !belongsToThisEnvironment(baseline, options)) return 1;
+  const run = await scanRealms(options, local, {
+    baseline: baseline?.data ?? null,
+    scan: { failOn: options.failOn, strictCatalogue: options.strictCatalogue },
+    onReport: (report) => {
+      if (!options.json)
+        printScanReport(report, options.risk, options.references);
+    },
+    allowFailures: options.allowFailures,
+  });
+  if ('refused' in run) {
+    if (options.json) printJsonReports(options, []);
+    return run.refused;
+  }
+  if (options.json) {
+    printJsonReports(
+      options,
+      run.reports.map((report) => publicScanReport(report, options.risk))
+    );
+  } else if (!namedRealm(options))
+    printOverallScanReport(run.reports, run.total);
+  printRunNotes(run.reports, local);
+  return exitCodeOf(run, options.allowFailures);
+}
+
+/** A condition as one line: `path op value` when it is that simple, else as the library gives it. */
+function predicateText(
+  predicate: NonNullable<SecurityResolvedWrite['that']>
+): string {
+  const { path, op, all, any, not } = predicate;
+  if (path && op && !all && !any && !not)
+    return [path, op, JSON.stringify(predicate.value)]
+      .filter((part) => part !== undefined)
+      .join(' ');
+  return JSON.stringify(predicate);
+}
+
+/** What a mitigation step does, in the words of the parts it has: its target, its change, its assertion. */
+function stepText(step: SecurityResolvedWrite): string {
+  const parts: string[] = [];
+  const target = step.path ?? step.list;
+  if (target) parts.push(target);
+  if (step.from !== undefined || step.to !== undefined)
+    parts.push(`${JSON.stringify(step.from)} -> ${JSON.stringify(step.to)}`);
+  if (step.that) parts.push(predicateText(step.that));
+  return parts.join(': ');
+}
+
+/** The subject of a finding as one path: its id may start with the slash of a realm path already. */
+function subjectText(subject: { type: string; id: string }): string {
+  return subject.id.startsWith('/')
+    ? `${subject.type}${subject.id}`
+    : `${subject.type}/${subject.id}`;
+}
+
+/**
+ * Describe one finding in full by rescanning the realm it belongs to: the realm that is named, or every
+ * realm in turn when none is (a finding id does not say which realm it is in).
+ */
+export async function describeSecurityFinding(
+  options: SecurityOptions
+): Promise<boolean> {
+  if (!options.findingId) {
+    printMessage('A finding id is required', 'error');
+    return false;
+  }
+  let local: LocalOptions;
+  let baseline: LoadedBaseline | null;
+  try {
+    local = localOptions(options);
+    baseline = readBaselineIfAny(options);
+  } catch (error) {
+    printError(error, `Error describing finding ${options.findingId}`);
+    return false;
+  }
+  if (baseline && !belongsToThisEnvironment(baseline, options)) return false;
+  const run = await scanRealms(options, local, {
+    baseline: baseline?.data ?? null,
+    scan: { findingIds: [options.findingId] },
+    stopWhen: (report) => report.findings.length > 0,
+  });
+  if ('refused' in run) return false;
+  printRunNotes(run.reports, local);
+  const report = run.reports.find((candidate) => candidate.findings.length);
+  if (!report) {
+    printMessage(`Finding not found: ${options.findingId}`, 'error');
+    return false;
+  }
+  try {
+    const description = frodo.security.describe(report.findings[0]);
+    if (options.json)
+      printMessage(JSON.stringify(description, null, 2), 'data');
+    else {
+      printDetail(description.id, description.title, { indent: '' });
+      printDetail('Check', description.check, { indent: '' });
+      if (description.familyLabel)
+        printDetail('Family', description.familyLabel, { indent: '' });
+      printRisk(description.risk, description.riskOverriddenBy);
+      printDetail('Definition', definitionLabel(description.origin), {
+        indent: '',
+      });
+      printDetail('Subject', subjectText(description.subject), {
+        indent: '',
+      });
+      printDetail('Evidence', JSON.stringify(description.evidence), {
+        indent: '',
+      });
+      printExplanation(description);
+      printDetail('Mitigation', description.mitigation.summary);
+      for (const step of description.mitigation.steps) {
+        const text = stepText(step);
+        if (text) printDetail(step.op, text, { indent: '  ' });
+        else printMessage(`  ${step.op}`, 'data');
+      }
+      for (const precondition of description.mitigation.preconditions ?? []) {
+        printDetail(precondition.kind, precondition.message, { indent: '  ' });
+      }
+      if (description.mitigation.warning) {
+        printDetail('Warning', description.mitigation.warning, {
+          indent: '',
+          type: 'warn',
+        });
+      }
+      printManualMitigationRoute(description.mitigation.manual);
+      printGuides(
+        description.documentation ??
+          description.guide?.map((reference) => ({ reference }))
+      );
+    }
+    return true;
+  } catch (error) {
+    printError(error, `Error describing finding ${options.findingId}`);
+    return false;
+  }
+}
+
+/** List loaded security checks without contacting a tenant. */
+export async function listSecurityChecks(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const local = localOptions(options);
+    const loaded = frodo.security.checks.load({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: local.allowCustomAutomatic,
+      versions: runtimeVersions(options),
+    });
+    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    if (options.json) {
+      printMessage(JSON.stringify(loaded, null, 2), 'data');
+      return true;
+    }
+    const table = createTable([
+      'Name',
+      'Id',
+      'Family',
+      'Risk',
+      'Origin',
+      'Strategy',
+      'Min lib',
+    ]);
+    for (const check of loaded.checks) {
+      table.push([
+        check.name ?? check.id,
+        check.id,
+        check.family,
+        check.risk,
+        check.origin ?? 'frodo',
+        check.mitigation.strategy,
+        check.requires.lib,
+      ]);
+    }
+    if (options.skipped) {
+      for (const entry of loaded.notLoaded) {
+        table.push([
+          entry.id,
+          entry.id,
+          '-',
+          '-',
+          entry.layer,
+          `not loaded (${entry.scope})`,
+          entry.reason,
+        ]);
+      }
+    }
+    printMessage(table.toString(), 'data');
+    return true;
+  } catch (error) {
+    printError(error, 'Error listing security checks');
+    return false;
+  }
+}
+
+/** Describe one loaded check, including its full data definition and tests. */
+export async function describeSecurityCheck(
+  id: string,
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const local = localOptions(options);
+    const loaded = frodo.security.checks.load({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: local.allowCustomAutomatic,
+      versions: runtimeVersions(options),
+    });
+    const check = loaded.checks.find((entry) => entry.id === id);
+    if (!check) {
+      printMessage(`Check not found or not loaded: ${id}`, 'error');
+      return false;
+    }
+    if (options.json) {
+      printMessage(JSON.stringify(check, null, 2), 'data');
+    } else {
+      printMessage(c.heading(check.name ?? check.title), 'data');
+      printDetail('Check', check.id, { indent: '' });
+      printDetail('Family', check.familyLabel ?? check.family, { indent: '' });
+      printRisk(check.risk, check.riskOverriddenBy);
+      printDetail('Definition', definitionLabel(check.origin), { indent: '' });
+      printDetail('Configuration source', check.read, { indent: '' });
+      printDetail('Deployments', check.applies.deployments.join(', '), {
+        indent: '',
+      });
+      printDetail('Requires', `frodo-lib >= ${check.requires.lib}`, {
+        indent: '',
+      });
+      if (check.requires.cli)
+        printDetail('Requires', `frodo-cli >= ${check.requires.cli}`, {
+          indent: '',
+        });
+      printExplanation(check);
+      printDetail('Mitigation', check.mitigation.summary);
+      printManualMitigationRoute(check.mitigation.manual);
+      if (check.basis) printDetail('Review note', check.basis);
+      printGuides(
+        check.documentation ?? check.guide?.map((reference) => ({ reference }))
+      );
+    }
+    printCatalogueWarnings(loaded, local.customLayerWarnings);
+    return true;
+  } catch (error) {
+    printError(error, `Error describing security check ${id}`);
+    return false;
+  }
+}
+
+/** Validate local catalogue layers and all inline mitigation simulations. */
+export async function validateSecurityChecks(
+  files: string[],
+  options: SecurityOptions
+): Promise<0 | 1> {
+  try {
+    const local = localOptions({ ...options, catalogue: files });
+    const result = await frodo.security.checks.validate({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: true,
+      versions: runtimeVersions(options),
+    });
+    // the problems and the definitions not loaded are what this command is for: the text prints each once, below,
+    // and not once more as a warning of the catalogue
+    printCatalogueWarnings(
+      options.json ? result : { ...result, problems: [], notLoaded: [] },
+      true
+    );
+    if (options.json) printMessage(JSON.stringify(result, null, 2), 'data');
+    else {
+      for (const problem of result.problems) printMessage(problem, 'error');
+      for (const entry of result.notLoaded) {
+        printMessage(`WARNING ${entry.id}: ${entry.reason}`, 'warn');
+      }
+      for (const test of result.testResults) {
+        if (!test.ok) {
+          printMessage(
+            `FAIL ${test.check} :: ${test.name}: ${test.detail}`,
+            'error'
+          );
+        }
+      }
+      printMessage(
+        `${result.testResults.filter((test) => test.ok).length}/${result.testResults.length} inline tests passed; ${result.problems.length} definition problems`,
+        'data'
+      );
+    }
+    return result.ok ? 0 : 1;
+  } catch (error) {
+    printError(error, 'Error validating security catalogue');
+    return 1;
+  }
+}
+
+/** Report bundled catalogue and current tool-version status locally. */
+export async function statusSecurityChecks(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const local = localOptions(options);
+    const status = frodo.security.checks.status({
+      layers: local.layers,
+      policy: local.policy,
+      allowCustomAutomatic: local.allowCustomAutomatic,
+      versions: runtimeVersions(options),
+    });
+    if (options.json) printMessage(JSON.stringify(status, null, 2), 'data');
+    else {
+      printMessage(`Catalogue: ${status.version}`, 'data');
+      printMessage(`Tool: ${JSON.stringify(status.versions)}`, 'data');
+      for (const layer of status.layers) {
+        printMessage(
+          `${layer.name} (${layer.origin}): ${layer.checks}/${layer.declared} checks; sha256 ${layer.sha256}`,
+          'data'
+        );
+      }
+      for (const entry of status.notLoaded) {
+        printMessage(`WARNING ${entry.id}: ${entry.reason}`, 'warn');
+      }
+    }
+    printCatalogueWarnings(
+      { ...status, problems: [] },
+      local.customLayerWarnings
+    );
+    return true;
+  } catch (error) {
+    printError(error, 'Error reading security catalogue status');
+    return false;
+  }
+}
+
+/**
+ * Why a baseline must not be written from a run, or undefined when it may be: every realm was scanned, no
+ * source was unreadable, and a check ran in every realm (a baseline made from a scan in which nothing ran
+ * would say that nothing is wrong).
+ */
+function refusalToWrite(
+  run: RealmRun,
+  verb: 'create' | 'update'
+): string | undefined {
+  if (run.failed || run.reports.some((report) => report.exitCode === 2))
+    return `Refusing to ${verb} a baseline with incomplete coverage`;
+  const idle = run.reports.find((report) => report.coverage.checksRun === 0);
+  if (idle)
+    return `Refusing to ${verb} a baseline: no check ran in ${idle.environment.realms.join(', ')}`;
+  return undefined;
+}
+
+/**
+ * Scans the realms for a baseline that is written: the realms are chained, so that the baseline of the last
+ * scan holds the records of every realm.
+ */
+async function scanForBaselineWrite(
+  options: SecurityOptions,
+  local: LocalOptions,
+  baseline: SecurityBaseline | null,
+  verb: 'create' | 'update'
+): Promise<SecurityBaseline | undefined> {
+  const run = await scanRealms(options, local, {
+    baseline,
+    chain: true,
+    scan: { pruneBaseline: options.prune },
+  });
+  if ('refused' in run) return undefined;
+  printRunNotes(run.reports, local);
+  const refusal = refusalToWrite(run, verb);
+  if (refusal) {
+    printMessage(refusal, 'error');
+    return undefined;
+  }
+  return run.reports[run.reports.length - 1].nextBaseline;
+}
+
+/** Create a baseline from a fresh scan, refusing to overwrite an existing file. */
+export async function createSecurityBaseline(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const file = baselineFile(options);
+    if (pathExists(file)) {
+      printMessage(`Baseline already exists: ${file}`, 'error');
+      return false;
+    }
+    const local = localOptions(options);
+    const baseline = await scanForBaselineWrite(options, local, null, 'create');
+    if (!baseline) return false;
+    const saved = await saveBaseline(baseline, options);
+    printMessage(`Created security baseline: ${saved}`, 'data');
+    return true;
+  } catch (error) {
+    printError(error, 'Error creating security baseline');
+    return false;
+  }
+}
+
+/** Update an existing baseline from a fresh scan, optionally pruning resolved records. */
+export async function updateSecurityBaseline(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const previous = readBaseline(options);
+    if (!previous) {
+      printMessage(
+        `Baseline does not exist: ${baselineFile(options)}`,
+        'error'
+      );
+      return false;
+    }
+    if (!belongsToThisEnvironment(previous, options)) return false;
+    const local = localOptions(options);
+    const baseline = await scanForBaselineWrite(
+      options,
+      local,
+      previous.data,
+      'update'
+    );
+    if (!baseline) return false;
+    const saved = await saveBaseline(baseline, options);
+    printMessage(`Updated security baseline: ${saved}`, 'data');
+    return true;
+  } catch (error) {
+    printError(error, 'Error updating security baseline');
+    return false;
+  }
+}
+
+function baselineMetadataChanges(
+  report: SecurityScanReport,
+  baseline: SecurityBaseline
+): string[] {
+  const changes: string[] = [];
+  const previousTool = baseline.tool as
+    { catalogue?: { layers?: { name: string; sha256: string }[] } } | undefined;
+  const previousLayers = new Map(
+    (previousTool?.catalogue?.layers ?? []).map((layer) => [
+      layer.name,
+      layer.sha256,
+    ])
+  );
+  for (const layer of report.catalogue.layers) {
+    const previous = previousLayers.get(layer.name);
+    if (previous && previous !== layer.sha256)
+      changes.push(`catalogue layer ${layer.name}`);
+    previousLayers.delete(layer.name);
+  }
+  for (const removed of previousLayers.keys())
+    changes.push(`catalogue layer ${removed} removed`);
+  if (
+    typeof baseline.policySha256 === 'string' &&
+    baseline.policySha256 !== report.nextBaseline.policySha256
+  )
+    changes.push('policy');
+  return changes;
+}
+
+/** Diff current findings against a baseline without modifying it. */
+export async function diffSecurityBaseline(
+  options: SecurityOptions
+): Promise<0 | 1 | 2> {
+  let local: LocalOptions;
+  let baseline: LoadedBaseline | null;
+  try {
+    local = localOptions(options);
+    baseline = readBaseline(options);
+  } catch (error) {
+    printError(error, 'Error diffing security baseline');
+    return exitCodeOfError(error);
+  }
+  if (!baseline) {
+    printMessage(`Baseline does not exist: ${baselineFile(options)}`, 'error');
+    return 1;
+  }
+  if (!belongsToThisEnvironment(baseline, options)) return 1;
+  const run = await scanRealms(options, local, {
+    baseline: baseline.data,
+    onReport: (report) => {
+      if (!options.json) printScanReport(report);
+    },
+  });
+  if ('refused' in run) {
+    if (options.json) printJsonReports(options, []);
+    return run.refused;
+  }
+  const changes = run.reports.length
+    ? baselineMetadataChanges(run.reports[0], baseline.data)
+    : [];
+  if (options.json) {
+    printJsonReports(
+      options,
+      run.reports.map((report) => ({
+        ...publicScanReport(report),
+        metadataChanges: changes,
+      }))
+    );
+  } else {
+    if (!namedRealm(options)) printOverallScanReport(run.reports, run.total);
+    for (const change of changes)
+      printMessage(`Baseline metadata changed: ${change}`, 'warn');
+  }
+  printRunNotes(run.reports, local);
+  return exitCodeOf(run);
+}
+
+/** Accept one finding or whole check in a local baseline file. */
+export async function acceptSecurityBaseline(
+  options: SecurityOptions
+): Promise<boolean> {
+  try {
+    const loaded = readBaseline(options);
+    if (!loaded) {
+      printMessage(
+        `Baseline does not exist: ${baselineFile(options)}`,
+        'error'
+      );
+      return false;
+    }
+    const accepted = frodo.security.baseline.accept(loaded.data, {
+      id: options.findingId,
+      check: options.check,
+      reason: options.reason,
+      owner: options.owner,
+      expires: options.expires,
+      realm: namedRealm(options),
+    });
+    const saved = await saveBaseline(accepted, options);
+    printMessage(`Accepted security finding(s) in: ${saved}`, 'success');
+    return true;
+  } catch (error) {
+    printError(error, 'Error accepting security finding');
+    return false;
+  }
+}

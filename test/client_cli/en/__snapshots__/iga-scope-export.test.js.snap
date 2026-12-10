@@ -1,0 +1,58 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'iga scope export' should be expected english 1`] = `
+"Usage: frodo iga scope export [options] [host] [realm] [username] [password]
+
+[Cloud-only] Export scopes.
+
+Arguments:
+  host                           AM base URL, e.g.:
+                                 https://cdk.iam.example.com/am. To use a
+                                 connection profile, just specify a unique
+                                 substring or alias.
+  realm                          Realm. Specify realm as '/' for the root realm
+                                 or 'realm' or '/parent/child' otherwise.
+                                 (default: "alpha" for Identity Cloud tenants,
+                                 "/" otherwise.)
+  username                       Username to login with. Must be an admin user
+                                 with appropriate rights to manage
+                                 authentication journeys/trees. If given without
+                                 a password, and it matches the username already
+                                 stored in the connection profile for the target
+                                 host, frodo uses that profile's stored password
+                                 instead of requiring it on the command line.
+  password                       Password.
+
+Deployment: Cloud-only
+
+Options:
+  -a, --all                      Export all scopes to a single file. Cannot be
+                                 used with -i, -n, or -A.
+  -A, --all-separate             Export all scopes as separate files
+                                 <scope-name>.scope.json. Cannot be used with
+                                 -i, -n, -f or -a.
+  --allow-failures               Report operations that fail, but still exit
+                                 with code 0. Without this option the command
+                                 runs every operation, prints a summary of what
+                                 failed and exits with code 1.
+  -f, --file [file]              Name of the export file. Cannot be used with
+                                 -A. Defaults to <scope-id>.scope.json with -i,
+                                 <scope-name>.scope.json with -n, and
+                                 allScopes.scope.json with -a.
+  -i, --scope-id <scope-id>      Scope id. Cannot be used with -n, -a, or -A.
+                                 (pick from scope)
+  -n, --scope-name <scope-name>  Scope name. Cannot be used with -i, -a, or -A.
+                                 (pick from scope)
+  -N, --no-metadata              Do not include metadata in the export file.
+  -h, --help                     Help
+  -hh, --help-more               Help with all options.
+  -hhh, --help-all               Help with all options, environment variables,
+                                 and usage examples.
+
+Rule:
+  one of -i, --scope-id <scope-id> | -n, --scope-name <scope-name> | -a, --all | -A, --all-separate is required -- choose what to export
+
+
+Not available with --browser or --device: needs a service account (Governance). See https://github.com/rockcarver/frodo-cli/blob/main/docs/BROWSER_LOGIN.md#what-a-browser-or-device-login-can-do
+"
+`;

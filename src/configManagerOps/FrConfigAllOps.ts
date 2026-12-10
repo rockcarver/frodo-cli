@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { frodo, state } from '@rockcarver/frodo-lib';
+import { configManagerExportAiAgents } from '../ops/AiAgentConfigOps';
 import { configManagerExportApplications } from '../ops/ApplicationConfigOps';
 import { configManagerExportCIMDProfiles } from '../ops/CIMDProfileConfigOps';
 import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
@@ -397,6 +398,13 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
         )
       )
     ),
+    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed and no
+    // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given) and says
+    // nothing where the deployment or the realm does not offer them. It runs before `apps`, the last step, which writes the marker
+    // of a new tree.
+    step('aiagents', (options) =>
+      configManagerExportAiAgents(undefined, options.realm, true, false)
+    ),
     // The last step: it writes the marker of a new tree.
     step('apps', (options) =>
       configManagerExportApplications(
@@ -595,6 +603,13 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
         )
       )
     ),
+    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed and no
+    // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given) and says
+    // nothing where the deployment or the realm does not offer them. It runs before `apps`, the last step, which writes the marker
+    // of a new tree.
+    step('aiagents', (options) =>
+      configManagerExportAiAgents(undefined, options.realm, true, false)
+    ),
     // The last step: it writes the marker of a new tree.
     step('apps', (options) =>
       configManagerExportApplications(
@@ -698,13 +713,20 @@ export const deploymentMapAll: Record<string, AllStep[]> = {
         )
       )
     ),
+    // AI agents are dynamic configuration too, so they are in `pull all` and not in `pull all-static`. No input is needed and no
+    // file of the config folder is read: the step discovers the AI agents of every realm (or of the realm that was given) and says
+    // nothing where the deployment or the realm does not offer them.
+    step('aiagents', (options) =>
+      configManagerExportAiAgents(undefined, options.realm, true, false)
+    ),
   ],
 };
 
 /**
- * `oauth-cimd-profiles`, `oauth-issuers` and `oauth-software-publishers` are absent from the lists below on purpose: all
- * three are dynamic configuration (CIMD profiles until Ping says a promotion carries them, trusted JWT issuers and software
- * publishers because Ping's promotion FAQ lists them as not promoted); see the steps in `deploymentMapAll`.
+ * `oauth-cimd-profiles`, `oauth-issuers`, `oauth-software-publishers` and `aiagents` are absent from the lists below on
+ * purpose: all four are dynamic configuration (CIMD profiles until Ping says a promotion carries them, trusted JWT issuers and
+ * software publishers because Ping's promotion FAQ lists them as not promoted, AI agents because they name users and
+ * applications of one tenant); see the steps in `deploymentMapAll`.
  *
  * A step with an `export` is what `pull all-static` runs, a step with an `import` is what `push all-static` runs, and
  * each type of the pull has its import: the two lists of step names are the same for a deployment type, apart from

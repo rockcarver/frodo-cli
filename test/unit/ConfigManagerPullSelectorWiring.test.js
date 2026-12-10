@@ -154,6 +154,12 @@ const WIRING = {
     id: 0,
     name: null,
   },
+  aiagents: {
+    module: 'ops/AiAgentConfigOps',
+    fn: 'configManagerExportAiAgents',
+    id: 0,
+    name: null,
+  },
   variables: {
     module: 'configManagerOps/FrConfigVariableOps',
     fn: 'configManagerExportVariables',
