@@ -73,7 +73,10 @@ const listsTheFolder = (agentType, trail) => async (reader, realm) => {
 const listsTheFiles = (folder, trail) => async (reader) => {
   for (const entry of (await reader.listDirectory(folder)) ?? []) {
     if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
-    await reader.readFile(`${folder}/${entry.name}`);
+    // only a file that is there is an object to import
+    if ((await reader.readFile(`${folder}/${entry.name}`)) === undefined) {
+      continue;
+    }
     libCalls.push(`${trail}.importFile`);
   }
   return [];
@@ -83,7 +86,12 @@ const listsTheFiles = (folder, trail) => async (reader) => {
 const listsTheFolders = (folder, trail) => async (reader) => {
   for (const entry of (await reader.listDirectory(folder)) ?? []) {
     if (!entry.isDirectory) continue;
-    await reader.readFile(`${folder}/${entry.name}/${entry.name}.json`);
+    if (
+      (await reader.readFile(`${folder}/${entry.name}/${entry.name}.json`)) ===
+      undefined
+    ) {
+      continue;
+    }
     libCalls.push(`${trail}.importFile`);
   }
   return [];
@@ -183,6 +191,15 @@ const lib = {
           ),
         },
         'frodo.idm.connector'
+      ),
+      mapping: deep(
+        {
+          pushConnectorMappingsConfig: recorded(
+            'frodo.idm.mapping.pushConnectorMappingsConfig',
+            listsTheFolders('sync/mappings', 'frodo.idm.mapping')
+          ),
+        },
+        'frodo.idm.mapping'
       ),
       remoteProxy: deep(
         {
@@ -287,8 +304,10 @@ const COMMANDS = [
     command: 'connector-mappings',
     folder: 'sync/mappings',
     shape: 'folder',
-    names: true,
+    // an object is found by the name that its file holds, so the failure names the selector and not a file
+    names: 'selector',
     object: { name: 'a/b' },
+    objectNamed: (name) => ({ name }),
     run: (name) => configManagerImportMappings(name),
   },
   {

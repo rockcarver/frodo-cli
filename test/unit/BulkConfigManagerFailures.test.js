@@ -14,10 +14,10 @@ import {
 /**
  * Decision records 0040 and 0041 for the config-manager pulls and pushes of
  * part 2c: `pull` and `push` of email-templates and variables,
- * `pull managed-objects`, `pull connector-mappings` (the remote proxies are
- * covered by RemoteProxyOps.test.js). `push csp`, `pull internal-roles` and `push internal-roles`
+ * `pull managed-objects` (the remote proxies are covered by
+ * RemoteProxyOps.test.js). `push csp`, `pull internal-roles` and `push internal-roles`
  * are the library's file-set functions now: their rows are in
- * ConfigManagerSmallTypesFakeTenant.test.js. So are the connector definitions: their rows are in
+ * ConfigManagerSmallTypesFakeTenant.test.js. So are the connector definitions and the connector mappings: their rows are in
  * ConfigManagerConnectorSideFakeTenant.test.js.
  *
  * A pull writes one file per item. When one item cannot be written the others
@@ -163,29 +163,6 @@ const PULLS = [
     named: (m, allowFailures) =>
       m.configManagerExportManagedObjects('zzz', false, allowFailures),
     namedMessage: /Managed object zzz not found\./,
-  },
-  {
-    name: 'config-manager pull connector-mappings',
-    file: 'src/configManagerOps/FrConfigConnectorMappingOps.ts',
-    unit: 'mapping',
-    arrange: () =>
-      frodo.idm.config.readConfigEntity.mockReset().mockResolvedValue({
-        mappings: IDS.map((id) => ({ name: id })),
-      }),
-    empty: () =>
-      frodo.idm.config.readConfigEntity
-        .mockReset()
-        .mockResolvedValue({ mappings: [] }),
-    emptyMessage: /No connector mappings found to export\./,
-    failToRead: () =>
-      frodo.idm.config.readConfigEntity
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    run: (m, allowFailures) =>
-      m.configManagerExportMappings(undefined, allowFailures),
-    named: (m, allowFailures) =>
-      m.configManagerExportMappings('zzz', allowFailures),
-    namedMessage: /Mapping zzz not found\./,
   },
 ];
 

@@ -256,7 +256,7 @@ const PUSHES = {
   authn: fails(/No authentication file found to import/),
   connectors: fails(/No connector definition folder found/),
   'connector-mappings': fails(
-    /No connector mappings to import: the folder '.*mappings' does not exist/
+    /Nothing was sent: the file set holds no mapping/
   ),
   cors: fails(/No CORS file found: .*cors-config\.json does not exist/),
   'oauth-cimd-profiles': fails(
@@ -697,7 +697,7 @@ suite(
         [
           'push connector-mappings -i',
           ['config', 'push', 'connector-mappings', '-i', 'nosuch'],
-          /Connector mapping 'nosuch' not found: '.*sync\/mappings\/nosuch\/nosuch\.json' does not exist\./,
+          /No connector mappings to import: the folder '.*sync\/mappings' does not exist\./,
         ],
       ];
       for (const [name, args, says] of NAMED) {

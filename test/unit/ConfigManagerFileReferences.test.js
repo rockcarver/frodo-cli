@@ -10,7 +10,7 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * relative to, and a value that a file gives as the name of another object of the tree (a script id
  * in a journey node, the id of a circle of trust, the id of a mapping that an application owns, the
  * language and version of terms and conditions) names a file of its own folder. The push commands
- * and the functions that `push applications` shares are run here, one row for each of the 21 places
+ * and the functions that `push applications` shares are run here, one row for each of the 17 places
  * that read such a file, on a real temporary tree with the library a fake that records what it is
  * asked to send. The functions of the library that rewrite a path (`getFilePath` reads `\` as `/` and
  * removes every `C:`) and read a file (`readJsonFile`) are the real ones, so a path that the library
@@ -28,10 +28,11 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * The decision: a file reference must stay inside the config folder (the new record of this change).
  * The helper itself is in ConfigTreePath.test.js, that every read of a `file` goes through it is in
  * ConfigManagerFileReferenceSites.test.js, the real CLI against a fake tenant is in
- * ConfigManagerFileReferencesFakeTenant.test.js. The scripts of schedules and endpoints (S12 to S14) are not rows here: `push
- * schedules` and `push endpoints` run through the file-set functions of the library, and the table of
- * ConfigManagerObjectFoldersFakeTenant.test.js runs a reference that leaves the folder, and one to a file that is not there,
- * against the real command.
+ * ConfigManagerFileReferencesFakeTenant.test.js. The scripts of schedules and endpoints (S12 to S14) and the scripts of the
+ * mappings that `push connector-mappings` pushes (S1 and S2 of that command) are not rows here: those commands run through the
+ * file-set functions of the library, and the table of ConfigManagerObjectFoldersFakeTenant.test.js (schedules and endpoints) and the
+ * table of ConfigManagerConnectorSideFakeTenant.test.js (mappings) run a reference that leaves the folder, and one to a file that
+ * is not there, against the real command.
  */
 
 const printed = [];
@@ -203,7 +204,7 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractFrConfigDataToFile: jest.fn(),
 }));
 
-const { configManagerImportMappings, readMappingFromDirectory } =
+const { readMappingFromDirectory } =
   await import('../../src/configManagerOps/FrConfigConnectorMappingOps.ts');
 const { configManagerImportManagedObjects } =
   await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
@@ -356,7 +357,7 @@ const refused = (reference) =>
   `The file reference '${reference}' must stay inside the config folder.`;
 
 /**
- * The 22 places. A row says
+ * The 17 places. A row says
  * - `site`, `what`: the place and what is read there;
  * - `container`: the folder (relative to the working directory) that the reference is joined to;
  * - `tree(ref)`: the files of the tree, with `ref` as the reference or the name;
@@ -368,25 +369,6 @@ const refused = (reference) =>
  * - `others`: a second object of a bulk run, which must still be imported.
  */
 const ROW_LIST = [
-  {
-    site: 'S1',
-    what: 'the script of a mapping, `push connector-mappings -i`',
-    container: 'sync/mappings/m1',
-    tree: (ref) => ({
-      'sync/mappings/m1/m1.json': {
-        name: 'm1',
-        onCreate: { type: 'text/javascript', file: ref },
-      },
-    }),
-    run: () => configManagerImportMappings('m1'),
-    hostile: [up(1), up(2), upBackslash(2), ...colon(1)],
-    outcome: false,
-    control: {
-      ref: 'm1.onCreate.js',
-      files: ['sync/mappings/m1/m1.onCreate.js'],
-    },
-    missing: { ref: 'not-there.js', result: 'skipped' },
-  },
   {
     site: 'S1',
     what: 'the script of a mapping that an application owns (`readMappingFromDirectory`)',
@@ -408,16 +390,6 @@ const ROW_LIST = [
       ref: 'm1.onCreate.js',
       files: ['sync/mappings/m1/m1.onCreate.js'],
     },
-  },
-  {
-    site: 'S2',
-    what: 'the script of a mapping, `file` of the mapping itself, `push connector-mappings`',
-    container: 'sync/mappings/m2',
-    tree: (ref) => ({ 'sync/mappings/m2/m2.json': { name: 'm2', file: ref } }),
-    run: () => configManagerImportMappings(),
-    hostile: [up(2), up(3), upBackslash(2), ...colon(2)],
-    outcome: false,
-    control: { ref: 'm2.js', files: ['sync/mappings/m2/m2.js'] },
   },
   {
     site: 'S3',

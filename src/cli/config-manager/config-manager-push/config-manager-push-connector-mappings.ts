@@ -1,8 +1,11 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { configManagerImportMappings } from '../../../configManagerOps/FrConfigConnectorMappingOps';
+import * as s from '../../../help/SampleData';
 import { ownedObjectsPushHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -30,7 +33,20 @@ export default function setup() {
         ['-n', '--name']
       )
     )
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the connector mappings of the folder ./config using a connection profile:\n` +
+        c.command(
+          `  $ frodo config push connector-mappings -D ./config ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push connector-mappings -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .addHelpText('after', ownedObjectsPushHelp('mappings'))
+    .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

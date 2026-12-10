@@ -165,6 +165,19 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
               })),
           })),
         },
+        // the library's pull of the mappings: the file of each legacy mapping, in the folder that is named after it
+        mapping: {
+          pullConnectorMappingsConfig: jest.fn(async () => ({
+            fileSet: {
+              files: Object.values(world.mappings).map((mapping) => ({
+                path: `sync/mappings/${mapping.name}/${mapping.name}.json`,
+                content: `${JSON.stringify(mapping)}\n`,
+              })),
+              ownedFolders: ['sync/mappings'],
+            },
+            findings: [],
+          })),
+        },
         config: {
           readConfigEntity: jest.fn(async () => ({
             mappings: structuredClone(world.mappings),

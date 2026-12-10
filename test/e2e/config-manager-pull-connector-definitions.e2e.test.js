@@ -2,7 +2,7 @@
 
 /*
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_D frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir0
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_D frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir1 -i Azure
+The pull of one connector definition reads the list, so it replays the recording of the pull of all of them (FRODO_TEST_NAME=0_D); the recording 0_D_n of the old read of one connector stays unused.
 */
 import { getEnv, testExport } from './utils/TestUtils';
 import { connection as c } from './utils/TestConfig';

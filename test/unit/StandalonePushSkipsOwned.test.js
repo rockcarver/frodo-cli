@@ -96,6 +96,42 @@ const pushConnectorDefinitionsConfig = jest.fn(async (reader) => {
   }
   return outcomes;
 });
+// the connector mappings are the library's push: as far as these tests see, the sync configuration is replaced with every mapping
+// when `replaceAll` is true, and each mapping is added to it one by one otherwise; the file of a script is put back as its source
+const importConfigEntities = jest.fn();
+const importSubConfigEntity = jest.fn();
+const pushConnectorMappingsConfig = jest.fn(async (reader, replaceAll) => {
+  const mappings = [];
+  for (const { name, isDirectory } of (await reader.listDirectory(
+    'sync/mappings'
+  )) ?? []) {
+    if (!isDirectory) continue;
+    const text = await reader.readFile(`sync/mappings/${name}/${name}.json`);
+    if (text === undefined) continue;
+    const mapping = JSON.parse(text);
+    for (const [key, value] of Object.entries(mapping)) {
+      if (value?.type === 'text/javascript' && value.file) {
+        mapping[key] = {
+          type: value.type,
+          source: await reader.readFile(`sync/mappings/${name}/${value.file}`),
+        };
+      }
+    }
+    mappings.push(mapping);
+  }
+  if (replaceAll) {
+    if (mappings.length === 0) {
+      throw new Error(
+        'Nothing was sent: the file set holds no mapping, and replacing the sync configuration with an empty list would delete every mapping.'
+      );
+    }
+    await importConfigEntities({ idm: { sync: { mappings } } });
+  } else {
+    for (const mapping of mappings)
+      await importSubConfigEntity('sync', mapping);
+  }
+  return mappings.map((mapping) => ({ id: mapping.name }));
+});
 const pushAgentsConfig = jest.fn(async (reader) => {
   const outcomes = [];
   const folders = async (at) =>
@@ -208,10 +244,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
       },
       idm: {
         connector: { importConnectors, pushConnectorDefinitionsConfig },
-        config: {
-          importConfigEntities: jest.fn(),
-          importSubConfigEntity: jest.fn(),
-        },
+        mapping: { pushConnectorMappingsConfig },
+        config: { importConfigEntities, importSubConfigEntity },
       },
     },
   };
@@ -987,8 +1021,8 @@ describe('push connector-mappings', () => {
       fs.mkdirSync(path.join(tmp, 'sync/mappings'), { recursive: true });
 
       expect(await configManagerImportMappings()).toBe(false);
-      expect(messages()).toContain(
-        'The sync/mappings folder holds no connector mapping: nothing was sent'
+      expect(errors()).toContain(
+        'Nothing was sent: the file set holds no mapping'
       );
       expect(frodo.idm.config.importConfigEntities).not.toHaveBeenCalled();
       expect(frodo.idm.config.importSubConfigEntity).not.toHaveBeenCalled();

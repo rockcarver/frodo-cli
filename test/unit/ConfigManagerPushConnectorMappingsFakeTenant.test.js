@@ -101,7 +101,7 @@ suite('config push connector-mappings (fake tenant)', () => {
 
       expect(code).toBe(1);
       expect(output).toContain(
-        'The sync/mappings folder holds no connector mapping: nothing was sent'
+        'Nothing was sent: the file set holds no mapping, and replacing the sync configuration with an empty list would delete every mapping.'
       );
       expect(writes()).toEqual([]);
     },

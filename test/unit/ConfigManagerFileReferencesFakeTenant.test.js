@@ -15,10 +15,11 @@ const {
 
 /**
  * A file reference in a file of the config tree names a file of the folder it is relative to
- * (ConfigManagerFileReferences.test.js has the operations, one row for each place). Here four of the
- * push commands that follow such a reference are run as the REAL CLI of this checkout against a fake
+ * (ConfigManagerFileReferences.test.js has the operations, one row for each place). Here two of the
+ * push commands that follow such a reference (`push endpoints` and `push schedules`) are run as the REAL CLI of this checkout against a fake
  * AM (test/utils/FakeAm.mjs, in a separate process), through the real library, and the log of the
- * requests the tenant received says what would have reached it:
+ * requests the tenant received says what would have reached it (the scripts of the mappings, which `push connector-mappings`
+ * pushes through the library too, are rows of ConfigManagerConnectorSideFakeTenant.test.js):
  *
  * - a reference that goes up out of the folder (one or two levels, with `/` and with `\`) is
  *   refused: the command exits with 1, says which reference (the endpoints and the schedules run through
@@ -41,7 +42,7 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 const MARKER = 'DECOY-MARKER-77d1';
 
 /**
- * The four commands. `files(ref)` are the files of the tree (a folder that holds the object, with
+ * The two commands. `files(ref)` are the files of the tree (a folder that holds the object, with
  * `ref` as the reference), `control` is the reference as pull writes it and the file it names,
  * `hostile` are the references that must be refused (they go up, or hold a colon), and `entities` are what the tenant serves already.
  */
@@ -62,41 +63,6 @@ const LIBRARY_REFUSAL =
   'the script refers to a file that is not inside the folder of the object.';
 
 const COMMANDS = [
-  {
-    command: 'connector-mappings',
-    args: ['-i', 'm1'],
-    folder: 'sync/mappings/m1',
-    entities: { sync: { _id: 'sync', mappings: [] } },
-    files: (ref) => ({
-      'sync/mappings/m1/m1.json': {
-        name: 'm1',
-        source: 'managed/alpha_user',
-        target: 'system/ldap/account',
-        onCreate: { type: 'text/javascript', file: ref },
-      },
-    }),
-    control: { ref: 'm1.onCreate.js', file: 'sync/mappings/m1/m1.onCreate.js' },
-    // the push names the mapping, so the folder above is not listed
-    hostile: ['../decoy-one.txt', ...up2, ...colon(1)],
-  },
-  {
-    command: 'connector-mappings (the file of the mapping)',
-    commandName: 'connector-mappings',
-    args: [],
-    folder: 'sync/mappings/m2',
-    entities: { sync: { _id: 'sync', mappings: [] } },
-    files: (ref) => ({
-      'sync/mappings/m2/m2.json': {
-        name: 'm2',
-        source: 'managed/alpha_user',
-        target: 'system/ldap/account',
-        file: ref,
-      },
-    }),
-    control: { ref: 'm2.js', file: 'sync/mappings/m2/m2.js' },
-    // the folder above is listed by the push, so the decoys are two levels up
-    hostile: [...up2, ...colon(2)],
-  },
   {
     command: 'endpoints',
     args: [],
