@@ -48,14 +48,20 @@ export default function setup() {
     .addOption(
       new Option(
         '-y, --yes',
-        'Do not ask for confirmation before the connector mappings step replaces the sync configuration of the tenant. The command asks first, before any step writes, and only when the tenant holds mappings that the folder lacks (they are deleted); without a terminal it refuses in that case, and sends nothing, unless -y is given. A tree in the application layout, an empty folder sync/mappings and a classic deployment ask nothing, and -y has no effect there.'
+        'Do not ask for confirmation before the connector mappings step replaces the sync configuration of the tenant. The command asks first, before any step writes, and only when the tenant holds mappings that the folder lacks (they are deleted); without a terminal it refuses in that case, and sends nothing, unless -y or --dry-run is given. A tree in the application layout, an empty folder sync/mappings and a classic deployment ask nothing, and -y has no effect there. With --dry-run, -y has no effect either: nothing is sent.'
+      )
+    )
+    .addOption(
+      new Option(
+        '-d, --dry-run',
+        'Send nothing for any step, and ask nothing. It shows which mappings the connector mappings step would replace, add and delete (the tenant holds them and the folder lacks them) and checks the folder of the mappings as the push does (a folder that cannot be used fails with the same words and exit code 1): that is the only step that it looks at. It then names the other steps that a push would run and says that it did not look at them. The ESV placeholders that the files name are not checked against the ESVs of the tenant, for any step: only the push does that.'
       )
     )
     .multiOp()
     .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
-      '\nNote: with a realm, the realm-specific config is pushed for that realm only. The command replaces the configuration it pushes. It asks one question, before the first step writes: the connector mappings step replaces the sync configuration of the tenant and so deletes the mappings that the folder lacks, so when the tenant holds some, a terminal is asked first and the answer no sends nothing at all; without a terminal the command refuses in that case, sends nothing and exits with code 1 (--allow-failures does not change that). -y goes ahead without asking. It has no --dry-run: to see which mappings a push would replace, add and delete, use frodo config push connector-mappings --dry-run. A type whose folder is not in the tree is skipped with a warning; a tree that holds none of them is an error.\n'
+      '\nNote: with a realm, the realm-specific config is pushed for that realm only. The command replaces the configuration it pushes. It asks one question, before the first step writes: the connector mappings step replaces the sync configuration of the tenant and so deletes the mappings that the folder lacks, so when the tenant holds some, a terminal is asked first and the answer no sends nothing at all; without a terminal the command refuses in that case, sends nothing and exits with code 1 (--allow-failures does not change that). -y goes ahead without asking. --dry-run sends nothing for any step and never asks: it shows which mappings the connector mappings step would replace, add and delete, names the other steps that a push would run and says that it did not look at them (it is not a dry run of those). A type whose folder is not in the tree is skipped with a warning; a tree that holds none of them is an error.\n'
     )
     .addHelpText(
       'after',
@@ -71,6 +77,10 @@ export default function setup() {
         `  Stamp the metadata of the tenant in the same run:\n` +
         c.command(
           `  $ frodo config push all-static -D ./config -y -M pushedAt=2026-11-26T00:00:00Z -M versionInfo.version=1.0 ${s.connId}\n`
+        ) +
+        `  Show which mappings the connector mappings step would replace, add and delete, and which other steps a push would run, without sending anything for any step:\n` +
+        c.command(
+          `  $ frodo config push all-static -D ./config --dry-run ${s.connId}\n`
         ) +
         `  Report failed steps but exit with code 0:\n` +
         c.command(
@@ -102,6 +112,7 @@ export default function setup() {
         allowFailures: options.allowFailures,
         metadata: options.metadata,
         yes: options.yes,
+        dryRun: options.dryRun,
       });
       if (!outcome) process.exitCode = 1;
     });

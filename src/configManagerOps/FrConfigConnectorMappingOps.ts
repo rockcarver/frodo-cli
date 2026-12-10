@@ -582,8 +582,8 @@ function ownedObjectsOfTree(): OwnedObjects | undefined {
  *   mapping folder at all are the step's own business (it fails by itself, with its own words, or refuses the empty list, and
  *   in each case sends nothing and deletes nothing): no question, and the other steps of the run go on as they always did.
  * The caller asks only when the step is to run: a tree without the folder `sync/mappings` skips the step, and nothing is asked
- * for it. The step itself then runs without a guard, as it always did. A dry run is not offered here: a preview that let the
- * run go on and write would be a half dry run.
+ * for it. The step itself then runs without a guard, as it always did. A dry run of the command does not come here: it never asks
+ * and sends nothing for any step (see {@link previewPushOfAllMappings}).
  * @param {Pick<ReplacementGuard, 'yes' | 'dryRunAvailable'>} guard what the command line said (`yes`), and whether the refusal may name `--dry-run`
  * @returns {Promise<boolean>} true if the run may go on, false when nothing is to be sent (the reason is printed)
  */
@@ -608,6 +608,35 @@ export async function guardPushOfAllMappings(
   // a folder with no mapping folder in it: the step refuses the empty list and sends nothing
   if (held.names.length === 0) return true;
   return (await guardOfReplacement(guard, held)) !== 'refused';
+}
+
+/**
+ * What `push all-static --dry-run` shows for the `connector-mappings` step: the dry run of the push of all the mappings, as
+ * `push connector-mappings --dry-run` makes it (see {@link configManagerImportMappings}): which mappings the replacement of the
+ * `sync` configuration would replace, add and delete, and the check of the folder as the push makes it, with the words and the
+ * answer of a push. It sends nothing, asks nothing and never needs a terminal. A tree that uses the application layout has
+ * nothing to show: its push writes the mappings one at a time and deletes none, so the step says so and answers `undefined`.
+ * @returns {Promise<boolean | undefined>} true when the plan was shown and the folder can be used, false when the folder check failed (the reason is printed), undefined when there is nothing to show
+ */
+export async function previewPushOfAllMappings(): Promise<boolean | undefined> {
+  try {
+    if (ownedObjectsOfTree()) {
+      printMessage(
+        'The connector-mappings step has nothing to show: this tree keeps the mappings that applications own in their own folders, so the step adds mappings one at a time and deletes none.',
+        'info'
+      );
+      return undefined;
+    }
+  } catch {
+    // the dry run of the push reads the same folders and fails with the words of a push
+  }
+  try {
+    return await configManagerImportMappings(undefined, { dryRun: true });
+  } catch (error) {
+    // a folder `sync/mappings` that cannot be listed ends the plan before it begins: the step fails, as the push's does
+    printError(error, 'Error importing connector mappings');
+    return false;
+  }
 }
 
 /**
