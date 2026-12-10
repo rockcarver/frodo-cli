@@ -137,6 +137,9 @@ class) is what makes every other surface treat it as a secret:
   value, and the flag alone while its value is still to be asked for.
 - A secret is never written by `--save-defaults` and never applied from a
   saved default. In the editor it is asked for hidden and shown as `(set)`.
+- A confirmation bypass (`-y, --yes` and `--force`, on every command) is never
+  written by `--save-defaults` and never applied from a saved default; the
+  editor lets a person pick it for the run at hand only (`DefaultsStore.ts`).
 - Commander gives an optional-value option the next argument that does not
   start with `-`, so `frodo conn set --password nightly` sets the password to
   `nightly`. The host goes first. `conn set` skips the connection step when a
