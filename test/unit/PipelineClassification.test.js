@@ -184,7 +184,7 @@ describe('pipeline.yml splits the test job into shards', () => {
   });
 
   it('ends a hung shard after a time that no healthy shard comes near (timeout-minutes between 20 and 45)', () => {
-    // The slowest of 28 shard jobs took 13.1 minutes; GitHub's default is 360,
+    // The slowest of 32 shard jobs took 13.1 minutes; GitHub's default is 360,
     // and a hung shard keeps `Test gate` and the release path pending that long.
     const limit = test.match(/^ {4}timeout-minutes: (\d+)\s*$/m);
     expect(limit).not.toBeNull();
