@@ -143,15 +143,17 @@ describe.each([
 
 describe('the step internal-roles', () => {
   test.each([[true], [false]])(
-    'is the delete of all internal roles of the role command, as a plan (%s) or as a run',
+    'is the delete of all internal roles of the role command, with the check of a plain name, as a plan (%s) or as a run',
     async (dryRun) => {
       await STEP_RUNS['internal-roles'](
         context({ realm: undefined, dryRun, allowFailures: true })
       );
 
+      // the last argument asks for the refusal of a role whose id is not a plain name, in the plan as in the run
       expect(spies.deleteRoles).toHaveBeenCalledWith(
         { all: true },
         dryRun,
+        true,
         true
       );
     }

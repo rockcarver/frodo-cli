@@ -24,16 +24,19 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * `--allow-failures`; every other request is one that a tenant with the plain
  * item alone gets too, so nothing was sent outside the collection either.
  *
- * Two types are asked in the last describes, so that the answer of the real
+ * The internal roles are in the list too: their delete is the one of `frodo role
+ * delete -a`, asked to refuse an id that is not a plain name before the plan and
+ * before the request, because the library refuses some of them (a slash, a `?`,
+ * a `%`, a blank at an end) and sends others (a `;`, a text direction control, an
+ * invisible separator).
+ *
+ * One type is asked in the last describe, so that the answer of the real
  * library is on record: the SAML providers are looked up by a query on their
  * entity id and deleted by the provider's own base64 id, so a listed entity id
  * never becomes a path segment (and an entity id is a URL as a rule, which a plain
- * name is not), and the internal roles are deleted by the regular `role delete -a`,
- * whose library refuses an id that is not one name before it sends anything. The
- * agents are read by the library as a list that it sorts by id, so it cannot
- * read one whose id is no text (the describe of that agent). The commands run
- * `dist/`: build with
- * `npx tsdown` first.
+ * name is not). The agents are read by the library as a list that it sorts by id,
+ * so it cannot read one whose id is no text (the describe of that agent). The
+ * commands run `dist/`: build with `npx tsdown` first.
  */
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -51,8 +54,20 @@ beforeAll(() => {
   );
 });
 
-/** The ids that are not plain names: a query, a bad escape, a blank at the start, a slash, and an id that is no text. */
-const NOT_PLAIN = ['a?b', 'a%zz', ' x', 'a/b', 7];
+/**
+ * The ids that are not plain names: a query, a bad escape, a blank at the start, a slash, an id that is no text, a `;`,
+ * a text direction control (U+202E) and an invisible separator (U+200B).
+ */
+const NOT_PLAIN = [
+  'a?b',
+  'a%zz',
+  ' x',
+  'a/b',
+  7,
+  'a;b',
+  '\u202eevil',
+  'a\u200bb',
+];
 /** What a raw or an escaped form of each of them looks like in a request line. */
 const FORMS_OF_NOT_PLAIN = [
   'a?b',
@@ -65,6 +80,13 @@ const FORMS_OF_NOT_PLAIN = [
   'a/b',
   'a%2Fb',
   'a%2fb',
+  'a;b',
+  'a%3Bb',
+  'a%3bb',
+  '\u202e',
+  '%E2%80%AE',
+  '\u200b',
+  '%E2%80%8B',
 ];
 
 /**
@@ -287,6 +309,23 @@ const LISTINGS = [
       return data;
     },
   },
+  {
+    name: 'internal roles',
+    noun: 'internal role',
+    // the plan of the internal roles is the one of `frodo role delete -a`
+    planLine: 'Dry run: Deleting internal role: Role a',
+    unit: 'Internal role',
+    where: '',
+    scope: '--global-only --dynamic',
+    plain: 'DELETE /openidm/internal/role/a',
+    data: (ids) => ({
+      ...tenantData(),
+      internalRoles: [
+        ...ids.map((_id) => ({ _id, name: `Role ${_id}` })),
+        { _id: 'openidm-admin', name: 'Administrator' },
+      ],
+    }),
+  },
 ];
 
 describe.each(LISTINGS)('the $name that a tenant lists', (listing) => {
@@ -339,7 +378,8 @@ describe.each(LISTINGS)('the $name that a tenant lists', (listing) => {
       notPlain.map((id) => refusal(id)).sort()
     );
     expect(plan.output).toContain(
-      `Dry run: would delete ${listing.noun} ${listing.planned}`
+      listing.planLine ??
+        `Dry run: would delete ${listing.noun} ${listing.planned}`
     );
     // the plan sent no request for a refused id either
     for (const request of hostile.requests()) {
@@ -368,6 +408,44 @@ describe.each(LISTINGS)('the $name that a tenant lists', (listing) => {
     expect(hostile.writes().filter((write) => !allowed.has(write))).toEqual([]);
   });
 });
+
+describe.each(LISTINGS)(
+  'the $name that a tenant lists, with --force',
+  (listing) => {
+    const hostile = useTenant(() =>
+      listing.data(['a', ...(listing.notPlain ?? NOT_PLAIN)])
+    );
+    const refusedLines = (output) =>
+      output
+        .split('\n')
+        .filter((text) => text.includes('with an id that is not a plain name'));
+
+    test.each([['-y --force'], ['-d --force']])(
+      '%s refuses the same ids and sends no request that names one',
+      (flags) => {
+        const result = hostile.run(
+          `config delete --all ${listing.scope} ${flags}`
+        );
+
+        expect(result.status).toBe(1);
+        expect(refusedLines(result.output)).toHaveLength(
+          (listing.notPlain ?? NOT_PLAIN).length
+        );
+        if (flags.startsWith('-d')) expect(hostile.writes()).toEqual([]);
+        else expect(hostile.writes()).toContain(listing.plain);
+        for (const request of hostile.requests()) {
+          for (const form of FORMS_OF_NOT_PLAIN) {
+            expect([form, request.method, request.url.includes(form)]).toEqual([
+              form,
+              request.method,
+              false,
+            ]);
+          }
+        }
+      }
+    );
+  }
+);
 
 describe('an agent whose id is no text', () => {
   const tenant = useTenant(() =>
@@ -439,43 +517,5 @@ describe('the SAML providers that a tenant lists', () => {
     for (const write of writes) {
       expect(write.url.slice(SAML.length)).toMatch(/^hosted\/[A-Za-z0-9_-]+$/);
     }
-  });
-});
-
-describe('the internal roles that a tenant lists', () => {
-  const ids = ['a', 'a?b', 'a%zz', ' x', 'a/b'];
-  const tenant = useTenant(() => ({
-    ...tenantData(),
-    internalRoles: [
-      ...ids.map((_id) => ({ _id, name: `Role ${_id}` })),
-      { _id: 'openidm-admin', name: 'Administrator' },
-    ],
-  }));
-  const roleWrites = () =>
-    tenant
-      .writes()
-      .filter((write) => write.includes('/openidm/internal/role/'));
-
-  test('the library itself refuses an id that is not one name before it sends anything: one failed item each, the plain role is deleted, and no request names another', () => {
-    const result = tenant.run('config delete --all --global-only --dynamic -y');
-
-    expect(result.status).toBe(1);
-    expect(roleWrites()).toEqual(['DELETE /openidm/internal/role/a']);
-    expect(result.output).toContain('4 of 5 internal roles failed');
-    expect(result.output).toContain('The internal role id is not one name');
-    for (const request of tenant.requests()) {
-      for (const form of FORMS_OF_NOT_PLAIN) {
-        expect([form, request.url.includes(form)]).toEqual([form, false]);
-      }
-    }
-  });
-
-  test('--allow-failures forgives them as it forgives a failed delete', () => {
-    const result = tenant.run(
-      'config delete --all --global-only --dynamic -y --allow-failures'
-    );
-
-    expect(result.status).toBe(0);
-    expect(roleWrites()).toEqual(['DELETE /openidm/internal/role/a']);
   });
 });

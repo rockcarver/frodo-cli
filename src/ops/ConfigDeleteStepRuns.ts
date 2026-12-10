@@ -202,9 +202,10 @@ export const STEP_RUNS: Record<string, StepRun> = {
     deleteCors(undefined, dryRun, allowFailures, {}),
   telemetry: ({ dryRun, allowFailures }) =>
     deleteLogExporters(undefined, undefined, dryRun, allowFailures),
-  // the regular `role delete -a`: it keeps the internal system roles and says so
+  // the regular `role delete -a`: it keeps the internal system roles and says so; a role whose id is not a plain name is refused
+  // before any request (the last argument), in the plan as in the run, which `role delete` does not do
   'internal-roles': ({ dryRun, allowFailures }) =>
-    deleteRoles({ all: true }, dryRun, allowFailures),
+    deleteRoles({ all: true }, dryRun, allowFailures, true),
   variables: ({ dryRun, allowFailures }) =>
     dryRun ? previewVariableDelete() : deleteVariables(allowFailures),
   secrets: ({ dryRun, allowFailures }) =>

@@ -23,6 +23,22 @@ export interface ListedId {
 }
 
 /**
+ * The words that refuse a listed id, or undefined when it is a plain name: the one place that says it, for the
+ * check of {@link refuseListedId} and for a loop that keeps its own list of failed items (the internal roles).
+ * @param {Pick<ListedId, 'subject' | 'listedId' | 'pathId' | 'where'>} listed The listed id, with what the message calls it.
+ * @returns {string | undefined} the message, or undefined when the id is a plain name
+ */
+export function listedIdRefusal(
+  listed: Pick<ListedId, 'subject' | 'listedId' | 'pathId' | 'where'>
+): string | undefined {
+  // a listing can hold an id that is no text (a number, null): it is no plain name, and refusing it is one failed item
+  // of the run, not an error that ends the step
+  const pathId = listed.pathId ?? listed.listedId;
+  if (typeof pathId === 'string' && isPlainName(pathId)) return undefined;
+  return `${listed.subject} ${shownIdInSingleQuotes(listed.listedId)} is listed${listed.where ?? ''} with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`;
+}
+
+/**
  * The one check that a command which deletes each id the tenant lists makes before it puts an id into the path of
  * a request (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
  * an id selector is a plain name in every command): an id that is not a plain name
@@ -34,14 +50,9 @@ export interface ListedId {
  * @returns true when the id was refused and the caller skips it, false when it is a plain name.
  */
 export function refuseListedId(listed: ListedId): boolean {
-  // a listing can hold an id that is no text (a number, null): it is no plain name, and refusing it is one failed item
-  // of the run, not an error that ends the step
-  const pathId = listed.pathId ?? listed.listedId;
-  if (typeof pathId === 'string' && isPlainName(pathId)) return false;
-  printMessage(
-    `${listed.subject} ${shownIdInSingleQuotes(listed.listedId)} is listed${listed.where ?? ''} with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`,
-    'error'
-  );
+  const refusal = listedIdRefusal(listed);
+  if (refusal === undefined) return false;
+  printMessage(refusal, 'error');
   listed.run.recordFailure(listed.label, 'its id is not a plain name');
   return true;
 }
