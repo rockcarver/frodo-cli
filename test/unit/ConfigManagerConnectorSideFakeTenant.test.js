@@ -758,6 +758,12 @@ for (const spec of Object.values(SPECS)) {
       dirs: [`${spec.folder}/stale.json`],
       unordered: true,
     });
+    SCENARIOS.push({
+      // and it is not counted as a file either: a folder that holds nothing else holds no file
+      id: `${k} push: the folder of the type holds nothing but a folder whose name ends in .json`,
+      args: ['push', k],
+      dirs: [`${spec.folder}/stale.json`],
+    });
   }
   if (isMappings) {
     // files that a reference that leaves the folder of the mapping would reach, two and three levels up (one level up is a stray

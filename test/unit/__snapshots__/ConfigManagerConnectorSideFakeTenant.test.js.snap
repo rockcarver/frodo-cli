@@ -6923,6 +6923,25 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: the folder of the type holds nothing but a folder whose name ends in .json: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+No connector definition files found in ./sync/connectors.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: the folder of the type holds nothing but a folder whose name ends in .json: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the folder of the type holds nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
@@ -9625,6 +9644,25 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
     "remote-proxies/matrix-proxy.json",
     "remote-proxies/zion-proxy.json",
   ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the folder of the type holds nothing but a folder whose name ends in .json: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
+No remote proxy files found in remote-proxies.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the folder of the type holds nothing but a folder whose name ends in .json: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
   "written": {},
 }
 `;
