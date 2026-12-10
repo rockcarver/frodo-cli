@@ -352,7 +352,7 @@
  * `GET .../realms/root/realms/<realm>/realm-config/federation/circlesoftrust?_queryFilter=true` answers the circles of the realm in
  * the shape of the recorded reads (`_id`, `_rev` (its own, or a hash of its content), the circle's own members, `_type`),
  * `GET .../circlesoftrust/<id>` answers one (`404` for an id it does not hold) and `DELETE .../circlesoftrust/<id>` removes one and
- * answers it with `200` (`404` for an id it does not hold). Only a realm that is a key of the object is served, and a circle is
+ * answers it with `200` (`404` for an id it does not hold, `400` for an id or a realm that is not a valid percent-encoded text, as with a lone `%`). Only a realm that is a key of the object is served, and a circle is
  * seen and deleted in its own realm only. A circle is deleted like any other whatever providers it lists: the fake keeps no rule of
  * its own and does not touch the SAML entity providers, so a request log that shows a DELETE shows what the CLI sent. Without the
  * option the routes answer as any other that nothing serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
@@ -1284,10 +1284,18 @@ function serveCirclesOfTrust(req, send) {
     /\/json\/realms\/root(?:\/realms\/([^/]+))?\/realm-config\/federation\/circlesoftrust\/?([^/]*)$/
   );
   if (!route) return false;
-  const realm = route[1] ? decodeURIComponent(route[1]) : '/';
+  let realm;
+  let id;
+  try {
+    realm = route[1] ? decodeURIComponent(route[1]) : '/';
+    id = route[2] ? decodeURIComponent(route[2]) : undefined;
+  } catch {
+    // a path that cannot be decoded (a lone `%`) is a bad request, as it is for a server that routes by path: the fake goes on
+    send(400, { code: 400, reason: 'Bad Request', message: 'Bad Request' });
+    return true;
+  }
   const held = circlesOfTrust[realm];
   if (!held) return false;
-  const id = route[2] ? decodeURIComponent(route[2]) : undefined;
   const shown = (circle) => ({
     _id: circle._id,
     _rev: createHash('sha1').update(JSON.stringify(circle)).digest('hex'),

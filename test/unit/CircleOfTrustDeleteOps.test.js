@@ -22,6 +22,7 @@ const { frodo, FrodoError } = await import('@rockcarver/frodo-lib');
 const { deleteCirclesOfTrust, printCirclesOfTrustDeletePlan } = await import(
   '../../src/ops/CirclesOfTrustOps.ts'
 );
+const { PLAIN_NAME_RULE, printable } = await import('../../src/utils/PlainName.ts');
 
 /** What a plan, a dry run and a delete of a circle that lists providers say once about what that means. */
 const NOTE =
@@ -480,15 +481,134 @@ describe('deleteCirclesOfTrust({ cotId })', () => {
     expect(deleteCalls()).toEqual([]);
   });
 
-  it('an id that is not one name is a failed item of the library, not a request: the others of -a are still deleted', async () => {
+  it('an id that is not a plain name is a failed item and no request is sent for it: the others of -a are still deleted', async () => {
     read.mockResolvedValue([{ _id: 'a/b', trustedProviders: [] }, { ...EMPTY, _id: 'zion-circle' }]);
-    removed.mockImplementation(async (id) => {
-      if (id === 'a/b') throw new Error('The circle of trust id is not one name');
-      return {};
-    });
     expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
-    expect(removed.mock.calls).toEqual([['a/b'], ['zion-circle']]);
+    expect(removed.mock.calls).toEqual([['zion-circle']]);
     expect(printed().join('\n')).toContain('1 of 2 circles of trust failed');
+  });
+});
+
+/** The text that the one check of a listed id (`refuseListedId`) prints for a circle of trust, as the siblings print it. */
+const refusal = (shown) =>
+  `Circle of trust '${shown}' is listed with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`;
+const sorted = (list) => [...list].sort();
+
+describe('a listed id that is not a plain name is a failed circle, and no request is sent for it', () => {
+  const PLAIN = { ...EMPTY, _id: 'plain' };
+  /** Ids that the tenant may list and that name another object than the circle that was listed, or none. */
+  const NOT_PLAIN = [
+    ['a?b'],
+    ['a%zz'],
+    ['a%2fb'],
+    [' x'],
+    ['x '],
+    ['a/b'],
+    ['a\\b'],
+    ['a#b'],
+    ['a;b'],
+    ['..'],
+    ['.'],
+    ['a..b'],
+    ['a\nb'],
+    ['a\u202eb'],
+    ['a\u200bb'],
+    [''],
+    ['  '],
+  ];
+
+  it.each(NOT_PLAIN)('%j: nothing is sent for it, the others are deleted, the summary names it, false', async (id) => {
+    read.mockResolvedValue([{ _id: id, trustedProviders: [] }, PLAIN]);
+    expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
+    expect(removed.mock.calls).toEqual([['plain']]);
+    expect(deleteCalls()).toEqual([['plain']]);
+    const text = printed().join('\n');
+    expect(text).toContain('1 of 2 circles of trust failed');
+    expect(text).toContain('its id is not a plain name');
+    expect(errors()).toContain(refusal(printable(id)));
+    // a refused circle is not said to be deleted
+    expect(printed()).not.toContain(`Deleting circle of trust: ${printable(id)}`);
+    expect(text).toContain('Deleting circle of trust: plain');
+  });
+
+  it('the plan, which is the dry run, says the same and fails, and sends nothing', async () => {
+    read.mockResolvedValue([{ _id: 'a?b', trustedProviders: [] }, PLAIN]);
+    expect(await deleteCirclesOfTrust({ all: true }, true)).toBe(false);
+    const text = printed().join('\n');
+    expect(errors()).toContain(refusal('a?b'));
+    expect(text).toContain('Dry run: Deleting circle of trust: plain');
+    expect(text).not.toContain('Dry run: Deleting circle of trust: a?b');
+    expect(text).toContain('1 of 2 circles of trust failed');
+    expect(deleteCalls()).toEqual([]);
+  });
+
+  it('the plan of the question names it but is still a plan: the question that follows is about what is deleted', async () => {
+    read.mockResolvedValue([{ _id: 'a?b', trustedProviders: [] }, PLAIN]);
+    expect(await printCirclesOfTrustDeletePlan()).toBe(true);
+    expect(errors()).toContain(refusal('a?b'));
+    expect(deleteCalls()).toEqual([]);
+  });
+
+  it('--allow-failures forgives it like a failed delete, and still says so, when no circle was kept', async () => {
+    read.mockResolvedValue([{ _id: 'a?b', trustedProviders: [] }, PLAIN]);
+    expect(await deleteCirclesOfTrust({ all: true }, false, true)).toBe(true);
+    expect(removed.mock.calls).toEqual([['plain']]);
+    const text = printed().join('\n');
+    expect(text).toContain('1 of 2 circles of trust failed');
+    expect(text).toContain('The exit code stays 0 because --allow-failures was given.');
+    expect(await deleteCirclesOfTrust({ all: true }, true, true)).toBe(true);
+  });
+
+  it('--allow-failures does not forgive it when a circle was kept: the kept circle is a refusal', async () => {
+    read.mockResolvedValue([{ _id: 'a?b', trustedProviders: [] }, PLAIN, MATRIX]);
+    expect(await deleteCirclesOfTrust({ all: true }, false, true)).toBe(false);
+    expect(removed.mock.calls).toEqual([['plain']]);
+    expect(printed().join('\n')).not.toContain('The exit code stays 0');
+  });
+
+  it('a circle that lists providers that exist is kept, with the id that it is listed with, and is not refused', async () => {
+    read.mockResolvedValue([{ _id: 'a?b', trustedProviders: ['matrix-idp|saml2'] }]);
+    expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
+    expect(deleteCalls()).toEqual([]);
+    expect(printed().join('\n')).toContain('Keeping circle of trust: a?b (trusted providers: matrix-idp)');
+  });
+
+  it('the one named by -i is checked too: it is refused, nothing is sent, exit false (true with --allow-failures)', async () => {
+    read.mockResolvedValue([{ _id: 'a?b', trustedProviders: [] }]);
+    expect(await deleteCirclesOfTrust({ cotId: 'a?b' })).toBe(false);
+    expect(await deleteCirclesOfTrust({ cotId: 'a?b' }, true)).toBe(false);
+    expect(await deleteCirclesOfTrust({ cotId: 'a?b' }, false, true)).toBe(true);
+    expect(deleteCalls()).toEqual([]);
+  });
+
+  it('--force does not make a refused id sendable', async () => {
+    read.mockResolvedValue([{ _id: 'a?b', trustedProviders: ['matrix-idp|saml2'] }]);
+    expect(await deleteCirclesOfTrust({ cotId: 'a?b' }, false, false, true)).toBe(false);
+    expect(deleteCalls()).toEqual([]);
+    expect(errors()).toContain(refusal('a?b'));
+  });
+
+  it('what the tenant lists with a control character is written out in the line and in the summary', async () => {
+    read.mockResolvedValue([{ _id: `a${ESC}b`, trustedProviders: [] }]);
+    expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
+    const text = printed().join('\n');
+    expect(text).not.toContain(ESC);
+    expect(text).toContain("Circle of trust 'a\\u001b[2Jb' is listed with an id that is not a plain name");
+    expect(text).toContain('- a\\u001b[2Jb: its id is not a plain name');
+  });
+
+  it.each([[7], [null], [undefined], [{}], [['a']]])('an id that is no text (%j) is refused the same way and does not end the run', async (id) => {
+    read.mockResolvedValue([{ _id: id, trustedProviders: [] }, PLAIN]);
+    expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
+    expect(removed.mock.calls).toEqual([['plain']]);
+    expect(printed().join('\n')).toContain('1 of 2 circles of trust failed');
+  });
+
+  it('a plain name that holds a space, a dollar sign or a non-ASCII letter is sent as listed', async () => {
+    const ids = ['with space', '$x', 'z\u00fcrich', 'q\'uote', 'a&b=c', 'a+b', '-lead'];
+    read.mockResolvedValue(ids.map((_id) => ({ _id, trustedProviders: [] })));
+    expect(await deleteCirclesOfTrust({ all: true })).toBe(true);
+    expect(sorted(removed.mock.calls.map(([id]) => id))).toEqual(sorted(ids));
   });
 });
 
@@ -734,7 +854,7 @@ describe('the entity providers are read once', () => {
     expect(stubs).toHaveBeenCalledTimes(1);
   });
 
-  it('an empty list needs no other read when no selected circle lists an entry for a SAML 2.0 provider: another ending counts as it is', async () => {
+  it('a circle that lists only an entry that is not for a SAML 2.0 provider is kept after one read of the providers: another ending counts as it is', async () => {
     read.mockResolvedValue([{ _id: 'fed-circle', trustedProviders: ['fed-sp|wsfed'] }]);
     expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
     expect(stubs).toHaveBeenCalledTimes(1);
@@ -761,6 +881,59 @@ describe('the entity providers are read once', () => {
       expect(deleteCalls()).toEqual([]);
     }
   );
+
+  /** Items that are not provider stubs: nothing says which providers the realm holds, so it is not known either. */
+  const NOT_STUBS = [
+    ['an item that is an empty object', [{}]],
+    ['an item without an entityId', [{ _id: 'x', location: 'hosted' }]],
+    ['an item whose entityId is a number', [{ entityId: 7 }]],
+    ['an item whose entityId is null', [{ entityId: null }]],
+    ['an item whose entityId is a list of texts', [{ entityId: ['matrix-idp'] }]],
+    ['an item that is null', [null]],
+    ['an item that is undefined', [undefined]],
+    ['an item that is a list', [['matrix-idp']]],
+    ['an item that is a text', ['matrix-idp', 'zion-sp']],
+    ['an item that is a number', [7]],
+    ['one good item and one that is not a stub', [{ entityId: 'matrix-idp' }, {}]],
+    ['one item that is not a stub among good ones', [{ entityId: 'matrix-idp' }, 'zion-sp', { entityId: 'zion-sp' }]],
+  ];
+
+  it.each(NOT_STUBS)('%s: the read fails with the same message, whatever is asked, with and without --force, and no circle is touched', async (_name, answer) => {
+    stubs.mockResolvedValue(answer);
+    read.mockResolvedValue([EXISTS, STALE]);
+    for (const [selector, dryRun, allowFailures] of RUNS) {
+      for (const force of [false, true]) {
+        printMessage.mockClear();
+        printError.mockClear();
+        stubs.mockClear();
+        expect(await deleteCirclesOfTrust(selector, dryRun, allowFailures, force)).toBe(false);
+        expect(printError).toHaveBeenCalledTimes(1);
+        expect(printError).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'The answer is not a list of entity providers.' }),
+          'Error reading SAML entity providers'
+        );
+        expect(stubs).toHaveBeenCalledTimes(1);
+        expect(errors()).toEqual([
+          'No circle of trust is deleted: it is not known which of the providers that the circles list exist.',
+        ]);
+      }
+    }
+    expect(deleteCalls()).toEqual([]);
+    expect(await printCirclesOfTrustDeletePlan()).toBe(false);
+  });
+
+  it('a page whose items hold more than the entityId is still a good page: the extra fields are not looked at', async () => {
+    stubs.mockResolvedValue([
+      { _id: 'x', location: 'hosted', entityId: 'matrix-idp', config: { identityProvider: {} }, extra: [1, 2] },
+      { location: 'remote', entityId: 'zion-sp', realm: 'alpha' },
+    ]);
+    read.mockResolvedValue([EXISTS, STALE]);
+    expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
+    expect(printError).not.toHaveBeenCalled();
+    // the providers that the first circle lists exist: it is kept; the dangling one is deleted
+    expect(removed.mock.calls).toEqual([['c-stale']]);
+    expect(printed()).toContain('Keeping circle of trust: c-exist (trusted providers: matrix-idp, zion-sp)');
+  });
 });
 
 describe('entity ids are compared as the tenant lists them, blanks included', () => {
@@ -812,20 +985,23 @@ describe('the refusal says why an entry that is not for a SAML 2.0 provider coun
 describe('what the tenant gave is written so that it cannot change what a terminal shows', () => {
   const HOSTILE = `bad${ESC}circle`;
   const SHOWN = 'bad\\u001b[2Jcircle';
+  // a zero width joiner is part of a name (a plain name), so a circle that is listed with it is deleted, and it is written out
+  const JOINED = 'bad\u200dcircle';
+  const JOINED_SHOWN = 'bad\\u200dcircle';
   const everything = () => [...printed(), ...printError.mock.calls.map((call) => call[1])];
   const raw = () => everything().filter((text) => String(text).includes('\u001b'));
 
   it('the id in the line of a plan, a dry run and a delete', async () => {
-    read.mockResolvedValue([{ _id: HOSTILE, trustedProviders: [] }]);
+    read.mockResolvedValue([{ _id: JOINED, trustedProviders: [] }]);
     await deleteCirclesOfTrust({ all: true }, true);
     await deleteCirclesOfTrust({ all: true });
     expect(printed()).toEqual([
-      `Dry run: Deleting circle of trust: ${SHOWN}`,
-      `Deleting circle of trust: ${SHOWN}`,
+      `Dry run: Deleting circle of trust: ${JOINED_SHOWN}`,
+      `Deleting circle of trust: ${JOINED_SHOWN}`,
     ]);
-    expect(raw()).toEqual([]);
+    expect(everything().filter((text) => String(text).includes('\u200d'))).toEqual([]);
     // the request carries the id as the tenant listed it
-    expect(removed.mock.calls).toEqual([[HOSTILE]]);
+    expect(removed.mock.calls).toEqual([[JOINED]]);
   });
 
   it('the id in the line of a circle that is kept, in the summary of what was kept and in the refusal of a named one', async () => {
@@ -843,15 +1019,15 @@ describe('what the tenant gave is written so that it cannot change what a termin
   });
 
   it('the id in the error line and in the summary of a failed delete', async () => {
-    read.mockResolvedValue([{ _id: HOSTILE, trustedProviders: [] }]);
+    read.mockResolvedValue([{ _id: JOINED, trustedProviders: [] }]);
     removed.mockRejectedValue(new Error('refused by the tenant'));
     await deleteCirclesOfTrust({ all: true });
     expect(printError).toHaveBeenCalledWith(
       expect.any(Error),
-      `Error deleting circle of trust ${SHOWN}`
+      `Error deleting circle of trust ${JOINED_SHOWN}`
     );
-    expect(printed().join('\n')).toContain(`1 of 1 circle of trust failed:\n  - ${SHOWN}: refused by the tenant`);
-    expect(raw()).toEqual([]);
+    expect(printed().join('\n')).toContain(`1 of 1 circle of trust failed:\n  - ${JOINED_SHOWN}: refused by the tenant`);
+    expect(everything().filter((text) => String(text).includes('\u200d'))).toEqual([]);
   });
 
   it('the id that was typed, in the message of a circle that is not there', async () => {

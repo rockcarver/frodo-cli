@@ -1,5 +1,6 @@
 import cp from 'child_process';
 import { generateKeyPairSync } from 'crypto';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
@@ -713,6 +714,136 @@ describe('saml cot delete when a delete fails', () => {
   test('-i of the failing circle: exit 1, and 0 with --allow-failures', () => {
     expect(tenant.run('saml cot delete -i beta-circle').status).toBe(1);
     expect(tenant.run('saml cot delete -i beta-circle --allow-failures').status).toBe(0);
+  });
+});
+
+describe('saml cot delete -a: a listed id that is not a plain name is a failed circle, and nothing outside the circles collection is requested for it', () => {
+  // the circle `a` lists a provider that exists, so it is kept; the others list nothing, so they would be deleted
+  const ODD = [
+    circle('a', ['matrix-idp|saml2']),
+    circle('a?b', []),
+    circle('a%zz', []),
+    circle(' x', []),
+    circle('a/b', []),
+    circle('plain', []),
+  ];
+  const REFUSALS = ['a?b', 'a%zz', ' x', 'a/b'].map(
+    (id) => `Circle of trust '${id}' is listed with an id that is not a plain name`
+  );
+  const tenant = useTenant(() => ({ circlesOfTrust: held(ODD), samlProviders: PROVIDERS }));
+  /** The requests that name a circle by its id, as `METHOD url`: the collection itself is not among them. */
+  const byId = () =>
+    tenant
+      .requests()
+      .filter((request) => request.url.includes(`${CIRCLES}/`))
+      .map((request) => `${request.method} ${request.url}`);
+
+  test('-a -y: only the plain name is deleted, the four others are refused and named, the circle that lists a provider that exists is kept and stays, exit 1', () => {
+    const result = tenant.run('saml cot delete -a -y');
+    expect(result.status).toBe(1);
+    // not one request names a circle but the delete of the plain one: `a?b` was not sent as `a` with a query, `a/b` was not a path below another circle
+    expect(byId()).toEqual([url('plain')]);
+    expect(tenant.writes()).toEqual([url('plain')]);
+    for (const refusal of REFUSALS) expect(result.output).toContain(refusal);
+    expect(result.output).toContain('4 of 5 circles of trust failed');
+    expect(result.output).toContain('its id is not a plain name');
+    expect(result.output).toContain('Keeping circle of trust: a (trusted providers: matrix-idp)');
+    expect(result.output).toContain('Deleting circle of trust: plain');
+    expect(result.output).not.toContain('Deleting circle of trust: a?b');
+    expect(tenant.providerRequests()).toEqual([]);
+    // the circle `a` is still there: nothing that was sent reached it
+    const again = tenant.run('saml cot delete -a -d');
+    expect(again.output).toContain('Dry run: Keeping circle of trust: a (trusted providers: matrix-idp)');
+    expect(again.output).not.toContain('Dry run: Deleting circle of trust: plain');
+  });
+
+  test('-a -y --allow-failures: the same, and exit 1 still, because a circle was kept', () => {
+    const result = tenant.run('saml cot delete -a -y --allow-failures');
+    expect(result.status).toBe(1);
+    expect(byId()).toEqual([url('plain')]);
+    expect(result.output).not.toContain('The exit code stays 0');
+  });
+
+  test('-a -d: says the same as the run, sends no write and not one request by id, exit 1', () => {
+    const result = tenant.run('saml cot delete -a -d');
+    expect(result.status).toBe(1);
+    expect(byId()).toEqual([]);
+    expect(tenant.writes()).toEqual([]);
+    for (const refusal of REFUSALS) expect(result.output).toContain(refusal);
+    expect(result.output).toContain('Dry run: Deleting circle of trust: plain');
+    expect(result.output).not.toContain('Dry run: Deleting circle of trust: a?b');
+    expect(result.output).toContain('4 of 5 circles of trust failed');
+  });
+
+  test('-i of such an id is refused while the command line is parsed: exit 1, nothing requested', () => {
+    for (const id of ['a?b', 'a%zz', ' x', 'a/b']) {
+      const result = tenant.run(['saml', 'cot', 'delete', '-i', id, '-y']);
+      expect(result.status).toBe(1);
+      expect(tenant.requests()).toEqual([]);
+    }
+  });
+});
+
+describe('saml cot delete -a: a circle that the tenant lists with an id that is no text', () => {
+  const tenant = useTenant(() => ({
+    circlesOfTrust: held([circle(7, []), circle(null, []), circle('plain', [])]),
+  }));
+
+  test('is a failed circle too: the run does not end, nothing is requested for it, the plain one is deleted, exit 1', () => {
+    const result = tenant.run('saml cot delete -a -y');
+    expect(result.status).toBe(1);
+    expect(tenant.writes()).toEqual([url('plain')]);
+    expect(result.output).toContain("Circle of trust '7' is listed with an id that is not a plain name");
+    expect(result.output).toContain("Circle of trust 'null' is listed with an id that is not a plain name");
+    expect(result.output).toContain('2 of 3 circles of trust failed');
+    expect(result.output).not.toContain('TypeError');
+  });
+});
+
+describe('saml cot delete -a: a failed circle that nothing else holds back', () => {
+  const FREE_ODD = [circle('a?b', []), circle('plain', [])];
+  const tenant = useTenant(() => ({ circlesOfTrust: held(FREE_ODD), samlProviders: PROVIDERS }));
+
+  test('exit 1, and the plain name is deleted', () => {
+    const failed = tenant.run('saml cot delete -a -y');
+    expect(failed.status).toBe(1);
+    expect(tenant.writes()).toEqual([url('plain')]);
+    expect(failed.output).toContain('1 of 2 circles of trust failed');
+  });
+
+  test('--allow-failures: exit 0, the refused circle is still named, and no request names it', () => {
+    const result = tenant.run('saml cot delete -a -y --allow-failures');
+    expect(result.status).toBe(0);
+    expect(tenant.writes()).toEqual([url('plain')]);
+    expect(result.output).toContain("Circle of trust 'a?b' is listed with an id that is not a plain name");
+    expect(result.output).toContain('1 of 2 circles of trust failed');
+    expect(result.output).toContain('The exit code stays 0 because --allow-failures was given.');
+  });
+});
+
+describe('the fake tenant answers a circle id that cannot be decoded with 400 and goes on serving', () => {
+  const tenant = useTenant(() => ({ circlesOfTrust: held([circle('a', [])]) }));
+  /** A GET with the path exactly as given (no normalisation), answered with its status. */
+  const get = (path) =>
+    new Promise((resolve, reject) => {
+      http
+        .get({ host: '127.0.0.1', port: tenant.fake.port, path }, (response) => {
+          response.resume();
+          response.on('end', () => resolve(response.statusCode));
+        })
+        .on('error', reject);
+    });
+  const base = '/am/json/realms/root/realms/alpha/realm-config/federation/circlesoftrust';
+
+  test.each([['a%zz'], ['a%'], ['%'], ['%e0%a4%a']])('%s: 400, and the next request is answered', async (id) => {
+    expect(await get(`${base}/${id}`)).toBe(400);
+    expect(await get(`${base}/a`)).toBe(200);
+    expect(await get(`${base}/b`)).toBe(404);
+  });
+
+  test('a realm that cannot be decoded is answered the same way', async () => {
+    expect(await get('/am/json/realms/root/realms/al%zz/realm-config/federation/circlesoftrust/a')).toBe(400);
+    expect(await get(`${base}/a`)).toBe(200);
   });
 });
 

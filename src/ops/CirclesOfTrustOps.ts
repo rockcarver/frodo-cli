@@ -18,6 +18,7 @@ import {
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { importItemsOfFile } from '../utils/ImportItems';
+import { refuseListedId } from '../utils/ListedId';
 import { ALLOW_FAILURES_OPTION, OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 
@@ -604,6 +605,20 @@ function sortOut(
 type DeleteResult = { planned: boolean; succeeded: boolean };
 
 /**
+ * Whether an item of the answer to the read of the SAML entity providers is a provider: an object with an entity id
+ * that is text (a list, a text, a number or null has none). Nothing else of it is looked at.
+ * @param {unknown} item the item
+ * @returns {boolean} true if it is a provider
+ */
+function isProviderStub(item: unknown): item is { entityId: string } {
+  return (
+    typeof item === 'object' &&
+    item !== null &&
+    typeof (item as { entityId?: unknown }).entityId === 'string'
+  );
+}
+
+/**
  * The work of `deleteCirclesOfTrust` and `printCirclesOfTrustDeletePlan`: read
  * the circles once, select, read the SAML entity providers when a selected
  * circle lists anything (one request more, to know which of the listed
@@ -638,7 +653,10 @@ async function deleteOrPlan(
     printError(error, 'Error reading circles of trust');
     return { planned: false, succeeded: false };
   }
-  circles.sort((a, b) => a._id.localeCompare(b._id));
+  // an id that is no text (a listing can hold one) is refused below as a failed circle, and must not end the run here
+  circles.sort((a, b) =>
+    String(a._id ?? '').localeCompare(String(b._id ?? ''))
+  );
   const selected =
     typed === undefined ? circles : circles.filter((cot) => cot._id === typed);
   if (typed !== undefined && selected.length === 0) {
@@ -652,14 +670,17 @@ async function deleteOrPlan(
   // which of the listed providers exist: only those count. It is read once,
   // when a selected circle lists anything, also with `force`. The library
   // answers an empty list only when the realm holds no provider (a realm that
-  // does not offer SAML refuses, and so does an answer that is not a page), so
-  // an empty list is believed. When the read fails, for whatever reason, no
-  // circle is touched, because nobody knows which providers are there.
+  // does not offer SAML refuses, and so does an answer that is not a page or
+  // that was cut), so an empty list is believed. When the read fails, for whatever
+  // reason, or the page holds items that are not providers, no circle is
+  // touched, because nobody knows which providers are there.
   let entityIds = new Set<string>();
   if (selected.some((cot) => (listedProviders(cot) ?? []).length > 0)) {
     try {
       const stubs = await frodo.saml2.entityProvider.readSaml2ProviderStubs();
-      if (!Array.isArray(stubs)) {
+      // the library only checks that the answer is a page with a list of items: an item that is not a provider (with
+      // no entity id that is text) would read as a realm without that provider, and every entry would be dangling
+      if (!Array.isArray(stubs) || !stubs.every(isProviderStub)) {
         throw new Error('The answer is not a list of entity providers.');
       }
       entityIds = new Set(stubs.map((stub) => stub.entityId));
@@ -707,10 +728,26 @@ async function deleteOrPlan(
     // a circle that is kept is a refusal, which --allow-failures does not forgive
     allowFailures: allowFailures && kept.length === 0,
   });
-  let deletedWithProviders = 0;
+  let withProviders = 0;
   for (const judged of toDelete) {
+    // the id is put into the path of the delete as the tenant listed it (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+    // an id selector is a plain name in every command): a circle whose id is not a plain name is a failed circle, in
+    // the plan and in the run, and no request is sent for it. The library does not refuse such an id: `a?b` would be
+    // requested as `a` with a query, and `a/b` as a path below another circle.
+    if (
+      refuseListedId({
+        run,
+        subject: 'Circle of trust',
+        listedId: judged.cot._id,
+        label: printable(judged.cot._id),
+      })
+    ) {
+      continue;
+    }
     if (dryRun) {
       printMessage(deleteLine(judged, true));
+      run.recordSuccess();
+      if ((judged.listing?.existing.length ?? 0) > 0) withProviders++;
       continue;
     }
     try {
@@ -718,7 +755,7 @@ async function deleteOrPlan(
       await frodo.saml2.circlesOfTrust.deleteCircleOfTrust(judged.cot._id);
       printMessage(deleteLine(judged, false));
       run.recordSuccess();
-      if ((judged.listing?.existing.length ?? 0) > 0) deletedWithProviders++;
+      if ((judged.listing?.existing.length ?? 0) > 0) withProviders++;
     } catch (error) {
       // the error of the library names the id: the line names the circle
       printError(
@@ -730,11 +767,7 @@ async function deleteOrPlan(
   }
   debugMessage(`cli.CirclesOfTrustOps.deleteCirclesOfTrust: end`);
   // said once, after the lines of the circles that it is about
-  if (
-    dryRun
-      ? toDelete.some(({ listing }) => (listing?.existing.length ?? 0) > 0)
-      : deletedWithProviders > 0
-  ) {
+  if (withProviders > 0) {
     printMessage(PROVIDERS_NOTE);
   }
   if (dryRun) {
@@ -744,7 +777,8 @@ async function deleteOrPlan(
         'A circle of trust that lists providers that exist is kept. --force deletes one of them, named with -i, and the providers stay.'
       );
     }
-    return { planned: true, succeeded: kept.length === 0 };
+    // a circle that was refused for its id fails the plan as it fails the run (the plan of the question is still a plan)
+    return { planned: true, succeeded: run.finish() && kept.length === 0 };
   }
   const succeeded = run.finish();
   if (kept.length > 0) {
@@ -806,8 +840,11 @@ async function deleteOrPlan(
  * no read, and is deleted also when it would fail). An empty list is believed:
  * the realm holds no entity provider, and every entry for a SAML 2.0 provider
  * is dangling. When the entity providers cannot be read (the request fails, the
- * realm says that SAML is not available, or the answer is not a page of
- * providers), no circle is touched, with or without `force`. With `force` the
+ * realm says that SAML is not available, or the answer is not the whole list of
+ * providers: not a page, a page that was cut, or items that are not providers),
+ * no circle of the run is touched, with or without `force`, those that list
+ * nothing included (when no selected circle lists anything the providers are not
+ * read, and those circles are deleted). With `force` the
  * circle is deleted and the providers it lists stay. A circle whose providers
  * cannot be read (it has no list of them) is kept whatever `force` says. Each
  * line says which providers the circle lists, and a plan, a dry run and a
@@ -822,14 +859,20 @@ async function deleteOrPlan(
  * run, prints nothing for each circle and throws one error at the end, which
  * loses the list of the circles that were deleted. Circles that cannot be read
  * fail the command and nothing is deleted, whatever `allowFailures` says. An id
- * that the library does not take for one name (it holds `/`, `\`, `?`, `#`, `%`
- * or a control character, or starts or ends with a blank) is refused by the
- * library as one failed item; an id with a `;` is sent as it is.
+ * that is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+ * a listed id is a plain name too: it holds `/`, `\`, `?`, `#`, `%` or `;`, a `..`,
+ * a control character, or starts or ends with a blank, or is blank or `.`) is
+ * refused here, by `refuseListedId`, as one failed circle, in the plan, the dry
+ * run and the run, and no request is sent for it. The library does not refuse
+ * these ids itself (frodo-lib 5.0.0-71 refuses only some of them and sends the
+ * others as they are, so `a?b` would be requested as `a` with a query). The
+ * refused circle makes the run fail, and `allowFailures` forgives it like a
+ * failed delete unless a circle was kept.
  * @param {CircleOfTrustDeleteSelector} selector all circles, or the one with this exact id
  * @param {boolean} dryRun true to show which circles would be deleted and delete none. Default: false
  * @param {boolean} allowFailures true to succeed although some circles could not be deleted (the failures are still summarised). Default: false
  * @param {boolean} force true to delete a circle that lists providers that exist; its providers are not deleted. Default: false
- * @returns {Promise<boolean>} false, after printing why, if the id is empty or not found, the circles or the entity providers cannot be read, a circle was kept or refused (it lists providers that exist and `force` was not given, or its providers cannot be read), or a delete failed (unless failures are allowed); true otherwise, also when there is nothing to delete and no circle was named
+ * @returns {Promise<boolean>} false, after printing why, if the id is empty or not found, the circles or the entity providers cannot be read, a circle was kept or refused (it lists providers that exist and `force` was not given, or its providers cannot be read), or a delete failed or was refused for the id of the circle (unless failures are allowed, and none was kept); true otherwise, also when there is nothing to delete and no circle was named
  */
 export async function deleteCirclesOfTrust(
   selector: CircleOfTrustDeleteSelector,
