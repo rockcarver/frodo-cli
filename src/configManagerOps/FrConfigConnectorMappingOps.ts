@@ -418,6 +418,11 @@ export type ReplacementGuard = {
   yes?: boolean;
   /** `-d, --dry-run`: say what would be replaced and deleted, and send nothing. */
   dryRun?: boolean;
+  /**
+   * Whether the command has a `--dry-run` that the refusal (no terminal, no `--yes`) may name. Default: true. A command that
+   * asks as part of a larger run and has no preview says false, so that the refusal names `--yes` only.
+   */
+  dryRunAvailable?: boolean;
 };
 
 /**
@@ -543,6 +548,7 @@ async function guardOfReplacement(
   if (
     !(await confirmBulkDelete({
       what: `${deleted.length + unnamed} connector mapping${deleted.length + unnamed === 1 ? '' : 's'} that the tenant holds and the folder ${MAPPINGS_FOLDER} lacks (${deletedWords(deleted, unnamed)})`,
+      dryRunAvailable: guard.dryRunAvailable,
       showPlan,
     }))
   ) {
@@ -550,6 +556,44 @@ async function guardOfReplacement(
     return 'refused';
   }
   return 'go';
+}
+
+/**
+ * The mappings that applications own in the working tree, when the tree uses the application layout.
+ * @returns {OwnedObjects | undefined} the owned objects of every realm of the tree, undefined when the tree does not use the layout
+ * @throws {Error} if the application folders of a realm cannot be read
+ */
+function ownedObjectsOfTree(): OwnedObjects | undefined {
+  const owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
+  owned?.loadAllRealmsOfTree(getWorkingDirectory());
+  return owned;
+}
+
+/**
+ * The guard of a command that pushes the mappings as one step of a larger run (the `connector-mappings` step of `push all-static`),
+ * asked before the first step of the run writes, so that a refusal leaves the tenant as it was. It asks the question of
+ * {@link configManagerImportMappings} when that step would replace the `sync` configuration of the tenant and delete a mapping
+ * that the folder lacks, with the same read, the same plan and the same words, and never otherwise:
+ * - with `--yes` it asks nothing and reads nothing;
+ * - a tree that uses the application layout writes the mappings one at a time and deletes none, and a tree whose application
+ *   folders cannot be read is the step's own failure to report (it sends nothing): no question for either.
+ * The caller asks only when the step is to run: a tree without the folder `sync/mappings` skips the step, and nothing is asked
+ * for it. The step itself then runs without a guard, as it always did.
+ * @param {ReplacementGuard} guard what the command line said (`yes`), and whether the refusal may name `--dry-run`
+ * @returns {Promise<boolean>} true if the run may go on, false when nothing is to be sent (the reason is printed)
+ */
+export async function guardPushOfAllMappings(
+  guard: ReplacementGuard
+): Promise<boolean> {
+  if (guard.yes) return true;
+  try {
+    // the application layout writes the mappings one at a time and deletes none
+    if (ownedObjectsOfTree()) return true;
+  } catch {
+    // the step reads the same folders and fails with its own words; it sends nothing
+    return true;
+  }
+  return (await guardOfReplacement(guard)) !== 'refused';
 }
 
 /**
@@ -623,8 +667,7 @@ export async function configManagerImportMappings(
   try {
     // `.` and `..` name no mapping: the words of a pull
     if (name) nameInFolder(name);
-    owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
-    owned?.loadAllRealmsOfTree(getWorkingDirectory());
+    owned = ownedObjectsOfTree();
   } catch (error) {
     printError(error, `Error importing mappings from files`);
     return false;

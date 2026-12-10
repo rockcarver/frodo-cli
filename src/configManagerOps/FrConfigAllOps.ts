@@ -36,6 +36,7 @@ import {
 import {
   configManagerExportMappings,
   configManagerImportMappings,
+  guardPushOfAllMappings,
 } from './FrConfigConnectorMappingOps';
 import {
   configManagerExportCors,
@@ -159,6 +160,14 @@ export interface AllStep {
    * read or parsed is the failure of the step. Without it the step always runs.
    */
   reads?: (options: ConfigManagerAllOptions) => string[];
+  /**
+   * What `push all-static` asks before the first step writes, for a step that would do something the person running the command
+   * must agree to (the connector mappings step deletes the mappings that the folder lacks). It runs once, after the tree has
+   * been checked and before any step of the run writes, and only when the step is to run (a step that is skipped asks nothing).
+   * Answers false when the push must not start: it has printed why, nothing was sent and the command fails. A refusal is not a
+   * failed step, so `allowFailures` does not turn it into a success.
+   */
+  preflight?: (options: ConfigManagerAllOptions) => Promise<boolean>;
 }
 
 /**
@@ -200,6 +209,19 @@ const readsInRealm =
  */
 const metadataWasGiven = (options: ConfigManagerAllOptions): boolean =>
   !!options.metadata && Object.keys(options.metadata).length > 0;
+
+/**
+ * The `preflight` of the `connector-mappings` step: a push of all the mappings replaces the `sync` configuration of the tenant and
+ * so deletes the mappings that the folder lacks, so the run asks before the first step writes
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md,
+ * a command that can delete more than the one object it names asks first). `push all-static` has no dry run, so the refusal names `-y` only.
+ * @param {ConfigManagerAllOptions} options what the command was given
+ * @returns {Promise<boolean>} false after the reason was printed when the push must not start
+ */
+const mappingsReplacementGuard = (
+  options: ConfigManagerAllOptions
+): Promise<boolean> =>
+  guardPushOfAllMappings({ yes: options.yes, dryRunAvailable: false });
 
 /**
  * A step that reads a file from the config folder, like {@link configFileStep}, and pulls everything
@@ -782,6 +804,7 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       export: () => configManagerExportMappings(),
       import: () => configManagerImportMappings(),
       reads: readsPaths('sync/mappings'),
+      preflight: mappingsReplacementGuard,
     }),
     step('cors', {
       export: () => configManagerExportCors(),
@@ -972,6 +995,7 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       export: () => configManagerExportMappings(),
       import: () => configManagerImportMappings(),
       reads: readsPaths('sync/mappings'),
+      preflight: mappingsReplacementGuard,
     }),
     step('cookie-domains', {
       export: () =>
@@ -1197,6 +1221,12 @@ export interface ConfigManagerAllOptions {
   /** Report failed steps but succeed anyway (`--allow-failures`, decision record 0040). */
   allowFailures?: boolean;
   /**
+   * `-y, --yes` of a push: go ahead without asking before the connector mappings step replaces the `sync` configuration of the
+   * tenant and deletes the mappings that the folder lacks. Without it the run asks first (see `preflight` of the step), and
+   * refuses when nobody can be asked.
+   */
+  yes?: boolean;
+  /**
    * What the tree is and which layout it uses, decided once before the first step runs (set by
    * the runner, not by the caller): the steps that write at the paths of a kind change the tree,
    * so a step that runs later could not tell a new tree from one that these steps made.
@@ -1323,6 +1353,10 @@ async function runSteps(
     toRun = stepsToPush(planned, stepOptions);
     if (!toRun) return false;
     announce('Importing from');
+    // before the first step writes: a refusal leaves the tenant as it was
+    for (const s of toRun) {
+      if (s.preflight && !(await s.preflight(stepOptions))) return false;
+    }
   }
   for (const s of toRun) {
     await run.run(s.name, () => s[operation](stepOptions));

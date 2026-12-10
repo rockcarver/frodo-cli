@@ -1,3 +1,4 @@
+import { Option } from 'commander';
 import { configManagerImportAllStatic } from '../../../configManagerOps/FrConfigAllOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
@@ -44,34 +45,40 @@ export default function setup() {
         'Configuration metadata written to custom-config.metadata; set properties using dot notation, for example: -M.pushedAt 2026-11-26T00:00:00Z -M.versionInfo.version 1.0 --metadata.versionInfo.stable. Without it the metadata of the tenant is left as it is. A classic deployment has no metadata step: there the option has no effect, and the command says so.'
       )
     )
+    .addOption(
+      new Option(
+        '-y, --yes',
+        'Do not ask for confirmation before the connector mappings step replaces the sync configuration of the tenant. The command asks first, before any step writes, and only when the tenant holds mappings that the folder lacks (they are deleted); without a terminal it refuses in that case, and sends nothing, unless -y is given.'
+      )
+    )
     .multiOp()
     .writesEsvPlaceholders({ files: true })
     .addHelpText(
       'after',
-      '\nNote: with a realm, the realm-specific config is pushed for that realm only. The command replaces the configuration it pushes and asks no question. A type whose folder is not in the tree is skipped with a warning; a tree that holds none of them is an error.\n'
+      '\nNote: with a realm, the realm-specific config is pushed for that realm only. The command replaces the configuration it pushes. It asks one question, before the first step writes: the connector mappings step replaces the sync configuration of the tenant and so deletes the mappings that the folder lacks, so when the tenant holds some, a terminal is asked first and the answer no sends nothing at all; without a terminal the command refuses in that case, sends nothing and exits with code 1 (--allow-failures does not change that). -y goes ahead without asking. It has no --dry-run: to see which mappings a push would replace, add and delete, use frodo config push connector-mappings --dry-run. A type whose folder is not in the tree is skipped with a warning; a tree that holds none of them is an error.\n'
     )
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Push all static configuration from the folder ./config using a connection profile:\n` +
+        `  Push all static configuration from the folder ./config using a connection profile, without being asked before the connector mappings that the folder lacks are deleted (leave -y out to be asked on a terminal first; it is required without one):\n` +
         c.command(
-          `  $ frodo config push all-static -D ./config ${s.connId}\n`
+          `  $ frodo config push all-static -D ./config -y ${s.connId}\n`
         ) +
         `  Push it for one realm and log in with AM base URL, username, and password:\n` +
         c.command(
-          `  $ frodo config push all-static -D ./config ${s.amBaseUrl} alpha ${s.username} '${s.password}'\n`
+          `  $ frodo config push all-static -D ./config -y ${s.amBaseUrl} alpha ${s.username} '${s.password}'\n`
         ) +
         `  Stamp the metadata of the tenant in the same run:\n` +
         c.command(
-          `  $ frodo config push all-static -D ./config -M pushedAt=2026-11-26T00:00:00Z -M versionInfo.version=1.0 ${s.connId}\n`
+          `  $ frodo config push all-static -D ./config -y -M pushedAt=2026-11-26T00:00:00Z -M versionInfo.version=1.0 ${s.connId}\n`
         ) +
         `  Report failed steps but exit with code 0:\n` +
         c.command(
-          `  $ frodo config push all-static -D ./config --allow-failures ${s.connId}\n`
+          `  $ frodo config push all-static -D ./config -y --allow-failures ${s.connId}\n`
         ) +
         `  Push static configuration whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the push refuses such a script):\n` +
         c.command(
-          `  $ frodo config push all-static -D ./config --allow-unresolved-esv ${s.connId}\n`
+          `  $ frodo config push all-static -D ./config -y --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .usesRealm({ tenantWide: true })
@@ -94,6 +101,7 @@ export default function setup() {
         realm: realmOfRun(command, realm),
         allowFailures: options.allowFailures,
         metadata: options.metadata,
+        yes: options.yes,
       });
       if (!outcome) process.exitCode = 1;
     });

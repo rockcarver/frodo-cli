@@ -103,7 +103,7 @@ jest.unstable_mockModule(
 );
 jest.unstable_mockModule(
   src('configManagerOps/FrConfigConnectorMappingOps'),
-  () => ({ configManagerExportMappings: calls.mappings, configManagerImportMappings: calls.mappings })
+  () => ({ configManagerExportMappings: calls.mappings, configManagerImportMappings: calls.mappings, guardPushOfAllMappings: async () => true })
 );
 jest.unstable_mockModule(src('ops/ApplicationConfigOps'), () => ({
   configManagerExportApplications: calls.applications,

@@ -811,15 +811,17 @@ suite('push all-static against a fake tenant', () => {
     TIMEOUT
   );
 
-  it.each(['-d', '-y'])(
-    '%s is an unknown option: the command has no dry run and asks no question',
-    async (option) => {
+  // `-y` is the option of the question before the connector mappings replace the sync configuration (see
+  // ConfigManagerPushAllStaticSyncGuard.test.js); the command has no dry run
+  it(
+    '-d is an unknown option: the command has no dry run',
+    async () => {
       write(cloudTree());
 
-      const { code, output } = await push(['-D', work, option]);
+      const { code, output } = await push(['-D', work, '-d']);
 
       expect(code).not.toBe(0);
-      expect(output).toContain(`unknown option '${option}'`);
+      expect(output).toContain("unknown option '-d'");
       expect(writes()).toEqual([]);
     },
     TIMEOUT
@@ -867,6 +869,12 @@ suite('push all-static against a fake tenant', () => {
     it('there are five, the last one with --allow-unresolved-esv', () => {
       expect(examples).toHaveLength(5);
       expect(examples[4]).toContain('--allow-unresolved-esv');
+    });
+
+    it('every one carries -y: a push of all the connector mappings can ask, and an example opens no prompt', () => {
+      for (const example of examples) {
+        expect(example.split(' ')).toContain('-y');
+      }
     });
 
     it.each([0, 1, 2, 3, 4])(
