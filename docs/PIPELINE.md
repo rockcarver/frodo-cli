@@ -410,30 +410,47 @@ titles and descriptions of what merged.
   of 1 to 9 December 2026) and 98 % of the 34.5 minutes of the `Test (26)` job
   was the Jest step; the suite grew by about 4 minutes a week for six weeks. A
   model from five runs predicted about 13.6 minutes for four shards balanced by
-  duration. Three runs of the change on 9 December 2026 (two of the pull request
-  that introduced the shards, one `ci-only` dispatch) took 12.2, 14.2 and 14.6
-  minutes from the start of the run to the last required check, and 574, 682 and
-  667 seconds of jest on their slowest shard; the unsharded run of the base
-  commit on `main`, half an hour before the first, took 34.5 minutes and 1,871
-  seconds. The suites, tests and snapshots of the four shards add up to that run
-  plus what the pull request added. The slowest shard took 9 to 20 % more than
-  the mean of its four. Two causes show in the data. The first file came from
-  runs on slower runners than the first run drew: the fake-tenant suites ran at
-  0.81 of their recorded time and the PTY suites at 0.97, so the shards gained
-  unequally. And one runner can be slow as a whole: the suites of shard 3 took
-  1,448, 1,430 and 1,995 seconds in the three runs. A file refreshed from the
-  artifacts of the first run would, in a simulation, have split the suite times
-  of the second run to within 2.5 % of equal and those of the third to within
-  5 %, which is the case for the refresh tool. Runner speed alone varied by a
-  factor of 1.7 before the change, so three runs are not a distribution. Not
+  duration. Five runs of the change on 9 and 10 December 2026 (four of the pull
+  request that introduced the shards, one a `ci-only` dispatch of it) took 12.2,
+  14.2, 14.6, 13.4 and 13.2 minutes from the start of the run to the last
+  required check (mean 13.5), and 574 to 682 seconds of jest on their slowest
+  shard. The unsharded run of the base commit on `main` took 34.5 minutes and
+  1,871 seconds of jest, and the unsharded run of `main` that ran beside the last
+  of the five (the same code, without the pull request) took 38.8 minutes
+  (the `Test (26)` job 36.7 minutes, 2,160 seconds of jest): the unsharded job
+  varies with the runner it draws, and so does each shard. The suites,
+  tests, snapshots, skipped and todo tests of the four shards add up to that
+  run plus what the pull request added (1,342 suites = 1,340 + 2, 25,408 tests
+  = 25,344 + 64).
+  The slowest shard took 8.7 to 20.3 % more jest time than the mean of its four
+  with the first timings file (four runs) and 9.6 % with the refreshed one (one
+  run, the last): 0.29 of the jest time of the unsharded run of the same code,
+  where the model said 0.26. Two causes show in the data. Runner speed:
+  the same suites took 1,448, 1,430 and 1,995 seconds of suite time in shard 3
+  of three runs, and in the last run the suites that the file lists ran at 1.16,
+  1.03, 0.92 and 1.09 of their recorded seconds in the four shards; runner speed
+  alone varied by a factor of 1.7 before the change. And new suites: the last
+  run included a PTY suite of 49 seconds that came with `main` and is not in
+  the file (it is estimated at a few seconds from its size). A simulation
+  (not a run) said that a file made from the first run splits the suite times of
+  the next runs to within 2.5 to 5 % of equal; one run is not a distribution,
+  and the refresh recipe above has to be repeated as the suite grows. Not
   measured: how the concurrency limit of the organization (20 jobs on the Free
   plan, shared by all repositories) behaves when several pull requests run at
-  once, how long the balance of the first file holds as the suite grows, any
-  effect on flaky PTY suites of drawing four runners instead of one, and the
-  skipped matrix of a pull request that changes no code (a pull request to
-  `main` that changes only a skill file cannot show it before this change is
-  merged; the gate's reading of a skipped matrix is unchanged and covered by
-  `test/unit/PipelineClassification.test.js`).
+  once (a run now holds four runners, and the four shard jobs add up to 38 to
+  42 minutes of runner time against 32 to 37 for the one job, so throughput at the
+  limit falls by that factor); how long the balance of a refreshed file holds
+  as the suite grows; any effect on flaky PTY suites of drawing four runners
+  instead of one; and the skipped matrix of a pull request that changes no
+  code, which cannot be shown on `main` before this change is merged. The
+  gate's reading of a skipped matrix is unchanged and covered by
+  `test/unit/PipelineClassification.test.js`; GitHub's reporting of a skipped
+  matrix is shown on runs that exist already: the CLI run
+  [48111462709](https://github.com/rockcarver/frodo-cli/actions/runs/48111462709)
+  (a pull request without code: `Test` skipped, `Test gate` green) and the
+  frodo-lib run
+  [48216062691](https://github.com/rockcarver/frodo-lib/actions/runs/48216062691)
+  (three Node versions behind one skipped `Test`, `Test gate` green).
 
 ### Test gate
 
