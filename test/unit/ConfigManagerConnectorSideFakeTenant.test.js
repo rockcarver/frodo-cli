@@ -1017,8 +1017,76 @@ for (const spec of Object.values(SPECS)) {
             mappings: [{ source: 'a', target: 'b' }, ...objectsOf(spec, [first])],
           },
         },
+      },
+      {
+        // the tenant holds a mapping that the folder lacks and two that have no name that is a text (one has none, one an empty one):
+        // the question counts the three, and the words give the name and the count of the others, in the plural
+        id: `${k} push: the tenant holds a mapping that the folder lacks and two that have no name`,
+        args: ['push', k],
+        files: spec.files([first]),
+        world: {
+          sync: {
+            _id: 'sync',
+            mappings: [
+              { source: 'a', target: 'b' },
+              { name: '', source: 'c', target: 'd' },
+              ...objectsOf(spec, [first, second]),
+            ],
+          },
+        },
+      },
+      {
+        id: `${k} push: the tenant holds a mapping that the folder lacks and two that have no name, and --dry-run is given`,
+        args: ['push', k, '--dry-run'],
+        files: spec.files([first]),
+        world: {
+          sync: {
+            _id: 'sync',
+            mappings: [
+              { source: 'a', target: 'b' },
+              { name: '', source: 'c', target: 'd' },
+              ...objectsOf(spec, [first, second]),
+            ],
+          },
+        },
       }
     );
+    // the folder of the mappings that holds no mapping folder: the library refuses the replacement of the sync configuration with an
+    // empty list before it reads anything, and the dry run says so too (and that nothing was replaced) instead of finding no fault
+    for (const [what, row] of Object.entries({
+      'holds a file and no mapping folder': {
+        files: { [`${spec.folder}/notes.txt`]: 'notes\n' },
+      },
+      'holds nothing': { dirs: [spec.folder] },
+    })) {
+      for (const flag of ['--dry-run', '-y']) {
+        SCENARIOS.push({
+          id: `${k} push: the folder of the mappings ${what}, and ${flag} is given`,
+          args: ['push', k, flag],
+          ...row,
+          world: spec.world(objectsOf(spec, [first, second])),
+        });
+      }
+    }
+    // a mapping folder that has the name of the folder that the dry run adds to the listing for its check: the added one takes another name,
+    // and the folder of the user is checked and pushed as any other (a broken one fails the dry run and the push, a good one passes both)
+    const DRY_RUN_NAME = 'frodo-dry-run';
+    for (const [what, files] of Object.entries({
+      'that is not JSON': {
+        ...spec.files([first]),
+        [spec.fileOf(DRY_RUN_NAME)]: '{ not json\n',
+      },
+      'that holds a mapping': spec.files([first, DRY_RUN_NAME]),
+    })) {
+      for (const flag of ['--dry-run', '-y']) {
+        SCENARIOS.push({
+          id: `${k} push: a mapping folder named like the folder of the dry run ${what}, and ${flag} is given`,
+          args: ['push', k, flag],
+          files,
+          world: spec.world(objectsOf(spec, [first, DRY_RUN_NAME])),
+        });
+      }
+    }
     // the dry run checks the folder as the push does: a folder that the push refuses is refused by --dry-run too, with the same words
     // and exit code 1, and neither sends a write. The ESV placeholders are the one check that the dry run cannot make (the library asks the
     // tenant for the ESVs only when it is about to write), so the dry run says so.
