@@ -181,4 +181,116 @@ suite('config push connector-mappings (fake tenant)', () => {
     },
     TIMEOUT
   );
+
+  describe('--dry-run checks the folder as the push does', () => {
+    const put = (file, text) => {
+      fs.mkdirSync(path.dirname(path.join(work, file)), { recursive: true });
+      fs.writeFileSync(path.join(work, file), text);
+    };
+    const mapping = (name, extra = {}) =>
+      JSON.stringify({
+        name,
+        source: 'managed/alpha_user',
+        target: `system/${name}/account`,
+        ...extra,
+      });
+
+    // a folder that the push refuses, and the words that say why
+    const REFUSED = {
+      'two folders that hold one name': {
+        files: {
+          'sync/mappings/one/one.json': mapping('same'),
+          'sync/mappings/two/two.json': mapping('same'),
+        },
+        says: 'holds the same name as the file',
+      },
+      'a script that leaves the folder': {
+        files: {
+          'sync/mappings/one/one.json': mapping('one', {
+            onCreate: { type: 'text/javascript', file: '../outside.js' },
+          }),
+        },
+        says: 'must stay inside the config folder',
+      },
+      'a script file that is not there': {
+        files: {
+          'sync/mappings/one/one.json': mapping('one', {
+            onCreate: { type: 'text/javascript', file: 'one.onCreate.js' },
+          }),
+        },
+        says: 'The file of the script in "onCreate" does not exist.',
+      },
+      'a file that holds the id of a mapping configuration': {
+        files: {
+          'sync/mappings/one/one.json': mapping('one', { _id: 'mapping/one' }),
+        },
+        says: 'it is a mapping configuration',
+      },
+    };
+
+    it.each(Object.entries(REFUSED))(
+      '%s: the dry run and -y both fail with the same words, and neither writes',
+      async (_what, { files, says }) => {
+        for (const [file, text] of Object.entries(files)) put(file, text);
+
+        const dry = await push('--dry-run');
+        fakeAm.stop();
+        const yes = await push('-y');
+
+        expect(dry.code).toBe(1);
+        expect(yes.code).toBe(1);
+        expect(dry.output).toContain(says);
+        expect(yes.output).toContain(says);
+        expect(dry.output).toContain('Dry run: nothing was replaced');
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT * 2
+    );
+
+    it(
+      'a folder that is a link out of the tree is refused by both, and a file that names an ESV is the one thing that the dry run does not check',
+      async () => {
+        // a link out of the tree
+        const outside = path.join(home, 'outside');
+        fs.mkdirSync(outside);
+        fs.writeFileSync(path.join(outside, 'one.json'), mapping('one'));
+        fs.mkdirSync(path.join(work, 'sync/mappings'), { recursive: true });
+        fs.symlinkSync(outside, path.join(work, 'sync/mappings/one'));
+
+        const dry = await push('--dry-run');
+        fakeAm.stop();
+        const yes = await push('-y');
+
+        expect(dry.code).toBe(1);
+        expect(yes.code).toBe(1);
+        expect(dry.output).toContain('leads out of the folder of the file set');
+        expect(yes.output).toContain('leads out of the folder of the file set');
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT * 2
+    );
+
+    it(
+      'a file that names an ESV that the tenant does not hold: the dry run cannot ask the tenant and says so, the push refuses; neither writes',
+      async () => {
+        put(
+          'sync/mappings/one/one.json',
+          mapping('one', { description: 'uses &{esv.no.such}' })
+        );
+
+        const dry = await push('--dry-run');
+        fakeAm.stop();
+        const yes = await push('-y');
+
+        expect(dry.code).toBe(0);
+        expect(dry.output).toContain(
+          'The ESV placeholders that the files name are not checked against the ESVs of the tenant'
+        );
+        expect(yes.code).toBe(1);
+        expect(yes.output).toContain('esv.no.such');
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT * 2
+    );
+  });
 });

@@ -231,7 +231,8 @@ const APPLICATION_TREE = (record) => ({
 
 /**
  * The scenarios. Each is `{ id, args, files?, dirs?, world?, fake?, env?, unordered? }`: `args` follow `frodo config`, the
- * host is added. `files` is a tree that exists in the working directory before the run, `dirs` empty folders that exist,
+ * host is added. `files` is a tree that exists in the working directory before the run, `dirs` empty folders that exist, `links`
+ * links in it to folders outside it (the link, and the files that the folder holds),
  * `world` the entities that the tenant holds (a map of config id to object, as `spec.world` makes it; the default is the
  * three objects of the type), `unordered` says that the requests are sorted.
  */
@@ -729,6 +730,24 @@ for (const spec of Object.values(SPECS)) {
       },
     }
   );
+  if (isConnectors || isMappings) {
+    // a push of ALL the objects names none: a file that cannot be read fails the run although another file holds an object that was
+    // written, also in a tree that keeps the objects that an application owns out of the push
+    SCENARIOS.push({
+      id: `${k} push: the tree uses the application layout, an application owns one object, and a file next to the others is not JSON`,
+      args: ['push', k],
+      files: {
+        ...spec.files([second, third]),
+        [spec.fileOf('broken')]: '{ not json\n',
+        ...APPLICATION_TREE(
+          isMappings
+            ? { name: 'zion-app', mappingNames: [first] }
+            : { name: 'zion-app', connectorId: first }
+        ),
+      },
+      unordered: !isMappings,
+    });
+  }
   if (hasAllowFailures) {
     SCENARIOS.push(
       {
@@ -950,7 +969,107 @@ for (const spec of Object.values(SPECS)) {
         },
         world: spec.world(objectsOf(spec, [second, third])),
       }
+   ,
+      {
+        // a configuration without a list of mappings holds none that a replacement could delete: the push is the first set
+        id: `${k} push: the sync configuration of the tenant holds no list of mappings`,
+        args: ['push', k],
+        files: spec.files([first]),
+        world: { sync: { _id: 'sync' } },
+      },
+      {
+        id: `${k} push: the sync configuration of the tenant holds no list of mappings, and -y is given`,
+        args: ['push', k, '-y'],
+        files: spec.files([first]),
+        world: { sync: { _id: 'sync' } },
+      },
+      {
+        id: `${k} push: the sync configuration of the tenant holds no list of mappings, and --dry-run is given`,
+        args: ['push', k, '--dry-run'],
+        files: spec.files([first]),
+        world: { sync: { _id: 'sync' } },
+      },
+      {
+        id: `${k} push: the sync configuration of the tenant holds a list of mappings that is a text`,
+        args: ['push', k],
+        files: spec.files([first]),
+        world: { sync: { _id: 'sync', mappings: 'none' } },
+      },
+      {
+        // the replacement deletes a mapping that has no name too: the question counts it, and the plan names the count
+        id: `${k} push: the tenant holds a mapping that has no name`,
+        args: ['push', k],
+        files: spec.files([first]),
+        world: {
+          sync: {
+            _id: 'sync',
+            mappings: [{ source: 'a', target: 'b' }, ...objectsOf(spec, [first])],
+          },
+        },
+      },
+      {
+        id: `${k} push: the tenant holds a mapping that has no name, and --dry-run is given`,
+        args: ['push', k, '--dry-run'],
+        files: spec.files([first]),
+        world: {
+          sync: {
+            _id: 'sync',
+            mappings: [{ source: 'a', target: 'b' }, ...objectsOf(spec, [first])],
+          },
+        },
+      }
     );
+    // the dry run checks the folder as the push does: a folder that the push refuses is refused by --dry-run too, with the same words
+    // and exit code 1, and neither sends a write. The ESV placeholders are the one check that the dry run cannot make (the library asks the
+    // tenant for the ESVs only when it is about to write), so the dry run says so.
+    const REFUSED_FOLDERS = {
+      'two folders that hold one name': {
+        files: { ...spec.files([first]), ...spec.copyOf(first, 'zzz') },
+      },
+      'a script that leaves the folder': {
+        files: {
+          [spec.fileOf(first)]: json(
+            spec.disk(first, {
+              onCreate: { type: 'text/javascript', file: '../outside.js' },
+            })
+          ),
+          'sync/mappings/outside.js': 'return 1;\n',
+        },
+      },
+      'a script file that is not there': {
+        files: { [spec.fileOf(first)]: json(spec.disk(first)) },
+      },
+      'a file that holds the id of a mapping configuration': {
+        files: spec.files([first], {
+          extra: { [first]: { _id: `mapping/${first}` } },
+        }),
+      },
+      'a mapping folder that is a link out of the tree': {
+        files: spec.files([first]),
+        links: {
+          [`sync/mappings/${second}`]: {
+            [`${second}.json`]: json(spec.disk(second)),
+            [`${second}.onCreate.js`]: SCRIPT_TEXT(second),
+          },
+        },
+      },
+      'a file that names an ESV that the tenant does not hold': {
+        files: spec.files([first], {
+          extra: { [first]: { description: 'uses &{esv.zion.description}' } },
+        }),
+      },
+    };
+    for (const [what, row] of Object.entries(REFUSED_FOLDERS)) {
+      for (const flag of ['--dry-run', '-y']) {
+        SCENARIOS.push({
+          id: `${k} push: ${what}, and ${flag} is given`,
+          args: ['push', k, flag],
+          files: row.files,
+          links: row.links,
+          world: spec.world(objectsOf(spec, [first, second, third])),
+        });
+      }
+    }
     SCENARIOS.push(
       {
         id: `${k} push: a script file that is missing`,
@@ -1089,6 +1208,16 @@ suite('the connector side of the IDM configuration against a fake tenant', () =>
     }
     for (const dir of scenario.dirs ?? []) {
       fs.mkdirSync(path.join(work, dir), { recursive: true });
+    }
+    // a link in the working directory to a folder that is outside it: `links` says where the link is and what the folder holds
+    for (const [link, held] of Object.entries(scenario.links ?? {})) {
+      const outside = path.join(home, 'outside', link);
+      for (const [file, text] of Object.entries(held)) {
+        fs.mkdirSync(path.dirname(path.join(outside, file)), { recursive: true });
+        fs.writeFileSync(path.join(outside, file), text);
+      }
+      fs.mkdirSync(path.dirname(path.join(work, link)), { recursive: true });
+      fs.symlinkSync(outside, path.join(work, link));
     }
     const before = treeOf(work);
     const foldersBefore = emptyFoldersOf(work);

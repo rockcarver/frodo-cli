@@ -43,7 +43,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-d, --dry-run',
-        'Only without -i: show which mappings a push of all the mappings would replace, add and delete (the tenant holds them and the folder lacks them), without pushing anything.'
+        'Only without -i: show which mappings a push of all the mappings would replace, add and delete (the tenant holds them and the folder lacks them), and check the folder as the push does (a folder that cannot be used fails with the same words and exit code 1), without pushing anything. The ESV placeholders that the files name are not checked against the ESVs of the tenant: only the push does that.'
       )
     )
     .addHelpText(
