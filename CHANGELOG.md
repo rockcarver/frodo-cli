@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-39] - 2026-12-10
+
+### Added
+- Added `--allow-unresolved-esv` option to `config push` commands that push a file set, allowing users to push configurations with unresolved ESV placeholders. (#1652)
+- Implemented `config pull` and `config push` for custom nodes, endpoints, and schedules using the library's file-set functions, enhancing integration and consistency. (#1649)
+- Added `frodo config delete --all` command to delete the entire configuration of a tenant, replacing the per-type delete commands. (#1609)
+- Introduced `frodo role delete` command to delete internal roles while preserving internal system roles. (#1608)
+- Added `frodo idm locale delete`, `idm schedule delete`, `idm endpoint delete`, `idm terms-and-conditions delete`, `service cors delete`, `log exporter delete`, and `oauth publisher delete` commands, each with dry run and plan options. (#1602)
+
+### Changed
+- Updated `config pull` and `config push` commands for `agents`, `csp`, `terms-and-conditions`, and `internal-roles` to use the library's file-set functions, improving efficiency and consistency. (#1640, #1605)
+- Refined the handling of selector values, ensuring that only plain names are accepted, preventing errors during command execution. (#1621)
+- Enhanced `config push` and `config pull` commands to utilize the library's file-set functions for `connector servers`, `idm-authentication`, and `cookie domains`. (#1522)
+
+### Removed
+- Removed the root `frodo promote` command, which never performed a true promotion of Advanced Identity Cloud. (#1593)
+- Eliminated per-type `config delete` commands in favor of the new `frodo config delete --all` command. (#1607)
+
+### Fixed
+- Resolved an issue where progress indicators were not stopped when an error escaped a command's action, ensuring proper UI behavior. (#1623)
+- Fixed the handling of non-plain name IDs in `oauth client delete -a` and `app delete -a` commands, aligning with expected input validation. (#1644)
+- Corrected the case folding logic for file system operations to prevent collisions on case-insensitive file systems. (#1645)
+
+### Security
+- Introduced experimental read-only security commands under the `frodo security` group, including `scan`, `describe`, `checks list`, and more. These commands provide insights into security configurations without making changes. (#1650)
+
 ## [v5.0.0-38] - 2026-11-30
 
 ### Added
@@ -3478,6 +3504,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-39]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-38...v5.0.0-39
 [v5.0.0-38]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-37...v5.0.0-38
 [v5.0.0-37]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-36...v5.0.0-37
 [v5.0.0-36]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-35...v5.0.0-36
