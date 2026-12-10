@@ -34,6 +34,8 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const PIN = '@rockcarver/frodo-lib';
 /** The bundler that writes the shipped file: it is treated like a bundled package (core 0023). */
 const BUNDLER = 'tsdown';
+/** The sequencer of the CI test shards (tools/TimingSequencer.cjs): a direct devDependency at the exact version that Jest uses. */
+const SEQUENCER = '@jest/test-sequencer';
 
 /** Whether a name stays manual: a whole word of it (split at `/`, `@` and `-`) is eslint, prettier or typescript. */
 export function isManualName(name) {
@@ -238,6 +240,21 @@ describe('core 0023: only tooling merges without a person', () => {
     expect(
       tooling.filter((pattern) => matchesPattern(BUNDLER, pattern))
     ).toEqual([]);
+  });
+
+  it('the Jest test sequencer is grouped with Jest, so the two arrive in one pull request and move to the same version', () => {
+    // Pattern `jest` matches only the package `jest`: `@jest/test-sequencer`
+    // needs a pattern of its own, or it arrives alone (and `tooling` never
+    // sees it, so it would wait for a person).
+    expect(devDependencies).toContain(SEQUENCER);
+    const groupsOf = (name) =>
+      Object.entries(npm.groups)
+        .filter(([, group]) =>
+          group.patterns.some((pattern) => matchesPattern(name, pattern))
+        )
+        .map(([group]) => group);
+    expect(groupsOf('jest')).toEqual([REQUIRED_GROUP]);
+    expect(groupsOf(SEQUENCER)).toEqual(groupsOf('jest'));
   });
 
   it('the cooldown is the age that the auto-merge asks for, and excludes only what is ours', () => {
