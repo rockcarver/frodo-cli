@@ -10,7 +10,6 @@ import {
 import c from '../utils/ColorTheme';
 import {
   nameInFolder,
-  objectFilePath,
   pulledFilePath,
   PulledPaths,
 } from '../utils/ConfigTreePath';
@@ -26,20 +25,19 @@ import {
   updateProgressIndicator,
 } from '../utils/Console';
 import { describeFailure, OperationRun } from '../utils/OperationRun';
+import { pushIntoFolder } from './FileSetRuns';
+import { nothingSeenOfFiles, readerOfFiles } from './FlatFileNarrowing';
 
-const {
-  getTypedFilename,
-  saveJsonToFile,
-  getFilePath,
-  getWorkingDirectory,
-  readJsonFile,
-} = frodo.utils;
+const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
+  frodo.utils;
 const { remoteProxy } = frodo.idm;
 
 /** Where `config-manager` keeps the remote proxies: one file per proxy, named after it. */
 const CONFIG_MANAGER_DIRECTORY = 'remote-proxies';
 const REMOTE_PROXY_FILE_TYPE = 'remoteproxy.idm';
 const REMOTE_PROXY_FILE_SUFFIX = `.${REMOTE_PROXY_FILE_TYPE}.json`;
+/** The start of the id of a remote proxy in the configuration of IDM, and so of the `_id` that its file holds. */
+const REMOTE_PROXY_ID_PREFIX = 'external.idm/';
 
 /** The properties of a remote proxy that the create and update commands take. */
 export type RemoteProxyProperties = {
@@ -1071,14 +1069,16 @@ export async function configManagerExportRemoteProxies(
 }
 
 /**
- * Import the remote proxies of the files `remote-proxies/<name>.json`. All or
- * none: the library checks every name and proxy before it sends one. A secret
- * that was encrypted by a tenant is imported with a warning, because this tenant
- * may be unable to decrypt it; an ESV placeholder is the portable form.
- * Every file is read on its own: a file that cannot be read is printed and named in the one
- * summary, and the proxies of the other files are still imported. A proxy that the library refuses
- * stops the import (see {@link recordImportError}). A missing folder, a folder without proxy files
- * and a named proxy without a file end the command whatever `--allow-failures` says.
+ * Import the remote proxies of the files of the folder `remote-proxies`: the library's file-set push
+ * (`pushRemoteProxiesConfig`, run through `pushIntoFolder`) reads the files, fills their placeholders, checks each proxy and
+ * the ESVs that it names, and writes each one with its own request. A proxy is known by the `_id` that its file holds and
+ * never by the name of the file. Every file is one operation of an {@link OperationRun}: a file or a proxy that the library
+ * refuses is printed and named in one summary, and the proxies of the other files are still imported. A missing folder, a
+ * folder without proxy files and a named proxy without a file end the command whatever `--allow-failures` says.
+ * The library takes no name for this type, so `src/ops/FlatFileNarrowing.ts` narrows what the library may read to the file
+ * that holds the id of the proxy that was named; that goes when the library takes the name itself. A secret that was
+ * encrypted by another tenant is imported as it is, and a fixed host is not warned about on a push: the references that a
+ * pull writes for the secrets, and the notice that a pull gives for a fixed host, say it where it can be changed.
  * @param {string} name optional name: import only that remote proxy
  * @param {boolean} allowFailures true to report proxies that could not be imported but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
@@ -1087,59 +1087,44 @@ export async function configManagerImportRemoteProxies(
   name?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'remote proxy', allowFailures });
   try {
-    const directory = getFilePath(CONFIG_MANAGER_DIRECTORY);
-    const files = name
-      ? [path.basename(objectFilePath(directory, name))]
-      : fs.existsSync(directory)
-        ? fs
-            .readdirSync(directory)
-            .filter((file) => file.endsWith('.json'))
-            .sort()
-        : [];
-    if (
-      files.length === 0 ||
-      (name &&
-        !fs.existsSync(getFilePath(`${CONFIG_MANAGER_DIRECTORY}/${files[0]}`)))
-    ) {
-      printMessage(
-        name
-          ? `Remote proxy file ${files[0]} not found in ${directory}.`
-          : `No remote proxy files found in ${directory}.`,
-        'error'
-      );
-      return false;
-    }
-    const importData: RemoteProxyExportInterface = { remoteProxy: {} };
-    for (const file of files) {
-      try {
-        importData.remoteProxy[file.replace(/\.json$/, '')] = readJsonFile(
-          getFilePath(`${CONFIG_MANAGER_DIRECTORY}/${file}`)
-        ) as RemoteProxySkeleton;
-      } catch (error) {
-        printError(error);
-        // the file that the command line names is read whatever the flag says
-        if (name) return false;
-        run.recordFailure(file, describeFailure(error).reason ?? error);
-      }
-    }
-    const names = Object.keys(importData.remoteProxy);
-    if (names.length > 0) {
-      warnForeignSecrets(importData);
-      warnFixedHostUrls(importData.remoteProxy);
-      try {
-        const imported = await remoteProxy.importRemoteProxies(importData);
-        for (let i = 0; i < imported.length; i++) run.recordSuccess();
-      } catch (error) {
-        printError(error);
-        await recordImportError(run, error, names, directory);
-      }
-    }
-    return run.finish();
+    // `.` and `..` name no remote proxy: the words of a pull
+    if (name) nameInFolder(name);
   } catch (error) {
     printError(error, 'Error importing remote proxies');
-    if (run.hasFailures) run.finish();
+    return false;
   }
-  return false;
+  const run = new OperationRun({ unit: 'remote proxy', allowFailures });
+  const seen = nothingSeenOfFiles();
+  const directory = getFilePath(CONFIG_MANAGER_DIRECTORY);
+  const succeeded = await pushIntoFolder(
+    (reader) =>
+      remoteProxy.pushRemoteProxiesConfig(
+        readerOfFiles(
+          reader,
+          CONFIG_MANAGER_DIRECTORY,
+          name
+            ? (proxy) => {
+                const found = proxy._id === `${REMOTE_PROXY_ID_PREFIX}${name}`;
+                return { keep: found, found };
+              }
+            : undefined,
+          seen,
+          frodo.state
+        )
+      ),
+    'remote proxies',
+    run
+  );
+  if (succeeded === undefined) return false;
+  if (seen.folderMissing || (!name && seen.files === 0)) {
+    printMessage(`No remote proxy files found in ${directory}.`, 'error');
+    return false;
+  }
+  // a file that could not be read may have been the named one: its failure says so
+  if (name && !seen.found && !run.hasFailures) {
+    printMessage(`Remote proxy '${name}' not found in ${directory}.`, 'error');
+    return false;
+  }
+  return run.finish();
 }

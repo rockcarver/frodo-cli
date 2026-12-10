@@ -338,6 +338,9 @@ suite('push all-static against a fake tenant', () => {
         emptyCollections: true,
         realms: ['alpha', 'bravo'],
         idmEntities: { 'ui/themerealm': { _id: 'ui/themerealm', realm: {} } },
+        // the remote proxy of the tree names two ESVs, and the library's push of the remote proxies reads the ESVs of the tenant
+        variables: ['esv-example-proxy-host'],
+        secrets: ['esv-example-proxy'],
         ...(failRequests ? { failRequests } : {}),
       });
     const host = unreachable

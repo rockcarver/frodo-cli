@@ -203,9 +203,9 @@ const lib = {
       ),
       remoteProxy: deep(
         {
-          importRemoteProxies: recorded(
-            'frodo.idm.remoteProxy.importRemoteProxies',
-            async (data) => Object.keys(data.remoteProxy)
+          pushRemoteProxiesConfig: recorded(
+            'frodo.idm.remoteProxy.pushRemoteProxiesConfig',
+            listsTheFiles('remote-proxies', 'frodo.idm.remoteProxy')
           ),
         },
         'frodo.idm.remoteProxy'
@@ -331,8 +331,10 @@ const COMMANDS = [
     command: 'remote-proxies',
     folder: 'remote-proxies',
     shape: 'file',
-    names: true,
-    object: { _id: 'a/b' },
+    // an object is found by the id that its file holds, so the failure names the selector and not a file
+    names: 'selector',
+    object: { _id: 'external.idm/a/b' },
+    objectNamed: (name) => ({ _id: `external.idm/${name}` }),
     run: (name, allowFailures) =>
       configManagerImportRemoteProxies(name, allowFailures),
   },

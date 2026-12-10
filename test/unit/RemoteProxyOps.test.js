@@ -109,7 +109,10 @@ const remoteProxy = {
   deleteRemoteProxies: async () => [],
 };
 
+const realLib = await import('@rockcarver/frodo-lib');
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     utils: {
       getTypedFilename: (name, type) => `${name}.${type}.json`,
@@ -121,7 +124,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       },
       getFilePath: (file) => (baseDirectory ? path.join(baseDirectory, file) : file),
       readJsonFile: (file) => JSON.parse(fs.readFileSync(file, 'utf8')),
-      getWorkingDirectory: () => '.',
+      getWorkingDirectory: () => baseDirectory || '.',
+      assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
     },
     idm: { remoteProxy },
   },
@@ -467,93 +471,95 @@ describe('config-manager export', () => {
 });
 
 describe('config-manager import', () => {
+  // the library's push of the remote proxies (core 0028): as far as these tests see, it lists the folder `remote-proxies`
+  // through the reader it is given, reads each `.json` file, and answers one outcome for each file; the real reader of the
+  // working directory is behind it, so what the command lets the library see is what these tests read
+  let pushed;
+  let failingProxies;
+  let pushFailure;
+  const pushRemoteProxiesConfig = async (reader) => {
+    if (pushFailure) throw pushFailure;
+    const outcomes = [];
+    const listing = (await reader.listDirectory('remote-proxies')) ?? [];
+    for (const entry of listing) {
+      if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
+      const text = await reader.readFile(`remote-proxies/${entry.name}`);
+      let proxy;
+      try {
+        proxy = JSON.parse(text);
+      } catch (error) {
+        outcomes.push({ id: `remote-proxies/${entry.name}`, error });
+        continue;
+      }
+      if (failingProxies.includes(proxy._id)) {
+        outcomes.push({ id: proxy._id, error: new Error('http 500') });
+        continue;
+      }
+      pushed.push(proxy);
+      outcomes.push({ id: proxy._id });
+    }
+    return outcomes;
+  };
+
   const writeProxy = (name, proxy = bearer(name), file = `${name}.json`) => {
     fs.mkdirSync(path.join(baseDirectory, 'remote-proxies'), { recursive: true });
     fs.writeFileSync(path.join(baseDirectory, 'remote-proxies', file), JSON.stringify(proxy));
   };
+  const writeBrokenFile = (name) => {
+    fs.mkdirSync(path.join(baseDirectory, 'remote-proxies'), { recursive: true });
+    fs.writeFileSync(path.join(baseDirectory, 'remote-proxies', `${name}.json`), '{ this is not json');
+  };
+  const ids = () => pushed.map((proxy) => proxy._id).sort();
 
   beforeEach(() => {
     baseDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'remote-proxy-cm-'));
+    pushed = [];
+    failingProxies = [];
+    pushFailure = undefined;
+    remoteProxy.pushRemoteProxiesConfig = pushRemoteProxiesConfig;
   });
   afterEach(() => {
     fs.rmSync(baseDirectory, { recursive: true, force: true });
+    delete remoteProxy.pushRemoteProxiesConfig;
   });
 
-  test('imports every json file of remote-proxies in one call, named after the file', async () => {
+  test('gives the library every json file of remote-proxies, and nothing else', async () => {
     writeProxy('beta');
     writeProxy('alpha-two', bearer('alpha-two', { clientSecret: '&{esv.alpha.two}' }));
     writeProxy('notes', {}, 'notes.txt');
 
     expect(await configManagerImportRemoteProxies()).toBe(true);
 
-    expect(imported).toHaveLength(1);
-    expect(Object.keys(imported[0].remoteProxy)).toEqual(['alpha-two', 'beta']);
-    expect(imported[0].remoteProxy.beta).toEqual(bearer('beta'));
+    expect(ids()).toEqual(['external.idm/alpha-two', 'external.idm/beta']);
+    expect(pushed.find((proxy) => proxy._id === 'external.idm/beta')).toEqual(bearer('beta'));
   });
 
-  test('the files are imported in name order, whatever order the file system lists them in', async () => {
+  test('says nothing about the secrets or the hosts of the files: a pull gives the references and the notices', async () => {
     writeProxy('beta');
-    writeProxy('alpha-two');
-    const readdir = jest
-      .spyOn(fs, 'readdirSync')
-      .mockReturnValue(['beta.json', 'alpha-two.json']);
-
-    try {
-      expect(await configManagerImportRemoteProxies()).toBe(true);
-    } finally {
-      readdir.mockRestore();
-    }
-
-    expect(Object.keys(imported[0].remoteProxy)).toEqual(['alpha-two', 'beta']);
-  });
-
-  test('one proxy by name imports only that file', async () => {
-    writeProxy('beta');
-    writeProxy('alpha-two');
-
-    expect(await configManagerImportRemoteProxies('beta')).toBe(true);
-
-    expect(Object.keys(imported[0].remoteProxy)).toEqual(['beta']);
-  });
-
-  test('a secret encrypted by a tenant warns that its origin is unknown, an ESV placeholder does not', async () => {
-    writeProxy('beta');
-    await configManagerImportRemoteProxies();
-    expect(messages('warn').join('\n')).toContain('an unknown tenant');
-    expect(messages('warn').join('\n')).toContain('beta (clientSecret)');
-
-    printed.length = 0;
-    writeProxy('beta', bearer('beta', { clientSecret: '&{esv.beta}', ...portableUrls }));
-    await configManagerImportRemoteProxies();
-    expect(messages('warn')).toEqual([]);
-  });
-
-  test('files with a URL of a fixed host warn once and are still imported, a placeholder host does not warn', async () => {
-    writeProxy('beta', bearer('beta', { clientSecret: '&{esv.beta}' }));
-    writeProxy('alpha-two', bearer('alpha-two', { clientSecret: '&{esv.alpha.two}', ...portableUrls }));
 
     expect(await configManagerImportRemoteProxies()).toBe(true);
 
-    const warnings = messages('warn');
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('beta (instanceUrl, tokenEndpoint)');
-    expect(warnings[0]).not.toContain('alpha-two');
-    expect(Object.keys(imported[0].remoteProxy)).toEqual(['alpha-two', 'beta']);
+    expect(messages('warn')).toEqual([]);
+    expect(printed).toEqual([]);
   });
 
-  test('a refused import has warned before the library refused it', async () => {
-    writeProxy('beta', bearer('beta', { clientSecret: '&{esv.beta}' }));
-    importFailure = new Error('refused');
+  test('one proxy by name lets the library read only the file that holds that id, whatever the name of the file is', async () => {
+    writeProxy('beta');
+    writeProxy('alpha-two');
+    writeProxy('renamed', bearer('gamma'));
 
-    expect(await configManagerImportRemoteProxies()).toBe(false);
+    expect(await configManagerImportRemoteProxies('beta')).toBe(true);
+    expect(ids()).toEqual(['external.idm/beta']);
 
-    expect(messages('warn').join('\n')).toContain('beta (instanceUrl, tokenEndpoint)');
+    pushed.length = 0;
+    expect(await configManagerImportRemoteProxies('gamma')).toBe(true);
+    expect(ids()).toEqual(['external.idm/gamma']);
   });
 
   test('without a remote-proxies directory nothing is sent and the message names the directory', async () => {
     expect(await configManagerImportRemoteProxies()).toBe(false);
 
-    expect(imported).toEqual([]);
+    expect(pushed).toEqual([]);
     expect(messages('error').join('\n')).toContain(
       `No remote proxy files found in ${path.join(baseDirectory, 'remote-proxies')}.`
     );
@@ -564,99 +570,81 @@ describe('config-manager import', () => {
 
     expect(await configManagerImportRemoteProxies()).toBe(false);
 
-    expect(imported).toEqual([]);
+    expect(pushed).toEqual([]);
     expect(messages('error').join('\n')).toContain('No remote proxy files found');
   });
 
-  test('a name without a file is an error and nothing is sent', async () => {
+  test('a name that no file holds is an error and nothing is sent', async () => {
     writeProxy('beta');
 
     expect(await configManagerImportRemoteProxies('nothing')).toBe(false);
 
-    expect(imported).toEqual([]);
-    expect(messages('error').join('\n')).toContain('Remote proxy file nothing.json not found');
+    expect(pushed).toEqual([]);
+    expect(messages('error').join('\n')).toContain("Remote proxy 'nothing' not found");
   });
 
-  test('a refusal by the library is reported and the result is false', async () => {
+  test('`.` and `..` name no remote proxy, and nothing is read', async () => {
     writeProxy('beta');
-    importFailure = new Error("Remote proxy beta has the id 'external.idm/x'");
+
+    expect(await configManagerImportRemoteProxies('..')).toBe(false);
+    expect(await configManagerImportRemoteProxies('.')).toBe(false);
+
+    expect(pushed).toEqual([]);
+  });
+
+  test('a push that the library throws is reported and the result is false, whatever --allow-failures says', async () => {
+    writeProxy('beta');
+    pushFailure = new Error('cannot list the folder');
 
     expect(await configManagerImportRemoteProxies()).toBe(false);
+    expect(await configManagerImportRemoteProxies(undefined, true)).toBe(false);
 
-    expect(messages('error').join('\n')).toContain("has the id 'external.idm/x'");
+    expect(messages('error').join('\n')).toContain('cannot list the folder');
   });
 
-  const writeBrokenFile = (name) => {
-    fs.mkdirSync(path.join(baseDirectory, 'remote-proxies'), { recursive: true });
-    fs.writeFileSync(path.join(baseDirectory, 'remote-proxies', `${name}.json`), '{ this is not json');
-  };
-
-  test('a file that cannot be read is named in one summary, the other proxies are still imported, and the command fails', async () => {
+  test('a file that cannot be used is named in one summary, the other proxies are still imported, and the command fails', async () => {
     writeProxy('beta');
     writeProxy('alpha-two');
     writeBrokenFile('gamma');
 
     expect(await configManagerImportRemoteProxies()).toBe(false);
 
-    expect(Object.keys(imported[0].remoteProxy)).toEqual(['alpha-two', 'beta']);
-    expect(messages('error').join('\n')).toMatch(/1 of 3 remote proxies failed:\n {2}- gamma\.json: .+/);
+    expect(ids()).toEqual(['external.idm/alpha-two', 'external.idm/beta']);
+    expect(messages('error').join('\n')).toMatch(/1 of 3 remote proxies failed:\n {2}- remote-proxies\/gamma\.json: .+/);
   });
 
-  test('--allow-failures keeps the command successful for a file that cannot be read', async () => {
+  test('--allow-failures keeps the command successful for a file that cannot be used', async () => {
     writeProxy('beta');
     writeBrokenFile('gamma');
 
     expect(await configManagerImportRemoteProxies(undefined, true)).toBe(true);
 
-    expect(Object.keys(imported[0].remoteProxy)).toEqual(['beta']);
+    expect(ids()).toEqual(['external.idm/beta']);
     expect(messages('warn').join('\n')).toContain('1 of 2 remote proxies failed');
   });
 
-  test('a named file that cannot be read fails the command whatever --allow-failures says', async () => {
+  test('a named file that cannot be used fails the command, and the neighbours are not sent', async () => {
+    writeProxy('beta');
     writeBrokenFile('gamma');
 
-    expect(await configManagerImportRemoteProxies('gamma', true)).toBe(false);
+    expect(await configManagerImportRemoteProxies('beta')).toBe(false);
 
-    expect(imported).toEqual([]);
-    expect(everythingPrinted()).not.toContain('remote proxies failed');
+    expect(ids()).toEqual(['external.idm/beta']);
+    expect(messages('error').join('\n')).toContain('1 of 2 remote proxies failed');
   });
 
-  test('a proxy that the library cannot send is named in one summary, the others count as imported', async () => {
+  test('a proxy that the library refuses is named by its id in one summary, the others count as imported', async () => {
     writeProxy('beta');
     writeProxy('alpha-two');
-    importFailure = Object.assign(new Error('Error importing remote proxies'), {
-      originalErrors: [
-        Object.assign(new Error('Error importing remote proxy beta'), {
-          originalErrors: [new Error('http 500')],
-        }),
-      ],
-    });
+    failingProxies = ['external.idm/beta'];
 
     expect(await configManagerImportRemoteProxies()).toBe(false);
-    expect(messages('error')).toContain(
-      '1 of 2 remote proxies failed:\n  - Error importing remote proxy beta: http 500'
-    );
+    expect(messages('error')).toContain('1 of 2 remote proxies failed:\n  - external.idm/beta: http 500');
+    expect(ids()).toEqual(['external.idm/alpha-two']);
 
     printed.length = 0;
     expect(await configManagerImportRemoteProxies(undefined, true)).toBe(true);
     expect(messages('warn').join('\n')).toContain('1 of 2 remote proxies failed');
-  });
-
-  test('a proxy that the library refuses stops the import: the others are not attempted and --allow-failures does not apply', async () => {
-    writeProxy('beta');
-    writeProxy('alpha-two');
-    importFailure = Object.assign(
-      new Error('Remote proxies are not valid, nothing was imported'),
-      { originalErrors: [new Error("Remote proxy beta has the id 'external.idm/x'")] }
-    );
-
-    expect(await configManagerImportRemoteProxies(undefined, true)).toBe(false);
-
-    const output = messages('error').join('\n');
-    expect(output).toContain('1 of 2 remote proxies failed, 1 not attempted:');
-    expect(output).toContain("  - Remote proxy beta has the id 'external.idm/x'");
-    expect(output).toContain('  - alpha-two (not attempted)');
-    expect(output).toContain('--allow-failures does not apply to that.');
   });
 });
 

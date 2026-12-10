@@ -4,6 +4,7 @@ import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportRemoteProxies } from '../../../ops/RemoteProxyOps';
 import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -37,9 +38,14 @@ export default function setup() {
         `  Push one remote proxy:\n` +
         c.command(
           `  $ frodo config push remote-proxies -i ${s.remoteProxyId} ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push remote-proxies --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .multiOp()
+    .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

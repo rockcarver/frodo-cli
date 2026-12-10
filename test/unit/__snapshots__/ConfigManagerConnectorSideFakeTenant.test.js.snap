@@ -6588,9 +6588,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds a placeholder that -E fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -6639,9 +6637,11 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds a placeholder that nothing fills: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-No value found for placeholder "ZION_NOT_SET"
+Error importing remote proxies
+Error processing remote-proxies/zion-proxy.json
+  No value found for placeholder "ZION_NOT_SET"
 1 of 1 remote proxy failed:
-  - zion-proxy.json: No value found for placeholder "ZION_NOT_SET"",
+  - remote-proxies/zion-proxy.json: No value found for placeholder "ZION_NOT_SET"",
   "stdout": "",
 }
 `;
@@ -6662,29 +6662,34 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds a reference to an ESV: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+Error importing remote proxies
+Error processing external.idm/zion-proxy
+  Configuration names an ESV placeholder (&{esv.remote.proxy.zion-proxy.password}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
+    Error reading ESV variables
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/variables
+        Status: 404
+        Code: ERR_BAD_REQUEST
+    Error reading ESV secrets
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/secrets
+        Status: 404
+        Code: ERR_BAD_REQUEST
+The script text or configuration object was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV it names exists, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 remote proxy failed:
+  - external.idm/zion-proxy: Configuration names an ESV placeholder (&{esv.remote.proxy.zion-proxy.password}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.",
   "stdout": "",
 }
 `;
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds a reference to an ESV: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/external.idm/zion-proxy #f77247d4a0": {
-        "_id": "external.idm/zion-proxy",
-        "authType": "basic",
-        "enabled": true,
-        "instanceUrl": "https://zion-proxy.example.com/",
-        "password": "&{esv.remote.proxy.zion-proxy.password}",
-        "userName": "proxy-user",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/external.idm/zion-proxy #f77247d4a0",
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "remote-proxies/zion-proxy.json",
@@ -6695,8 +6700,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds a secret in the clear: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -6729,9 +6733,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds an escaped placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -6780,44 +6782,21 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds no id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+Error importing remote proxies
+Error processing remote-proxies/zion-proxy.json
+  The file remote-proxies/zion-proxy.json holds no _id.
+1 of 1 remote proxy failed:
+  - remote-proxies/zion-proxy.json: The file remote-proxies/zion-proxy.json holds no _id.",
   "stdout": "",
 }
 `;
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that holds no id: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/external.idm/zion-proxy #68e86ceada": {
-        "authType": "basic",
-        "enabled": true,
-        "instanceUrl": "https://zion-proxy.example.com/",
-        "password": {
-          "$crypto": {
-            "type": "x-simple-encryption",
-            "value": {
-              "cipher": "AES/CBC/PKCS5Padding",
-              "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-              "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-              "keySize": 16,
-              "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-              "purpose": "idm.config.encryption",
-              "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-              "stableId": "openidm-sym-default",
-            },
-          },
-        },
-        "userName": "proxy-user",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/external.idm/zion-proxy #68e86ceada",
-  ],
+  "requests": [],
   "untouched": [
     "remote-proxies/zion-proxy.json",
   ],
@@ -6828,12 +6807,12 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error parsing JSON from remote-proxies/matrix-proxy.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: oracle-proxy (password), zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: oracle-proxy (instanceUrl), zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
+Error importing remote proxies
+Error processing remote-proxies/matrix-proxy.json
+  Error parsing JSON from remote-proxies/matrix-proxy.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 remote proxies failed:
-  - matrix-proxy.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - remote-proxies/matrix-proxy.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -6909,12 +6888,12 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON next to good ones: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Error parsing JSON from remote-proxies/matrix-proxy.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: oracle-proxy (password), zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: oracle-proxy (instanceUrl), zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
+Error importing remote proxies
+Error processing remote-proxies/matrix-proxy.json
+  Error parsing JSON from remote-proxies/matrix-proxy.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 remote proxies failed:
-  - matrix-proxy.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - remote-proxies/matrix-proxy.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -6989,8 +6968,12 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON, one other object named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+Error importing remote proxies
+Error processing remote-proxies/matrix-proxy.json
+  Error parsing JSON from remote-proxies/matrix-proxy.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 2 remote proxies failed:
+  - remote-proxies/matrix-proxy.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -7023,7 +7006,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/external.idm/zion-proxy #420684041c",
@@ -7039,12 +7022,11 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file whose id is not an id of the type: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
-Error importing remote proxies: nothing was imported
-  Remote proxy zion-proxy has the id 'managed/user'; expected 'external.idm/zion-proxy'
+Error importing remote proxies
+Error processing remote-proxies/zion-proxy.json
+  The file remote-proxies/zion-proxy.json does not hold an id of this type: it is not the prefix "external.idm/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 1 of 1 remote proxy failed:
-  - Remote proxy zion-proxy has the id 'managed/user'; expected 'external.idm/zion-proxy'",
+  - remote-proxies/zion-proxy.json: The file remote-proxies/zion-proxy.json does not hold an id of this type: it is not the prefix "external.idm/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
   "stdout": "",
 }
 `;
@@ -7065,7 +7047,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that holds a slash: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy file ..%2Fother.json not found in remote-proxies.",
+Remote proxy '../other' not found in remote-proxies.",
   "stdout": "",
 }
 `;
@@ -7112,7 +7094,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy file csv.json not found in remote-proxies.",
+Remote proxy 'csv' not found in remote-proxies.",
   "stdout": "",
 }
 `;
@@ -7135,7 +7117,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: an object that is not in the folder (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy file no-such-object.json not found in remote-proxies.",
+Remote proxy 'no-such-object' not found in remote-proxies.",
   "stdout": "",
 }
 `;
@@ -7157,9 +7139,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: matrix-proxy (password), oracle-proxy (password), zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: matrix-proxy (instanceUrl), oracle-proxy (instanceUrl), zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -7258,9 +7238,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: matrix-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: matrix-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -7329,7 +7307,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the folder of the type is missing, one object named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy file zion-proxy.json not found in remote-proxies.",
+No remote proxy files found in remote-proxies.",
   "stdout": "",
 }
 `;
@@ -7367,12 +7345,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the name given is the name of a file and not the id that the file holds: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: matrix-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: matrix-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
-Error importing remote proxies: nothing was imported
-  Remote proxy matrix-proxy has the id 'external.idm/zion-proxy'; expected 'external.idm/matrix-proxy'
-1 of 1 remote proxy failed:
-  - Remote proxy matrix-proxy has the id 'external.idm/zion-proxy'; expected 'external.idm/matrix-proxy'",
+Remote proxy 'matrix-proxy' not found in remote-proxies.",
   "stdout": "",
 }
 `;
@@ -7393,9 +7366,8 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the tenant refuses a write and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: matrix-proxy (password), oracle-proxy (password), zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: matrix-proxy (instanceUrl), oracle-proxy (instanceUrl), zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
 Error importing remote proxies
+Error processing external.idm/matrix-proxy
   Error updating remote proxy matrix-proxy
     Network error:
       URL: http://127.0.0.1:<port>/openidm/config/external.idm/matrix-proxy
@@ -7404,7 +7376,7 @@ Error importing remote proxies
       Reason: Internal Server Error
       Message: fake tenant operation failed
 1 of 3 remote proxies failed:
-  - Error updating remote proxy matrix-proxy: fake tenant operation failed
+  - external.idm/matrix-proxy: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -7505,9 +7477,8 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the tenant refuses a write: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: matrix-proxy (password), oracle-proxy (password), zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: matrix-proxy (instanceUrl), oracle-proxy (instanceUrl), zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
 Error importing remote proxies
+Error processing external.idm/matrix-proxy
   Error updating remote proxy matrix-proxy
     Network error:
       URL: http://127.0.0.1:<port>/openidm/config/external.idm/matrix-proxy
@@ -7516,7 +7487,7 @@ Error importing remote proxies
       Reason: Internal Server Error
       Message: fake tenant operation failed
 1 of 3 remote proxies failed:
-  - Error updating remote proxy matrix-proxy: fake tenant operation failed",
+  - external.idm/matrix-proxy: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -7615,9 +7586,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the tree uses the application layout and an application owns one object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: matrix-proxy (password), oracle-proxy (password), zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: matrix-proxy (instanceUrl), oracle-proxy (instanceUrl), zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -7718,9 +7687,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the tree uses the application layout and the one object that is named is owned: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.",
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -7772,23 +7739,48 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: two files that hold one id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-These remote proxies carry secrets that were encrypted for an unknown tenant, so this tenant may be unable to use them: matrix-proxy (password), zion-proxy (password). Use ESV placeholders instead.
-These remote proxies address their receiving tenant with a fixed URL, which a promotion carries to the next environment unchanged: matrix-proxy (instanceUrl), zion-proxy (instanceUrl). Make the host an ESV placeholder such as https://&{esv.zion.proxy.host}/openidm/ to let each environment supply its own receiver.
-Error importing remote proxies: nothing was imported
-  Remote proxy matrix-proxy has the id 'external.idm/zion-proxy'; expected 'external.idm/matrix-proxy'
-1 of 2 remote proxies failed, 1 not attempted:
-  - Remote proxy matrix-proxy has the id 'external.idm/zion-proxy'; expected 'external.idm/matrix-proxy'
-  - zion-proxy (not attempted)",
+Error importing remote proxies
+Error processing remote-proxies/zion-proxy.json
+  The file remote-proxies/zion-proxy.json holds the same _id as the file remote-proxies/matrix-proxy.json.
+1 of 2 remote proxies failed:
+  - remote-proxies/zion-proxy.json: The file remote-proxies/zion-proxy.json holds the same _id as the file remote-proxies/matrix-proxy.json.",
   "stdout": "",
 }
 `;
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: two files that hold one id: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /openidm/config/external.idm/zion-proxy #420684041c": {
+        "_id": "external.idm/zion-proxy",
+        "authType": "basic",
+        "enabled": true,
+        "instanceUrl": "https://zion-proxy.example.com/",
+        "password": {
+          "$crypto": {
+            "type": "x-simple-encryption",
+            "value": {
+              "cipher": "AES/CBC/PKCS5Padding",
+              "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
+              "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
+              "keySize": 16,
+              "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
+              "purpose": "idm.config.encryption",
+              "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
+              "stableId": "openidm-sym-default",
+            },
+          },
+        },
+        "userName": "proxy-user",
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /openidm/config/external.idm/zion-proxy #420684041c",
+  ],
   "untouched": [
     "remote-proxies/matrix-proxy.json",
     "remote-proxies/zion-proxy.json",

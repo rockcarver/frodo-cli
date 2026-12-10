@@ -21,7 +21,6 @@ export const ALL_STATIC_STEPS_WITHOUT_ESV_CHECK = [
   'managed-objects',
   'org-privileges',
   'password-policy',
-  'remote-proxies',
   'themes',
   'secretstore-mappings',
   'authn',
