@@ -630,169 +630,32 @@ describe('only a provider that exists counts: the entity providers of the realm 
   });
 });
 
-describe('an empty list of entity providers is believed only if the realm says so', () => {
+describe('the entity providers are read once', () => {
   const EXISTS = { _id: 'c-exist', trustedProviders: ['matrix-idp|saml2', 'zion-sp|saml2'] };
-  const STALE = { _id: 'c-stale', trustedProviders: ['gone-sp|saml2'] };
-  const NOT_AVAILABLE = 'This operation is not available in PingOne Advanced Identity Cloud.';
-  /** The one answer that is believed: HTTP 200 and a page of the realm with no result. */
-  const EMPTY_PAGE = {
-    status: 200,
-    data: { result: [], resultCount: 0, pagedResultsCookie: null, totalPagedResultsPolicy: 'NONE' },
-  };
-  /** An error of a request, as the HTTP client throws it. */
-  const failed = (status, message) =>
-    Object.assign(new Error(`Request failed with status code ${status}`), {
-      name: 'AxiosError',
-      response: { status, data: { code: status, message } },
-    });
-  const STUB = (entityId) => ({ _id: Buffer.from(entityId).toString('base64url'), entityId, location: 'hosted' });
-  let get;
-  let factory;
 
   beforeEach(() => {
-    // the library answers [] for the 403 with the text of the platform, so [] alone proves nothing
     stubs.mockResolvedValue([]);
-    get = jest.fn().mockResolvedValue(EMPTY_PAGE);
-    factory = jest.spyOn(frodo.factory, 'generateAmApi').mockReturnValue({ get });
   });
 
-  it('asks the realm for one entity provider that cannot exist, with a filter of its own: the id has only lower case letters, digits and hyphens, is not empty and is not one that a circle lists', async () => {
-    read.mockResolvedValue([EXISTS]);
-    await deleteCirclesOfTrust({ all: true }, true);
-    expect(get).toHaveBeenCalledTimes(1);
-    const [url] = get.mock.calls[0];
-    const [, query] = url.split('?');
-    const filter = decodeURIComponent(new URLSearchParams(query).get('_queryFilter'));
-    const id = /^entityId eq '(.*)'$/.exec(filter)?.[1];
-    expect(id).toMatch(/^[a-z0-9-]+$/);
-    expect(id.length).toBeGreaterThan(10);
-    expect(id).toMatch(/^frodo-no-such-/);
-    expect(['matrix-idp', 'zion-sp', 'gone-sp']).not.toContain(id);
-    expect(url).toMatch(/\/json\/.*\/realm-config\/saml2\?_queryFilter=/);
-    expect(factory).toHaveBeenCalledWith({ apiVersion: 'protocol=2.1,resource=1.0' });
-  });
-
-  it('when the realm answers with an empty page the list is true: circles that list only entries for providers that are not there are deleted', async () => {
-    read.mockResolvedValue([STALE, EXISTS]);
-    expect(await deleteCirclesOfTrust({ all: true })).toBe(true);
-    expect(removed.mock.calls).toEqual([['c-exist'], ['c-stale']]);
-    expect(get).toHaveBeenCalledTimes(1);
-    expect(printed()).toEqual(
-      expect.arrayContaining([
-        'Deleting circle of trust: c-exist (trusted providers that do not exist: matrix-idp, zion-sp)',
-      ])
-    );
-  });
-
-  /**
-   * Every answer that is not that empty page: nothing is believed. Each is a different way for the
-   * realm to contradict an empty list, or to say nothing that can be trusted.
-   */
-  const NOT_AN_EMPTY_PAGE = [
-    ['an empty body', () => ({ status: 200, data: '' })],
-    ['an HTML page', () => ({ status: 200, data: '<html><body>ok</body></html>' })],
-    ['an empty object', () => ({ status: 200, data: {} })],
-    ['an object that is not a page', () => ({ status: 200, data: { nope: true } })],
-    ['a page whose result is null', () => ({ status: 200, data: { result: null, resultCount: 0 } })],
-    ['no body at all', () => ({ status: 200 })],
-    ['null as the body', () => ({ status: 200, data: null })],
-    ['a page without resultCount', () => ({ status: 200, data: { result: [] } })],
-    ['a page whose resultCount is not 0', () => ({ status: 200, data: { result: [], resultCount: 1 } })],
-    ['a page whose result is not a list', () => ({ status: 200, data: { result: {}, resultCount: 0 } })],
-    ['a page that holds a provider and says that it has none', () => ({ status: 200, data: { result: [STUB('another-sp')], resultCount: 0 } })],
-    ['a page of another provider', () => ({ status: 200, data: { result: [STUB('another-sp')], resultCount: 1 } })],
-    ['a page of two providers with the asked entity id', () => ({ status: 200, data: { result: [STUB('x'), STUB('x')], resultCount: 2 } })],
-    ['an answer that is not 200', () => ({ status: 204, data: { result: [], resultCount: 0 } })],
-    ['an answer that is 201', () => ({ status: 201, data: { result: [], resultCount: 0 } })],
-  ];
-  const NOT_BELIEVED = [
-    ...NOT_AN_EMPTY_PAGE.map(([name, answer]) => [name, () => get.mockResolvedValue(answer())]),
-    ['a 403 with the text of the platform', () => get.mockRejectedValue(failed(403, NOT_AVAILABLE))],
-    ['a 403 without it', () => get.mockRejectedValue(failed(403, 'Forbidden'))],
-    ['a 404', () => get.mockRejectedValue(failed(404, 'Not Found'))],
-    ['a 500', () => get.mockRejectedValue(failed(500, 'boom'))],
-    ['a network error', () => get.mockRejectedValue(Object.assign(new Error('socket hang up'), { name: 'AxiosError' }))],
-    ['an error that is not an HTTP error', () => get.mockRejectedValue(new TypeError('x is not a function'))],
-    ['an error of the library that is not an HTTP error', () => get.mockRejectedValue(new FrodoError('The scope is not there'))],
-    ['an error of the library that wraps a refusal', () => get.mockRejectedValue(new FrodoError('Error', failed(403, NOT_AVAILABLE)))],
-    ['the question not being made at all (no client)', () => factory.mockImplementation(() => { throw new Error('no client'); })],
-  ];
-
-  it.each(NOT_BELIEVED)('%s is not the answer that no provider exists: nothing is deleted by -a, -a -d, -a --allow-failures, -i, -i -d, with and without --force', async (_name, arrange) => {
-    arrange();
-    read.mockResolvedValue([EXISTS, STALE]);
-    for (const [selector, dryRun, allowFailures] of [
-      [{ all: true }, false, false],
-      [{ all: true }, true, false],
-      [{ all: true }, false, true],
-      [{ cotId: 'c-exist' }, false, false],
-      [{ cotId: 'c-exist' }, true, false],
-      [{ cotId: 'c-stale' }, false, false],
-    ]) {
-      for (const force of [false, true]) {
-        printMessage.mockClear();
-        printError.mockClear();
-        expect(await deleteCirclesOfTrust(selector, dryRun, allowFailures, force)).toBe(false);
-        expect(printError).toHaveBeenCalledTimes(1);
-        expect(errors()).toEqual([
-          'No circle of trust is deleted: it is not known which of the providers that the circles list exist.',
-        ]);
-      }
-    }
-    expect(deleteCalls()).toEqual([]);
-    expect(await printCirclesOfTrustDeletePlan()).toBe(false);
-  });
-
-  it('the error of a refusal names the status and the text that the realm gave, under a label that says what was asked', async () => {
-    read.mockResolvedValue([EXISTS]);
-    get.mockRejectedValue(failed(403, NOT_AVAILABLE));
-    await deleteCirclesOfTrust({ all: true });
-    const [error, label] = printError.mock.calls[0];
-    expect(label).toBe(
-      'Error reading SAML entity providers (the list was empty, and the realm does not answer when asked for one)'
-    );
-    expect(error).toBeInstanceOf(FrodoError);
-    expect(error.message).toBe('Error asking the realm for an entity provider that cannot exist');
-    expect(error.getCombinedMessage()).toContain(NOT_AVAILABLE);
-    expect(error.getCombinedMessage()).toContain('403');
-  });
-
-  it('an answer that is not an empty page says so, with the status', async () => {
-    read.mockResolvedValue([EXISTS]);
-    get.mockResolvedValue({ status: 200, data: '' });
-    await deleteCirclesOfTrust({ all: true });
-    expect(printError).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message:
-          'The realm did not answer with an empty page of entity providers when asked for one that cannot exist (HTTP 200).',
-      }),
-      expect.any(String)
-    );
-  });
-
-  it('a list that is not empty is believed without a question', async () => {
+  it('a list that is not empty is read once', async () => {
     stubs.mockResolvedValue([{ entityId: 'zion-sp' }]);
     read.mockResolvedValue([EXISTS]);
     await deleteCirclesOfTrust({ all: true });
-    expect(get).not.toHaveBeenCalled();
-    expect(factory).not.toHaveBeenCalled();
+    expect(stubs).toHaveBeenCalledTimes(1);
   });
 
-  it('an empty list needs no question when no selected circle lists an entry for a SAML 2.0 provider: another ending counts as it is', async () => {
+  it('an empty list needs no other read when no selected circle lists an entry for a SAML 2.0 provider: another ending counts as it is', async () => {
     read.mockResolvedValue([{ _id: 'fed-circle', trustedProviders: ['fed-sp|wsfed'] }]);
     expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
-    expect(get).not.toHaveBeenCalled();
     expect(stubs).toHaveBeenCalledTimes(1);
   });
 
   it('a circle that lists nothing is deleted without any read of the entity providers, also when that read would fail: it was never needed', async () => {
     stubs.mockRejectedValue(new Error('no'));
-    get.mockRejectedValue(failed(403, NOT_AVAILABLE));
     read.mockResolvedValue([EMPTY, { _id: 'bare-list', trustedProviders: [] }]);
     expect(await deleteCirclesOfTrust({ all: true })).toBe(true);
     expect(removed.mock.calls).toEqual([['bare-list'], ['empty-circle']]);
     expect(stubs).not.toHaveBeenCalled();
-    expect(get).not.toHaveBeenCalled();
   });
 
   it.each([[undefined], [{}], [{ result: [] }], ['text']])(

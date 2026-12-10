@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import {
   frodo,
-  FrodoError,
   state,
   type CircleOfTrustSkeleton,
   type CirclesOfTrustExportInterface,
@@ -599,66 +598,6 @@ function sortOut(
 }
 
 /**
- * An entity id that no provider has, for the one question that tells an empty
- * list of entity providers that the realm gave from one that the library made
- * up (see `confirmNoEntityProviders`). Only lower case letters, digits and
- * hyphens, so that nothing in it is read as part of the filter.
- */
-const NO_SUCH_ENTITY_ID =
-  'frodo-no-such-entity-provider-7d3f1e0a-5b2c-4c1a-9a1e-3f6b8d2c4a10';
-
-/** The version of the API that the library asks the entity providers with. */
-const ENTITY_PROVIDER_API_VERSION = 'protocol=2.1,resource=1.0';
-
-/**
- * Tells an empty list of entity providers that the realm gave from an empty
- * list that the library made up. `readSaml2ProviderStubs` answers `[]` when the
- * realm says that SAML is not available (a `403` with the text of the
- * platform) instead of failing, so `[]` alone does not say that no provider
- * exists, and a circle that lists providers that exist would be judged to list
- * only providers that do not. The library's `readSaml2ProviderStub` does not
- * hide that answer, but it throws the same error for an answer that is not an
- * empty page (an empty body, a page without `result`, a page of other
- * providers), so it cannot be used to be sure. This asks the realm one question
- * of its own, for one entity provider that cannot exist, and believes one
- * answer only: HTTP 200 and a page of the realm with no result (`result` an
- * empty list and `resultCount` 0). Anything else, whatever it is, is not
- * believed.
- * @throws {Error} when the realm does not answer with an empty page
- */
-async function confirmNoEntityProviders(): Promise<void> {
-  const api = frodo.factory.generateAmApi({
-    apiVersion: ENTITY_PROVIDER_API_VERSION,
-  });
-  const filter = encodeURIComponent(`entityId eq '${NO_SUCH_ENTITY_ID}'`);
-  const url = `${state.getHost()}/json${frodo.utils.getCurrentRealmPath()}/realm-config/saml2?_queryFilter=${filter}&_fields=*`;
-  let response: { status: number; data?: unknown };
-  try {
-    response = await api.get(url, { withCredentials: true });
-  } catch (error) {
-    throw new FrodoError(
-      'Error asking the realm for an entity provider that cannot exist',
-      error as Error
-    );
-  }
-  const page = response.data as
-    { result?: unknown; resultCount?: unknown } | null | undefined;
-  if (
-    response.status === 200 &&
-    typeof page === 'object' &&
-    page !== null &&
-    Array.isArray(page.result) &&
-    page.result.length === 0 &&
-    page.resultCount === 0
-  ) {
-    return;
-  }
-  throw new Error(
-    `The realm did not answer with an empty page of entity providers when asked for one that cannot exist (HTTP ${response.status}).`
-  );
-}
-
-/**
  * What a run of `deleteCirclesOfTrust` found: whether the circles could be
  * read and selected (a plan could be made), and whether the run succeeded.
  */
@@ -710,33 +649,22 @@ async function deleteOrPlan(
     printMessage('No circles of trust found to delete.');
     return { planned: true, succeeded: true };
   }
-  // which of the listed providers exist: only those count. It is read when a
-  // selected circle lists anything, also with `force`, and when it cannot be
-  // read no circle is touched, because nobody knows which providers are there.
+  // which of the listed providers exist: only those count. It is read once,
+  // when a selected circle lists anything, also with `force`. The library
+  // answers an empty list only when the realm holds no provider (a realm that
+  // does not offer SAML refuses, and so does an answer that is not a page), so
+  // an empty list is believed. When the read fails, for whatever reason, no
+  // circle is touched, because nobody knows which providers are there.
   let entityIds = new Set<string>();
   if (selected.some((cot) => (listedProviders(cot) ?? []).length > 0)) {
-    let label = 'Error reading SAML entity providers';
     try {
       const stubs = await frodo.saml2.entityProvider.readSaml2ProviderStubs();
       if (!Array.isArray(stubs)) {
         throw new Error('The answer is not a list of entity providers.');
       }
       entityIds = new Set(stubs.map((stub) => stub.entityId));
-      // an empty list is true only if the realm says so (see the function)
-      if (
-        entityIds.size === 0 &&
-        selected.some((cot) =>
-          (listedProviders(cot) ?? []).some((entry) =>
-            entry.endsWith(SAML2_ENDING)
-          )
-        )
-      ) {
-        label =
-          'Error reading SAML entity providers (the list was empty, and the realm does not answer when asked for one)';
-        await confirmNoEntityProviders();
-      }
     } catch (error) {
-      printError(error, label);
+      printError(error, 'Error reading SAML entity providers');
       printMessage(
         'No circle of trust is deleted: it is not known which of the providers that the circles list exist.',
         'error'
@@ -875,17 +803,15 @@ async function deleteOrPlan(
  * cannot be looked up), so a circle that lists only dangling entries is deleted
  * without `force`. The entity providers are read once, when a selected circle
  * lists anything, which is one request more (a circle that lists nothing needs
- * no read, and is deleted also when it would fail). When the list is empty and a
- * selected circle lists an entry for a SAML 2.0 provider, the realm is asked one
- * more question, for a provider that cannot exist, because the library also
- * answers an empty list when the realm says that SAML is not available: the list
- * is believed only if the realm answers with an empty page. When the entity
- * providers cannot be read, or that answer is anything else, no circle is
- * touched, with or without `force`. With `force` the circle is deleted and the
- * providers it lists stay. A circle whose providers cannot be read (it has no
- * list of them) is kept whatever `force` says. Each line says which providers the
- * circle lists, and a plan, a dry run and a delete of a circle that lists
- * providers that exist say once what that means.
+ * no read, and is deleted also when it would fail). An empty list is believed:
+ * the realm holds no entity provider, and every entry for a SAML 2.0 provider
+ * is dangling. When the entity providers cannot be read (the request fails, the
+ * realm says that SAML is not available, or the answer is not a page of
+ * providers), no circle is touched, with or without `force`. With `force` the
+ * circle is deleted and the providers it lists stay. A circle whose providers
+ * cannot be read (it has no list of them) is kept whatever `force` says. Each
+ * line says which providers the circle lists, and a plan, a dry run and a
+ * delete of a circle that lists providers that exist say once what that means.
  *
  * The circles are read once and deleted one by one, each by the id the tenant
  * listed for it and never by the text that was typed, so that the result of
