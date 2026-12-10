@@ -177,6 +177,21 @@ describe('pipeline.yml splits the test job into shards', () => {
     expect(jestStep().match(/^\s+run:/gm)).toHaveLength(1);
   });
 
+  it('does not let the job as a whole pass when a shard fails (no continue-on-error on the job, whatever its value)', () => {
+    // At job level a failed job reaches `needs.test.result` as success. The
+    // steps have their own `continue-on-error` (eight spaces), the job has none.
+    expect(test).not.toMatch(/^ {4}continue-on-error:/m);
+  });
+
+  it('ends a hung shard after a time that no healthy shard comes near (timeout-minutes between 20 and 45)', () => {
+    // The slowest of 28 shard jobs took 13.1 minutes; GitHub's default is 360,
+    // and a hung shard keeps `Test gate` and the release path pending that long.
+    const limit = test.match(/^ {4}timeout-minutes: (\d+)\s*$/m);
+    expect(limit).not.toBeNull();
+    expect(Number(limit[1])).toBeGreaterThanOrEqual(20);
+    expect(Number(limit[1])).toBeLessThanOrEqual(45);
+  });
+
   it('runs the version check on every shard, because every shard builds its own binary', () => {
     expect(step('Build SEA binary')).toContain('npm run build:binary');
     expect(step('Version Test')).toContain('./dist-sea/frodo -v');
@@ -225,7 +240,8 @@ describe('pipeline.yml splits the test job into shards', () => {
   it('keeps the job name, its needs and its condition, and the gate and the binary job keep waiting for it', () => {
     expect(test).toContain("name: 'Test'");
     expect(test).toContain('needs: [build, changes]');
-    expect(test).toContain("if: needs.changes.outputs.code == 'true'");
+    // the whole line: `... || true` would run the tests for every pull request
+    expect(test).toMatch(/^ {4}if: needs\.changes\.outputs\.code == 'true'\s*$/m);
     expect(test).toContain('node-version: [26]');
     expect(job('test-gate')).toContain("result='${{ needs.test.result }}'");
     expect(job('test-gate')).toMatch(/needs: \[build, changes, test, guidance\]/);

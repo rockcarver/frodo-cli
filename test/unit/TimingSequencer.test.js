@@ -446,6 +446,21 @@ describe('test/jest-timings.json', () => {
     expect(text).toBe(`${JSON.stringify(sorted, null, 2)}\n`);
   });
 
+  it('rounds to 0.1 second, the one decimal that the refresh recipe writes', () => {
+    for (const [rel, seconds] of Object.entries(timings)) {
+      expect({
+        rel,
+        tenths: Math.round(seconds * 10) / 10 === seconds,
+      }).toEqual({ rel, tenths: true });
+    }
+  });
+
+  it('is the file that the sequencer reads (a wrong path would split every shard by file size alone)', () => {
+    const read = new TimingSequencer({}).timings();
+    expect(read.size).toBe(Object.keys(timings).length);
+    expect([...read]).toEqual(Object.entries(timings));
+  });
+
   it('holds no timestamp or other field that is not a suite', () => {
     expect(
       Object.keys(timings).filter((k) => !/\.test\.(js|ts)$/.test(k))

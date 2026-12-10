@@ -315,6 +315,12 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     # You must use a Linux environment when using service containers or container jobs
     runs-on: ubuntu-latest
+    # A shard that hangs (a PTY child that keeps Jest's worker open) would hold
+    # `Test gate` and the release path for GitHub's default of 360 minutes. The
+    # slowest shard job seen took 13.1 minutes (28 jobs); at 30 a hung shard
+    # fails, the gate goes red, and the other shards still run to the end
+    # because fail-fast is false.
+    timeout-minutes: 30
     strategy:
       # Report every red shard, not only the first one, and let "Re-run failed
       # jobs" repeat only the shards that failed.
