@@ -181,6 +181,45 @@ describe('the IGA workflows', () => {
   });
 });
 
+describe('a workflow that does not say whether it is mutable', () => {
+  // the library types `mutable` as a required boolean, so a tenant always says it; when a listing leaves it out, the
+  // workflow is taken for one that the platform ships and is kept, which is the safe way round
+  test('is kept as read-only, and one that says mutable: true is not', () => {
+    expect(
+      workflowCandidates([
+        { id: 'x', status: 'draft' },
+        { id: 'y', status: 'draft', mutable: true },
+      ])
+    ).toEqual([
+      {
+        id: 'x',
+        label: 'x (draft)',
+        keep: 'it is read-only',
+        item: { id: 'x', status: 'draft' },
+      },
+      {
+        id: 'y',
+        label: 'y (draft)',
+        keep: undefined,
+        item: { id: 'y', status: 'draft' },
+      },
+    ]);
+  });
+
+  test('the step sends no delete for it, in a run, and says that it keeps it', async () => {
+    tenant.workflows = [
+      { id: 'x', status: 'draft' },
+      { id: 'y', status: 'draft', mutable: true },
+    ];
+
+    const outcome = await run(deleteIgaWorkflows);
+
+    expect(outcome.ok).toBe(true);
+    expect(deletes()).toEqual(['delete draft y force=false']);
+    expect(text()).toContain("Keeping workflow 'x (draft)': it is read-only.");
+  });
+});
+
 describe('the remote proxies', () => {
   test('deletes every remote proxy by its name, in the order of the names', async () => {
     const outcome = await run(deleteRemoteProxiesOfTenant);
