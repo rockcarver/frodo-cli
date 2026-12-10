@@ -144,10 +144,18 @@ function reasonOf(error: unknown): string {
   return message.split('\n')[0].trim();
 }
 
-/** The unit in the plural when there is not exactly one: policy, policies. */
+/**
+ * The unit in the plural when there is not exactly one: policy, policies. A unit
+ * of the form `<noun> of <noun>` takes the plural on its first noun: circle of
+ * trust, circles of trust.
+ */
 function pluralOf(unit: string, count: number): string {
   if (count === 1) return unit;
-  return /[^aeiou]y$/i.test(unit) ? `${unit.slice(0, -1)}ies` : `${unit}s`;
+  const [head, ...rest] = unit.split(' of ');
+  const plural = /[^aeiou]y$/i.test(head)
+    ? `${head.slice(0, -1)}ies`
+    : `${head}s`;
+  return [plural, ...rest].join(' of ');
 }
 
 /** The errors a library function nested in a combined error, if it did. */

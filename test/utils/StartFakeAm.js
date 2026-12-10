@@ -65,6 +65,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {{ lock?: { result: string, promotionId?: string }, lockId?: string, lockRequest?: 'refuse' | 'refuse-but-lock' | 'conflict', foreignLockId?: string, lockPolls?: number, unlockPolls?: number, onLockRead?: Record<string, { result: string, promotionId?: string }>, unlockRequest?: 'refuse', status?: object | object[], promote?: object[], rollback?: object[] }} [options.promotion] makes the fake serve the environment promotion API of a Cloud tenant as a small state machine (the lock, the promotion status, the promote and rollback requests, and the service account scopes a login reads): the lock before the first request, the id a lock request gets, requests that are refused or that conflict with a lock of somebody else, state polls that answer `locking` or `unlocking` first (they wait for real), a hook that changes the lock just before the n-th state read, the status before any request (one answer, or a list with one per read), and one scripted run (`{ request: 'refuse' }` or `{ statuses: [...] }`) per promote and per rollback request; the request log shows every call and its body (default: the API answers 404). See the header of FakeAm.mjs for the details
  * @param {{ otlp?: object[], splunk?: object[] }} [options.telemetry] the log exporters of a Cloud tenant by category (each `{ id, ...settings }`), which the fake serves as `GET /environment/telemetry` and changes: `DELETE /environment/telemetry/<category>/<id>` removes one and answers it, `404` for one it does not hold (default: the routes answer as any other that nothing serves does)
  * @param {{ _id: string, name?: string, description?: string, privileges?: object[] }[]} [options.internalRoles] the internal roles of IDM, which the fake serves as `GET /openidm/internal/role?_queryFilter=true` in IDM's page shape (`_pageSize`, `_pagedResultsCookie`, `_fields`; every role with a `_rev`) and changes: `DELETE /openidm/internal/role/<id>` removes one and answers it, `404` for one it does not hold, and `PUT /openidm/internal/role/<id>` replaces one or creates it (`_id` taken from the URL; the request log holds every body); the built-in roles are served and deleted like the others, so the request log shows exactly what a command sent (default: the routes answer as any other that nothing serves does)
+ * @param {Record<string, { _id: string, trustedProviders?: string[], status?: string }[]>} [options.circlesOfTrust] the SAML circles of trust of each realm (`/` is the root realm), as `{ <realm>: [circle] }`, which the fake serves as `GET .../realm-config/federation/circlesoftrust?_queryFilter=true` (every circle with a `_rev` and its `_type`) and `GET .../circlesoftrust/<id>`, and changes: `DELETE .../circlesoftrust/<id>` removes one and answers it with `200`, `404` for one the realm does not hold; a circle is deleted whatever providers it lists, and the SAML entity providers are not touched, so the request log shows exactly what a command sent (default: the routes answer as any other that nothing serves does)
  * @param {boolean} [options.cimdRootDenied] makes the root realm answer the type list and the profiles with the Cloud `403` "This operation is not available in PingOne Advanced Identity Cloud."
  * @returns {Promise<{ port: number, stop: () => void }>}
  */
@@ -110,6 +111,7 @@ export async function startFakeAm({
   telemetry,
   contentSecurityPolicy,
   internalRoles,
+  circlesOfTrust,
   recordHeaders,
   idmSchemaProperties,
   managedObjects,
@@ -264,6 +266,14 @@ export async function startFakeAm({
             FAKE_AM_INTERNAL_ROLES_FILE: written(
               'internal-roles.json',
               internalRoles
+            ),
+          }
+        : {}),
+      ...(circlesOfTrust
+        ? {
+            FAKE_AM_CIRCLES_OF_TRUST_FILE: written(
+              'circles-of-trust.json',
+              circlesOfTrust
             ),
           }
         : {}),
