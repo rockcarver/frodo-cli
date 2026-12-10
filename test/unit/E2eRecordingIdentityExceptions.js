@@ -737,10 +737,10 @@ export const RENAMED = [
   },
   {
     file: 'config-manager-push-remote-proxies.e2e.test.js',
-    cmd: 'frodo config-manager push remote-proxies -i zz-e2e-proxy -D test/e2e/exports/fr-config-manager/cloud',
+    cmd: 'frodo config-manager push remote-proxies -i zz-e2e-proxy -D test/e2e/exports/fr-config-manager/cloud --allow-unresolved-esv',
     was: 'frodo config-manager push remote-proxies -n zz-e2e-proxy -D test/e2e/exports/fr-config-manager/cloud',
     pin: '0_n_D',
-    why: SELECTORS_RECORD_WHY,
+    why: `${SELECTORS_RECORD_WHY}; also, the library's push reads the lists of ESVs before it writes a proxy whose file names one, and the recording holds no such read, so the test passes --allow-unresolved-esv (the library then makes no ESV request); a recording with the two reads replaces the option.`,
   },
   {
     file: 'config-manager-pull-authz-policies.e2e.test.js',
