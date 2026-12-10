@@ -1067,8 +1067,9 @@ entity provider, so every such entry is dangling. The entity providers are read
 only when a selected circle lists something: circles that list nothing are
 deleted without any read, also when that read would fail, and when some
 selected circle does list something and the read fails (the realm says that
-SAML is not available, the request fails, or the answer is not a list of
-providers), no circle of the run is deleted. **A circle of
+SAML is not available, the request fails, or the answer is not the whole list of
+providers: not a page, a page that was cut, or items that are not providers), no
+circle of the run is deleted, those that list nothing included. **A circle of
 trust that lists a provider that exists is not deleted without `--force`**:
 `-i` exits with code 1 and names the providers that exist (`Circle of trust
 'matrix-circle' lists providers (matrix-idp, zion-sp), so it is not deleted.
@@ -1081,11 +1082,11 @@ there is no federation between them through it, so every plan, dry run and
 delete line names the providers the circle lists and the entries for providers
 that do not exist (`Deleting circle of trust: matrix-circle (trusted providers:
 matrix-idp, zion-sp; trusted providers that do not exist: old-sp)`) and says
-once, after the lines, what that means. **No circle is deleted when the entity
-providers cannot be read**, also with `--force`, and a circle whose providers the
-tenant does not say (it has no list of them) is never deleted, also with
-`--force`. `-d` shows what it would delete, what it would keep and what
-`--force` would do, and deletes nothing; `-a` shows that plan before it asks (on
+once, after the lines, what that means. **When a selected circle lists anything
+and the entity providers cannot be read, no circle of the run is deleted**, also
+with `--force`, and a circle whose providers the tenant does not say (it has no
+list of them) is never deleted, also with `--force`. `-d` shows what it would
+delete, what it would keep and what `--force` would do, and deletes nothing; `-a` shows that plan before it asks (on
 a terminal, with the answer defaulting to no), and without a terminal `-a` is
 refused before the login and exits with code 1 unless you pass `-y`: `Pass
 -y/--yes to delete without asking, or --dry-run to only show what would be
@@ -1093,14 +1094,25 @@ deleted.` `-i --force` asks the same way, on a terminal, and is refused without
 one unless you pass `-y` or `-d`; `-i` without `--force` never asks. The
 question names the host and the realm. The command runs every delete, prints one
 summary and exits with code 1 if any failed; `--allow-failures` keeps the exit
-code at 0 for a delete that failed. A circle whose id the library does not take
-for one name (it holds `/`, `\`, `?`, `#` or `%`, a control character, or starts
-or ends with a blank, or is `.` or `..`) is in the plan, and its delete is
-refused by the library as one failed item: the summary names it and the others
-are still deleted. An id with a `;` is not refused: the library sends it as it
-is, and a server may read what follows the `;` as a path parameter. A realm
-without circles of trust is nothing to delete and exits with code 0. It works on
-every deployment type, and `-i` gets a picker on a terminal. See
+code at 0 for a delete that failed. **A circle that the tenant lists with an id
+that is not a plain name is not deleted, and no request is sent for it**: an id
+with a `/`, `\`, `?`, `#`, `%` or `;`, a `..`, a control character, a blank at
+its start or end, or that is blank or `.` is a failed circle in the plan, the
+dry run and the run, the summary names it, the others are still deleted, the
+exit code is 1, and `--allow-failures` forgives it like a failed delete (never
+when a circle was kept). The library does not refuse these ids itself: with
+frodo-lib 5.0.0-71 it refuses only some of them (`#`, `\`, a control character, a
+blank at the end, `.`, `..`) and sends the others as they are, so a circle
+listed as `a?b` would be requested as `a` with a query, which may address the
+circle `a` that the command had kept, and `a/b` as a path below another circle
+(see [an id selector is a plain name in every command](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md),
+a listed id is a plain name too). An id that is typed with `-i` is refused while
+the command line is parsed, by the selector check of every command. A realm without circles
+of trust is nothing to delete and exits with code 0. `-i` gets a picker on a
+terminal. What was run: the command, against a fake tenant that is shaped like
+Advanced Identity Cloud and in a terminal, and nothing against a tenant of any
+deployment type (Cloud, ForgeOps or classic); the first run on a tenant is still
+to come. See
 [a command that can delete more than the one object it names asks first](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md)
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
