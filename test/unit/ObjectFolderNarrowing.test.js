@@ -294,7 +294,11 @@ describe('readerOfObjectFolders', () => {
     expect(await reader.listDirectory(FOLDER)).toEqual([
       { name: 'zion-echo', isDirectory: true },
     ]);
-    expect(seen).toEqual({ folderMissing: false, found: true });
+    expect(seen).toEqual({
+      folderMissing: false,
+      found: true,
+      leftOut: [],
+    });
   });
 
   it('keeps a folder whose JSON is not JSON, is not an object, or cannot be read, so that the library fails it', async () => {

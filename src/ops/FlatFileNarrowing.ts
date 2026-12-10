@@ -162,7 +162,9 @@ export function readerOfFiles(
       for (const [path, reason] of listedAfter.refused) {
         refused.set(path, reason);
       }
-      return [...passed, ...listedAfter.kept];
+      // the listing as it was, without the entries that the library is not given: the order is the order of its writes
+      const given = new Set([...passed, ...listedAfter.kept]);
+      return listing.filter((entry) => given.has(entry));
     },
   };
 }
