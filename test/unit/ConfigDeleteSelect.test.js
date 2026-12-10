@@ -223,14 +223,18 @@ describe('a delete', () => {
     const list = async () => [{ id: 'one' }, { id: 'a/b' }];
 
     const plan = await selectPlanDelete(step({ list, dryRun: true }).options);
+    const planned = text();
+    printed.length = 0;
     const forgiven = await selectPlanDelete(
       step({ list, allowFailures: true }).options
     );
 
     expect(plan.ok).toBe(false);
     expect(plan.leftIds).toEqual(['a/b']);
-    expect(text()).toContain("Dry run: would delete OAuth2 client 'one'");
-    expect(text()).not.toContain("would delete OAuth2 client 'a/b'");
+    expect(planned).toContain("Dry run: would delete OAuth2 client 'one'");
+    expect(planned).not.toContain("would delete OAuth2 client 'a/b'");
+    // the summary of the plan counts the planned object as a run counts a delete one
+    expect(planned).toMatch(/1 of 2 OAuth2 clients failed/);
     expect(forgiven.ok).toBe(true);
     expect(forgiven.leftIds).toEqual(['a/b']);
   });
