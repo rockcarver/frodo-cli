@@ -40,7 +40,7 @@ suite('config push connector-mappings (fake tenant)', () => {
     fs.rmSync(work, { recursive: true, force: true });
   });
 
-  async function push() {
+  async function push(...more) {
     fakeAm = await startFakeAm({
       journey: 'service-account',
       recordPath: record,
@@ -57,6 +57,7 @@ suite('config push connector-mappings (fake tenant)', () => {
           'alpha',
           '--type',
           'cloud',
+          ...more,
         ],
         {
           cwd: work,
@@ -95,9 +96,9 @@ suite('config push connector-mappings (fake tenant)', () => {
     );
 
   it(
-    'refuses an empty mappings folder without sending a write',
+    'refuses an empty mappings folder without sending a write, also when -y says that the deletion needs no question',
     async () => {
-      const { code, output } = await push();
+      const { code, output } = await push('-y');
 
       expect(code).toBe(1);
       expect(output).toContain(
@@ -109,7 +110,7 @@ suite('config push connector-mappings (fake tenant)', () => {
   );
 
   it(
-    'writes the mappings from a populated folder',
+    'writes the mappings from a populated folder (-y: the tenant holds a mapping that the folder lacks)',
     async () => {
       const mapping = {
         name: 'newMapping',
@@ -123,7 +124,7 @@ suite('config push connector-mappings (fake tenant)', () => {
         JSON.stringify(mapping)
       );
 
-      const { code } = await push();
+      const { code } = await push('-y');
 
       expect(code).toBe(0);
       expect(writes()).toHaveLength(1);
@@ -135,6 +136,48 @@ suite('config push connector-mappings (fake tenant)', () => {
         _id: 'sync',
         mappings: [mapping],
       });
+    },
+    TIMEOUT
+  );
+
+  it(
+    'without -y and without a terminal refuses to delete the mapping that the folder lacks, names -y and --dry-run, and sends nothing',
+    async () => {
+      const folder = path.join(work, 'sync/mappings/newMapping');
+      fs.mkdirSync(folder);
+      fs.writeFileSync(
+        path.join(folder, 'newMapping.json'),
+        JSON.stringify({ name: 'newMapping', source: 'a', target: 'b' })
+      );
+
+      const { code, output } = await push();
+
+      expect(code).toBe(1);
+      expect(output).toContain('Refusing to delete 1 connector mapping');
+      expect(output).toContain('-y/--yes');
+      expect(output).toContain('--dry-run');
+      expect(output).toContain('Nothing was sent.');
+      expect(writes()).toEqual([]);
+    },
+    TIMEOUT
+  );
+
+  it(
+    '--dry-run shows what would be replaced, added and deleted and sends nothing',
+    async () => {
+      const folder = path.join(work, 'sync/mappings/newMapping');
+      fs.mkdirSync(folder);
+      fs.writeFileSync(
+        path.join(folder, 'newMapping.json'),
+        JSON.stringify({ name: 'newMapping', source: 'a', target: 'b' })
+      );
+
+      const { code, output } = await push('--dry-run');
+
+      expect(code).toBe(0);
+      expect(output).toContain('existing');
+      expect(output).toContain('newMapping');
+      expect(writes()).toEqual([]);
     },
     TIMEOUT
   );

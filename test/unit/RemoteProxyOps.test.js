@@ -623,14 +623,38 @@ describe('config-manager import', () => {
     expect(messages('warn').join('\n')).toContain('1 of 2 remote proxies failed');
   });
 
-  test('a named file that cannot be used fails the command, and the neighbours are not sent', async () => {
+  test('a named proxy that is found and written leaves a broken neighbour alone: one line says so, and the command succeeds', async () => {
     writeProxy('beta');
     writeBrokenFile('gamma');
 
-    expect(await configManagerImportRemoteProxies('beta')).toBe(false);
+    expect(await configManagerImportRemoteProxies('beta')).toBe(true);
 
     expect(ids()).toEqual(['external.idm/beta']);
-    expect(messages('error').join('\n')).toContain('1 of 2 remote proxies failed');
+    expect(messages('warn').join('\n')).toContain(
+      'remote-proxies/gamma.json cannot be read as the JSON of a remote proxy, and the remote proxy that was named is in another file, so it was left alone.'
+    );
+    expect(messages('error')).toEqual([]);
+  });
+
+  test('a named proxy that is not found while a file could not be read fails the command with the error of that file', async () => {
+    writeProxy('beta');
+    writeBrokenFile('gamma');
+
+    expect(await configManagerImportRemoteProxies('delta')).toBe(false);
+
+    expect(ids()).toEqual([]);
+    expect(messages('error').join('\n')).toContain('1 of 1 remote proxy failed');
+    expect(messages('error').join('\n')).toContain('remote-proxies/gamma.json');
+  });
+
+  test('a named file that is itself broken fails the command', async () => {
+    writeProxy('beta');
+    writeBrokenFile('gamma');
+
+    expect(await configManagerImportRemoteProxies('gamma')).toBe(false);
+
+    expect(ids()).toEqual([]);
+    expect(messages('error').join('\n')).toContain('remote-proxies/gamma.json');
   });
 
   test('a proxy that the library refuses is named by its id in one summary, the others count as imported', async () => {
