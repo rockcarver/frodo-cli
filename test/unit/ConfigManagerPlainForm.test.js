@@ -256,7 +256,7 @@ const PUSHES = {
   authn: fails(/No authentication file found to import/),
   connectors: fails(/No connector definition folder found/),
   'connector-mappings': fails(
-    /Nothing was sent: the file set holds no mapping/
+    /No connector mappings to import: the folder '.*mappings' does not exist/
   ),
   cors: fails(/No CORS file found: .*cors-config\.json does not exist/),
   'oauth-cimd-profiles': fails(
