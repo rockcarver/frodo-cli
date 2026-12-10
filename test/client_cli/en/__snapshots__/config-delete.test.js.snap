@@ -28,10 +28,11 @@ Options:
                     a summary of what failed and exits with code 1.
   -d, --dry-run     Show what would be deleted, in the order it would be
                     deleted, and delete nothing. The exit code is 1 for what the
-                    plan already shows as kept; it cannot know that a delete
-                    will fail (a delete that fails, an id that the library
-                    refuses, a name that IDM cannot address), so a real run can
-                    exit 1 where the plan exits 0.
+                    plan already shows as kept or refused (an id that is not a
+                    plain name is refused in a plan as in a run); it cannot know
+                    that a delete will fail (a delete that fails, an id that the
+                    library refuses, a name that IDM cannot address), so a real
+                    run can exit 1 where the plan exits 0.
   --dynamic         Delete only dynamic configuration: what an environment
                     promotion does not carry (applications, policies, OAuth2
                     clients, agents, SAML providers and, after them, circles of

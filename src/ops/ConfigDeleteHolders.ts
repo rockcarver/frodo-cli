@@ -21,11 +21,13 @@ import { isSelf, type SelfIdentity } from './ConfigDeleteSelf';
  * is a subtype of the agent supertype, but it has a step of its own, so the
  * step of the agents leaves it to that step, as the delete of all agents does.
  * The circles of trust of a realm are deleted by the step of the SAML
- * providers, after the providers that they list: no regular command deletes
- * them, so the step lists them, names what it keeps and deletes one at a time.
- * A circle that still lists a provider that was not deleted is kept, and that
- * is a refusal that no option forgives; `--force` deletes it anyway (the
- * provider stays), as it deletes a journey that something still names.
+ * providers, after the providers that they list, like any other configuration
+ * ([the record on deleting the whole configuration, circles of trust included](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0068-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration-circles-of-trust-included.md),
+ * proposed): the step lists them, names what it keeps and deletes one at a time,
+ * by the rule of `frodo saml cot delete`. A circle that still lists a provider
+ * that was not deleted is kept, and that is a refusal that no option forgives;
+ * `--force` deletes it anyway (the provider stays), as it deletes a journey that
+ * something still names.
  */
 
 /** Why an object that the run logs in with is kept. */

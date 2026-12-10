@@ -104,7 +104,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     phase: 'realm',
     category: 'dynamic',
     deployments: ALL,
-    composes: 'saml delete -a',
+    composes: 'saml delete -a, saml cot delete -a',
     never: [],
     sparesBaseline: false,
   },

@@ -33,7 +33,7 @@ test("the help of 'config delete' does not claim that a plan gives the exit code
     const flat = stdout.replace(/\s+/g, ' ');
     expect(flat).not.toContain('The exit code is what a real run would give');
     expect(flat).toContain(
-        'The exit code is 1 for what the plan already shows as kept; it cannot know that a delete will fail (a delete that fails, an id that the library refuses, a name that IDM cannot address), so a real run can exit 1 where the plan exits 0.'
+        'The exit code is 1 for what the plan already shows as kept or refused (an id that is not a plain name is refused in a plan as in a run); it cannot know that a delete will fail (a delete that fails, an id that the library refuses, a name that IDM cannot address), so a real run can exit 1 where the plan exits 0.'
     );
 });
 
@@ -79,7 +79,7 @@ test("the full help of 'config delete' says what the examples do, and that a jou
     expect(flat).not.toContain('may be deleted');
 });
 
-test("the help of 'config delete' says that circles of trust are deleted after the SAML providers, names the record that is proposed for it, and says that a journey of a holder that is still there is kept", async () => {
+test("the help of 'config delete' says that circles of trust are deleted by 'frodo saml cot delete' and after the SAML providers by this command, names the record that is proposed for it, and says that a journey of a holder that is still there is kept", async () => {
     // -h: the type is named in the line of --dynamic, in the order in which it is deleted
     expect(stdout.replace(/\s+/g, ' ')).toContain(
         'SAML providers and, after them, circles of trust'
@@ -87,18 +87,20 @@ test("the help of 'config delete' says that circles of trust are deleted after t
     const { stdout: full } = await exec('frodo config delete -hhh');
     const flat = full.replace(/\s+/g, ' ');
     expect(flat).toContain(
-        'The circles of trust of a realm are deleted after its SAML providers, and no other command deletes them yet'
+        'The circles of trust of a realm are deleted by frodo saml cot delete and by this command, which deletes them after the SAML providers and keeps the guard of frodo saml cot delete'
     );
     expect(flat).toContain(
-        '(the command can only look up SAML 2.0 providers, so a listed provider that is not SAML 2.0 counts as one that exists), unless --force deletes it anyway (the provider stays; the lines of a circle name the providers that it lists)'
+        '(the command can only look up SAML 2.0 providers, so a listed provider that is not SAML 2.0 counts as one that exists, and a SAML 2.0 provider that this run deletes does not), unless --force deletes it anyway (the provider stays; the lines of a circle name the providers that it lists)'
     );
-    // the help does not name a command that this build does not have
-    expect(flat).not.toContain('frodo saml cot delete');
+    expect(flat).not.toContain('no other command deletes them');
     expect(flat).toContain('and no circle is touched when the providers cannot be read, also with --force.');
     expect(flat).toContain(
         'So is a journey that the identity the run logs in as names (an OAuth2 client or an AI agent that the run spares): it is never cleared, so the journey stays, and the exit code is 1.'
     );
-    expect(flat).toContain('https://github.com/rockcarver/frodo-cli/pull/1617');
+    expect(flat).toContain(
+        'https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0068-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration-circles-of-trust-included.md'
+    );
+    expect(flat).not.toContain('pull/1617');
     expect(flat).toContain(
         'That includes a journey named by an object whose delete failed: the object is still there, so the journey is kept.'
     );
