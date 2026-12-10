@@ -506,10 +506,12 @@ function deletedWords(names: string[], unnamed: number): string {
  *   mappings;
  * - otherwise asks, on a terminal, and refuses without one.
  * @param {ReplacementGuard} guard what the command line said
+ * @param {{ names: string[]; unusable: string[] }} folderHeld optional: the mappings that the folder holds, when the caller has read them already. Default: read them here
  * @returns {Promise<'go' | 'preview' | 'refused'>} `go` when the push may be made, `preview` when a dry run has said what it would replace and the folder is to be checked, `refused` when nothing was sent and the command fails (the reason is printed)
  */
 async function guardOfReplacement(
-  guard: ReplacementGuard
+  guard: ReplacementGuard,
+  folderHeld?: { names: string[]; unusable: string[] }
 ): Promise<'go' | 'preview' | 'refused'> {
   if (guard.yes && !guard.dryRun) return 'go';
   let held: { names: string[]; unnamed: number };
@@ -520,7 +522,7 @@ async function guardOfReplacement(
     return 'refused';
   }
   const { names: tenant, unnamed } = held;
-  const { names: folder, unusable } = await mappingsInFolder();
+  const { names: folder, unusable } = folderHeld ?? (await mappingsInFolder());
   const deleted = tenant.filter((name) => !folder.includes(name));
   const replaced = [...new Set(folder)].filter((name) => tenant.includes(name));
   const added = [...new Set(folder)].filter((name) => !tenant.includes(name));
@@ -575,15 +577,18 @@ function ownedObjectsOfTree(): OwnedObjects | undefined {
  * {@link configManagerImportMappings} when that step would replace the `sync` configuration of the tenant and delete a mapping
  * that the folder lacks, with the same read, the same plan and the same words, and never otherwise:
  * - with `--yes` it asks nothing and reads nothing;
- * - a tree that uses the application layout writes the mappings one at a time and deletes none, and a tree whose application
- *   folders cannot be read is the step's own failure to report (it sends nothing): no question for either.
+ * - a tree that uses the application layout writes the mappings one at a time and deletes none: no question;
+ * - a tree whose application folders cannot be read, a folder `sync/mappings` that cannot be listed, and a folder that holds no
+ *   mapping folder at all are the step's own business (it fails by itself, with its own words, or refuses the empty list, and
+ *   in each case sends nothing and deletes nothing): no question, and the other steps of the run go on as they always did.
  * The caller asks only when the step is to run: a tree without the folder `sync/mappings` skips the step, and nothing is asked
- * for it. The step itself then runs without a guard, as it always did.
- * @param {ReplacementGuard} guard what the command line said (`yes`), and whether the refusal may name `--dry-run`
+ * for it. The step itself then runs without a guard, as it always did. A dry run is not offered here: a preview that let the
+ * run go on and write would be a half dry run.
+ * @param {Pick<ReplacementGuard, 'yes' | 'dryRunAvailable'>} guard what the command line said (`yes`), and whether the refusal may name `--dry-run`
  * @returns {Promise<boolean>} true if the run may go on, false when nothing is to be sent (the reason is printed)
  */
 export async function guardPushOfAllMappings(
-  guard: ReplacementGuard
+  guard: Pick<ReplacementGuard, 'yes' | 'dryRunAvailable'>
 ): Promise<boolean> {
   if (guard.yes) return true;
   try {
@@ -593,7 +598,16 @@ export async function guardPushOfAllMappings(
     // the step reads the same folders and fails with its own words; it sends nothing
     return true;
   }
-  return (await guardOfReplacement(guard)) !== 'refused';
+  let held: { names: string[]; unusable: string[] };
+  try {
+    held = await mappingsInFolder();
+  } catch {
+    // the folder cannot be listed: the step fails by itself with its own words, and the other steps run (fail late)
+    return true;
+  }
+  // a folder with no mapping folder in it: the step refuses the empty list and sends nothing
+  if (held.names.length === 0) return true;
+  return (await guardOfReplacement(guard, held)) !== 'refused';
 }
 
 /**
@@ -641,8 +655,8 @@ function readerThatRefusesOneFolder(
  * refers to, through the library's file-set push (`pushConnectorMappingsConfig`, run through `pushIntoFolder`).
  * Pushing all the mappings of a tree that does not use the application layout replaces the `sync` configuration of the tenant
  * (`replaceAll`) and so deletes the mappings that the folder lacks: with `guard` it first says what it would replace, add and
- * delete, and asks on a terminal when it would delete (see {@link guardOfReplacement}); without `guard` (the steps of `push
- * all-static` and `pull all`) it is the push that it always was. A push that names a mapping, or of a tree that uses the
+ * delete, and asks on a terminal when it would delete (see {@link guardOfReplacement}); without `guard` (the step of `push
+ * all-static`, whose run asks before its first step writes: see {@link guardPushOfAllMappings}) it is the push that it always was. A push that names a mapping, or of a tree that uses the
  * application layout, writes the mappings one at a time and deletes none.
  * In a tree that uses the application layout (decision record 0042) a mapping that an application
  * owns is not imported here: `push apps` imports it from the folder of the application. A
