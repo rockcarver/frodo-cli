@@ -16,7 +16,7 @@ flowchart TD
     PR["PR to main<br/>or push to main"] --> CH["Detect code changes<br/>(skips tests for docs-only PRs)"]
     CH -->|"guidance files, no code"| G["Validate guidance<br/>(decision records, skills, rule files, Dependabot policy)"]
     PR --> B["Build<br/>(version bump, dist bundle)<br/>required check"]
-    B --> T["Test (26)"]
+    B --> T["Test (26, 1) to (26, 4)<br/>(the Jest suites, four shards in parallel)"]
     B --> X["Cross-Platform Tests<br/>(credential file permissions)"]
     T --> TG["Test gate<br/>required check"]
     G --> TG
@@ -43,8 +43,8 @@ flowchart TD
 
 The workflow runs on:
 
-- **Pull requests to `main`** — validation only: Build, the Node test matrix,
-  cross-platform tests, and the linux-x64 binary build (it needs no secrets,
+- **Pull requests to `main`** — validation only: Build, the Jest suites (four
+  shards in parallel), cross-platform tests, and the linux-x64 binary build (it needs no secrets,
   so PRs exercise the whole binary path). Release jobs are skipped.
 - **Pushes to `main`** — the same validation, plus the Live Tenant Smoke
   Test. No publishing, no release. A push that changes only files the
@@ -197,8 +197,8 @@ minute, most of it `npm ci`. The same command runs locally.
 Runs on Node 24 (the npm support floor; the Build job only produces the npm
 bundle). Note this job intentionally does NOT build the SEA binary — that
 requires Node 26 and is the binary jobs' product (see
-[BUILD-ENV.md](BUILD-ENV.md) §6). The Test job pins Node 26 and runs the
-suite against the SEA binary itself.
+[BUILD-ENV.md](BUILD-ENV.md) §6). The Test job pins Node 26; each of its
+shards builds the SEA binary itself and runs its share of the suites against it.
 
 ### Pull request rules
 
@@ -239,13 +239,19 @@ titles and descriptions of what merged.
 
 ### Test
 
-- **Test (26)**: the full jest suite (≈632 suites, ≈1,950 tests,
-  ≈8,500 snapshots) serially, on Node 26 — the version the shipped SEA
-  binary embeds, and the only one the CLI supports (engines ≥26 since
-  #741). frodo-lib keeps the full 22/24/26 matrix in its own pipeline.
-  Uses Python 3.11 for the PTY-based shell tests. The suite runs against
-  the freshly built SEA binary (pinned via `tools/with-frodo-bin.mjs`), not
-  an npm install.
+- **Test (26, 1) to Test (26, 4)**: the full jest suite (about 1,300 suites,
+  25,000 tests and 11,500 snapshots in December 2026) on Node 26 — the version
+  the shipped SEA binary embeds, and the only one the CLI supports (engines
+  ≥26 since #741). frodo-lib keeps the full 22/24/26 matrix in its own
+  pipeline. The suites are split over **four shards**, one runner each, all
+  four in parallel; inside a runner Jest runs its suites in parallel workers
+  (one fewer than the cores). Uses Python 3.11 for the PTY-based shell tests.
+  Every shard builds the freshly built SEA binary itself (about 15 seconds, pinned
+  via `tools/with-frodo-bin.mjs`) and tests that one, not an npm install and
+  not a binary handed over by another job: a built binary passed through an
+  artifact could not be cheaper than building it, and it would let a shard test
+  something other than its own checkout. The job is named `Test (26, <shard>)`;
+  no ruleset names it (see [Test gate](#test-gate)).
 - **Live Tenant Smoke Test** (push/release only): runs against a real
   tenant using service credentials (`FRODO_SA_ID`/`FRODO_SA_JWK`), through a
   squid proxy service container. Its `Proxy Tests` step runs `frodo conn save`
@@ -275,17 +281,221 @@ titles and descriptions of what merged.
   creates credential files with restrictive permissions on Windows, macOS
   and Linux.
 
+#### The shards of the Test job
+
+- **How many.** `SHARDS: 4` is the one number, in the workflow's `env`. The
+  matrix of the job lists `shard: [1, 2, 3, 4]` by hand, because a matrix is
+  built before any `env` exists, and the Jest step passes
+  `--shard=${{ matrix.shard }}/${{ env.SHARDS }}`. A shard that no job runs
+  would silently drop its share of the suites, so
+  `test/unit/PipelineClassification.test.js` fails when the list is not 1 to
+  `SHARDS`, when the step divides by anything else, when `fail-fast` is not
+  `false` (every red shard is reported, and "Re-run failed jobs" repeats only
+  the red ones), when anything is appended to the Jest command (a `|| true`
+  would turn a red shard green), and when the gate or the binary jobs no longer
+  wait for the job. To change the number, change both places and this page; no
+  repository setting is involved.
+- **How the suites are split.** Jest's own `--shard` cuts the list of suites,
+  sorted by the hash of their path, into slices of equal *count*. A handful of
+  suites of 100 to 370 seconds (the fake-tenant and PTY suites) decides how long a
+  shard takes, so equal counts leave one shard longer than another (a
+  simulation from five runs: the slowest shard of the hash split took 11 to 28 %
+  longer than one of a split by duration). `tools/TimingSequencer.cjs` (`jest.testSequencer`
+  in `package.json`, `@jest/test-sequencer` as an exact devDependency) replaces
+  only `shard()`: longest suite first, each into the shard with the least load so
+  far, ties by path. Every shard job computes the same split from the same
+  list, so every suite is in exactly one shard for any shard count;
+  `test/unit/TimingSequencer.test.js` checks that for 1 to 8 shards over a
+  fixture and over the real list of suites. Without `--shard` (`npm test`) the
+  sequencer changes nothing.
+- **The timings file** `test/jest-timings.json` maps a suite (posix path from the
+  repository root) to seconds, for the suites of 2 seconds or more (343 of
+  1,342 in December 2026). It is a **hint, never a fact**: a wrong, old or
+  missing number costs balance, never correctness (a path that no longer exists
+  is ignored, a file that cannot be read gives a warning and a split by file
+  size). A suite that the file does not list is estimated at 1 second plus a
+  quarter second per KB of its file, so about three quarters of the suites are
+  estimated that way by design (the file lists only the slow ones). The
+  estimate is a weak hint: a suite that is not listed took 0.85 seconds on
+  average in the first runs, file size predicts the time of the fake-tenant and
+  PTY suites (correlation about 0.7) and hardly of any other kind (0.2), and in
+  a simulation over the CI runs every slope from 0 to 1.5 seconds per KB
+  balanced the shards alike within the noise. What moves the balance is how old
+  the file is. The quarter second is a choice, not a fit: it puts a large new
+  suite ahead of the small ones, and it makes the printed loads (see "Reading
+  the balance") larger than the suite time that a run measures. The file in
+  the repository was made by the recipe below from the Jest results of four CI
+  runs of 9 December 2026 (three runs of the pull request that introduced the
+  shards and one `ci-only` dispatch of it); its first version, from five runs
+  of 2 to 9 December on earlier code, listed 221 suites.
+- **Refreshing it** is done by hand for now. A tool for it,
+  `tools/update-test-timings.mjs`, is a follow-up: it does not exist yet.
+  Use the median of **at least three runs**, never one: runners differ in
+  speed (up to 1.6 times between two shards of one run, and the suite time of
+  one shard moved by 1.45 times between two runs of the same split), and a
+  file made from one run bakes that runner's speed in. The artifacts of a run
+  live 14 days. For each run (a green run of `main`, or of a pull request, of
+  the code that you want to balance), download them into a folder of their own:
+  `gh run download <run id> -R rockcarver/frodo-cli -p 'jest-results-node-26-shard-*' -D run-<n>`.
+  The Jest JSON has no `perfStats`: the time of a suite is `endTime - startTime`
+  of its entry in `testResults`, and its `name` is an absolute path on the
+  runner (`/home/runner/work/frodo-cli/frodo-cli/test/unit/X.test.js`), which
+  must be made relative to the repository root. Per suite take the median over
+  the runs, round it to 0.1 second, keep the suites of 2 seconds or more that
+  were seen in at least three runs, and write the file with sorted keys through
+  `JSON.stringify(timings, null, 2)` and a newline (the test checks that format,
+  so that a refresh shows only what changed). This script, saved outside the
+  repository and run from its root as
+  `node refresh-timings.mjs run-*/jest-results-node-26-shard-*/jest-shard-?.json`,
+  made the file that is in the repository:
+
+  ```js
+  import fs from 'node:fs';
+
+  const runner = '/home/runner/work/frodo-cli/frodo-cli/'; // $GITHUB_WORKSPACE of the job
+  const seconds = {};
+  for (const file of process.argv.slice(2)) {
+    for (const t of JSON.parse(fs.readFileSync(file, 'utf8')).testResults) {
+      (seconds[t.name.replace(runner, '')] ??= []).push((t.endTime - t.startTime) / 1000);
+    }
+  }
+  const median = (a) => {
+    const s = [...a].sort((x, y) => x - y);
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  };
+  const timings = {};
+  for (const name of Object.keys(seconds).sort()) {
+    const rounded = Math.round(median(seconds[name]) * 10) / 10;
+    if (seconds[name].length >= 3 && rounded >= 2) timings[name] = rounded;
+  }
+  fs.writeFileSync('test/jest-timings.json', JSON.stringify(timings, null, 2) + '\n');
+  console.log(`${Object.keys(timings).length} suites of ${Object.keys(seconds).length}`);
+  ```
+
+  Refresh it when the slowest shard took more than 25 % longer jest time than
+  the mean of the four in each of three runs in a row (the step summaries show
+  the jest time of every shard), or when a suite of 30 seconds or more that the
+  file does not list shows up in the uploaded Jest results (a pull request that
+  adds a fake-tenant or PTY suite is the usual cause); at the latest monthly.
+  Why these numbers: runner speed alone moves one shard by 20 % or more in some
+  runs (two of the three runs of one and the same split: 9.6, 27.5 and 21.9 %),
+  so one run never decides; none of the seven runs of this pull request had
+  three in a row above 25 %, so the rule stays quiet on noise and fires when
+  the same shard is heavy again and again. 30 seconds is a suite that the
+  estimate from the file size (a few seconds) gets wrong by a factor of ten;
+  the 49-second PTY suite that came with `main` is the example. The next run is
+  the check: a refreshed file is in-sample for the runs it was made from.
+- **Reading the balance.** Every shard writes one line to its step summary
+  (`tools/jest-shard-summary.mjs`): its suites and tests, the jest time, the
+  suite time (the sum of the time of its suites), and what the sequencer
+  expected of it as seconds and as a share of all shards. Four equal jest times
+  mean a good balance. The expected seconds are the sequencer's own estimates
+  added up: the split makes the four expected loads equal by construction (they
+  print as 25.0 % each), so the line states the plan and cannot show that it
+  went wrong, and their sum is larger than the suite time that a run measures
+  (the real suite time of a shard moves by up to 1.6 times from one runner to
+  the next). Compare the jest times of the four shards, not the expected shares.
+  The same file, `jest-shard-<n>.json`, and the sequencer's report are uploaded
+  as the artifact `jest-results-node-26-shard-<n>` (14 days). The Jest file
+  holds the path, status, start and end time of every suite and the title,
+  status and duration of every test (about 3 MB per shard, 200 KB zipped), and
+  in a red shard the failure messages; nothing else. Unlike a log, an artifact
+  is not masked, so no test may print a secret. The summary and the upload may
+  fail without changing the result of the job.
+- **A red shard.** `--json --outputFile` writes the result to a file and leaves
+  the log as it was: the failing test is printed in the log of its shard, with
+  its name and its message, and `Test gate` is red. The other shards run to the
+  end.
+- **A hung shard.** The `test` job has `timeout-minutes: 30`; the slowest shard
+  job in 28 jobs of seven runs took 13.1 minutes, so a healthy shard needs less
+  than half of it even on a slow runner. A shard that hangs (a PTY child that
+  keeps Jest's worker open, a test that never ends) fails when the 30 minutes
+  are over instead of after GitHub's default of 360, the gate goes red, and the
+  other shards still run to the end because `fail-fast` is `false`. "Re-run
+  failed jobs" repeats that one shard. Without the limit, `Test gate` and
+  `linux-x64-binary-release` wait for the whole matrix and the pull request
+  cannot merge for up to six hours, and on `main` the next push queues behind
+  the hung run.
+- **One shard on your machine:** `npm run test:only -- --shard=2/4` runs the
+  second of the four sets of suites that CI runs (and prints the sequencer's
+  line); the sets are balanced by time, not quarters of a list in path order.
+  Give it no path pattern: the pattern is applied before the split, so a
+  shard of the few suites that match can be empty and Jest then says "No tests
+  found" and exits 1. The split does not depend on the test mode, so the set
+  is the same for `npm run test:binary`, but that script needs `dist-sea/frodo`: run
+  `npm run build:binary` first. On a fresh clone `test:binary` otherwise waits
+  ten minutes and fails, because `.dist-sea-build.lock` is committed and its
+  presence is read as another process building the binary
+  (`test/e2e/utils/FrodoBinary.cjs`); removing the file by hand is the other way
+  out until [#1660](https://github.com/rockcarver/frodo-cli/pull/1660) stops
+  tracking it. Without `--shard` everything runs, as before.
+- **What was measured, and what not.** Before the change the required wall of a
+  pull request was 36.9 minutes (median, 90th percentile 44.7, 21 pull requests
+  of 1 to 9 December 2026) and 98 % of the 34.5 minutes of the `Test (26)` job
+  was the Jest step; the suite grew by about 4 minutes a week for six weeks. A
+  model from five runs predicted about 13.6 minutes for four shards balanced by
+  duration. Seven runs of the change on 9 and 10 December 2026 (six of the pull
+  request that introduced the shards, one a `ci-only` dispatch of it) took
+  12.2, 14.2, 14.6, 13.4, 13.2, 15.3 and 15.1 minutes from the start of the run
+  to the last required check (mean 14.0), and 574 to 738 seconds of jest on
+  their slowest shard. The unsharded run of the base commit
+  on `main` took 34.5 minutes and 1,871 seconds of jest, and the unsharded run
+  of `main` that ran beside the fifth of the seven (the same code, without the
+  pull request) took 38.8 minutes (the `Test (26)` job 36.7 minutes, 2,160
+  seconds of jest): the unsharded job varies with the runner it draws, and so
+  does each shard. The suites, tests, snapshots, skipped and todo tests of the
+  four shards add up to that run plus what the pull request added (1,342 suites
+  = 1,340 + 2, 25,408 tests = 25,344 + 64).
+  The slowest shard took 8.7 to 20.3 % more jest time than the mean of its four
+  with the first timings file (four runs), and about 9.6, 27.5 and 21.9 % with
+  the refreshed one (the last three runs: 0.29, 0.34 and 0.34 of the jest time
+  of the unsharded run of the same code, where the model said 0.26). Runner
+  speed is the main cause. The last three runs ran the same split (same code,
+  same file); the suite time of their shards was 1,878, 1,644, 1,527 and 1,809
+  seconds, then 1,919, 1,339, 2,210 and 1,464, then 1,712, 1,686, 2,195 and
+  1,607: shard 3 took 1.45 times as long in the second run as in the first and
+  shards 2 and 4 0.81 times, for every kind of suite alike. The suites that the
+  file lists ran at 1.16, 1.03, 0.92 and 1.09 of their recorded seconds in the
+  shards of the first of the three runs, at 1.19, 0.84, 1.33 and 0.89 in the
+  second and at 1.06, 1.05, 1.32 and 0.97 in the third, so the slowest runner of
+  a run was 1.26, 1.58 and 1.36 times as slow as its fastest. Divided by that
+  speed, the shards of the three runs are within 1.6, 2.1 and 1.8 % of equal.
+  So the split is as good as the simulation said, and what the 9.6, 27.5 and
+  21.9 % measure is the runner, which a static plan cannot see. The second cause
+  is new suites: all three runs included a PTY suite of 49 seconds that came
+  with `main` and is not in the file (it is estimated at a few seconds from its
+  size). A simulation (not a run) said that a file made from the first
+  run splits the suite times of the next runs to within 2.5 to 5 % of equal; one
+  run is not a distribution, and the refresh recipe above has to be repeated as
+  the suite grows. Not measured: how the concurrency limit of the organization
+  (20 jobs on the Free plan, shared by all repositories) behaves when several pull requests run at
+  once (a run now holds four runners, and the four shard jobs add up to 38 to
+  43 minutes of runner time against 32 to 37 for the one job, so throughput at the
+  limit falls by that factor); how long the balance of a refreshed file holds
+  as the suite grows; any effect on flaky PTY suites of drawing four runners
+  instead of one; and the skipped matrix of a pull request that changes no
+  code, which cannot be shown on `main` before this change is merged. The
+  gate's reading of a skipped matrix is unchanged and covered by
+  `test/unit/PipelineClassification.test.js`; GitHub's reporting of a skipped
+  matrix is shown on runs that exist already: the CLI run
+  [48111462709](https://github.com/rockcarver/frodo-cli/actions/runs/48111462709)
+  (a pull request without code: `Test` skipped, `Test gate` green) and the
+  frodo-lib run
+  [48216062691](https://github.com/rockcarver/frodo-lib/actions/runs/48216062691)
+  (three Node versions behind one skipped `Test`, `Test gate` green).
+
 ### Test gate
 
 `Test gate` is a tiny aggregator job that runs after the `Test` matrix and
-fails if **any** matrix leg failed. It exists because of how branch
+fails if **any** matrix leg (any Node version, any shard) failed. It exists because of how branch
 protection works: the ruleset must name required checks exactly, and the
-required-check name of a matrix job includes its matrix value
-(`Test (22)`, `Test (26)` …). If the ruleset named those directly, every
-Node version added or retired would require a ruleset edit. Instead the
-ruleset requires the single, stable name `Test gate`, whose outcome is
-derived from the whole matrix — so the Node version list can change freely
-without ever touching repository settings.
+required-check name of a matrix job includes its matrix values
+(`Test (22)`, `Test (26, 1)` …). If the ruleset named those directly, every
+Node version added or retired, and every shard added, would require a ruleset
+edit. Instead the ruleset requires the single, stable name `Test gate`, whose
+outcome is derived from the whole matrix — so the Node version list and the
+number of shards can change freely without ever touching repository settings.
 
 The job uses `if: ${{ !cancelled() }}` so it still runs (and fails) when a
 matrix leg is cancelled or skipped, which a plain `needs` alone would
