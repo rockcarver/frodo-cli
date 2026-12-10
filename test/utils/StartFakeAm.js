@@ -35,6 +35,7 @@ const fakeAmPath = fileURLToPath(new URL('./FakeAm.mjs', import.meta.url));
  * @param {string[]} [options.services] ids the list of AM services (realm and global) answers with (default: it answers 404)
  * @param {{ realms: Record<string, { _id: string, nextDescendents?: { _id: string, _type: { _id: string } }[] }[]>, global?: { _id: string, singleton?: boolean, nextDescendents?: object[] }[], unavailable?: string[] }} [options.realmServices] the AM services of each realm (`/` is the root realm) and the global ones, as a store that a delete changes: the list, one service, its next descendents, and the delete of a next descendent and of a service; the ids in `unavailable` answer the read of their next descendents with the Cloud `403`; a realm that is not named answers `404` (default: the routes answer as they do with `services`)
  * @param {{ stores: { _id: string, type: string }[], mappings?: Record<string, { secretId: string, aliases?: string[] }[]> }} [options.secretStores] the secret stores of the realm and their mappings (default: they answer 404)
+ * @param {Record<string, object>} [options.authnSettings] the authentication settings of each realm (`/` is the root realm), as `{ <realm>: { ...settings } }`, which the fake serves as `GET .../realm-config/authentication`, replaces on a `PUT` and answers with that body; a realm that is not named answers `404`; the request log holds the body of every write (default: the route answers as it did)
  * @param {string[]} [options.trees] journey names the journey list of the realm answers with; an empty array is a realm without journeys (default: it answers 404)
  * @param {object[]} [options.users] managed users the fake serves under /openidm/managed/ (`_id`, `userName`, `givenName`, `sn`, `mail`)
  * @param {string[]} [options.managedTypes] managed object type names the fake's config entity answers with (for catalog enrichment)
@@ -91,6 +92,7 @@ export async function startFakeAm({
   services,
   realmServices,
   secretStores,
+  authnSettings,
   trees,
   usersCap,
   sessionTtlSeconds,
@@ -192,6 +194,14 @@ export async function startFakeAm({
             FAKE_AM_SECRET_STORES_FILE: written(
               'secret-stores.json',
               secretStores
+            ),
+          }
+        : {}),
+      ...(authnSettings
+        ? {
+            FAKE_AM_AUTHN_SETTINGS_FILE: written(
+              'authn-settings.json',
+              authnSettings
             ),
           }
         : {}),
