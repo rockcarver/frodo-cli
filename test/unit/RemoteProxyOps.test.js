@@ -471,7 +471,7 @@ describe('config-manager export', () => {
 });
 
 describe('config-manager import', () => {
-  // the library's push of the remote proxies (core 0028): as far as these tests see, it lists the folder `remote-proxies`
+  // the library's push of the remote proxies (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md, the library turns configuration into file sets): as far as these tests see, it lists the folder `remote-proxies`
   // through the reader it is given, reads each `.json` file, and answers one outcome for each file; the real reader of the
   // working directory is behind it, so what the command lets the library see is what these tests read
   let pushed;

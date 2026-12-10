@@ -5,10 +5,12 @@ import {
   type VirtualFile,
 } from '@rockcarver/frodo-lib';
 import {
-  asObject,
-  filledText,
+  listedAfterScan,
+  scannedEntry,
   type JsonObject,
   type PlaceholderValues,
+  type PushScan,
+  type ScannedEntry,
 } from './ObjectFolderNarrowing';
 
 /**
@@ -86,6 +88,8 @@ export type FilesSeen = {
   found: boolean;
   /** How many `.json` files the folder held, before any choice left one out. */
   files: number;
+  /** The paths of the files that could not be read as JSON and were left alone, because the object that was named is in another file. */
+  leftOut: string[];
 };
 
 /** A new record of what the reader of a push has seen: nothing yet. */
@@ -93,23 +97,28 @@ export const nothingSeenOfFiles = (): FilesSeen => ({
   folderMissing: false,
   found: false,
   files: 0,
+  leftOut: [],
 });
 
 /**
  * The reader that a push of a type with one file for each object is given. It is the reader of the working directory, and it
  * tells `seen` when the folder of the type is not there and how many `.json` files it holds.
  *
- * When `choose` is given, the listing of the folder of the type holds the files whose JSON it keeps, and the files that cannot
- * be read, filled and parsed, or that are no JSON object (the library fails those, so that a broken file next to the named one
- * still fails the run), and nothing else: a file that holds another object is not listed, so the library never reads it. Which
- * object a file holds is decided on the text that the library will parse, that is, on the text with its placeholders filled
- * from the same values (`-E`, `--env-file`). Entries that are not `.json` files go through, because the library leaves them
- * alone.
+ * The files of the folder of the type are read, filled and parsed as the library will parse them, and what the scan finds
+ * decides what the library is given (see `listedAfterScan` in `ObjectFolderNarrowing.ts`): when `choose` is given, the listing
+ * holds the files whose JSON it keeps, and a file that holds another object is not listed, so the library never reads it. Two
+ * files that hold one id are both refused (the library is given both, and reading either fails with the words of the refusal),
+ * and so is a file that `scan.refusal` refuses. A file that cannot be read, filled and parsed, or that is no JSON object, is
+ * the library's to fail, unless the push names an object that was found in another file (`scan.named`): then the file is left
+ * alone and named in `seen.leftOut`. Which object a file holds is decided on the text that the library will parse, that is, on
+ * the text with its placeholders filled from the same values (`-E`, `--env-file`). Entries that are not `.json` files go
+ * through, because the library leaves them alone.
  * @param {FileSetReader} reader the reader of the working directory
  * @param {string} folder the folder of the type in the file set (`remote-proxies`)
  * @param {((object: JsonObject) => { keep: boolean; found: boolean }) | undefined} choose says for the JSON of an object whether the push reads it (`keep`) and whether it is the object that was named (`found`); undefined when nothing narrows the push
  * @param {FilesSeen} seen where the reader tells what it met
  * @param {PlaceholderValues} values where the values of the placeholders are (the state of the library)
+ * @param {PushScan} scan what else the caller says about the files: that an object was named, and why a file is refused
  * @returns {FileSetReader} the reader for the library
  */
 export function readerOfFiles(
@@ -118,10 +127,16 @@ export function readerOfFiles(
   choose:
     ((object: JsonObject) => { keep: boolean; found: boolean }) | undefined,
   seen: FilesSeen,
-  values: PlaceholderValues
+  values: PlaceholderValues,
+  scan: PushScan = {}
 ): FileSetReader {
+  const refused = new Map<string, string>();
   return {
-    readFile: (filePath) => reader.readFile(filePath),
+    readFile: async (filePath) => {
+      const reason = refused.get(filePath);
+      if (reason !== undefined) throw new Error(reason);
+      return reader.readFile(filePath);
+    },
     listDirectory: async (listed) => {
       const listing = await reader.listDirectory(listed);
       if (listed !== folder) return listing;
@@ -132,34 +147,22 @@ export function readerOfFiles(
       const isJsonFile = (entry: FileSetEntry) =>
         !entry.isDirectory && entry.name.endsWith('.json');
       seen.files = listing.filter(isJsonFile).length;
-      if (choose === undefined) return listing;
-      const kept: FileSetEntry[] = [];
+      const passed: FileSetEntry[] = [];
+      const scanned: ScannedEntry[] = [];
       for (const entry of listing) {
         if (!isJsonFile(entry)) {
-          kept.push(entry);
+          passed.push(entry);
           continue;
         }
-        let object: JsonObject | undefined;
-        try {
-          const text = await reader.readFile(`${folder}/${entry.name}`);
-          // the text as the library parses it, filled: no value for a placeholder, or no JSON, is the library's to fail
-          object =
-            text === undefined
-              ? undefined
-              : asObject(JSON.parse(filledText(text, values)));
-        } catch {
-          kept.push(entry);
-          continue;
-        }
-        if (object === undefined) {
-          kept.push(entry);
-          continue;
-        }
-        const choice = choose(object);
-        if (choice.found) seen.found = true;
-        if (choice.keep) kept.push(entry);
+        scanned.push(
+          await scannedEntry(reader, entry, `${folder}/${entry.name}`, values)
+        );
       }
-      return kept;
+      const listedAfter = listedAfterScan(scanned, choose, scan, seen);
+      for (const [path, reason] of listedAfter.refused) {
+        refused.set(path, reason);
+      }
+      return [...passed, ...listedAfter.kept];
     },
   };
 }

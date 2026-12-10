@@ -41,10 +41,27 @@ Options:
                                    can stop AM from starting, so use this option
                                    only if you know the ESV will exist. Never
                                    saved as a default.
+  -d, --dry-run                    Only without -i: show which mappings a push
+                                   of all the mappings would replace, add and
+                                   delete (the tenant holds them and the folder
+                                   lacks them), without pushing anything.
   -i, --connector-mapping-id <id>  Connector mapping id: the name of the
                                    mapping, without the sync/ prefix; imports
                                    only the connector mapping with the specified
-                                   id. (alias: -n, --name)
+                                   id, which is added to the sync configuration
+                                   of the tenant or replaces the mapping with
+                                   that name there (nothing is deleted). Without
+                                   -i all the mappings of the folder replace the
+                                   sync configuration: the mappings that the
+                                   tenant holds and the folder lacks are
+                                   deleted. (alias: -n, --name)
+  -y, --yes                        Do not ask for confirmation before the sync
+                                   configuration is replaced. Only a push of all
+                                   the mappings asks, and only when the tenant
+                                   holds mappings that the folder lacks (they
+                                   are deleted); without a terminal it refuses
+                                   in that case unless -y or -d is given. Has no
+                                   effect with -i.
   -h, --help                       Help
   -hh, --help-more                 Help with all options.
   -hhh, --help-all                 Help with all options, environment variables,

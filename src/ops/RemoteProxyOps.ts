@@ -25,8 +25,10 @@ import {
   updateProgressIndicator,
 } from '../utils/Console';
 import { describeFailure, OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import { pushIntoFolder } from './FileSetRuns';
 import { nothingSeenOfFiles, readerOfFiles } from './FlatFileNarrowing';
+import { leftAloneWords } from './ObjectFolderNarrowing';
 
 const { getTypedFilename, saveJsonToFile, getFilePath, getWorkingDirectory } =
   frodo.utils;
@@ -1110,20 +1112,27 @@ export async function configManagerImportRemoteProxies(
               }
             : undefined,
           seen,
-          frodo.state
+          frodo.state,
+          { named: name !== undefined }
         )
       ),
     'remote proxies',
     run
   );
   if (succeeded === undefined) return false;
+  for (const left of seen.leftOut) {
+    printMessage(leftAloneWords(printable(left), 'remote proxy'), 'warn');
+  }
   if (seen.folderMissing || (!name && seen.files === 0)) {
     printMessage(`No remote proxy files found in ${directory}.`, 'error');
     return false;
   }
   // a file that could not be read may have been the named one: its failure says so
   if (name && !seen.found && !run.hasFailures) {
-    printMessage(`Remote proxy '${name}' not found in ${directory}.`, 'error');
+    printMessage(
+      `Remote proxy '${name}' not found: no file in ${directory} holds the _id '${REMOTE_PROXY_ID_PREFIX}${name}'.`,
+      'error'
+    );
     return false;
   }
   return run.finish();

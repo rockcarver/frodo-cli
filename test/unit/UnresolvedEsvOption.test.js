@@ -65,7 +65,10 @@ const SCRIPT_TEXT_COMMANDS = [
 
 /**
  * The `config push` commands that push the files of a file set through the library (`push<Type>Config`, the
- * functions that the guard of an object runs in), by their full names: the 22 of core 0030, and the commands that moved onto the library's file-set functions after it (connectors, connector-mappings, remote-proxies), whose objects the library
+ * functions that the guard of an object runs in), by their full names: the 22 of
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0030-a-script-that-names-an-esv-placeholder-is-written-only-when-the-tenant-holds-that-esv.md
+ * (a script that names an ESV placeholder is written only when the tenant holds that ESV), and the commands that moved onto
+ * the library's file-set functions after it (connectors, connector-mappings, remote-proxies), whose objects the library
  * refuses for an ESV the tenant does not hold. `nodes` and `all-static` write script text as well, so they are in
  * the list above too.
  */

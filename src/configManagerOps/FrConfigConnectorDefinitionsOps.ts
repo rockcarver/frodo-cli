@@ -17,7 +17,7 @@ import {
   readerOfFiles,
   withoutEmptyFolders,
 } from '../ops/FlatFileNarrowing';
-import { withoutNotOfType } from '../ops/ObjectFolderNarrowing';
+import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
 import { nameInFolder } from '../utils/ConfigTreePath';
 import { printError, printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
@@ -233,13 +233,20 @@ export async function configManagerImportConnectors(
               }
             : undefined,
           seen,
-          frodo.state
+          frodo.state,
+          { named: name !== undefined }
         )
       ),
     'connector definitions',
     run
   );
   if (succeeded === undefined) return false;
+  for (const left of seen.leftOut) {
+    printMessage(
+      leftAloneWords(printable(left), 'connector definition'),
+      'warn'
+    );
+  }
   if (seen.folderMissing) {
     printMessage(
       `No connector definition folder found: ${connectorDir} does not exist.`,
@@ -250,7 +257,7 @@ export async function configManagerImportConnectors(
   // a file that could not be read may have been the named one: its failure says so
   if (name && !seen.found && !run.hasFailures) {
     printMessage(
-      `Connector definition '${name}' not found in ${connectorDir}.`,
+      `Connector definition '${name}' not found: no file in ${connectorDir} holds the _id '${idOfConnector(name)}'.`,
       'error'
     );
     return false;

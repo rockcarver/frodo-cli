@@ -156,13 +156,20 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
                 })),
               ownedFolders: ['sync/connectors'],
             },
-            findings: world.connectors
-              .filter((c) => !c._id.startsWith('provisioner.openicf/'))
-              .map((c) => ({
-                kind: 'not-of-type',
-                id: c._id,
-                message: `${c._id} is not a connector definition`,
+            findings: [
+              ...world.connectors
+                .filter((c) => !c._id.startsWith('provisioner.openicf/'))
+                .map((c) => ({
+                  kind: 'not-of-type',
+                  id: c._id,
+                  message: `${c._id} is not a connector definition`,
+                })),
+              // what the pull found about a connector that it still gave: `world.findings` (an id, a message)
+              ...(world.findings ?? []).map((finding) => ({
+                kind: 'notice',
+                ...finding,
               })),
+            ],
           })),
         },
         // the library's pull of the mappings: the file of each legacy mapping, in the folder that is named after it
@@ -586,6 +593,27 @@ describe('pull connector-definitions', () => {
     expect(messages()).not.toContain('No connector definitions found');
   });
 
+  test('what the pull found about a connector that an application owns is not told, and what it found about the other is', async () => {
+    mark();
+    owns('alpha', 'connector', 'Entra', 'Zion Directory');
+    world.findings = [
+      {
+        id: 'provisioner.openicf/Entra',
+        message: 'the finding about the owned connector',
+      },
+      {
+        id: 'provisioner.openicf/Workday',
+        message: 'the finding about the other connector',
+      },
+    ];
+
+    const outcome = await configManagerExportConnectorDefinitions();
+
+    expect(outcome).toBe(true);
+    expect(messages()).toContain('the finding about the other connector');
+    expect(messages()).not.toContain('the finding about the owned connector');
+  });
+
   test('a named connector that an application owns is skipped, which is not a failure', async () => {
     mark();
     owns('alpha', 'connector', 'Entra', 'Zion Directory');
@@ -676,6 +704,30 @@ describe('pull connector-mappings', () => {
 
     expect(outcome).toBe(true);
     expect(messages()).not.toContain('not found');
+    expect(messages()).not.toContain('No connector mappings found');
+  });
+
+  test('when an application owns every mapping, nothing is reported as missing', async () => {
+    mark();
+    owns(
+      'alpha',
+      'mapping',
+      'systemEntraUser_managedAlpha_user',
+      'Zion Directory'
+    );
+    owns(
+      'alpha',
+      'mapping',
+      'managedAlpha_user_systemWorkdayUser',
+      'Zion Directory'
+    );
+
+    const outcome = await configManagerExportMappings();
+
+    expect(outcome).toBe(true);
+    expect(exists('sync/mappings/systemEntraUser_managedAlpha_user')).toBe(
+      false
+    );
     expect(messages()).not.toContain('No connector mappings found');
   });
 

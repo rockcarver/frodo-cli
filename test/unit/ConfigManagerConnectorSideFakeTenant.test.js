@@ -77,6 +77,9 @@ const SPECS = {
     word: 'connectors',
     folder: 'sync/connectors',
     names: ['zion-csv', 'matrix-ldap', 'oracle-db'],
+    // the end and the start of the name of the first object, which are not the name of any object
+    suffix: 'csv',
+    prefix: 'zion',
     pullSelect: (name) => ['-i', name],
     pushSelect: (name) => ['-i', name],
     idOf: (name) => `provisioner.openicf/${name}`,
@@ -115,6 +118,10 @@ const SPECS = {
         names.map((name) => [this.fileOf(name), json(this.disk(name, extra[name]))])
       );
     },
+    /** The file of the object `name` again, as the file `as` (a stale copy that nobody removed). */
+    copyOf(name, as) {
+      return { [`${this.folder}/${as}.json`]: json(this.disk(name)) };
+    },
     world: (objects) =>
       Object.fromEntries(objects.map((object) => [object._id, object])),
   },
@@ -122,6 +129,8 @@ const SPECS = {
     word: 'connector-mappings',
     folder: 'sync/mappings',
     names: ['zionToMatrix', 'matrixToOracle', 'oracleToZion'],
+    suffix: 'ToMatrix',
+    prefix: 'zion',
     pullSelect: (name) => ['-i', name],
     pushSelect: (name) => ['-i', name],
     idOf: (name) => name,
@@ -159,6 +168,13 @@ const SPECS = {
       }
       return files;
     },
+    /** The files of the mapping `name` again, as the folder `as` (a stale copy that nobody removed). */
+    copyOf(name, as) {
+      return {
+        [`sync/mappings/${as}/${as}.json`]: json(this.disk(name)),
+        [`sync/mappings/${as}/${name}.onCreate.js`]: SCRIPT_TEXT(name),
+      };
+    },
     // the mappings are the list of the entity `sync`
     world: (objects) => ({
       ...(objects.length > 0
@@ -170,6 +186,8 @@ const SPECS = {
     word: 'remote-proxies',
     folder: 'remote-proxies',
     names: ['zion-proxy', 'matrix-proxy', 'oracle-proxy'],
+    suffix: 'proxy',
+    prefix: 'zion',
     pullSelect: (name) => ['-i', name],
     pushSelect: (name) => ['-i', name],
     idOf: (name) => `external.idm/${name}`,
@@ -190,6 +208,10 @@ const SPECS = {
       return Object.fromEntries(
         names.map((name) => [this.fileOf(name), json(this.disk(name, extra[name]))])
       );
+    },
+    /** The file of the object `name` again, as the file `as` (a stale copy that nobody removed). */
+    copyOf(name, as) {
+      return { [`${this.folder}/${as}.json`]: json(this.disk(name)) };
     },
     world: (objects) =>
       Object.fromEntries(objects.map((object) => [object._id, object])),
@@ -247,6 +269,14 @@ for (const spec of Object.values(SPECS)) {
     {
       id: `${k} pull: an object that does not exist (-i)`,
       args: ['pull', k, ...spec.pullSelect('no-such-object')],
+    },
+    {
+      id: `${k} pull: a name that is only the end of the name of an object (-i)`,
+      args: ['pull', k, ...spec.pullSelect(spec.suffix)],
+    },
+    {
+      id: `${k} pull: a name that is only the start of the name of an object (-i)`,
+      args: ['pull', k, ...spec.pullSelect(spec.prefix)],
     },
     {
       id: `${k} pull: the tenant cannot be read`,
@@ -600,6 +630,47 @@ for (const spec of Object.values(SPECS)) {
       unordered: !isMappings,
     },
     {
+      id: `${k} push: two files that hold one id and the id is named`,
+      args: ['push', k, ...spec.pushSelect(first)],
+      files: {
+        ...spec.files([first, third]),
+        ...spec.copyOf(first, `${first}-old`),
+      },
+    },
+    {
+      id: `${k} push: a stale copy of a file next to it, and another object`,
+      args: ['push', k],
+      files: {
+        ...spec.files([first, third]),
+        ...spec.copyOf(first, `${first}-old`),
+      },
+      unordered: !isMappings,
+    },
+    {
+      id: `${k} push: a stale copy of a file next to it, and the other object is named`,
+      args: ['push', k, ...spec.pushSelect(third)],
+      files: {
+        ...spec.files([first, third]),
+        ...spec.copyOf(first, `${first}-old`),
+      },
+    },
+    {
+      id: `${k} push: a file that is not JSON, and the object that is named is not in the folder`,
+      args: ['push', k, ...spec.pushSelect('no-such-object')],
+      files: {
+        ...spec.files([first]),
+        [spec.fileOf(second)]: '{ not json\n',
+      },
+    },
+    {
+      id: `${k} push: the file of the object that is named is not JSON`,
+      args: ['push', k, ...spec.pushSelect(first)],
+      files: {
+        ...spec.files([second]),
+        [spec.fileOf(first)]: '{ not json\n',
+      },
+    },
+    {
       id: `${k} push: the name given is the name of a file and not the id that the file holds`,
       args: ['push', k, ...spec.pushSelect(second)],
       files: isMappings
@@ -610,7 +681,12 @@ for (const spec of Object.values(SPECS)) {
     },
     {
       id: `${k} push: a name that is only the end of the name of an object`,
-      args: ['push', k, ...spec.pushSelect('csv')],
+      args: ['push', k, ...spec.pushSelect(spec.suffix)],
+      files: spec.files(spec.names),
+    },
+    {
+      id: `${k} push: a name that is only the start of the name of an object`,
+      args: ['push', k, ...spec.pushSelect(spec.prefix)],
       files: spec.files(spec.names),
     },
     {
@@ -673,7 +749,184 @@ for (const spec of Object.values(SPECS)) {
       }
     );
   }
+  if (!isMappings) {
+    SCENARIOS.push({
+      // a folder whose name ends in .json is a folder: nothing reads it as the file of an object
+      id: `${k} push: a folder next to the files whose name ends in .json`,
+      args: ['push', k],
+      files: spec.files(spec.names),
+      dirs: [`${spec.folder}/stale.json`],
+      unordered: true,
+    });
+  }
   if (isMappings) {
+    // files that a reference that leaves the folder of the mapping would reach, two and three levels up (one level up is a stray
+    // file in the folder of the mappings, which the old push took for a mapping and failed on: the row of `../outside.js` below has it)
+    const DECOYS = {
+      'sync/outside.js': 'return 1;\n',
+      'outside.js': 'return 1;\n',
+    };
+    const hostile = (id, reference, extra = {}) => ({
+      id: `${k} push: ${id}`,
+      args: ['push', k, ...(extra.args ?? [])],
+      files: {
+        [spec.fileOf(first)]: json(
+          spec.disk(first, {
+            onCreate: { type: 'text/javascript', file: reference },
+          })
+        ),
+        ...DECOYS,
+        ...(extra.files ?? {}),
+      },
+    });
+    SCENARIOS.push(
+      hostile('a script of a mapping that is an absolute path', '/etc/hosts'),
+      hostile('a script of a mapping that starts with ~/', '~/x.js'),
+      hostile(
+        'a script of a mapping that goes up with a backslash',
+        '..\\outside.js'
+      ),
+      hostile(
+        'a script of a mapping that goes up three levels',
+        '../../../outside.js'
+      ),
+      hostile(
+        'a script of a mapping that starts with a drive letter',
+        'C:\\x.js'
+      ),
+      hostile(
+        'a script of a mapping that is a file of the IDM server (script/x.js)',
+        'script/x.js'
+      ),
+      // a path that stays inside the folder is a path of the server for the library, and is not read, although the file is there
+      hostile(
+        'a script of a mapping that is a path inside its folder, and the file is there (scripts/x.js)',
+        'scripts/x.js',
+        { files: { [`sync/mappings/${first}/scripts/x.js`]: SCRIPT_TEXT('x') } }
+      ),
+      hostile(
+        'a script of a mapping that starts with ./, and the file is there',
+        `./${first}.onCreate.js`,
+        { files: { [`sync/mappings/${first}/${first}.onCreate.js`]: SCRIPT_TEXT(first) } }
+      ),
+      hostile(
+        'a script of a mapping that leaves the folder, and the mapping is named',
+        '../outside.js',
+        { args: ['-i', first] }
+      ),
+      hostile(
+        'a script of a mapping that leaves the folder, and another mapping is named',
+        '../outside.js',
+        { args: ['-i', second], files: spec.files([second]) }
+      ),
+      {
+        id: `${k} push: the file of a mapping itself leaves the folder`,
+        args: ['push', k],
+        files: {
+          [spec.fileOf(first)]: json(spec.disk(first, { file: '../../outside.js' })),
+          [`sync/mappings/${first}/${first}.onCreate.js`]: SCRIPT_TEXT(first),
+          ...DECOYS,
+        },
+      },
+      {
+        id: `${k} push: the file of a mapping itself leaves the folder, and the mapping is named`,
+        args: ['push', k, '-i', first],
+        files: {
+          [spec.fileOf(first)]: json(spec.disk(first, { file: '../../outside.js' })),
+          [`sync/mappings/${first}/${first}.onCreate.js`]: SCRIPT_TEXT(first),
+          ...DECOYS,
+        },
+      },
+      {
+        id: `${k} push: the mappings that the tenant holds are replaced, and -y is given`,
+        args: ['push', k, '-y'],
+        files: spec.files([first]),
+        world: spec.world(objectsOf(spec, [second, third])),
+      },
+      {
+        id: `${k} push: the mappings that the tenant holds are replaced, and --dry-run is given`,
+        args: ['push', k, '--dry-run'],
+        files: spec.files([first, second]),
+        world: spec.world(objectsOf(spec, [second, third])),
+      },
+      {
+        id: `${k} push: the mappings that the tenant holds are replaced, and -y and -d are given`,
+        args: ['push', k, '-y', '-d'],
+        files: spec.files([first, second]),
+        world: spec.world(objectsOf(spec, [second, third])),
+      },
+      {
+        id: `${k} push: the folder holds every mapping that the tenant holds and one more`,
+        args: ['push', k],
+        files: spec.files([first, second]),
+        world: spec.world(objectsOf(spec, [second])),
+      },
+      {
+        id: `${k} push: a mapping is named and the tenant holds others that the folder lacks`,
+        args: ['push', k, '-i', first],
+        files: spec.files([first]),
+        world: spec.world(objectsOf(spec, [second, third])),
+      },
+      {
+        id: `${k} push: the tenant holds no sync configuration`,
+        args: ['push', k],
+        files: spec.files([first]),
+        world: spec.world([]),
+      },
+      {
+        id: `${k} push: a mapping is named and the tenant holds no sync configuration`,
+        args: ['push', k, '-i', first],
+        files: spec.files([first]),
+        world: spec.world([]),
+      },
+      {
+        // a mapping that carries the id of a mapping configuration of its own is written there, not into the sync configuration
+        id: `${k} push: a mapping whose file holds the id of a mapping configuration, and the mapping is named`,
+        args: ['push', k, '-i', first],
+        files: spec.files([first], {
+          extra: { [first]: { _id: `mapping/${first}` } },
+        }),
+      },
+      {
+        id: `${k} push: the sync configuration of the tenant cannot be read`,
+        args: ['push', k],
+        files: spec.files([first]),
+        world: spec.world(objectsOf(spec, [second, third])),
+        fake: { failRequests: [{ method: 'GET', path: '/openidm/config/sync' }] },
+      },
+      {
+        id: `${k} push: --dry-run and a file of the folder that is not JSON`,
+        args: ['push', k, '--dry-run'],
+        files: {
+          ...spec.files([first]),
+          [spec.fileOf(second)]: '{ not json\n',
+        },
+        world: spec.world(objectsOf(spec, [second, third])),
+      },
+      {
+        id: `${k} push: the tenant holds mappings that the folder lacks, and a file of the folder is not JSON`,
+        args: ['push', k],
+        files: {
+          ...spec.files([first]),
+          [spec.fileOf(second)]: '{ not json\n',
+        },
+        world: spec.world(objectsOf(spec, [second, third])),
+      },
+      {
+        id: `${k} push: --dry-run and a mapping that is named`,
+        args: ['push', k, '-i', first, '--dry-run'],
+        files: spec.files([first]),
+      },
+      {
+        id: `${k} push: --dry-run in a tree that uses the application layout`,
+        args: ['push', k, '--dry-run'],
+        files: {
+          ...spec.files(spec.names),
+          ...APPLICATION_TREE({ name: 'zion-app', mappingNames: [first] }),
+        },
+        world: spec.world(objectsOf(spec, [second, third])),
+      }
+    );
     SCENARIOS.push(
       {
         id: `${k} push: a script file that is missing`,
@@ -702,6 +955,39 @@ for (const spec of Object.values(SPECS)) {
       }
     );
   }
+}
+
+/**
+ * The tenant of a push of all the mappings, unless the scenario says what the tenant holds: a push of all the mappings of a
+ * tree that does not use the application layout replaces the `sync` configuration, and asks first when the tenant holds a
+ * mapping that the folder lacks (and refuses without a terminal). So that a row is about what its title says and not about that
+ * question, the tenant holds the mappings that the files of the row give, and the question has nothing to ask. The rows of the
+ * question name what the tenant holds.
+ */
+function worldOfFolder(spec, files = {}) {
+  const names = new Set();
+  for (const [file, text] of Object.entries(files)) {
+    if (!/^sync\/mappings\/[^/]+\/[^/]+\.json$/.test(file)) continue;
+    try {
+      const name = JSON.parse(text).name;
+      if (typeof name === 'string') names.add(name);
+    } catch {
+      // a file that is not JSON gives no mapping
+    }
+  }
+  return spec.world([...names].map((name) => spec.tenant(name)));
+}
+
+/** Whether the scenario pushes all the mappings of a tree that does not use the application layout, without saying so with -y or -d. */
+function replacesAllWithoutAnswer(scenario) {
+  return (
+    scenario.args[0] === 'push' &&
+    scenario.args[1] === 'connector-mappings' &&
+    !scenario.args.some((arg) =>
+      ['-i', '-n', '--name', '-y', '--yes', '-d', '--dry-run'].includes(arg)
+    ) &&
+    !('frodo-config-manager.json' in (scenario.files ?? {}))
+  );
 }
 
 /** Every file under a folder, relative to it, with its content. */
@@ -762,7 +1048,11 @@ suite('the connector side of the IDM configuration against a fake tenant', () =>
   async function run(scenario) {
     const spec = SPECS[scenario.args[1]];
     const record = path.join(home, 'requests.jsonl');
-    const world = scenario.world ?? spec.world(objectsOf(spec));
+    const world =
+      scenario.world ??
+      (replacesAllWithoutAnswer(scenario)
+        ? worldOfFolder(spec, scenario.files)
+        : spec.world(objectsOf(spec)));
     fakeAm = await startFakeAm({
       journey: 'service-account',
       recordPath: record,

@@ -52,6 +52,12 @@ export const LABELS = [
     why: 'a named pull reads the list of the connector definitions and keeps one, so it replays the recording of the pull of all of them; the recording 0_D_n of the read by name stays unused',
   },
   {
+    file: 'config-manager-push-connector-mappings.e2e.test.js',
+    cmd: 'frodo config-manager push connector-mappings -D test/e2e/exports/fr-config-manager/forgeops -m forgeops -y',
+    pin: '0_D_m',
+    why: 'the same command line as the recording, with -y: a push of all the mappings reads the sync configuration of the tenant first and asks when the folder lacks a mapping that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
+  },
+  {
     file: 'config-manager-pull-cimd-profiles.e2e.test.js',
     cmd: 'frodo config-manager pull oauth-cimd-profiles -i zz-e2e-cimd -D cimdProfilesTestDir1',
     pin: 'pullOne',

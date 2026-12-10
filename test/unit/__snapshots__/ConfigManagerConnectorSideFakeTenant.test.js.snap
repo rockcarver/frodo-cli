@@ -118,6 +118,48 @@ return { name: 'zionToMatrix' };
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name that is only the end of the name of an object (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
+Mapping ToMatrix not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name that is only the end of the name of an object (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name that is only the start of the name of an object (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.
+Mapping zion not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name that is only the start of the name of an object (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings pull: a name too long for a file name: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull connector-mappings'. This feature may change without notice.",
@@ -1215,6 +1257,86 @@ return { name: 'zionToMatrix' };
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: --dry-run and a file of the folder that is not JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  replaced (in both): none
+  added (only in the folder): zionToMatrix
+  deleted (only on the tenant): matrixToOracle, oracleToZion
+  cannot be used (the push would fail and send nothing): sync/mappings/matrixToOracle/matrixToOracle.json
+Dry run: nothing was replaced and nothing was pushed.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: --dry-run and a file of the folder that is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: --dry-run and a mapping that is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+--dry-run only shows what a push of all the mappings would replace and delete. Leave -i out, or leave --dry-run out to push the one mapping.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: --dry-run and a mapping that is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: --dry-run in a tree that uses the application layout: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+--dry-run only shows what a push of all the mappings would replace and delete, because it replaces the sync configuration. This push writes the mappings one at a time (one mapping was named with -i, or the tree keeps the mappings that applications own in their own folders) and deletes none, so there is nothing to preview. Leave --dry-run out to push.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: --dry-run in a tree that uses the application layout: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "frodo-config-manager.json",
+    "realms/alpha/applications/zion-app/application.json",
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/matrixToOracle/matrixToOracle.onCreate.js",
+    "sync/mappings/oracleToZion/oracleToZion.json",
+    "sync/mappings/oracleToZion/oracleToZion.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that holds a placeholder that -E fills: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
@@ -1264,6 +1386,7 @@ return { name: 'zionToMatrix' };
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /openidm/config/sync",
     "PUT /openidm/config/sync #937651152c",
   ],
   "untouched": [
@@ -1291,7 +1414,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
   "untouched": [
     "sync/mappings/zionToMatrix/zionToMatrix.json",
     "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
@@ -1329,6 +1454,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "code": 1,
   "emptyFolders": [],
   "requests": [
+    "GET /openidm/config/sync",
     "GET /environment/variables",
     "GET /environment/secrets",
   ],
@@ -1390,6 +1516,7 @@ return { name: 'zionToMatrix' };
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /openidm/config/sync",
     "PUT /openidm/config/sync #9fe10bb7ca",
   ],
   "untouched": [
@@ -1449,6 +1576,7 @@ return { name: 'zionToMatrix' };
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /openidm/config/sync",
     "PUT /openidm/config/sync #a6301db1d0",
   ],
   "untouched": [
@@ -1476,7 +1604,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
   "untouched": [
     "sync/mappings/zionToMatrix/zionToMatrix.json",
   ],
@@ -1510,7 +1640,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
   "untouched": [
     "sync/mappings/matrixToOracle/matrixToOracle.json",
     "sync/mappings/oracleToZion/oracleToZion.json",
@@ -1522,15 +1654,38 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that is not JSON, one other object named: what the command printed 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that is not JSON, and the object that is named is not in the folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
 Error importing connector mappings
 Error processing sync/mappings/matrixToOracle/matrixToOracle.json
   Error parsing JSON from sync/mappings/matrixToOracle/matrixToOracle.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-1 of 2 mappings failed:
+1 of 1 mapping failed:
   - sync/mappings/matrixToOracle/matrixToOracle.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that is not JSON, and the object that is named is not in the folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a file that is not JSON, one other object named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+The file sync/mappings/matrixToOracle/matrixToOracle.json cannot be read as the JSON of a connector mapping, and the connector mapping that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -1627,7 +1782,7 @@ return { name: 'oracleToZion' };
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/sync",
@@ -1659,9 +1814,236 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
   "untouched": [
     "sync/mappings/zionToMatrix/zionToMatrix.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping is named and the tenant holds no sync configuration: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping is named and the tenant holds no sync configuration: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #88085c00ca": {
+        "mappings": [
+          {
+            "name": "zionToMatrix",
+            "onCreate": {
+              "source": "// zionToMatrix
+return { name: 'zionToMatrix' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #88085c00ca",
+  ],
+  "untouched": [
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping is named and the tenant holds others that the folder lacks: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping is named and the tenant holds others that the folder lacks: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #6e48a1d2da": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "matrixToOracle",
+            "onCreate": {
+              "source": "// matrixToOracle
+return { name: 'matrixToOracle' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/matrixToOracle/account",
+          },
+          {
+            "name": "oracleToZion",
+            "onCreate": {
+              "source": "// oracleToZion
+return { name: 'oracleToZion' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/oracleToZion/account",
+          },
+          {
+            "name": "zionToMatrix",
+            "onCreate": {
+              "source": "// zionToMatrix
+return { name: 'zionToMatrix' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #6e48a1d2da",
+  ],
+  "untouched": [
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping whose file holds the id of a mapping configuration, and the mapping is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a mapping whose file holds the id of a mapping configuration, and the mapping is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/mapping/zionToMatrix #81b4c83e2a": {
+        "_id": "mapping/zionToMatrix",
+        "name": "zionToMatrix",
+        "onCreate": {
+          "source": "// zionToMatrix
+return { name: 'zionToMatrix' };
+",
+          "type": "text/javascript",
+        },
+        "policies": [
+          {
+            "action": "ASYNC",
+            "situation": "ABSENT",
+          },
+        ],
+        "properties": [
+          {
+            "source": "userName",
+            "target": "uid",
+          },
+          {
+            "source": "mail",
+            "target": "email",
+          },
+        ],
+        "source": "managed/alpha_user",
+        "target": "system/zionToMatrix/account",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/mapping/zionToMatrix #81b4c83e2a",
+  ],
+  "untouched": [
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
   ],
   "written": {},
 }
@@ -1670,7 +2052,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a name that holds a slash: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Connector mapping '../other' not found.",
+Connector mapping '../other' not found: no folder of sync/mappings holds the name '../other'.",
   "stdout": "",
 }
 `;
@@ -1723,12 +2105,38 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Connector mapping 'csv' not found.",
+Connector mapping 'ToMatrix' not found: no folder of sync/mappings holds the name 'ToMatrix'.",
   "stdout": "",
 }
 `;
 
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a name that is only the end of the name of an object: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/matrixToOracle/matrixToOracle.onCreate.js",
+    "sync/mappings/oracleToZion/oracleToZion.json",
+    "sync/mappings/oracleToZion/oracleToZion.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a name that is only the start of the name of an object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Connector mapping 'zion' not found: no folder of sync/mappings holds the name 'zion'.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a name that is only the start of the name of an object: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -1763,7 +2171,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
   "untouched": [
     "sync/mappings/zionToMatrix/zionToMatrix.json",
   ],
@@ -1771,24 +2181,84 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder: what the command printed 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that goes up three levels: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file reference '../../../outside.js' must stay inside the config folder.
+1 of 1 mapping failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '../../../outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that goes up three levels: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that goes up with a backslash: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file reference '..\\outside.js' must stay inside the config folder.
+1 of 1 mapping failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '..\\outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that goes up with a backslash: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that is a file of the IDM server (script/x.js): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder: what the tenant and the tree saw 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that is a file of the IDM server (script/x.js): what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
-      "PUT /openidm/config/sync #b88fb2f4d3": {
+      "PUT /openidm/config/sync #5e05553cdd": {
         "_id": "sync",
         "mappings": [
           {
             "name": "zionToMatrix",
             "onCreate": {
-              "file": "../outside.js",
+              "file": "script/x.js",
               "type": "text/javascript",
             },
             "policies": [
@@ -1817,7 +2287,271 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/sync #b88fb2f4d3",
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #5e05553cdd",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that is a path inside its folder, and the file is there (scripts/x.js): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that is a path inside its folder, and the file is there (scripts/x.js): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #68061d348d": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "zionToMatrix",
+            "onCreate": {
+              "file": "scripts/x.js",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #68061d348d",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/scripts/x.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that is an absolute path: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file reference '/etc/hosts' must stay inside the config folder.
+1 of 1 mapping failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '/etc/hosts' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that is an absolute path: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder, and another mapping is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder, and another mapping is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #917bacbe57": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "zionToMatrix",
+            "onCreate": {
+              "source": "// zionToMatrix
+return { name: 'zionToMatrix' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+          {
+            "name": "matrixToOracle",
+            "onCreate": {
+              "source": "// matrixToOracle
+return { name: 'matrixToOracle' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/matrixToOracle/account",
+          },
+          {
+            "name": "oracleToZion",
+            "onCreate": {
+              "source": "// oracleToZion
+return { name: 'oracleToZion' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/oracleToZion/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #917bacbe57",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/matrixToOracle/matrixToOracle.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder, and the mapping is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file reference '../outside.js' must stay inside the config folder.
+1 of 1 mapping failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '../outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder, and the mapping is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file reference '../outside.js' must stay inside the config folder.
+1 of 1 mapping failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '../outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
   ],
   "untouched": [
     "sync/mappings/outside.js",
@@ -1827,10 +2561,316 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that starts with ./, and the file is there: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that starts with ./, and the file is there: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #252f5a6d82": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "zionToMatrix",
+            "onCreate": {
+              "file": "./zionToMatrix.onCreate.js",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #252f5a6d82",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that starts with ~/: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that starts with ~/: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #ee024fe450": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "zionToMatrix",
+            "onCreate": {
+              "file": "~/x.js",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #ee024fe450",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that starts with a drive letter: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file reference 'C:\\x.js' must stay inside the config folder.
+1 of 1 mapping failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference 'C:\\x.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that starts with a drive letter: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a stale copy of a file next to it, and another object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing oracleToZion
+  Nothing was sent: the sync configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file sync/mappings/zionToMatrix/zionToMatrix.json holds the same name as the file sync/mappings/zionToMatrix-old/zionToMatrix-old.json.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix-old/zionToMatrix-old.json
+  Error reading file sync/mappings/zionToMatrix-old/zionToMatrix-old.json
+    The file sync/mappings/zionToMatrix-old/zionToMatrix-old.json holds the same name as the file sync/mappings/zionToMatrix/zionToMatrix.json.
+3 of 3 mappings failed:
+  - oracleToZion: Nothing was sent: the sync configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file sync/mappings/zionToMatrix/zionToMatrix.json holds the same name as the file sync/mappings/zionToMatrix-old/zionToMatrix-old.json.
+  - sync/mappings/zionToMatrix-old/zionToMatrix-old.json: The file sync/mappings/zionToMatrix-old/zionToMatrix-old.json holds the same name as the file sync/mappings/zionToMatrix/zionToMatrix.json.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a stale copy of a file next to it, and another object: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "sync/mappings/oracleToZion/oracleToZion.json",
+    "sync/mappings/oracleToZion/oracleToZion.onCreate.js",
+    "sync/mappings/zionToMatrix-old/zionToMatrix-old.json",
+    "sync/mappings/zionToMatrix-old/zionToMatrix.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a stale copy of a file next to it, and the other object is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a stale copy of a file next to it, and the other object is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #917bacbe57": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "zionToMatrix",
+            "onCreate": {
+              "source": "// zionToMatrix
+return { name: 'zionToMatrix' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+          {
+            "name": "matrixToOracle",
+            "onCreate": {
+              "source": "// matrixToOracle
+return { name: 'matrixToOracle' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/matrixToOracle/account",
+          },
+          {
+            "name": "oracleToZion",
+            "onCreate": {
+              "source": "// oracleToZion
+return { name: 'oracleToZion' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/oracleToZion/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #917bacbe57",
+  ],
+  "untouched": [
+    "sync/mappings/oracleToZion/oracleToZion.json",
+    "sync/mappings/oracleToZion/oracleToZion.onCreate.js",
+    "sync/mappings/zionToMatrix-old/zionToMatrix-old.json",
+    "sync/mappings/zionToMatrix-old/zionToMatrix.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: an object that is not in the folder (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Connector mapping 'no-such-object' not found.",
+Connector mapping 'no-such-object' not found: no folder of sync/mappings holds the name 'no-such-object'.",
   "stdout": "",
 }
 `;
@@ -1955,6 +2995,7 @@ return { name: 'zionToMatrix' };
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /openidm/config/sync",
     "PUT /openidm/config/sync #6e48a1d2da",
   ],
   "untouched": [
@@ -2086,6 +3127,269 @@ return { name: 'oracleToZion' };
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the file of a mapping itself leaves the folder, and the mapping is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the file of a mapping itself leaves the folder, and the mapping is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #9b43cfec17": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "file": "../../outside.js",
+            "name": "zionToMatrix",
+            "onCreate": {
+              "source": "// zionToMatrix
+return { name: 'zionToMatrix' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+          {
+            "name": "matrixToOracle",
+            "onCreate": {
+              "source": "// matrixToOracle
+return { name: 'matrixToOracle' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/matrixToOracle/account",
+          },
+          {
+            "name": "oracleToZion",
+            "onCreate": {
+              "source": "// oracleToZion
+return { name: 'oracleToZion' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/oracleToZion/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #9b43cfec17",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the file of a mapping itself leaves the folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file reference '../../outside.js' must stay inside the config folder.
+1 of 1 mapping failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '../../outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the file of a mapping itself leaves the folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the file of the object that is named is not JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error parsing JSON from sync/mappings/zionToMatrix/zionToMatrix.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 1 mapping failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the file of the object that is named is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/matrixToOracle/matrixToOracle.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder holds every mapping that the tenant holds and one more: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder holds every mapping that the tenant holds and one more: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #7cec0cd709": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "matrixToOracle",
+            "onCreate": {
+              "source": "// matrixToOracle
+return { name: 'matrixToOracle' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/matrixToOracle/account",
+          },
+          {
+            "name": "zionToMatrix",
+            "onCreate": {
+              "source": "// zionToMatrix
+return { name: 'zionToMatrix' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #7cec0cd709",
+  ],
+  "untouched": [
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/matrixToOracle/matrixToOracle.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder of the type holds nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
@@ -2100,7 +3404,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
   "untouched": [],
   "written": {},
 }
@@ -2128,8 +3434,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the folder of the type is missing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Error importing connector mappings
-Nothing was sent: the file set holds no mapping, and replacing the sync configuration with an empty list would delete every mapping.",
+No connector mappings to import: the folder 'sync/mappings' does not exist.",
   "stdout": "",
 }
 `;
@@ -2145,14 +3450,74 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced: what the command printed 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced, and --dry-run is given: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  replaced (in both): matrixToOracle
+  added (only in the folder): zionToMatrix
+  deleted (only on the tenant): oracleToZion
+Dry run: nothing was replaced and nothing was pushed.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced, and --dry-run is given: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/matrixToOracle/matrixToOracle.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced, and -y and -d are given: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+The sync configuration of the tenant would be replaced with the mappings of the folder sync/mappings:
+  replaced (in both): matrixToOracle
+  added (only in the folder): zionToMatrix
+  deleted (only on the tenant): oracleToZion
+Dry run: nothing was replaced and nothing was pushed.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced, and -y and -d are given: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/matrixToOracle/matrixToOracle.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced, and -y is given: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced: what the tenant and the tree saw 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced, and -y is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -2203,10 +3568,35 @@ return { name: 'zionToMatrix' };
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Refusing to delete 2 connector mappings that the tenant holds and the folder sync/mappings lacks (matrixToOracle, oracleToZion) without confirmation: there is no interactive terminal to ask. Pass -y/--yes to delete without asking, or --dry-run to only show what would be deleted.
+Nothing was sent.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the mappings that the tenant holds are replaced: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the name given is the name of a file and not the id that the file holds: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
-Connector mapping 'matrixToOracle' not found.",
+Connector mapping 'matrixToOracle' not found: no folder of sync/mappings holds the name 'matrixToOracle'.",
   "stdout": "",
 }
 `;
@@ -2217,6 +3607,131 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "code": 1,
   "emptyFolders": [],
   "requests": [],
+  "untouched": [
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the sync configuration of the tenant cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error reading the mappings of the tenant
+Error reading sync mappings
+  Error reading config entity sync
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/sync
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the sync configuration of the tenant cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds mappings that the folder lacks, and a file of the folder is not JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/matrixToOracle/matrixToOracle.json
+  Error parsing JSON from sync/mappings/matrixToOracle/matrixToOracle.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing connector mappings
+Error processing zionToMatrix
+  Nothing was sent: the sync configuration is replaced only when every folder of the file set can be used, and another one cannot.
+2 of 2 mappings failed:
+  - sync/mappings/matrixToOracle/matrixToOracle.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - zionToMatrix: Nothing was sent: the sync configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds mappings that the folder lacks, and a file of the folder is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "sync/mappings/matrixToOracle/matrixToOracle.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds no sync configuration: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: the tenant holds no sync configuration: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/sync #512d464189": {
+        "_id": "sync",
+        "mappings": [
+          {
+            "name": "zionToMatrix",
+            "onCreate": {
+              "source": "// zionToMatrix
+return { name: 'zionToMatrix' };
+",
+              "type": "text/javascript",
+            },
+            "policies": [
+              {
+                "action": "ASYNC",
+                "situation": "ABSENT",
+              },
+            ],
+            "properties": [
+              {
+                "source": "userName",
+                "target": "uid",
+              },
+              {
+                "source": "mail",
+                "target": "email",
+              },
+            ],
+            "source": "managed/alpha_user",
+            "target": "system/zionToMatrix/account",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+    "PUT /openidm/config/sync #512d464189",
+  ],
   "untouched": [
     "sync/mappings/zionToMatrix/zionToMatrix.json",
     "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
@@ -2358,6 +3873,7 @@ return { name: 'zionToMatrix' };
   "code": 1,
   "emptyFolders": [],
   "requests": [
+    "GET /openidm/config/sync",
     "PUT /openidm/config/sync #6e48a1d2da",
   ],
   "untouched": [
@@ -2610,18 +4126,56 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: two files that hold one id and the id is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file sync/mappings/zionToMatrix/zionToMatrix.json holds the same name as the file sync/mappings/zionToMatrix-old/zionToMatrix-old.json.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix-old/zionToMatrix-old.json
+  Error reading file sync/mappings/zionToMatrix-old/zionToMatrix-old.json
+    The file sync/mappings/zionToMatrix-old/zionToMatrix-old.json holds the same name as the file sync/mappings/zionToMatrix/zionToMatrix.json.
+2 of 2 mappings failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file sync/mappings/zionToMatrix/zionToMatrix.json holds the same name as the file sync/mappings/zionToMatrix-old/zionToMatrix-old.json.
+  - sync/mappings/zionToMatrix-old/zionToMatrix-old.json: The file sync/mappings/zionToMatrix-old/zionToMatrix-old.json holds the same name as the file sync/mappings/zionToMatrix/zionToMatrix.json.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: two files that hold one id and the id is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/mappings/oracleToZion/oracleToZion.json",
+    "sync/mappings/oracleToZion/oracleToZion.onCreate.js",
+    "sync/mappings/zionToMatrix-old/zionToMatrix-old.json",
+    "sync/mappings/zionToMatrix-old/zionToMatrix.onCreate.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/mappings/zionToMatrix/zionToMatrix.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: two files that hold one id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
 Error importing connector mappings
 Error processing sync/mappings/matrixToOracle/matrixToOracle.json
-  The file of the script in "onCreate" does not exist.
+  Error reading file sync/mappings/matrixToOracle/matrixToOracle.json
+    The file sync/mappings/matrixToOracle/matrixToOracle.json holds the same name as the file sync/mappings/zionToMatrix/zionToMatrix.json.
 Error importing connector mappings
-Error processing zionToMatrix
-  Nothing was sent: the sync configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file sync/mappings/zionToMatrix/zionToMatrix.json holds the same name as the file sync/mappings/matrixToOracle/matrixToOracle.json.
 2 of 2 mappings failed:
-  - sync/mappings/matrixToOracle/matrixToOracle.json: The file of the script in "onCreate" does not exist.
-  - zionToMatrix: Nothing was sent: the sync configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  - sync/mappings/matrixToOracle/matrixToOracle.json: The file sync/mappings/matrixToOracle/matrixToOracle.json holds the same name as the file sync/mappings/zionToMatrix/zionToMatrix.json.
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file sync/mappings/zionToMatrix/zionToMatrix.json holds the same name as the file sync/mappings/matrixToOracle/matrixToOracle.json.",
   "stdout": "",
 }
 `;
@@ -2631,7 +4185,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
   "untouched": [
     "sync/mappings/matrixToOracle/matrixToOracle.json",
     "sync/mappings/zionToMatrix/zionToMatrix.json",
@@ -2694,6 +4250,48 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 ",
   },
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that is only the end of the name of an object (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+Connector definition 'csv' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that is only the end of the name of an object (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that is only the start of the name of an object (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+Connector definition 'zion' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that is only the start of the name of an object (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
+  ],
+  "untouched": [],
+  "written": {},
 }
 `;
 
@@ -4475,15 +6073,37 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON, one other object named: what the command printed 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON, and the object that is named is not in the folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
 Error importing connector definitions
 Error processing sync/connectors/matrix-ldap.json
   Error parsing JSON from sync/connectors/matrix-ldap.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-1 of 2 connectors failed:
+1 of 1 connector failed:
   - sync/connectors/matrix-ldap.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON, and the object that is named is not in the folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/connectors/matrix-ldap.json",
+    "sync/connectors/zion-csv.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON, one other object named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+The file sync/connectors/matrix-ldap.json cannot be read as the JSON of a connector definition, and the connector definition that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -4538,7 +6158,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/provisioner.openicf/zion-csv #9a619984c5",
@@ -4576,10 +6196,175 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a folder next to the files whose name ends in .json: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a folder next to the files whose name ends in .json: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/provisioner.openicf/matrix-ldap #435dfeb0ce": {
+        "_id": "provisioner.openicf/matrix-ldap",
+        "configurationProperties": {
+          "csvFile": "/data/matrix-ldap.csv",
+          "headerUid": "uid",
+          "password": {
+            "$crypto": {
+              "type": "x-simple-encryption",
+              "value": {
+                "cipher": "AES/CBC/PKCS5Padding",
+                "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
+                "iv": "aXYtcGFzc3dvcmQtbWF0cml4LWxkYXA=",
+                "keySize": 16,
+                "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1sZGFw",
+                "purpose": "idm.config.encryption",
+                "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
+                "stableId": "openidm-sym-default",
+              },
+            },
+          },
+        },
+        "connectorRef": {
+          "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
+          "bundleVersion": "[1.5.20.0,1.5.20.0]",
+          "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
+          "displayName": "The matrix-ldap connector",
+        },
+        "enabled": true,
+        "name": "provisioner.openicf/matrix-ldap",
+        "objectTypes": {
+          "account": {
+            "$schema": "http://json-schema.org/draft-03/schema",
+            "id": "__ACCOUNT__",
+            "nativeType": "__ACCOUNT__",
+            "properties": {
+              "uid": {
+                "nativeName": "__NAME__",
+                "type": "string",
+              },
+            },
+            "type": "object",
+          },
+        },
+      },
+    },
+    {
+      "PUT /openidm/config/provisioner.openicf/oracle-db #128019a87a": {
+        "_id": "provisioner.openicf/oracle-db",
+        "configurationProperties": {
+          "csvFile": "/data/oracle-db.csv",
+          "headerUid": "uid",
+          "password": {
+            "$crypto": {
+              "type": "x-simple-encryption",
+              "value": {
+                "cipher": "AES/CBC/PKCS5Padding",
+                "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtZGI=",
+                "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLWRi",
+                "keySize": 16,
+                "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1kYg==",
+                "purpose": "idm.config.encryption",
+                "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtZGI=",
+                "stableId": "openidm-sym-default",
+              },
+            },
+          },
+        },
+        "connectorRef": {
+          "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
+          "bundleVersion": "[1.5.20.0,1.5.20.0]",
+          "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
+          "displayName": "The oracle-db connector",
+        },
+        "enabled": true,
+        "name": "provisioner.openicf/oracle-db",
+        "objectTypes": {
+          "account": {
+            "$schema": "http://json-schema.org/draft-03/schema",
+            "id": "__ACCOUNT__",
+            "nativeType": "__ACCOUNT__",
+            "properties": {
+              "uid": {
+                "nativeName": "__NAME__",
+                "type": "string",
+              },
+            },
+            "type": "object",
+          },
+        },
+      },
+    },
+    {
+      "PUT /openidm/config/provisioner.openicf/zion-csv #9a619984c5": {
+        "_id": "provisioner.openicf/zion-csv",
+        "configurationProperties": {
+          "csvFile": "/data/zion-csv.csv",
+          "headerUid": "uid",
+          "password": {
+            "$crypto": {
+              "type": "x-simple-encryption",
+              "value": {
+                "cipher": "AES/CBC/PKCS5Padding",
+                "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
+                "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
+                "keySize": 16,
+                "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
+                "purpose": "idm.config.encryption",
+                "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
+                "stableId": "openidm-sym-default",
+              },
+            },
+          },
+        },
+        "connectorRef": {
+          "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
+          "bundleVersion": "[1.5.20.0,1.5.20.0]",
+          "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
+          "displayName": "The zion-csv connector",
+        },
+        "enabled": true,
+        "name": "provisioner.openicf/zion-csv",
+        "objectTypes": {
+          "account": {
+            "$schema": "http://json-schema.org/draft-03/schema",
+            "id": "__ACCOUNT__",
+            "nativeType": "__ACCOUNT__",
+            "properties": {
+              "uid": {
+                "nativeName": "__NAME__",
+                "type": "string",
+              },
+            },
+            "type": "object",
+          },
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/provisioner.openicf/matrix-ldap #435dfeb0ce",
+    "PUT /openidm/config/provisioner.openicf/oracle-db #128019a87a",
+    "PUT /openidm/config/provisioner.openicf/zion-csv #9a619984c5",
+  ],
+  "untouched": [
+    "sync/connectors/matrix-ldap.json",
+    "sync/connectors/oracle-db.json",
+    "sync/connectors/zion-csv.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that holds a slash: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition '../other' not found in ./sync/connectors.",
+Connector definition '../other' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/../other'.",
   "stdout": "",
 }
 `;
@@ -4626,7 +6411,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition 'csv' not found in ./sync/connectors.",
+Connector definition 'csv' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/csv'.",
   "stdout": "",
 }
 `;
@@ -4646,10 +6431,186 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that is only the start of the name of an object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Connector definition 'zion' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/zion'.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that is only the start of the name of an object: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/connectors/matrix-ldap.json",
+    "sync/connectors/oracle-db.json",
+    "sync/connectors/zion-csv.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a stale copy of a file next to it, and another object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing sync/connectors/zion-csv-old.json
+  Error reading file sync/connectors/zion-csv-old.json
+    The file sync/connectors/zion-csv-old.json holds the same _id as the file sync/connectors/zion-csv.json.
+Error importing connector definitions
+Error processing sync/connectors/zion-csv.json
+  Error reading file sync/connectors/zion-csv.json
+    The file sync/connectors/zion-csv.json holds the same _id as the file sync/connectors/zion-csv-old.json.
+2 of 3 connectors failed:
+  - sync/connectors/zion-csv-old.json: The file sync/connectors/zion-csv-old.json holds the same _id as the file sync/connectors/zion-csv.json.
+  - sync/connectors/zion-csv.json: The file sync/connectors/zion-csv.json holds the same _id as the file sync/connectors/zion-csv-old.json.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a stale copy of a file next to it, and another object: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/provisioner.openicf/oracle-db #128019a87a": {
+        "_id": "provisioner.openicf/oracle-db",
+        "configurationProperties": {
+          "csvFile": "/data/oracle-db.csv",
+          "headerUid": "uid",
+          "password": {
+            "$crypto": {
+              "type": "x-simple-encryption",
+              "value": {
+                "cipher": "AES/CBC/PKCS5Padding",
+                "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtZGI=",
+                "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLWRi",
+                "keySize": 16,
+                "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1kYg==",
+                "purpose": "idm.config.encryption",
+                "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtZGI=",
+                "stableId": "openidm-sym-default",
+              },
+            },
+          },
+        },
+        "connectorRef": {
+          "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
+          "bundleVersion": "[1.5.20.0,1.5.20.0]",
+          "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
+          "displayName": "The oracle-db connector",
+        },
+        "enabled": true,
+        "name": "provisioner.openicf/oracle-db",
+        "objectTypes": {
+          "account": {
+            "$schema": "http://json-schema.org/draft-03/schema",
+            "id": "__ACCOUNT__",
+            "nativeType": "__ACCOUNT__",
+            "properties": {
+              "uid": {
+                "nativeName": "__NAME__",
+                "type": "string",
+              },
+            },
+            "type": "object",
+          },
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/provisioner.openicf/oracle-db #128019a87a",
+  ],
+  "untouched": [
+    "sync/connectors/oracle-db.json",
+    "sync/connectors/zion-csv-old.json",
+    "sync/connectors/zion-csv.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a stale copy of a file next to it, and the other object is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: a stale copy of a file next to it, and the other object is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/provisioner.openicf/oracle-db #128019a87a": {
+        "_id": "provisioner.openicf/oracle-db",
+        "configurationProperties": {
+          "csvFile": "/data/oracle-db.csv",
+          "headerUid": "uid",
+          "password": {
+            "$crypto": {
+              "type": "x-simple-encryption",
+              "value": {
+                "cipher": "AES/CBC/PKCS5Padding",
+                "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtZGI=",
+                "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLWRi",
+                "keySize": 16,
+                "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1kYg==",
+                "purpose": "idm.config.encryption",
+                "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtZGI=",
+                "stableId": "openidm-sym-default",
+              },
+            },
+          },
+        },
+        "connectorRef": {
+          "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
+          "bundleVersion": "[1.5.20.0,1.5.20.0]",
+          "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
+          "displayName": "The oracle-db connector",
+        },
+        "enabled": true,
+        "name": "provisioner.openicf/oracle-db",
+        "objectTypes": {
+          "account": {
+            "$schema": "http://json-schema.org/draft-03/schema",
+            "id": "__ACCOUNT__",
+            "nativeType": "__ACCOUNT__",
+            "properties": {
+              "uid": {
+                "nativeName": "__NAME__",
+                "type": "string",
+              },
+            },
+            "type": "object",
+          },
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/provisioner.openicf/oracle-db #128019a87a",
+  ],
+  "untouched": [
+    "sync/connectors/oracle-db.json",
+    "sync/connectors/zion-csv-old.json",
+    "sync/connectors/zion-csv.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: an object that is not in the folder (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition 'no-such-object' not found in ./sync/connectors.",
+Connector definition 'no-such-object' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/no-such-object'.",
   "stdout": "",
 }
 `;
@@ -4905,6 +6866,33 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: the file of the object that is named is not JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing sync/connectors/zion-csv.json
+  Error parsing JSON from sync/connectors/zion-csv.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 1 connector failed:
+  - sync/connectors/zion-csv.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: the file of the object that is named is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/connectors/matrix-ldap.json",
+    "sync/connectors/zion-csv.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the folder of the type holds nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
@@ -4965,7 +6953,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the name given is the name of a file and not the id that the file holds: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition 'matrix-ldap' not found in ./sync/connectors.",
+Connector definition 'matrix-ldap' not found: no file in ./sync/connectors holds the _id 'provisioner.openicf/matrix-ldap'.",
   "stdout": "",
 }
 `;
@@ -5482,13 +7470,52 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: two files that hold one id and the id is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing sync/connectors/zion-csv-old.json
+  Error reading file sync/connectors/zion-csv-old.json
+    The file sync/connectors/zion-csv-old.json holds the same _id as the file sync/connectors/zion-csv.json.
+Error importing connector definitions
+Error processing sync/connectors/zion-csv.json
+  Error reading file sync/connectors/zion-csv.json
+    The file sync/connectors/zion-csv.json holds the same _id as the file sync/connectors/zion-csv-old.json.
+2 of 2 connectors failed:
+  - sync/connectors/zion-csv-old.json: The file sync/connectors/zion-csv-old.json holds the same _id as the file sync/connectors/zion-csv.json.
+  - sync/connectors/zion-csv.json: The file sync/connectors/zion-csv.json holds the same _id as the file sync/connectors/zion-csv-old.json.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connectors push: two files that hold one id and the id is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "sync/connectors/oracle-db.json",
+    "sync/connectors/zion-csv-old.json",
+    "sync/connectors/zion-csv.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: two files that hold one id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
 Error importing connector definitions
+Error processing sync/connectors/matrix-ldap.json
+  Error reading file sync/connectors/matrix-ldap.json
+    The file sync/connectors/matrix-ldap.json holds the same _id as the file sync/connectors/zion-csv.json.
+Error importing connector definitions
 Error processing sync/connectors/zion-csv.json
-  The file sync/connectors/zion-csv.json holds the same _id as the file sync/connectors/matrix-ldap.json.
-1 of 2 connectors failed:
+  Error reading file sync/connectors/zion-csv.json
+    The file sync/connectors/zion-csv.json holds the same _id as the file sync/connectors/matrix-ldap.json.
+2 of 2 connectors failed:
+  - sync/connectors/matrix-ldap.json: The file sync/connectors/matrix-ldap.json holds the same _id as the file sync/connectors/zion-csv.json.
   - sync/connectors/zion-csv.json: The file sync/connectors/zion-csv.json holds the same _id as the file sync/connectors/matrix-ldap.json.",
   "stdout": "",
 }
@@ -5496,59 +7523,10 @@ Error processing sync/connectors/zion-csv.json
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: two files that hold one id: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/provisioner.openicf/zion-csv #9a619984c5": {
-        "_id": "provisioner.openicf/zion-csv",
-        "configurationProperties": {
-          "csvFile": "/data/zion-csv.csv",
-          "headerUid": "uid",
-          "password": {
-            "$crypto": {
-              "type": "x-simple-encryption",
-              "value": {
-                "cipher": "AES/CBC/PKCS5Padding",
-                "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-                "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-                "keySize": 16,
-                "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-                "purpose": "idm.config.encryption",
-                "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-                "stableId": "openidm-sym-default",
-              },
-            },
-          },
-        },
-        "connectorRef": {
-          "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
-          "bundleVersion": "[1.5.20.0,1.5.20.0]",
-          "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
-          "displayName": "The zion-csv connector",
-        },
-        "enabled": true,
-        "name": "provisioner.openicf/zion-csv",
-        "objectTypes": {
-          "account": {
-            "$schema": "http://json-schema.org/draft-03/schema",
-            "id": "__ACCOUNT__",
-            "nativeType": "__ACCOUNT__",
-            "properties": {
-              "uid": {
-                "nativeName": "__NAME__",
-                "type": "string",
-              },
-            },
-            "type": "object",
-          },
-        },
-      },
-    },
-  ],
+  "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/provisioner.openicf/zion-csv #9a619984c5",
-  ],
+  "requests": [],
   "untouched": [
     "sync/connectors/matrix-ldap.json",
     "sync/connectors/zion-csv.json",
@@ -5601,6 +7579,62 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 ",
   },
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is only the end of the name of an object (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+Error exporting remote proxies
+Error reading remote proxy proxy
+  Network error:
+    URL: http://127.0.0.1:<port>/openidm/config/external.idm/proxy
+    Status: 404
+    Code: ERR_BAD_REQUEST
+    Reason: Not Found
+    Message: Not Found",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is only the end of the name of an object (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/external.idm/proxy",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is only the start of the name of an object (-i): what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull remote-proxies'. This feature may change without notice.
+Error exporting remote proxies
+Error reading remote proxy zion
+  Network error:
+    URL: http://127.0.0.1:<port>/openidm/config/external.idm/zion
+    Status: 404
+    Code: ERR_BAD_REQUEST
+    Reason: Not Found
+    Message: Not Found",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies pull: a name that is only the start of the name of an object (-i): what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/external.idm/zion",
+  ],
+  "untouched": [],
+  "written": {},
 }
 `;
 
@@ -6965,15 +8999,37 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 `;
 
-exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON, one other object named: what the command printed 1`] = `
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON, and the object that is named is not in the folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
 Error importing remote proxies
 Error processing remote-proxies/matrix-proxy.json
   Error parsing JSON from remote-proxies/matrix-proxy.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-1 of 2 remote proxies failed:
+1 of 1 remote proxy failed:
   - remote-proxies/matrix-proxy.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON, and the object that is named is not in the folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "remote-proxies/matrix-proxy.json",
+    "remote-proxies/zion-proxy.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a file that is not JSON, one other object named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
+The file remote-proxies/matrix-proxy.json cannot be read as the JSON of a remote proxy, and the remote proxy that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -7006,7 +9062,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/external.idm/zion-proxy #420684041c",
@@ -7044,10 +9100,109 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a folder next to the files whose name ends in .json: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a folder next to the files whose name ends in .json: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/external.idm/matrix-proxy #b775dd5499": {
+        "_id": "external.idm/matrix-proxy",
+        "authType": "basic",
+        "enabled": true,
+        "instanceUrl": "https://matrix-proxy.example.com/",
+        "password": {
+          "$crypto": {
+            "type": "x-simple-encryption",
+            "value": {
+              "cipher": "AES/CBC/PKCS5Padding",
+              "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
+              "iv": "aXYtcGFzc3dvcmQtbWF0cml4LXByb3h5",
+              "keySize": 16,
+              "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1wcm94eQ==",
+              "purpose": "idm.config.encryption",
+              "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtcHJveHk=",
+              "stableId": "openidm-sym-default",
+            },
+          },
+        },
+        "userName": "proxy-user",
+      },
+    },
+    {
+      "PUT /openidm/config/external.idm/oracle-proxy #7aba6889e2": {
+        "_id": "external.idm/oracle-proxy",
+        "authType": "basic",
+        "enabled": true,
+        "instanceUrl": "https://oracle-proxy.example.com/",
+        "password": {
+          "$crypto": {
+            "type": "x-simple-encryption",
+            "value": {
+              "cipher": "AES/CBC/PKCS5Padding",
+              "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
+              "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLXByb3h5",
+              "keySize": 16,
+              "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1wcm94eQ==",
+              "purpose": "idm.config.encryption",
+              "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
+              "stableId": "openidm-sym-default",
+            },
+          },
+        },
+        "userName": "proxy-user",
+      },
+    },
+    {
+      "PUT /openidm/config/external.idm/zion-proxy #420684041c": {
+        "_id": "external.idm/zion-proxy",
+        "authType": "basic",
+        "enabled": true,
+        "instanceUrl": "https://zion-proxy.example.com/",
+        "password": {
+          "$crypto": {
+            "type": "x-simple-encryption",
+            "value": {
+              "cipher": "AES/CBC/PKCS5Padding",
+              "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
+              "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
+              "keySize": 16,
+              "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
+              "purpose": "idm.config.encryption",
+              "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
+              "stableId": "openidm-sym-default",
+            },
+          },
+        },
+        "userName": "proxy-user",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/external.idm/matrix-proxy #b775dd5499",
+    "PUT /openidm/config/external.idm/oracle-proxy #7aba6889e2",
+    "PUT /openidm/config/external.idm/zion-proxy #420684041c",
+  ],
+  "untouched": [
+    "remote-proxies/matrix-proxy.json",
+    "remote-proxies/oracle-proxy.json",
+    "remote-proxies/zion-proxy.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that holds a slash: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy '../other' not found in remote-proxies.",
+Remote proxy '../other' not found: no file in remote-proxies holds the _id 'external.idm/../other'.",
   "stdout": "",
 }
 `;
@@ -7094,7 +9249,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy 'csv' not found in remote-proxies.",
+Remote proxy 'proxy' not found: no file in remote-proxies holds the _id 'external.idm/proxy'.",
   "stdout": "",
 }
 `;
@@ -7114,10 +9269,142 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that is only the start of the name of an object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
+Remote proxy 'zion' not found: no file in remote-proxies holds the _id 'external.idm/zion'.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a name that is only the start of the name of an object: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "remote-proxies/matrix-proxy.json",
+    "remote-proxies/oracle-proxy.json",
+    "remote-proxies/zion-proxy.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a stale copy of a file next to it, and another object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
+Error importing remote proxies
+Error processing remote-proxies/zion-proxy-old.json
+  Error reading file remote-proxies/zion-proxy-old.json
+    The file remote-proxies/zion-proxy-old.json holds the same _id as the file remote-proxies/zion-proxy.json.
+Error importing remote proxies
+Error processing remote-proxies/zion-proxy.json
+  Error reading file remote-proxies/zion-proxy.json
+    The file remote-proxies/zion-proxy.json holds the same _id as the file remote-proxies/zion-proxy-old.json.
+2 of 3 remote proxies failed:
+  - remote-proxies/zion-proxy-old.json: The file remote-proxies/zion-proxy-old.json holds the same _id as the file remote-proxies/zion-proxy.json.
+  - remote-proxies/zion-proxy.json: The file remote-proxies/zion-proxy.json holds the same _id as the file remote-proxies/zion-proxy-old.json.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a stale copy of a file next to it, and another object: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/external.idm/oracle-proxy #7aba6889e2": {
+        "_id": "external.idm/oracle-proxy",
+        "authType": "basic",
+        "enabled": true,
+        "instanceUrl": "https://oracle-proxy.example.com/",
+        "password": {
+          "$crypto": {
+            "type": "x-simple-encryption",
+            "value": {
+              "cipher": "AES/CBC/PKCS5Padding",
+              "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
+              "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLXByb3h5",
+              "keySize": 16,
+              "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1wcm94eQ==",
+              "purpose": "idm.config.encryption",
+              "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
+              "stableId": "openidm-sym-default",
+            },
+          },
+        },
+        "userName": "proxy-user",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/external.idm/oracle-proxy #7aba6889e2",
+  ],
+  "untouched": [
+    "remote-proxies/oracle-proxy.json",
+    "remote-proxies/zion-proxy-old.json",
+    "remote-proxies/zion-proxy.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a stale copy of a file next to it, and the other object is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: a stale copy of a file next to it, and the other object is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/external.idm/oracle-proxy #7aba6889e2": {
+        "_id": "external.idm/oracle-proxy",
+        "authType": "basic",
+        "enabled": true,
+        "instanceUrl": "https://oracle-proxy.example.com/",
+        "password": {
+          "$crypto": {
+            "type": "x-simple-encryption",
+            "value": {
+              "cipher": "AES/CBC/PKCS5Padding",
+              "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
+              "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLXByb3h5",
+              "keySize": 16,
+              "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1wcm94eQ==",
+              "purpose": "idm.config.encryption",
+              "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtcHJveHk=",
+              "stableId": "openidm-sym-default",
+            },
+          },
+        },
+        "userName": "proxy-user",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/external.idm/oracle-proxy #7aba6889e2",
+  ],
+  "untouched": [
+    "remote-proxies/oracle-proxy.json",
+    "remote-proxies/zion-proxy-old.json",
+    "remote-proxies/zion-proxy.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: an object that is not in the folder (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy 'no-such-object' not found in remote-proxies.",
+Remote proxy 'no-such-object' not found: no file in remote-proxies holds the _id 'external.idm/no-such-object'.",
   "stdout": "",
 }
 `;
@@ -7285,6 +9572,33 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the file of the object that is named is not JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
+Error importing remote proxies
+Error processing remote-proxies/zion-proxy.json
+  Error parsing JSON from remote-proxies/zion-proxy.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 1 remote proxy failed:
+  - remote-proxies/zion-proxy.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the file of the object that is named is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "remote-proxies/matrix-proxy.json",
+    "remote-proxies/zion-proxy.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the folder of the type holds nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
@@ -7345,7 +9659,7 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: the name given is the name of a file and not the id that the file holds: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
-Remote proxy 'matrix-proxy' not found in remote-proxies.",
+Remote proxy 'matrix-proxy' not found: no file in remote-proxies holds the _id 'external.idm/matrix-proxy'.",
   "stdout": "",
 }
 `;
@@ -7736,13 +10050,52 @@ exports[`the connector side of the IDM configuration against a fake tenant remot
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: two files that hold one id and the id is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
+Error importing remote proxies
+Error processing remote-proxies/zion-proxy-old.json
+  Error reading file remote-proxies/zion-proxy-old.json
+    The file remote-proxies/zion-proxy-old.json holds the same _id as the file remote-proxies/zion-proxy.json.
+Error importing remote proxies
+Error processing remote-proxies/zion-proxy.json
+  Error reading file remote-proxies/zion-proxy.json
+    The file remote-proxies/zion-proxy.json holds the same _id as the file remote-proxies/zion-proxy-old.json.
+2 of 2 remote proxies failed:
+  - remote-proxies/zion-proxy-old.json: The file remote-proxies/zion-proxy-old.json holds the same _id as the file remote-proxies/zion-proxy.json.
+  - remote-proxies/zion-proxy.json: The file remote-proxies/zion-proxy.json holds the same _id as the file remote-proxies/zion-proxy-old.json.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: two files that hold one id and the id is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "remote-proxies/oracle-proxy.json",
+    "remote-proxies/zion-proxy-old.json",
+    "remote-proxies/zion-proxy.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: two files that hold one id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push remote-proxies'. This feature may change without notice.
 Error importing remote proxies
+Error processing remote-proxies/matrix-proxy.json
+  Error reading file remote-proxies/matrix-proxy.json
+    The file remote-proxies/matrix-proxy.json holds the same _id as the file remote-proxies/zion-proxy.json.
+Error importing remote proxies
 Error processing remote-proxies/zion-proxy.json
-  The file remote-proxies/zion-proxy.json holds the same _id as the file remote-proxies/matrix-proxy.json.
-1 of 2 remote proxies failed:
+  Error reading file remote-proxies/zion-proxy.json
+    The file remote-proxies/zion-proxy.json holds the same _id as the file remote-proxies/matrix-proxy.json.
+2 of 2 remote proxies failed:
+  - remote-proxies/matrix-proxy.json: The file remote-proxies/matrix-proxy.json holds the same _id as the file remote-proxies/zion-proxy.json.
   - remote-proxies/zion-proxy.json: The file remote-proxies/zion-proxy.json holds the same _id as the file remote-proxies/matrix-proxy.json.",
   "stdout": "",
 }
@@ -7750,37 +10103,10 @@ Error processing remote-proxies/zion-proxy.json
 
 exports[`the connector side of the IDM configuration against a fake tenant remote-proxies push: two files that hold one id: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/external.idm/zion-proxy #420684041c": {
-        "_id": "external.idm/zion-proxy",
-        "authType": "basic",
-        "enabled": true,
-        "instanceUrl": "https://zion-proxy.example.com/",
-        "password": {
-          "$crypto": {
-            "type": "x-simple-encryption",
-            "value": {
-              "cipher": "AES/CBC/PKCS5Padding",
-              "data": "ZGF0YS1wYXNzd29yZC16aW9uLXByb3h5",
-              "iv": "aXYtcGFzc3dvcmQtemlvbi1wcm94eQ==",
-              "keySize": 16,
-              "mac": "bWFjLXBhc3N3b3JkLXppb24tcHJveHk=",
-              "purpose": "idm.config.encryption",
-              "salt": "c2FsdC1wYXNzd29yZC16aW9uLXByb3h5",
-              "stableId": "openidm-sym-default",
-            },
-          },
-        },
-        "userName": "proxy-user",
-      },
-    },
-  ],
+  "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/external.idm/zion-proxy #420684041c",
-  ],
+  "requests": [],
   "untouched": [
     "remote-proxies/matrix-proxy.json",
     "remote-proxies/zion-proxy.json",
