@@ -53,6 +53,29 @@ export function isNeverSavedOption(option: Option): boolean {
   );
 }
 
+/**
+ * The options that answer a confirmation in advance: `-y, --yes` (every
+ * command that asks before a delete or a replace) and `--force` (the delete
+ * commands that refuse an object that other objects still name). They are
+ * decided on the command line of the run, so they are never written as a
+ * default and never applied from one, by attribute name, whatever command
+ * declares them and whether or not it marks the option. A saved one would
+ * give the consent that
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0047-the-interactive-prompting-framework-never-changes-a-complete-command-line-and-is-invisible-when-it-is-off.md
+ * says only the person gives, at the run, and would switch off the question of
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md
+ * for every later run, against every tenant, without a word on the screen.
+ */
+export const CONFIRMATION_BYPASS_ATTRIBUTES: readonly string[] = [
+  'yes',
+  'force',
+];
+
+/** Whether the attribute name is one of the options that answer a confirmation in advance. */
+export function isConfirmationBypassAttribute(attributeName: string): boolean {
+  return CONFIRMATION_BYPASS_ATTRIBUTES.includes(attributeName);
+}
+
 /** A single command's persisted defaults: attributeName -> value. */
 export type CommandDefaults = Record<string, unknown>;
 
@@ -122,26 +145,31 @@ export function readCommandDefaults(command: Command): CommandDefaults {
 
 /**
  * Merges `values` into the command's persisted defaults (a partial
- * save: only the options committed this session change).
+ * save: only the options committed this session change). Returns the
+ * attribute names that were written: a secret, an option that is never saved
+ * and a confirmation bypass (CONFIRMATION_BYPASS_ATTRIBUTES) are left out
+ * whatever the editor committed, and nothing is written when none is left.
  */
 export function saveCommandDefaults(
   command: Command,
   values: CommandDefaults
-): void {
-  const store = readDefaultsStore();
-  const key = commandStoreKey(command);
-  // A secret, and an option that is never saved, is never written to disk,
-  // whatever the editor committed.
-  const secrets = new Set(
+): string[] {
+  const withheld = new Set(
     command.options
       .filter((o) => isSecretOption(o) || isNeverSavedOption(o))
       .map((o) => o.attributeName())
   );
   const safe = Object.fromEntries(
-    Object.entries(values).filter(([name]) => !secrets.has(name))
+    Object.entries(values).filter(
+      ([name]) => !withheld.has(name) && !isConfirmationBypassAttribute(name)
+    )
   );
+  if (Object.keys(safe).length === 0) return [];
+  const store = readDefaultsStore();
+  const key = commandStoreKey(command);
   store[key] = { ...(store[key] ?? {}), ...safe };
   writeDefaultsStore(store);
+  return Object.keys(safe);
 }
 
 /** Drops one command's defaults entirely (frodo settings defaults --clear). */
@@ -166,7 +194,8 @@ export function clearDefaultsByPath(commandPath: string): void {
 /**
  * The persisted values that still make sense for this command: keys the
  * command actually declares as options (the store outlives code -- a
- * removed or renamed option's stale entry is skipped, not applied).
+ * removed or renamed option's stale entry is skipped, not applied; neither
+ * is a secret, an option that is never saved, or a confirmation bypass).
  * Returns attributeName -> value.
  */
 export function applicableCommandDefaults(command: Command): CommandDefaults {
@@ -178,8 +207,12 @@ export function applicableCommandDefaults(command: Command): CommandDefaults {
       )
       .map((option) => option.attributeName())
   );
+  // A confirmation bypass is skipped on READ as well: one that an earlier
+  // version saved stays in the file, and is never applied.
   return Object.fromEntries(
-    Object.entries(persisted).filter(([name]) => known.has(name))
+    Object.entries(persisted).filter(
+      ([name]) => known.has(name) && !isConfirmationBypassAttribute(name)
+    )
   );
 }
 

@@ -6,6 +6,7 @@ import {
 } from '../../utils/Console';
 import {
   clearDefaultsByPath,
+  isConfirmationBypassAttribute,
   readDefaultsStore,
 } from '../../utils/interactive/DefaultsStore';
 import { FrodoCommand } from '../FrodoCommand';
@@ -62,7 +63,12 @@ export default function setup() {
         for (const storePath of paths) {
           printMessage(`${storePath}:`);
           for (const [name, value] of Object.entries(store[storePath])) {
-            printMessage(`  ${name} = ${JSON.stringify(value)}`);
+            // An entry that an earlier version saved is still in the file but
+            // is never applied: say so, so that it does not read as active.
+            const note = isConfirmationBypassAttribute(name)
+              ? ' (ignored: a confirmation bypass is never applied as a default)'
+              : '';
+            printMessage(`  ${name} = ${JSON.stringify(value)}${note}`);
           }
         }
       } catch (error) {
