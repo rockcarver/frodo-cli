@@ -118,3 +118,29 @@ export function shownId(id: string): string {
 export function shownIdInSingleQuotes(id: string): string {
   return `'${printable(id)}'`;
 }
+
+/** How many characters of a name a line of a plan, a run or a refusal of `frodo config delete` shows before it is cut. */
+export const SHOWN_NAME_LENGTH = 128;
+
+/**
+ * A name that a tenant gave, as one line of a plan, a run or a refusal shows it: written out as {@link printable} does,
+ * and cut after {@link SHOWN_NAME_LENGTH} characters with `...`, so that one hostile name cannot fill the screen. The cut is
+ * for the display only: what a request carries is the name as it was listed. The length is the one of a string
+ * in JavaScript; a character that is written out (`\u202e`) is kept whole or left out, never cut in two, and a character
+ * beyond U+FFFF is never split.
+ * @param {string} text the name
+ * @param {number} [length=SHOWN_NAME_LENGTH] how many characters of the written-out name to show
+ * @returns {string} the name, without a raw control or format character and at most `length` characters long, and `...`
+ */
+export function shownName(
+  text: string,
+  length: number = SHOWN_NAME_LENGTH
+): string {
+  let shown = '';
+  for (const character of String(text)) {
+    const piece = printable(character);
+    if (shown.length + piece.length > length) return `${shown}...`;
+    shown += piece;
+  }
+  return shown;
+}

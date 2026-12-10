@@ -447,6 +447,43 @@ describe.each(LISTINGS)(
   }
 );
 
+describe('an id of 10,000 characters that a tenant lists', () => {
+  // one hostile name must not fill the screen: every line shows at most 128 characters of it, and the request that
+  // deletes a plain one carries it whole
+  const LONG = 'n'.repeat(10000);
+  const tenant = useTenant(() =>
+    tenantData({
+      clients: ['a', LONG, `a?${LONG}`].map((_id) => ({ _id })),
+    })
+  );
+  const OAUTH2 =
+    '/am/json/realms/root/realms/alpha/realm-config/agents/OAuth2Client/';
+
+  test.each([['-d'], ['-y']])(
+    '%s names a long plain id and a long id that is not a plain name cut, and sends the plain one whole',
+    (flags) => {
+      const result = tenant.run(
+        `config delete --all --realm-only --dynamic ${flags}`
+      );
+
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`'${'n'.repeat(128)}...'`);
+      expect(result.output).toContain(
+        `OAuth2 client 'a?${'n'.repeat(126)}...' is listed in realm 'alpha' with an id that is not a plain name`
+      );
+      expect(
+        result.output.split('\n').filter((text) => text.length > 700)
+      ).toEqual([]);
+      const writes = tenant.writes();
+      if (flags === '-d') expect(writes).toEqual([]);
+      else {
+        expect(writes).toContain(`DELETE ${OAUTH2}${LONG}`);
+        expect(writes).toContain(`DELETE ${OAUTH2}a`);
+      }
+    }
+  );
+});
+
 describe('an agent whose id is no text', () => {
   const tenant = useTenant(() =>
     tenantData({ webAgents: [{ _id: 'a' }, { _id: 7 }] })

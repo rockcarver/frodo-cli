@@ -1,7 +1,7 @@
 import { printError, printMessage } from '../utils/Console';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+import { shownName } from '../utils/PlainName';
 
 /**
  * The select-plan-delete of the steps of `frodo config delete` whose type has no
@@ -128,9 +128,10 @@ export async function selectPlanDelete<Item = unknown>({
       keptIds: [],
     };
   }
-  // what the tenant calls an object is shown with its control characters written out
+  // what the tenant calls an object is shown with its control characters written out and a long name cut: the one place
+  // where the lines of these steps name an object (the request carries the id as it was listed)
   const shown = (candidate: DeleteCandidate<Item>) =>
-    printable(candidate.label ?? candidate.id);
+    shownName(candidate.label ?? candidate.id);
   for (const candidate of candidates.filter(({ keep }) => keep)) {
     printMessage(
       `Keeping ${noun} '${shown(candidate)}'${where}: ${candidate.keep}.`
@@ -159,6 +160,7 @@ export async function selectPlanDelete<Item = unknown>({
         run,
         subject: `${noun.charAt(0).toUpperCase()}${noun.slice(1)}`,
         listedId: candidate.id,
+        shownId: `'${shownName(candidate.id)}'`,
         label: `${noun} '${name}'${where}`,
         where,
       })

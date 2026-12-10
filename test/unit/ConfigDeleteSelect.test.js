@@ -343,6 +343,56 @@ describe('a delete', () => {
   });
 });
 
+describe('a name that is very long', () => {
+  // one hostile name must not fill the screen: every line that names an object shows at most 128 characters of it
+  const LONG = 'n'.repeat(10000);
+  const CUT = `${'n'.repeat(128)}...`;
+  const lines = () => printed.map((entry) => entry.msg);
+
+  test('is cut in the lines of a delete, a plan, a kept object and the summary of a failed one, and the delete gets the whole id', async () => {
+    const received = [];
+    const { options } = step({
+      list: async () => [
+        { id: LONG },
+        { id: `k${LONG}`, keep: 'it is the identity this run uses' },
+        { id: 'bad' },
+      ],
+      remove: async (candidate) => {
+        received.push(candidate.id);
+        if (candidate.id === 'bad') throw new Error('boom');
+      },
+      allowFailures: true,
+    });
+
+    await selectPlanDelete(options);
+    await selectPlanDelete({ ...options, dryRun: true });
+
+    expect(text()).toContain(`Deleted OAuth2 client '${CUT}' in realm 'alpha'.`);
+    expect(text()).toContain(
+      `Dry run: would delete OAuth2 client '${CUT}' in realm 'alpha'.`
+    );
+    expect(text()).toContain(
+      `Keeping OAuth2 client 'k${'n'.repeat(127)}...' in realm 'alpha'`
+    );
+    expect(lines().filter((line) => line.length > 400)).toEqual([]);
+    // the request carries the id as it was listed
+    expect(received).toEqual([LONG, 'bad']);
+  });
+
+  test('is cut in the refusal of an id that is not a plain name, and in the summary of the failed item', async () => {
+    const id = `a?${LONG}`;
+    const { options } = step({ list: async () => [{ id }] });
+
+    await selectPlanDelete(options);
+
+    expect(text()).toContain(
+      `OAuth2 client '${'a?'}${'n'.repeat(126)}...' is listed in realm 'alpha' with an id that is not a plain name`
+    );
+    expect(lines().filter((line) => line.length > 700)).toEqual([]);
+    expect(text()).toContain("its id is not a plain name");
+  });
+});
+
 describe('what cannot be read', () => {
   test('a list that cannot be read fails the step, names the type and the realm, deletes nothing, and no option forgives it', async () => {
     const { options, removed } = step({

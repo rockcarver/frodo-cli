@@ -14,6 +14,8 @@ export interface ListedId {
   subject: string;
   /** The id as the tenant lists it, with any type prefix; the message shows it. */
   listedId: string;
+  /** The id as the message shows it, in quotes, when `shownIdInSingleQuotes(listedId)` is not what it should show (a name that is cut). */
+  shownId?: string;
   /** The part of the id that goes into the path of the request, which must be a plain name; the listed id when it is left out. */
   pathId?: string;
   /** What names the item in the summary of the failed items (already safe to print). */
@@ -25,17 +27,20 @@ export interface ListedId {
 /**
  * The words that refuse a listed id, or undefined when it is a plain name: the one place that says it, for the
  * check of {@link refuseListedId} and for a loop that keeps its own list of failed items (the internal roles).
- * @param {Pick<ListedId, 'subject' | 'listedId' | 'pathId' | 'where'>} listed The listed id, with what the message calls it.
+ * @param {Pick<ListedId, 'subject' | 'listedId' | 'shownId' | 'pathId' | 'where'>} listed The listed id, with what the message calls it.
  * @returns {string | undefined} the message, or undefined when the id is a plain name
  */
 export function listedIdRefusal(
-  listed: Pick<ListedId, 'subject' | 'listedId' | 'pathId' | 'where'>
+  listed: Pick<
+    ListedId,
+    'subject' | 'listedId' | 'shownId' | 'pathId' | 'where'
+  >
 ): string | undefined {
   // a listing can hold an id that is no text (a number, null): it is no plain name, and refusing it is one failed item
   // of the run, not an error that ends the step
   const pathId = listed.pathId ?? listed.listedId;
   if (typeof pathId === 'string' && isPlainName(pathId)) return undefined;
-  return `${listed.subject} ${shownIdInSingleQuotes(listed.listedId)} is listed${listed.where ?? ''} with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`;
+  return `${listed.subject} ${listed.shownId ?? shownIdInSingleQuotes(listed.listedId)} is listed${listed.where ?? ''} with an id that is not a plain name (${PLAIN_NAME_RULE}): it is not deleted, and no request was sent for it.`;
 }
 
 /**

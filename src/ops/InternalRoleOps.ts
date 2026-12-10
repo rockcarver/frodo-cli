@@ -18,7 +18,7 @@ import {
   printSkippedBuiltInRoles,
   withoutBuiltInRoleRefusals,
 } from '../utils/OperationRun';
-import { shownIdInSingleQuotes } from '../utils/PlainName';
+import { shownName } from '../utils/PlainName';
 
 const {
   getTypedFilename,
@@ -506,18 +506,21 @@ export async function deleteRoles(
   // roles that the library refused as the id of an internal system role
   const refused: string[] = [];
   for (const role of selected) {
-    const label = roleLabel(role);
+    // `frodo config delete` shows a name with its control characters written out and a long one cut
+    const label = plainIdsOnly ? shownName(roleLabel(role)) : roleLabel(role);
     if (plainIdsOnly) {
       // the library does not refuse every id that is not a plain name (a `;`, a text direction control and an
       // invisible separator reach the tenant), so the check is made here, before the plan and before the request
+      const shownId = `'${shownName(role._id as string)}'`;
       const refusal = listedIdRefusal({
         subject: 'Internal role',
         listedId: role._id as string,
+        shownId,
       });
       if (refusal !== undefined) {
         printMessage(refusal, 'error');
         failed.push({
-          label: `internal role ${shownIdInSingleQuotes(role._id as string)}`,
+          label: `internal role ${shownId}`,
           reason: 'its id is not a plain name',
         });
         continue;

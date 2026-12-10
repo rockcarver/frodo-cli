@@ -631,3 +631,39 @@ describe('deleteRoles({ all: true }, dryRun, allowFailures, true): only roles wh
     expect(refusals()).toEqual([]);
   });
 });
+
+describe('deleteRoles with the check of a plain name: a name that is very long', () => {
+  const LONG = 'n'.repeat(10000);
+  const CUT = `${'n'.repeat(128)}...`;
+
+  beforeEach(() => {
+    regular.mockResolvedValue([
+      { _id: 'plain', name: LONG },
+      { _id: `a?${LONG}`, name: 'Hostile' },
+    ]);
+  });
+
+  it('is cut in the lines of the plan, the run, the refusal and the summary, and the library gets the whole id', async () => {
+    await deleteRoles({ all: true }, true, false, true);
+    await deleteRoles({ all: true }, false, false, true);
+
+    const lines = printed();
+    expect(lines).toContain(`Dry run: Deleting internal role: ${CUT}`);
+    expect(lines).toContain(`Deleting internal role: ${CUT}`);
+    expect(
+      lines.some((line) =>
+        line.startsWith(
+          `Internal role 'a?${'n'.repeat(126)}...' is listed with an id that is not a plain name`
+        )
+      )
+    ).toBe(true);
+    expect(lines.filter((line) => line.length > 700)).toEqual([]);
+    expect(deleted.mock.calls).toEqual([['plain']]);
+  });
+
+  it('is shown whole by the regular command, which does not set the check', async () => {
+    await deleteRoles({ all: true }, true);
+
+    expect(printed()).toContain(`Dry run: Deleting internal role: ${LONG}`);
+  });
+});
