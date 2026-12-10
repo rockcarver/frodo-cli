@@ -48,7 +48,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-y, --yes',
-        'Do not ask for confirmation before the connector mappings step replaces the sync configuration of the tenant. The command asks first, before any step writes, and only when the tenant holds mappings that the folder lacks (they are deleted); without a terminal it refuses in that case, and sends nothing, unless -y is given.'
+        'Do not ask for confirmation before the connector mappings step replaces the sync configuration of the tenant. The command asks first, before any step writes, and only when the tenant holds mappings that the folder lacks (they are deleted); without a terminal it refuses in that case, and sends nothing, unless -y is given. A tree in the application layout, an empty folder sync/mappings and a classic deployment ask nothing, and -y has no effect there.'
       )
     )
     .multiOp()
@@ -64,7 +64,7 @@ export default function setup() {
         c.command(
           `  $ frodo config push all-static -D ./config -y ${s.connId}\n`
         ) +
-        `  Push it for one realm and log in with AM base URL, username, and password:\n` +
+        `  Push all static configuration for one realm and log in with AM base URL, username, and password:\n` +
         c.command(
           `  $ frodo config push all-static -D ./config -y ${s.amBaseUrl} alpha ${s.username} '${s.password}'\n`
         ) +

@@ -65,7 +65,9 @@ Options:
                           writes, and only when the tenant holds mappings that
                           the folder lacks (they are deleted); without a
                           terminal it refuses in that case, and sends nothing,
-                          unless -y is given.
+                          unless -y is given. A tree in the application layout,
+                          an empty folder sync/mappings and a classic deployment
+                          ask nothing, and -y has no effect there.
   -h, --help              Help
   -hh, --help-more        Help with all options.
   -hhh, --help-all        Help with all options, environment variables, and
