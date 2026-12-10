@@ -1,0 +1,894 @@
+import cp from 'child_process';
+import { createHash, generateKeyPairSync } from 'crypto';
+import fs from 'fs';
+import { createRequire } from 'module';
+import os from 'os';
+import path from 'path';
+import { readRequests } from '../utils/FakeAmLog.js';
+import { startFakeAm } from '../utils/StartFakeAm.js';
+
+const require = createRequire(import.meta.url);
+const {
+  binaryPath,
+  ensureFrodoArtifact,
+} = require('../e2e/utils/FrodoBinary.cjs');
+
+/**
+ * The connector side of the IDM configuration: `config pull|push` of `connectors` (the connector definitions),
+ * `connector-mappings` and `remote-proxies`, driven as the real CLI of this checkout against a fake tenant
+ * (test/utils/FakeAm.mjs, in a separate process) through the real library. Every scenario is one run of one command. What a
+ * run did is pinned as a snapshot in two parts: the exit code, the requests that reached the tenant (login left out; method,
+ * path with its query, and a hash of the body of a write), the bodies of the writes, and the files below the working
+ * directory; and, apart, what the command printed, on the standard output and on the standard error. The first part is the
+ * proof that a move of a type onto the library's file-set functions changes nothing that the tenant or the tree can see: a
+ * row of it that changes in a commit is a change of behaviour, and the commit says why. The second part moves where the
+ * library says a thing in its own words.
+ *
+ * The requests are in the order in which the command sent them, except in the rows that write more than one object
+ * (`unordered`): the order in which a push reads the files of a folder was the order of the file system (`readdirSync`),
+ * which no file system promises, so those rows are sorted.
+ *
+ * The scenarios were recorded on the code that existed before the library's file-set functions of these types were used
+ * (the base commit of the pull request that added this file), with the library 5.0.0-71. No tenant, no secret, no master
+ * key, no terminal; the values that look like secrets are made up. A temporary HOME and working directory keep it away from
+ * real profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
+ */
+const suite = process.platform === 'win32' ? describe.skip : describe;
+
+const TIMEOUT = 120000;
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
+
+/** The requests that are the login and not the command. */
+const LOGIN =
+  /\/json\/serverinfo\/|\/oauth2\/access_token|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?/;
+
+const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
+
+/** A value that IDM has encrypted: the made-up member `$crypto` and made-up bytes. */
+const encrypted = (what) => ({
+  $crypto: {
+    type: 'x-simple-encryption',
+    value: {
+      cipher: 'AES/CBC/PKCS5Padding',
+      stableId: 'openidm-sym-default',
+      salt: Buffer.from(`salt-${what}`).toString('base64'),
+      data: Buffer.from(`data-${what}`).toString('base64'),
+      keySize: 16,
+      purpose: 'idm.config.encryption',
+      iv: Buffer.from(`iv-${what}`).toString('base64'),
+      mac: Buffer.from(`mac-${what}`).toString('base64'),
+    },
+  },
+});
+
+const SCRIPT_TEXT = (name) => `// ${name}\nreturn { name: '${name}' };\n`;
+
+/**
+ * What differs between the three types: where the objects are, an object as the tenant holds it and as the tree holds it, the
+ * files of a push, and how one object is named on the command line. `tenant(name, extra)` is the object of the tenant,
+ * `disk(name, extra)` its JSON file, `files(names, options)` the files of a push, `world(objects)` the entities of the tenant.
+ */
+const SPECS = {
+  connectors: {
+    word: 'connectors',
+    folder: 'sync/connectors',
+    names: ['zion-csv', 'matrix-ldap', 'oracle-db'],
+    pullSelect: (name) => ['-i', name],
+    pushSelect: (name) => ['-i', name],
+    idOf: (name) => `provisioner.openicf/${name}`,
+    fileOf: (name) => `sync/connectors/${name}.json`,
+    tenant: (name, extra = {}) => ({
+      _id: `provisioner.openicf/${name}`,
+      name: `provisioner.openicf/${name}`,
+      connectorRef: {
+        bundleName: 'org.forgerock.openicf.connectors.csvfile-connector',
+        bundleVersion: '[1.5.20.0,1.5.20.0]',
+        connectorName: 'org.forgerock.openicf.connectors.csvfile.CSVFileConnector',
+        displayName: `The ${name} connector`,
+      },
+      enabled: true,
+      configurationProperties: {
+        csvFile: `/data/${name}.csv`,
+        headerUid: 'uid',
+        password: encrypted(`password-${name}`),
+      },
+      objectTypes: {
+        account: {
+          $schema: 'http://json-schema.org/draft-03/schema',
+          id: '__ACCOUNT__',
+          type: 'object',
+          nativeType: '__ACCOUNT__',
+          properties: { uid: { type: 'string', nativeName: '__NAME__' } },
+        },
+      },
+      ...extra,
+    }),
+    disk(name, extra = {}) {
+      return this.tenant(name, extra);
+    },
+    files(names, { extra = {} } = {}) {
+      return Object.fromEntries(
+        names.map((name) => [this.fileOf(name), json(this.disk(name, extra[name]))])
+      );
+    },
+    world: (objects) =>
+      Object.fromEntries(objects.map((object) => [object._id, object])),
+  },
+  'connector-mappings': {
+    word: 'connector-mappings',
+    folder: 'sync/mappings',
+    names: ['zionToMatrix', 'matrixToOracle', 'oracleToZion'],
+    pullSelect: (name) => ['-i', name],
+    pushSelect: (name) => ['-i', name],
+    idOf: (name) => name,
+    fileOf: (name) => `sync/mappings/${name}/${name}.json`,
+    tenant: (name, extra = {}) => ({
+      name,
+      source: 'managed/alpha_user',
+      target: `system/${name}/account`,
+      properties: [
+        { source: 'userName', target: 'uid' },
+        { source: 'mail', target: 'email' },
+      ],
+      policies: [{ action: 'ASYNC', situation: 'ABSENT' }],
+      onCreate: { type: 'text/javascript', source: SCRIPT_TEXT(name) },
+      ...extra,
+    }),
+    disk: (name, extra = {}) => ({
+      name,
+      source: 'managed/alpha_user',
+      target: `system/${name}/account`,
+      properties: [
+        { source: 'userName', target: 'uid' },
+        { source: 'mail', target: 'email' },
+      ],
+      policies: [{ action: 'ASYNC', situation: 'ABSENT' }],
+      onCreate: { type: 'text/javascript', file: `${name}.onCreate.js` },
+      ...extra,
+    }),
+    files(names, { extra = {}, text = {} } = {}) {
+      const files = {};
+      for (const name of names) {
+        files[this.fileOf(name)] = json(this.disk(name, extra[name]));
+        files[`sync/mappings/${name}/${name}.onCreate.js`] =
+          text[name] ?? SCRIPT_TEXT(name);
+      }
+      return files;
+    },
+    // the mappings are the list of the entity `sync`
+    world: (objects) => ({
+      ...(objects.length > 0
+        ? { sync: { _id: 'sync', mappings: objects } }
+        : {}),
+    }),
+  },
+  'remote-proxies': {
+    word: 'remote-proxies',
+    folder: 'remote-proxies',
+    names: ['zion-proxy', 'matrix-proxy', 'oracle-proxy'],
+    pullSelect: (name) => ['-i', name],
+    pushSelect: (name) => ['-i', name],
+    idOf: (name) => `external.idm/${name}`,
+    fileOf: (name) => `remote-proxies/${name}.json`,
+    tenant: (name, extra = {}) => ({
+      _id: `external.idm/${name}`,
+      authType: 'basic',
+      enabled: true,
+      instanceUrl: `https://${name}.example.com/`,
+      userName: 'proxy-user',
+      password: encrypted(`password-${name}`),
+      ...extra,
+    }),
+    disk(name, extra = {}) {
+      return this.tenant(name, extra);
+    },
+    files(names, { extra = {} } = {}) {
+      return Object.fromEntries(
+        names.map((name) => [this.fileOf(name), json(this.disk(name, extra[name]))])
+      );
+    },
+    world: (objects) =>
+      Object.fromEntries(objects.map((object) => [object._id, object])),
+  },
+};
+
+/** The tenant of a scenario: the objects that it holds, for the type. */
+function objectsOf(spec, names = spec.names, extra = {}) {
+  return names.map((name) => spec.tenant(name, extra[name] ?? {}));
+}
+
+/** The marker of a tree that keeps an application with what it owns in one folder, and the record of one such application. */
+const APPLICATION_TREE = (record) => ({
+  'frodo-config-manager.json': json({ applications: 'folders', formatVersion: 1 }),
+  'realms/alpha/applications/zion-app/application.json': json(record),
+});
+
+/**
+ * The scenarios. Each is `{ id, args, files?, dirs?, world?, fake?, env?, unordered? }`: `args` follow `frodo config`, the
+ * host is added. `files` is a tree that exists in the working directory before the run, `dirs` empty folders that exist,
+ * `world` the entities that the tenant holds (a map of config id to object, as `spec.world` makes it; the default is the
+ * three objects of the type), `unordered` says that the requests are sorted.
+ */
+const SCENARIOS = [];
+
+for (const spec of Object.values(SPECS)) {
+  const k = spec.word;
+  const [first, second, third] = spec.names;
+  const isConnectors = k === 'connectors';
+  const isMappings = k === 'connector-mappings';
+  const isProxies = k === 'remote-proxies';
+  const writePath = (name) =>
+    isMappings ? '/openidm/config/sync' : `/openidm/config/${spec.idOf(name)}`;
+  const listFails = {
+    method: 'GET',
+    path: isMappings ? '/openidm/config/sync' : '/openidm/config?',
+  };
+
+  // the pull
+  SCENARIOS.push(
+    { id: `${k} pull: every object`, args: ['pull', k] },
+    {
+      id: `${k} pull: every object and --allow-failures`,
+      args: ['pull', k, '--allow-failures'],
+    },
+    {
+      id: `${k} pull: a tenant that holds none`,
+      args: ['pull', k],
+      world: spec.world([]),
+    },
+    {
+      id: `${k} pull: one object by name (-i)`,
+      args: ['pull', k, ...spec.pullSelect(second)],
+    },
+    {
+      id: `${k} pull: an object that does not exist (-i)`,
+      args: ['pull', k, ...spec.pullSelect('no-such-object')],
+    },
+    {
+      id: `${k} pull: the tenant cannot be read`,
+      args: ['pull', k],
+      fake: { failRequests: [listFails] },
+    },
+    {
+      id: `${k} pull: the folder of the type already holds a stray file`,
+      args: ['pull', k],
+      files: { [`${spec.folder}/stray.txt`]: 'stray\n' },
+    },
+    {
+      id: `${k} pull: the files of an object are replaced and the file of another is left as it is`,
+      args: ['pull', k, ...spec.pullSelect(first)],
+      files: {
+        [spec.fileOf(first)]: '{ "old": true }\n',
+        [spec.fileOf(second)]: '{ "keep": true }\n',
+      },
+    },
+    {
+      id: `${k} pull: an object whose name holds a slash`,
+      args: ['pull', k],
+      world: spec.world(
+        objectsOf(spec, [first]).concat(
+          isMappings
+            ? [spec.tenant('a/b')]
+            : [spec.tenant('a/b', { _id: spec.idOf('a/b') })]
+        )
+      ),
+    },
+    {
+      id: `${k} pull: an object named ..`,
+      args: ['pull', k],
+      world: spec.world(
+        objectsOf(spec, [first]).concat(
+          isMappings
+            ? [spec.tenant('..')]
+            : [spec.tenant('..', { _id: spec.idOf('..') })]
+        )
+      ),
+    },
+    {
+      id: `${k} pull: a name that holds a placeholder`,
+      args: ['pull', k],
+      world: spec.world(
+        objectsOf(spec, [first]).concat(
+          isMappings
+            ? [spec.tenant('${ZION_ID}')]
+            : [spec.tenant('x', { _id: spec.idOf('${ZION_ID}') })]
+        )
+      ),
+    },
+    {
+      id: `${k} pull: two objects whose names differ only in case`,
+      args: ['pull', k],
+      world: spec.world(
+        objectsOf(spec, [first]).concat(
+          isMappings
+            ? [spec.tenant('Collide'), spec.tenant('collide')]
+            : [
+                spec.tenant('Collide', { _id: spec.idOf('Collide') }),
+                spec.tenant('collide', { _id: spec.idOf('collide') }),
+              ]
+        )
+      ),
+    },
+    {
+      id: `${k} pull: a name too long for a file name`,
+      args: ['pull', k],
+      world: spec.world(
+        objectsOf(spec, [first]).concat(
+          isMappings
+            ? [spec.tenant('x'.repeat(260))]
+            : [spec.tenant('x', { _id: spec.idOf('x'.repeat(260)) })]
+        )
+      ),
+    },
+    {
+      id: `${k} pull: text with a placeholder and with an escaped one`,
+      args: ['pull', k],
+      world: spec.world(
+        objectsOf(spec, [first], {
+          [first]: isMappings
+            ? {
+                description: 'uses ${ZION_A} and \\${ZION_B}',
+                onCreate: {
+                  type: 'text/javascript',
+                  source: '// ${ZION_A} \\${ZION_B}\nreturn `${1}`;\n',
+                },
+              }
+            : { description: 'uses ${ZION_A} and \\${ZION_B}' },
+        })
+      ),
+    },
+    {
+      id: `${k} pull: the file of an object is a folder`,
+      args: ['pull', k],
+      dirs: [spec.fileOf(second)],
+    },
+    {
+      id: `${k} pull: the file of an object is a folder and failures are allowed`,
+      args: ['pull', k, '--allow-failures'],
+      dirs: [spec.fileOf(second)],
+    },
+    {
+      id: `${k} pull: a secret that the tenant has encrypted, and one in the clear`,
+      args: ['pull', k],
+      world: spec.world(
+        objectsOf(spec, [first], {
+          [first]: isConnectors
+            ? {
+                configurationProperties: {
+                  csvFile: '/data/zion.csv',
+                  password: encrypted('zion'),
+                  clientSecret: 'clear-zion-value',
+                  sharedKey: { nested: 'clear-nested-value' },
+                  token: 'not-a-secret-name',
+                },
+              }
+            : isProxies
+              ? { authType: 'bearer', clientId: 'zion', clientSecret: 'clear-zion-value', password: undefined, userName: undefined }
+              : { description: 'no secret in a mapping', password: 'clear-zion-value' },
+        })
+      ),
+    }
+  );
+  if (isConnectors) {
+    SCENARIOS.push(
+      {
+        id: `${k} pull: the connector servers are listed among the connectors`,
+        args: ['pull', k],
+        world: {
+          ...spec.world(objectsOf(spec, [first])),
+          'provisioner.openicf.connectorinfoprovider': {
+            _id: 'provisioner.openicf.connectorinfoprovider',
+            connectorsLocation: { directory: 'connectors' },
+            remoteConnectorServers: [],
+          },
+        },
+      },
+      {
+        id: `${k} pull: one object by name (-n)`,
+        args: ['pull', k, '-n', second],
+      },
+      {
+        // the ownership of the applications is read from the tenant before anything else, and the fake serves none
+        id: `${k} pull: the tree uses the application layout and the tenant cannot tell what applications own`,
+        args: ['pull', k],
+        files: APPLICATION_TREE({ name: 'zion-app', connectorId: first }),
+      }
+    );
+  }
+  if (isMappings) {
+    SCENARIOS.push({
+      // the ownership of the applications is read from the tenant before anything else, and the fake serves none
+      id: `${k} pull: the tree uses the application layout and the tenant cannot tell what applications own`,
+      args: ['pull', k],
+      files: APPLICATION_TREE({ name: 'zion-app', mappingNames: [first] }),
+    });
+    SCENARIOS.push({
+      id: `${k} pull: a mapping with two scripts and a script that is a reference`,
+      args: ['pull', k],
+      world: spec.world(
+        objectsOf(spec, [first], {
+          [first]: {
+            onUpdate: { type: 'text/javascript', source: 'a\nb\n' },
+            onLink: { type: 'text/javascript', file: 'on-the-server.js' },
+            validSource: { type: 'groovy', source: 'ignored' },
+          },
+        })
+      ),
+    });
+  }
+  if (isProxies) {
+    SCENARIOS.push(
+      {
+        id: `${k} pull: a proxy that holds an address with a fixed host`,
+        args: ['pull', k],
+        world: spec.world(
+          objectsOf(spec, [first], {
+            [first]: {
+              instanceUrl: 'https://openam-zion.example.com/',
+              tokenEndpoint: 'https://openam-zion.example.com/oauth2/token',
+            },
+          })
+        ),
+      },
+      {
+        id: `${k} pull: a proxy that holds a name that IDM cannot read back`,
+        args: ['pull', k],
+        world: spec.world(
+          objectsOf(spec, [first]).concat([
+            spec.tenant('bad name', { _id: 'external.idm/bad name' }),
+          ])
+        ),
+      }
+    );
+  }
+
+  // the push
+  const hasAllowFailures = !isMappings;
+  SCENARIOS.push(
+    {
+      id: `${k} push: every object`,
+      args: ['push', k],
+      files: spec.files(spec.names),
+      unordered: !isMappings,
+    },
+    {
+      id: `${k} push: one object by name (-i)`,
+      args: ['push', k, ...spec.pushSelect(second)],
+      files: spec.files(spec.names),
+    },
+    {
+      id: `${k} push: an object that is not in the folder (-i)`,
+      args: ['push', k, ...spec.pushSelect('no-such-object')],
+      files: spec.files(spec.names),
+    },
+    {
+      id: `${k} push: the folder of the type is missing`,
+      args: ['push', k],
+    },
+    {
+      id: `${k} push: the folder of the type is missing, one object named`,
+      args: ['push', k, ...spec.pushSelect(first)],
+    },
+    {
+      id: `${k} push: the folder of the type holds nothing`,
+      args: ['push', k],
+      dirs: [spec.folder],
+    },
+    {
+      id: `${k} push: a file that is not JSON next to good ones`,
+      args: ['push', k],
+      files: {
+        ...spec.files([first, third]),
+        [spec.fileOf(second)]: '{ not json\n',
+      },
+      unordered: !isMappings,
+    },
+    {
+      id: `${k} push: a file that is not JSON, one other object named`,
+      args: ['push', k, ...spec.pushSelect(first)],
+      files: {
+        ...spec.files([first]),
+        [spec.fileOf(second)]: '{ not json\n',
+      },
+    },
+    {
+      id: `${k} push: the tenant refuses a write`,
+      args: ['push', k],
+      files: spec.files(spec.names),
+      fake: {
+        failRequests: [
+          isMappings
+            ? { method: 'PUT', path: '/openidm/config/sync' }
+            : { method: 'PUT', path: writePath(second) },
+        ],
+      },
+      unordered: !isMappings,
+    },
+    {
+      id: `${k} push: a file that holds a placeholder that -E fills`,
+      args: ['push', k, '-E', 'ZION_A=filled'],
+      files: spec.files([first], {
+        extra: { [first]: { description: 'uses ${ZION_A}' } },
+      }),
+    },
+    {
+      id: `${k} push: a file that holds a placeholder that nothing fills`,
+      args: ['push', k],
+      files: spec.files([first], {
+        extra: { [first]: { description: 'uses ${ZION_NOT_SET}' } },
+      }),
+    },
+    {
+      id: `${k} push: a file that holds an escaped placeholder`,
+      args: ['push', k],
+      files: spec.files([first], {
+        extra: { [first]: { description: 'uses \\${ZION_A}' } },
+      }),
+    },
+    {
+      id: `${k} push: a file that holds a reference to an ESV`,
+      args: ['push', k],
+      files: spec.files([first], {
+        extra: {
+          [first]: isConnectors
+            ? {
+                configurationProperties: {
+                  csvFile: '/data/zion.csv',
+                  password: '&{esv.connector.zion-csv.password}',
+                },
+              }
+            : isProxies
+              ? { password: '&{esv.remote.proxy.zion-proxy.password}' }
+              : { description: 'uses &{esv.zion.description}' },
+        },
+      }),
+    },
+    {
+      id: `${k} push: a file that holds a secret in the clear`,
+      args: ['push', k],
+      files: spec.files([first], {
+        extra: {
+          [first]: isConnectors
+            ? {
+                configurationProperties: {
+                  csvFile: '/data/zion.csv',
+                  password: 'clear-zion-value',
+                },
+              }
+            : isProxies
+              ? { password: 'clear-zion-value' }
+              : { description: 'no secret in a mapping', password: 'clear-zion-value' },
+        },
+      }),
+    },
+    {
+      id: `${k} push: a file whose id is not an id of the type`,
+      args: ['push', k],
+      files: isMappings
+        ? {
+            [spec.fileOf(first)]: json(spec.disk(first, { name: undefined })),
+          }
+        : spec.files([first], {
+            extra: { [first]: { _id: 'managed/user' } },
+          }),
+    },
+    {
+      id: `${k} push: a file that holds no id`,
+      args: ['push', k],
+      files: isMappings
+        ? {
+            [spec.fileOf(first)]: json(spec.disk(first, { name: second })),
+          }
+        : spec.files([first], { extra: { [first]: { _id: undefined } } }),
+    },
+    {
+      id: `${k} push: two files that hold one id`,
+      args: ['push', k],
+      files: isMappings
+        ? {
+            ...spec.files([first]),
+            [`sync/mappings/${second}/${second}.json`]: json(spec.disk(first)),
+          }
+        : {
+            ...spec.files([first]),
+            [spec.fileOf(second)]: json(spec.disk(first)),
+          },
+      unordered: !isMappings,
+    },
+    {
+      id: `${k} push: the name given is the name of a file and not the id that the file holds`,
+      args: ['push', k, ...spec.pushSelect(second)],
+      files: isMappings
+        ? spec.files([first])
+        : {
+            [spec.fileOf(second)]: json(spec.disk(first)),
+          },
+    },
+    {
+      id: `${k} push: a name that is only the end of the name of an object`,
+      args: ['push', k, ...spec.pushSelect('csv')],
+      files: spec.files(spec.names),
+    },
+    {
+      id: `${k} push: a name that holds a slash`,
+      args: ['push', k, ...spec.pushSelect('../other')],
+      files: spec.files(spec.names),
+    },
+    {
+      id: `${k} push: a name that is ..`,
+      args: ['push', k, ...spec.pushSelect('..')],
+      files: spec.files(spec.names),
+    },
+    {
+      id: `${k} push: the tree uses the application layout and an application owns one object`,
+      args: ['push', k],
+      files: {
+        ...spec.files(spec.names),
+        ...APPLICATION_TREE(
+          isMappings
+            ? { name: 'zion-app', mappingNames: [first] }
+            : isConnectors
+              ? { name: 'zion-app', connectorId: first }
+              : { name: 'zion-app' }
+        ),
+      },
+      unordered: !isMappings,
+    },
+    {
+      id: `${k} push: the tree uses the application layout and the one object that is named is owned`,
+      args: ['push', k, ...spec.pushSelect(first)],
+      files: {
+        ...spec.files(spec.names),
+        ...APPLICATION_TREE(
+          isMappings
+            ? { name: 'zion-app', mappingNames: [first] }
+            : isConnectors
+              ? { name: 'zion-app', connectorId: first }
+              : { name: 'zion-app' }
+        ),
+      },
+    }
+  );
+  if (hasAllowFailures) {
+    SCENARIOS.push(
+      {
+        id: `${k} push: the tenant refuses a write and failures are allowed`,
+        args: ['push', k, '--allow-failures'],
+        files: spec.files(spec.names),
+        fake: { failRequests: [{ method: 'PUT', path: writePath(second) }] },
+        unordered: true,
+      },
+      {
+        id: `${k} push: a file that is not JSON and failures are allowed`,
+        args: ['push', k, '--allow-failures'],
+        files: {
+          ...spec.files([first, third]),
+          [spec.fileOf(second)]: '{ not json\n',
+        },
+        unordered: true,
+      }
+    );
+  }
+  if (isMappings) {
+    SCENARIOS.push(
+      {
+        id: `${k} push: a script file that is missing`,
+        args: ['push', k],
+        files: {
+          [spec.fileOf(first)]: json(spec.disk(first)),
+        },
+      },
+      {
+        id: `${k} push: a script of a mapping that leaves the folder`,
+        args: ['push', k],
+        files: {
+          [spec.fileOf(first)]: json(
+            spec.disk(first, {
+              onCreate: { type: 'text/javascript', file: '../outside.js' },
+            })
+          ),
+          'sync/mappings/outside.js': 'return 1;\n',
+        },
+      },
+      {
+        id: `${k} push: the mappings that the tenant holds are replaced`,
+        args: ['push', k],
+        files: spec.files([first]),
+        world: spec.world(objectsOf(spec, [second, third])),
+      }
+    );
+  }
+}
+
+/** Every file under a folder, relative to it, with its content. */
+function treeOf(root) {
+  const result = {};
+  const walk = (current) => {
+    if (!fs.existsSync(current)) return;
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isSymbolicLink()) result[path.relative(root, full)] = '<link>';
+      else if (entry.isDirectory()) walk(full);
+      else result[path.relative(root, full)] = fs.readFileSync(full, 'utf8');
+    }
+  };
+  walk(root);
+  return Object.fromEntries(Object.entries(result).sort());
+}
+
+/** Every folder under a folder that has nothing in it, relative to it. */
+function emptyFoldersOf(root) {
+  const result = [];
+  const walk = (current) => {
+    if (!fs.existsSync(current)) return;
+    const entries = fs.readdirSync(current, { withFileTypes: true });
+    if (entries.length === 0 && current !== root) {
+      result.push(path.relative(root, current));
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory()) walk(path.join(current, entry.name));
+    }
+  };
+  walk(root);
+  return result.sort();
+}
+
+suite('the connector side of the IDM configuration against a fake tenant', () => {
+  let home;
+  let work;
+  let fakeAm;
+
+  beforeAll(() => {
+    ensureFrodoArtifact();
+  });
+
+  beforeEach(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-connector-home-'));
+    work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-connector-work-'));
+  });
+
+  afterEach(() => {
+    fakeAm?.stop();
+    fakeAm = undefined;
+    fs.rmSync(home, { recursive: true, force: true });
+    fs.rmSync(work, { recursive: true, force: true });
+  });
+
+  /** Runs one scenario and answers what it did, in a form that does not depend on the machine. */
+  async function run(scenario) {
+    const spec = SPECS[scenario.args[1]];
+    const record = path.join(home, 'requests.jsonl');
+    const world = scenario.world ?? spec.world(objectsOf(spec));
+    fakeAm = await startFakeAm({
+      journey: 'service-account',
+      recordPath: record,
+      idmEntities: world,
+      ...(scenario.fake ?? {}),
+    });
+    for (const [file, text] of Object.entries(scenario.files ?? {})) {
+      fs.mkdirSync(path.dirname(path.join(work, file)), { recursive: true });
+      fs.writeFileSync(path.join(work, file), text);
+    }
+    for (const dir of scenario.dirs ?? []) {
+      fs.mkdirSync(path.join(work, dir), { recursive: true });
+    }
+    const before = treeOf(work);
+    const foldersBefore = emptyFoldersOf(work);
+    const host = `http://127.0.0.1:${fakeAm.port}/am`;
+    const args = [
+      'config',
+      scenario.args[0],
+      scenario.args[1],
+      host,
+      '--type',
+      'cloud',
+      ...scenario.args.slice(2),
+    ];
+    const result = await new Promise((resolve, reject) => {
+      const child = cp.spawn(binaryPath, args, {
+        cwd: work,
+        env: {
+          ...process.env,
+          HOME: home,
+          USERPROFILE: home,
+          FRODO_REALM: '',
+          FRODO_TEST: '1',
+          FRODO_NO_CACHE: 'true',
+          FRODO_NO_PROMPT: '1',
+          FRODO_NO_UPDATE_CHECK: '1',
+          FRODO_SA_ID: 'test-account',
+          FRODO_SA_JWK: serviceAccountJwk,
+          NODE_OPTIONS: '',
+          NO_COLOR: '1',
+          ...scenario.env,
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (chunk) => (stdout += chunk));
+      child.stderr.on('data', (chunk) => (stderr += chunk));
+      child.once('error', reject);
+      child.once('close', (code) => resolve({ code, stdout, stderr }));
+    });
+    const sent = readRequests(record)
+      .filter(({ url }) => !LOGIN.test(url))
+      .map(({ method, url, body }) => ({
+        line: `${method} ${decodeURIComponent(url).replace(/^.*\/(json|openidm)\//, '/$1/')}${
+          body
+            ? ` #${createHash('sha256').update(body).digest('hex').slice(0, 10)}`
+            : ''
+        }`,
+        body: body ? JSON.parse(body) : undefined,
+      }));
+    if (scenario.unordered) sent.sort((a, b) => a.line.localeCompare(b.line));
+    const after = treeOf(work);
+    const emptyFolders = emptyFoldersOf(work).filter(
+      (folder) => !foldersBefore.includes(folder)
+    );
+    // what the run wrote or changed, not what the scenario put there
+    const files = Object.fromEntries(
+      Object.entries(after).filter(([file, text]) => before[file] !== text)
+    );
+    const scrub = (text) =>
+      text
+        .split(fs.realpathSync(work))
+        .join('<work>')
+        .split(work)
+        .join('<work>')
+        .split(String(fakeAm.port))
+        .join('<port>')
+        .split(fs.realpathSync(os.tmpdir()))
+        .join('<tmp>')
+        .split(os.tmpdir())
+        .join('<tmp>');
+    const lines = (text) =>
+      scrub(text)
+        .split('\n')
+        .filter(
+          (line) =>
+            !/^$|ExperimentalWarning|trace-warnings|^Connected to|^Running frodo|^Logging in|^Warning:.*API version/.test(
+              line
+            )
+        )
+        .join('\n');
+    return {
+      code: result.code,
+      requests: sent.map(({ line }) => line),
+      bodies: sent
+        .filter(({ body }) => body !== undefined)
+        .map(({ line, body }) => ({ [line]: body })),
+      files,
+      emptyFolders,
+      untouched: Object.keys(before).filter((file) => after[file] === before[file]),
+      stdout: lines(result.stdout),
+      stderr: lines(result.stderr),
+    };
+  }
+
+  it('has one scenario per title', () => {
+    const titles = SCENARIOS.map(({ id }) => id);
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  it.each(SCENARIOS.map((scenario) => [scenario.id, scenario]))(
+    '%s',
+    async (_title, scenario) => {
+      const done = await run(scenario);
+      expect({
+        code: done.code,
+        requests: done.requests,
+        bodies: done.bodies,
+        written: done.files,
+        emptyFolders: done.emptyFolders,
+        untouched: done.untouched,
+      }).toMatchSnapshot('what the tenant and the tree saw');
+      expect({ stdout: done.stdout, stderr: done.stderr }).toMatchSnapshot(
+        'what the command printed'
+      );
+    },
+    TIMEOUT
+  );
+});
