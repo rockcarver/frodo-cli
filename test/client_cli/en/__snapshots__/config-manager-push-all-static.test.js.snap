@@ -7,7 +7,7 @@ exports[`CLI help interface for 'config push all-static' should be expected engl
 
 The check described below is not made on every step: the files of the steps
 cors, email-templates, managed-objects, org-privileges, password-policy, themes,
-secretstore-mappings, authn and services are written without this check, and the
+secretstore-mappings and services are written without this check, and the
 journeys step checks only the script text in a journey.
 
 A script text or a configuration file that names an ESV placeholder

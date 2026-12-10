@@ -13,11 +13,12 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `push` of
- * `authentication`, `authz-policies`, `journeys`, `oauth2-agents` and
- * `org-privileges`. When one item fails, the others still run, one summary
- * names the failed one, and the command fails, unless --allow-failures was
- * given. A failure to read what there is to export or the files to import
- * fails the command whatever the flag says.
+ * `authz-policies`, `journeys`, `oauth2-agents` and `org-privileges`. When one
+ * item fails, the others still run, one summary names the failed one, and the
+ * command fails, unless --allow-failures was given. A failure to read what
+ * there is to export or the files to import fails the command whatever the flag
+ * says. The authentication settings are the library's file-set functions now:
+ * their rows are in ConfigManagerStaticTypesFakeTenant.test.js.
  *
  * Same technique as ConfigManagerDeleteFailures.test.js: the library is a deep
  * stub and every relative import of the modules under test is a set of spies,
@@ -119,58 +120,6 @@ function arrangeCommon() {
  * the summary calls them and `summaryName(id)` how it names the failed one.
  */
 const CASES = [
-  {
-    name: 'config-manager pull authentication',
-    file: 'src/configManagerOps/FrConfigAuthenticationOps.ts',
-    summaryName: nameOf,
-    unit: 'realm',
-    arrange({ failing, attempted, spy }) {
-      spy('src/utils/FrConfig').realmList.mockResolvedValue(IDS);
-      frodo.authn.settings.readAuthenticationSettings
-        .mockReset()
-        .mockImplementation(async () => {
-          attempted.push(currentRealm);
-          if (failing.has(currentRealm)) throw boom(currentRealm);
-          return {};
-        });
-    },
-    empty: ({ spy }) =>
-      spy('src/utils/FrConfig').realmList.mockResolvedValue([]),
-    failToRead: ({ spy }) =>
-      spy('src/utils/FrConfig').realmList.mockRejectedValue(
-        new Error('read failed')
-      ),
-    run: (m, allowFailures) =>
-      m.configManagerExportAuthentication(undefined, allowFailures),
-  },
-  {
-    name: 'config-manager push authentication',
-    file: 'src/configManagerOps/FrConfigAuthenticationOps.ts',
-    summaryName: nameOf,
-    unit: 'realm',
-    arrange({ failing, attempted }) {
-      for (const id of IDS) {
-        write(`realms/${id}/realm-config/authentication.json`, { _id: id });
-      }
-      frodo.authn.settings.importAuthenticationSettings
-        .mockReset()
-        .mockImplementation(async () => {
-          attempted.push(currentRealm);
-          if (failing.has(currentRealm)) throw boom(currentRealm);
-        });
-    },
-    empty: () => emptyFolder('realms'),
-    failMessage:
-      /No realms folder found to import authentication settings from/,
-    failToRead: () =>
-      fs.rmSync(path.join(folder, 'realms'), {
-        recursive: true,
-        force: true,
-      }),
-    notFound: (m) => m.configManagerImportAuthentication('zzz', false),
-    run: (m, allowFailures) =>
-      m.configManagerImportAuthentication(undefined, allowFailures),
-  },
   {
     name: 'config-manager pull authz-policies',
     file: 'src/configManagerOps/FrConfigAuthzPoliciesOps.ts',
@@ -1002,28 +951,7 @@ describe('config-manager pull journeys', () => {
   });
 });
 
-describe('config-manager pull and push of the other kinds on a Cloud tenant', () => {
-  test('the root realm is not exported or imported on Cloud', async () => {
-    arrangeCommon();
-    state.getDeploymentType.mockReturnValue('cloud');
-    spy('src/utils/FrConfig').realmList.mockResolvedValue(['/', 'alpha']);
-    const attempted = [];
-    frodo.authn.settings.readAuthenticationSettings
-      .mockReset()
-      .mockImplementation(async () => {
-        attempted.push(currentRealm);
-        return {};
-      });
-
-    expect(
-      await modules[
-        'src/configManagerOps/FrConfigAuthenticationOps.ts'
-      ].configManagerExportAuthentication()
-    ).toBe(true);
-
-    expect(attempted).toEqual(['alpha']);
-  });
-
+describe('config-manager push oauth2-agents on a Cloud tenant', () => {
   test('config-manager push oauth2-agents skips the root folder on Cloud', async () => {
     arrangeCommon();
     state.getDeploymentType.mockReturnValue('cloud');

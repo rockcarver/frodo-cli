@@ -23,9 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings: the section `hostile spellings`) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -109,7 +109,6 @@ const managedObjects = await ops('FrConfigManagedObjectsOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
-const authentication = await ops('FrConfigAuthenticationOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
@@ -1143,15 +1142,6 @@ const REALM_FAMILIES = [
     files: (realm) => [
       `realms/${realm}/realm-config/agents/OAuth2Client/one.json`,
     ],
-  },
-  {
-    family: 'authentication',
-    arrange: () =>
-      facade.authn.settings.readAuthenticationSettings.mockResolvedValue({
-        _id: 'x',
-      }),
-    run: () => authentication.configManagerExportAuthentication(),
-    files: (realm) => [`realms/${realm}/realm-config/authentication.json`],
   },
   {
     family: 'password policy',

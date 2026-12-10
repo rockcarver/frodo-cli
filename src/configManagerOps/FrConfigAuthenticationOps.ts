@@ -1,25 +1,34 @@
-import fs from 'fs';
-import { frodo, state } from '@rockcarver/frodo-lib';
-import {
-  pulledFilePath,
-  PulledPaths,
-  realmFolderOf,
-} from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { realmList } from '../utils/FrConfig';
+import { frodo } from '@rockcarver/frodo-lib';
+import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import { printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
 
-const {
-  readAuthenticationSettings: _readAuthenticationSettings,
-  importAuthenticationSettings,
-} = frodo.authn.settings;
-const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
-  frodo.utils;
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 /**
- * Export authentication settings in the fr-config-manager format.
- * @param {string} realm The realm to export from
+ * The authentication settings of the realms: pull and push.
+ *
+ * The pull and the push are the library's file-set functions (`pullAuthenticationSettingsConfig`,
+ * `pushAuthenticationSettingsConfig`), run through `pullToFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as
+ * the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two
+ * commands and the steps of `pull all`, `pull all-static` and `push all-static` call. The library takes the realm
+ * itself, so nothing is narrowed here; the push says two things before it hands the library the working directory, with
+ * the words that the command has always used, because they are the command line's: a tree without the folder `realms`,
+ * and a named realm without its file, fail the command whatever `--allow-failures` says.
+ */
+
+/** The realm that a command names, or undefined for every realm (the default realm key is no name). */
+const namedRealm = (realm?: string): string | undefined =>
+  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+
+/**
+ * Export authentication settings in the fr-config-manager format: one file for each realm,
+ * `realms/<realm>/realm-config/authentication.json`.
+ * Every realm is one operation of an `OperationRun`: a realm that cannot be read is printed and named in one summary, and
+ * the others are still written. A realm that does not offer authentication settings is a notice and no failure.
+ * @param {string} realm The realm to export from. Every realm when it is left out.
  * @param {boolean} allowFailures True to succeed although some realms could not be exported (the failures are still summarised)
  * @return {Promise<boolean>} a promise that resolves to false if the realms cannot be listed or a realm cannot be exported (unless failures are allowed), true otherwise
  */
@@ -27,47 +36,18 @@ export async function configManagerExportAuthentication(
   realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    const realms =
-      realm && realm !== DEFAULT_REALM_KEY ? [realm] : await realmList();
-    const run = new OperationRun({ unit: 'realm', allowFailures });
-    const pulledPaths = new PulledPaths();
-    for (const realm of realms) {
-      if (
-        realm === '/' &&
-        state.getDeploymentType() ===
-          frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY
-      )
-        continue;
-      await run.run(realm, async () => {
-        // the tenant names the realm: it is the name of a folder here, never a path
-        const realmDir = realmFolderOf(realm);
-        pulledPaths.owner = realm;
-        state.setRealm(realm);
-        const exportData = await _readAuthenticationSettings(false);
-        saveJsonToFile(
-          exportData,
-          getFilePath(
-            pulledFilePath(
-              `realms/${realmDir}/realm-config/authentication.json`,
-              pulledPaths
-            ),
-            true
-          ),
-          false,
-          true
-        );
-      });
-    }
-    return run.finish();
-  } catch (error) {
-    printError(error, `Error exporting authentication settings`);
-  }
-  return false;
+  return pullToFolder(
+    () =>
+      frodo.authn.settings.pullAuthenticationSettingsConfig(namedRealm(realm)),
+    'authentication settings',
+    { unit: 'realm', allowFailures }
+  );
 }
 
 /**
  * Import authentication configuration from the fr-config-manager format.
+ * Every realm is one operation: a realm that cannot be imported is printed and named in one summary, and the other realms
+ * are still imported. A realm folder that holds other configuration and no authentication settings is skipped with a note.
  * @param {string} realm The realm of the authentication configuration being imported. If not supplied, will import all authentication configuration.
  * @param {boolean} allowFailures True to succeed although some realms could not be imported (the failures are still summarised)
  * @return {Promise<boolean>} a promise that resolves to false if the realm folders are missing, the file of a named realm is missing, or a realm cannot be imported (unless failures are allowed), true otherwise
@@ -76,53 +56,44 @@ export async function configManagerImportAuthentication(
   realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    const singleRealm = realm && realm !== DEFAULT_REALM_KEY;
-    const realmsDir = `${getWorkingDirectory()}/realms`;
-    if (!singleRealm && !fs.existsSync(realmsDir)) {
-      printMessage(
-        `No realms folder found to import authentication settings from: ${realmsDir}`,
-        'error'
-      );
-      return false;
-    }
-    const realmDirs = singleRealm
-      ? [realm === '/' ? 'root' : realm]
-      : fs.readdirSync(realmsDir);
-    const run = new OperationRun({ unit: 'realm', allowFailures });
-    for (const realmDir of realmDirs) {
-      const realmName = realmDir === 'root' ? '/' : realmDir;
-      if (
-        realmName === '/' &&
-        state.getDeploymentType() ===
-          frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY
-      )
-        continue;
-      const filePath = getFilePath(
-        `realms/${realmDir}/realm-config/authentication.json`
-      );
-      if (!fs.existsSync(filePath)) {
-        // A realm directory that holds other configuration is not an error
-        if (!singleRealm) continue;
-        printMessage('No authentication file found to import.');
-        return false;
+  const named = namedRealm(realm);
+  const run = new OperationRun({ unit: 'realm', allowFailures });
+  let missing: { words: string; failure: boolean } | undefined;
+  const succeeded = await pushIntoFolder(
+    async (reader) => {
+      if (named === undefined) {
+        if ((await reader.listDirectory('realms')) === undefined) {
+          missing = {
+            words: `No realms folder found to import authentication settings from: ${frodo.utils.getWorkingDirectory()}/realms`,
+            failure: true,
+          };
+          return [];
+        }
+      } else {
+        // a realm that cannot be a folder name is the library's to refuse, with its words
+        const file = await reader
+          .readFile(`realms/${named}/realm-config/authentication.json`)
+          .catch(() => '');
+        if (file === undefined) {
+          missing = {
+            words: 'No authentication file found to import.',
+            failure: false,
+          };
+          return [];
+        }
       }
-      await run.run(realmName, async () => {
-        await state.setRealm(realmName);
-        const authData = readJsonFile(filePath) as any;
-        delete authData._rev;
-        await importAuthenticationSettings(
-          {
-            authentication: authData,
-          },
-          false
-        );
-      });
-    }
-
-    return run.finish();
-  } catch (error) {
-    printError(error, `Error importing authentication settings`);
+      return frodo.authn.settings.pushAuthenticationSettingsConfig(
+        reader,
+        named
+      );
+    },
+    'authentication settings',
+    run
+  );
+  if (succeeded === undefined) return false;
+  if (missing !== undefined) {
+    printMessage(missing.words, missing.failure ? 'error' : undefined);
+    return false;
   }
-  return false;
+  return run.finish();
 }

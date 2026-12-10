@@ -105,7 +105,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo config pull themes',
   'frodo config pull ui-config',
   'frodo config pull variables',
-  'frodo config push authn',
   'frodo config push authz-policies',
   'frodo config push config-metadata',
   'frodo config push cors',
