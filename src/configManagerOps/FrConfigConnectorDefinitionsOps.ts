@@ -1,25 +1,25 @@
-import fs from 'fs';
-import { basename } from 'path';
 import {
   frodo,
   type ConnectorReference,
   type ConnectorSkeleton,
+  type PullResult,
 } from '@rockcarver/frodo-lib';
 import {
-  objectNameInFile,
   ownedObjectMessage,
   OwnedObjects,
   skipsOwnedObjects,
 } from '../ops/ApplicationOwnedObjects';
+import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
 import {
-  nameInFolder,
-  objectFilePath,
-  pulledFilePath,
-  PulledPaths,
-} from '../utils/ConfigTreePath';
+  idOfPulledFile,
+  narrowedFilePull,
+  nothingSeenOfFiles,
+  readerOfFiles,
+  withoutEmptyFolders,
+} from '../ops/FlatFileNarrowing';
+import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
+import { nameInFolder } from '../utils/ConfigTreePath';
 import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { countItems, importItemsOfFile } from '../utils/ImportItems';
 import { OperationRun } from '../utils/OperationRun';
 import {
   isPlainName,
@@ -30,19 +30,79 @@ import {
 import { reasonOf, unreadableSources } from '../utils/ReferenceDelete';
 import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
 
-const { getFilePath, readJsonFile, saveJsonToFile, getWorkingDirectory } =
-  frodo.utils;
+const { getWorkingDirectory } = frodo.utils;
 
-const {
-  readConnector,
-  readConnectors,
-  importConnectors,
-  deleteConnector,
-  findConnectorReferences,
-} = frodo.idm.connector;
+const { readConnectors, deleteConnector, findConnectorReferences } =
+  frodo.idm.connector;
+
+/** The prefix of the id of a connector definition in the configuration of IDM. */
+const CONNECTOR_PREFIX = 'provisioner.openicf/';
+
+/** The folder of the connector definitions in the file set of the library. */
+const CONNECTORS_FOLDER = 'sync/connectors';
+
+/** The id of the connector definition that a name stands for: `provisioner.openicf/zion`. */
+const idOfConnector = (name: string): string => `${CONNECTOR_PREFIX}${name}`;
 
 /**
- * Export connector in fr-config manager format
+ * The connector definitions: pull, push and delete.
+ *
+ * The pull and the push of the connector definitions are the library's file-set functions
+ * (`pullConnectorDefinitionsConfig`, `pushConnectorDefinitionsConfig`), run through `pullToFolder` and `pushIntoFolder` of
+ * `src/ops/FileSetRuns.ts`, as the steps of the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the
+ * names and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static` call, for
+ * three reasons: the file holds the delete, which is not a file-set function and stays; the library has no way to name one
+ * connector definition, so the CLI narrows what the library gives (a pull keeps the file of the named connector) and what the
+ * library may read (a push lists the file of the named connector only), which goes when the library takes the name itself
+ * (`src/ops/FlatFileNarrowing.ts`); and a tree that keeps what an application owns in the folder of the application leaves
+ * the connector definitions that an application owns to `pull apps` and `push apps`, which only the CLI knows.
+ */
+
+/**
+ * What a pull gave, without the connector definitions that an application owns: each is named and left out, with the findings
+ * about it.
+ * @param {PullResult} pulled what the library gave
+ * @param {OwnedObjects} owned who owns what
+ * @returns {{ pulled: PullResult; skipped: number }} the set without them, and how many were left out
+ */
+function withoutOwnedConnectors(
+  pulled: PullResult,
+  owned: OwnedObjects
+): { pulled: PullResult; skipped: number } {
+  const ownedIds = new Set<string>();
+  for (const file of pulled.fileSet.files) {
+    const id = idOfPulledFile(file);
+    const connectorName = id?.split('/')[1];
+    if (id === undefined || !connectorName) continue;
+    const owners = owned.ownersInAnyRealm('connector', connectorName);
+    if (owners.length === 0) continue;
+    printMessage(
+      ownedObjectMessage('connector', connectorName, owners, true),
+      'info'
+    );
+    ownedIds.add(id);
+  }
+  if (ownedIds.size === 0) return { pulled, skipped: 0 };
+  return {
+    pulled: {
+      fileSet: {
+        files: pulled.fileSet.files.filter(
+          (file) => !ownedIds.has(idOfPulledFile(file) ?? '')
+        ),
+        ownedFolders: pulled.fileSet.ownedFolders,
+      },
+      findings: pulled.findings.filter(
+        (finding) => !ownedIds.has(finding.id ?? '')
+      ),
+    },
+    skipped: ownedIds.size,
+  };
+}
+
+/**
+ * Export connector in fr-config manager format: one file for each connector definition, `sync/connectors/<name>.json`.
  * Every connector is one operation of an {@link OperationRun}: a connector whose file cannot be
  * written is printed and named in one summary, and the others are still written. A failure to read
  * the connectors, or a named connector that does not exist, ends the command whatever
@@ -50,8 +110,8 @@ const {
  * In a tree that uses the application layout (decision record 0042) a connector that an
  * application owns is not exported here: `pull apps` writes it into the folder of the
  * application. It is named and skipped, which is not a failure. Connectors belong to the tenant,
- * not to a realm, so the applications of every realm are asked; if they cannot be read the command
- * fails.
+ * not to a realm, so the applications of every realm are asked; if they cannot be read the
+ * command fails.
  * @param {string} name The connector name
  * @param {boolean} allowFailures true to report connectors that could not be exported but still succeed. Default: false
  * @param {ApplicationLayoutDecision} layout The layout of the tree, when `pull all` has decided it before its first step; default: read from the marker of the tree
@@ -62,63 +122,51 @@ export async function configManagerExportConnectorDefinitions(
   allowFailures: boolean = false,
   layout?: ApplicationLayoutDecision
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'connector', allowFailures });
+  let owned: OwnedObjects | undefined;
   try {
-    const owned = skipsOwnedObjects(layout) ? new OwnedObjects() : undefined;
+    owned = skipsOwnedObjects(layout) ? new OwnedObjects() : undefined;
     if (owned) await owned.loadAllRealms();
-    const connectors = name
-      ? [await readConnector(name)]
-      : await readConnectors();
-    let exportable = 0;
-    let skipped = 0;
-    const pulledPaths = new PulledPaths();
-    for (const connector of connectors) {
-      const connectorName = connector._id.split('/')[1];
-      // This filters out the RCS configuration (which we want since it's not technically a connector)
-      if (!connectorName) continue;
-      const owners = owned
-        ? owned.ownersInAnyRealm('connector', connectorName)
-        : [];
-      if (owners.length > 0) {
-        printMessage(
-          ownedObjectMessage('connector', connectorName, owners, true),
-          'info'
-        );
-        skipped++;
-        continue;
-      }
-      exportable++;
-      await run.run(connectorName, () => {
-        pulledPaths.owner = connectorName;
-        saveJsonToFile(
-          connector,
-          // the tenant names the connector: its name is the name of its file here, never a path
-          getFilePath(
-            pulledFilePath(
-              `sync/connectors/${nameInFolder(connectorName)}.json`,
-              pulledPaths
-            ),
-            true
-          ),
-          false,
-          true
-        );
-      });
-    }
-    if (exportable === 0 && skipped === 0) {
-      printMessage('No connector definitions found to export.', 'info');
-    }
-    return run.finish();
   } catch (error) {
     printError(error, `Error pulling connector${name ? ` ${name}` : 's'}`);
-    if (run.hasFailures) run.finish();
     return false;
   }
+  let named = true;
+  let skipped = 0;
+  let written = 0;
+  const succeeded = await pullToFolder(
+    async () => {
+      let pulled = withoutNotOfType(
+        await frodo.idm.connector.pullConnectorDefinitionsConfig()
+      );
+      if (name) {
+        pulled = narrowedFilePull(pulled, idOfConnector(name));
+        named = pulled.fileSet.files.length + pulled.findings.length > 0;
+      }
+      if (owned) {
+        const without = withoutOwnedConnectors(pulled, owned);
+        pulled = without.pulled;
+        skipped = without.skipped;
+      }
+      pulled = withoutEmptyFolders(pulled);
+      written = pulled.fileSet.files.length;
+      return pulled;
+    },
+    'connector definitions',
+    { unit: 'connector', allowFailures }
+  );
+  if (!named) {
+    printMessage(`Connector definition '${name}' not found.`, 'error');
+    return false;
+  }
+  if (succeeded && !name && written === 0 && skipped === 0) {
+    printMessage('No connector definitions found to export.', 'info');
+  }
+  return succeeded;
 }
 
 /**
- * Import all connectors in fr-config-manager format
- * Every file is read on its own: a file that cannot be read is printed and named in the one
+ * Import connectors in fr-config-manager format: the `.json` files of the folder `sync/connectors`.
+ * Every connector is one operation: a file that cannot be read is printed and named in the one
  * summary, and the connectors of the other files are still imported. The connectors that the
  * library cannot import are named in the summary too. A folder without connector files, and a
  * named connector without a file, end the command whatever `--allow-failures` says.
@@ -136,92 +184,93 @@ export async function configManagerImportConnectors(
   name?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'connector', allowFailures });
+  const what = `connector${name ? ` ${name}` : 's'}`;
+  let owned: OwnedObjects | undefined;
   try {
-    const connectorDir = `${getWorkingDirectory()}/sync/connectors`;
-    const namedFile = name ? objectFilePath(connectorDir, name) : undefined;
-    if (namedFile && !fs.existsSync(namedFile)) {
-      printMessage(
-        `Connector definition file ${basename(namedFile)} not found in ${connectorDir}.`,
-        'error'
-      );
-      return false;
-    }
-    if (!name && !fs.existsSync(connectorDir)) {
-      printMessage(
-        `No connector definition folder found: ${connectorDir} does not exist.`,
-        'error'
-      );
-      return false;
-    }
-    const connMappingFiles = namedFile
-      ? [basename(namedFile)]
-      : fs.readdirSync(connectorDir);
-    if (connMappingFiles.length === 0) {
-      printMessage(
-        `No connector definition files found in ${connectorDir}.`,
-        'error'
-      );
-      return false;
-    }
-    const owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
+    // `.` and `..` name no connector: the words of a pull
+    if (name) nameInFolder(name);
+    owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
     owned?.loadAllRealmsOfTree(getWorkingDirectory());
-    const importData = { connector: {} };
-    for (const connMappingFile of connMappingFiles) {
-      const connectorName = owned
-        ? objectNameInFile(
-            `${connectorDir}/${connMappingFile}`,
-            (content) => content?._id?.split('/')[1],
-            connMappingFile.replace(/\.json$/, '')
-          )
-        : undefined;
-      const owners =
-        connectorName === undefined
-          ? []
-          : owned.ownersInAnyRealm('connector', connectorName);
-      if (owners.length > 0) {
-        printMessage(
-          ownedObjectMessage(
-            'connector',
-            connectorName,
-            owners,
-            true,
-            'pushed'
-          ),
-          'info'
-        );
-        continue;
-      }
-      try {
-        const connector = readJsonFile(
-          `${connectorDir}/${connMappingFile}`
-        ) as ConnectorSkeleton;
-        const connectorId = connector._id.split('/')[1];
-        importData.connector[connectorId] = connector;
-      } catch (error) {
-        printError(error);
-        // the file that the command line names is read whatever the flag says
-        if (name) return false;
-        run.recordFailure(connMappingFile, causeOf(error));
-      }
-    }
-    if (countItems(importData, 'connector') > 0) {
-      await importItemsOfFile(run, importData, {
-        count: (data) => countItems(data, 'connector'),
-        importItems: (data) => importConnectors(data, { deps: false }),
-        fallbackName: connectorDir,
-      });
-    }
-    return run.finish();
   } catch (error) {
-    printError(error, `Error pushing connector${name ? ` ${name}` : 's'}`);
-    if (run.hasFailures) run.finish();
+    printError(error, `Error pushing ${what}`);
+    return false;
   }
-  return false;
+  const run = new OperationRun({ unit: 'connector', allowFailures });
+  const seen = nothingSeenOfFiles();
+  const connectorDir = `${getWorkingDirectory()}/${CONNECTORS_FOLDER}`;
+  const succeeded = await pushIntoFolder(
+    (reader) =>
+      frodo.idm.connector.pushConnectorDefinitionsConfig(
+        readerOfFiles(
+          reader,
+          CONNECTORS_FOLDER,
+          name || owned
+            ? (connector) => {
+                const id =
+                  typeof connector._id === 'string' ? connector._id : '';
+                // the name that was given is found even when an application owns the connector
+                const named = !name || id === idOfConnector(name);
+                if (!named) return { keep: false, found: false };
+                const connectorName = id.split('/')[1];
+                const owners =
+                  owned && connectorName
+                    ? owned.ownersInAnyRealm('connector', connectorName)
+                    : [];
+                if (owners.length > 0) {
+                  printMessage(
+                    ownedObjectMessage(
+                      'connector',
+                      connectorName,
+                      owners,
+                      true,
+                      'pushed'
+                    ),
+                    'info'
+                  );
+                  return { keep: false, found: true };
+                }
+                return { keep: true, found: true };
+              }
+            : undefined,
+          seen,
+          frodo.state,
+          { named: name !== undefined }
+        )
+      ),
+    'connector definitions',
+    run
+  );
+  if (succeeded === undefined) return false;
+  for (const left of seen.leftOut) {
+    printMessage(
+      leftAloneWords(printable(left), 'connector definition'),
+      'warn'
+    );
+  }
+  if (seen.folderMissing) {
+    printMessage(
+      `No connector definition folder found: ${connectorDir} does not exist.`,
+      'error'
+    );
+    return false;
+  }
+  // a file that could not be read may have been the named one: its failure says so
+  if (name && !seen.found && !run.hasFailures) {
+    printMessage(
+      `Connector definition '${name}' not found: no file in ${connectorDir} holds the _id '${idOfConnector(name)}'.`,
+      'error'
+    );
+    return false;
+  }
+  if (!name && seen.files === 0) {
+    printMessage(
+      `No connector definition files found in ${connectorDir}.`,
+      'error'
+    );
+    return false;
+  }
+  return run.finish();
 }
-
-/** The prefix of the id of a connector definition in the configuration of IDM. */
-const CONNECTOR_PREFIX = 'provisioner.openicf/';
 
 /** Why a listed id that is not a plain name counts as a failed delete, in the dry run and in the real run. */
 const NOT_PLAIN_REASON = 'its id is not a plain name';

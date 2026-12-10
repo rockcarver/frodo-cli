@@ -65,6 +65,38 @@ const listsTheFolder = (agentType, trail) => async (reader, realm) => {
   return [];
 };
 
+/**
+ * A push of the library for a type with one file for each object (the connector definitions, the remote proxies): it lists
+ * the folder of the type through the reader that it is given and reads every file that is listed, as the library does, and
+ * writes nothing. The CLI narrows what the library may read, so a file that the reader does not list is never read.
+ */
+const listsTheFiles = (folder, trail) => async (reader) => {
+  for (const entry of (await reader.listDirectory(folder)) ?? []) {
+    if (entry.isDirectory || !entry.name.endsWith('.json')) continue;
+    // only a file that is there is an object to import
+    if ((await reader.readFile(`${folder}/${entry.name}`)) === undefined) {
+      continue;
+    }
+    libCalls.push(`${trail}.importFile`);
+  }
+  return [];
+};
+
+/** The same for a type with a folder for each object (`<folder>/<name>/<name>.json`): the connector mappings. */
+const listsTheFolders = (folder, trail) => async (reader) => {
+  for (const entry of (await reader.listDirectory(folder)) ?? []) {
+    if (!entry.isDirectory) continue;
+    if (
+      (await reader.readFile(`${folder}/${entry.name}/${entry.name}.json`)) ===
+      undefined
+    ) {
+      continue;
+    }
+    libCalls.push(`${trail}.importFile`);
+  }
+  return [];
+};
+
 /** The working directory, which is `<root>/tree`. */
 let tree;
 let root;
@@ -151,11 +183,29 @@ const lib = {
   ),
   idm: deep(
     {
+      connector: deep(
+        {
+          pushConnectorDefinitionsConfig: recorded(
+            'frodo.idm.connector.pushConnectorDefinitionsConfig',
+            listsTheFiles('sync/connectors', 'frodo.idm.connector')
+          ),
+        },
+        'frodo.idm.connector'
+      ),
+      mapping: deep(
+        {
+          pushConnectorMappingsConfig: recorded(
+            'frodo.idm.mapping.pushConnectorMappingsConfig',
+            listsTheFolders('sync/mappings', 'frodo.idm.mapping')
+          ),
+        },
+        'frodo.idm.mapping'
+      ),
       remoteProxy: deep(
         {
-          importRemoteProxies: recorded(
-            'frodo.idm.remoteProxy.importRemoteProxies',
-            async (data) => Object.keys(data.remoteProxy)
+          pushRemoteProxiesConfig: recorded(
+            'frodo.idm.remoteProxy.pushRemoteProxiesConfig',
+            listsTheFiles('remote-proxies', 'frodo.idm.remoteProxy')
           ),
         },
         'frodo.idm.remoteProxy'
@@ -240,8 +290,13 @@ const COMMANDS = [
     command: 'connector-definitions',
     folder: 'sync/connectors',
     shape: 'file',
-    names: true,
+    // an object is found by the id that its file holds, so the failure names the selector and not a file
+    names: 'selector',
     object: { _id: 'provisioner.openicf/a/b', name: 'a/b' },
+    objectNamed: (name) => ({
+      _id: `provisioner.openicf/${name}`,
+      name,
+    }),
     run: (name, allowFailures) =>
       configManagerImportConnectors(name, allowFailures),
   },
@@ -249,8 +304,10 @@ const COMMANDS = [
     command: 'connector-mappings',
     folder: 'sync/mappings',
     shape: 'folder',
-    names: true,
+    // an object is found by the name that its file holds, so the failure names the selector and not a file
+    names: 'selector',
     object: { name: 'a/b' },
+    objectNamed: (name) => ({ name }),
     run: (name) => configManagerImportMappings(name),
   },
   {
@@ -274,8 +331,10 @@ const COMMANDS = [
     command: 'remote-proxies',
     folder: 'remote-proxies',
     shape: 'file',
-    names: true,
-    object: { _id: 'a/b' },
+    // an object is found by the id that its file holds, so the failure names the selector and not a file
+    names: 'selector',
+    object: { _id: 'external.idm/a/b' },
+    objectNamed: (name) => ({ _id: `external.idm/${name}` }),
     run: (name, allowFailures) =>
       configManagerImportRemoteProxies(name, allowFailures),
   },
@@ -434,7 +493,8 @@ describe.each(COMMANDS)('push $command -i', (c) => {
       expect(touched.filter((target) => decoys.includes(target))).toEqual([]);
       expect(writes()).toEqual([]);
       expect(messages()).not.toBe('');
-      if (c.names) expect(messages()).toContain(`${derived}.json`);
+      if (c.names === 'selector') expect(messages()).toContain(`'${selector}'`);
+      else if (c.names) expect(messages()).toContain(`${derived}.json`);
     }
   );
 
@@ -480,8 +540,11 @@ describe.each(COMMANDS.filter((c) => c.object))(
             : path.join(tree, c.folder, derived, `${derived}.json`);
         fs.mkdirSync(path.dirname(file), { recursive: true });
         // a file of org privileges holds the id that its name says
-        const object =
-          c.object._id === 'a/b' ? { ...c.object, _id: name } : c.object;
+        const object = c.objectNamed
+          ? c.objectNamed(name)
+          : c.object._id === 'a/b'
+            ? { ...c.object, _id: name }
+            : c.object;
         fs.writeFileSync(file, JSON.stringify(object));
 
         expect(await c.run(name)).toBe(true);
@@ -500,8 +563,11 @@ describe.each(COMMANDS.filter((c) => c.object))(
             ? path.join(tree, c.folder, `${name}.json`)
             : path.join(tree, c.folder, name, `${name}.json`);
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        const object =
-          c.object._id === 'a/b' ? { ...c.object, _id: name } : c.object;
+        const object = c.objectNamed
+          ? c.objectNamed(name)
+          : c.object._id === 'a/b'
+            ? { ...c.object, _id: name }
+            : c.object;
         fs.writeFileSync(file, JSON.stringify(object));
 
         expect(await c.run(name)).toBe(true);

@@ -32507,21 +32507,7 @@ exports[`frodo config-manager pull all-static "frodo config-manager pull all-sta
   "_id": "provisioner.openicf/Azure",
   "configurationProperties": {
     "clientId": "4b07adcc-329c-434c-aa83-49a14bef3c49",
-    "clientSecret": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "W63amdvzlmynT40WOTl1wPWDc8FUlGWQZK158lmlFTrnhy9PbWZV5YE4v3VeMUDC",
-          "iv": "KG/YFc8v26QHJzRI3uFhzw==",
-          "keySize": 16,
-          "mac": "mA4BzCNS7tuLhosQ+es1Tg==",
-          "purpose": "idm.config.encryption",
-          "salt": "vvPwKk0KqOqMjElQgICqEA==",
-          "stableId": "openidm-sym-default",
-        },
-      },
-    },
+    "clientSecret": "&{esv.connector.azure.clientsecret}",
     "httpProxyHost": null,
     "httpProxyPassword": null,
     "httpProxyPort": null,
@@ -68832,21 +68818,7 @@ exports[`frodo config-manager pull all-static "frodo config-manager pull all-sta
   "_id": "provisioner.openicf/salesforce",
   "configurationProperties": {
     "clientId": "key",
-    "clientSecret": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "40bgEWtIvhh9z41Q7AkSDA==",
-          "iv": "A1alWb/ADDU71HIEbeYHCw==",
-          "keySize": 16,
-          "mac": "QnaZr/1qtYufWX1eJ+hU6g==",
-          "purpose": "idm.config.encryption",
-          "salt": "e90Jq3pJVPbLVu5jVnt9rQ==",
-          "stableId": "openidm-sym-default",
-        },
-      },
-    },
+    "clientSecret": "&{esv.connector.salesforce.clientsecret}",
     "connectTimeout": 120000,
     "grantType": "refresh_token",
     "instanceUrl": "",
@@ -115375,21 +115347,7 @@ exports[`frodo config-manager pull all-static "frodo config-manager pull all-sta
   "_id": "provisioner.openicf/Azure",
   "configurationProperties": {
     "clientId": "4b07adcc-329c-434c-aa83-49a14bef3c49",
-    "clientSecret": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "W63amdvzlmynT40WOTl1wPWDc8FUlGWQZK158lmlFTrnhy9PbWZV5YE4v3VeMUDC",
-          "iv": "KG/YFc8v26QHJzRI3uFhzw==",
-          "keySize": 16,
-          "mac": "mA4BzCNS7tuLhosQ+es1Tg==",
-          "purpose": "idm.config.encryption",
-          "salt": "vvPwKk0KqOqMjElQgICqEA==",
-          "stableId": "openidm-sym-default",
-        },
-      },
-    },
+    "clientSecret": "&{esv.connector.azure.clientsecret}",
     "httpProxyHost": null,
     "httpProxyPassword": null,
     "httpProxyPort": null,

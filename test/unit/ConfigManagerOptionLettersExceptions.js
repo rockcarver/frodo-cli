@@ -251,6 +251,12 @@ export const EXPECTED_SHORT_FORMS = [
     was: '-f',
   },
   {
+    command: 'frodo config push connector-mappings',
+    long: '--dry-run',
+    short: '-d',
+    was: null,
+  },
+  {
     command: 'frodo config push secrets',
     long: '--dry-run',
     short: '-d',

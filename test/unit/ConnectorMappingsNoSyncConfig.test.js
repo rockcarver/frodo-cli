@@ -1,4 +1,14 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from '@jest/globals';
 
 /**
  * `config-manager pull connector-mappings` on a tenant that has no sync configuration at all.
@@ -11,31 +21,38 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
  * the read of `sync` (the read of the application ownership of a tree that uses the application
  * layout) is not covered by this rule.
  *
- * The library is a stub; the run tracker (OperationRun) and the error helper (ErrorCause) are real.
+ * The pull is the library's file-set function, which answers a tenant without a sync configuration
+ * with a file set of no files (the library's own tests read the 404); the library is a stub here that
+ * answers that way, and the run tracker (OperationRun), the writer of the files and the error helper
+ * are real, in a temporary folder.
  */
 
-const readConfigEntity = jest.fn();
-const saveJsonToFile = jest.fn();
+const pullConnectorMappingsConfig = jest.fn();
 const printError = jest.fn();
 const printMessage = jest.fn();
-const verboseMessage = jest.fn();
 const skipsOwnedObjects = jest.fn(() => false);
 const loadAllRealms = jest.fn();
 
+let tmp;
+
+const realLib = await import('@rockcarver/frodo-lib');
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     idm: {
+      mapping: { pullConnectorMappingsConfig },
       config: {
-        readConfigEntity,
         importConfigEntities: jest.fn(),
         importSubConfigEntity: jest.fn(),
       },
     },
     utils: {
-      getFilePath: (file) => `out/${file}`,
-      saveJsonToFile,
+      getFilePath: (file) => path.join(tmp, file),
+      saveJsonToFile: jest.fn(),
       readJsonFile: jest.fn(),
-      getWorkingDirectory: () => '.',
+      getWorkingDirectory: () => tmp,
+      assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
     },
   },
   state: {},
@@ -43,7 +60,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printError,
   printMessage,
-  verboseMessage,
+  verboseMessage: jest.fn(),
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractFrConfigDataToFile: jest.fn(),
@@ -63,7 +80,7 @@ const { configManagerExportMappings } =
 
 /** What the library throws for a read that the server answered with `status`. */
 const readError = (status) =>
-  Object.assign(new Error('Error reading config entity sync'), {
+  Object.assign(new Error('Error reading sync mappings'), {
     name: 'FrodoError',
     httpStatus: status,
     originalErrors: [
@@ -73,39 +90,59 @@ const readError = (status) =>
     ],
   });
 
+/** The file set of a pull that found no mapping: the tenant has no sync configuration, or an empty list. */
+const noMapping = () => ({
+  fileSet: { files: [], ownedFolders: ['sync/mappings'] },
+  findings: [],
+});
+
+/** The file set of a pull that found these mappings. */
+const mappings = (...names) => ({
+  fileSet: {
+    files: names.map((name) => ({
+      path: `sync/mappings/${name}/${name}.json`,
+      content: `${JSON.stringify({ name })}\n`,
+    })),
+    ownedFolders: ['sync/mappings'],
+  },
+  findings: [],
+});
+
 const messages = (level) =>
   printMessage.mock.calls
     .filter(([, type]) => type === level)
     .map(([text]) => text);
 
+const filesWritten = () =>
+  fs.existsSync(path.join(tmp, 'sync'))
+    ? fs.readdirSync(path.join(tmp, 'sync/mappings')).sort()
+    : [];
+
 beforeEach(() => {
   jest.resetAllMocks();
   skipsOwnedObjects.mockReturnValue(false);
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-no-sync-'));
 });
 
-describe('a tenant without a sync configuration (404)', () => {
+afterEach(() => {
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+describe('a tenant without a sync configuration (no file in the file set)', () => {
   beforeEach(() => {
-    readConfigEntity.mockRejectedValue(readError(404));
+    pullConnectorMappingsConfig.mockResolvedValue(noMapping());
   });
 
   test('has nothing to export, which is success', async () => {
     expect(await configManagerExportMappings()).toBe(true);
 
-    expect(readConfigEntity).toHaveBeenCalledWith('sync');
+    expect(pullConnectorMappingsConfig).toHaveBeenCalledWith(true);
     expect(messages('info')).toEqual([
       'No connector mappings found to export.',
     ]);
     expect(printError).not.toHaveBeenCalled();
     expect(messages('error')).toEqual([]);
-    expect(saveJsonToFile).not.toHaveBeenCalled();
-  });
-
-  test('says in the verbose output that the tenant has no sync configuration', async () => {
-    await configManagerExportMappings();
-
-    expect(verboseMessage).toHaveBeenCalledWith(
-      'The tenant has no sync configuration.'
-    );
+    expect(filesWritten()).toEqual([]);
   });
 
   test('is a success with --allow-failures too, and nothing is summarised', async () => {
@@ -113,20 +150,6 @@ describe('a tenant without a sync configuration (404)', () => {
 
     expect(messages('warn')).toEqual([]);
     expect(messages('error')).toEqual([]);
-  });
-
-  test('is still a 404 when the library wraps the error twice', async () => {
-    readConfigEntity.mockRejectedValue(
-      Object.assign(new Error('Error reading config entities'), {
-        httpStatus: null,
-        originalErrors: [readError(404)],
-      })
-    );
-
-    expect(await configManagerExportMappings()).toBe(true);
-    expect(messages('info')).toEqual([
-      'No connector mappings found to export.',
-    ]);
   });
 
   test('a named mapping does not exist: an error, and the command fails whatever the flag says', async () => {
@@ -144,21 +167,17 @@ describe('every other error still fails the step', () => {
     ['a server error (500)', readError(500)],
     ['a network error without a status', new Error('socket hang up')],
   ])('%s', async (_what, error) => {
-    readConfigEntity.mockRejectedValue(error);
+    pullConnectorMappingsConfig.mockRejectedValue(error);
 
     expect(await configManagerExportMappings()).toBe(false);
 
     expect(printError).toHaveBeenCalledTimes(1);
-    expect(printError).toHaveBeenCalledWith(
-      error,
-      'Error exporting mappings to files'
-    );
+    expect(printError.mock.calls[0][0]).toBe(error);
     expect(messages('info')).toEqual([]);
-    expect(verboseMessage).not.toHaveBeenCalled();
   });
 
   test('also with --allow-failures: failing to read the sync configuration is not an item failure', async () => {
-    readConfigEntity.mockRejectedValue(readError(500));
+    pullConnectorMappingsConfig.mockRejectedValue(readError(500));
 
     expect(await configManagerExportMappings(undefined, true)).toBe(false);
   });
@@ -166,40 +185,64 @@ describe('every other error still fails the step', () => {
   test('a 404 while reading the ownership of the applications is not "no sync configuration"', async () => {
     skipsOwnedObjects.mockReturnValue(true);
     loadAllRealms.mockRejectedValue(readError(404));
-    readConfigEntity.mockResolvedValue({ mappings: [{ name: 'a' }] });
+    pullConnectorMappingsConfig.mockResolvedValue(mappings('a'));
 
     expect(await configManagerExportMappings()).toBe(false);
 
     expect(printError).toHaveBeenCalledTimes(1);
     expect(messages('info')).toEqual([]);
-    expect(readConfigEntity).not.toHaveBeenCalled();
-    expect(saveJsonToFile).not.toHaveBeenCalled();
+    expect(pullConnectorMappingsConfig).not.toHaveBeenCalled();
+    expect(filesWritten()).toEqual([]);
   });
 });
 
 describe('a tenant with a sync configuration', () => {
   test('exports its mappings as before', async () => {
-    readConfigEntity.mockResolvedValue({
-      mappings: [{ name: 'systemLdapAccounts' }, { name: 'managedUser_b' }],
-    });
+    pullConnectorMappingsConfig.mockResolvedValue(
+      mappings('systemLdapAccounts', 'managedUser_b')
+    );
 
     expect(await configManagerExportMappings()).toBe(true);
 
-    expect(saveJsonToFile).toHaveBeenCalledTimes(2);
-    expect(saveJsonToFile.mock.calls.map(([, file]) => file)).toEqual([
-      'out/sync/mappings/systemLdapAccounts/systemLdapAccounts.json',
-      'out/sync/mappings/managedUser_b/managedUser_b.json',
-    ]);
+    expect(filesWritten()).toEqual(['managedUser_b', 'systemLdapAccounts']);
     expect(messages('info')).toEqual([]);
   });
 
-  test('an empty list of mappings has the same message as no configuration', async () => {
-    readConfigEntity.mockResolvedValue({ mappings: [] });
+  test('a named mapping that the library refuses is told as that mapping, not as missing, and nothing is written for it', async () => {
+    const refused = {
+      fileSet: { files: [], ownedFolders: [] },
+      findings: [
+        {
+          kind: 'refused',
+          id: '..',
+          message: 'the name is not one name of a file',
+        },
+      ],
+    };
+    pullConnectorMappingsConfig.mockResolvedValue(refused);
 
-    expect(await configManagerExportMappings()).toBe(true);
+    expect(await configManagerExportMappings('..')).toBe(false);
 
-    expect(messages('info')).toEqual([
-      'No connector mappings found to export.',
-    ]);
+    expect(messages('error').join('\n')).toContain('the name is not one name');
+    expect(messages('error')).not.toContain('Mapping .. not found.');
+    expect(filesWritten()).toEqual([]);
+  });
+
+  test('a finding about another mapping is not told on a named pull', async () => {
+    pullConnectorMappingsConfig.mockResolvedValue({
+      ...mappings('a'),
+      findings: [
+        {
+          kind: 'refused',
+          id: '..',
+          message: 'the name is not one name of a file',
+        },
+      ],
+    });
+
+    expect(await configManagerExportMappings('a')).toBe(true);
+
+    expect(messages('error')).toEqual([]);
+    expect(filesWritten()).toEqual(['a']);
   });
 });
