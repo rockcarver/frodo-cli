@@ -410,10 +410,10 @@ titles and descriptions of what merged.
   of 1 to 9 December 2026) and 98 % of the 34.5 minutes of the `Test (26)` job
   was the Jest step; the suite grew by about 4 minutes a week for six weeks. A
   model from five runs predicted about 13.6 minutes for four shards balanced by
-  duration. Five runs of the change on 9 and 10 December 2026 (four of the pull
+  duration. Six runs of the change on 9 and 10 December 2026 (five of the pull
   request that introduced the shards, one a `ci-only` dispatch of it) took 12.2,
-  14.2, 14.6, 13.4 and 13.2 minutes from the start of the run to the last
-  required check (mean 13.5), and 574 to 682 seconds of jest on their slowest
+  14.2, 14.6, 13.4, 13.2 and 15.3 minutes from the start of the run to the last
+  required check (mean 13.8), and 574 to 738 seconds of jest on their slowest
   shard. The unsharded run of the base commit on `main` took 34.5 minutes and
   1,871 seconds of jest, and the unsharded run of `main` that ran beside the last
   of the five (the same code, without the pull request) took 38.8 minutes
@@ -423,19 +423,26 @@ titles and descriptions of what merged.
   run plus what the pull request added (1,342 suites = 1,340 + 2, 25,408 tests
   = 25,344 + 64).
   The slowest shard took 8.7 to 20.3 % more jest time than the mean of its four
-  with the first timings file (four runs) and 9.5 % with the refreshed one (one
-  run, the last): 0.29 of the jest time of the unsharded run of the same code,
-  where the model said 0.26. Two causes show in the data. Runner speed:
-  the same suites took 1,448, 1,430 and 1,995 seconds of suite time in shard 3
-  of three runs, and in the last run the suites that the file lists ran at 1.16,
-  1.03, 0.92 and 1.09 of their recorded seconds in the four shards; runner speed
-  alone varied by a factor of 1.7 before the change. And new suites: the last
-  run included a PTY suite of 49 seconds that came with `main` and is not in
-  the file (it is estimated at a few seconds from its size). A simulation
-  (not a run) said that a file made from the first run splits the suite times of
-  the next runs to within 2.5 to 5 % of equal; one run is not a distribution,
-  and the refresh recipe above has to be repeated as the suite grows. Not
-  measured: how the concurrency limit of the organization (20 jobs on the Free
+  with the first timings file (four runs), and 9.5 % and 27.4 % with the
+  refreshed one (the last two runs: 0.29 and 0.34 of the jest time of the
+  unsharded run of the same code, where the model said 0.26). Runner speed is
+  the main cause. The last two runs ran the same split (same code, same file);
+  the suite time of their shards was 1,878, 1,644, 1,527 and 1,809 seconds, then
+  1,919, 1,339, 2,210 and 1,464: shard 3 took 1.45 times as long the second time
+  and shards 2 and 4 0.81 times, for every kind of suite alike, so one runner was
+  1.9 times as slow as another in the same run. The suites that the file lists
+  ran at 1.16, 1.03, 0.92 and 1.09 of their recorded seconds in the shards of
+  the first of the two runs and at 1.19, 0.84, 1.33 and 0.89 in the second;
+  divided by that speed, the shards of both are within 1.6 and 2.1 % of equal.
+  So the split is as good as the simulation said, and what the 9.5 and 27.4 %
+  measure is the runner, which a static plan cannot see (before the change the
+  speed of a runner alone varied by a factor of 1.7). The second cause is new
+  suites: the fifth run included a PTY suite of 49 seconds that came with `main`
+  and is not in the file (it is estimated at a few seconds from its size). A
+  simulation (not a run) said that a file made from the first run splits the
+  suite times of the next runs to within 2.5 to 5 % of equal; one run is not a
+  distribution, and the refresh recipe above has to be repeated as the suite
+  grows. Not measured: how the concurrency limit of the organization (20 jobs on the Free
   plan, shared by all repositories) behaves when several pull requests run at
   once (a run now holds four runners, and the four shard jobs add up to 38 to
   42 minutes of runner time against 32 to 37 for the one job, so throughput at the
