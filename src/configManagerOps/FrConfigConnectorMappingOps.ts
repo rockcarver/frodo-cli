@@ -569,30 +569,22 @@ async function refusedFolderName(
 }
 
 /**
- * The reader of the check of a dry run: the folders of the mappings that the push would read, and one more that cannot be read.
- * The library reads every folder first and replaces the `sync` configuration only when each of them can be used, so a file set
- * that holds a folder that cannot be read makes it say, for each folder, why it cannot be used (or that another cannot), and send
- * nothing. The check is the push, as far as the library goes before it asks for the ESVs that the files name.
+ * The reader of the check of a dry run: the folders of the mappings that the push would read, and one more that the reader does not
+ * hold (it lists no file, as a folder that is not there).
+ * The library reads every folder first and replaces the `sync` configuration only when each of them can be used, and a folder
+ * that holds no mapping cannot be used, so a file set that holds one makes it say, for each folder, why it cannot be used (or that
+ * another cannot), and send nothing. The check is the push, as far as the library goes before it asks for the ESVs that the files name.
  * @param {FileSetReader} reader the reader that the push is given
- * @param {string} refused the name of the folder that cannot be read (see {@link refusedFolderName})
+ * @param {string} refused the name of the folder that is not there (see {@link refusedFolderName})
  * @returns {FileSetReader} the reader
  */
 function readerThatRefusesOneFolder(
   reader: FileSetReader,
   refused: string
 ): FileSetReader {
-  const own = `${MAPPINGS_FOLDER}/${refused}`;
   return {
-    readFile: async (filePath) => {
-      if (filePath === own || filePath.startsWith(`${own}/`)) {
-        throw new Error(
-          'a folder that the dry run adds, so that nothing is sent'
-        );
-      }
-      return reader.readFile(filePath);
-    },
+    readFile: (filePath) => reader.readFile(filePath),
     listDirectory: async (listed) => {
-      if (listed === own) return [];
       const listing = await reader.listDirectory(listed);
       if (listed !== MAPPINGS_FOLDER || listing === undefined) return listing;
       return [...listing, { name: refused, isDirectory: true }];
@@ -708,7 +700,7 @@ export async function configManagerImportMappings(
           replaceAll
         );
       }
-      // the push, with one folder more that cannot be read: the library then checks every folder and sends nothing
+      // the push, with one folder more that holds no file (the library cannot use it): the library then checks every folder and sends nothing
       const refused = await refusedFolderName(narrowed);
       const outcomes = await frodo.idm.mapping.pushConnectorMappingsConfig(
         refused === undefined
