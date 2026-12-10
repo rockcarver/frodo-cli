@@ -31,13 +31,14 @@ Your pull request changes the classifier and the pipeline, so it is classified a
 ## Change a job or the gate
 
 - A new job that the gate must respect goes into the gate's `needs` and its expected result; `test/unit/PipelineClassification.test.js` runs the gate's bash for every combination of results, so extend its table.
+- The `Test` job runs the Jest suites in `SHARDS` shards (`env` of the workflow) and its `matrix.shard` lists `1..SHARDS` by hand, because a matrix cannot read `env`. To change the number, change both, the sentence in `docs/PIPELINE.md` ("The shards of the Test job") and the row of the history in `docs/BUILD-ENV.md`; `test/unit/PipelineClassification.test.js` fails when the two disagree. The jobs are displayed as `Test (26, 1)` and so on; no ruleset names them and none may, `Test gate` reads their combined result. The Jest step is one command that the test compares as a whole: nothing may be appended to it (a `|| true` would turn a red shard green); the reporting steps after it are `continue-on-error` (the job itself has none), the upload has `overwrite: true`, and the job has `timeout-minutes: 30` so that a hung shard ends red after half an hour (a test asserts 20 to 45) so that "Re-run failed jobs" can replace the file of a shard. The split itself is `tools/TimingSequencer.cjs` and `test/jest-timings.json` (a hint; `docs/PIPELINE.md` says how it is refreshed, from the median of at least three runs).
 - Renaming, adding or removing a required check, a new secret or permission, or a change to a release job is not this skill: stop and ask the maintainer (rulesets are settings, not code).
 - Keep `paths-ignore` off the `pull_request` trigger. A required check that never runs blocks the merge for good. The `push` trigger keeps its own `paths-ignore`, which is fine.
 
 ## Check it
 
 ```console
-FRODO_TEST=1 NODE_OPTIONS='--no-warnings --experimental-vm-modules' npx jest test/unit/ClassifyChanges.test.js test/unit/PipelineClassification.test.js
+FRODO_TEST=1 NODE_OPTIONS='--no-warnings --experimental-vm-modules' npx jest test/unit/ClassifyChanges.test.js test/unit/PipelineClassification.test.js test/unit/TimingSequencer.test.js test/unit/JestShardSummary.test.js
 npm run test:guidance
 shellcheck -s bash .github/scripts/classify-changes.sh
 ```
@@ -58,6 +59,8 @@ gh workflow run pipeline.yml -R rockcarver/frodo-cli --ref <branch> -f release-t
 ## Prove it live
 
 The pull request that changes the pipeline cannot show the skip, because it is code. After it is merged, open a draft pull request that changes one skill file and expect `Test` skipped, `Validate guidance` green and `Test gate` green. Break the front matter of that skill on the same pull request and expect `Validate guidance` and `Test gate` red. Close it and delete the branch. A scratch branch cut from the unmerged change lists the whole change and is code too.
+
+For a change to the `test` job, also prove one red shard live: on a scratch branch (never your pull request's branch) add a failing test to a suite that lands in one shard and dispatch `ci-only`. Expect that shard red with the failing test named in its log, the other shards green and `Test gate` red. Delete the branch. A dispatch counts against the 20 concurrent jobs of the organization (four per run), so do not start several at once.
 
 ## Pitfalls
 

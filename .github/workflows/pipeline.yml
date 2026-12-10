@@ -81,6 +81,11 @@ env:
   # (--build-sea). Binary jobs install this version explicitly.
   SEA_NODE_VERSION: 26
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # How many shards the `test` job splits the Jest suites into. A matrix is
+  # built before any `env` exists, so `matrix.shard` of that job lists 1..SHARDS
+  # by hand; test/unit/PipelineClassification.test.js fails if the two disagree,
+  # because a shard that no job runs silently drops its share of the suites.
+  SHARDS: 4
 
 permissions:
   contents: write
@@ -310,13 +315,31 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     # You must use a Linux environment when using service containers or container jobs
     runs-on: ubuntu-latest
+    # A shard that hangs (a PTY child that keeps Jest's worker open) would hold
+    # `Test gate` and the release path for GitHub's default of 360 minutes. The
+    # slowest shard job seen took 13.1 minutes (28 jobs); at 30 a hung shard
+    # fails, the gate goes red, and the other shards still run to the end
+    # because fail-fast is false.
+    timeout-minutes: 30
     strategy:
+      # Report every red shard, not only the first one, and let "Re-run failed
+      # jobs" repeat only the shards that failed.
+      fail-fast: false
       matrix:
         # The CLI's supported runtime is the SEA binary, which is built on
         # Node 26 - so 26 is the only version the tests need. (frodo-lib,
         # which the CLI embeds, keeps its own wider matrix in its repo.)
         node-version: [26]
         # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
+        #
+        # The Jest suites are split over one runner per shard (`--shard=i/N`,
+        # divided by their recorded duration: tools/TimingSequencer.cjs and
+        # test/jest-timings.json), so a pull request waits for the slowest
+        # quarter of the suites instead of all of them. Must be 1..SHARDS
+        # (env at the top of this file). The jobs show up as `Test (26, 1)` to
+        # `Test (26, 4)`; no ruleset names them, `Test gate` reads their
+        # combined result.
+        shard: [1, 2, 3, 4]
 
     steps:
       - name: Checkout repository
@@ -361,6 +384,9 @@ jobs:
       - name: CLI Tests
         env:
           FRODO_MASTER_KEY: ${{ secrets.FRODO_MASTER_KEY }}
+          # Where the sequencer writes what it expects of this shard (read by
+          # the summary step below).
+          TIMING_SEQUENCER_REPORT: jest-shard-${{ matrix.shard }}-plan.json
         # Sea mode: jest's default parallel scheduling (one worker per suite)
         # against the SEA binary - exactly the artifact the release jobs
         # ship. The e2e suites are replay-only (FRODO_MOCK=1) with per-suite
@@ -370,16 +396,46 @@ jobs:
         # mkdtemp PTY homes). Developers default to dev mode (`npm test`,
         # node dist/launch.cjs - no SEA build needed); FRODO_TEST_BINARY=sea
         # selects the binary here.
-        run: npm run test:binary
+        # This shard runs its share of the suites. --json keeps the time of
+        # every suite for the artifact below (it does not replace the log: a
+        # failed test is still printed there, with its name).
+        run: npm run test:binary -- --shard=${{ matrix.shard }}/${{ env.SHARDS }} --json --outputFile=jest-shard-${{ matrix.shard }}.json
 
+      # Every shard builds its own binary, so every shard checks it.
       - name: Version Test
         run: ./dist-sea/frodo -v
 
+      # The two steps below only report. They run after a red shard too, and
+      # may not decide the result of the job: that is the Jest step's alone.
+      - name: Summary of this shard
+        if: always()
+        continue-on-error: true
+        run: node tools/jest-shard-summary.mjs jest-shard-${{ matrix.shard }}.json jest-shard-${{ matrix.shard }}-plan.json >> "$GITHUB_STEP_SUMMARY"
+
+      # The time of every suite, to refresh test/jest-timings.json from
+      # (docs/PIPELINE.md, "Test"). A failed upload must not turn a shard that
+      # passed red (the file is a measuring aid, `Test gate` is a required
+      # check), hence continue-on-error. "Re-run failed jobs" runs one shard
+      # again inside the same run: overwrite lets the new attempt replace the
+      # file of the old one (by default the action refuses a name that exists).
+      - name: Upload the Jest result of this shard
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: jest-results-node-${{ matrix.node-version }}-shard-${{ matrix.shard }}
+          overwrite: true
+          path: |
+            jest-shard-${{ matrix.shard }}.json
+            jest-shard-${{ matrix.shard }}-plan.json
+          retention-days: 14
+
   # Single stable-named gate over the versioned test matrix. Required status
   # checks on main point at THIS job, so changing the matrix's Node versions
-  # never touches repo settings. It fails if any matrix leg fails or is
-  # cancelled/skipped unexpectedly, and if the guidance job was needed (no code
-  # changed, guidance files did) and did not succeed.
+  # or the number of shards never touches repo settings. It fails if any
+  # matrix leg (any Node version, any shard) fails or is cancelled/skipped
+  # unexpectedly, and if the guidance job was needed (no code changed,
+  # guidance files did) and did not succeed.
   test-gate:
     name: 'Test gate'
     needs: [build, changes, test, guidance]
