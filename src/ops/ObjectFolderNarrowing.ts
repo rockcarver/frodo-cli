@@ -22,7 +22,7 @@ import type { PlaceholderEnvironment } from './AgentKeySets';
  */
 
 /** A JSON object as the files of a file set hold it. */
-type JsonObject = Record<string, unknown>;
+export type JsonObject = Record<string, unknown>;
 
 /**
  * The text of a value, or an empty text when the value is not a text (the name of a file that a JSON refers to).
@@ -119,7 +119,7 @@ export type PlaceholderValues = Pick<
  * @param {unknown} value what `JSON.parse` gave
  * @returns {JsonObject | undefined} the object
  */
-function asObject(value: unknown): JsonObject | undefined {
+export function asObject(value: unknown): JsonObject | undefined {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as JsonObject)
     : undefined;

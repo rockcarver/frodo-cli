@@ -79,6 +79,23 @@ const realLib = await import('@rockcarver/frodo-lib');
 
 // the agents of every type but the OAuth2 client are the library's push: as far as these tests see, one importAgent for each file
 const importAgent = jest.fn();
+// the connector definitions are the library's push: as far as these tests see, one importConnectors for each file of sync/connectors
+const importConnectors = jest.fn();
+const pushConnectorDefinitionsConfig = jest.fn(async (reader) => {
+  const outcomes = [];
+  for (const { name, isDirectory } of (await reader.listDirectory(
+    'sync/connectors'
+  )) ?? []) {
+    if (isDirectory || !name.endsWith('.json')) continue;
+    const content = JSON.parse(
+      await reader.readFile(`sync/connectors/${name}`)
+    );
+    const connectorName = content._id.split('/')[1];
+    await importConnectors({ connector: { [connectorName]: content } });
+    outcomes.push({ id: content._id });
+  }
+  return outcomes;
+});
 const pushAgentsConfig = jest.fn(async (reader) => {
   const outcomes = [];
   const folders = async (at) =>
@@ -190,7 +207,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
         circlesOfTrust: { importCirclesOfTrust: jest.fn() },
       },
       idm: {
-        connector: { importConnectors: jest.fn() },
+        connector: { importConnectors, pushConnectorDefinitionsConfig },
         config: {
           importConfigEntities: jest.fn(),
           importSubConfigEntity: jest.fn(),

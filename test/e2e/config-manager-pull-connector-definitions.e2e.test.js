@@ -2,7 +2,7 @@
 
 /*
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_D frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir0
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_D_n frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir1 -i Azure
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am FRODO_TEST_NAME=0_D frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir1 -i Azure
 */
 import { getEnv, testExport } from './utils/TestUtils';
 import { connection as c } from './utils/TestConfig';
@@ -23,6 +23,6 @@ describe('frodo config-manager pull connector-definitions', () => {
         const dirName = 'configManagerExportConnectorDefinitionsDir1';
         const connectorName = 'Azure';
         const CMD = `frodo config-manager pull connector-definitions -D ${dirName} -i ${connectorName}`;
-        await testExport(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_D_n' } }, undefined, undefined, dirName, false);
+        await testExport(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_D' } }, undefined, undefined, dirName, false);
     });
 });

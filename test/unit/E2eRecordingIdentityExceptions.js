@@ -46,6 +46,12 @@ export const LABELS = [
     why: 'the same command line as the test pinned 0_D, run without a realm: the label keeps the two recordings apart',
   },
   {
+    file: 'config-manager-pull-connector-definitions.e2e.test.js',
+    cmd: 'frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir1 -i Azure',
+    pin: '0_D',
+    why: 'a named pull reads the list of the connector definitions and keeps one, so it replays the recording of the pull of all of them; the recording 0_D_n of the read by name stays unused',
+  },
+  {
     file: 'config-manager-pull-cimd-profiles.e2e.test.js',
     cmd: 'frodo config-manager pull oauth-cimd-profiles -i zz-e2e-cimd -D cimdProfilesTestDir1',
     pin: 'pullOne',
@@ -565,13 +571,6 @@ export const RENAMED = [
     cmd: 'frodo config-manager pull managed-objects -i alpha_user -D testDir18',
     was: 'frodo config-manager pull managed-objects -n alpha_user -D testDir18',
     pin: '0_n_D',
-    why: SELECTORS_RECORD_WHY,
-  },
-  {
-    file: 'config-manager-pull-connector-definitions.e2e.test.js',
-    cmd: 'frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir1 -i Azure',
-    was: 'frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir1 -n Azure',
-    pin: '0_D_n',
     why: SELECTORS_RECORD_WHY,
   },
   {

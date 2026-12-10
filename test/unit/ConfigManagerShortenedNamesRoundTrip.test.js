@@ -25,7 +25,8 @@ import {
  * The library is a set of fakes, the file functions are real, and the files are in a temporary folder. The types that the
  * library turns into file sets are not in the rows of this file (their names are the library's, and the table of
  * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
- * name that is too long, a folder that is renamed, two folders that hold one id).
+ * name that is too long, a folder that is renamed, two folders that hold one id; the table of ConfigManagerConnectorSideFakeTenant.test.js
+ * does the same for the connector definitions).
  */
 
 import { CLI_ONLY, GOLDEN } from './FileNameVectors.js';
@@ -85,7 +86,6 @@ const scripts = await ops('FrConfigScriptOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
-const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const services = await ops('FrConfigServiceOps');
 const themes = await ops('FrConfigThemeOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
@@ -632,25 +632,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
           .map(([, , mapping]) => JSON.stringify(mapping))
           .sort(),
       rename: () => renameFiles('realms/alpha/secret-mappings'),
-    },
-    {
-      family: 'connector definitions',
-      arrange: (id = LONG) =>
-        facade.idm.connector.readConnectors.mockResolvedValue([
-          { _id: `provisioner.openicf/${id}` },
-          { _id: 'provisioner.openicf/plain' },
-        ]),
-      pull: () =>
-        connectorDefinitions.configManagerExportConnectorDefinitions(),
-      push: (name) => connectorDefinitions.configManagerImportConnectors(name),
-      sent: () =>
-        facade.idm.connector.importConnectors.mock.calls
-          .flatMap(([data]) => Object.entries(data.connector))
-          .map(([id, connector]) => JSON.stringify([id, connector]))
-          .sort(),
-      rename: () => renameFiles('sync/connectors'),
-      // a connector that is named on the command line is looked for by the name that its id has
-      byNameAfterRename: false,
     },
     {
       family: 'services',

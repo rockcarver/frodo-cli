@@ -29,7 +29,9 @@ const {
  * which no file system promises, so those rows are sorted.
  *
  * The scenarios were recorded on the code that existed before the library's file-set functions of these types were used
- * (the base commit of the pull request that added this file), with the library 5.0.0-71. No tenant, no secret, no master
+ * (the base commit of the pull request that added this file), with the library 5.0.0-71. The commit that moves a type onto
+ * the library re-records the rows of that type that change, and says in its message why each changes; the difference between
+ * the snapshot of that commit and the one before it is the differential of the move. No tenant, no secret, no master
  * key, no terminal; the values that look like secrets are made up. A temporary HOME and working directory keep it away from
  * real profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
  */

@@ -13,12 +13,12 @@ import {
 
 /**
  * Decision records 0040 and 0041 for the config-manager pulls and pushes of
- * part 2c: `pull` and `push` of connector-definitions,
- * email-templates and variables, `pull managed-objects`,
- * `pull connector-mappings` (the remote proxies are covered by
- * RemoteProxyOps.test.js). `push csp`, `pull internal-roles` and `push internal-roles`
+ * part 2c: `pull` and `push` of email-templates and variables,
+ * `pull managed-objects`, `pull connector-mappings` (the remote proxies are
+ * covered by RemoteProxyOps.test.js). `push csp`, `pull internal-roles` and `push internal-roles`
  * are the library's file-set functions now: their rows are in
- * ConfigManagerSmallTypesFakeTenant.test.js.
+ * ConfigManagerSmallTypesFakeTenant.test.js. So are the connector definitions: their rows are in
+ * ConfigManagerConnectorSideFakeTenant.test.js.
  *
  * A pull writes one file per item. When one item cannot be written the others
  * are still written, one summary names the failed one, and the command fails,
@@ -96,32 +96,6 @@ let directory;
  * c; the stub of saveJsonToFile fails for the ones in `failing`.
  */
 const PULLS = [
-  {
-    name: 'config-manager pull connector-definitions',
-    file: 'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts',
-    unit: 'connector',
-    arrange: () =>
-      frodo.idm.connector.readConnectors
-        .mockReset()
-        .mockResolvedValue(
-          IDS.map((id) => ({ _id: `provisioner.openicf/${id}` }))
-        ),
-    empty: () =>
-      frodo.idm.connector.readConnectors.mockReset().mockResolvedValue([]),
-    emptyMessage: /No connector definitions found to export\./,
-    failToRead: () =>
-      frodo.idm.connector.readConnectors
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    run: (m, allowFailures) =>
-      m.configManagerExportConnectorDefinitions(undefined, allowFailures),
-    named: (m, allowFailures) =>
-      m.configManagerExportConnectorDefinitions('zzz', allowFailures),
-    namedMissing: () =>
-      frodo.idm.connector.readConnector
-        .mockReset()
-        .mockRejectedValue(new Error('no such connector')),
-  },
   {
     name: 'config-manager pull email-templates',
     file: 'src/configManagerOps/FrConfigEmailTemplatesOps.ts',
@@ -221,24 +195,6 @@ const PULLS = [
  * is where it finds them.
  */
 const PUSHES = [
-  {
-    name: 'config-manager push connector-definitions',
-    file: 'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts',
-    unit: 'connector',
-    folder: 'sync/connectors',
-    files: (id) => ({
-      [`sync/connectors/${id}.json`]: { _id: `provisioner.openicf/${id}` },
-    }),
-    badFile: 'sync/connectors/b.json',
-    summaryNameOfBadFile: 'b.json',
-    libImport: () => frodo.idm.connector.importConnectors,
-    key: 'connector',
-    run: (m, name, allowFailures) =>
-      m.configManagerImportConnectors(name, allowFailures),
-    missingMessage: /sync\/connectors does not exist/,
-    emptyMessage: /No connector definition files found in /,
-    namedMessage: /Connector definition file zzz\.json not found in /,
-  },
   {
     name: 'config-manager push email-templates',
     file: 'src/configManagerOps/FrConfigEmailTemplatesOps.ts',

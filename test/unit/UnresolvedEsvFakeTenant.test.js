@@ -766,6 +766,17 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       ],
     },
     {
+      command: 'connectors',
+      files: {
+        'sync/connectors/zion.json': {
+          _id: 'provisioner.openicf/zion',
+          name: 'zion',
+          description: MISSING_IN('uses'),
+        },
+      },
+      writes: [['PUT', '/openidm/config/provisioner.openicf/zion']],
+    },
+    {
       command: 'schedules',
       files: {
         'schedules/sch1/sch1.json': {
@@ -888,10 +899,10 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         )
         .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
 
-    it('the table names 22 commands, each of them once, and all of them are commands of config push that have the option', async () => {
-      expect(FILE_SET_COMMANDS).toHaveLength(22);
+    it('the table names 23 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(23);
       const names = FILE_SET_COMMANDS.map(({ command }) => command);
-      expect(new Set(names).size).toBe(22);
+      expect(new Set(names).size).toBe(23);
     });
 
     describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
@@ -993,7 +1004,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
    * file is written, that the tenant is not asked for its ESVs, and that nothing is refused. THE DAY THE LIBRARY GUARDS
    * ONE OF THESE PATHS ITS ROW FAILS: take the step out of ALL_STATIC_STEPS_WITHOUT_ESV_CHECK (or the sentence of
    * oauth2-agents), classify it in test/unit/UnresolvedEsvOption.test.js, turn the row into a refused row of the table
-   * above, and let the help change with it. Ten of the twelve steps without the check are driven here; `themes` (the
+   * above, and let the help change with it. Nine of the eleven steps without the check are driven here; `themes` (the
    * fake tenant does not serve the theme configuration) and `remote-proxies` (no remote proxy API in it) stand on the
    * call graph of the library.
    */
@@ -1001,18 +1012,6 @@ suite('the ESV placeholder guard against a fake tenant', () => {
     const NONE = { esvs: { variables: [], secrets: [] } };
     const uses = `uses ${MISSING}`;
     const UNCHECKED_PATHS = [
-      {
-        command: 'all-static',
-        step: 'connectors',
-        files: {
-          'sync/connectors/c.json': {
-            _id: 'provisioner.openicf/zion',
-            name: 'zion',
-            description: uses,
-          },
-        },
-        writes: [['PUT', '/openidm/config/provisioner.openicf/zion']],
-      },
       {
         command: 'all-static',
         step: 'connector-mappings',
@@ -1148,15 +1147,15 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         JSON.stringify(body ?? '').includes(MISSING)
       );
 
-    it('the table names ten steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
+    it('the table names nine steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
       const names = UNCHECKED_PATHS.map(
         ({ command, step }) => `${command}: ${step}`
       );
-      expect(names).toHaveLength(11);
-      expect(new Set(names).size).toBe(11);
+      expect(names).toHaveLength(10);
+      expect(new Set(names).size).toBe(10);
       expect(
         UNCHECKED_PATHS.filter((row) => row.command === 'all-static')
-      ).toHaveLength(10);
+      ).toHaveLength(9);
     });
 
     describe.each(UNCHECKED_PATHS)('config push $command: $step', (row) => {

@@ -145,6 +145,25 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
             structuredClone(world.connectors)
           ),
           importConnectors: jest.fn(),
+          // the library's pull: one file for each connector definition, a finding for the entry that is none
+          pullConnectorDefinitionsConfig: jest.fn(async () => ({
+            fileSet: {
+              files: world.connectors
+                .filter((c) => c._id.startsWith('provisioner.openicf/'))
+                .map((c) => ({
+                  path: `sync/connectors/${c._id.split('/')[1]}.json`,
+                  content: `${JSON.stringify(c)}\n`,
+                })),
+              ownedFolders: ['sync/connectors'],
+            },
+            findings: world.connectors
+              .filter((c) => !c._id.startsWith('provisioner.openicf/'))
+              .map((c) => ({
+                kind: 'not-of-type',
+                id: c._id,
+                message: `${c._id} is not a connector definition`,
+              })),
+          })),
         },
         config: {
           readConfigEntity: jest.fn(async () => ({

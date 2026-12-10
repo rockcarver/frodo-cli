@@ -2752,7 +2752,11 @@ return { name: 'zionToMatrix' };
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+1 of 2 connectors failed:
+  - provisioner.openicf/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
   "stdout": "",
 }
 `;
@@ -2760,78 +2764,19 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name that holds a placeholder: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
   ],
   "untouched": [],
   "written": {
-    "sync/connectors/\${ZION_ID}.json": "{
-  "_id": "provisioner.openicf/\${ZION_ID}",
-  "configurationProperties": {
-    "csvFile": "/data/x.csv",
-    "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC14",
-          "iv": "aXYtcGFzc3dvcmQteA==",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXg=",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC14",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
-  },
-  "connectorRef": {
-    "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
-    "bundleVersion": "[1.5.20.0,1.5.20.0]",
-    "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
-    "displayName": "The x connector"
-  },
-  "enabled": true,
-  "name": "provisioner.openicf/x",
-  "objectTypes": {
-    "account": {
-      "$schema": "http://json-schema.org/draft-03/schema",
-      "id": "__ACCOUNT__",
-      "nativeType": "__ACCOUNT__",
-      "properties": {
-        "uid": {
-          "nativeName": "__NAME__",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    }
-  }
-}
-",
     "sync/connectors/zion-csv.json": "{
   "_id": "provisioner.openicf/zion-csv",
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -2863,7 +2808,9 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a name too long for a file name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.6be9990a} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -2883,21 +2830,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/x.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC14",
-          "iv": "aXYtcGFzc3dvcmQteA==",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXg=",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC14",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.6be9990a}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -2928,21 +2861,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -2974,7 +2893,10 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: a secret that the tenant has encrypted, and one in the clear: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.clientSecret is not written: the file has the reference &{esv.connector.zion.csv.clientsecret} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.sharedKey.nested is not written: the file has the reference &{esv.connector.zion.csv.sharedkey.nested} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -2992,25 +2914,11 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
     "sync/connectors/zion-csv.json": "{
   "_id": "provisioner.openicf/zion-csv",
   "configurationProperties": {
-    "clientSecret": "clear-zion-value",
+    "clientSecret": "&{esv.connector.zion.csv.clientsecret}",
     "csvFile": "/data/zion.csv",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS16aW9u",
-          "iv": "aXYtemlvbg==",
-          "keySize": 16,
-          "mac": "bWFjLXppb24=",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC16aW9u",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    },
+    "password": "&{esv.connector.zion.csv.password}",
     "sharedKey": {
-      "nested": "clear-nested-value"
+      "nested": "&{esv.connector.zion.csv.sharedkey.nested}"
     },
     "token": "not-a-secret-name"
   },
@@ -3066,9 +2974,10 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: an object named ..: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-'..' does not name an object: an id or a name is not a path
+connector definitions 'provisioner.openicf/..': its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 1 of 2 connectors failed:
-  - ..: '..' does not name an object: an id or a name is not a path",
+  - provisioner.openicf/..: its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -3088,21 +2997,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3135,14 +3030,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: an object that does not exist (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-Error pulling connector no-such-object
-Error reading connector no-such-object
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/provisioner.openicf/no-such-object
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found",
+Connector definition 'no-such-object' not found.",
   "stdout": "",
 }
 `;
@@ -3153,7 +3041,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/provisioner.openicf/no-such-object",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
   ],
   "untouched": [],
   "written": {},
@@ -3162,7 +3050,11 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: an object whose name holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/a/b': its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+1 of 2 connectors failed:
+  - provisioner.openicf/a/b: its id is not an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -3170,78 +3062,19 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: an object whose name holds a slash: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
   ],
   "untouched": [],
   "written": {
-    "sync/connectors/a.json": "{
-  "_id": "provisioner.openicf/a/b",
-  "configurationProperties": {
-    "csvFile": "/data/a/b.csv",
-    "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1hL2I=",
-          "iv": "aXYtcGFzc3dvcmQtYS9i",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLWEvYg==",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1hL2I=",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
-  },
-  "connectorRef": {
-    "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
-    "bundleVersion": "[1.5.20.0,1.5.20.0]",
-    "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
-    "displayName": "The a/b connector"
-  },
-  "enabled": true,
-  "name": "provisioner.openicf/a/b",
-  "objectTypes": {
-    "account": {
-      "$schema": "http://json-schema.org/draft-03/schema",
-      "id": "__ACCOUNT__",
-      "nativeType": "__ACCOUNT__",
-      "properties": {
-        "uid": {
-          "nativeName": "__NAME__",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    }
-  }
-}
-",
     "sync/connectors/zion-csv.json": "{
   "_id": "provisioner.openicf/zion-csv",
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3273,7 +3106,10 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: every object and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -3293,21 +3129,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/matrix-ldap.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "iv": "aXYtcGFzc3dvcmQtbWF0cml4LWxkYXA=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1sZGFw",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.matrix.ldap.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3338,21 +3160,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/oracle-db.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLWRi",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1kYg==",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.oracle.db.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3383,21 +3191,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3429,7 +3223,10 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: every object: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -3449,21 +3246,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/matrix-ldap.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "iv": "aXYtcGFzc3dvcmQtbWF0cml4LWxkYXA=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1sZGFw",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.matrix.ldap.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3494,21 +3277,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/oracle-db.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLWRi",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1kYg==",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.oracle.db.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3539,21 +3308,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3585,7 +3340,8 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: one object by name (-i): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -3596,7 +3352,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/provisioner.openicf/matrix-ldap",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
   ],
   "untouched": [],
   "written": {
@@ -3605,21 +3361,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/matrix-ldap.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "iv": "aXYtcGFzc3dvcmQtbWF0cml4LWxkYXA=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1sZGFw",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.matrix.ldap.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3651,7 +3393,8 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: one object by name (-n): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -3662,7 +3405,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/provisioner.openicf/matrix-ldap",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
   ],
   "untouched": [],
   "written": {
@@ -3671,21 +3414,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/matrix-ldap.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "iv": "aXYtcGFzc3dvcmQtbWF0cml4LWxkYXA=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1sZGFw",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.matrix.ldap.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3717,7 +3446,8 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: text with a placeholder and with an escaped one: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -3737,21 +3467,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3759,7 +3475,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
     "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
     "displayName": "The zion-csv connector"
   },
-  "description": "uses \${ZION_A} and \\\\\${ZION_B}",
+  "description": "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}",
   "enabled": true,
   "name": "provisioner.openicf/zion-csv",
   "objectTypes": {
@@ -3784,7 +3500,8 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the connector servers are listed among the connectors: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -3804,21 +3521,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3851,10 +3554,14 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the file of an object is a folder and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-Error saving sync/connectors/matrix-ldap.json
-  EISDIR: illegal operation on a directory, open 'sync/connectors/matrix-ldap.json'
+connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+Error exporting connector definitions
+Error writing sync/connectors/matrix-ldap.json
+  The path 'sync/connectors/matrix-ldap.json' is a folder, not a file.
 1 of 3 connectors failed:
-  - matrix-ldap: Error saving sync/connectors/matrix-ldap.json
+  - sync/connectors/matrix-ldap.json: The path 'sync/connectors/matrix-ldap.json' is a folder, not a file.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -3875,21 +3582,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/oracle-db.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLWRi",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1kYg==",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.oracle.db.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3920,21 +3613,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -3967,10 +3646,14 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the file of an object is a folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-Error saving sync/connectors/matrix-ldap.json
-  EISDIR: illegal operation on a directory, open 'sync/connectors/matrix-ldap.json'
+connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+Error exporting connector definitions
+Error writing sync/connectors/matrix-ldap.json
+  The path 'sync/connectors/matrix-ldap.json' is a folder, not a file.
 1 of 3 connectors failed:
-  - matrix-ldap: Error saving sync/connectors/matrix-ldap.json",
+  - sync/connectors/matrix-ldap.json: The path 'sync/connectors/matrix-ldap.json' is a folder, not a file.",
   "stdout": "",
 }
 `;
@@ -3990,21 +3673,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/oracle-db.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLWRi",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1kYg==",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.oracle.db.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -4035,21 +3704,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -4081,7 +3736,8 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the files of an object are replaced and the file of another is left as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -4092,7 +3748,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/provisioner.openicf/zion-csv",
+    "GET /openidm/config?_queryFilter=_id sw 'provisioner.openicf'",
   ],
   "untouched": [
     "sync/connectors/matrix-ldap.json",
@@ -4103,21 +3759,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -4149,7 +3791,10 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the folder of the type already holds a stray file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
+connector definitions 'provisioner.openicf/matrix-ldap': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.matrix.ldap.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/oracle-db': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.oracle.db.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.",
   "stdout": "",
 }
 `;
@@ -4171,21 +3816,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/matrix-ldap.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "iv": "aXYtcGFzc3dvcmQtbWF0cml4LWxkYXA=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW1hdHJpeC1sZGFw",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1tYXRyaXgtbGRhcA==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.matrix.ldap.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -4216,21 +3847,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/oracle-db.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "iv": "aXYtcGFzc3dvcmQtb3JhY2xlLWRi",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLW9yYWNsZS1kYg==",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1vcmFjbGUtZGI=",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.oracle.db.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -4261,21 +3878,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -4308,7 +3911,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: the tenant cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-Error pulling connectors
+Error exporting connector definitions
 Error reading connectors
   Error reading config entities by type
     Network error:
@@ -4364,9 +3967,11 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull connectors'. This feature may change without notice.
-The path "sync/connectors/collide.json" is the same as "sync/connectors/Collide.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+connector definitions 'provisioner.openicf/Collide': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.collide.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
+connector definitions 'provisioner.openicf/collide': another object has the same file name (the name is kept by 'provisioner.openicf/Collide')
+connector definitions 'provisioner.openicf/zion-csv': The value of configurationProperties.password is not written: the file has the reference &{esv.connector.zion.csv.password} in its place. An ESV with that name must hold the value before a push, which writes the reference as it is.
 1 of 3 connectors failed:
-  - collide: The path "sync/connectors/collide.json" is the same as "sync/connectors/Collide.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - provisioner.openicf/collide: another object has the same file name",
   "stdout": "",
 }
 `;
@@ -4386,21 +3991,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/Collide.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC1Db2xsaWRl",
-          "iv": "aXYtcGFzc3dvcmQtQ29sbGlkZQ==",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLUNvbGxpZGU=",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC1Db2xsaWRl",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.collide.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -4431,21 +4022,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
   "configurationProperties": {
     "csvFile": "/data/zion-csv.csv",
     "headerUid": "uid",
-    "password": {
-      "$crypto": {
-        "type": "x-simple-encryption",
-        "value": {
-          "cipher": "AES/CBC/PKCS5Padding",
-          "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-          "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-          "keySize": 16,
-          "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-          "purpose": "idm.config.encryption",
-          "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-          "stableId": "openidm-sym-default"
-        }
-      }
-    }
+    "password": "&{esv.connector.zion.csv.password}"
   },
   "connectorRef": {
     "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
@@ -4548,9 +4125,11 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds a placeholder that nothing fills: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-No value found for placeholder "ZION_NOT_SET"
+Error importing connector definitions
+Error processing sync/connectors/zion-csv.json
+  No value found for placeholder "ZION_NOT_SET"
 1 of 1 connector failed:
-  - zion-csv.json: No value found for placeholder "ZION_NOT_SET"",
+  - sync/connectors/zion-csv.json: No value found for placeholder "ZION_NOT_SET"",
   "stdout": "",
 }
 `;
@@ -4570,50 +4149,35 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds a reference to an ESV: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing provisioner.openicf/zion-csv
+  Configuration names an ESV placeholder (&{esv.connector.zion-csv.password}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
+    Error reading ESV variables
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/variables
+        Status: 404
+        Code: ERR_BAD_REQUEST
+    Error reading ESV secrets
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/secrets
+        Status: 404
+        Code: ERR_BAD_REQUEST
+The script text or configuration object was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV it names exists, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 connector failed:
+  - provisioner.openicf/zion-csv: Configuration names an ESV placeholder (&{esv.connector.zion-csv.password}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.",
   "stdout": "",
 }
 `;
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds a reference to an ESV: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/provisioner.openicf/zion-csv #c1ed66082c": {
-        "_id": "provisioner.openicf/zion-csv",
-        "configurationProperties": {
-          "csvFile": "/data/zion.csv",
-          "password": "&{esv.connector.zion-csv.password}",
-        },
-        "connectorRef": {
-          "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
-          "bundleVersion": "[1.5.20.0,1.5.20.0]",
-          "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
-          "displayName": "The zion-csv connector",
-        },
-        "enabled": true,
-        "name": "provisioner.openicf/zion-csv",
-        "objectTypes": {
-          "account": {
-            "$schema": "http://json-schema.org/draft-03/schema",
-            "id": "__ACCOUNT__",
-            "nativeType": "__ACCOUNT__",
-            "properties": {
-              "uid": {
-                "nativeName": "__NAME__",
-                "type": "string",
-              },
-            },
-            "type": "object",
-          },
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/provisioner.openicf/zion-csv #c1ed66082c",
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "sync/connectors/zion-csv.json",
@@ -4749,9 +4313,11 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that holds no id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Cannot read properties of undefined (reading 'split')
+Error importing connector definitions
+Error processing sync/connectors/zion-csv.json
+  The file sync/connectors/zion-csv.json holds no _id.
 1 of 1 connector failed:
-  - zion-csv.json: Cannot read properties of undefined (reading 'split')",
+  - sync/connectors/zion-csv.json: The file sync/connectors/zion-csv.json holds no _id.",
   "stdout": "",
 }
 `;
@@ -4772,10 +4338,12 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error parsing JSON from ./sync/connectors/matrix-ldap.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing connector definitions
+Error processing sync/connectors/matrix-ldap.json
+  Error parsing JSON from sync/connectors/matrix-ldap.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 connectors failed:
-  - matrix-ldap.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - sync/connectors/matrix-ldap.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -4895,10 +4463,12 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON next to good ones: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error parsing JSON from ./sync/connectors/matrix-ldap.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing connector definitions
+Error processing sync/connectors/matrix-ldap.json
+  Error parsing JSON from sync/connectors/matrix-ldap.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 connectors failed:
-  - matrix-ldap.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - sync/connectors/matrix-ldap.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -5016,7 +4586,13 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file that is not JSON, one other object named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing sync/connectors/matrix-ldap.json
+  Error parsing JSON from sync/connectors/matrix-ldap.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 2 connectors failed:
+  - sync/connectors/matrix-ldap.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -5071,7 +4647,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/provisioner.openicf/zion-csv #9a619984c5",
@@ -5086,66 +4662,22 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file whose id is not an id of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing sync/connectors/zion-csv.json
+  The file sync/connectors/zion-csv.json does not hold an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+1 of 1 connector failed:
+  - sync/connectors/zion-csv.json: The file sync/connectors/zion-csv.json does not hold an id of this type: it is not the prefix "provisioner.openicf/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
   "stdout": "",
 }
 `;
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a file whose id is not an id of the type: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/provisioner.openicf/user #d2b4c5e7e2": {
-        "_id": "managed/user",
-        "configurationProperties": {
-          "csvFile": "/data/zion-csv.csv",
-          "headerUid": "uid",
-          "password": {
-            "$crypto": {
-              "type": "x-simple-encryption",
-              "value": {
-                "cipher": "AES/CBC/PKCS5Padding",
-                "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-                "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-                "keySize": 16,
-                "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-                "purpose": "idm.config.encryption",
-                "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-                "stableId": "openidm-sym-default",
-              },
-            },
-          },
-        },
-        "connectorRef": {
-          "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
-          "bundleVersion": "[1.5.20.0,1.5.20.0]",
-          "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
-          "displayName": "The zion-csv connector",
-        },
-        "enabled": true,
-        "name": "provisioner.openicf/zion-csv",
-        "objectTypes": {
-          "account": {
-            "$schema": "http://json-schema.org/draft-03/schema",
-            "id": "__ACCOUNT__",
-            "nativeType": "__ACCOUNT__",
-            "properties": {
-              "uid": {
-                "nativeName": "__NAME__",
-                "type": "string",
-              },
-            },
-            "type": "object",
-          },
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/provisioner.openicf/user #d2b4c5e7e2",
-  ],
+  "requests": [],
   "untouched": [
     "sync/connectors/zion-csv.json",
   ],
@@ -5156,7 +4688,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that holds a slash: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition file ..%2Fother.json not found in ./sync/connectors.",
+Connector definition '../other' not found in ./sync/connectors.",
   "stdout": "",
 }
 `;
@@ -5203,7 +4735,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: a name that is only the end of the name of an object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition file csv.json not found in ./sync/connectors.",
+Connector definition 'csv' not found in ./sync/connectors.",
   "stdout": "",
 }
 `;
@@ -5226,7 +4758,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: an object that is not in the folder (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition file no-such-object.json not found in ./sync/connectors.",
+Connector definition 'no-such-object' not found in ./sync/connectors.",
   "stdout": "",
 }
 `;
@@ -5504,7 +5036,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the folder of the type is missing, one object named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Connector definition file zion-csv.json not found in ./sync/connectors.",
+No connector definition folder found: ./sync/connectors does not exist.",
   "stdout": "",
 }
 `;
@@ -5541,66 +5073,18 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the name given is the name of a file and not the id that the file holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Connector definition 'matrix-ldap' not found in ./sync/connectors.",
   "stdout": "",
 }
 `;
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the name given is the name of a file and not the id that the file holds: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/provisioner.openicf/zion-csv #9a619984c5": {
-        "_id": "provisioner.openicf/zion-csv",
-        "configurationProperties": {
-          "csvFile": "/data/zion-csv.csv",
-          "headerUid": "uid",
-          "password": {
-            "$crypto": {
-              "type": "x-simple-encryption",
-              "value": {
-                "cipher": "AES/CBC/PKCS5Padding",
-                "data": "ZGF0YS1wYXNzd29yZC16aW9uLWNzdg==",
-                "iv": "aXYtcGFzc3dvcmQtemlvbi1jc3Y=",
-                "keySize": 16,
-                "mac": "bWFjLXBhc3N3b3JkLXppb24tY3N2",
-                "purpose": "idm.config.encryption",
-                "salt": "c2FsdC1wYXNzd29yZC16aW9uLWNzdg==",
-                "stableId": "openidm-sym-default",
-              },
-            },
-          },
-        },
-        "connectorRef": {
-          "bundleName": "org.forgerock.openicf.connectors.csvfile-connector",
-          "bundleVersion": "[1.5.20.0,1.5.20.0]",
-          "connectorName": "org.forgerock.openicf.connectors.csvfile.CSVFileConnector",
-          "displayName": "The zion-csv connector",
-        },
-        "enabled": true,
-        "name": "provisioner.openicf/zion-csv",
-        "objectTypes": {
-          "account": {
-            "$schema": "http://json-schema.org/draft-03/schema",
-            "id": "__ACCOUNT__",
-            "nativeType": "__ACCOUNT__",
-            "properties": {
-              "uid": {
-                "nativeName": "__NAME__",
-                "type": "string",
-              },
-            },
-            "type": "object",
-          },
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/provisioner.openicf/zion-csv #9a619984c5",
-  ],
+  "requests": [],
   "untouched": [
     "sync/connectors/matrix-ldap.json",
   ],
@@ -5611,7 +5095,8 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the tenant refuses a write and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connectors
+Error importing connector definitions
+Error processing provisioner.openicf/matrix-ldap
   Error updating connector matrix-ldap
     Network error:
       URL: http://127.0.0.1:<port>/openidm/config/provisioner.openicf/matrix-ldap
@@ -5620,7 +5105,7 @@ Error importing connectors
       Reason: Internal Server Error
       Message: fake tenant operation failed
 1 of 3 connectors failed:
-  - Error updating connector matrix-ldap: fake tenant operation failed
+  - provisioner.openicf/matrix-ldap: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -5787,7 +5272,8 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: the tenant refuses a write: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
-Error importing connectors
+Error importing connector definitions
+Error processing provisioner.openicf/matrix-ldap
   Error updating connector matrix-ldap
     Network error:
       URL: http://127.0.0.1:<port>/openidm/config/provisioner.openicf/matrix-ldap
@@ -5796,7 +5282,7 @@ Error importing connectors
       Reason: Internal Server Error
       Message: fake tenant operation failed
 1 of 3 connectors failed:
-  - Error updating connector matrix-ldap: fake tenant operation failed",
+  - provisioner.openicf/matrix-ldap: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -6107,7 +5593,12 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 
 exports[`the connector side of the IDM configuration against a fake tenant connectors push: two files that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push connectors'. This feature may change without notice.
+Error importing connector definitions
+Error processing sync/connectors/zion-csv.json
+  The file sync/connectors/zion-csv.json holds the same _id as the file sync/connectors/matrix-ldap.json.
+1 of 2 connectors failed:
+  - sync/connectors/zion-csv.json: The file sync/connectors/zion-csv.json holds the same _id as the file sync/connectors/matrix-ldap.json.",
   "stdout": "",
 }
 `;
@@ -6162,7 +5653,7 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/provisioner.openicf/zion-csv #9a619984c5",

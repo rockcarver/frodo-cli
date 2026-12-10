@@ -65,7 +65,7 @@ const SCRIPT_TEXT_COMMANDS = [
 
 /**
  * The `config push` commands that push the files of a file set through the library (`push<Type>Config`, the
- * functions that the guard of an object runs in), by their full names: the 22 of core 0030 whose objects the library
+ * functions that the guard of an object runs in), by their full names: the 22 of core 0030, and the commands that moved onto the library's file-set functions after it (connectors, connector-mappings, remote-proxies), whose objects the library
  * refuses for an ESV the tenant does not hold. `nodes` and `all-static` write script text as well, so they are in
  * the list above too.
  */
@@ -76,6 +76,7 @@ const FILE_SET_COMMANDS = [
   'frodo config push all-static',
   'frodo config push audit',
   'frodo config push connector-servers',
+  'frodo config push connectors',
   'frodo config push cookie-domains',
   'frodo config push csp',
   'frodo config push email-provider',
@@ -122,7 +123,7 @@ const SCRIPT_TEXT_ONLY_COMMANDS = SCRIPT_TEXT_COMMANDS.filter(
 
 /**
  * The class of a command, which decides its texts: whether the library also refuses the configuration files that it
- * pushes (the 22 that push a file set), and whether it runs several items (it has `--allow-failures`).
+ * pushes (the 23 that push a file set), and whether it runs several items (it has `--allow-failures`).
  */
 const classOf = (name) => ({
   files: FILE_SET_COMMANDS.includes(name),
@@ -153,13 +154,14 @@ const allowFailuresOf = (leaf) =>
 
 /**
  * The commands that pushed a file set with no usage example before they got the option: the examples of these are
- * new, and so is the mention of them in MIGRATION.md. (The 20 less these have had examples of their own, to which
+ * new, and so is the mention of them in MIGRATION.md. (The 21 less these have had examples of their own, to which
  * the example of the option was added.)
  */
 const LEGACY_WITHOUT_EXAMPLES = [
   'frodo config push access-config',
   'frodo config push audit',
   'frodo config push connector-servers',
+  'frodo config push connectors',
   'frodo config push cookie-domains',
   'frodo config push csp',
   'frodo config push email-provider',
@@ -188,8 +190,6 @@ const PUSH_COMMANDS_WITHOUT_THE_OPTION = {
   'frodo config push config-metadata': NOT_COVERED,
   'frodo config push connector-mappings':
     'the legacy import of mappings, which core 0030 names as not covered',
-  'frodo config push connectors':
-    'the legacy import of connectors, which core 0030 names as not covered',
   'frodo config push cors': NOT_COVERED,
   'frodo config push email-templates': NOT_COVERED,
   'frodo config push iga-workflows': NOT_COVERED,
@@ -273,9 +273,9 @@ describe('which commands have --allow-unresolved-esv', () => {
       .sort();
     const without = Object.keys(PUSH_COMMANDS_WITHOUT_THE_OPTION);
     const have = pushes.filter((name) => optionOf(byName.get(name)));
-    // 25 with the option: the 22 that push a file set, and apps, journeys and scripts, which write script text only
-    expect(have).toHaveLength(25);
-    expect(without).toHaveLength(23);
+    // 26 with the option: the 23 that push a file set, and apps, journeys and scripts, which write script text only
+    expect(have).toHaveLength(26);
+    expect(without).toHaveLength(22);
     expect(pushes).toHaveLength(48);
     // each command is in exactly one place: a command that is new is in neither and the test says its name
     expect({
@@ -288,11 +288,11 @@ describe('which commands have --allow-unresolved-esv', () => {
     for (const reason of Object.values(PUSH_COMMANDS_WITHOUT_THE_OPTION)) {
       expect(reason.length).toBeGreaterThan(20);
     }
-    // the 22 are config push commands, and all of them have the option
+    // the 23 are config push commands, and all of them have the option
     for (const name of FILE_SET_COMMANDS) {
       expect({ name, has: have.includes(name) }).toEqual({ name, has: true });
     }
-    expect(FILE_SET_COMMANDS).toHaveLength(22);
+    expect(FILE_SET_COMMANDS).toHaveLength(23);
   });
 
   it('is on a command with --allow-failures, except the nine that push one object: a refused script or file is a failed item of a run', () => {
@@ -436,7 +436,7 @@ describe('how --allow-unresolved-esv is declared', () => {
   });
 
   it('the help of a command that pushes a file set says script text or configuration file, in the option, the paragraph and --allow-failures', () => {
-    expect(FILE_SET_COMMANDS).toHaveLength(22);
+    expect(FILE_SET_COMMANDS).toHaveLength(23);
     for (const name of FILE_SET_COMMANDS) {
       const leaf = byName.get(name);
       const said = {
@@ -760,6 +760,7 @@ const LISTED_AS = {
     'Import applications, one folder per application with the objects it owns.',
   'frodo config push audit': 'Import audit configuration.',
   'frodo config push connector-servers': 'Import RCS config.',
+  'frodo config push connectors': 'Import connector definitions.',
   'frodo config push cookie-domains': 'Import cookie domains.',
   'frodo config push csp': 'Import content security policy.',
   'frodo config push email-provider': 'Import email provider configuration.',
@@ -942,9 +943,9 @@ describe('the paragraph about ESV placeholders in the help of a command that wri
  * the description of the command names the steps of `unchecked` and says that the journeys step checks script text
  * only; this list is typed here and not read from the command, so that a step cannot move from one class to another,
  * or be added, without a person looking at the library call that it makes. `unchecked` are the steps whose library call
- * the guard of frodo-lib does not reach (`importConnectors`, `importSubConfigEntity`, `importConfigEntities`,
+ * the guard of frodo-lib does not reach (`importSubConfigEntity`, `importConfigEntities`,
  * `importEmailTemplates`, `importThemes`, `updateSecretStoreMapping`, `importAuthenticationSettings`, `importServices`,
- * and the remote proxies); UnresolvedEsvFakeTenant.test.js drives ten of the twelve and shows that each writes a file
+ * and the remote proxies); UnresolvedEsvFakeTenant.test.js drives all but `themes` of them and shows that each writes a file
  * that names an ESV the tenant does not hold, with no read of the ESV lists. If the library guards one of them, that
  * row fails, and the step moves to `checked` here, out of the sentence, and the help changes with it.
  */
@@ -954,6 +955,7 @@ const ALL_STATIC_STEP_CLASSES = {
     'access-config',
     'audit',
     'connector-servers',
+    'connectors',
     'cookie-domains',
     'csp',
     'email-provider',
@@ -971,7 +973,6 @@ const ALL_STATIC_STEP_CLASSES = {
   // what -M gives is written to the metadata of the tenant: a value of the command line, not a file of the tree
   notAFile: ['config-metadata'],
   unchecked: [
-    'connectors',
     'connector-mappings',
     'cors',
     'email-templates',
@@ -1053,7 +1054,7 @@ describe('the two commands that push a file set and check some of its paths only
     expect(leaf.summary()).toBe(own);
   });
 
-  it('no other command says that it writes something without this check: the other 20 that push a file set reach the guard on every path they take', () => {
+  it('no other command says that it writes something without this check: the other 21 that push a file set reach the guard on every path they take', () => {
     for (const name of COMMANDS_WITH_THE_OPTION) {
       const text = byName.get(name).description();
       expect({
@@ -1284,7 +1285,7 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     return line;
   };
 
-  it('comes after the entry for script text and names the commands that got the option now: the 22 that push a file set, less the two that had it', () => {
+  it('comes after the entry for script text and names the commands that got the option now: the 23 that push a file set, less the two that had it', () => {
     expect(start).toBeGreaterThan(
       migration.indexOf(
         '**Added: script text that names an ESV that does not exist is refused'
@@ -1301,9 +1302,9 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     const NEW = FILE_SET_COMMANDS.filter(
       (name) => !SCRIPT_TEXT_COMMANDS.includes(name)
     );
-    expect(NEW).toHaveLength(20);
+    expect(NEW).toHaveLength(21);
     expect(listed.sort()).toEqual([...NEW].sort());
-    expect(line).toContain('the 20 commands that push a file set');
+    expect(line).toContain('the 21 commands that push a file set');
     // the two that had it for script text are named as such, and the number of the others is the real one
     for (const name of FILE_SET_COMMANDS.filter((n) =>
       SCRIPT_TEXT_COMMANDS.includes(n)
@@ -1324,11 +1325,11 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
     );
   });
 
-  it('says that the help of each command says what the library does on it: the 13 of script text only keep their help, the 22 that push a file set say both, and counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
+  it('says that the help of each command says what the library does on it: the 13 of script text only keep their help, the 23 that push a file set say both, and counts the ones that have --allow-failures, the ones that push one object, and the ones that had no usage examples', () => {
     const line = bullet(
       '- **The help says what the library does on each command, and no more**'
     );
-    expect(COMMANDS_WITH_THE_OPTION).toHaveLength(35);
+    expect(COMMANDS_WITH_THE_OPTION).toHaveLength(36);
     expect(SCRIPT_TEXT_ONLY_COMMANDS).toHaveLength(13);
     // the 13 are named, so that a reader finds the command that they run
     for (const name of SCRIPT_TEXT_ONLY_COMMANDS) {
@@ -1352,20 +1353,20 @@ describe('the MIGRATION.md entry for the option on the commands that push a file
       `The ${WITHOUT_ALLOW_FAILURES.length} that push one object have no \`--allow-failures\``
     );
     expect(line).toContain(
-      `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 20 that had no usage examples`
+      `The ${LEGACY_WITHOUT_EXAMPLES.length} of the 21 that had no usage examples`
     );
     // the two that check some of their paths only say which, and name the steps that the help of all-static names
     const steps = ALL_STATIC_STEPS_WITHOUT_ESV_CHECK.map(
       (step) => `\`${step}\``
     );
     expect(line).toContain(
-      `Two of the 22 check only some of what they push, and the description of each says which: \`config push all-static\` writes the files of the steps ${steps.slice(0, -1).join(', ')} and ${steps[steps.length - 1]} without this check`
+      `Two of the 23 check only some of what they push, and the description of each says which: \`config push all-static\` writes the files of the steps ${steps.slice(0, -1).join(', ')} and ${steps[steps.length - 1]} without this check`
     );
     expect(line).toContain(
       'its `journeys` step checks only the script text in a journey; `config push oauth2-agents` checks its agents and writes OAuth2 clients without this check'
     );
     expect(line).toContain(
-      'The other 20 reach the check on every path they take'
+      'The other 21 reach the check on every path they take'
     );
   });
 
@@ -1540,6 +1541,7 @@ describe('the routes to the library functions that write script text', () => {
  * mentions the name in a comment is listed with no command.
  */
 const FILE_SET_FILES = {
+  'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': ['frodo config push connectors'],
   'src/cli/config-manager/config-manager-push/config-manager-push-access-config.ts':
     ['frodo config push access-config'],
   'src/cli/config-manager/config-manager-push/config-manager-push-audit.ts': [
@@ -1622,7 +1624,7 @@ describe('the routes to the library functions that push a file set', () => {
     expect(found).toEqual(Object.keys(FILE_SET_FILES).sort());
   });
 
-  it('the commands of these files are the 22 that push a file set, each of them reached by at least one file', () => {
+  it('the commands of these files are the 23 that push a file set, each of them reached by at least one file', () => {
     const reached = [...new Set(Object.values(FILE_SET_FILES).flat())].sort();
     expect(reached).toEqual([...FILE_SET_COMMANDS].sort());
   });
