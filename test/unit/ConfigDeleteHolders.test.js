@@ -21,8 +21,9 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 const tenant = {
   clients: [],
   agents: [],
-  agentTypes: [],
   aiAgents: [],
+  // the status that the list of the AI agents answers when it fails with an HTTP answer: 404 for a realm whose server does not offer the type
+  aiAgentsStatus: undefined,
   providers: [],
   circles: [],
   dropsDeletedProviders: false,
@@ -33,6 +34,16 @@ const attempt = (call, key) => {
   tenant.calls.push(call);
   if (tenant.fail.has(key)) throw new Error(`refused ${key}`);
 };
+/** What the library throws for a request that the server answered with a status: a FrodoError that wraps the error of the request. */
+const httpFailure = (what, status) =>
+  Object.assign(new Error(`Error reading alpha realm ${what}`), {
+    httpStatus: status,
+    originalErrors: [
+      Object.assign(new Error(`Request failed with status code ${status}`), {
+        response: { status },
+      }),
+    ],
+  });
 const read = (name, value) => {
   tenant.calls.push(`read ${name}`);
   if (tenant.fail.has(`read ${name}`)) throw new Error('403');
@@ -49,13 +60,18 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       },
     },
     agent: {
-      // the types the realm offers: a realm of a deployment without AI agents does not list the type
-      readAgentTypes: async () => read('agent types', tenant.agentTypes),
       readAgents: async (global) =>
         read(`agents global=${global}`, tenant.agents),
       deleteAgent: async (id) => attempt(`delete agent ${id}`, id),
-      readAIAgents: async (identity) =>
-        read(`ai agents identity=${identity}`, tenant.aiAgents),
+      // library 5.0.0-71 does not list a type that has a module of its own (the AI agents) in `readAgentTypes`, so the step
+      // cannot ask the type list: the list of the AI agents is the question, and a realm of a deployment without the type answers 404
+      readAIAgents: async (identity) => {
+        if (tenant.aiAgentsStatus) {
+          tenant.calls.push(`read ai agents identity=${identity}`);
+          throw httpFailure('AI agents', tenant.aiAgentsStatus);
+        }
+        return read(`ai agents identity=${identity}`, tenant.aiAgents);
+      },
       deleteAIAgent: async (id) => attempt(`delete ai agent ${id}`, id),
     },
     saml2: {
@@ -121,7 +137,7 @@ beforeEach(() => {
       { _id: 'web-1', _type: { _id: 'WebAgent' } },
       { _id: 'pub-1', _type: { _id: 'SoftwarePublisher' } },
     ],
-    agentTypes: ['WebAgent', 'SoftwarePublisher', 'AIAgent'],
+    aiAgentsStatus: undefined,
     aiAgents: [{ _id: 'ai-1' }],
     providers: [{ entityId: 'urn:sp:b' }, { entityId: 'urn:sp:a' }],
     circles: [
@@ -221,7 +237,6 @@ describe('the agents and the AI agents', () => {
 
     expect(tenant.calls.filter((call) => call.startsWith('read'))).toEqual([
       'read agents global=false',
-      'read agent types',
       'read ai agents identity=false',
     ]);
   });
@@ -748,7 +763,7 @@ describe('the identity of the run that a step spares is still there: the step na
   });
 
   test('a realm without the AI agent type names none', async () => {
-    tenant.agentTypes = ['WebAgent'];
+    tenant.aiAgentsStatus = 404;
     tenant.aiAgents = [{ _id: 'sa-1' }];
 
     expect((await run(deleteAgentsOfRealm)).spared).toEqual([]);
@@ -756,50 +771,84 @@ describe('the identity of the run that a step spares is still there: the step na
 });
 
 describe('a realm that does not offer the AI agent type', () => {
-  test('has no AI agents: one plain line, the AI agents are not read, and it is no failure', async () => {
-    tenant.agentTypes = ['WebAgent', 'SoftwarePublisher'];
+  const LINE =
+    "Skipped: the server does not offer the agent type 'AIAgent' in realm 'alpha', so it has no AI agents.";
+
+  test('has no AI agents: one plain line, and it is no failure', async () => {
+    tenant.aiAgentsStatus = 404;
 
     const outcome = await run(deleteAgentsOfRealm);
 
     expect(outcome).toEqual({ ok: true, kept: [], left: 0, spared: [] });
-    expect(text()).toContain(
-      "Skipped: the server does not offer the agent type 'AIAgent' in realm 'alpha', so it has no AI agents."
-    );
-    expect(tenant.calls).not.toContain('read ai agents identity=false');
+    expect(text()).toContain(LINE);
+    expect(text().split(LINE)).toHaveLength(2);
     // the agents of the realm are deleted as before
     expect(deletes()).toEqual(['delete agent web-1']);
   });
 
-  test('is no failure in a plan either, with --allow-failures or without', async () => {
-    tenant.agentTypes = [];
+  test('is no failure in a plan either, with --allow-failures or without, and says the same line', async () => {
+    tenant.aiAgentsStatus = 404;
 
-    for (const overrides of [{ dryRun: true }, { allowFailures: true }]) {
+    for (const overrides of [{ dryRun: true }, { allowFailures: true }, {}]) {
       printed.length = 0;
       tenant.calls = [];
-      expect((await run(deleteAgentsOfRealm, overrides)).ok).toBe(true);
-      expect(text()).toContain("does not offer the agent type 'AIAgent'");
-      expect(tenant.calls).not.toContain('read ai agents identity=false');
+      const outcome = await run(deleteAgentsOfRealm, overrides);
+      expect(outcome.ok).toBe(true);
+      expect(text()).toContain(LINE);
+      expect(text()).not.toContain('Error reading');
     }
   });
 
-  test('a type list that cannot be read is an unreadable list: the step fails, the AI agents are not guessed at, and --allow-failures does not change it', async () => {
-    tenant.fail.add('read agent types');
+  test('the question is the one read of the list: the library is not asked for the agent types, and the list is read once', async () => {
+    await run(deleteAgentsOfRealm);
 
-    const outcome = await run(deleteAgentsOfRealm, { allowFailures: true });
-
-    expect(outcome.ok).toBe(false);
-    expect(text()).toContain("Error reading the agent types of realm 'alpha'");
-    expect(tenant.calls).not.toContain('read ai agents identity=false');
-    expect(deletes()).toEqual(['delete agent web-1']);
+    expect(
+      tenant.calls.filter((call) => call.startsWith('read ai agents'))
+    ).toEqual(['read ai agents identity=false']);
+    expect(tenant.calls.some((call) => call.includes('agent types'))).toBe(
+      false
+    );
   });
 
-  test('a realm that offers the type reads and deletes its AI agents', async () => {
-    tenant.agentTypes = ['AIAgent'];
+  test('a list that cannot be read for any other reason is an unreadable list: the step fails, nothing is guessed, and --allow-failures does not change it', async () => {
+    tenant.fail.add('read ai agents identity=false');
 
+    for (const overrides of [{}, { allowFailures: true }, { dryRun: true }]) {
+      printed.length = 0;
+      tenant.calls = [];
+      const outcome = await run(deleteAgentsOfRealm, overrides);
+      expect(outcome.ok).toBe(false);
+      expect(text()).toContain("Error reading the AI agents in realm 'alpha'");
+      expect(text()).not.toContain('does not offer the agent type');
+      expect(deletes()).toEqual(overrides.dryRun ? [] : ['delete agent web-1']);
+    }
+  });
+
+  test.each([401, 403, 500, 501])(
+    'only a confirmed 404 is "not offered": the answer %i is a read that failed, the step fails and the AI agents are not guessed at',
+    async (status) => {
+      tenant.aiAgentsStatus = status;
+
+      const outcome = await run(deleteAgentsOfRealm, { allowFailures: true });
+
+      expect(outcome.ok).toBe(false);
+      expect(text()).toContain("Error reading the AI agents in realm 'alpha'");
+      expect(text()).not.toContain('does not offer the agent type');
+    }
+  );
+
+  test('a realm that offers the type reads and deletes its AI agents', async () => {
     await run(deleteAgentsOfRealm);
 
     expect(tenant.calls).toContain('read ai agents identity=false');
     expect(deletes()).toContain('delete ai agent ai-1');
+  });
+
+  test('a 404 under a wrapper counts, as the siblings count it', async () => {
+    tenant.aiAgentsStatus = 404;
+
+    expect((await run(deleteAgentsOfRealm)).ok).toBe(true);
+    expect(text()).toContain("does not offer the agent type 'AIAgent'");
   });
 });
 

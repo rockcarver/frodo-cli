@@ -79,7 +79,8 @@ describe('holders before targets', () => {
         expect([
           end,
           step !== undefined &&
-            (pulled.has(step.pulledAs ?? step.name) || end === 'telemetry'),
+            ([step.pulledAs ?? step.name].flat().every((type) => pulled.has(type)) ||
+              end === 'telemetry'),
         ]).toEqual([end, true]);
       }
     }

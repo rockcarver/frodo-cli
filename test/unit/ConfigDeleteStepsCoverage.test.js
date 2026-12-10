@@ -7,7 +7,8 @@ import { loadDeploymentMapAll } from '../utils/LoadDeploymentMapAll.js';
  * it is none. A type that is added to `config pull all` fails here until
  * somebody has said what the delete does with it, and a step is offered on
  * exactly the deployment types where the type is pulled. The delete has 29
- * steps; one type of `config pull all` (`oauth2-agents`) has two of them.
+ * steps; one type of `config pull all` (`oauth2-agents`) has two of them, and one
+ * step (`agents`) deletes two types (`oauth2-agents` and `aiagents`).
  */
 const deploymentMapAll = await loadDeploymentMapAll(jest);
 const { DELETE_STEPS, OUT_OF_SCOPE, deploymentMapDelete } =
@@ -16,8 +17,8 @@ const { DELETE_STEPS, OUT_OF_SCOPE, deploymentMapDelete } =
 const DEPLOYMENTS = ['cloud', 'forgeops', 'classic'];
 /** The steps that `config pull all` has no type of its own for: a separate command pulls them. */
 const NOT_IN_PULL_ALL = { telemetry: ['cloud'], 'iga-workflows': ['cloud'] };
-/** The type of `config pull all` that a step deletes. */
-const pulledType = (step) => step.pulledAs ?? step.name;
+/** The types of `config pull all` that a step deletes: the step of the agents deletes two, the OAuth2 agents and the AI agents. */
+const pulledTypes = (step) => [step.pulledAs ?? step.name].flat();
 
 describe('every type of config pull all is classified', () => {
   const pulled = [
@@ -59,7 +60,7 @@ describe('every type of config pull all is classified', () => {
 
   test.each(pulled)('%s is a step, or out of scope with a reason', (name) => {
     const classes = [
-      DELETE_STEPS.some((step) => pulledType(step) === name),
+      DELETE_STEPS.some((step) => pulledTypes(step).includes(name)),
       name in OUT_OF_SCOPE,
     ];
     expect([name, classes.filter(Boolean).length]).toEqual([name, 1]);
@@ -72,12 +73,33 @@ describe('every type of config pull all is classified', () => {
   });
 
   test('a type that two steps delete is the one type of config pull all that they share', () => {
-    const shared = Object.groupBy(DELETE_STEPS, pulledType);
+    const byType = new Map();
+    for (const step of DELETE_STEPS) {
+      for (const type of pulledTypes(step)) {
+        byType.set(type, [...(byType.get(type) ?? []), step.name]);
+      }
+    }
     expect(
-      Object.entries(shared)
-        .filter(([, steps]) => steps.length > 1)
-        .map(([type, steps]) => [type, steps.map((step) => step.name)])
+      [...byType.entries()].filter(([, steps]) => steps.length > 1)
     ).toEqual([['oauth2-agents', ['oauth-clients', 'agents']]]);
+  });
+
+  test('the AI agents of config pull all are deleted by the step of the agents, on every deployment type that pulls them', () => {
+    const agents = DELETE_STEPS.find((step) => step.name === 'agents');
+    expect(pulledTypes(agents)).toEqual(['oauth2-agents', 'aiagents']);
+    expect(
+      DELETE_STEPS.filter((step) => pulledTypes(step).includes('aiagents')).map(
+        (step) => step.name
+      )
+    ).toEqual(['agents']);
+    expect(agents.composes).toContain('aiagent delete -a');
+    for (const deployment of DEPLOYMENTS) {
+      expect([
+        deployment,
+        deploymentMapAll[deployment].some((step) => step.name === 'aiagents'),
+        agents.deployments.includes(deployment),
+      ]).toEqual([deployment, true, true]);
+    }
   });
 });
 
@@ -86,8 +108,8 @@ describe('a step is offered where its type is pulled', () => {
     '%s',
     (name, step) => {
       const pulledOn = DEPLOYMENTS.filter((deployment) =>
-        deploymentMapAll[deployment].some(
-          (candidate) => candidate.name === pulledType(step)
+        pulledTypes(step).every((type) =>
+          deploymentMapAll[deployment].some((candidate) => candidate.name === type)
         )
       );
       const expected = NOT_IN_PULL_ALL[name] ?? pulledOn;
@@ -118,7 +140,7 @@ describe('a step is offered where its type is pulled', () => {
     const names = DELETE_STEPS.map((step) => step.name);
     expect(new Set(names).size).toBe(names.length);
     for (const step of DELETE_STEPS) {
-      expect(pulledType(step) in OUT_OF_SCOPE).toBe(false);
+      expect(pulledTypes(step).some((type) => type in OUT_OF_SCOPE)).toBe(false);
     }
   });
 

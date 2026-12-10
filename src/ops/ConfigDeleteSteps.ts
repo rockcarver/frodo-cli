@@ -29,8 +29,8 @@ export type StepCategory = 'static' | 'dynamic';
 export type DeleteStep = {
   /** The name of the step: the name of the type in `config pull all` (`deploymentMapAll`) unless `pulledAs` says otherwise; `telemetry` has none there. */
   name: string;
-  /** The name of the type in `config pull all` when it differs from the name of the step: one type that the delete has two steps for. */
-  pulledAs?: string;
+  /** The name of the type in `config pull all` when it differs from the name of the step (one type that the delete has two steps for), or the names of the types when the step deletes more than one (the agents step also deletes the AI agents, a type of its own in `config pull all`). */
+  pulledAs?: string | string[];
   /** The plural noun the plan and the summary use. */
   label: string;
   phase: StepPhase;
@@ -89,7 +89,7 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
   },
   {
     name: 'agents',
-    pulledAs: 'oauth2-agents',
+    pulledAs: ['oauth2-agents', 'aiagents'],
     label: 'agents and AI agents',
     phase: 'realm',
     category: 'dynamic',

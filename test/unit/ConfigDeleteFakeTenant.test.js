@@ -2239,17 +2239,33 @@ describe('a circle of trust that lists a provider that is not SAML 2.0', () => {
 
 /**
  * A realm whose server does not offer the agent type `AIAgent` has no AI
- * agents: the library reads a type list that is not served (404) as no types,
- * and the step says so in one line instead of failing in every realm.
+ * agents: the list of them answers 404, which the library 5.0.0-71 gives no
+ * other question for (its type list leaves the AI agents out), and the step
+ * says so in one line instead of failing in every realm. A realm that offers
+ * them, as the fake does for the realms that serve AI agents, is asked once
+ * and its AI agents are deleted.
  */
 describe('a realm whose server does not offer the AI agent type', () => {
-  const cloud = useTenant(() => ({ ...tenantData(), aiAgents: undefined }));
+  // the fake answers an empty collection for a list it holds no data for: a server that does not offer the type answers 404
+  const notOffered = [
+    {
+      method: 'GET',
+      path: '/realm-config/agents/AIAgent',
+      status: 404,
+      body: { code: 404, reason: 'Not Found', message: 'Not Found' },
+    },
+  ];
+  const cloud = useTenant(() => ({
+    ...tenantData(),
+    aiAgents: undefined,
+    answerRequests: notOffered,
+  }));
   const classic = useTenant(
     () => {
       // no agent type list at all: the deployment answers 404, as one without the endpoint does
       const data = tenantData();
       delete data.agents;
-      return { ...data, aiAgents: undefined };
+      return { ...data, aiAgents: undefined, answerRequests: notOffered };
     },
     { classic: true }
   );
@@ -2259,15 +2275,18 @@ describe('a realm whose server does not offer the AI agent type', () => {
   test.each([
     ['a plan', '-d'],
     ['a run', '-y'],
-  ])('%s on Identity Cloud: one line, no failure, the AI agents are not asked for, exit 0', (_what, flag) => {
+  ])('%s on Identity Cloud: one line, no failure, the list of the AI agents is asked once and answers 404, exit 0', (_what, flag) => {
     const result = cloud.run(`config delete --all ${flag}`);
 
     expect(result.status).toBe(0);
     expect(result.output).toContain(SKIPPED);
     expect(result.output).not.toContain('Error reading the AI agents');
-    expect(cloud.urls().filter((url) => url.includes('/agents/AIAgent'))).toEqual(
-      []
-    );
+    expect(
+      cloud
+        .requests()
+        .filter((request) => request.url.includes('/agents/AIAgent'))
+        .map((request) => request.method)
+    ).toEqual(['GET']);
     if (flag === '-y') {
       // the agents of the realm are deleted as before
       expect(cloud.writes()).toContain(
@@ -2286,8 +2305,11 @@ describe('a realm whose server does not offer the AI agent type', () => {
     expect(result.output).not.toContain('Error reading the AI agents');
     expect(result.output).not.toMatch(/steps? failed:[^\n]*agents and AI agents/);
     expect(
-      classic.urls().filter((url) => url.includes('/agents/AIAgent'))
-    ).toEqual([]);
+      classic
+        .requests()
+        .filter((request) => request.url.includes('/agents/AIAgent'))
+        .map((request) => request.method)
+    ).toEqual(['GET']);
   });
 
   test('--allow-failures changes nothing about it: the line is there and it is no failure to forgive', () => {

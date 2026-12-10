@@ -1,5 +1,6 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { printError, printMessage } from '../utils/Console';
+import { isNotFoundError } from '../utils/ErrorCause';
 import { printable } from '../utils/PlainName';
 import {
   selectPlanDelete,
@@ -256,11 +257,15 @@ export async function deleteOAuth2ClientsOfRealm({
 
 /**
  * Deletes, or plans to delete, the AI agents of one realm, except the identity
- * of the run. A realm whose server does not offer the agent type `AIAgent` (a
- * deployment without it answers 404 for the type list, which the library reads
- * as no types) has none: that is said in one plain line and is no failure, as
- * for the CIMD profiles. A type list that cannot be read is an unreadable list:
- * nothing was tried, so the step fails, and no option forgives it.
+ * of the run. The one question that this step asks about the type is the read
+ * of the list of the AI agents, as `frodo aiagent delete -a` asks it: the type
+ * list of the library (`readAgentTypes`) leaves out the types that have a module
+ * of their own, the AI agents among them, so it cannot say whether a realm offers
+ * them. A realm whose server does not offer the agent type `AIAgent` answers
+ * 404 to that read and has none: that is said in one plain line and is no
+ * failure, as for the CIMD profiles. A list that cannot be read for any other
+ * reason (a refusal, a server error) is an unreadable list: nothing was tried,
+ * so the step fails, and no option forgives it.
  * @param {RunAsSelf} run what to do
  * @returns {Promise<SelectOutcome>} whether it went well, and how many AI agents are still there
  */
@@ -270,8 +275,11 @@ async function deleteAiAgentsOfRealm({
   allowFailures,
   self,
 }: RunAsSelf): Promise<SelectOutcome> {
+  let aiAgents: { _id?: string }[];
   try {
-    if (!(await frodo.agent.readAgentTypes()).includes(AI_AGENT)) {
+    aiAgents = await frodo.agent.readAIAgents(false);
+  } catch (error) {
+    if (isNotFoundError(error)) {
       printMessage(
         `Skipped: the server does not offer the agent type '${AI_AGENT}' in realm '${realm}', so it has no AI agents.`
       );
@@ -284,8 +292,7 @@ async function deleteAiAgentsOfRealm({
         keptIds: [],
       };
     }
-  } catch (error) {
-    printError(error, `Error reading the agent types of realm '${realm}'`);
+    printError(error, `Error reading the AI agents in realm '${realm}'`);
     return {
       ok: false,
       selected: 0,
@@ -299,8 +306,7 @@ async function deleteAiAgentsOfRealm({
     noun: 'AI agent',
     nouns: 'AI agents',
     realm,
-    list: async () =>
-      aiAgentCandidates(await frodo.agent.readAIAgents(false), self),
+    list: async () => aiAgentCandidates(aiAgents, self),
     remove: (candidate) => frodo.agent.deleteAIAgent(candidate.id),
     dryRun,
     allowFailures,
