@@ -404,16 +404,6 @@ describe('frodo saml cot delete', () => {
     expect(option('--force').description).toContain('Cannot be used with -a');
   });
 
-  it('-i of blanks is refused before the login and never means all', async () => {
-    expect(await run({ cotId: '  ' })).toBe(1);
-    expect(getTokens).not.toHaveBeenCalled();
-    expect(touched()).toEqual([]);
-    expect(printMessage).toHaveBeenCalledWith(
-      'The circle of trust id (-i) must not be empty. To delete all circles of trust, use -a.',
-      'error'
-    );
-  });
-
   it('neither -i nor -a (the picker found no circle): says so, exits 0 and deletes nothing', async () => {
     expect(await run({})).toBe(0);
     expect(printMessage).toHaveBeenCalledWith('No circles of trust found to delete.');

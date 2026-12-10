@@ -97,15 +97,6 @@ export default function setup() {
           options,
           command
         );
-        // an id of blanks must never mean "all" or "nothing found"
-        if (options.cotId !== undefined && options.cotId.trim() === '') {
-          printMessage(
-            'The circle of trust id (-i) must not be empty. To delete all circles of trust, use -a.',
-            'error'
-          );
-          process.exitCode = 1;
-          return;
-        }
         // a delete of all circles is asked about, as is a forced delete of a
         // named one, which goes ahead although it lists providers that exist
         // (a command that can delete more than the one object it names asks first:

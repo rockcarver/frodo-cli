@@ -382,15 +382,17 @@ describe('saml cot delete -i', () => {
   test('an empty id is refused while the command line is parsed: exit 1, nothing requested', () => {
     const result = tenant.run(['saml', 'cot', 'delete', '-i', '']);
     expect(result.status).toBe(1);
-    expect(result.output).toContain('An empty value never selects all objects');
+    expect(result.output).toContain(
+      'The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
+    );
     expect(tenant.requests()).toEqual([]);
   });
 
-  test('an id of blanks never selects all: exit 1, nothing requested', () => {
+  test('an id of blanks is refused the same way and never selects all: exit 1, nothing requested', () => {
     const result = tenant.run(['saml', 'cot', 'delete', '-i', '  ']);
     expect(result.status).toBe(1);
     expect(result.output).toContain(
-      'The circle of trust id (-i) must not be empty. To delete all circles of trust, use -a.'
+      'The value must not be empty or blank: an empty value never selects all objects, so use -a to select all.'
     );
     expect(tenant.requests()).toEqual([]);
   });
