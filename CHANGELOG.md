@@ -35,13 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [v5.0.0-38] - 2026-11-30
 
-### Added
-- Introduced support for running `config pull` and `config push` commands for `access-config`, `audit`, `email-provider`, `ui-config`, and `kba` configurations using the library's file-set functions, enhancing integration and functionality. This includes steps in `config pull all`, `pull all-static`, and `push all-static` commands. (#1518, #1514, #1520)
+### Changed
+- `config pull` and `config push` of `access-config`, `audit`, `email-provider`, `ui-config`, `kba` and `locales`, and the steps of the same names in `config pull all`, `config pull all-static` and `config push all-static`, now run on the library's file-set functions (#1514, #1518, #1520). The requests and the names of the files stay the same. Differences, listed in MIGRATION.md: a push refuses a file whose `_id` is not the id of its type (exit 1, nothing sent; it used to write the entity that the `_id` named), a pull of locales leaves out a locale whose id is `uilocale/` followed by more than one name or by a name that cannot be a file name (a line and exit 1; an entry whose id does not start with `uilocale/` is a notice and exit 0), a pull writes `${` as `\${` and a push reads it back as text, and a push of locales reads only the `.json` files of its folder.
+- `config delete connector-definitions`, `config delete cors` and `config delete services` refuse a listed id that holds a semicolon (it counts as failed, the command exits 1 and no request is sent for it), and the delete of a connector definition gives the library the name as it is, without `encodeURIComponent` (#1521).
+- Updated `frodo-lib` to 5.0.0-61 (#1521; 5.0.0-58 in #1505, 5.0.0-59 in #1513 and 5.0.0-60 in #1516): `deleteMapping` writes the stored `sync` configuration back as it was; the file-set engine reports what a pull left out; file sets for the access, audit, UI and email-provider configuration, for the UI locales, for the IDM authentication configuration, for the connector servers and for the cookie domains; and the delete functions of services, IDM configuration, connectors, mappings and email templates refuse an id that is not one name.
 
 ### Fixed
 - Updated `config delete connector-definitions` to exit with code 1 during a dry run when a listed ID is refused for not being a plain name, aligning behavior with real run outcomes. The `--allow-failures` flag maintains an exit code of 0 as expected. (#1508)
-- Resolved an issue where a push operation incorrectly printed "not found" after an exception was thrown, ensuring accurate output. (commit c7d32e788)
-- Corrected handling of connector definition names to accept them as-is and reject IDs containing semicolons, improving input validation. (commit a8ea02fa9)
 
 ## [v5.0.0-37] - 2026-11-28
 
@@ -67,14 +67,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Renamed several `config-manager` commands to more intuitive names, such as `applications` to `apps`. The old names remain as transition aliases, providing backward compatibility with a deprecation notice. (#1486)
+- Updated `frodo-lib` to 5.0.0-57 (#1496): the rule that shortens a name that does not fit in a file name and ends it with a checksum, and the KBA configuration as a file set.
 
 ### Fixed
 - Corrected the handling of file names in various operations to ensure that the names are consistent and do not exceed filesystem limits. This includes ensuring that names are unique and appropriately truncated with checksums where necessary. (#1491)
-- Addressed issues in the file-system writer and reader of a file set, including race conditions and performance inefficiencies. These improvements enhance the reliability and speed of file operations. (#1490)
-- Fixed multiple issues related to file naming and handling in `apps migrate`, ensuring that files are correctly identified and processed based on their names as given by a `pull` operation. (#78f1dae82, #aa102489d)
-
-### Security
-- Updated `frodo-lib` to version 5.0.0-57, incorporating security enhancements and improvements in handling file sets and other internal operations. (#1496)
+- Fixed multiple issues related to file naming and handling in `apps migrate`, ensuring that files are correctly identified and processed based on their names as given by a `pull` operation. (#1491)
 
 ## [v5.0.0-35] - 2026-11-26
 
@@ -82,37 +79,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Introduced `config-manager push all-static` command, which pushes all static configurations as written by `pull all-static`. This command ensures consistency across environments. (commit 91b58cf27)
 - Added `config-manager push oauth-clients` and `config-manager push agents` commands, replacing the deprecated `oauth2-agents` command. These commands allow for more granular management of OAuth2 clients and agents. (commit ad624646c)
 - Each history entry in the web console now carries a stable ID, displayed in front of the entry, enhancing traceability. (commit 9978f1b41)
-- History in the web console is now shared across connections and surfaces, with multi-line entries read as one. The terminal prompt now names the environment for clarity. (commit 9f22ebe81)
+- The terminal console of `frodo shell` now shares the history file of the web console, one for every connection and surface, and each entry carries the host it ran against. A line break of a multi-line entry shows as a paragraph mark in the terminal search, in `.history` and in the web search rows, and the terminal prompt names the connected environment. (commit 9f22ebe81)
 
 ### Changed
-- The web console UX has been improved to handle paste, history, search, and state resets more intuitively, enhancing user experience. (PR #1478)
+- The terminal console and the web console of `frodo shell` handle paste, history, search and state resets more intuitively: a paste into the terminal fills the prompt and runs as one unit on Enter, the history search draws a multi-line entry as one row, `.clear` resets the session state, and the web console keeps its header still and deletes one history entry (PR #1478).
+- Updated `frodo-lib` to 5.0.0-56 (#1484): the file set shapes, a builder, an in-memory reader and the engine for pulling and pushing file sets.
 
 ### Deprecated
 - The `config-manager oauth2-agents` command is now deprecated in favor of the new `oauth-clients` and `agents` commands. Users are encouraged to transition to the new commands for future compatibility. (commit ad624646c)
 
 ### Fixed
-- Corrected the web console to ensure that a pasted multi-line script is treated as a single history entry, preventing reverse line storage and reducing errors. (commit f967ba351)
-- Resolved an issue where the search buffer in the web console only carried the first line of a multi-line entry, ensuring complete entry visibility during search operations. (commit d8e21451f)
+- Corrected the terminal console of `frodo shell` so that a pasted multi-line script is stored as one history entry and not as its lines in reverse. (commit f967ba351)
+- While the history search (Ctrl+R) of the terminal console of `frodo shell` is open, the search buffer carries the first line of a multi-line entry only, so that scrolling the list leaves no rows of the previous frame on the screen; Enter and Tab still put the whole entry on the line. (commit d8e21451f)
 - Fixed the web console's Connect button positioning to sit correctly to the right of the profile dropdown, improving layout consistency. (commit 27ed68cb1)
-
-### Security
-- Updated `frodo-lib` to version 5.0.0-56, incorporating the latest security enhancements. (commit cc7acdc44)
 
 ## [v5.0.0-34] - 2026-11-25
 
 ### Added
-- Introduced `config-manager delete connector-mappings` command, allowing users to delete one or all connector mappings from the `sync` configuration by name. The command checks for references before deletion. (PR #1473)
-- Added `config-manager delete cors` command to remove a specific or all CORS configurations from the global CORS service. The `--deep` flag resets the IDM CORS filter to default values. (PR #1472)
-- Enhanced `config-manager push managed-objects` command to include pushing custom relationship schema files. These schemas are stored in the `schema` folder of each managed object. (PR #1471)
-- Added `config-manager delete services` command to delete realm services by specifying a service ID or name. The command requires a realm argument. (PR #1467)
+- `config-manager delete connector-mappings` (PR #1473): deletes all mappings of the `sync` store, or one by name with `-i` or `-n`. A named delete looks up what still names the mapping (other mappings, the `mapping/<name>` configurations, schedules, application records, `syncAfter`) and refuses while anything does; `--force` deletes it anyway and clears no reference itself. A delete of all does not refuse for what names the mappings: it asks first (`-y` is needed without a terminal), `-d` and the plan before the question list what names each mapping (at most 20 for each), and a delete with `-y` looks up nothing.
+- `config-manager delete cors` (PR #1472): deletes all named CORS configurations of the global CORS service, or one with `-i, --cors-id` (alias `-n, --name`). It asks first for a delete of all (`-y` without a terminal; `-d` shows the plan). `--deep` also resets the IDM CORS filter to its default values (Cloud and ForgeOps).
+- `config-manager delete services` (PR #1467): deletes the services that `pull services` covers in the realms (`DataStoreService` excepted; every realm when no realm is given), or one with `-i, --service-id` and a realm. A service is removed with its next descendents. It asks first for a delete of all (`-y` without a terminal; `-d` shows the plan). It does not look up what uses a service and does not refuse to delete the services that a realm depends on (identity stores, OAuth 2.0 provider, session settings, base URL): the question names them.
+- `config-manager push managed-objects` also pushes the custom relationship schema files in the `schema` folder of a managed object, the files that `pull managed-objects --custom-relationships` writes (PR #1471). The schema files are written one by one after the managed configuration and the failures are summarised at the end; an unreadable file, a placeholder without a value, a failed write of the managed configuration or a missing object ends the command with exit 1 before any schema file is written.
+- `journey validate` names the nodes that a finding mentions the way the Journey Editor shows them, instead of by their id (PR #1465). Where two nodes share a name and a type, or a node has no name, the first 8 characters of the id are added; `--verbose` shows the whole id. A script that matches a UUID in the output needs `--verbose`.
 
-### Fixed
-- Corrected the `config-manager delete connector-mappings` command to accurately describe its operation, ensuring clarity in its function. (commit 8e56a8015)
-- Improved the `config-manager delete cors` command to clearly state the host and reset actions, ensuring the entry remains unchanged. (commit c1677f1d5)
-- Enhanced the `config-manager delete services` command to verify next descendants, count only the named service, and handle unlistable realms gracefully. (commit b2ff0a02e)
-
-### Security
-- Updated `frodo-lib` to version 5.0.0-55, incorporating security enhancements and new functions for service deletion. (PR #1468)
+### Changed
+- Updated `frodo-lib` to 5.0.0-55 (PR #1468; 5.0.0-54 in PR #1464): it adds the functions that delete the next descendents of a service and that look up what still names a mapping, and the node objects of a journey validation finding.
 
 ## [v5.0.0-33] - 2026-11-24
 
