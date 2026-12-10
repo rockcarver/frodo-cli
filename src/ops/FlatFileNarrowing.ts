@@ -66,7 +66,7 @@ export function narrowedFilePull(
 /**
  * What a pull gave, but with no folder to make when there is no file to write: a pull of a type that has no object, or none
  * that is left after the narrowing, made no folder before, and a folder `sync/connectors` or `sync/mappings` that exists, empty
- * or not, says that the tree uses the layout of the kinds
+ * or not, says that the tree keeps its objects in folders of the types and not in the folders of the applications
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0042-config-manager-keeps-everything-an-application-owns-in-one-folder.md).
  * @param {PullResult} pulled what a pull gave
  * @returns {PullResult} the same findings and files, and no folder of the set when no file is left
