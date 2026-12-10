@@ -79,7 +79,11 @@ const runnerTarget = path.resolve(root, 'src/ops/FileSetRuns');
 const labelSpies = new Map();
 const labelSpy = (runner, label) => {
   const key = `${runner}:${label}`;
-  if (!labelSpies.has(key)) labelSpies.set(key, jest.fn(async () => true));
+  if (!labelSpies.has(key))
+    labelSpies.set(
+      key,
+      jest.fn(async () => true)
+    );
   return labelSpies.get(key);
 };
 const byLabel =
@@ -136,7 +140,7 @@ const SPEC = {
     call: ['FrConfigMetadataOps', 'configManagerImportMetadata'],
     args: (_realm, options) => [options.metadata],
   },
-  'connectors': {
+  connectors: {
     call: ['FrConfigConnectorDefinitionsOps', 'configManagerImportConnectors'],
     reads: 'sync/connectors',
   },
@@ -160,7 +164,7 @@ const SPEC = {
     // no policy name (both are pushed), and no flag: a policy that fails is a failed step in the summary
     reads: 'csp/csp.json',
   },
-  'nodes': {
+  nodes: {
     call: ['FrConfigCustomNodesOps', 'configManagerImportCustomNodes'],
     reads: 'custom-nodes/nodes',
   },
@@ -327,13 +331,7 @@ const GLOBAL_STEPS = {
   classic: ['cors', 'nodes'],
 };
 const REALM_STEPS = {
-  cloud: [
-    'secretstore-mappings',
-    'scripts',
-    'authn',
-    'services',
-    'journeys',
-  ],
+  cloud: ['secretstore-mappings', 'scripts', 'authn', 'services', 'journeys'],
   forgeops: ['scripts', 'authn', 'services', 'journeys'],
   classic: ['scripts', 'authn', 'services', 'journeys'],
 };
@@ -680,7 +678,7 @@ describe('the guard of the connector mappings step', () => {
       return order;
     };
 
-    test('is asked once, with what the command line said and no dry run to name, before the first step runs', async () => {
+    test('is asked once, with what the command line said and the dry run to name, before the first step runs', async () => {
       workingDirectory = fullTree(type);
       const order = recordOrder();
 
@@ -692,7 +690,7 @@ describe('the guard of the connector mappings step', () => {
         1 + STEPS[type].filter((name) => name !== 'config-metadata').length
       );
       expect(guard().mock.calls).toEqual([
-        [{ yes: undefined, dryRunAvailable: false }],
+        [{ yes: undefined, dryRunAvailable: true }],
       ]);
     });
 
@@ -702,7 +700,7 @@ describe('the guard of the connector mappings step', () => {
       await configManagerImportAllStatic({ realm: 'alpha', yes: true });
 
       expect(guard().mock.calls).toEqual([
-        [{ yes: true, dryRunAvailable: false }],
+        [{ yes: true, dryRunAvailable: true }],
       ]);
     });
 
@@ -756,6 +754,199 @@ describe('the guard of the connector mappings step', () => {
     expect(await configManagerImportAllStatic({ realm: 'alpha' })).toBe(true);
 
     expect(guard()).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * `push all-static --dry-run` is a dry run of the whole command: no step runs and nothing is asked. The steps that declare a
+ * `dryRun` (the connector mappings step) show their plan, and one closing block names the other steps that a push would run and says
+ * that the dry run did not look at them. What the plan is, and that no request but a read goes out, is pinned against a fake tenant in
+ * ConfigManagerPushAllStaticSyncGuard.test.js; these tests pin the table (every deployment) and the order, with the plan as a spy.
+ */
+describe('a dry run of the push', () => {
+  const preview = () =>
+    spyOf('FrConfigConnectorMappingOps', 'previewPushOfAllMappings');
+  const guard = () =>
+    spyOf('FrConfigConnectorMappingOps', 'guardPushOfAllMappings');
+  const withMappings = Object.keys(STEPS).filter((type) =>
+    STEPS[type].includes('connector-mappings')
+  );
+  /** What the push runs on a full tree, without the metadata that was not asked for. */
+  const pushed = (type) => STEPS[type].filter((n) => n !== 'config-metadata');
+  const closing = () =>
+    messages('info').find((text) =>
+      text.includes('Dry run: nothing was sent, by any step.')
+    );
+  /** The steps that the closing block names as not looked at. */
+  const notLooked = () =>
+    /Not looked at: (.*)\. A push would run these steps/
+      .exec(closing())?.[1]
+      .split(', ');
+
+  test('only the connector mappings step of the deployments that have it declares a plan', () => {
+    for (const type of Object.keys(STEPS)) {
+      expect(
+        deploymentMapAllStatic[type]
+          .filter((step) => step.dryRun)
+          .map((step) => step.name)
+      ).toEqual(withMappings.includes(type) ? ['connector-mappings'] : []);
+    }
+  });
+
+  describe.each(Object.keys(STEPS))('on a %s deployment', (type) => {
+    beforeEach(() => {
+      deploymentType = type;
+      workingDirectory = fullTree(type);
+    });
+
+    test('runs no step at all, the metadata included, and the closing block names every other step that a push would run', async () => {
+      const outcome = await configManagerImportAllStatic({
+        realm: 'alpha',
+        dryRun: true,
+        metadata: { pushedAt: 'x' },
+      });
+
+      expect(outcome).toBe(true);
+      expect(namesCalled(type)).toEqual([]);
+      expect(importOf('config-metadata')).not.toHaveBeenCalled();
+      // a classic deployment has no metadata step: there the option has no effect
+      const expected = [
+        ...(STEPS[type].includes('config-metadata') ? ['config-metadata'] : []),
+        ...pushed(type).filter((name) => name !== 'connector-mappings'),
+      ];
+      expect([...notLooked()].sort()).toEqual([...expected].sort());
+      expect(closing()).toContain('the dry run says nothing about them');
+      expect(closing()).toContain('Leave --dry-run out to push.');
+    });
+
+    test('asks nothing, with -y and without it, and a guard that would refuse is not consulted', async () => {
+      guard().mockImplementation(async () => false);
+
+      expect(
+        await configManagerImportAllStatic({ realm: 'alpha', dryRun: true })
+      ).toBe(true);
+      expect(
+        await configManagerImportAllStatic({
+          realm: 'alpha',
+          dryRun: true,
+          yes: true,
+        })
+      ).toBe(true);
+
+      expect(guard()).not.toHaveBeenCalled();
+      expect(namesCalled(type)).toEqual([]);
+    });
+  });
+
+  describe.each(withMappings)(
+    'on a %s deployment, for the mappings',
+    (type) => {
+      beforeEach(() => {
+        deploymentType = type;
+        workingDirectory = fullTree(type);
+      });
+
+      test('shows the plan of the mappings step once, and says that it was looked at', async () => {
+        expect(
+          await configManagerImportAllStatic({ realm: 'alpha', dryRun: true })
+        ).toBe(true);
+
+        expect(preview()).toHaveBeenCalledTimes(1);
+        expect(importOf('connector-mappings')).not.toHaveBeenCalled();
+        expect(closing()).toContain(
+          'Looked at (see above): connector-mappings.'
+        );
+        expect(notLooked()).not.toContain('connector-mappings');
+      });
+
+      test('a check of the folder that fails fails the run, and --allow-failures keeps the exit code at 0', async () => {
+        preview().mockImplementation(async () => false);
+
+        expect(
+          await configManagerImportAllStatic({ realm: 'alpha', dryRun: true })
+        ).toBe(false);
+        expect(
+          await configManagerImportAllStatic({
+            realm: 'alpha',
+            dryRun: true,
+            allowFailures: true,
+          })
+        ).toBe(true);
+
+        // the closing block is there in both, and still no step ran
+        expect(messages('info').filter((t) => t === closing())).toHaveLength(2);
+        expect(namesCalled(type)).toEqual([]);
+      });
+
+      test('a mappings step with nothing to show stays among the steps that were not looked at', async () => {
+        preview().mockImplementation(async () => undefined);
+
+        expect(
+          await configManagerImportAllStatic({ realm: 'alpha', dryRun: true })
+        ).toBe(true);
+
+        expect(closing()).toContain(
+          'The connector-mappings step has nothing to show here.'
+        );
+        expect(notLooked()).toContain('connector-mappings');
+      });
+
+      test('a tree without the folder of the mappings skips the step as a push does: no plan, and the block says so', async () => {
+        workingDirectory = treeWith('cors/cors-config.json');
+
+        expect(
+          await configManagerImportAllStatic({ realm: 'alpha', dryRun: true })
+        ).toBe(true);
+
+        expect(preview()).not.toHaveBeenCalled();
+        expect(warnings()).toContainEqual(
+          expect.stringContaining('Skipping connector-mappings')
+        );
+        expect(closing()).toContain(
+          'The connector-mappings step has nothing to show here.'
+        );
+        expect(notLooked()).toEqual(['cors']);
+      });
+    }
+  );
+
+  test('a classic deployment has no mappings step: nothing to show, and every step that a push would run is named', async () => {
+    deploymentType = 'classic';
+    workingDirectory = fullTree('classic');
+
+    expect(
+      await configManagerImportAllStatic({ realm: 'alpha', dryRun: true })
+    ).toBe(true);
+
+    expect(preview()).not.toHaveBeenCalled();
+    expect(closing()).toContain(
+      'The connector-mappings step has nothing to show here.'
+    );
+    expect([...notLooked()].sort()).toEqual([...pushed('classic')].sort());
+  });
+
+  test('the tree is checked first, as in a push: an empty folder is one error and no plan, no block', async () => {
+    workingDirectory = treeWith();
+
+    expect(await configManagerImportAllStatic({ dryRun: true })).toBe(false);
+
+    expect(errors()).toEqual([
+      `Nothing to push: none of the static configuration folders was found in '${workingDirectory}'.`,
+    ]);
+    expect(preview()).not.toHaveBeenCalled();
+    expect(closing()).toBeUndefined();
+  });
+
+  test('a push without --dry-run never shows a plan and never prints the block', async () => {
+    workingDirectory = fullTree('cloud');
+
+    expect(await configManagerImportAllStatic({ realm: 'alpha' })).toBe(true);
+
+    expect(preview()).not.toHaveBeenCalled();
+    expect(closing()).toBeUndefined();
+    expect(namesCalled('cloud')).toEqual(
+      expect.arrayContaining(['connector-mappings', 'cors'])
+    );
   });
 });
 
@@ -861,11 +1052,7 @@ describe('a tree that holds some of the folders', () => {
   describe.each([
     ['themes', 'themes', 'other'],
     ['scripts', 'scripts/scripts-config', 'scripts/scripts-content'],
-    [
-      'authn',
-      'realm-config/authentication.json',
-      'realm-config/other.json',
-    ],
+    ['authn', 'realm-config/authentication.json', 'realm-config/other.json'],
     ['journeys', 'journeys', 'services'],
   ])(
     'without a realm, the step %s looks at every realm folder',

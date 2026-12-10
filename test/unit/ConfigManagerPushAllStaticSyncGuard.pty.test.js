@@ -21,7 +21,8 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * - the plan is shown before the question, and the question names the mappings that would be deleted;
  * - a "no" sends nothing at all, from any step, and exits 1;
  * - a "yes" runs every step, and the one write of the `sync` configuration holds the mappings of the folder only;
- * - a tenant that holds nothing that the folder lacks asks nothing, and so does -y, which does not even read the configuration.
+ * - a tenant that holds nothing that the folder lacks asks nothing, and so does -y, which does not even read the configuration;
+ * - --dry-run asks nothing on a terminal, whatever the tenant holds and with or without -y, and sends no request but a read.
  * The cases without a terminal are ConfigManagerPushAllStaticSyncGuard.test.js. The request log of the fake tenant is the proof
  * of what was sent. The commands run `dist/`: build with `npx tsdown` first.
  */
@@ -235,6 +236,34 @@ suite(
         expect(result.plainOutput).not.toContain(QUESTION);
         expect(writes()).toEqual(THE_THREE_WRITES);
         expect(syncWrites()).toEqual([['matrixToOracle', 'zionToMatrix']]);
+      },
+      TIMEOUT
+    );
+
+    test.each([
+      ['without -y', []],
+      ['with -y', ['-y']],
+    ])(
+      '--dry-run asks nothing on a terminal (%s) although the tenant holds mappings that the folder lacks: the plan, a read, and not one write',
+      async (_word, extra) => {
+        const result = await run(
+          {
+            tenant: ['zionToMatrix', 'matrixToOracle', 'oracleToZion'],
+            folder: ['zionToMatrix'],
+            args: ['--dry-run', ...extra],
+          },
+          finish
+        );
+        expect(result.exitCode).toBe(0);
+        expect(result.plainOutput).not.toContain(QUESTION);
+        expect(result.plainOutput).toContain(
+          'deleted (only on the tenant): matrixToOracle, oracleToZion'
+        );
+        expect(result.plainOutput).toContain(
+          'Dry run: nothing was sent, by any step.'
+        );
+        expect(requests()).toEqual(['GET /openidm/config/sync']);
+        expect(writes()).toEqual([]);
       },
       TIMEOUT
     );

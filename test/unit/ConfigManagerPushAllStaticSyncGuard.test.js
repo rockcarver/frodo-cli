@@ -19,11 +19,13 @@ const {
  * and so deletes the mappings that the folder lacks, and a command that can delete more than the one object it names asks first
  * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md).
  * The run asks BEFORE the first step writes, so that a refusal leaves the tenant as it was:
- * - without a terminal and without -y it refuses, sends nothing at all (not even the steps that come before the mappings in the
- *   order of the push) and exits 1, naming -y and not --dry-run (the command has none);
+ * - without a terminal and without -y or --dry-run it refuses, sends nothing at all (not even the steps that come before the
+ *   mappings in the order of the push) and exits 1, naming -y and --dry-run;
  * - -y asks nothing and reads nothing for the question: the requests are the ones of a push that never asked;
  * - a tenant that holds nothing that the folder lacks, a tenant without a `sync` configuration, a folder without `sync/mappings`
  *   (the step is skipped) and a tree that uses the application layout (the mappings are written one at a time) ask nothing.
+ * - --dry-run (with -y or without) sends no request but reads for ANY step, asks nothing, shows the plan of the mappings step, and
+ *   names every other step that a push would run and says that it did not look at them.
  * The terminal side (the plan, n, y) is ConfigManagerPushAllStaticSyncGuard.pty.test.js. The tree is three steps: the audit
  * configuration (before the mappings in the order of the push), the mappings, and the KBA (after them).
  *
@@ -64,11 +66,14 @@ suite(
     let fakeAm;
     /** The requests that the fake tenant answers with an error, for the test that needs one. */
     let failRequests;
+    /** The deployment that the command is run against: `cloud` (the default), `forgeops` or `classic`. */
+    let deployment;
 
     beforeAll(() => ensureFrodoArtifact());
 
     beforeEach(() => {
       failRequests = undefined;
+      deployment = 'cloud';
       home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-sync-guard-home-'));
       work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-sync-guard-work-'));
       record = path.join(home, 'requests.jsonl');
@@ -104,7 +109,9 @@ suite(
      */
     async function push(held, ...more) {
       fakeAm = await startFakeAm({
-        journey: 'service-account',
+        // a Cloud tenant logs in with a service account, ForgeOps needs the OAuth2 answers, Classic has no IDM
+        journey: deployment === 'cloud' ? 'service-account' : 'password',
+        logApiKeys: deployment === 'forgeops' ? [] : undefined,
         recordPath: record,
         acceptWrites: true,
         emptyCollections: true,
@@ -126,8 +133,8 @@ suite(
             ...more,
             `http://127.0.0.1:${fakeAm.port}/am`,
             'alpha',
-            '--type',
-            'cloud',
+            '-m',
+            deployment,
           ],
           {
             cwd: work,
@@ -140,6 +147,8 @@ suite(
               FRODO_NO_CACHE: 'true',
               FRODO_NO_PROMPT: '1',
               FRODO_NO_UPDATE_CHECK: '1',
+              FRODO_USERNAME: 'admin',
+              FRODO_PASSWORD: 'secret',
               FRODO_SA_ID: 'test-account',
               FRODO_SA_JWK: serviceAccountJwk,
               NODE_OPTIONS: '',
@@ -157,7 +166,7 @@ suite(
     }
 
     const isLogin = ({ url }) =>
-      /authenticate|oauth2\/access_token|serverinfo|sessions|environment\/scopes|\/json\/realms\?|_action=logout|managed\/svcacct/.test(
+      /authenticate|oauth2\/(access_token|authorize)|serverinfo|sessions|environment\/scopes|\/json\/realms\?|_action=logout|managed\/svcacct/.test(
         url
       );
     /** The requests after the login, as `METHOD /path`, in the order they were sent. */
@@ -222,14 +231,15 @@ suite(
       );
 
       it(
-        'the refusal names -y and does not name --dry-run: the command has none',
+        'the refusal names -y and --dry-run, as record 0037 says',
         async () => {
           tree('zionToMatrix');
 
           const { output } = await push(['matrixToOracle']);
 
-          expect(output).toContain('Pass -y/--yes to delete without asking.');
-          expect(output).not.toContain('--dry-run');
+          expect(output).toContain(
+            'Pass -y/--yes to delete without asking, or --dry-run to only show what would be deleted.'
+          );
         },
         TIMEOUT
       );
@@ -528,17 +538,265 @@ suite(
       );
     });
 
-    describe('options', () => {
-      it.each(['-d', '--dry-run'])(
-        '%s is an unknown option: the command has no dry run, and nothing is sent',
-        async (option) => {
+    describe('with --dry-run', () => {
+      const CORS = {
+        idmCorsConfig: {
+          _id: 'servletfilter/cors',
+          classPathURLs: [],
+          filterClass: 'x',
+          urlPatterns: ['/*'],
+        },
+        corsServiceGlobal: {
+          _id: '',
+          _type: {
+            _id: 'CorsService',
+            collection: false,
+            name: 'CORS Service',
+          },
+          enabled: true,
+        },
+        corsServices: [
+          {
+            _id: 'c1',
+            _type: {
+              _id: 'configuration',
+              collection: true,
+              name: 'Cors Configuration',
+            },
+            acceptedOrigins: [],
+            enabled: false,
+          },
+        ],
+      };
+      /** More steps than the audit configuration and the KBA: the cookie domains (Cloud only) and the CORS configuration. */
+      const moreSteps = () => {
+        put('cookie-domains/cookie-domains.json', { domains: ['example.com'] });
+        put('cors/cors-config.json', CORS);
+      };
+      /** The steps that the closing block names as not looked at. */
+      const notLooked = (output) =>
+        /Not looked at: (.*)\. A push would run these steps/.exec(output)?.[1];
+      const NOTHING_TO_SHOW =
+        'The connector-mappings step has nothing to show here.';
+      const THREE = ['zionToMatrix', 'matrixToOracle', 'oracleToZion'];
+
+      it.each([
+        ['without -y', []],
+        ['with -y', ['-y']],
+      ])(
+        'sends no request but a read for any step (%s), asks nothing, shows the plan, and names the steps that it did not look at',
+        async (_word, extra) => {
+          tree('zionToMatrix');
+          moreSteps();
+
+          const { code, output } = await push(THREE, '--dry-run', ...extra);
+
+          expect(code).toBe(0);
+          // the one read of the plan, and not one write: not the audit configuration, the CORS configuration, the cookie domains, the KBA or the sync configuration
+          expect(requests()).toEqual(['GET /openidm/config/sync']);
+          expect(writes()).toEqual([]);
+          expect(output).toContain('replaced (in both): zionToMatrix');
+          expect(output).toContain('added (only in the folder): none');
+          expect(output).toContain(
+            'deleted (only on the tenant): matrixToOracle, oracleToZion'
+          );
+          expect(output).toContain('Dry run: nothing was sent, by any step.');
+          expect(output).toContain(
+            'Looked at (see above): connector-mappings.'
+          );
+          expect(notLooked(output)).toBe('audit, cookie-domains, cors, kba');
+          expect(output).toContain('the dry run says nothing about them');
+          expect(output).not.toContain('Refusing');
+          expect(output).not.toContain('Continue?');
+          expect(output).not.toContain('Imported from');
+        },
+        TIMEOUT
+      );
+
+      it(
+        'says that the ESV placeholders of the files are not checked: only the push does that',
+        async () => {
           tree('zionToMatrix');
 
-          const { code, output } = await push(['matrixToOracle'], option);
+          const { output } = await push(THREE, '--dry-run');
 
-          expect(code).not.toBe(0);
-          expect(output).toContain(`unknown option '${option}'`);
+          expect(output).toContain(
+            'The ESV placeholders that the files name are not checked against the ESVs of the tenant: the push does that.'
+          );
+        },
+        TIMEOUT
+      );
+
+      it(
+        'a tenant without a sync configuration: the plan adds every mapping of the folder, and still nothing is written',
+        async () => {
+          tree('zionToMatrix');
+
+          const { code, output } = await push(null, '--dry-run');
+
+          expect(code).toBe(0);
+          expect(output).toContain('added (only in the folder): zionToMatrix');
+          expect(writes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it.each([
+        [
+          'cloud',
+          'audit, cookie-domains, cors, kba',
+          ['GET /openidm/config/sync'],
+        ],
+        ['forgeops', 'audit, cors, kba', ['GET /openidm/config/sync']],
+        // a classic deployment has no IDM: no read of the sync configuration, and no mappings step
+        ['classic', 'cors', []],
+      ])(
+        'on a %s deployment the closing block names exactly the steps that a push would run there (%s)',
+        async (type, steps, reads) => {
+          deployment = type;
+          tree('zionToMatrix');
+          moreSteps();
+
+          const { code, output } = await push(THREE, '--dry-run');
+
+          expect(code).toBe(0);
+          expect(notLooked(output)).toBe(steps);
+          expect(requests()).toEqual(reads);
+          if (type === 'classic') expect(output).toContain(NOTHING_TO_SHOW);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'a tree in the application layout has nothing to show: no read, no write, and the mappings step is named among the steps that were not looked at',
+        async () => {
+          tree('zionToMatrix');
+          put(MARKER, { applications: 'folders', formatVersion: 1 });
+          put('realms/alpha/applications/Zion_HR/application.json', {
+            name: 'Zion HR',
+            connectorId: 'Entra',
+            mappingNames: ['owned'],
+          });
+
+          const { code, output } = await push(['matrixToOracle'], '--dry-run');
+
+          expect(code).toBe(0);
           expect(requests()).toEqual([]);
+          expect(output).toContain(NOTHING_TO_SHOW);
+          expect(notLooked(output)).toBe('audit, connector-mappings, kba');
+        },
+        TIMEOUT
+      );
+
+      it(
+        'a folder without sync/mappings is skipped with the warning of a push: no read, no write, nothing to show for the mappings step',
+        async () => {
+          tree();
+
+          const { code, output } = await push(['matrixToOracle'], '--dry-run');
+
+          expect(code).toBe(0);
+          expect(requests()).toEqual([]);
+          expect(output).toContain(
+            "Skipping connector-mappings: 'sync/mappings' not found"
+          );
+          expect(output).toContain(NOTHING_TO_SHOW);
+          expect(notLooked(output)).toBe('audit, kba');
+        },
+        TIMEOUT
+      );
+
+      it(
+        'a folder that fails a check of the push fails the dry run with the words of the push, exit 1, and nothing is written; --allow-failures keeps the exit code at 0 as in a push',
+        async () => {
+          tree('zionToMatrix');
+          put('sync/mappings/bad/bad.json', '{ not json');
+          const words = [
+            'cannot be used (the push would fail and send nothing): sync/mappings/bad/bad.json',
+            'Error parsing JSON from sync/mappings/bad/bad.json',
+            'Nothing was sent: the sync configuration is replaced only when every folder of the file set can be used',
+            '1 of 1 step failed:\n  - connector-mappings',
+          ];
+
+          const dry = await push(THREE, '--dry-run');
+          const dryRequests = requests();
+          fakeAm.stop();
+          fs.rmSync(record, { force: true });
+          const allowed = await push(THREE, '--dry-run', '--allow-failures');
+          fakeAm.stop();
+          fs.rmSync(record, { force: true });
+          const real = await push(THREE, '-y');
+
+          expect(dry.code).toBe(1);
+          expect(allowed.code).toBe(0);
+          expect(dryRequests).toEqual(['GET /openidm/config/sync']);
+          for (const line of words) expect(dry.output).toContain(line);
+          // the words of the folder check are the words of the push
+          for (const line of words.slice(1, 3)) {
+            expect(real.output).toContain(line);
+          }
+          expect(dry.output).toContain(
+            'Dry run: nothing was sent, by any step.'
+          );
+        },
+        TIMEOUT
+      );
+
+      it.each([
+        ['without', [], 1],
+        ['with', ['--allow-failures'], 0],
+      ])(
+        'a file named sync/mappings fails the step %s --allow-failures, and nothing is written',
+        async (_word, extra, exitCode) => {
+          tree();
+          put('sync/mappings', 'just a file');
+
+          const { code, output } = await push(THREE, '--dry-run', ...extra);
+
+          expect(code).toBe(exitCode);
+          expect(writes()).toEqual([]);
+          expect(output).toContain('Error importing connector mappings');
+          expect(output).toContain(
+            "The path 'sync/mappings' is a file, not a directory."
+          );
+          // the step was looked at, and its check failed: it is not one of the steps that were not looked at
+          expect(output).toContain(
+            'Looked at (see above): connector-mappings.'
+          );
+          expect(notLooked(output)).toBe('audit, kba');
+          expect(output).toContain(
+            '1 of 1 step failed:\n  - connector-mappings'
+          );
+        },
+        TIMEOUT
+      );
+
+      it(
+        'the read of the sync configuration that fails fails the dry run, and nothing is written',
+        async () => {
+          tree('zionToMatrix');
+          failRequests = [{ method: 'GET', path: '/openidm/config/sync' }];
+
+          const { code, output } = await push(THREE, '--dry-run');
+
+          expect(code).toBe(1);
+          expect(output).toContain('Error reading the mappings of the tenant');
+          expect(writes()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'checks the tree first, as a push does: a folder with nothing to push is one error, and no request but the login goes out',
+        async () => {
+          const { code, output } = await push(THREE, '--dry-run');
+
+          expect(code).toBe(1);
+          expect(output).toContain(
+            'Nothing to push: none of the static configuration folders was found'
+          );
+          expect(requests()).toEqual([]);
+          expect(output).not.toContain('Dry run: nothing was sent');
         },
         TIMEOUT
       );
@@ -582,7 +840,13 @@ suite(
         );
         expect(flat).toContain('deletes the mappings that the folder lacks');
         expect(flat).toContain('-y goes ahead without asking');
-        expect(flat).toContain('It has no --dry-run');
+        expect(flat).not.toContain('It has no --dry-run');
+        expect(flat).toContain('-d, --dry-run');
+        expect(flat).toContain('Send nothing for any step, and ask nothing');
+        expect(flat).toContain('it is not a dry run of those');
+        expect(flat).toContain(
+          'are not checked against the ESVs of the tenant, for any step: only the push does that'
+        );
       });
     });
   }
