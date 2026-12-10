@@ -144,9 +144,10 @@ export function circleOfTrustCandidates(
         keep: 'it does not say which providers it lists, so it is not known whether it lists any. --force does not change that',
       };
     }
+    // what the rule decided: it puts every circle among the ones it keeps or the ones it deletes, and the lines say that
+    const judged = keptCircle ?? toDelete.find(({ cot }) => cot === circle);
+    const listing = judged?.listing;
     // the providers, named in the order of the circle as the rule names them
-    const listing = (keptCircle ?? toDelete.find(({ cot }) => cot === circle))
-      ?.listing;
     const names = ((circle.trustedProviders as string[] | undefined) ?? []).map(
       (entry) => {
         const one = sortListing([entry], remaining);
@@ -156,7 +157,7 @@ export function circleOfTrustCandidates(
     const providers =
       names.length > 0 ? `trusted providers: ${names.join(', ')}` : '';
     const existing = listing?.existing ?? [];
-    if (existing.length === 0) {
+    if (!keptCircle && existing.length === 0) {
       return { id, note: providers ? ` (${providers})` : undefined };
     }
     // the entries that cannot be looked up are the ones that are not SAML 2.0
@@ -180,14 +181,16 @@ export function circleOfTrustCandidates(
       .join(', and ');
     const stays =
       existing.length === 1 ? 'the provider stays' : 'the providers stay';
-    return force
+    // a circle that the rule keeps is kept; one that it deletes although it lists a provider that exists is deleted
+    // because `force` was given, and the line says so
+    return keptCircle
       ? {
           id,
-          note: ` (${providers}; it still lists ${reasons}, and --force deletes it anyway)`,
+          keep: `it still lists ${reasons}. Use --force to delete it anyway, ${stays}`,
         }
       : {
           id,
-          keep: `it still lists ${reasons}. Use --force to delete it anyway, ${stays}`,
+          note: ` (${providers}; it still lists ${reasons}, and --force deletes it anyway)`,
         };
   });
 }
