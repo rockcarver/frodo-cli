@@ -9,7 +9,10 @@ import { jest } from '@jest/globals';
  * replaced by one that records what it was asked.
  */
 const printed = [];
+// the rule of the circles of trust is the one of frodo saml cot delete (CirclesOfTrustOps), which brings the whole console with it
+const realConsole = await import('../../src/utils/Console.ts');
 jest.unstable_mockModule('../../src/utils/Console', () => ({
+  ...realConsole,
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({
@@ -53,6 +56,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   // the identities are read from the state by ConfigDeleteSelf, which this file imports for isSelf
   state: {},
   frodo: {
+    // read when CirclesOfTrustOps is loaded, which the circles of this file are judged by
+    utils: {},
     oauth2oidc: {
       client: {
         readOAuth2Clients: async () => read('clients', tenant.clients),
@@ -103,6 +108,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
+const { sortOut } = await import('../../src/ops/CirclesOfTrustOps.ts');
 const {
   deleteOAuth2ClientsOfRealm,
   deleteAgentsOfRealm,
@@ -531,7 +537,7 @@ describe('the circles of trust', () => {
   test('a circle that lists only providers that were deleted, or none, or one that is not in the realm, is deleted', async () => {
     tenant.circles = [
       { _id: 'dangling', trustedProviders: ['urn:sp:gone|saml2'] },
-      { _id: 'empty' },
+      { _id: 'empty', trustedProviders: [] },
       { _id: 'both', trustedProviders: ['urn:sp:a|saml2', 'urn:sp:b|saml2'] },
     ];
 
@@ -545,6 +551,37 @@ describe('the circles of trust', () => {
       'delete circle empty',
       'delete circle both',
     ]);
+  });
+
+  test('a circle that does not say which providers it lists is kept, with and without --force, in a run and in a plan, as the delete of the circles does: the step fails and --allow-failures does not forgive it', async () => {
+    tenant.circles = [
+      { _id: 'silent' },
+      { _id: 'odd', trustedProviders: ['urn:sp:a|saml2', 7] },
+      { _id: 'empty', trustedProviders: [] },
+    ];
+
+    for (const overrides of [
+      {},
+      { force: true },
+      { allowFailures: true },
+      { dryRun: true },
+    ]) {
+      printed.length = 0;
+      tenant.calls = [];
+
+      const outcome = await run(deleteSamlProvidersOfRealm, overrides);
+
+      expect(outcome.kept).toEqual([
+        "circle of trust 'silent' in realm 'alpha'",
+        "circle of trust 'odd' in realm 'alpha'",
+      ]);
+      expect(text()).toContain(
+        "Keeping circle of trust 'silent' in realm 'alpha': it does not say which providers it lists"
+      );
+      expect(
+        deletes().filter((call) => call.startsWith('delete circle'))
+      ).toEqual(overrides.dryRun ? [] : ['delete circle empty']);
+    }
   });
 
   test('a circle that fails to delete does not stop the others; the step fails, and allow failures forgives it', async () => {
@@ -886,7 +923,7 @@ describe('the candidates', () => {
         trustedProviders: ['urn:sp:a|saml2', 'urn:sp:b|saml2'],
       },
       { _id: 'two', trustedProviders: ['urn:sp:a|saml2'] },
-      { _id: 'three' },
+      { _id: 'three', trustedProviders: [] },
       { _id: 'four', trustedProviders: ['urn:sp:a|saml2', 'urn:gone|saml2'] },
       {
         _id: 'five',
@@ -909,6 +946,60 @@ describe('the candidates', () => {
       {
         id: 'five',
         keep: "it still lists the SAML providers 'urn:sp:b', 'urn:sp:c', which were not deleted. Use --force to delete it anyway, the providers stay",
+      },
+    ]);
+  });
+
+  test.each([
+    ['nothing is left, no force', new Set(), false],
+    ['nothing is left, force', new Set(), true],
+    ['one provider is left, no force', new Set(['urn:sp:b']), false],
+    ['one provider is left, force', new Set(['urn:sp:b']), true],
+    [
+      'every provider is left, no force',
+      new Set(['urn:sp:a', 'urn:sp:b']),
+      false,
+    ],
+  ])(
+    'the circles are kept and deleted as the rule of frodo saml cot delete sorts them: %s',
+    (_what, remaining, force) => {
+      const circles = [
+        { _id: 'a', trustedProviders: ['urn:sp:a|saml2'] },
+        { _id: 'b', trustedProviders: ['urn:sp:b|saml2'] },
+        { _id: 'ab', trustedProviders: ['urn:sp:a|saml2', 'urn:sp:b|saml2'] },
+        { _id: 'wsfed', trustedProviders: ['urn:rp|wsfed'] },
+        { _id: 'gone', trustedProviders: ['urn:gone|saml2'] },
+        { _id: 'none', trustedProviders: [] },
+        { _id: 'silent' },
+      ];
+
+      const candidates = circleOfTrustCandidates(circles, remaining, force);
+      const { kept } = sortOut(circles, force, remaining);
+
+      expect(candidates.filter(({ keep }) => keep).map(({ id }) => id)).toEqual(
+        kept.map(({ cot }) => cot._id)
+      );
+      expect(candidates.map(({ id }) => id)).toEqual(
+        circles.map(({ _id }) => _id)
+      );
+    }
+  );
+
+  test('what a circle listed before the run is what the rule judges, so that a plan and a run agree whether or not the tenant drops a deleted provider', () => {
+    // the providers are deleted, the tenant dropped them from the circle, and one provider of another protocol is left
+    const now = [{ _id: 'c', trustedProviders: ['urn:rp|wsfed'] }];
+    const before = new Map([['c', ['urn:sp:a|saml2', 'urn:rp|wsfed']]]);
+
+    expect(circleOfTrustCandidates(now, new Set(), false, before)).toEqual([
+      {
+        id: 'c',
+        keep: "it still lists the provider 'urn:rp|wsfed', which is not SAML 2.0 and cannot be looked up, so it counts as one that exists. Use --force to delete it anyway, the provider stays",
+      },
+    ]);
+    expect(circleOfTrustCandidates(now, new Set(), true, before)).toEqual([
+      {
+        id: 'c',
+        note: " (trusted providers: urn:sp:a, urn:rp|wsfed; it still lists the provider 'urn:rp|wsfed', which is not SAML 2.0 and cannot be looked up, so it counts as one that exists, and --force deletes it anyway)",
       },
     ]);
   });

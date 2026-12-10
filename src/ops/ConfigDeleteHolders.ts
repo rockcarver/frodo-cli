@@ -1,7 +1,7 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { printError, printMessage } from '../utils/Console';
 import { isNotFoundError } from '../utils/ErrorCause';
-import { printable } from '../utils/PlainName';
+import { sortListing, sortOut } from './CirclesOfTrustOps';
 import {
   selectPlanDelete,
   type DeleteCandidate,
@@ -99,98 +99,92 @@ export function aiAgentCandidates(
   }));
 }
 
-/** One provider that a circle of trust lists. */
-type ListedProvider = {
-  /** The entity id of a SAML 2.0 provider, or the whole entry for any other. */
-  name: string;
-  /** True for a SAML 2.0 provider, the only kind that this command can look up. */
-  saml2: boolean;
-};
-
 /**
- * The providers that a circle of trust lists. The tenant lists each as
- * `<entity id>|<protocol>`: the ending goes away for SAML 2.0 (`|saml2`), whose
- * providers this command reads and deletes, and the whole entry stays for any
- * other (`|wsfed`, or an entry with no ending), which it cannot look up.
- * @param {{ trustedProviders?: string[] }} circle the circle of trust
- * @returns {ListedProvider[]} the providers, in the order of the circle
- */
-function listedProviders(circle: {
-  trustedProviders?: string[];
-}): ListedProvider[] {
-  return (circle.trustedProviders ?? []).map((entry) =>
-    /\|saml2$/.test(entry)
-      ? { name: entry.replace(/\|saml2$/, ''), saml2: true }
-      : { name: entry, saml2: false }
-  );
-}
-
-/**
- * The circles of trust of the realm as candidates: every one is deleted, except
- * a circle that still lists a provider that is still there. That is a SAML 2.0
- * provider whose delete failed, and any provider that is not SAML 2.0: this
- * command can only look up SAML 2.0 providers, so such an entry counts as a
- * provider that exists. That circle is kept, unless `force` is set, which
- * deletes it anyway (the providers stay; the circle only stops listing them).
- * A circle that lists only SAML 2.0 providers that are not there is deleted.
- * The line of every circle that is deleted names the providers that it lists, so
- * that a person sees which federation the delete ends, and the line of a circle
- * that `force` deletes although a provider is still there says so.
- * @param {{ _id?: string; trustedProviders?: string[] }[]} circles the circles of trust the realm holds
+ * The circles of trust of the realm as candidates. Which circle is deleted and
+ * which is kept is the rule of `frodo saml cot delete` (`sortOut` in
+ * `CirclesOfTrustOps.ts`, the one rule of the repository): a circle that lists a
+ * provider that exists is kept unless `force` is set, a SAML 2.0 entry for a
+ * provider that is not there is dangling and does not count, an entry that is
+ * not SAML 2.0 cannot be looked up and counts as a provider that exists, and a
+ * circle that does not say which providers it lists is kept whatever `force`
+ * says. Here a provider exists when it is still there after the providers step,
+ * so the providers that the run deletes do not count and a plan says what a run
+ * does. A circle that is kept is deleted anyway by `force` (the providers stay;
+ * the circle only stops listing them). The line of every circle that is deleted
+ * names the providers that it lists, so that a person sees which federation the
+ * delete ends, and the line of a circle that `force` deletes although a provider
+ * is still there says so.
+ * @param {Parameters<typeof sortOut>[0]} circles the circles of trust the realm holds
  * @param {ReadonlySet<string>} remaining the entity ids of the SAML providers that are still there
  * @param {boolean} force true to delete a circle that lists a provider that is still there
- * @param {ReadonlyMap<string, string[]>} listedBefore what each circle listed before the run deleted anything (by circle id): the lines name these, so that a plan and a run name the same providers; a circle that is not in it is named by what it lists now
- * @returns {DeleteCandidate[]} the candidates
+ * @param {ReadonlyMap<string, string[]>} listedBefore what each circle listed before the run deleted anything (by circle id, as the tenant lists it): the rule and the lines go by these, so that a plan and a run name the same providers whether or not the tenant drops a deleted provider from its circles; a circle that is not in it is judged by what it lists now
+ * @returns {DeleteCandidate[]} the candidates, in the order of the circles
  */
 export function circleOfTrustCandidates(
-  circles: { _id?: string; trustedProviders?: string[] }[],
+  circles: Parameters<typeof sortOut>[0],
   remaining: ReadonlySet<string>,
   force: boolean = false,
   listedBefore: ReadonlyMap<string, string[]> = new Map()
 ): DeleteCandidate[] {
+  const judging = circles.map((circle) => {
+    const before = listedBefore.get(circle._id as string);
+    return before ? { ...circle, trustedProviders: before } : circle;
+  });
+  const { toDelete, kept } = sortOut(judging, force, remaining);
   const quoted = (names: string[]) =>
-    names.map((name) => `'${printable(name)}'`).join(', ');
-  return circles.map((circle) => {
-    const listed = listedProviders(circle);
-    const left = listed
-      .filter((provider) => provider.saml2 && remaining.has(provider.name))
-      .map((provider) => provider.name);
-    const unknown = listed
-      .filter((provider) => !provider.saml2)
-      .map((provider) => provider.name);
-    const names = (
-      listedBefore.get(circle._id as string) ??
-      listed.map((provider) => provider.name)
-    ).map((name) => printable(name));
-    const providers =
-      names.length > 0 ? `trusted providers: ${names.join(', ')}` : '';
-    if (left.length + unknown.length === 0) {
+    names.map((name) => `'${name}'`).join(', ');
+  return judging.map((circle) => {
+    const id = circle._id as string;
+    const keptCircle = kept.find(({ cot }) => cot === circle);
+    if (keptCircle?.reason === 'unreadable') {
       return {
-        id: circle._id as string,
-        note: providers ? ` (${providers})` : undefined,
+        id,
+        keep: 'it does not say which providers it lists, so it is not known whether it lists any. --force does not change that',
       };
     }
+    // the providers, named in the order of the circle as the rule names them
+    const listing = (keptCircle ?? toDelete.find(({ cot }) => cot === circle))
+      ?.listing;
+    const names = ((circle.trustedProviders as string[] | undefined) ?? []).map(
+      (entry) => {
+        const one = sortListing([entry], remaining);
+        return [...one.existing, ...one.dangling][0];
+      }
+    );
+    const providers =
+      names.length > 0 ? `trusted providers: ${names.join(', ')}` : '';
+    const existing = listing?.existing ?? [];
+    if (existing.length === 0) {
+      return { id, note: providers ? ` (${providers})` : undefined };
+    }
+    // the entries that cannot be looked up are the ones that are not SAML 2.0
+    const unknown = [...(listing?.unchecked ?? [])];
+    const left = existing.filter((name) => {
+      const at = unknown.indexOf(name);
+      if (at === -1) return true;
+      unknown.splice(at, 1);
+      return false;
+    });
+    const notSaml2 = listing?.unchecked ?? [];
     const reasons = [
       left.length > 0
         ? `${left.length === 1 ? 'the SAML provider' : 'the SAML providers'} ${quoted(left)}, ${left.length === 1 ? 'which was' : 'which were'} not deleted`
         : '',
-      unknown.length > 0
-        ? `${unknown.length === 1 ? 'the provider' : 'the providers'} ${quoted(unknown)}, ${unknown.length === 1 ? 'which is not SAML 2.0 and cannot be looked up, so it counts as one that exists' : 'which are not SAML 2.0 and cannot be looked up, so they count as ones that exist'}`
+      notSaml2.length > 0
+        ? `${notSaml2.length === 1 ? 'the provider' : 'the providers'} ${quoted(notSaml2)}, ${notSaml2.length === 1 ? 'which is not SAML 2.0 and cannot be looked up, so it counts as one that exists' : 'which are not SAML 2.0 and cannot be looked up, so they count as ones that exist'}`
         : '',
     ]
       .filter(Boolean)
       .join(' and ');
     const stays =
-      left.length + unknown.length === 1
-        ? 'the provider stays'
-        : 'the providers stay';
+      existing.length === 1 ? 'the provider stays' : 'the providers stay';
     return force
       ? {
-          id: circle._id as string,
+          id,
           note: ` (${providers}; it still lists ${reasons}, and --force deletes it anyway)`,
         }
       : {
-          id: circle._id as string,
+          id,
           keep: `it still lists ${reasons}. Use --force to delete it anyway, ${stays}`,
         };
   });
@@ -384,10 +378,9 @@ export async function deleteSamlProvidersOfRealm({
       // reported when it is read again after the providers.
       try {
         for (const circle of await frodo.saml2.circlesOfTrust.readCirclesOfTrust()) {
-          listedBefore.set(
-            circle._id as string,
-            listedProviders(circle).map((provider) => provider.name)
-          );
+          if (Array.isArray(circle.trustedProviders)) {
+            listedBefore.set(circle._id as string, circle.trustedProviders);
+          }
         }
       } catch {
         // see above

@@ -505,7 +505,7 @@ type Listing = {
  * @param {ReadonlySet<string>} entityIds the entity ids of the SAML entity providers of the realm
  * @returns {Listing} the providers that exist and the entries that do not, written so that none can change what a terminal shows
  */
-function sortListing(
+export function sortListing(
   entries: string[],
   entityIds: ReadonlySet<string>
 ): Listing {
@@ -575,7 +575,7 @@ type KeptCircle = Judged & { reason: 'lists' | 'unreadable' };
  * @param {ReadonlySet<string>} entityIds the entity ids of the SAML entity providers of the realm
  * @returns {{ toDelete: Judged[]; kept: KeptCircle[] }} what is deleted and what is kept, in the order of `selected`
  */
-function sortOut(
+export function sortOut(
   selected: CircleOfTrust[],
   force: boolean,
   entityIds: ReadonlySet<string>
