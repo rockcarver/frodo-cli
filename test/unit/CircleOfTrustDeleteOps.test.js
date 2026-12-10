@@ -632,9 +632,99 @@ describe('only a provider that exists counts: the entity providers of the realm 
 
 describe('the entity providers are read once', () => {
   const EXISTS = { _id: 'c-exist', trustedProviders: ['matrix-idp|saml2', 'zion-sp|saml2'] };
+  const STALE = { _id: 'c-stale', trustedProviders: ['gone-sp|saml2'] };
+  const NOT_AVAILABLE = 'This operation is not available in PingOne Advanced Identity Cloud.';
+  /** An error of a request, as the HTTP client throws it. */
+  const failed = (status, message) =>
+    Object.assign(new Error(`Request failed with status code ${status}`), {
+      name: 'AxiosError',
+      response: { status, data: { code: status, message } },
+    });
+  /** The selectors and flags of every way to run the command, as `[selector, dryRun, allowFailures]`. */
+  const RUNS = [
+    [{ all: true }, false, false],
+    [{ all: true }, true, false],
+    [{ all: true }, false, true],
+    [{ cotId: 'c-exist' }, false, false],
+    [{ cotId: 'c-exist' }, true, false],
+    [{ cotId: 'c-stale' }, false, false],
+  ];
+  let request;
 
   beforeEach(() => {
     stubs.mockResolvedValue([]);
+    // the command asks the realm nothing of its own: a request of its own would go through this
+    request = jest.spyOn(frodo.factory, 'generateAmApi');
+  });
+
+  it('an empty list is the realm\'s own: circles that list only entries for providers that are not there are deleted, after one read and no other request', async () => {
+    read.mockResolvedValue([STALE, EXISTS]);
+    expect(await deleteCirclesOfTrust({ all: true })).toBe(true);
+    expect(removed.mock.calls).toEqual([['c-exist'], ['c-stale']]);
+    expect(stubs).toHaveBeenCalledTimes(1);
+    expect(request).not.toHaveBeenCalled();
+    expect(printed()).toEqual([
+      'Deleting circle of trust: c-exist (trusted providers that do not exist: matrix-idp, zion-sp)',
+      'Deleting circle of trust: c-stale (trusted providers that do not exist: gone-sp)',
+    ]);
+  });
+
+  it('an empty list is believed in a dry run, for the plan and with --force too, with one read each and no other request', async () => {
+    read.mockResolvedValue([STALE, EXISTS]);
+    expect(await deleteCirclesOfTrust({ all: true }, true)).toBe(true);
+    expect(await printCirclesOfTrustDeletePlan()).toBe(true);
+    expect(await deleteCirclesOfTrust({ cotId: 'c-exist' }, true, false, true)).toBe(true);
+    expect(stubs).toHaveBeenCalledTimes(3);
+    expect(request).not.toHaveBeenCalled();
+    expect(deleteCalls()).toEqual([]);
+  });
+
+  /**
+   * What the library throws when it cannot say which providers the realm holds: the realm says that SAML is
+   * not available (it keeps the answer and carries a code of its own), a request fails, or the answer is not
+   * a page of providers or is a page that was cut (a plain error with no code and no cause).
+   */
+  const REFUSED = [
+    ['a 403 that says that SAML is not available (the code OPERATION_NOT_AVAILABLE)', () => new FrodoError('Error reading alpha realm saml2 provider stubs', failed(403, NOT_AVAILABLE), 'OPERATION_NOT_AVAILABLE')],
+    ['a 403 without the text of the platform', () => new FrodoError('Error reading alpha realm saml2 provider stubs', failed(403, 'Forbidden'))],
+    ['a 404', () => new FrodoError('Error reading alpha realm saml2 provider stubs', failed(404, 'Not Found'))],
+    ['a 500', () => new FrodoError('Error reading alpha realm saml2 provider stubs', failed(500, 'boom'))],
+    ['a network error', () => new FrodoError('Error reading alpha realm saml2 provider stubs', Object.assign(new Error('socket hang up'), { name: 'AxiosError' }))],
+    ['an answer that is not a page of providers', () => new FrodoError('Error reading alpha realm saml2 provider stubs', new FrodoError('The answer is not a page of saml2 entity providers'))],
+    ['a page that was cut', () => new FrodoError('Error reading alpha realm saml2 provider stubs', new FrodoError('The answer is a page of saml2 entity providers that was cut: only the first page was read, and more remain'))],
+    ['an error that is not the library\'s', () => new TypeError('x is not a function')],
+  ];
+
+  it.each(REFUSED)('%s: no circle is touched by -a, -a -d, -a --allow-failures, -i, -i -d, with and without --force, and the plan fails', async (_name, makeError) => {
+    const error = makeError();
+    stubs.mockRejectedValue(error);
+    read.mockResolvedValue([EXISTS, STALE]);
+    for (const [selector, dryRun, allowFailures] of RUNS) {
+      for (const force of [false, true]) {
+        printMessage.mockClear();
+        printError.mockClear();
+        stubs.mockClear();
+        expect(await deleteCirclesOfTrust(selector, dryRun, allowFailures, force)).toBe(false);
+        // the error of the library is printed as it is, once, under one label; the realm is not asked again
+        expect(printError.mock.calls).toEqual([[error, 'Error reading SAML entity providers']]);
+        expect(stubs).toHaveBeenCalledTimes(1);
+        expect(errors()).toEqual([
+          'No circle of trust is deleted: it is not known which of the providers that the circles list exist.',
+        ]);
+      }
+    }
+    expect(deleteCalls()).toEqual([]);
+    expect(await printCirclesOfTrustDeletePlan()).toBe(false);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('a read that fails is not read again, and is not taken for an empty list that would make every entry dangling', async () => {
+    stubs.mockRejectedValueOnce(new FrodoError('Error reading alpha realm saml2 provider stubs', failed(403, NOT_AVAILABLE), 'OPERATION_NOT_AVAILABLE'));
+    stubs.mockResolvedValue([]);
+    read.mockResolvedValue([EXISTS]);
+    expect(await deleteCirclesOfTrust({ cotId: 'c-exist' }, false, false, true)).toBe(false);
+    expect(deleteCalls()).toEqual([]);
+    expect(stubs).toHaveBeenCalledTimes(1);
   });
 
   it('a list that is not empty is read once', async () => {

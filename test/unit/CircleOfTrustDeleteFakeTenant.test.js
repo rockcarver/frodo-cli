@@ -569,6 +569,51 @@ describe('saml cot delete when the realm lists no entity provider', () => {
   });
 });
 
+describe('saml cot delete when the realm answers the read of the entity providers with something that is not a page of providers', () => {
+  const EXISTS = circle('c-exist', ['matrix-idp|saml2', 'zion-sp|saml2']);
+  const DANGLING = circle('c-dangling', ['gone-sp|saml2']);
+  // the store holds the providers: only the answer to the read is changed
+  const SHAPES = [
+    ['an empty body', { status: 200, text: '' }],
+    ['an HTML page', { status: 200, text: '<html><body>ok</body></html>' }],
+    ['an empty object', { status: 200, body: {} }],
+    ['an object that is not a page', { status: 200, body: { nope: true } }],
+    ['a page whose result is null', { status: 200, body: { result: null, resultCount: 0 } }],
+    ['a page that was cut', { status: 200, body: { result: [], resultCount: 0, pagedResultsCookie: 'more' } }],
+    ['a 204 without a body', { status: 204, text: '' }],
+    ['a 403 without the text of the platform', { status: 403, body: { code: 403, reason: 'Forbidden', message: 'Forbidden' } }],
+    ['a 404', { status: 404, body: { code: 404, reason: 'Not Found', message: 'Not Found' } }],
+    ['a 500', { status: 500, body: { code: 500, reason: 'Internal Server Error', message: 'boom' } }],
+  ];
+
+  describe.each(SHAPES)('%s', (_name, answer) => {
+    const tenant = useTenant(() => ({
+      circlesOfTrust: held([EXISTS, DANGLING, circle('c-free', [])]),
+      samlProviders: PROVIDERS,
+      answerRequests: [{ method: 'GET', path: 'saml2?_queryFilter=true', ...answer }],
+    }));
+
+    test.each([
+      ['saml cot delete -i c-exist'],
+      ['saml cot delete -i c-exist -d'],
+      ['saml cot delete -i c-exist --force -y'],
+      ['saml cot delete -i c-dangling'],
+      ['saml cot delete -a -y'],
+      ['saml cot delete -a -y --allow-failures'],
+      ['saml cot delete -a -d'],
+    ])('%s: exit 1, no circle is touched, and the realm is read once', (line) => {
+      const result = tenant.run(line);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('Error reading SAML entity providers');
+      expect(result.output).toContain(
+        'No circle of trust is deleted: it is not known which of the providers that the circles list exist.'
+      );
+      expect(tenant.writes()).toEqual([]);
+      expect(tenant.providerReads()).toBe(1);
+    });
+  });
+});
+
 describe('saml cot delete compares entity ids with their blanks', () => {
   const tenant = useTenant(() => ({
     circlesOfTrust: held([
