@@ -820,6 +820,24 @@ for (const spec of Object.values(SPECS)) {
         { args: ['-i', second], files: spec.files([second]) }
       ),
       {
+        // the walk of the references goes below the top level of the mapping, as the old push did
+        id: `${k} push: a script of a mapping that leaves the folder, nested in a property`,
+        args: ['push', k],
+        files: {
+          [spec.fileOf(first)]: json(
+            spec.disk(first, {
+              properties: [
+                {
+                  target: 'x',
+                  transform: { type: 'text/javascript', file: '../outside.js' },
+                },
+              ],
+            })
+          ),
+          ...DECOYS,
+        },
+      },
+      {
         id: `${k} push: the file of a mapping itself leaves the folder`,
         args: ['push', k],
         files: {

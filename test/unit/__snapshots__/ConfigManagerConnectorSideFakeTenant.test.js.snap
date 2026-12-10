@@ -2532,6 +2532,36 @@ exports[`the connector side of the IDM configuration against a fake tenant conne
 }
 `;
 
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder, nested in a property: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
+Error importing connector mappings
+Error processing sync/mappings/zionToMatrix/zionToMatrix.json
+  Error reading file sync/mappings/zionToMatrix/zionToMatrix.json
+    The file reference '../outside.js' must stay inside the config folder.
+1 of 1 mapping failed:
+  - sync/mappings/zionToMatrix/zionToMatrix.json: The file reference '../outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder, nested in a property: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/sync",
+  ],
+  "untouched": [
+    "outside.js",
+    "sync/mappings/zionToMatrix/zionToMatrix.json",
+    "sync/outside.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the connector side of the IDM configuration against a fake tenant connector-mappings push: a script of a mapping that leaves the folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push connector-mappings'. This feature may change without notice.
