@@ -203,6 +203,25 @@ suite(
       );
 
       it(
+        'a folder of two mappings and a tenant that holds one more: refused, one read, no write, the one mapping that would be deleted named',
+        async () => {
+          tree('zionToMatrix', 'matrixToOracle');
+
+          const { code, output } = await push([
+            'zionToMatrix',
+            'matrixToOracle',
+            'oracleToZion',
+          ]);
+
+          expect(code).toBe(1);
+          expect(requests()).toEqual(['GET /openidm/config/sync']);
+          expect(output).toContain('Refusing to delete 1 connector mapping ');
+          expect(output).toContain('(oracleToZion)');
+        },
+        TIMEOUT
+      );
+
+      it(
         'the refusal names -y and does not name --dry-run: the command has none',
         async () => {
           tree('zionToMatrix');
@@ -362,6 +381,91 @@ suite(
           expect(syncBodies()).toEqual([['matrixToOracle', 'zionToMatrix']]);
           expect(writes()).toContain('PUT /openidm/config/audit');
           expect(writes()).toContain('PUT /openidm/config/selfservice.kba');
+        },
+        TIMEOUT
+      );
+
+      // What the mappings step answers on its own, without the question, is the same on main (fail late: the other steps run):
+      // the step is the one failed step, nothing is read for the question, and only the two other steps write.
+      const THE_TWO_OTHER_WRITES = [
+        'PUT /openidm/config/audit',
+        'PUT /openidm/config/selfservice.kba',
+      ];
+
+      it.each([
+        ['without', [], 1],
+        ['with', ['--allow-failures'], 0],
+      ])(
+        'a file named sync/mappings cannot be listed, so the step fails by itself and the question is not asked (%s --allow-failures): the other steps write, no read',
+        async (_word, extra, exitCode) => {
+          tree();
+          put('sync/mappings', 'just a file');
+
+          const { code, output } = await push(
+            ['matrixToOracle', 'oracleToZion'],
+            ...extra
+          );
+
+          expect(code).toBe(exitCode);
+          expect(output).not.toContain('Refusing');
+          expect(output).toContain('Error listing the folder sync/mappings');
+          expect(output).toContain(
+            '1 of 3 steps failed:\n  - connector-mappings'
+          );
+          expect(output).not.toContain('Error importing all-static');
+          expect(requests()).toEqual(THE_TWO_OTHER_WRITES);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'application folders that cannot be read are the failure of the step alone: no question, the other steps write',
+        async () => {
+          tree('zionToMatrix');
+          put(MARKER, { applications: 'folders', formatVersion: 1 });
+          put(
+            'realms/alpha/applications/Broken/application.json',
+            '{ not json'
+          );
+
+          const { code, output } = await push([
+            'matrixToOracle',
+            'oracleToZion',
+          ]);
+
+          expect(code).toBe(1);
+          expect(output).not.toContain('Refusing');
+          expect(output).toContain(
+            'Cannot read the application folders of the tree'
+          );
+          expect(output).toContain(
+            '1 of 3 steps failed:\n  - connector-mappings'
+          );
+          expect(requests()).toEqual(THE_TWO_OTHER_WRITES);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'a folder sync/mappings that holds no mapping folder asks nothing: the step refuses the empty list by itself and deletes nothing, and the other steps write',
+        async () => {
+          tree();
+          fs.mkdirSync(path.join(work, 'sync/mappings'), { recursive: true });
+
+          const { code, output } = await push([
+            'matrixToOracle',
+            'oracleToZion',
+          ]);
+
+          expect(code).toBe(1);
+          expect(output).not.toContain('Refusing');
+          expect(output).toContain(
+            'Nothing was sent: the file set holds no mapping'
+          );
+          expect(output).toContain(
+            '1 of 3 steps failed:\n  - connector-mappings'
+          );
+          expect(requests()).toEqual(THE_TWO_OTHER_WRITES);
         },
         TIMEOUT
       );

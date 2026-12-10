@@ -106,9 +106,11 @@ const spyOf = (file, name) =>
   spies.get(path.resolve(root, 'src/configManagerOps', file))?.[name] ??
   spies.get(path.resolve(root, 'src/ops', file))[name];
 
-const { configManagerImportAllStatic, deploymentMapAllStatic } = await import(
-  allOps
-);
+const {
+  configManagerExportAllStatic,
+  configManagerImportAllStatic,
+  deploymentMapAllStatic,
+} = await import(allOps);
 
 /**
  * What each step is, written out here and not read from the table, so that the table is checked against it:
@@ -730,6 +732,22 @@ describe('the guard of the connector mappings step', () => {
       expect(namesCalled(type)).toContain('cors');
     });
   });
+
+  test.each(withMappings)(
+    'a pull of %s never asks and never reads the sync configuration: only a push replaces it',
+    async (type) => {
+      deploymentType = type;
+      workingDirectory = fullTree(type);
+
+      expect(await configManagerExportAllStatic({ realm: 'alpha' })).toBe(true);
+
+      // the pull did run the mappings step, and no step asked
+      expect(
+        spyOf('FrConfigConnectorMappingOps', 'configManagerExportMappings')
+      ).toHaveBeenCalledTimes(1);
+      expect(guard()).not.toHaveBeenCalled();
+    }
+  );
 
   test('a classic deployment has no mappings step and never asks', async () => {
     deploymentType = 'classic';
