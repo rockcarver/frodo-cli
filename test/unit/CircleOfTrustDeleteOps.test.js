@@ -597,11 +597,15 @@ describe('a listed id that is not a plain name is a failed circle, and no reques
     expect(text).toContain('- a\\u001b[2Jb: its id is not a plain name');
   });
 
-  it.each([[7], [null], [undefined], [{}], [['a']]])('an id that is no text (%j) is refused the same way and does not end the run', async (id) => {
-    read.mockResolvedValue([{ _id: id, trustedProviders: [] }, PLAIN]);
-    expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
-    expect(removed.mock.calls).toEqual([['plain']]);
-    expect(printed().join('\n')).toContain('1 of 2 circles of trust failed');
+  it.each([[7], [null], [undefined], [{}], [['a']]])('an id that is no text (%j) is refused the same way and does not end the run, whichever side of the plain one the tenant lists it', async (id) => {
+    for (const listed of [[{ _id: id, trustedProviders: [] }, PLAIN], [PLAIN, { _id: id, trustedProviders: [] }]]) {
+      read.mockResolvedValue(listed);
+      removed.mockClear();
+      printMessage.mockClear();
+      expect(await deleteCirclesOfTrust({ all: true })).toBe(false);
+      expect(removed.mock.calls).toEqual([['plain']]);
+      expect(printed().join('\n')).toContain('1 of 2 circles of trust failed');
+    }
   });
 
   it('a plain name that holds a space, a dollar sign or a non-ASCII letter is sent as listed', async () => {
