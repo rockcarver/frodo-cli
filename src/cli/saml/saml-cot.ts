@@ -1,4 +1,5 @@
 import { FrodoStubCommand } from '../FrodoCommand';
+import DeleteCmd from './saml-cot-delete.js';
 import ExportCmd from './saml-cot-export.js';
 import ImportCmd from './saml-cot-import.js';
 import ListCmd from './saml-cot-list.js';
@@ -9,6 +10,8 @@ export default function setup() {
   program.description('Manage circles of trust.');
 
   program.addCommand(ListCmd().name('list'));
+
+  program.addCommand(DeleteCmd().name('delete'));
 
   program.addCommand(ExportCmd().name('export'));
 
