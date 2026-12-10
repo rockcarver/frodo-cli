@@ -106,6 +106,10 @@ describe('frodo config import', () => {
     // non-zero overall.
     // The command now ends with the one summary of what could not be imported (cli record 0040, imports): the stderr
     // snapshot of this test was edited by hand, the summary lines added at its end (not re-recorded).
+    // With frodo-lib 5.0.0-67 (lib pull 1247) the read of the SAML2 providers of the root realm, which the tenant answers with
+    // 403 "This operation is not available in PingOne Advanced Identity Cloud." (recording entry GET root/realm-config/saml2),
+    // throws the code OPERATION_NOT_AVAILABLE and the import skips it: the empty list that frodo-lib 5.0.0-65 returned was
+    // counted as one item, so the summary says 61 items where it said 62. The count in the snapshot was edited by hand.
     test(`"frodo config import -adf ${allCloudFullImportExport} --no-validate" Import everything from "${allCloudFullImportFileName}", including default scripts.`, async () => {
       const CMD = `frodo config import -adf ${allCloudFullImportExport} --no-validate`;
       const testEnv = {

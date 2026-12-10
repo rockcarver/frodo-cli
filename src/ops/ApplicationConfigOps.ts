@@ -24,6 +24,7 @@ import {
   PulledPaths,
   realmFolderOf,
   referencedFilePath,
+  sameOnAnyFileSystem,
 } from '../utils/ConfigTreePath';
 import { printError, printMessage, verboseMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
@@ -310,8 +311,8 @@ export async function configManagerExportApplications(
           run.recordFailure(label, causeOf(error));
           continue;
         }
-        // a file system may ignore case, so names that differ only in case share a folder too
-        const folderKey = folderName.toLowerCase();
+        // a file system may ignore case (and fold it in full), so names that differ only so share a folder too
+        const folderKey = sameOnAnyFileSystem(folderName);
         if (folders.has(folderKey)) {
           // two names, one folder: the first one is pulled, the second one is not
           const other = folders.get(folderKey);

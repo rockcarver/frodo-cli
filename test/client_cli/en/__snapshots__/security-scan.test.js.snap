@@ -1,0 +1,63 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security scan' should be expected english 1`] = `
+"Usage: frodo security scan [options] [host] [realm] [username] [password]
+
+[Experimental] Scan security posture. Without a realm, every realm is scanned;
+with a realm, only that one.
+
+A scan in which no realm could be scanned exits with code 2, also with
+--allow-failures: a run that looked at nothing says nothing about security. A
+realm that failed while another was scanned is forgiven by --allow-failures.
+
+Arguments:
+  host                       AM base URL, e.g.: https://cdk.iam.example.com/am.
+                             To use a connection profile, just specify a unique
+                             substring or alias.
+  realm                      Realm. Specify realm as '/' for the root realm or
+                             'realm' or '/parent/child' otherwise. (default:
+                             "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                   Username to login with. Must be an admin user with
+                             appropriate rights to manage authentication
+                             journeys/trees. If given without a password, and it
+                             matches the username already stored in the
+                             connection profile for the target host, frodo uses
+                             that profile's stored password instead of requiring
+                             it on the command line.
+  password                   Password.
+
+Options:
+  --allow-custom-automatic   Enable explicitly declared custom automatic
+                             mitigation plans. (default: false)
+  --allow-failures           Report operations that fail, but still exit with
+                             code 0. Without this option the command runs every
+                             operation, prints a summary of what failed and
+                             exits with code 1.
+  -b, --baseline <file>      Baseline file to compare. Default:
+                             .frodo/security-scan/<connection alias or
+                             host>.baseline.json, which is refused when it was
+                             made for another host or deployment type; a file
+                             named here only gets a warning.
+  --catalogue <file...>      Customer check or layer JSON files.
+  --checks <id...>           Run only the named checks.
+  --fail-on <risk>           Fail on new or reopened findings at this risk.
+                             (choices: "critical", "high", "medium", "low",
+                             "review", "info", default: "high")
+  --families <name...>       Run only the named check families.
+  --json                     Output in JSON format: an array with the report of
+                             each realm that was scanned ([] when none was), or
+                             the report itself when a realm is named.
+  --no-custom-layer-warning  Silence only run-level custom-layer warnings.
+  --policy <file>            Policy override JSON file.
+  --references               Show finding guide references. (default: false)
+  --risk <risk>              Display findings at or above this risk without
+                             changing counts. (choices: "critical", "high",
+                             "medium", "low", "review", "info")
+  --strict-catalogue         Exit 2 when any definition is not loaded. (default:
+                             false)
+  -h, --help                 Help
+  -hh, --help-more           Help with all options.
+  -hhh, --help-all           Help with all options, environment variables, and
+                             usage examples.
+"
+`;

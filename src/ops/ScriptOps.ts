@@ -32,7 +32,9 @@ import {
   updateProgressIndicator,
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import {
   createScriptFilter,
   filterScriptExport,
@@ -62,7 +64,6 @@ const {
   importScripts,
   deleteScript,
   deleteScriptByName,
-  deleteScripts,
 } = frodo.script;
 const { readScriptBindings, readScriptTypes } = frodo.scriptType;
 
@@ -1093,8 +1094,27 @@ function scriptNameOf(error: FrodoError): string | undefined {
 }
 
 /**
- * Delete all non-default scripts. A script that cannot be deleted does not stop
- * the others; one summary names the scripts that failed.
+ * Refuse a listed script whose id is not a plain name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md, an id selector is a plain name in every command), before any request is sent for it: the id is
+ * put into the path of the delete as the tenant listed it, and the library does not look at it when it deletes.
+ * @param {OperationRun} run the run that counts the failed item
+ * @param {ScriptLike} script the listed script
+ * @returns {boolean} true when the script was refused (it is a failed item of the run and the caller skips it)
+ */
+function refuseListedScript(run: OperationRun, script: ScriptLike): boolean {
+  return refuseListedId({
+    run,
+    subject: 'Script',
+    listedId: script._id,
+    label: `script ${printable(script.name)} (${printable(script._id)})`,
+    where: ` in realm '${printable(state.getRealm())}'`,
+  });
+}
+
+/**
+ * Delete all non-default scripts, or the ones that match the filters and the prefixes. The scripts are read first and
+ * deleted one by one, as the library deletes all of them: a script whose id is not a plain name is refused and no
+ * request is sent for it, a script that cannot be deleted does not stop the others, and one summary names the scripts
+ * that failed.
  * @param {ScriptFilters} filters Optional filters (language, context, evaluator version)
  * @param {boolean} allowFailures True to succeed although some scripts could not be deleted (the failures are still summarised)
  * @param {string[]} prefixes Optional name prefixes: only the scripts whose name starts with one of them are deleted
@@ -1112,22 +1132,24 @@ export async function deleteAllScripts(
   );
   const run = new OperationRun({ unit: 'script', allowFailures });
   try {
-    if (hasScriptFilters(filters) || prefixes.length > 0) {
-      const scripts = withPrefix(
-        await readFilteredNonDefaultScripts(filters),
-        prefixes
-      );
-      let deleted = 0;
-      for (const script of scripts) {
-        try {
-          await deleteScript(script._id);
-          deleted++;
-          run.recordSuccess();
-        } catch (error) {
-          printError(error);
-          run.recordFailure(script.name, causeOf(error));
-        }
+    const filtered = hasScriptFilters(filters) || prefixes.length > 0;
+    const scripts = withPrefix(
+      await readFilteredNonDefaultScripts(filters),
+      prefixes
+    );
+    let deleted = 0;
+    for (const script of scripts) {
+      if (refuseListedScript(run, script)) continue;
+      try {
+        await deleteScript(script._id);
+        deleted++;
+        run.recordSuccess();
+      } catch (error) {
+        printError(error);
+        run.recordFailure(printable(script.name), causeOf(error));
       }
+    }
+    if (filtered) {
       stopProgressIndicator(
         spinnerId,
         run.hasFailures
@@ -1135,18 +1157,15 @@ export async function deleteAllScripts(
           : `Deleted ${scripts.length} matching non-default script${scripts.length === 1 ? '' : 's'}.`,
         run.hasFailures ? 'fail' : 'success'
       );
-      return run.finish();
+    } else {
+      stopProgressIndicator(
+        spinnerId,
+        run.hasFailures
+          ? `Deleted ${deleted} non-default scripts.`
+          : `Deleted all non-default scripts.`,
+        run.hasFailures ? 'fail' : 'success'
+      );
     }
-    const deletedScripts = await deleteScripts(
-      run.resultCallback(scriptNameOf)
-    );
-    stopProgressIndicator(
-      spinnerId,
-      run.hasFailures
-        ? `Deleted ${deletedScripts.length} non-default scripts.`
-        : `Deleted all non-default scripts.`,
-      run.hasFailures ? 'fail' : 'success'
-    );
     return run.finish();
   } catch (error) {
     stopProgressIndicator(spinnerId, `Error: ${error.message}`, 'fail');
@@ -1173,10 +1192,11 @@ function withPrefix(scripts: ScriptLike[], prefixes: string[]): ScriptLike[] {
  * Show the scripts that deleting all non-default scripts would delete, deleting
  * nothing: every script that matches the filters and the prefixes, in any
  * language, and how many there are of each context. A realm without a matching
- * script is not an error.
+ * script is not an error. A script whose id is not a plain name is named as the
+ * delete names it (it is not deleted and no request is sent for it) and fails the plan.
  * @param {ScriptFilters} filters Optional filters (language, context, evaluator version)
  * @param {string[]} prefixes Optional name prefixes
- * @returns {Promise<boolean>} false if the scripts cannot be read, true otherwise
+ * @returns {Promise<boolean>} false if the scripts cannot be read or a listed id is refused, true otherwise
  */
 export async function printScriptDeletePlan(
   filters: ScriptFilters = {},
@@ -1191,24 +1211,29 @@ export async function printScriptDeletePlan(
       printMessage('No scripts found to delete.');
       return true;
     }
+    const run = new OperationRun({ unit: 'script' });
     const countsByContext = new Map<string, number>();
     for (const script of [...scripts].sort((a, b) =>
       a.context.localeCompare(b.context)
     )) {
+      if (refuseListedScript(run, script)) continue;
+      run.recordSuccess();
       printMessage(
-        `Dry run: Deleting script ${script.name} (${script._id}) in realm ${state.getRealm()}`
+        `Dry run: Deleting script ${printable(script.name)} (${script._id}) in realm ${state.getRealm()}`
       );
       countsByContext.set(
         script.context,
         (countsByContext.get(script.context) ?? 0) + 1
       );
     }
-    let summary = '--- Scripts Deletion Summary by Type ---';
-    for (const [context, count] of countsByContext) {
-      summary += `\n- ${context}: ${count}`;
+    if (countsByContext.size > 0) {
+      let summary = '--- Scripts Deletion Summary by Type ---';
+      for (const [context, count] of countsByContext) {
+        summary += `\n- ${context}: ${count}`;
+      }
+      printMessage(summary);
     }
-    printMessage(summary);
-    return true;
+    return run.finish();
   } catch (error) {
     printError(error);
   }

@@ -66,6 +66,9 @@ describe('isPlainName', () => {
     ['a\u200eb', 'a left-to-right mark'],
     ['co\u00adop', 'a soft hyphen'],
     ['\u2764\ufe0f', 'a variation selector'],
+    // a format character that is not default-ignorable, among other characters: it shows nothing alone and is part of a name next to others
+    ['a\u0600b', 'an Arabic number sign inside'],
+    ['\u0600\u0661', 'an Arabic number sign before a digit, as it is written'],
   ])('%j (%s) is a plain name', (name) => {
     expect(isPlainName(name)).toBe(true);
   });
@@ -123,6 +126,14 @@ describe('isPlainName', () => {
     ['\u3164', 'a Hangul filler alone'],
     ['\uffa0', 'a halfwidth Hangul filler alone'],
     ['\u2800', 'a braille blank alone'],
+    // a format character (`\p{Cf}`) that the Unicode default-ignorable set does not hold: nothing of it can be seen either
+    ['\u0600', 'an Arabic number sign alone'],
+    ['\u06dd', 'an Arabic end of ayah alone'],
+    ['\u070f', 'a Syriac abbreviation mark alone'],
+    ['\ufff9', 'an interlinear annotation anchor alone'],
+    ['\u{110bd}', 'a Kaithi number sign alone'],
+    ['\u{13430}', 'an Egyptian hieroglyph vertical joiner alone'],
+    ['\u0600\u06dd \u070f', 'format characters and a blank alone'],
     [
       '\u034f\u2800\u3164',
       'a grapheme joiner, a braille blank and a Hangul filler',
@@ -188,6 +199,18 @@ describe('isBlankText', () => {
     ['\u180b'],
     ['\u{e0020}'],
     [' \u3164\u2800\u200b '],
+    // format characters that are not default-ignorable (the four sets of \p{Cf} that the default-ignorable set leaves out)
+    ['\u0600'],
+    ['\u0605'],
+    ['\u06dd'],
+    ['\u070f'],
+    ['\u0890'],
+    ['\u08e2'],
+    ['\ufff9\ufffa\ufffb'],
+    ['\u{110bd}'],
+    ['\u{110cd}'],
+    ['\u{13430}\u{1343f}'],
+    [' \u0600\u200b '],
   ])('%j shows nothing', (text) => {
     expect(isBlankText(text)).toBe(true);
   });
@@ -205,6 +228,8 @@ describe('isBlankText', () => {
     ['a\u2800'],
     ['\u2800\u2800a'],
     ['\ud55c\u3164\uad6d'],
+    ['a\u0600'],
+    ['\u0600\u0661'],
   ])('%j shows something', (text) => {
     expect(isBlankText(text)).toBe(false);
   });
@@ -253,6 +278,36 @@ describe('printable', () => {
     expect(printable('a\u200bb')).toBe('a\\u200bb');
     expect(printable('\ufeffa')).toBe('\\ufeffa');
   });
+
+  test('writes the line separator and the paragraph separator out: they end a line in a log or a terminal as a line feed does, and are controls for holdsControlCharacter', () => {
+    expect(printable('a\u2028b')).toBe('a\\u2028b');
+    expect(printable('a\u2029b')).toBe('a\\u2029b');
+    expect(printable('\u2028\u2029')).toBe('\\u2028\\u2029');
+    // every text that holdsControlCharacter holds one that printable writes out, so that a refused id never shows one raw
+    for (const text of [
+      'a\u0001b',
+      'a\u007fb',
+      'a\u0085b',
+      'a\u2028b',
+      'a\u2029b',
+    ]) {
+      expect(holdsControlCharacter(text)).toBe(true);
+      expect(printable(text)).not.toMatch(
+        /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
+      );
+    }
+  });
+
+  test.each(
+    [
+      0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069,
+    ].map((code) => [code.toString(16), code])
+  )(
+    'writes the text direction control U+%s out, so that a name cannot reorder the line that shows it',
+    (hex, code) => {
+      expect(printable(`a${String.fromCodePoint(code)}b`)).toBe(`a\\u${hex}b`);
+    }
+  );
 
   test('writes every format character out in a message, also the ones that a name may hold: a joiner, a non-joiner, a mark, a soft hyphen', () => {
     expect(printable('a\u200cb')).toBe('a\\u200cb');

@@ -1,6 +1,7 @@
 import { FrodoStubCommand } from '../../FrodoCommand';
 import AccessConfig from './config-manager-pull-access-config';
 import Agents from './config-manager-pull-agents';
+import AiAgents from './config-manager-pull-aiagents';
 import All from './config-manager-pull-all';
 import AllStatic from './config-manager-pull-all-static';
 import Applications from './config-manager-pull-applications';
@@ -58,6 +59,7 @@ export default function setup() {
   program.addCommand(AllStatic().name('all-static'));
   program.addCommand(AccessConfig().name('access-config'));
   program.addCommand(Agents().name('agents'));
+  program.addCommand(AiAgents().name('aiagents'));
   program.addCommand(
     Applications().name('apps').withAlias('applications', 'transition')
   );

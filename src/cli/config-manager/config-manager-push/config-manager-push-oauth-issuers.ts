@@ -3,6 +3,7 @@ import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportTrustedJwtIssuers } from '../../../ops/OAuth2TrustedJwtIssuerConfigOps';
 import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { KEY_SET_PUSH_SENTENCE } from '../../../utils/PlaceholderValues';
 import { FrodoCommand } from '../../FrodoCommand';
@@ -41,9 +42,14 @@ export default function setup() {
         `  Push from a config directory other than the working directory:\n` +
         c.command(
           `  $ frodo config push oauth-issuers -D ./config ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push oauth-issuers -D ./config --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .multiOp()
+    .writesEsvPlaceholders({ files: true })
     .usesRealm()
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(

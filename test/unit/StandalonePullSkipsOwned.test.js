@@ -40,6 +40,24 @@ const dir = (rel) => {
   return target;
 };
 
+const realLib = await import('@rockcarver/frodo-lib');
+
+// the agents of every type but the OAuth2 client are the library's pull: for each entry that `select` names one file
+const pullAgentsConfig = jest.fn(async (_realm, select) => ({
+  fileSet: {
+    files: Object.entries(select ?? {}).flatMap(([realm, types]) =>
+      Object.entries(types).flatMap(([type, ids]) =>
+        ids.map((id) => ({
+          path: `realms/${realm === '/' ? 'root' : realm}/realm-config/agents/${type}/${id}.json`,
+          content: `${JSON.stringify({ _id: id, type })}\n`,
+        }))
+      )
+    ),
+    ownedFolders: [],
+  },
+  findings: [],
+}));
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
   class FrodoError extends Error {
     constructor(message, original) {
@@ -72,6 +90,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
         findFilesByName: () => [],
         isBase64Encoded: () => false,
         json: { mergeDeep: (a, b) => ({ ...a, ...b }) },
+        assertFileSetPath: realLib.frodo.utils.assertFileSetPath,
       },
       realm: { readRealms: async () => world.realms.map((name) => ({ name })) },
       app: {
@@ -93,6 +112,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => {
           type,
         })),
         importAgent: jest.fn(),
+        pullAgentsConfig,
       },
       saml2: {
         entityProvider: {

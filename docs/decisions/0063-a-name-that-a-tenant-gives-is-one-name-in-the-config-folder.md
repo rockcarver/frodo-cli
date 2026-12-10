@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-11-23
+status: accepted
+date: 2026-12-05
 decision-makers:
   - maintainers
 applies-to:
@@ -15,6 +15,7 @@ applies-to:
 issues:
   - rockcarver/frodo-cli#1264
   - rockcarver/frodo-cli#1365
+seal: sha256-g1:75a6f58b43d55c72646420f541de0e08370784d6555affeb9dd625879dc41975
 ---
 
 # A name that a tenant gives is one name in the config folder

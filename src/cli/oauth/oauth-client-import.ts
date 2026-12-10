@@ -1,4 +1,5 @@
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   importFirstOAuth2ClientFromFile,
@@ -6,6 +7,7 @@ import {
   importOAuth2ClientsFromFile,
   importOAuth2ClientsFromFiles,
 } from '../../ops/OAuth2ClientOps';
+import c from '../../utils/ColorTheme';
 import { printMessage, verboseMessage } from '../../utils/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -40,7 +42,22 @@ export default function setup() {
       options: ['all', 'allSeparate', 'appId', 'file'],
       purpose: 'what to import',
     })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Import all OAuth2 clients from separate files in the current directory using a connection profile:\n` +
+        c.command(`  $ frodo oauth client import -A ${s.connId} ${s.realm}\n`) +
+        `  Import them and log in with AM base URL, username, and password:\n` +
+        c.command(
+          `  $ frodo oauth client import -A ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Import OAuth2 clients whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the import refuses such a script):\n` +
+        c.command(
+          `  $ frodo oauth client import -A --allow-unresolved-esv ${s.connId} ${s.realm}\n`
+        )
+    )
     .multiOp()
+    .writesEsvPlaceholders()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

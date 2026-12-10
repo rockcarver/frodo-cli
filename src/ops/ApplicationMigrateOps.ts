@@ -6,6 +6,7 @@ import {
   nameInFolder,
   pulledFilePath,
   realmFolderOf,
+  sameOnAnyFileSystem,
 } from '../utils/ConfigTreePath';
 import { printError, printMessage, verboseMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
@@ -174,8 +175,8 @@ async function readTenant(
       const planned: PlannedApplication = { realm, record, label };
       try {
         const folderName = applicationFolderName(record.name);
-        // a file system may ignore case, so names that differ only in case share a folder too
-        const key = folderName.toLowerCase();
+        // a file system may ignore case (and fold it in full), so names that differ only so share a folder too
+        const key = sameOnAnyFileSystem(folderName);
         if (folders.has(key)) {
           planned.problem = `its folder name collides with the application '${folders.get(key)}'`;
         } else {

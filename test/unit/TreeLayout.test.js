@@ -43,6 +43,8 @@ const {
   readTreeMarker,
   writeTreeMarker,
 } = await import('../../src/utils/TreeLayout.ts');
+const { DEDICATED_AGENT_KINDS } =
+  await import('../../src/ops/DedicatedAgentKinds.ts');
 const {
   DEFAULT_CONFIG_MANAGER_APPLICATION_LAYOUT,
   getConfigManagerApplicationLayout,
@@ -267,6 +269,156 @@ describe('a new tree', () => {
     it('counts a realm of the tree even when another realm holds only CIMD profiles', () => {
       mkdir('realms', 'alpha', 'realm-config', 'agents', 'CIMDProfile');
       mkdir('realms', 'bravo', 'realm-config', 'agents', 'WebAgent');
+      fs.writeFileSync(
+        path.join(
+          tree,
+          'realms',
+          'bravo',
+          'realm-config',
+          'agents',
+          'WebAgent',
+          'web-a.json'
+        ),
+        '{}'
+      );
+      expect(classifyTree(tree)).toBe('legacy');
+    });
+  });
+
+  describe('the folders of the agent types in a realm', () => {
+    const agentsDir = (realm = 'alpha') => [
+      'realms',
+      realm,
+      'realm-config',
+      'agents',
+    ];
+    const addFile = (folder, name = 'one.json') =>
+      fs.writeFileSync(path.join(tree, ...agentsDir(), folder, name), '{}');
+
+    // the types that have a command of their own: an application owns none of them
+    const COMMAND_TYPES = [
+      'CIMDProfile',
+      'TrustedJwtIssuer',
+      'SoftwarePublisher',
+      'AIAgent',
+    ];
+    // the other types of the agents commands, which an application does not own either
+    const OTHER_AGENT_TYPES = [
+      '2.2_Agent',
+      'IdentityGatewayAgent',
+      'J2EEAgent',
+      'OAuth2Thing',
+      'RemoteConsentAgent',
+      'SharedAgent',
+      'SoapSTSAgent',
+      'WebAgent',
+    ];
+
+    it('has a folder of each type that has a command of its own that does not count, empty', () => {
+      for (const agentType of COMMAND_TYPES) {
+        fs.rmSync(tree, { recursive: true, force: true });
+        fs.mkdirSync(tree);
+        mkdir(...agentsDir(), agentType);
+        expect([agentType, classifyTree(tree)]).toEqual([agentType, 'new']);
+      }
+    });
+
+    it('has a folder of each type that has a command of its own that does not count, with files', () => {
+      for (const agentType of COMMAND_TYPES) {
+        fs.rmSync(tree, { recursive: true, force: true });
+        fs.mkdirSync(tree);
+        mkdir(...agentsDir(), agentType);
+        addFile(agentType);
+        expect([agentType, classifyTree(tree)]).toEqual([agentType, 'new']);
+      }
+    });
+
+    it('lists exactly the types of the table of the types that have a command of their own', () => {
+      expect(Object.keys(DEDICATED_AGENT_KINDS).sort()).toEqual(
+        [...COMMAND_TYPES].sort()
+      );
+    });
+
+    it('counts the empty folder of no other type that an application cannot own', () => {
+      for (const agentType of [
+        ...OTHER_AGENT_TYPES,
+        'AnyTypeALaterDeploymentAdds',
+      ]) {
+        fs.rmSync(tree, { recursive: true, force: true });
+        fs.mkdirSync(tree);
+        mkdir(...agentsDir(), agentType);
+        expect([agentType, classifyTree(tree)]).toEqual([agentType, 'new']);
+      }
+    });
+
+    it('counts all of them together, as one pull of every type leaves them', () => {
+      for (const agentType of [...COMMAND_TYPES, ...OTHER_AGENT_TYPES]) {
+        mkdir(...agentsDir(), agentType);
+      }
+      expect(classifyTree(tree)).toBe('new');
+      expect(decideApplicationLayout(tree, 'folders')).toEqual({
+        tree: 'new',
+        layout: 'folders',
+        createMarker: true,
+      });
+    });
+
+    it.each(OTHER_AGENT_TYPES)(
+      'still makes the tree a legacy tree when the folder of %s holds a file',
+      (agentType) => {
+        mkdir(...agentsDir(), agentType);
+        addFile(agentType);
+        expect(classifyTree(tree)).toBe('legacy');
+      }
+    );
+
+    it.each(COMMAND_TYPES)(
+      'still makes the tree a legacy tree when the folder of %s is beside a folder of another type that holds a file',
+      (agentType) => {
+        mkdir(...agentsDir(), agentType);
+        mkdir(...agentsDir(), 'WebAgent');
+        addFile('WebAgent');
+        expect(classifyTree(tree)).toBe('legacy');
+      }
+    );
+
+    it('makes the tree a legacy tree when the folder of the OAuth2 clients is there, empty or not, beside the others', () => {
+      mkdir(...agentsDir(), 'OAuth2Client');
+      expect(classifyTree(tree)).toBe('legacy');
+      addFile('OAuth2Client', 'zion-client.json');
+      expect(classifyTree(tree)).toBe('legacy');
+      for (const agentType of COMMAND_TYPES) mkdir(...agentsDir(), agentType);
+      expect(classifyTree(tree)).toBe('legacy');
+    });
+
+    it.each(COMMAND_TYPES)(
+      'still makes the tree a legacy tree when the folder of %s is beside the SAML providers of the realm',
+      (agentType) => {
+        mkdir(...agentsDir(), agentType);
+        mkdir('realms', 'alpha', 'realm-config', 'saml');
+        expect(classifyTree(tree)).toBe('legacy');
+      }
+    );
+
+    it('makes the tree a legacy tree when what is called after a type is a file, not a folder', () => {
+      for (const agentType of [...COMMAND_TYPES, 'WebAgent']) {
+        fs.rmSync(tree, { recursive: true, force: true });
+        fs.mkdirSync(tree);
+        mkdir(...agentsDir());
+        fs.writeFileSync(path.join(tree, ...agentsDir(), agentType), 'a file');
+        expect([agentType, classifyTree(tree)]).toEqual([agentType, 'legacy']);
+      }
+    });
+
+    it('does not let an empty folder in the SAML directory pass for an empty folder of a type', () => {
+      mkdir('realms', 'alpha', 'realm-config', 'saml', 'WebAgent');
+      expect(classifyTree(tree)).toBe('legacy');
+    });
+
+    it('counts a realm of the tree even when another realm holds only empty folders of types', () => {
+      mkdir(...agentsDir('alpha'), 'TrustedJwtIssuer');
+      mkdir(...agentsDir('alpha'), 'WebAgent');
+      mkdir(...agentsDir('bravo'), 'OAuth2Client');
       expect(classifyTree(tree)).toBe('legacy');
     });
   });
@@ -409,6 +561,29 @@ describe('the folder of an application', () => {
     expect(findApplicationFolderCollisions(['Zion', 'zion', 'matrix'])).toEqual(
       [{ folder: 'zion', names: ['Zion', 'zion'] }]
     );
+  });
+
+  // a disk that folds case in full takes these pairs for one folder (https://github.com/rockcarver/frodo-lib/issues/1159)
+  it.each([
+    ['a sharp s and two s', 'Stra\u00dfe', 'Strasse', 'strasse'],
+    ['the ligature of f and i and fi', '\ufb01nd', 'find', 'find'],
+    ['the ligature of f, f and i and ffi', 'o\ufb03ce', 'office', 'office'],
+    ['an n with a leading apostrophe and its two letters', '\u0149', '\u02bcn', '\u02bcn'],
+    ['a final sigma and a sigma', '\u03c2', '\u03c3', '\u03c3'],
+  ])('collides when two names are one folder on a disk that folds case in full: %s', (_what, one, other, folder) => {
+    expect(findApplicationFolderCollisions([one, 'unrelated', other])).toEqual([
+      { folder, names: [one, other].sort() },
+    ]);
+    expect(findApplicationFolderCollisions([other, one])).toEqual([
+      { folder, names: [one, other].sort() },
+    ]);
+  });
+
+  it('keeps the dotless i and i apart, and a sharp s and one s', () => {
+    expect(findApplicationFolderCollisions(['\u0131', 'i', 'I'])).toEqual([
+      { folder: 'i', names: ['I', 'i'] },
+    ]);
+    expect(findApplicationFolderCollisions(['\u00df', 's'])).toEqual([]);
   });
 
   it('does not collide for distinct names, and counts a repeated name once', () => {

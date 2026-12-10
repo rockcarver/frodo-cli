@@ -75,6 +75,7 @@ const SIGNATURES = [
   'id -i, --entity-id -> entityId',
   'id -i, --exporter-id -> exporterId',
   'id -i, --feature-id -> featureId',
+  'id -i, --finding-id -> findingId',
   'id -i, --id -> id',
   'id -i, --idp-id -> idpId',
   'id -i, --issuer-id -> issuerId',
@@ -89,6 +90,7 @@ const SIGNATURES = [
   'id -i, --realm-id -> realmId',
   'id -i, --role-id -> roleId',
   'id -i, --schedule-id -> scheduleId',
+  'id -i, --scope-id -> scopeId',
   'id -i, --script-id -> scriptId',
   'id -i, --secret-id -> secretId',
   'id -i, --secretstore-id -> secretstoreId',
@@ -115,6 +117,7 @@ const SIGNATURES = [
   'name -n, --node-name -> nodeName',
   'name -n, --realm-name -> realmName',
   'name -n, --role-name -> roleName',
+  'name -n, --scope-name -> scopeName',
   'name -n, --script-name -> scriptName',
   'name -n, --template-name -> templateName',
   'name -n, --theme-name -> themeName',
@@ -137,6 +140,8 @@ const NOT_AN_OBJECT = {
   '--backup-dir <dir>': 'a folder',
   '--basic-password [secret]': 'a credential',
   '--bind-host <host>': 'a host of the server that is started',
+  '--catalogue <file...>': 'local customer catalogue layer files',
+  '--checks <id...>': 'a filter that limits the security checks to run',
   '--claims-config <file>': 'a file',
   '--clear <command-path>':
     'a command path that names saved defaults in the local file',
@@ -161,9 +166,11 @@ const NOT_AN_OBJECT = {
     'a filter on the scripts that are listed or exported, matched in memory',
   '--exclude-domains <domain...>':
     'a filter on the skill domains of the server that is started',
+  '--expires <date>': 'an acknowledgement expiry date',
   '--external-idp-audience <audience>':
     'a claim that tokens are validated against',
   '--external-idp-issuer <url>': 'a URL of a third-party provider',
+  '--families <name...>': 'a filter that limits the security check families to run',
   '--icon <icon>': 'free text, written into a body',
   '--idm-host <idm-host>': 'a URL',
   '--include-domains <domain...>':
@@ -189,14 +196,17 @@ const NOT_AN_OBJECT = {
   '--object-type <type>': 'a filter on the skills that the server lists',
   '--on-retrieve-script <file>': 'a file',
   '--on-store-script <file>': 'a file',
+  '--owner <who>': 'the free-text owner of a baseline acknowledgement',
   '--passphrase <passphrase>': 'a credential',
   '--password [password]': 'a credential',
+  '--policy <file>': 'a local security policy override file',
   '--port <port>': 'a number',
   '--private-key <file>': 'a file',
   '--public-url <url>': 'a URL',
   '--query-fields <csv>': 'a list of fields, written into a body',
   '--query-filter <filter>':
     'a query filter that is written into the schema of a relationship, never put into a path',
+  '--reason <text>': 'the free-text reason for a baseline acknowledgement',
   '--reverse-description <text>': 'free text',
   '--reverse-query-fields <csv>': 'a list of fields, written into a body',
   '--reverse-title <text>': 'free text',
@@ -218,6 +228,7 @@ const NOT_AN_OBJECT = {
   '-D, --directory <directory>': 'a folder',
   '-E, --env <key=value>': 'an environment value, not an object',
   '-O, --output-file <file>': 'a file',
+  '-b, --baseline <file>': 'a local security baseline file',
   '-b, --begin-timestamp <beginTs>': 'a time',
   '-c, --sources <sources>':
     'a filter on the log sources, sent as a query parameter of the log request',
@@ -295,6 +306,8 @@ const PINNED_OBJECT_ROWS = {
   'frodo idm schema relationship update::targetObject': 'id',
   'frodo node type describe::nodeType': 'id',
   'frodo node type describe::nodeTypeVersion': 'id',
+  'frodo security baseline accept::check': 'id',
+  'frodo security baseline accept::realm': 'realm',
   'frodo realm add-custom-domain::domain': 'name',
   'frodo realm remove-custom-domain::domain': 'name',
   'frodo script export::script': 'name',
@@ -580,7 +593,7 @@ describe('the selector options of the command tree', () => {
     expect(inTable.length).toBe(Object.keys(PINNED_OBJECT_ROWS).length);
     expect(closed.length).toBeGreaterThan(300);
     expect(named.length).toBeGreaterThan(500);
-    expect(new Set(inTable.map((o) => o.option.flags)).size).toBe(20);
+    expect(new Set(inTable.map((o) => o.option.flags)).size).toBe(22);
     expect(new Set(named.map((o) => o.option.flags)).size).toBe(
       Object.keys(NOT_AN_OBJECT).length
     );

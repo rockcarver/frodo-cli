@@ -164,7 +164,7 @@ Error updating bravo realm script
 • Finished importing bravo realm journeys
 ✔ Finished Importing Everything to root-bravo realm!
 ✔ Finished Importing all other AM config entities!
-4 of 62 items failed:
+4 of 61 items failed:
   - Error updating alpha realm script: This operation is not available in PingOne Advanced Identity Cloud.
   - Error updating alpha realm script: This operation is not available in PingOne Advanced Identity Cloud.
   - Error updating bravo realm script: Request failed with status code 502

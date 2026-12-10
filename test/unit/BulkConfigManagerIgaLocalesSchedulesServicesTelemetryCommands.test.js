@@ -53,11 +53,20 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
     usesRealm() {
       return this;
     }
+    // adds --allow-unresolved-esv on a command that writes text or files that can name an ESV placeholder; the mock only lets the chain go on
+    writesEsvPlaceholders() {
+      return this;
+    }
     multiOp() {
       this.multiOpCalled = true;
       return this;
     }
   },
+}));
+// the help of some commands colours its usage examples (src/utils/ColorTheme.ts reads the
+// library's terminal theme when it is imported, which this test's library mock does not have)
+jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+  default: { command: (text) => text },
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,

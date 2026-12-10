@@ -42,6 +42,7 @@ import {
   missingNodesOf,
   missingNodesReason,
 } from '../utils/JourneyExportErrors';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import {
   isPlainName,
@@ -1183,17 +1184,28 @@ async function deleteAllJourneys(
     }
 
     try {
-      const orphans = await frodo.authn.node.findOrphanedNodes();
+      const listed = await frodo.authn.node.findOrphanedNodes();
       const describeNode = (node: NodeSkeleton) =>
         `orphaned node '${node._id}' (${node._type._id}${node._type.version ? ` ${node._type.version}` : ''}) in realm '${currentRealm}'`;
-      if (orphans.length === 0) {
+      // the library puts the id of a node into the path of the delete as it is: a node whose id is not a plain name is refused
+      const orphans = listed.filter(
+        (node) =>
+          !refuseListedId({
+            run,
+            subject: 'The orphaned node',
+            listedId: node._id,
+            label: `orphaned node ${shownIdInSingleQuotes(node._id)} (${printable(node._type._id)}) in realm '${printable(currentRealm)}'`,
+            where: ` in realm '${printable(currentRealm)}'`,
+          })
+      );
+      if (listed.length === 0) {
         printMessage(`No orphaned nodes found in realm '${currentRealm}'.`);
       } else if (dryRun) {
         for (const node of orphans) {
           printMessage(`Dry run: would delete ${describeNode(node)}.`);
         }
         orphanCount += orphans.length;
-      } else {
+      } else if (orphans.length > 0) {
         const failed = new Set(
           (
             await frodo.authn.node.removeOrphanedNodes(

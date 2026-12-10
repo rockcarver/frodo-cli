@@ -20,6 +20,8 @@ Commands:
   access-config              [Experimental] Import access configuration.
   agents                     [Experimental] Import agents from the files written
                              by pull.
+  aiagents                   [Experimental] Import AI agents from the files
+                             written by pull.
   all-static                 [Experimental] Import all static configuration.
   apps                       [Experimental] Import applications, one folder per
                              application with the objects it owns. (formerly:

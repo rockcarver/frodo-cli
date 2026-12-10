@@ -50,6 +50,10 @@ updates:
           - "cli-progress"
           - "fs-extra"
           - "jest"
+          # The sequencer of the CI test shards is a direct devDependency at
+          # the exact version that Jest uses: it has to arrive in the same
+          # pull request as Jest and move to the same version.
+          - "@jest/test-sequencer"
           - "loglevel"
           - "map-stream"
           - "replaceall"
