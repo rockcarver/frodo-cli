@@ -46,6 +46,18 @@ export const LABELS = [
     why: 'the same command line as the test pinned 0_D, run without a realm: the label keeps the two recordings apart',
   },
   {
+    file: 'config-manager-pull-connector-definitions.e2e.test.js',
+    cmd: 'frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir1 -i Azure',
+    pin: '0_D',
+    why: 'a named pull reads the list of the connector definitions and keeps one, so it replays the recording of the pull of all of them; the recording 0_D_n of the read by name stays unused',
+  },
+  {
+    file: 'config-manager-push-connector-mappings.e2e.test.js',
+    cmd: 'frodo config-manager push connector-mappings -D test/e2e/exports/fr-config-manager/forgeops -m forgeops -y',
+    pin: '0_D_m',
+    why: 'the same command line as the recording, with -y: a push of all the mappings reads the sync configuration of the tenant first and asks when the folder lacks a mapping that the tenant holds, and the recording holds no such read; -y asks nothing and reads nothing, so the recording replays',
+  },
+  {
     file: 'config-manager-pull-cimd-profiles.e2e.test.js',
     cmd: 'frodo config-manager pull oauth-cimd-profiles -i zz-e2e-cimd -D cimdProfilesTestDir1',
     pin: 'pullOne',
@@ -568,13 +580,6 @@ export const RENAMED = [
     why: SELECTORS_RECORD_WHY,
   },
   {
-    file: 'config-manager-pull-connector-definitions.e2e.test.js',
-    cmd: 'frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir1 -i Azure',
-    was: 'frodo config-manager pull connector-definitions -D configManagerExportConnectorDefinitionsDir1 -n Azure',
-    pin: '0_D_n',
-    why: SELECTORS_RECORD_WHY,
-  },
-  {
     file: 'config-manager-pull-org-privileges.e2e.test.js',
     cmd: 'frodo config-manager pull org-privileges -i alphaOrgPrivileges -D configManagerExportOrgPrivilegesDir1',
     was: 'frodo config-manager pull org-privileges -n alphaOrgPrivileges -D configManagerExportOrgPrivilegesDir1',
@@ -738,10 +743,10 @@ export const RENAMED = [
   },
   {
     file: 'config-manager-push-remote-proxies.e2e.test.js',
-    cmd: 'frodo config-manager push remote-proxies -i zz-e2e-proxy -D test/e2e/exports/fr-config-manager/cloud',
+    cmd: 'frodo config-manager push remote-proxies -i zz-e2e-proxy -D test/e2e/exports/fr-config-manager/cloud --allow-unresolved-esv',
     was: 'frodo config-manager push remote-proxies -n zz-e2e-proxy -D test/e2e/exports/fr-config-manager/cloud',
     pin: '0_n_D',
-    why: SELECTORS_RECORD_WHY,
+    why: `${SELECTORS_RECORD_WHY}; also, the library's push reads the lists of ESVs before it writes a proxy whose file names one, and the recording holds no such read, so the test passes --allow-unresolved-esv (the library then makes no ESV request); a recording with the two reads replaces the option.`,
   },
   {
     file: 'config-manager-pull-authz-policies.e2e.test.js',

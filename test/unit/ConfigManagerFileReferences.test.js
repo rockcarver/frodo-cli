@@ -10,7 +10,7 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * relative to, and a value that a file gives as the name of another object of the tree (a script id
  * in a journey node, the id of a circle of trust, the id of a mapping that an application owns, the
  * language and version of terms and conditions) names a file of its own folder. The push commands
- * and the functions that `push applications` shares are run here, one row for each of the 21 places
+ * and the functions that `push applications` shares are run here, one row for each of the 19 places
  * that read such a file, on a real temporary tree with the library a fake that records what it is
  * asked to send. The functions of the library that rewrite a path (`getFilePath` reads `\` as `/` and
  * removes every `C:`) and read a file (`readJsonFile`) are the real ones, so a path that the library
@@ -31,7 +31,10 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * ConfigManagerFileReferencesFakeTenant.test.js. The scripts of schedules and endpoints (S12 to S14) are not rows here: `push
  * schedules` and `push endpoints` run through the file-set functions of the library, and the table of
  * ConfigManagerObjectFoldersFakeTenant.test.js runs a reference that leaves the folder, and one to a file that is not there,
- * against the real command.
+ * against the real command. The scripts of the mappings (S1 and S2 of `push connector-mappings`) are rows here again: the
+ * library reads them, and the CLI refuses a reference that leaves the folder before the library reads it, so the library's push
+ * is a fake that reads the folders through the reader it is given, as the real one does (the real library is run in
+ * ConfigManagerFileReferencesFakeTenant.test.js and ConfigManagerConnectorSideFakeTenant.test.js).
  */
 
 const printed = [];
@@ -93,6 +96,8 @@ const lib = {
       realLib.frodo.utils.getFilePath(file, mkdirs),
     getWorkingDirectory: () => realLib.frodo.utils.getWorkingDirectory(),
     readJsonFile: (file) => realLib.frodo.utils.readJsonFile(file),
+    // the reader of the file set (what the library's push of the mappings reads through) checks every path it is given
+    assertFileSetPath: (setPath) => realLib.frodo.utils.assertFileSetPath(setPath),
     saveJsonToFile: (data, file) => {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, JSON.stringify(data));
@@ -135,6 +140,70 @@ const lib = {
       readApplications: async () => [],
     },
     'frodo.app'
+  ),
+  idm: deep(
+    {
+      mapping: deep(
+        {
+          // the push of the mappings as far as the references go: each folder of `sync/mappings` is read through the reader, a
+          // script with a plain file name is put in the place of its reference (a file that is not there fails the mapping), a
+          // reference with a path is kept as it is, and a reader that throws fails the mapping, or the whole replacement
+          pushConnectorMappingsConfig: recorded(
+            'frodo.idm.mapping.pushConnectorMappingsConfig',
+            async (reader, replaceAll) => {
+              const folders = (
+                (await reader.listDirectory('sync/mappings')) ?? []
+              ).filter((entry) => entry.isDirectory);
+              const outcomes = [];
+              const mappings = [];
+              for (const folder of folders) {
+                const file = `sync/mappings/${folder.name}/${folder.name}.json`;
+                try {
+                  const mapping = JSON.parse(await reader.readFile(file));
+                  const inline = async (node) => {
+                    for (const value of Object.values(node)) {
+                      if (typeof value !== 'object' || value === null) continue;
+                      if (value.type === 'text/javascript' && value.file) {
+                        if (/[\\/]/.test(value.file)) continue;
+                        const text = await reader.readFile(
+                          `sync/mappings/${folder.name}/${value.file}`
+                        );
+                        if (text === undefined) {
+                          throw new Error(
+                            `The file of the script in "${value.file}" does not exist.`
+                          );
+                        }
+                        value.source = text;
+                        delete value.file;
+                      } else {
+                        await inline(value);
+                      }
+                    }
+                  };
+                  await inline(mapping);
+                  mappings.push(mapping);
+                  outcomes.push({ id: mapping.name });
+                } catch (error) {
+                  outcomes.push({ id: file, error });
+                }
+              }
+              // a replacement is refused as a whole when a folder cannot be used: nothing is sent
+              if (!replaceAll || !outcomes.some((outcome) => outcome.error)) {
+                for (const mapping of mappings) {
+                  libCalls.push({
+                    trail: 'frodo.idm.mapping.putMapping',
+                    args: [mapping],
+                  });
+                }
+              }
+              return outcomes;
+            }
+          ),
+        },
+        'frodo.idm.mapping'
+      ),
+    },
+    'frodo.idm'
   ),
   authn: deep(
     {
@@ -356,7 +425,7 @@ const refused = (reference) =>
   `The file reference '${reference}' must stay inside the config folder.`;
 
 /**
- * The 22 places. A row says
+ * The 19 places. A row says
  * - `site`, `what`: the place and what is read there;
  * - `container`: the folder (relative to the working directory) that the reference is joined to;
  * - `tree(ref)`: the files of the tree, with `ref` as the reference or the name;
@@ -365,7 +434,8 @@ const refused = (reference) =>
  * - `outcome`: what the operation does with a refused reference (`false`, `rejects`, or `message` for a place that says it is not there and goes on);
  * - `control`: a reference as pull writes it, the files it needs, and the text that the library must then receive;
  * - `missing`: a reference to a file that is not there, and what happens (`skipped` where it was skipped before, `unreadable` elsewhere);
- * - `others`: a second object of a bulk run, which must still be imported.
+ * - `others`: a second object of a bulk run, which must still be imported;
+ * - `keepsPaths`: the library keeps a reference with a path as it is (a file of the IDM server) and reads none: such a reference that stays inside the folder is sent as it is.
  */
 const ROW_LIST = [
   {
@@ -385,7 +455,9 @@ const ROW_LIST = [
       ref: 'm1.onCreate.js',
       files: ['sync/mappings/m1/m1.onCreate.js'],
     },
-    missing: { ref: 'not-there.js', result: 'skipped' },
+    // the library fails a mapping whose script file is not there (it was sent with the reference, exit 0, before)
+    missing: { ref: 'not-there.js', result: 'unreadable' },
+    keepsPaths: true,
   },
   {
     site: 'S1',
@@ -417,7 +489,8 @@ const ROW_LIST = [
     run: () => configManagerImportMappings(),
     hostile: [up(2), up(3), upBackslash(2), ...colon(2)],
     outcome: false,
-    control: { ref: 'm2.js', files: ['sync/mappings/m2/m2.js'] },
+    // the library reads no `file` of the mapping itself: a reference that stays inside the folder is sent as it is
+    control: { ref: 'm2.js', files: [], text: 'm2.js' },
   },
   {
     site: 'S3',
@@ -1097,7 +1170,8 @@ describe.each(ROWS.map((row) => [`${row.site} ${row.what}`, row]))(
         const outcome = await attempt(() => runRow(reference));
 
         expect(outcome.error).toBeUndefined();
-        expect(sentHas('CONTROL-COLON')).toBe(true);
+        // a reference with a path is a file of the IDM server for the library: it is sent as it is and nothing is read
+        expect(sentHas(row.keepsPaths ? reference : 'CONTROL-COLON')).toBe(true);
         expect(shown(outcome)).not.toContain('must stay inside');
       });
     }

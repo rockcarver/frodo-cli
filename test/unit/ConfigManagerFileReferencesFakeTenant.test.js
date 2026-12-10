@@ -15,10 +15,12 @@ const {
 
 /**
  * A file reference in a file of the config tree names a file of the folder it is relative to
- * (ConfigManagerFileReferences.test.js has the operations, one row for each place). Here four of the
- * push commands that follow such a reference are run as the REAL CLI of this checkout against a fake
+ * (ConfigManagerFileReferences.test.js has the operations, one row for each place). Here the
+ * push commands that follow such a reference (`push connector-mappings`, `push endpoints`, `push schedules` and others) are run as the REAL CLI of this checkout against a fake
  * AM (test/utils/FakeAm.mjs, in a separate process), through the real library, and the log of the
- * requests the tenant received says what would have reached it:
+ * requests the tenant received says what would have reached it (the mappings, endpoints and schedules go through the library's
+ * file-set functions: the CLI refuses a reference of a mapping that leaves the folder before the library reads it, and the
+ * library refuses the others itself; more rows of the mappings are in ConfigManagerConnectorSideFakeTenant.test.js):
  *
  * - a reference that goes up out of the folder (one or two levels, with `/` and with `\`) is
  *   refused: the command exits with 1, says which reference (the endpoints and the schedules run through
@@ -41,7 +43,7 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 const MARKER = 'DECOY-MARKER-77d1';
 
 /**
- * The four commands. `files(ref)` are the files of the tree (a folder that holds the object, with
+ * The two commands. `files(ref)` are the files of the tree (a folder that holds the object, with
  * `ref` as the reference), `control` is the reference as pull writes it and the file it names,
  * `hostile` are the references that must be refused (they go up, or hold a colon), and `entities` are what the tenant serves already.
  */
@@ -76,6 +78,8 @@ const COMMANDS = [
       },
     }),
     control: { ref: 'm1.onCreate.js', file: 'sync/mappings/m1/m1.onCreate.js' },
+    // the library keeps a reference with a path as a file of the IDM server and reads none; the CLI refuses one that leaves the folder
+    keepsPaths: true,
     // the push names the mapping, so the folder above is not listed
     hostile: ['../decoy-one.txt', ...up2, ...colon(1)],
   },
@@ -93,7 +97,13 @@ const COMMANDS = [
         file: ref,
       },
     }),
-    control: { ref: 'm2.js', file: 'sync/mappings/m2/m2.js' },
+    // the library reads no `file` of the mapping itself: a reference that stays inside the folder is sent as it is
+    control: {
+      ref: 'm2.js',
+      file: 'sync/mappings/m2/m2.js',
+      literal: true,
+    },
+    keepsPaths: true,
     // the folder above is listed by the push, so the decoys are two levels up
     hostile: [...up2, ...colon(2)],
   },
@@ -332,10 +342,9 @@ suite(
 
           expect(output).not.toContain('must stay inside the config folder');
           // a script is sent as base64
+          const text = c.control.literal ? c.control.ref : 'CONTROL-TEXT-3e9a';
           expect(JSON.stringify(writes())).toContain(
-            c.control.base64
-              ? Buffer.from('CONTROL-TEXT-3e9a').toString('base64')
-              : 'CONTROL-TEXT-3e9a'
+            c.control.base64 ? Buffer.from(text).toString('base64') : text
           );
           expect(code).toBe(c.controlExit ?? 0);
         },
@@ -354,10 +363,10 @@ suite(
           const { code, output } = await push();
 
           expect(output).not.toContain('must stay inside the config folder');
+          // a reference with a path is a file of the IDM server for the library: it is sent as it is and no file is read
+          const text = c.keepsPaths ? 'sub/a:b.js' : 'CONTROL-TEXT-3e9a';
           expect(JSON.stringify(writes())).toContain(
-            c.control.base64
-              ? Buffer.from('CONTROL-TEXT-3e9a').toString('base64')
-              : 'CONTROL-TEXT-3e9a'
+            c.control.base64 ? Buffer.from(text).toString('base64') : text
           );
           expect(code).toBe(c.controlExit ?? 0);
         },
