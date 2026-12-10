@@ -423,7 +423,7 @@ titles and descriptions of what merged.
   run plus what the pull request added (1,342 suites = 1,340 + 2, 25,408 tests
   = 25,344 + 64).
   The slowest shard took 8.7 to 20.3 % more jest time than the mean of its four
-  with the first timings file (four runs) and 9.6 % with the refreshed one (one
+  with the first timings file (four runs) and 9.5 % with the refreshed one (one
   run, the last): 0.29 of the jest time of the unsharded run of the same code,
   where the model said 0.26. Two causes show in the data. Runner speed:
   the same suites took 1,448, 1,430 and 1,995 seconds of suite time in shard 3
