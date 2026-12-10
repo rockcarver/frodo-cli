@@ -612,6 +612,63 @@ describe('a journey that the tenant lists with an id that is not a plain name, a
   });
 });
 
+describe('a journey that the tenant lists with an id that is no text', () => {
+  // a listing can hold a number or null for an id. The library cannot say what names such a journey, so the journey is
+  // kept as one whose holders could not be read (one failed item that no option forgives, as for any such journey), no
+  // request is sent for it, and the other journeys are still handled; it used to end the whole step with
+  // `text.replace is not a function`, on `main` as well
+  const trees = {
+    result: [
+      { _id: 7, nodes: {}, entryNodeId: 'x' },
+      { _id: 'Login', nodes: {}, entryNodeId: 'y' },
+    ],
+    resultCount: 2,
+    pagedResultsCookie: null,
+    totalPagedResultsPolicy: 'NONE',
+    totalPagedResults: -1,
+    remainingPagedResults: -1,
+  };
+  const tenant = useTenant(() => ({
+    ...tenantData(),
+    answerRequests: [
+      {
+        method: 'GET',
+        path: '/authenticationtrees/trees?_queryFilter',
+        body: trees,
+      },
+    ],
+  }));
+
+  test.each([['-d'], ['-y'], ['-y --allow-failures']])(
+    '%s: the step does not end, the journey is named as kept, nothing is sent for it, the other journey is handled, exit 1',
+    (flags) => {
+      const result = tenant.run(`config delete --all --static ${flags}`);
+
+      expect(result.output).not.toContain('is not a function');
+      expect(result.output).toContain(
+        "Kept: journey '7' in realm 'alpha': what names it could not be read, so it is not deleted"
+      );
+      expect(result.output).toContain(
+        flags === '-d'
+          ? "Dry run: would delete journey 'Login' in realm 'alpha'"
+          : "Deleted journey 'Login' in realm 'alpha'"
+      );
+      // a journey that is kept is a refusal that --allow-failures does not forgive
+      expect(result.status).toBe(1);
+      const writes = tenant
+        .writes()
+        .filter((write) => write.includes('/authenticationtrees/'));
+      expect(writes.some((write) => write.includes('/trees/7'))).toBe(false);
+      if (flags === '-d') expect(writes).toEqual([]);
+      else {
+        expect(writes.some((write) => write.includes('/trees/Login'))).toBe(
+          true
+        );
+      }
+    }
+  );
+});
+
 describe('a journey with an id that is not a plain name, which an OAuth2 client names, with --force', () => {
   // --force clears what names a kept journey and deletes it: the delete of one named journey, with the id that the
   // tenant lists. That id is not sent either

@@ -198,9 +198,10 @@ export async function deleteJourneysOfRealm({
     stillThere
   );
   // the regular delete of all journeys deletes inside the library, where the CLI cannot refuse an id: a
-  // journey whose id is not a plain name sends the run through the one-by-one delete, which can
+  // journey whose id is not a plain name, or is no text at all (a listing can hold a number or null), sends the run
+  // through the one-by-one delete, which can
   const unsafe = journeys.some(
-    (journey) => !isPlainName(journey._id as string)
+    (journey) => typeof journey._id !== 'string' || !isPlainName(journey._id)
   );
   if (kept.length === 0 && !unsafe) {
     const ok = await configManagerDeleteJourneys(
