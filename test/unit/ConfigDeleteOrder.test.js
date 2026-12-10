@@ -58,12 +58,15 @@ describe('holders before targets', () => {
       (edge) => names.includes(edge.holder) && names.includes(edge.target)
     );
     expect(checkable.length).toBeGreaterThan(10);
-    // the observed refusal of a journey that something names is in the table
+    // the observed refusal of a journey that something names is in the table,
+    // for each of the three holders that were seen to be refused
     expect(
-      DELETE_REFERENCES.some(
+      DELETE_REFERENCES.filter(
         (edge) => edge.target === 'journeys' && edge.fact === 'observed'
       )
-    ).toBe(true);
+        .map((edge) => edge.holder)
+        .sort()
+    ).toEqual(['agents', 'oauth-clients', 'saml']);
   });
 
   test('every end of an edge is a step that deletes a type of config pull all', () => {
