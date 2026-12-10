@@ -15,7 +15,6 @@
         "collection": false,
         "name": "Social Identity Provider Service"
       },
-      "enabled": true,
       "location": "alpha",
       "nextDescendents": [
         {
@@ -823,7 +822,6 @@
         "collection": false,
         "name": "PingOne Worker Service"
       },
-      "enabled": true,
       "location": "alpha",
       "nextDescendents": []
     },
@@ -871,7 +869,6 @@
         "collection": false,
         "name": "Self Service Trees"
       },
-      "enabled": true,
       "location": "alpha",
       "nextDescendents": [],
       "treeMapping": {

@@ -1,0 +1,36 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo iga scope import "frodo iga scope import --file test/e2e/exports/all/allScopes.scope.json": should import first scope in file 1`] = `""`;
+
+exports[`frodo iga scope import "frodo iga scope import --file test/e2e/exports/all/allScopes.scope.json": should import first scope in file 2`] = `
+"✔ Successfully imported first scope Test Nothing from file test/e2e/exports/all/allScopes.scope.json.
+"
+`;
+
+exports[`frodo iga scope import "frodo iga scope import -AD test/e2e/exports/all-separate/iga/global/scope": should import all scopes in directory 1`] = `""`;
+
+exports[`frodo iga scope import "frodo iga scope import -AD test/e2e/exports/all-separate/iga/global/scope": should import all scopes in directory 2`] = `
+"✔ Successfully imported scopes.
+"
+`;
+
+exports[`frodo iga scope import "frodo iga scope import -af test/e2e/exports/all/allScopes.scope.json": should import all scopes in file 1`] = `""`;
+
+exports[`frodo iga scope import "frodo iga scope import -af test/e2e/exports/all/allScopes.scope.json": should import all scopes in file 2`] = `
+"✔ Successfully imported scopes from file test/e2e/exports/all/allScopes.scope.json.
+"
+`;
+
+exports[`frodo iga scope import "frodo iga scope import -i e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c -f test/e2e/exports/all/allScopes.scope.json": should import scope by id 1`] = `""`;
+
+exports[`frodo iga scope import "frodo iga scope import -i e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c -f test/e2e/exports/all/allScopes.scope.json": should import scope by id 2`] = `
+"✔ Successfully imported scope e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c.
+"
+`;
+
+exports[`frodo iga scope import "frodo iga scope import -n Test -f test/e2e/exports/all/allScopes.scope.json": should import scope by name 1`] = `""`;
+
+exports[`frodo iga scope import "frodo iga scope import -n Test -f test/e2e/exports/all/allScopes.scope.json": should import scope by name 2`] = `
+"✔ Successfully imported scope Test.
+"
+`;

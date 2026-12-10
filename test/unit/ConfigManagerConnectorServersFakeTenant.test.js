@@ -59,9 +59,13 @@ const REMOTE_NOTICE =
 const experimental = (command) =>
   `Experimental feature in use: '${command}'. This feature may change without notice.\n`;
 
-/** The requests of a login and a logout: what a run sends before and after its own work. */
+/**
+ * The requests of a login and a logout: what a run sends before and after its own work. The two reads of the ESV lists
+ * are here too: the push of a file that names `&{esv.rcs.key}` makes them once, before its write, to find out whether the
+ * tenant holds that ESV (core 0030), and they are not what these tests are about.
+ */
 const LOGIN =
-  /\/json\/serverinfo\/|\/oauth2\/access_token|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?/;
+  /\/json\/serverinfo\/|\/oauth2\/access_token|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?|\/environment\/(variables|secrets)/;
 
 const ID = 'provisioner.openicf.connectorinfoprovider';
 const FOLDER = 'sync/rcs';
@@ -242,6 +246,9 @@ suite(
         journey: 'service-account',
         recordPath: record,
         idmEntities: entity === null ? {} : { [ID]: entity },
+        // the ESV that the file of the entity names (`&{esv.rcs.key}`), so that the push of it is not refused
+        variables: ['esv-rcs-key'],
+        secrets: [],
         ...(failRequests ? { failRequests } : {}),
       });
       const started = { fake, record };

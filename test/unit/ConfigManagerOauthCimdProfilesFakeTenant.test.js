@@ -323,7 +323,7 @@ suite('config-manager oauth-cimd-profiles against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(output).toContain(
-          "CIMD profiles are not available in realm 'alpha' of this deployment."
+          "CIMD profiles 'alpha': the realm does not offer this type of object"
         );
         expect(output).not.toMatch(/failed|Error/);
         expect(reads()).toEqual([]);
@@ -349,7 +349,7 @@ suite('config-manager oauth-cimd-profiles against a fake tenant', () => {
 
         expect(code).toBe(1);
         expect(output).toContain(
-          "CIMD profiles are not available in realm 'alpha' of this deployment, so 'zion-agents' cannot be pulled."
+          "CIMD profiles 'alpha/zion-agents': its realm does not offer this type of object"
         );
       },
       TIMEOUT
@@ -372,7 +372,7 @@ suite('config-manager oauth-cimd-profiles against a fake tenant', () => {
 
         expect(code).toBe(1);
         expect(output).toContain(
-          "CIMD profile 'zion-missing' not found in realm 'alpha'."
+          "CIMD profiles 'alpha/zion-missing': it does not exist in the realm"
         );
       },
       TIMEOUT
@@ -479,7 +479,7 @@ suite('config-manager oauth-cimd-profiles against a fake tenant', () => {
 
         expect(code).toBe(0);
         expect(output).toContain(
-          "Realm 'alpha' does not offer CIMD profiles on this deployment: 1 file in "
+          "CIMD profiles 'alpha': the realm does not offer this type of object"
         );
         expect(puts()).toEqual([]);
       },
@@ -507,7 +507,9 @@ suite('config-manager oauth-cimd-profiles against a fake tenant', () => {
 
         expect(code).toBe(1);
         expect(output).toContain('1 of 2 CIMD profiles failed');
-        expect(output).toContain('alpha/zion-broken.json');
+        expect(output).toContain(
+          'realms/alpha/realm-config/agents/CIMDProfile/zion-broken.json'
+        );
         expect(puts().length).toBeGreaterThan(0);
 
         const allowed = await run([

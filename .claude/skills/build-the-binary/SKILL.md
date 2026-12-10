@@ -38,7 +38,7 @@ A stale `dist-sea/` hides this problem (BUILD-ENV.md section 2.2.1), so rebuild 
 ## Run the tests against the binary
 
 ```console
-npm run test:binary                                   # the whole suite, what CI's Test job runs
+npm run test:binary                                   # the whole suite; CI's Test job runs it as four shards (-- --shard=1/4 ...)
 npm run test:binary -- test/e2e/journey-list          # one file
 ```
 

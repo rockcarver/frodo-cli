@@ -5,6 +5,7 @@ import {
   ALLOW_FAILURES_HELP,
   ALLOW_FAILURES_OPTION,
 } from '../../src/utils/OperationRun.ts';
+import { esvPlaceholderTexts } from '../../src/utils/UnresolvedEsvOption.ts';
 import { fullName, loadLeafCommands } from '../utils/CommandExamples.js';
 import {
   CONTINUES_BUT_EXITS_ZERO,
@@ -192,9 +193,26 @@ describe('multi-op commands accept --allow-failures', () => {
   });
 
   it('declares the option the shared way on every command that has it: one flag, one help text', () => {
-    const declared = allowFailuresDeclarations(leaves);
+    // a command that also has --allow-unresolved-esv says in one more sentence that the two are not the same, in the
+    // words of its class: script text only, or script text and configuration files (UnresolvedEsvOption.test.js);
+    // every other command has the shared text as it is
+    const plain = leaves.filter(
+      (leaf) => !leaf.options.some((o) => o.long === '--allow-unresolved-esv')
+    );
+    const declared = allowFailuresDeclarations(plain);
     expect(declared.length).toBeGreaterThan(0);
     expect(declared).toEqual([`${OPTION} | ${ALLOW_FAILURES_HELP}`]);
+    const withEsv = allowFailuresDeclarations(
+      leaves.filter((leaf) => !plain.includes(leaf))
+    );
+    expect([...withEsv].sort()).toEqual(
+      [false, true]
+        .map(
+          (files) =>
+            `${OPTION} | ${ALLOW_FAILURES_HELP} ${esvPlaceholderTexts({ files, items: true }).allowFailuresSentence}`
+        )
+        .sort()
+    );
   });
 });
 

@@ -156,9 +156,10 @@ describe('the path options of the command tree', () => {
       kind: 'directory',
       access: 'write',
     });
-    // the eleven pull commands that read a config file name it --config-file
+    // the twelve pull commands that read a config file name it --config-file
     for (const verb of [
       'agents',
+      'aiagents',
       'authz-policies',
       'csp',
       'oauth-cimd-profiles',

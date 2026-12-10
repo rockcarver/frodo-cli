@@ -5,6 +5,5 @@
     "_id": "pingOneWorkerService",
     "collection": false,
     "name": "PingOne Worker Service"
-  },
-  "enabled": true
+  }
 }

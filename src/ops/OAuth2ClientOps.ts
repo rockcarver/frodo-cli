@@ -22,7 +22,9 @@ import {
   updateProgressIndicator,
 } from '../utils/Console';
 import { importItemsOfFile } from '../utils/ImportItems';
+import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import { formatOptionalStringArray } from './utils/ArrayFormat.js';
 
 const {
@@ -435,7 +437,8 @@ export async function deleteOauth2ClientById(
 }
 
 /**
- * Delete all oauth2 clients
+ * Delete all oauth2 clients. A client whose listed id is not a plain name is refused and no request is sent for it; the
+ * others are deleted, and one summary names the clients that failed.
  * @param {boolean} allowFailures true to report clients that could not be deleted but still succeed. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
@@ -451,7 +454,21 @@ export async function deleteOauth2Clients(
     const clients = await readOAuth2Clients();
     const run = new OperationRun({ unit: 'client', allowFailures });
     for (const client of clients) {
-      await run.run(client._id, async () => {
+      // the id is put into the path of the delete as the tenant listed it (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0067-an-id-selector-is-a-plain-name-in-every-command.md,
+      // an id selector is a plain name in every command): a client whose id is not a plain name is a failed item, and no
+      // request is sent for it
+      if (
+        refuseListedId({
+          run,
+          subject: 'OAuth2 client',
+          listedId: client._id,
+          label: printable(client._id),
+          where: ` in realm '${printable(state.getRealm())}'`,
+        })
+      ) {
+        continue;
+      }
+      await run.run(printable(client._id), async () => {
         await deleteOAuth2Client(client._id);
       });
     }

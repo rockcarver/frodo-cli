@@ -1,0 +1,32 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'security checks' should be expected english 1`] = `
+"Usage: frodo security checks [options] [command]
+
+[Experimental] Inspect and validate security catalogue definitions.
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
+
+Commands:
+  describe          [Experimental] Describe a security check and its inline
+                    tests.
+  list              [Experimental] List bundled and custom security checks.
+  status            [Experimental] Show security catalogue versions, hashes, and
+                    coverage.
+  validate          [Experimental] Validate customer layers and run inline
+                    mitigation simulations.
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode."
+`;

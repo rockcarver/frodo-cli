@@ -65,9 +65,9 @@ export type FileSetWriter = {
    * is replaced under the spelling of the set (the old entry is removed just before the rename, so a
    * rename that then fails leaves neither the old file nor the new one, and says so in `failed`).
    * Two paths of the set that end on one file of the disk (a link that leads to the same folder, or two
-   * names that the disk takes for one and the check before the write does not know, such as a sharp s and
-   * `ss`): the later one fails and says so, the first is left as it is, and a file of the set is never
-   * removed or written over to make room for another.
+   * names that the disk takes for one and the check before the write does not know, which is any pair that
+   * the key of the set does not fold the way that disk does): the later one fails and says so, the first
+   * is left as it is, and a file of the set is never removed or written over to make room for another.
    *
    * On Windows, a file whose path has a part that is a name of a device (`con`, `nul`, `com1`, `lpt1`, the
    * same with a superscript digit, `conin$`, `conout$`; the device is what comes before the first dot, without
@@ -312,8 +312,8 @@ async function writeOne(
     if (spelled !== name) stale = path.join(folder, spelled);
   }
   // Two paths of the set that end on one file of the disk (a link that leads to the same folder, or two names that
-  // the disk takes for one and the key of the set does not, a sharp s and `ss`): the later one fails, and a file of
-  // the set that is there is never removed or written over to make room for it.
+  // the disk takes for one and the key of the set does not): the later one fails, and a file of the set that is
+  // there is never removed or written over to make room for it.
   const staleInSet =
     stale === undefined
       ? undefined
@@ -347,7 +347,9 @@ async function writeOne(
       );
       break;
     } catch (error) {
-      if (codeOf(error) !== 'EEXIST' || attempt >= 4) throw error;
+      if (codeOf(error) !== 'EEXIST' || attempt >= 4) {
+        throw namingTheTarget(error, temporary, target);
+      }
     }
   }
   try {
@@ -364,9 +366,49 @@ async function writeOne(
     claimed.set(target, file.path);
   } catch (error) {
     await fs.promises.rm(temporary, { force: true }).catch(() => undefined);
-    throw error;
+    throw namingTheTarget(error, temporary, target);
   }
   return target;
+}
+
+/**
+ * An error of the system for the temporary file, as an error for the file that was to be written. The name of the temporary
+ * file is made up for each write (`.frodo-<8 hex digits>.tmp`), so it is not a file that the person knows and it is not the
+ * same in two runs: `EACCES: permission denied, open '.frodo-a2a2f1fc.tmp'` says nothing that the person can look for, and a
+ * report of it cannot be compared with another. The words of the system stay, with the file that was to be written in its place.
+ * @param {unknown} error what the system threw
+ * @param {string} temporary the path of the temporary file
+ * @param {string} target the path of the file that was to be written
+ * @returns {unknown} the error as it is when its words do not name the temporary file; otherwise a copy that names the target (with the code, the number and the call of the system)
+ */
+function namingTheTarget(
+  error: unknown,
+  temporary: string,
+  target: string
+): unknown {
+  // `instanceof Error` is false for an error of the system when the code runs in another realm (a test)
+  const { message, name } = (error ?? {}) as {
+    message?: unknown;
+    name?: unknown;
+  };
+  if (typeof message !== 'string' || !message.includes(temporary)) return error;
+  // a rename names both files: `rename 'temporary' -> 'target'` is the one file that was to be written
+  const copy = new Error(
+    message
+      .split(`'${temporary}' -> '${target}'`)
+      .join(`'${target}'`)
+      .split(temporary)
+      .join(target)
+  );
+  if (typeof name === 'string') copy.name = name;
+  for (const key of ['code', 'errno', 'syscall']) {
+    if (key in (error as object)) {
+      (copy as unknown as Record<string, unknown>)[key] = (
+        error as unknown as Record<string, unknown>
+      )[key];
+    }
+  }
+  return copy;
 }
 
 /**

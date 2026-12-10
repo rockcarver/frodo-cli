@@ -22,7 +22,10 @@ import {
  * push is run again: what it sends must be the same, to the last id and key. A push that read an id from a name would send the
  * neutral name.
  *
- * The library is a set of fakes, the file functions are real, and the files are in a temporary folder.
+ * The library is a set of fakes, the file functions are real, and the files are in a temporary folder. The types that the
+ * library turns into file sets are not in the rows of this file (their names are the library's, and the table of
+ * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
+ * name that is too long, a folder that is renamed, two folders that hold one id).
  */
 
 import { CLI_ONLY, GOLDEN } from './FileNameVectors.js';
@@ -79,11 +82,8 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const scripts = await ops('FrConfigScriptOps');
-const endpoints = await ops('FrConfigEndpointsOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const connectorMappings = await ops('FrConfigConnectorMappingOps');
-const schedules = await ops('FrConfigSchedulesOps');
-const customNodes = await ops('FrConfigCustomNodesOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
 const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const services = await ops('FrConfigServiceOps');
@@ -97,6 +97,7 @@ const passwordPolicy = await ops('FrConfigPasswordPolicyOps');
 const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const journeys = await ops('FrConfigJourneysOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
+const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 
 let root;
@@ -310,48 +311,6 @@ describe('the longest ending of the files of an object decides where its name is
         expect(Buffer.byteLength(part)).toBeLessThanOrEqual(255);
       }
     }
-  });
-
-  test('endpoints: a groovy script ends with `.groovy`, which is longer than `.json`: 248 bytes keep their name and 249 are shortened, and the two files of the endpoint have one name', async () => {
-    const fits = 'a'.repeat(248);
-    const over = 'a'.repeat(249);
-    // a script of JavaScript ends with `.js`, which is shorter than `.json`: the file of the endpoint decides, 250 bytes fit
-    const javascript = 'a'.repeat(250);
-    const javascriptOver = 'a'.repeat(251);
-    facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-      { _id: `endpoint/${fits}`, type: 'groovy', source: 'fits()' },
-      { _id: `endpoint/${over}`, type: 'groovy', source: 'over()' },
-      {
-        _id: `endpoint/${javascript}`,
-        type: 'text/javascript',
-        source: 'js()',
-      },
-      {
-        _id: `endpoint/${javascriptOver}`,
-        type: 'text/javascript',
-        source: 'jsOver()',
-      },
-    ]);
-
-    expect(await endpoints.configManagerExportEndpoints()).toBe(true);
-
-    const shortGroovy = vector('nameInFolder', over, '.groovy');
-    const shortJavascript = vector('nameInFolder', javascriptOver, '.json');
-    expect(listed('endpoints')).toEqual(
-      [fits, shortGroovy, javascript, shortJavascript].sort()
-    );
-    expect(listed(`endpoints/${shortGroovy}`)).toEqual([
-      `${shortGroovy}.groovy`,
-      `${shortGroovy}.json`,
-    ]);
-    expect(listed(`endpoints/${fits}`)).toEqual([
-      `${fits}.groovy`,
-      `${fits}.json`,
-    ]);
-    expect(listed(`endpoints/${shortJavascript}`)).toEqual([
-      `${shortJavascript}.js`,
-      `${shortJavascript}.json`,
-    ]);
   });
 
   test('email templates: a page of a language ends with `.<language>.html`, so with `zh-CN` 244 bytes keep their name and 245 are shortened, and every file of the template has one name', async () => {
@@ -610,37 +569,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
 
   const FAMILIES = [
     {
-      family: 'endpoints',
-      arrange: (id = LONG) =>
-        facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-          {
-            _id: `endpoint/${id}`,
-            type: 'text/javascript',
-            source: 'run();',
-          },
-          { _id: 'endpoint/plain', type: 'groovy', source: 'plain()' },
-        ]),
-      pull: () => endpoints.configManagerExportEndpoints(),
-      push: (name) => endpoints.configManagerImportEndpoints(name),
-      sent: entities,
-      rename: () => renameFolders('endpoints'),
-    },
-    {
-      family: 'schedules',
-      arrange: (id = LONG) =>
-        facade.idm.config.readConfigEntitiesByType.mockResolvedValue([
-          {
-            _id: `schedule/${id}`,
-            invokeService: 'script',
-            invokeContext: { script: { source: 'run();' } },
-          },
-        ]),
-      pull: () => schedules.configManagerExportSchedules(),
-      push: (name) => schedules.configManagerImportSchedules(name),
-      sent: entities,
-      rename: () => renameFolders('schedules'),
-    },
-    {
       family: 'email templates',
       arrange: (id = LONG) =>
         facade.email.template.readEmailTemplates.mockResolvedValue([
@@ -659,22 +587,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
           .map(([id, template]) => JSON.stringify([id, template]))
           .sort(),
       rename: () => renameFolders('email-templates'),
-    },
-    {
-      family: 'custom nodes',
-      arrange: (id = LONG) =>
-        facade.authn.node.readCustomNodes.mockResolvedValue([
-          { _id: 'n1', displayName: id, script: 'node();' },
-        ]),
-      pull: () => customNodes.configManagerExportCustomNodes(),
-      push: (name) => customNodes.configManagerImportCustomNodes(name),
-      sent: () =>
-        facade.authn.node.importCustomNodes.mock.calls
-          .flatMap(([, , data]) => Object.entries(data.nodeTypes))
-          .map(([id, node]) => JSON.stringify([id, node]))
-          .sort(),
-      // the script of a node is the file of the folder that has the name of the folder
-      rename: () => renameFolders('custom-nodes/nodes', ['.json', '.js']),
     },
     {
       family: 'scripts',
@@ -1011,7 +923,8 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         );
         fs.writeFileSync(
           path.join(root, 'agents.json'),
-          JSON.stringify({ alpha: { WebAgent: [{ id }] } })
+          // the OAuth2 clients are the files that this command writes and reads itself; every other agent type is the library's
+          JSON.stringify({ alpha: { OAuth2Client: [{ id }] } })
         );
       },
       pull: () =>
@@ -1025,7 +938,8 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
             JSON.stringify([agentId, Object.keys(data.agent)])
           )
           .sort(),
-      rename: () => renameFiles('realms/alpha/realm-config/agents/WebAgent'),
+      rename: () =>
+        renameFiles('realms/alpha/realm-config/agents/OAuth2Client'),
     },
     {
       family: 'saml',
@@ -1113,7 +1027,8 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       sent: entities,
     },
     {
-      // the code that the commands for CIMD profiles, trusted JWT issuers and software publishers share
+      // the code that the commands for CIMD profiles, trusted JWT issuers and software publishers share. The library names the
+      // files of a pull; the stand-in for it names them as the CLI names the file that `-i` looks for
       family:
         'agent types (CIMD profiles, trusted JWT issuers, software publishers)',
       arrange: (id = LONG) => {
@@ -1121,25 +1036,40 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
         pushedAgents.length = 0;
       },
       pull: () =>
-        agentKind.pullAgentKind(
+        agentKind.pullAgentKindFileSet(
           AGENT_SPEC,
-          {
-            items: async () => [
-              { id: agentId, read: async () => ({ _id: agentId, n: 1 }) },
-            ],
-          },
+          async () => ({
+            fileSet: {
+              files: [
+                {
+                  path: agentKind.agentKindFilePath(
+                    'TestAgent',
+                    'alpha',
+                    fileNameOf(agentId)
+                  ),
+                  content: `${JSON.stringify({ _id: agentId, n: 1 })}\n`,
+                },
+              ],
+              ownedFolders: [],
+            },
+            findings: [],
+          }),
           { realm: 'alpha' }
         ),
       push: (name) =>
-        agentKind.pushAgentKind(
+        agentKind.pushAgentKindFileSet(
           AGENT_SPEC,
-          {
-            importRealm: async (items, { run }) => {
-              for (const item of items) {
-                pushedAgents.push(item.id);
-                run.recordSuccess();
-              }
-            },
+          async (reader, realm) => {
+            const dir = `realms/${realm}/realm-config/agents/TestAgent`;
+            const outcomes = [];
+            for (const entry of (await reader.listDirectory(dir)) ?? []) {
+              const id = JSON.parse(
+                await reader.readFile(`${dir}/${entry.name}`)
+              )._id;
+              pushedAgents.push(id);
+              outcomes.push({ id: `${realm}/${id}` });
+            }
+            return outcomes;
           },
           { name, realm: 'alpha' }
         ),
@@ -1155,12 +1085,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
 
   beforeEach(() => {
     facade.idm.config.importConfigEntities.mockImplementation(importEntities);
-    facade.authn.node.importCustomNodes.mockImplementation(
-      async (_a, _b, data, _c, callback) => {
-        callback?.(undefined, {});
-        return data;
-      }
-    );
     facade.email.template.importEmailTemplates.mockResolvedValue(undefined);
     facade.role.importInternalRoles.mockResolvedValue(undefined);
     facade.idm.connector.importConnectors.mockResolvedValue(undefined);
@@ -1174,6 +1098,8 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.authz.policy.importPolicies.mockResolvedValue([]);
     facade.cloud.telemetry.importTelemetry.mockResolvedValue(undefined);
     facade.agent.importAgent.mockResolvedValue({});
+    // the agents of every other type are the library's push: this tree holds none
+    facade.agent.pushAgentsConfig.mockResolvedValue([]);
     facade.saml2.entityProvider.importSaml2Providers.mockResolvedValue([]);
     facade.idm.managed.updateManagedObject.mockResolvedValue({});
     facade.authn.journey.importJourneys.mockImplementation(
@@ -1305,7 +1231,7 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     'push apps: the lookup of an owned mapping derives its folder with `.json` and misses a mapping whose name was shortened for a longer ending; the push of the other owned objects reads fixed names (the follow-up on the lookups by name)'
   );
 
-  test.each(['endpoints', 'email templates'])(
+  test.each(['email templates'])(
     '%s: a pull twice writes the same files with the same content',
     async (title) => {
       const family = FAMILIES.find((candidate) => candidate.family === title);

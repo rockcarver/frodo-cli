@@ -29,7 +29,9 @@ import {
 } from '../../utils/Console';
 import { causeOf } from '../../utils/ErrorCause';
 import { countItems, recordImportOfFile } from '../../utils/ImportItems';
+import { refuseListedId } from '../../utils/ListedId';
 import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
 import wordwrap from '../utils/Wordwrap';
 
 const { resolveUserName } = frodo.idm.managed;
@@ -319,6 +321,20 @@ export async function deleteSecrets(allowFailures = false): Promise<boolean> {
     );
     const run = new OperationRun({ unit: 'secret', allowFailures });
     for (const secret of secrets) {
+      if (
+        refuseListedId({
+          run,
+          subject: 'Secret',
+          listedId: secret._id,
+          label: `secret ${printable(secret._id)}`,
+        })
+      ) {
+        updateProgressIndicator(
+          indicatorId,
+          `Not deleted: ${printable(secret._id)}`
+        );
+        continue;
+      }
       await run.run(secret._id, async () => {
         await _deleteSecret(secret._id);
         updateProgressIndicator(indicatorId, `Deleted secret ${secret._id}`);

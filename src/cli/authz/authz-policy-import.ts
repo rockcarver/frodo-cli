@@ -1,4 +1,5 @@
 import { Option } from 'commander';
+import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
   importFirstPolicyFromFile,
@@ -6,6 +7,7 @@ import {
   importPoliciesFromFiles,
   importPolicyFromFile,
 } from '../../ops/PolicyOps';
+import c from '../../utils/ColorTheme';
 import { verboseMessage } from '../../utils/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
@@ -57,7 +59,22 @@ export default function setup() {
       options: ['all', 'allSeparate', 'file', 'policyId'],
       purpose: 'what to import',
     })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Import all authorization policies from separate files in the current directory using a connection profile:\n` +
+        c.command(`  $ frodo authz policy import -A ${s.connId} ${s.realm}\n`) +
+        `  Import them and log in with AM base URL, username, and password:\n` +
+        c.command(
+          `  $ frodo authz policy import -A ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Import authorization policies whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the import refuses such a script):\n` +
+        c.command(
+          `  $ frodo authz policy import -A --allow-unresolved-esv ${s.connId} ${s.realm}\n`
+        )
+    )
     .multiOp()
+    .writesEsvPlaceholders()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

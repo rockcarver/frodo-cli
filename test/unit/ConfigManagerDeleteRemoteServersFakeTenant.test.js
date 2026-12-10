@@ -279,14 +279,27 @@ suite.each(SPELLINGS)('$name (fake tenant)', (spelling) => {
       async () => {
         for (const args of [
           ['-i', 'FREE'],
-          ['-i', 'free ', '--allow-failures'],
           ['-i', 'nope', '-d'],
-          ['-i', '../free'],
         ]) {
           const { code, output } = await deleteRemoteServers(args);
 
           expect([args, code]).toEqual([args, 1]);
           expect(output).toContain(`Connector server '${args[1]}' not found.`);
+          expect(changes()).toEqual([]);
+        }
+        // a name with a blank at its end or a path is not a plain name: the check of the selectors of every command
+        // refuses it before the login, with no request at all
+        for (const args of [
+          ['-i', 'free ', '--allow-failures'],
+          ['-i', '../free'],
+        ]) {
+          const { code, output } = await deleteRemoteServers(args);
+
+          expect([args, code]).toEqual([args, 1]);
+          expect(output).toContain(
+            "error: option '-i, --server-id <id>' argument is invalid."
+          );
+          expect(requests()).toEqual([]);
           expect(changes()).toEqual([]);
         }
       },

@@ -75,9 +75,14 @@ export default function setup() {
           `  $ frodo journey import -a -f ${s.allJourneysFile} ${s.connId} ${s.realm}\n`
         ) +
         `  Import journeys from separate JSON files in the current directory:\n` +
-        c.command(`  $ frodo journey import -A ${s.connId} ${s.realm}\n`)
+        c.command(`  $ frodo journey import -A ${s.connId} ${s.realm}\n`) +
+        `  Import a journey whose scripts name an ESV that does not exist yet (only if you know it will exist when AM next starts; without the option the import refuses such a script):\n` +
+        c.command(
+          `  $ frodo journey import -i ${s.journeyId} -f ${s.journeyFile} --allow-unresolved-esv ${s.connId} ${s.realm}\n`
+        )
     )
     .multiOp()
+    .writesEsvPlaceholders()
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {

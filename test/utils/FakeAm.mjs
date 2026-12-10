@@ -86,16 +86,6 @@
  * policy set that still holds policies and a resource type that a policy names are deleted like any other, so that the request log shows
  * the order in which a command sent its deletes. A realm that the object does not name is answered by the routes after it. A failing read or
  * delete is made with FAKE_AM_FAIL_REQUESTS.
- * FAKE_AM_CIRCLES_OF_TRUST_FILE=<path> names a JSON object `{ "<realm>": [ { "_id": ..., "status"?: ..., "trustedProviders"?: [ "<entity id>|saml2" ] } ] }`
- * (`/` is the root realm) of the SAML circles of trust of each realm, which the fake serves the way AM does and keeps in memory:
- * `GET .../realm-config/federation/circlesoftrust?_queryFilter=true` lists them and `DELETE .../circlesoftrust/<_id>` removes one and
- * answers it (`404` for one it does not hold). The fake has one rule about what a circle lists: a `DELETE` of a SAML provider
- * (FAKE_AM_SAML_FILE) that it answers `200` to removes `<entity id>|saml2` from the circles of the realm of the request, so that
- * what a circle lists after a run is what the run could not delete (a delete that fails leaves the entry). It has no rule about what
- * a delete may take: a circle that lists a provider that is still there is deleted like any other, and a provider that a circle
- * lists is deleted like any other (the recordings of the library show both answered `200`), so that the request log shows the
- * order in which a command sent its deletes. An entry that names a provider the realm does not hold stays as it is. A realm that the
- * object does not name is answered by the routes after it. A failing read or delete is made with FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_IGA_WORKFLOWS_FILE=<path> names a JSON array of the Identity Governance workflows of the tenant, one object for the draft and
  * one for the published version of an id (`{ "id": ..., "status": "draft" | "published", "mutable"?: false, ...}`, `mutable` is true
  * unless it says false), which makes the fake an IGA tenant and serves, the way the tenant does: the list of the service account
@@ -379,6 +369,18 @@
  * number answers `400`, and so does a list without `_queryFilter`. The roles are kept in memory for the life of the
  * process. Without the option the routes answer as any other that nothing serves does. A delete that must fail is one of
  * FAKE_AM_FAIL_REQUESTS.
+ * FAKE_AM_CIRCLES_OF_TRUST_FILE=<path> names a JSON object `{ "<realm>": [ { "_id": ..., "trustedProviders": [...], "status": ... } ] }`
+ * (`/` is the root realm) of the SAML circles of trust of each realm, which the fake serves the way AM does and keeps in memory:
+ * `GET .../realms/root/realms/<realm>/realm-config/federation/circlesoftrust?_queryFilter=true` answers the circles of the realm in
+ * the shape of the recorded reads (`_id`, `_rev` (its own, or a hash of its content), the circle's own members, `_type`),
+ * `GET .../circlesoftrust/<id>` answers one (`404` for an id it does not hold) and `DELETE .../circlesoftrust/<id>` removes one and
+ * answers it with `200` (`404` for an id it does not hold, `400` for an id or a realm that is not a valid percent-encoded text, as with a lone `%`). Only a realm that is a key of the object is served, and a circle is
+ * seen and deleted in its own realm only. A circle is deleted like any other whatever providers it lists: deleting a circle does not
+ * touch the SAML entity providers, so a request log that shows a DELETE shows what the CLI sent. The fake has one rule about what a
+ * circle lists: a `DELETE` of a SAML provider (FAKE_AM_SAML_FILE) that it answers `200` to removes `<entity id>|saml2` from the
+ * circles of the realm of the request, so that what a circle lists after a run is what the run could not delete (a delete that
+ * fails leaves the entry); an entry that names a provider the realm does not hold stays as it is. Without the
+ * option the routes answer as any other that nothing serves does. A delete that must fail is one of FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_RECORD_HEADERS=<names> (comma separated, case does not matter) adds the members `headers` to each line of the request log:
  * the values of those request headers that the request carried (`{ "content-type": "application/json" }`), so that a test can say
  * what a write sent besides its URL and body. Without it the lines hold `method`, `url` and `body` only.
@@ -428,8 +430,6 @@ const trustedIssuers = readJson(process.env.FAKE_AM_TRUSTED_ISSUERS_FILE)?.map(
 );
 // the policies, policy sets and resource types of each realm (FAKE_AM_AUTHZ_FILE), which a DELETE removes
 const authz = readJson(process.env.FAKE_AM_AUTHZ_FILE);
-// the SAML circles of trust of each realm (FAKE_AM_CIRCLES_OF_TRUST_FILE), which a DELETE removes
-const circlesOfTrust = readJson(process.env.FAKE_AM_CIRCLES_OF_TRUST_FILE);
 // the Identity Governance workflows of the tenant (FAKE_AM_IGA_WORKFLOWS_FILE), which a DELETE removes
 const igaWorkflows = readJson(process.env.FAKE_AM_IGA_WORKFLOWS_FILE);
 const aiAgents = readJson(process.env.FAKE_AM_AI_AGENTS_FILE)?.map((agent) => ({
@@ -454,6 +454,8 @@ const recordHeaders = (process.env.FAKE_AM_RECORD_HEADERS ?? '')
   .split(',')
   .filter(Boolean);
 const internalRoles = readJson(process.env.FAKE_AM_INTERNAL_ROLES_FILE);
+// the circles of trust of each realm (FAKE_AM_CIRCLES_OF_TRUST_FILE), which a DELETE changes
+const circlesOfTrust = readJson(process.env.FAKE_AM_CIRCLES_OF_TRUST_FILE);
 const directConfiguration = readJson(
   process.env.FAKE_AM_DIRECT_CONFIGURATION_FILE
 );
@@ -992,41 +994,6 @@ function serveAuthz(req, send) {
   return true;
 }
 /**
- * Answers a request for the circles of trust of a realm (`.../realm-config/federation/circlesoftrust` and
- * `.../circlesoftrust/<_id>`) from `circlesOfTrust`, or returns false when the request is not one of those or the
- * realm is not in it. `send(status, payload)` writes the answer.
- */
-function serveCirclesOfTrust(req, send) {
-  if (!circlesOfTrust) return false;
-  const { pathname, searchParams } = new URL(req.url, 'http://fake');
-  const route = pathname.match(
-    /\/json\/realms\/root(?:\/realms\/([^/]+))?\/realm-config\/federation\/circlesoftrust(?:\/([^/]+))?$/
-  );
-  if (!route) return false;
-  const circles = circlesOfTrust[route[1] ? decodeURIComponent(route[1]) : '/'];
-  if (!circles) return false;
-  const id = route[2] && decodeURIComponent(route[2]);
-  const index = id ? circles.findIndex((circle) => circle._id === id) : -1;
-  const notFound = { code: 404, reason: 'Not Found', message: 'Not Found' };
-  if (!id && req.method === 'GET' && searchParams.get('_queryFilter')) {
-    send(200, {
-      result: circles,
-      resultCount: circles.length,
-      pagedResultsCookie: null,
-      totalPagedResultsPolicy: 'EXACT',
-      totalPagedResults: circles.length,
-      remainingPagedResults: -1,
-    });
-  } else if (id && req.method === 'GET') {
-    send(index < 0 ? 404 : 200, index < 0 ? notFound : circles[index]);
-  } else if (id && req.method === 'DELETE') {
-    send(index < 0 ? 404 : 200, index < 0 ? notFound : circles.splice(index, 1)[0]);
-  } else {
-    return false;
-  }
-  return true;
-}
-/**
  * Answers a request for the agents of a realm (`.../realm-config/agents`, `.../agents/<AgentType>` and
  * `.../agents/<AgentType>/<id>`) from `agentCollections`, or returns false when the request is not one
  * of those or the realm or the type is not in it. `send(status, payload)` writes the answer.
@@ -1447,6 +1414,59 @@ function serveManagedObjects(req, send) {
   return true;
 }
 /**
+ * Serves the SAML circles of trust of a realm (`GET .../realm-config/federation/circlesoftrust?_queryFilter=true`, `GET` and `DELETE`
+ * of `.../circlesoftrust/<id>`) from `circlesOfTrust`, or returns false when the request is not one or there is no such store or realm.
+ * `send(status, payload)` writes the answer.
+ */
+function serveCirclesOfTrust(req, send) {
+  if (!circlesOfTrust) return false;
+  const { pathname, searchParams } = new URL(req.url, 'http://fake');
+  const route = pathname.match(
+    /\/json\/realms\/root(?:\/realms\/([^/]+))?\/realm-config\/federation\/circlesoftrust\/?([^/]*)$/
+  );
+  if (!route) return false;
+  let realm;
+  let id;
+  try {
+    realm = route[1] ? decodeURIComponent(route[1]) : '/';
+    id = route[2] ? decodeURIComponent(route[2]) : undefined;
+  } catch {
+    // a path that cannot be decoded (a lone `%`) is a bad request, as it is for a server that routes by path: the fake goes on
+    send(400, { code: 400, reason: 'Bad Request', message: 'Bad Request' });
+    return true;
+  }
+  const held = circlesOfTrust[realm];
+  if (!held) return false;
+  const shown = (circle) => ({
+    _id: circle._id,
+    _rev: createHash('sha1').update(JSON.stringify(circle)).digest('hex'),
+    ...circle,
+    _type: { _id: 'circlesoftrust', name: 'Circle of Trust', collection: true },
+  });
+  if (id === undefined) {
+    if (req.method !== 'GET' || !searchParams.has('_queryFilter')) return false;
+    send(200, {
+      result: held.map(shown),
+      resultCount: held.length,
+      pagedResultsCookie: null,
+      totalPagedResultsPolicy: 'EXACT',
+      totalPagedResults: held.length,
+      remainingPagedResults: -1,
+    });
+    return true;
+  }
+  const index = held.findIndex((circle) => circle._id === id);
+  if (req.method === 'GET' || req.method === 'DELETE') {
+    if (index < 0) {
+      send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
+    } else {
+      send(200, shown(req.method === 'DELETE' ? held.splice(index, 1)[0] : held[index]));
+    }
+    return true;
+  }
+  return false;
+}
+/**
  * Serves the internal roles of IDM (`GET /openidm/internal/role?_queryFilter=true`, `DELETE
  * /openidm/internal/role/<id>`, and the replacing `PUT` of one) from `internalRoles`, or returns false when the request is not one or
  * there is no such store. `send(status, payload)` writes the answer.
@@ -1653,7 +1673,6 @@ const server = http.createServer((req, res) => {
     if (serveAiAgents(req, body, send)) return;
     if (serveIga(req, send)) return;
     if (serveAuthz(req, send)) return;
-    if (serveCirclesOfTrust(req, send)) return;
     if (serveAgentCollections(req, body, send)) return;
     if (serveRealmServices(req, send)) return;
     if (servePromotion(req, body, send)) return;
@@ -2537,6 +2556,7 @@ const server = http.createServer((req, res) => {
         message: 'Not Found',
       });
     }
+    if (serveCirclesOfTrust(req, send)) return;
     if (serveInternalRoles(req, body, send)) return;
     if (serveManagedObjects(req, send)) return;
     if (users && pathname.includes('/json/') && pathname.endsWith('/users')) {

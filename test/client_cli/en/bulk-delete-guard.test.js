@@ -35,6 +35,7 @@ const COMMANDS = [
   ['idm remote-proxy delete', '-a', '-i x'],
   ['idm schedule delete', '-a', '-i x'],
   ['idm terms-and-conditions delete', '-a', '-i x'],
+  ['iga scope delete', '-a', '-i x'],
   ['iga workflow delete', '-a --draft-only', '-i x --draft-only'],
   ['journey delete', '-a', '-i x'],
   ['log exporter delete', '-a', '-i x'],
@@ -43,6 +44,7 @@ const COMMANDS = [
   ['node delete', '-a', '-i x'],
   ['oauth publisher delete', '-a', '-i x'],
   ['role delete', '-a', '-i x'],
+  ['saml cot delete', '-a', '-i x'],
   ['saml delete', '-a', '-i x'],
   ['script delete', '-a', '-i x'],
   ['secretstore delete', '--all', '-i x'],
@@ -84,10 +86,12 @@ const WITH_DRY_RUN = [
   'idm locale delete',
   'idm schedule delete',
   'idm terms-and-conditions delete',
+  'iga scope delete',
   'service cors delete',
   'log exporter delete',
   'oauth publisher delete',
   'role delete',
+  'saml cot delete',
 ];
 
 // a named delete that goes ahead although other objects name the object
@@ -97,6 +101,7 @@ const FORCED = [
   ['connector server delete', '-i x --force'],
   ['mapping delete', '-i sync/x --force'],
   ['journey delete', '-i x --force'],
+  ['saml cot delete', '-i x --force'],
 ];
 
 async function run(command, args, extra = '') {
@@ -136,7 +141,7 @@ describe('a forced delete without a terminal, without --yes and without --dry-ru
     expect(stderr).toContain('Refusing to delete');
     // the refusal says what the forced delete does besides deleting the object
     expect(stderr).toMatch(
-      /although other objects may name it|and change the server clusters that list it|and change the objects that name it/
+      /although other objects may name it|and change the server clusters that list it|and change the objects that name it|although it may list providers that exist/
     );
     expect(stderr).toContain('-y/--yes');
     expect(stderr).toContain('--dry-run');
