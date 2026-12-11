@@ -2817,7 +2817,7 @@ own verified identity says that identity). The startup line `Auth mode:` keeps
 its own words and does not change. The instructions of the server now say that
 the credential this server runs with (see `authMode`) is the only one that its
 tools use and that a local `frodo` command in a shell runs under the login of
-the operator. A client that ignores the new fields keeps working; none of them
+the operator, which can be wider than that credential. A client that ignores the new fields keeps working; none of them
 holds a value of a credential.
 
 **`config-manager pull test`, `push test` and `delete test` are removed**: the

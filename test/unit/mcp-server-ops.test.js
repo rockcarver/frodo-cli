@@ -6136,6 +6136,8 @@ describe('frodo_discover: what it says about the server that answers it', () => 
       ['a source that is not one of the four', 'sso'],
       ['the name of a property of every object', 'toString'],
       ['an empty source', ''],
+      ['a case variant of a source that is not recorded that way', 'SVCACCT'],
+      ['a capitalised source', 'Browser'],
     ])(
       '%s is no credential: the word is the one that the state holds',
       async (_name, source) => {
@@ -6354,7 +6356,7 @@ describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told to do with a 
 describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told about the credential of this server', () => {
   test('says that the credential this server runs with (see authMode) is the only one that these tools use, and that a local frodo command runs under the login of the operator, which can be wider', () => {
     expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
-      'The credential this server runs with (see authMode) is the only one that these tools use: a local `frodo` command in a shell runs under the login of the operator, which can be wider than this profile, so do not run one in a read-only task unless asked to.'
+      'The credential this server runs with (see authMode) is the only one that these tools use: a local `frodo` command in a shell runs under the login of the operator, which can be wider than that credential, so do not run one in a read-only task unless asked to.'
     );
   });
 

@@ -693,7 +693,8 @@ export function buildMcpServer(
 /**
  * The word for the credential that the library recorded as the one it logged in with
  * (`state.getActiveCredentialSource()`), as `authMode` of `frodo_discover` says it. The library does not name
- * a source `state-config`: an unset source, and any other value, give `undefined`.
+ * a source `state-config`: an unset source, and any other value (the match is exact, so a case variant of a source
+ * is no source), give `undefined`.
  * @param {string | undefined} source the active credential source of the state
  * @returns {string | undefined} the word, or `undefined` when the source says nothing
  */

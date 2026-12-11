@@ -298,7 +298,7 @@ test('the other tools do not carry it, and the instructions say that the credent
       }
 
       expect(c.getInstructions()).toContain(
-        'The credential this server runs with (see authMode) is the only one that these tools use: a local `frodo` command in a shell runs under the login of the operator, which can be wider than this profile, so do not run one in a read-only task unless asked to.'
+        'The credential this server runs with (see authMode) is the only one that these tools use: a local `frodo` command in a shell runs under the login of the operator, which can be wider than that credential, so do not run one in a read-only task unless asked to.'
       );
     }
   );
