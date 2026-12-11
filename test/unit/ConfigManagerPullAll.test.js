@@ -6,9 +6,10 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 /**
  * A rule of `frodo config-manager pull all` and `pull all-static`: a step that reads a file from the config folder (authz
  * policy sets, OAuth2 clients, SAML, service objects, raw, CSP) never aborts the other steps. A conventional file that is not in
- * the folder is skipped with a warning (there is nothing to export, decision record 0040); a file that exists and cannot be
- * processed is a failed step. The organization privileges are the library's file-set functions now: their rows are in
- * ConfigManagerStaticTypesFakeTenant.test.js.
+ * the folder is skipped with a warning (there is nothing to export, see
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md);
+ * a file that exists and cannot be processed is a failed step. The organization privileges are the library's file-set
+ * functions now: their rows are in ConfigManagerStaticTypesFakeTenant.test.js.
  */
 
 const printError = jest.fn();
