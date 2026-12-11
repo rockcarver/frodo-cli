@@ -689,9 +689,7 @@ describe('the guard of the connector mappings step', () => {
       expect(order).toHaveLength(
         1 + STEPS[type].filter((name) => name !== 'config-metadata').length
       );
-      expect(guard().mock.calls).toEqual([
-        [{ yes: undefined, dryRunAvailable: true }],
-      ]);
+      expect(guard().mock.calls).toEqual([[{ yes: undefined }]]);
     });
 
     test('is given -y when the run has it', async () => {
@@ -699,9 +697,7 @@ describe('the guard of the connector mappings step', () => {
 
       await configManagerImportAllStatic({ realm: 'alpha', yes: true });
 
-      expect(guard().mock.calls).toEqual([
-        [{ yes: true, dryRunAvailable: true }],
-      ]);
+      expect(guard().mock.calls).toEqual([[{ yes: true }]]);
     });
 
     test('a refusal runs no step at all, not even the metadata, and the run fails, whatever --allow-failures says', async () => {
@@ -873,21 +869,26 @@ describe('a dry run of the push', () => {
           })
         ).toBe(true);
 
-        // the closing block is there in both, and still no step ran
+        // the closing block is there in both, says that the check failed and not that the step was looked at, and still no step ran
         expect(messages('info').filter((t) => t === closing())).toHaveLength(2);
+        expect(closing()).toContain(
+          'The check of connector-mappings failed (see above).'
+        );
+        expect(closing()).not.toContain('Looked at');
         expect(namesCalled(type)).toEqual([]);
       });
 
-      test('a mappings step with nothing to show stays among the steps that were not looked at', async () => {
-        preview().mockImplementation(async () => undefined);
+      test('a mappings step with nothing to show says why, in one clause, and stays among the steps that were not looked at', async () => {
+        preview().mockImplementation(async () => 'the tree is what it is');
 
         expect(
           await configManagerImportAllStatic({ realm: 'alpha', dryRun: true })
         ).toBe(true);
 
         expect(closing()).toContain(
-          'The connector-mappings step has nothing to show here.'
+          'Nothing to show for connector-mappings: the tree is what it is.'
         );
+        expect(closing()).not.toContain('Looked at');
         expect(notLooked()).toContain('connector-mappings');
       });
 
@@ -903,7 +904,7 @@ describe('a dry run of the push', () => {
           expect.stringContaining('Skipping connector-mappings')
         );
         expect(closing()).toContain(
-          'The connector-mappings step has nothing to show here.'
+          'The connector-mappings step is skipped (see the warning above): there is no plan to show.'
         );
         expect(notLooked()).toEqual(['cors']);
       });
@@ -920,9 +921,32 @@ describe('a dry run of the push', () => {
 
     expect(preview()).not.toHaveBeenCalled();
     expect(closing()).toContain(
-      'The connector-mappings step has nothing to show here.'
+      'No step of this deployment has a plan to show.'
     );
     expect([...notLooked()].sort()).toEqual([...pushed('classic')].sort());
+  });
+
+  test('the header says that it is a dry run, not that the push is importing', async () => {
+    workingDirectory = fullTree('cloud');
+
+    await configManagerImportAllStatic({ realm: 'alpha', dryRun: true });
+
+    const said = messages('info');
+    expect(said).toContainEqual(
+      expect.stringMatching(/^Dry run of the push from /)
+    );
+    expect(said.filter((text) => text.startsWith('Importing from'))).toEqual(
+      []
+    );
+  });
+
+  test('a tree whose only step is the mappings step: the block says that a push would run no other step', async () => {
+    workingDirectory = treeWith('sync/mappings');
+
+    expect(await configManagerImportAllStatic({ dryRun: true })).toBe(true);
+
+    expect(closing()).toContain('A push would run no other step.');
+    expect(closing()).not.toContain('Not looked at');
   });
 
   test('the tree is checked first, as in a push: an empty folder is one error and no plan, no block', async () => {

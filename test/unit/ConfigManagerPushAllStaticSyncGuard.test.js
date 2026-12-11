@@ -576,8 +576,13 @@ suite(
       /** The steps that the closing block names as not looked at. */
       const notLooked = (output) =>
         /Not looked at: (.*)\. A push would run these steps/.exec(output)?.[1];
-      const NOTHING_TO_SHOW =
-        'The connector-mappings step has nothing to show here.';
+      // what the closing block says when the mappings step has no plan to show, by the reason
+      const NO_STEP_WITH_A_PLAN =
+        'No step of this deployment has a plan to show.';
+      const SKIPPED =
+        'The connector-mappings step is skipped (see the warning above): there is no plan to show.';
+      const APPLICATION_LAYOUT =
+        'Nothing to show for connector-mappings: this tree keeps the mappings that applications own in their own folders, so a push adds them one at a time and deletes none.';
       const THREE = ['zionToMatrix', 'matrixToOracle', 'oracleToZion'];
 
       it.each([
@@ -600,6 +605,9 @@ suite(
           expect(output).toContain(
             'deleted (only on the tenant): matrixToOracle, oracleToZion'
           );
+          // the header says what the run is: not the "Importing from" of a push
+          expect(output).toContain('Dry run of the push from ');
+          expect(output).not.toContain('Importing from');
           expect(output).toContain('Dry run: nothing was sent, by any step.');
           expect(output).toContain(
             'Looked at (see above): connector-mappings.'
@@ -662,7 +670,8 @@ suite(
           expect(code).toBe(0);
           expect(notLooked(output)).toBe(steps);
           expect(requests()).toEqual(reads);
-          if (type === 'classic') expect(output).toContain(NOTHING_TO_SHOW);
+          if (type === 'classic') expect(output).toContain(NO_STEP_WITH_A_PLAN);
+          else expect(output).not.toContain(NO_STEP_WITH_A_PLAN);
         },
         TIMEOUT
       );
@@ -682,7 +691,9 @@ suite(
 
           expect(code).toBe(0);
           expect(requests()).toEqual([]);
-          expect(output).toContain(NOTHING_TO_SHOW);
+          // one reason, in one clause, and the step stays among the steps that a push would run and that were not looked at
+          expect(output).toContain(APPLICATION_LAYOUT);
+          expect(output).not.toContain('Looked at');
           expect(notLooked(output)).toBe('audit, connector-mappings, kba');
         },
         TIMEOUT
@@ -700,8 +711,29 @@ suite(
           expect(output).toContain(
             "Skipping connector-mappings: 'sync/mappings' not found"
           );
-          expect(output).toContain(NOTHING_TO_SHOW);
+          expect(output).toContain(SKIPPED);
           expect(notLooked(output)).toBe('audit, kba');
+        },
+        TIMEOUT
+      );
+
+      it(
+        'a tree whose only step is the mappings step: the block says that a push would run no other step',
+        async () => {
+          put(
+            'sync/mappings/zionToMatrix/zionToMatrix.json',
+            mapping('zionToMatrix')
+          );
+
+          const { code, output } = await push(THREE, '--dry-run');
+
+          expect(code).toBe(0);
+          expect(output).toContain(
+            'Looked at (see above): connector-mappings.'
+          );
+          expect(output).toContain('A push would run no other step.');
+          expect(output).not.toContain('Not looked at');
+          expect(writes()).toEqual([]);
         },
         TIMEOUT
       );
@@ -738,6 +770,11 @@ suite(
           expect(dry.output).toContain(
             'Dry run: nothing was sent, by any step.'
           );
+          // the check failed: the block says so, and does not say that the step was looked at
+          expect(dry.output).toContain(
+            'The check of connector-mappings failed (see above).'
+          );
+          expect(dry.output).not.toContain('Looked at');
         },
         TIMEOUT
       );
@@ -746,24 +783,76 @@ suite(
         ['without', [], 1],
         ['with', ['--allow-failures'], 0],
       ])(
-        'a file named sync/mappings fails the step %s --allow-failures, and nothing is written',
+        'a file named sync/mappings fails the step %s --allow-failures with the words of the push, and nothing is written',
         async (_word, extra, exitCode) => {
           tree();
           put('sync/mappings', 'just a file');
+          const words = [
+            "Error importing connector mappings\nError listing the folder sync/mappings\n  The path 'sync/mappings' is a file, not a directory.",
+          ];
 
           const { code, output } = await push(THREE, '--dry-run', ...extra);
+          const dryWrites = writes();
+          fakeAm.stop();
+          fs.rmSync(record, { force: true });
+          const real = await push(THREE, '-y', ...extra);
 
           expect(code).toBe(exitCode);
-          expect(writes()).toEqual([]);
-          expect(output).toContain('Error importing connector mappings');
+          expect(real.code).toBe(exitCode);
+          expect(dryWrites).toEqual([]);
+          for (const line of words) {
+            expect(output).toContain(line);
+            // the words of the dry run are the words of the push
+            expect(real.output).toContain(line);
+          }
+          // the check failed: the block says so, and the step is not one of the steps that were not looked at
           expect(output).toContain(
-            "The path 'sync/mappings' is a file, not a directory."
+            'The check of connector-mappings failed (see above).'
           );
-          // the step was looked at, and its check failed: it is not one of the steps that were not looked at
-          expect(output).toContain(
-            'Looked at (see above): connector-mappings.'
-          );
+          expect(output).not.toContain('Looked at');
           expect(notLooked(output)).toBe('audit, kba');
+          expect(output).toContain(
+            '1 of 1 step failed:\n  - connector-mappings'
+          );
+        },
+        TIMEOUT
+      );
+
+      it.each([
+        ['without', [], 1],
+        ['with', ['--allow-failures'], 0],
+      ])(
+        'application folders that cannot be read fail the dry run %s --allow-failures with the words of the push, and nothing is sent',
+        async (_word, extra, exitCode) => {
+          tree('zionToMatrix');
+          put(MARKER, { applications: 'folders', formatVersion: 1 });
+          put(
+            'realms/alpha/applications/Broken/application.json',
+            '{ not json'
+          );
+          const words = [
+            'Error importing mappings from files\nCannot read the application folders of the tree: realms/alpha/applications/Broken',
+          ];
+
+          const { code, output } = await push(THREE, '--dry-run', ...extra);
+          const dryRequests = requests();
+          fakeAm.stop();
+          fs.rmSync(record, { force: true });
+          const real = await push(THREE, '-y', ...extra);
+
+          expect(code).toBe(exitCode);
+          // the push of the same tree fails the same step, with the same words
+          expect(real.code).toBe(exitCode);
+          for (const line of words) {
+            expect(output).toContain(line);
+            expect(real.output).toContain(line);
+          }
+          // nothing is read, nothing is written, and the block does not say that the step was looked at
+          expect(dryRequests).toEqual([]);
+          expect(output).toContain(
+            'The check of connector-mappings failed (see above).'
+          );
+          expect(output).not.toContain('Looked at');
           expect(output).toContain(
             '1 of 1 step failed:\n  - connector-mappings'
           );
@@ -782,6 +871,11 @@ suite(
           expect(code).toBe(1);
           expect(output).toContain('Error reading the mappings of the tenant');
           expect(writes()).toEqual([]);
+          // no plan was shown: the block does not say that the step was looked at
+          expect(output).toContain(
+            'The check of connector-mappings failed (see above).'
+          );
+          expect(output).not.toContain('Looked at');
         },
         TIMEOUT
       );
