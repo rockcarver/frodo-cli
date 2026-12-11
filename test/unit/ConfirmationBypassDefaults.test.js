@@ -150,6 +150,8 @@ const NOT_A_BYPASS = {
   '--login-scope <scope>': 'a value of the login',
   '--oauth-scope <scope...>': 'a value of the MCP server',
   '--registered-client-id <client-id>': 'a value of the MCP server',
+  '-d, --dry-run':
+    'sends nothing for any step, and so asks nothing: a dry run answers no question',
   '--no-wait': 'does not wait for the end of an apply',
   '--no-apply': 'does not apply the ESV changes: the safe direction',
   '--no-llt-esv': 'where a token goes',

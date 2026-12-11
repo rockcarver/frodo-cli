@@ -10,7 +10,6 @@ import {
   baselineKeys,
   baselineOf,
   DELETE_STEPS,
-  PLANNED_STEPS,
   stepsFor,
   type DeleteStep,
   type Deployment,
@@ -195,14 +194,6 @@ export function neverTouchedLine(
   return `Never touched: ${[...new Set(parts)].join(', ')}.`;
 }
 
-/**
- * The line about the types that this version has no step for.
- * @returns {string} the line
- */
-export function notYetLine(): string {
-  return `Left alone, no step yet (delete them with their own commands): ${Object.values(PLANNED_STEPS).join('; ')}.`;
-}
-
 /** The lines of a framed warning. */
 function framedWarning(lines: string[]): string {
   return renderFramedBox({
@@ -212,9 +203,30 @@ function framedWarning(lines: string[]): string {
   });
 }
 
-/** What a step answered, as the pair the runner works with. */
-function resultOf(result: StepResult): { ok: boolean; kept: string[] } {
-  return typeof result === 'boolean' ? { ok: result, kept: [] } : result;
+/**
+ * What a step answered, as what the runner works with: whether it went well,
+ * what it kept, how many objects its failed deletes left on the tenant, which
+ * objects it spared (a step that answers a boolean, or does not count them, left
+ * and spared none that it knows), and whether what it kept names nothing (a key
+ * that a step leaves out or sets to `undefined` has its default, as if it were
+ * not there).
+ */
+function resultOf(result: StepResult): {
+  ok: boolean;
+  kept: string[];
+  left: number;
+  spared: string[];
+  keptNameNothing: boolean;
+} {
+  return typeof result === 'boolean'
+    ? { ok: result, kept: [], left: 0, spared: [], keptNameNothing: false }
+    : {
+        ok: result.ok,
+        kept: result.kept,
+        left: result.left ?? 0,
+        spared: result.spared ?? [],
+        keptNameNothing: result.keptNameNothing === true,
+      };
 }
 
 /**
@@ -300,6 +312,7 @@ export async function runConfigDelete(
     step: DeleteStep,
     index: number,
     ran: Set<string>,
+    stillThere: Set<string>,
     realm?: string
   ) => {
     const where = realm !== undefined ? ` (realm ${realm})` : '';
@@ -342,14 +355,32 @@ export async function runConfigDelete(
           allowFailures: request.allowFailures,
           force: request.force,
           before: new Set(ran),
+          stillThere: new Set(stillThere),
+          self: request.self,
         })
       );
       if (!result.ok) run.recordFailure(name, 'see the messages above');
       else if (result.kept.length > 0) {
         run.recordFailure(name, `kept ${result.kept.join('; ')}`);
       } else run.recordSuccess();
-      // only a step that went well counts as having deleted what it names
-      if (result.ok && result.kept.length === 0) ran.add(step.name);
+      // only a step that deleted all it found counts as having deleted what it
+      // names: a failed delete that --allow-failures forgave left its object on
+      // the tenant, so what that object names (the journey of an AI agent, an
+      // OAuth2 client or a SAML provider) is still named and is kept by the
+      // journeys step; the failure is forgiven, the kept journey is not. An
+      // object that the step spared (the identity of the run) is still there
+      // too, but the step did delete the others, so it counts as having run and
+      // names the spared objects: only the journeys that they name are kept. What
+      // a step kept does not hold that back when it names nothing (a circle of
+      // trust lists providers and names no journey, and the providers were deleted)
+      if (
+        result.ok &&
+        result.left === 0 &&
+        (result.kept.length === 0 || result.keptNameNothing)
+      ) {
+        ran.add(step.name);
+        for (const id of result.spared) stillThere.add(`${step.name}:${id}`);
+      }
     } catch (error) {
       printError(error);
       run.recordFailure(name, error);
@@ -361,21 +392,22 @@ export async function runConfigDelete(
     for (const realm of request.realms) {
       // what was deleted before a step is what this realm's steps deleted
       const ran = new Set<string>();
+      const stillThere = new Set<string>();
       for (const step of realmSteps) {
-        await runStep(step, steps.indexOf(step), ran, realm);
+        await runStep(step, steps.indexOf(step), ran, stillThere, realm);
       }
     }
     const ranGlobal = new Set<string>();
+    const stillThereGlobal = new Set<string>();
     for (const step of steps.filter(
       (candidate) => candidate.phase === 'global'
     )) {
-      await runStep(step, steps.indexOf(step), ranGlobal);
+      await runStep(step, steps.indexOf(step), ranGlobal, stillThereGlobal);
     }
   } finally {
     if (realmBefore !== undefined) deps.setRealm(realmBefore);
   }
 
-  printMessage(notYetLine());
   const skipped = skippedSteps(request.deployment, steps);
   printMessage(
     `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here or outside the scope).`

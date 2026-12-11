@@ -69,7 +69,7 @@ describe('stepsFor: what the scope selects of the table', () => {
     expect(names('forgeops', {})).not.toContain('secrets');
     expect(names('cloud', {})).toContain('secrets');
     expect(stepsFor('unknown', scopeOf({}))).toEqual([]);
-    expect(DELETE_STEPS.length).toBe(22);
+    expect(DELETE_STEPS.length).toBe(29);
   });
 });
 
