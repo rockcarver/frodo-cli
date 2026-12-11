@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-40] - 2026-12-11
+
+### Added
+- Added `frodo saml cot delete` command for deleting circles of trust, expanding the `saml cot` functionality beyond listing, exporting, and importing. (#1620)
+- Enhanced `frodo config delete --all` to also remove policies, clients, agents, SAML providers, circles of trust, workflows, remote proxies, and roles, ensuring a comprehensive configuration deletion. (#1612)
+- Implemented `config pull` and `config push` for `authn`, `password-policy`, `org-privileges`, `secretstore-mappings`, and `email-templates` using the library's file-set functions for improved integration. (#1670)
+- Updated `config pull` and `config push` for `connector definitions`, `connector mappings`, and `remote proxies` to utilize the library's file-set functions, enhancing consistency and efficiency. (#1665)
+
+### Changed
+- `frodo config push all-static` now prompts for confirmation before replacing the sync configuration, aligning with the behavior of `config push connector-mappings`. (#1667)
+
+### Fixed
+- Resolved an issue where a saved `-y` or `--force` default would automatically confirm actions without prompting, ensuring user confirmation is required unless explicitly provided. (#1669)
+- Updated frodo-lib to version 5.0.0-72 to address schema property issues, ensuring unmodeled keys are retained during property and relationship updates. (#1666)
+
 ## [v5.0.0-39] - 2026-12-10
 
 ### Added
@@ -3495,6 +3510,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-40]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-39...v5.0.0-40
 [v5.0.0-39]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-38...v5.0.0-39
 [v5.0.0-38]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-37...v5.0.0-38
 [v5.0.0-37]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-36...v5.0.0-37
