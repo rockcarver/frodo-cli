@@ -28,10 +28,11 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * The decision: a file reference must stay inside the config folder (the new record of this change).
  * The helper itself is in ConfigTreePath.test.js, that every read of a `file` goes through it is in
  * ConfigManagerFileReferenceSites.test.js, the real CLI against a fake tenant is in
- * ConfigManagerFileReferencesFakeTenant.test.js. The scripts of schedules and endpoints (S12 to S14) are not rows here: `push
- * schedules` and `push endpoints` run through the file-set functions of the library, and the table of
- * ConfigManagerObjectFoldersFakeTenant.test.js runs a reference that leaves the folder, and one to a file that is not there,
- * against the real command. The scripts of the mappings (S1 and S2 of `push connector-mappings`) are rows here again: the
+ * ConfigManagerFileReferencesFakeTenant.test.js. The scripts of schedules and endpoints (S12 to S14) and the pages, messages and
+ * style sheets of email templates (S6 to S8) are not rows here: `push schedules`, `push endpoints` and `push email-templates`
+ * run through the file-set functions of the library, and the table of ConfigManagerObjectFoldersFakeTenant.test.js (and, for the
+ * email templates, ConfigManagerStaticTypesFakeTenant.test.js) runs a reference that leaves the folder, and one to a file that
+ * is not there, against the real command. The scripts of the mappings (S1 and S2 of `push connector-mappings`) are rows here again: the
  * library reads them, and the CLI refuses a reference that leaves the folder before the library reads it, so the library's push
  * is a fake that reads the folders through the reader it is given, as the real one does (the real library is run in
  * ConfigManagerFileReferencesFakeTenant.test.js and ConfigManagerConnectorSideFakeTenant.test.js).
@@ -278,8 +279,6 @@ const { configManagerImportManagedObjects } =
   await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
 const { configManagerImportThemes } =
   await import('../../src/configManagerOps/FrConfigThemeOps.ts');
-const { configManagerImportEmailTemplates } =
-  await import('../../src/configManagerOps/FrConfigEmailTemplatesOps.ts');
 const { configManagerImportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
 const { configManagerImportScripts, importScriptFromFiles } =
@@ -550,50 +549,6 @@ const ROW_LIST = [
       files: ['realms/alpha/themes/t1/accountFooter/en.html'],
     },
     missing: { ref: 'not-there.html', result: 'unreadable' },
-  },
-  ...['html', 'message'].map((field, index) => ({
-    site: `S${6 + index}`,
-    what: `the ${field} of a locale of an email template, \`push email-templates\``,
-    container: 'email-templates/t1',
-    tree: (ref) => ({
-      'email-templates/t1/t1.json': {
-        _id: 'emailTemplate/t1',
-        [field]: { en: { file: ref } },
-      },
-    }),
-    run: (allowFailures) =>
-      configManagerImportEmailTemplates(undefined, allowFailures),
-    hostile: [up(2), up(3), upBackslash(2), ...colon(2)],
-    outcome: false,
-    control: { ref: 't1.en.html', files: ['email-templates/t1/t1.en.html'] },
-    missing: { ref: 'not-there.html', result: 'unreadable' },
-    others: {
-      tree: {
-        'email-templates/t2/t2.json': {
-          _id: 'emailTemplate/t2',
-          [field]: { en: { file: 't2.en.html' } },
-        },
-        'email-templates/t2/t2.en.html': `OTHER-S${6 + index}`,
-      },
-      sent: `OTHER-S${6 + index}`,
-    },
-  })),
-  {
-    site: 'S8',
-    what: 'the styles of an email template, `push email-templates`',
-    container: 'email-templates/t1',
-    tree: (ref) => ({
-      'email-templates/t1/t1.json': {
-        _id: 'emailTemplate/t1',
-        styles: { file: ref },
-      },
-    }),
-    run: (allowFailures) =>
-      configManagerImportEmailTemplates(undefined, allowFailures),
-    hostile: [up(2), up(3), upBackslash(2), ...colon(2)],
-    outcome: false,
-    control: { ref: 't1.css', files: ['email-templates/t1/t1.css'] },
-    missing: { ref: 'not-there.css', result: 'unreadable' },
   },
   {
     site: 'S9',
@@ -1014,9 +969,6 @@ const COLON_CONTROLS = {
 const TAKE_ALLOW_FAILURES = new Set([
   'S4',
   'S5',
-  'S6',
-  'S7',
-  'S8',
   'S9',
   'S10',
   'S15',

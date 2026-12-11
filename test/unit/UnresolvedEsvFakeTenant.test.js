@@ -804,6 +804,65 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       writes: [['PUT', '/openidm/config/external.idm/zion-proxy']],
     },
     {
+      command: 'authn',
+      files: {
+        'realms/alpha/realm-config/authentication.json': {
+          _id: '',
+          _type: { _id: 'EMPTY' },
+          description: MISSING_IN('uses'),
+          core: { orgConfig: 'x' },
+        },
+      },
+      writes: [['PUT', `${ALPHA}/realm-config/authentication`]],
+    },
+    {
+      command: 'password-policy',
+      files: {
+        'realms/alpha/password-policy/alpha_user-password-policy.json': {
+          _id: 'fieldPolicy/alpha_user',
+          description: MISSING_IN('uses'),
+        },
+      },
+      writes: [['PUT', '/openidm/config/fieldPolicy/alpha_user']],
+    },
+    {
+      command: 'org-privileges',
+      files: {
+        'org-privileges/alphaOrgPrivileges.json': {
+          _id: 'alphaOrgPrivileges',
+          description: MISSING_IN('uses'),
+        },
+      },
+      writes: [['PUT', '/openidm/config/alphaOrgPrivileges']],
+    },
+    {
+      command: 'secretstore-mappings',
+      files: {
+        'realms/alpha/secret-mappings/esv-zion.json': {
+          _id: 'esv-zion',
+          secretId: 'esv-zion',
+          aliases: [MISSING_IN('uses')],
+        },
+      },
+      writes: [
+        [
+          'PUT',
+          `${ALPHA}/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion`,
+        ],
+      ],
+    },
+    {
+      command: 'email-templates',
+      files: {
+        'email-templates/t1/t1.json': {
+          _id: 'emailTemplate/t1',
+          displayName: MISSING_IN('uses'),
+          enabled: true,
+        },
+      },
+      writes: [['PUT', '/openidm/config/emailTemplate/t1']],
+    },
+    {
       command: 'schedules',
       files: {
         'schedules/sch1/sch1.json': {
@@ -926,10 +985,10 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         )
         .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
 
-    it('the table names 25 commands, each of them once, and all of them are commands of config push that have the option', async () => {
-      expect(FILE_SET_COMMANDS).toHaveLength(25);
+    it('the table names 30 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(30);
       const names = FILE_SET_COMMANDS.map(({ command }) => command);
-      expect(new Set(names).size).toBe(25);
+      expect(new Set(names).size).toBe(30);
     });
 
     describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
@@ -1031,7 +1090,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
    * file is written, that the tenant is not asked for its ESVs, and that nothing is refused. THE DAY THE LIBRARY GUARDS
    * ONE OF THESE PATHS ITS ROW FAILS: take the step out of ALL_STATIC_STEPS_WITHOUT_ESV_CHECK (or the sentence of
    * oauth2-agents), classify it in test/unit/UnresolvedEsvOption.test.js, turn the row into a refused row of the table
-   * above, and let the help change with it. Eight of the nine steps without the check are driven here; `themes` (the
+   * above, and let the help change with it. Three of the four steps without the check are driven here; `themes` (the
    * fake tenant does not serve the theme configuration) stands on the call graph of the library.
    */
   describe('config push of files that the library does not check yet', () => {
@@ -1059,76 +1118,11 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       },
       {
         command: 'all-static',
-        step: 'email-templates',
-        files: {
-          'email-templates/t1/t1.json': {
-            _id: 'emailTemplate/t1',
-            displayName: uses,
-            enabled: true,
-          },
-        },
-        writes: [['PUT', '/openidm/config/emailTemplate/t1']],
-      },
-      {
-        command: 'all-static',
         step: 'managed-objects',
         files: {
           'managed-objects/x/x.json': { _id: 'x', description: uses },
         },
         writes: [['PUT', '/openidm/config/managed']],
-      },
-      {
-        command: 'all-static',
-        step: 'org-privileges',
-        files: {
-          'org-privileges/privilegeAssignments.json': {
-            _id: 'privilegeAssignments',
-            description: uses,
-          },
-        },
-        writes: [['PUT', '/openidm/config/privilegeAssignments']],
-      },
-      {
-        command: 'all-static',
-        step: 'password-policy',
-        files: {
-          'realms/alpha/password-policy/alpha_user-password-policy.json': {
-            _id: 'policy',
-            description: uses,
-          },
-        },
-        writes: [['PUT', '/openidm/config/policy']],
-      },
-      {
-        command: 'all-static',
-        step: 'secretstore-mappings',
-        files: {
-          'realms/alpha/secret-mappings/s.json': {
-            _id: 'esv-zion-mapping',
-            secretId: 'zion',
-            aliases: ['zion'],
-            description: uses,
-          },
-        },
-        writes: [
-          [
-            'PUT',
-            `${ALPHA}/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/zion`,
-          ],
-        ],
-      },
-      {
-        command: 'all-static',
-        step: 'authn',
-        files: {
-          'realms/alpha/realm-config/authentication.json': {
-            _id: '',
-            _type: { _id: 'EMPTY' },
-            description: uses,
-            core: { orgConfig: 'x' },
-          },
-        },
-        writes: [['PUT', `${ALPHA}/realm-config/authentication`]],
       },
       {
         command: 'all-static',
@@ -1160,15 +1154,15 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         JSON.stringify(body ?? '').includes(MISSING)
       );
 
-    it('the table names eight steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
+    it('the table names three steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
       const names = UNCHECKED_PATHS.map(
         ({ command, step }) => `${command}: ${step}`
       );
-      expect(names).toHaveLength(9);
-      expect(new Set(names).size).toBe(9);
+      expect(names).toHaveLength(4);
+      expect(new Set(names).size).toBe(4);
       expect(
         UNCHECKED_PATHS.filter((row) => row.command === 'all-static')
-      ).toHaveLength(8);
+      ).toHaveLength(3);
     });
 
     describe.each(UNCHECKED_PATHS)('config push $command: $step', (row) => {
