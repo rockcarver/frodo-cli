@@ -1,0 +1,5010 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`config pull and push of services against a fake tenant services pull: ForgeOps, DataStoreService in a realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: ForgeOps, DataStoreService in a realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+    "realms/alpha/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: ForgeOps, a service is named in the root realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: ForgeOps, a service is named in the root realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realm-config/services/root-service",
+    "POST /json/realms/root/realm-config/services/root-service?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/root/services/root-service.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "root-service",
+    "collection": true,
+    "name": "root-service"
+  },
+  "rootSetting": 1
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a Cloud tenant does not offer the next descendents of a service: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a Cloud tenant does not offer the next descendents of a service: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/validation",
+    "POST /json/realms/root/realms/bravo/realm-config/services/validation?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/session",
+    "POST /json/realms/root/realms/bravo/realm-config/services/session?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
+  }
+}
+",
+    "realms/bravo/services/session.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "session",
+    "collection": true,
+    "name": "session"
+  }
+}
+",
+    "realms/bravo/services/validation.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "validation",
+    "collection": true,
+    "name": "validation"
+  },
+  "validGotoDestinations": [
+    "https://zion.example.com/*"
+  ]
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a Cloud tenant does not offer the service that is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Service 'id-repositories' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a Cloud tenant does not offer the service that is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a next descendent that holds a placeholder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a next descendent that holds a placeholder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/one.json": "{
+  "_id": "one",
+  "_type": {
+    "_id": "T",
+    "collection": true,
+    "name": "T"
+  },
+  "host": "\${DS_HOST}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a next descendent whose id is a path: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error exporting service alpha/id-repositories
+'..' does not name an object: an id or a name is not a path
+1 of 1 service failed:
+  - alpha/id-repositories: '..' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a next descendent whose id is a path: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/id-repositories/a%2Fb.json": "{
+  "_id": "a/b",
+  "_type": {
+    "_id": "T",
+    "collection": true,
+    "name": "T"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a realm that has no services: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+No services found to export.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a realm that has no services: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a realm that the tenant does not list: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm charlie
+Error getting charlie realm full service configs
+  Error getting list of charlie realm services
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/charlie/realm-config/services?_action=nextdescendents
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found
+1 of 1 service failed:
+  - realm charlie: Not Found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a realm that the tenant does not list: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/charlie/realm-config/services?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id that every realm has: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id that every realm has: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/email",
+    "POST /json/realms/root/realms/bravo/realm-config/services/email?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/bravo/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 587
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id that no realm has: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Service 'nothing' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id that no realm has: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/validation",
+    "POST /json/realms/root/realms/bravo/realm-config/services/validation?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/session",
+    "POST /json/realms/root/realms/bravo/realm-config/services/session?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id that the realm does not have, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Service 'session' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id that the realm does not have, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id that the realm does not have: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Service 'session' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id that the realm does not have: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id, the option of the long form: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id, the option of the long form: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id, the realm is not named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id, the realm is not named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/validation",
+    "POST /json/realms/root/realms/bravo/realm-config/services/validation?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/session",
+    "POST /json/realms/root/realms/bravo/realm-config/services/session?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/bravo/services/session.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "session",
+    "collection": true,
+    "name": "session"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its name: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service by its name: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service is named in the root realm of a Cloud tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Service 'email' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service is named in the root realm of a Cloud tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service that has a next descendent and is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service that has a next descendent and is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service that holds a placeholder in its settings: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service that holds a placeholder in its settings: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/placeholder",
+    "POST /json/realms/root/realms/alpha/realm-config/services/placeholder?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/placeholder.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "placeholder",
+    "collection": true,
+    "name": "placeholder"
+  },
+  "escaped": "\\\\\${HOST}",
+  "url": "https://\${HOST}/am"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service that holds an ESV placeholder in its settings: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service that holds an ESV placeholder in its settings: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/esv",
+    "POST /json/realms/root/realms/alpha/realm-config/services/esv?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/esv.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "esv",
+    "collection": true,
+    "name": "esv"
+  },
+  "url": "&{esv.service.url}"
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service that holds the properties that a tenant adds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service that holds the properties that a tenant adds: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/extras",
+    "POST /json/realms/root/realms/alpha/realm-config/services/extras?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/extras.json": "{
+  "_id": "",
+  "_rev": "42",
+  "_type": {
+    "_id": "extras",
+    "collection": true,
+    "name": "extras"
+  },
+  "alpha": 2,
+  "location": "realm",
+  "zeta": 1
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service whose id holds a percent sign and a colon: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs: Unable to retrieve data for service 'a%2Fb'
+  Unable to retrieve data for service 'a%2Fb'
+    Error reading service 'a%2Fb'
+      The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.
+      The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.
+1 of 1 service failed:
+  - alpha/a%2Fb: The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service whose id holds a percent sign and a colon: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/a:b",
+    "POST /json/realms/root/realms/alpha/realm-config/services/a:b?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/a b",
+    "POST /json/realms/root/realms/alpha/realm-config/services/a b?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service whose id is a path: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs: Unable to retrieve data for service '..'
+  Unable to retrieve data for service '..'
+    Error reading service '..'
+      The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+      The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+1 of 1 service failed:
+  - alpha/..: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service whose id is a path: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/a/b",
+    "POST /json/realms/root/realms/alpha/realm-config/services/a/b?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/ok",
+    "POST /json/realms/root/realms/alpha/realm-config/services/ok?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service whose id is long: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a service whose id is long: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "POST /json/realms/root/realms/alpha/realm-config/services/SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS~e30880a7.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "collection": true,
+    "name": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a tenant that holds no services: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+No services found to export.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: a tenant that holds no services: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: every realm, one of them has no services: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: every realm, one of them has no services: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/validation",
+    "POST /json/realms/root/realms/bravo/realm-config/services/validation?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/session",
+    "POST /json/realms/root/realms/bravo/realm-config/services/session?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/bravo/services/session.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "session",
+    "collection": true,
+    "name": "session"
+  }
+}
+",
+    "realms/bravo/services/validation.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "validation",
+    "collection": true,
+    "name": "validation"
+  },
+  "validGotoDestinations": [
+    "https://zion.example.com/*"
+  ]
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: every realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: every realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/validation",
+    "POST /json/realms/root/realms/bravo/realm-config/services/validation?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/session",
+    "POST /json/realms/root/realms/bravo/realm-config/services/session?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+    "realms/alpha/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
+  }
+}
+",
+    "realms/bravo/services/session.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "session",
+    "collection": true,
+    "name": "session"
+  }
+}
+",
+    "realms/bravo/services/validation.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "validation",
+    "collection": true,
+    "name": "validation"
+  },
+  "validGotoDestinations": [
+    "https://zion.example.com/*"
+  ]
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one realm, files of an earlier pull and a file that is not a service are there: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one realm, files of an earlier pull and a file that is not a service are there: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories/Gone.json",
+    "realms/alpha/services/notes.txt",
+  ],
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+    "realms/alpha/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+    "realms/alpha/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one service cannot be read, another one is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs: Unable to retrieve data for service 'oauth-oidc'
+  Unable to retrieve data for service 'oauth-oidc'
+    Error reading service 'oauth-oidc'
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+1 of 1 service failed:
+  - alpha/oauth-oidc: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one service cannot be read, another one is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one service cannot be read, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs: Unable to retrieve data for service 'oauth-oidc'
+  Unable to retrieve data for service 'oauth-oidc'
+    Error reading service 'oauth-oidc'
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+1 of 1 service failed:
+  - alpha/oauth-oidc: fake tenant operation failed
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one service cannot be read, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one service cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs: Unable to retrieve data for service 'oauth-oidc'
+  Unable to retrieve data for service 'oauth-oidc'
+    Error reading service 'oauth-oidc'
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+1 of 1 service failed:
+  - alpha/oauth-oidc: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: one service cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the ForgeOps root realm, named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the ForgeOps root realm, named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realm-config/services/root-service",
+    "POST /json/realms/root/realm-config/services/root-service?_action=nextdescendents",
+    "GET /json/realms/root/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/root/services/root-service.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "root-service",
+    "collection": true,
+    "name": "root-service"
+  },
+  "rootSetting": 1
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the ForgeOps root realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the ForgeOps root realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realm-config/services/root-service",
+    "POST /json/realms/root/realm-config/services/root-service?_action=nextdescendents",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/validation",
+    "POST /json/realms/root/realms/bravo/realm-config/services/validation?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/session",
+    "POST /json/realms/root/realms/bravo/realm-config/services/session?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+    "realms/alpha/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
+  }
+}
+",
+    "realms/bravo/services/session.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "session",
+    "collection": true,
+    "name": "session"
+  }
+}
+",
+    "realms/bravo/services/validation.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "validation",
+    "collection": true,
+    "name": "validation"
+  },
+  "validGotoDestinations": [
+    "https://zion.example.com/*"
+  ]
+}
+",
+    "realms/root/services/root-service.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "root-service",
+    "collection": true,
+    "name": "root-service"
+  },
+  "rootSetting": 1
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the list of realms cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Service export failed
+HTTP client error
+  Code: ERR_BAD_RESPONSE
+  Status: 500
+  Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the list of realms cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the list of the services of a realm cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs
+  Error getting list of alpha realm services
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+1 of 3 services failed:
+  - realm alpha: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the list of the services of a realm cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/validation",
+    "POST /json/realms/root/realms/bravo/realm-config/services/validation?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/session",
+    "POST /json/realms/root/realms/bravo/realm-config/services/session?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/bravo/services/session.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "session",
+    "collection": true,
+    "name": "session"
+  }
+}
+",
+    "realms/bravo/services/validation.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "validation",
+    "collection": true,
+    "name": "validation"
+  },
+  "validGotoDestinations": [
+    "https://zion.example.com/*"
+  ]
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the list of the services of the first realm cannot be read, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs
+  Error getting list of alpha realm services
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+1 of 3 services failed:
+  - realm alpha: fake tenant operation failed
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the list of the services of the first realm cannot be read, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "POST /json/realms/root/realms/bravo/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/validation",
+    "POST /json/realms/root/realms/bravo/realm-config/services/validation?_action=nextdescendents",
+    "GET /json/realms/root/realms/bravo/realm-config/services/session",
+    "POST /json/realms/root/realms/bravo/realm-config/services/session?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/bravo/services/session.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "session",
+    "collection": true,
+    "name": "session"
+  }
+}
+",
+    "realms/bravo/services/validation.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "validation",
+    "collection": true,
+    "name": "validation"
+  },
+  "validGotoDestinations": [
+    "https://zion.example.com/*"
+  ]
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the next descendents of a service cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs: Unable to retrieve data for service 'id-repositories'
+  Unable to retrieve data for service 'id-repositories'
+    Error reading service 'id-repositories'
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+1 of 1 service failed:
+  - alpha/id-repositories: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the next descendents of a service cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the root realm of a Cloud tenant is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+No services found to export.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the root realm of a Cloud tenant is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the service that is named is DataStoreService: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Service 'DataStoreService' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the service that is named is DataStoreService: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the services of a realm that the fake does not know: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs
+  Error getting list of alpha realm services
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found
+1 of 1 service failed:
+  - realm alpha: Not Found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: the services of a realm that the fake does not know: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: two next descendents whose ids differ only in case: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error exporting service alpha/id-repositories
+The path "realms/alpha/services/id-repositories/ONE.json" is the same as "realms/alpha/services/id-repositories/one.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+1 of 1 service failed:
+  - alpha/id-repositories: The path "realms/alpha/services/id-repositories/ONE.json" is the same as "realms/alpha/services/id-repositories/one.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: two next descendents whose ids differ only in case: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/id-repositories/one.json": "{
+  "_id": "one",
+  "_type": {
+    "_id": "T",
+    "collection": true,
+    "name": "T"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: two next descendents with one id and two types: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: two next descendents with one id and two types: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/one.json": "{
+  "_id": "one",
+  "_type": {
+    "_id": "T2",
+    "collection": true,
+    "name": "T2"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: two services cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error reading the services of realm alpha
+Error getting alpha realm full service configs: Unable to retrieve data for service 'oauth-oidc'; Unable to retrieve data for service 'email'
+  Unable to retrieve data for service 'oauth-oidc'
+    Error reading service 'oauth-oidc'
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+  Unable to retrieve data for service 'email'
+    Error reading service 'email'
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/email
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+2 of 2 services failed:
+  - alpha/oauth-oidc: fake tenant operation failed
+  - alpha/email: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: two services cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/oauth-oidc",
+    "POST /json/realms/root/realms/alpha/realm-config/services/oauth-oidc?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/email",
+    "POST /json/realms/root/realms/alpha/realm-config/services/email?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/DataStoreService",
+    "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: two services whose ids differ only in case: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error exporting service alpha/SAME
+The path "realms/alpha/services/SAME.json" is the same as "realms/alpha/services/same.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+1 of 2 services failed:
+  - alpha/SAME: The path "realms/alpha/services/SAME.json" is the same as "realms/alpha/services/same.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: two services whose ids differ only in case: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/same",
+    "POST /json/realms/root/realms/alpha/realm-config/services/same?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/SAME",
+    "POST /json/realms/root/realms/alpha/realm-config/services/SAME?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/services/same.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "same",
+    "collection": true,
+    "name": "same"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a file that holds a list: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✖ Service import failed.
+Error importing services
+Cannot read properties of undefined (reading '_id')",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a file that holds a list: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/list.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a file that holds no type: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✖ Service import failed.
+Error importing services
+Cannot read properties of undefined (reading '_id')",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a file that holds no type: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/alpha/services/typeless.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a file that is not JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error reading service alpha/broken
+Error parsing JSON from ./realms/alpha/services/broken.json
+  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - alpha/broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a file that is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/broken.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a file that is not a service next to the files of the services: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a file that is not a service next to the files of the services: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/alpha/services/readme.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a folder of next descendents has no file of its service, the other service is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a folder of next descendents has no file of its service, the other service is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/alpha/services/orphans/one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a folder of next descendents has no file of its service: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a folder of next descendents has no file of its service: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/alpha/services/orphans/one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a folder of services that is empty: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ No services found to import in ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a folder of services that is empty: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a folder of the root realm among the realms of a Cloud tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a folder of the root realm among the realms of a Cloud tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/root/services/root-service.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a link in the folder of a realm leads out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a link in the folder of a realm leads out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "outside": {
+    "outside-services/email.json": "{
+  "_id": "",
+  "_type": {
+    "_id": "email",
+    "name": "email",
+    "collection": true
+  }
+}
+",
+  },
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a link in the folder of the services of a realm leads out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a link in the folder of the services of a realm leads out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #541a33d796": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "outside": {
+    "outside-services/email.json": "{
+  "_id": "",
+  "_type": {
+    "_id": "email",
+    "name": "email",
+    "collection": true
+  }
+}
+",
+  },
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #541a33d796",
+  ],
+  "untouched": [
+    "realms/alpha/services",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent holds an ESV placeholder that the tenant does not have: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent holds an ESV placeholder that the tenant does not have: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ab1192b394": {
+        "_id": "one",
+        "_type": {
+          "_id": "T",
+          "collection": true,
+          "name": "T",
+        },
+        "host": "&{esv.service.host}",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ab1192b394",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/one.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent is refused by the tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error importing services
+  Error putting alpha realm full service configs
+    Error putting alpha realm full service config id-repositories
+      Error putting descendent 'OpenDJ' of service 'id-repositories'
+        Network error:
+          URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
+✖ Service import completed with failures.
+1 of 4 services failed:
+  - alpha/id-repositories: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent is refused by the tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543": {
+        "_id": "",
+        "_type": {
+          "_id": "DataStoreService",
+          "collection": true,
+          "name": "DataStoreService",
+        },
+        "note": "never pulled",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+        "enabled": true,
+        "sessionTimeout": 30,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b": {
+        "_id": "Embedded",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7": {
+        "_id": "OpenDJ",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+        "ldapsettings": {
+          "host": "ds.example.com",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent that holds no id: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent that holds no id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/undefined #7db16454b7": {
+        "_type": {
+          "_id": "T",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/undefined #7db16454b7",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/noid.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent that holds no type: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error importing services
+  Error putting alpha realm full service configs
+    Error putting alpha realm full service config id-repositories
+      Cannot read properties of undefined (reading '_id')
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - alpha/id-repositories: Cannot read properties of undefined (reading '_id')",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent that holds no type: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/notype.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent that is not JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error reading service alpha/id-repositories
+Error parsing JSON from ./realms/alpha/services/id-repositories/broken.json
+  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - alpha/id-repositories: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent that is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/id-repositories/broken.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent whose id is a path: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a next descendent whose id is a path: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/ok #18e47bd291": {
+        "_id": "ok",
+        "_type": {
+          "_id": "T",
+          "collection": true,
+          "name": "T",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/a/b #852338329d": {
+        "_id": "a/b",
+        "_type": {
+          "_id": "T",
+          "collection": true,
+          "name": "T",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/ok #18e47bd291",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/a/b #852338329d",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/ok.json",
+    "realms/alpha/services/id-repositories/slash.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a realm that is named has no folder of services, a service is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✖ Service 'session' not found in ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a realm that is named has no folder of services, a service is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a realm that is named has no folder of services: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ No services found to import in ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a realm that is named has no folder of services: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a realm that is not named has no folder of services: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a realm that is not named has no folder of services: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a realm that the tenant does not have: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error importing services
+  Error putting charlie realm full service configs
+    Error putting charlie realm full service config email
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/charlie/realm-config/services/email
+        Status: 404
+        Code: ERR_BAD_REQUEST
+        Reason: Not Found
+        Message: Not Found
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - charlie/email: Not Found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a realm that the tenant does not have: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/charlie/realm-config/services/email #541a33d796": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+    "PUT /json/realms/root/realms/charlie/realm-config/services/email #541a33d796",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/charlie/services/email.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds, a file cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error reading service alpha/broken
+Error parsing JSON from ./realms/alpha/services/broken.json
+  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - alpha/broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds, a file cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/broken.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✖ Service 'session' not found in ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✖ Service 'session' not found in ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id that no realm holds: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✖ Service 'nothing' not found in ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id that no realm holds: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id, a file next to it cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error reading service alpha/broken
+Error parsing JSON from ./realms/alpha/services/broken.json
+  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - alpha/broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id, a file next to it cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/broken.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id, every realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id, every realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/bravo/realm-config/services/email #e04bb42226": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 587,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98",
+    "PUT /json/realms/root/realms/bravo/realm-config/services/email #e04bb42226",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/email.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id, one realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its id, one realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its name: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service by its name: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+        "enabled": true,
+        "sessionTimeout": 30,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b": {
+        "_id": "Embedded",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7": {
+        "_id": "OpenDJ",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+        "ldapsettings": {
+          "host": "ds.example.com",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service is refused by the tenant, in the first realm of two: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error importing services
+  Error putting alpha realm full service configs
+    Error putting alpha realm full service config oauth-oidc
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+✖ Service import completed with failures.
+1 of 6 services failed:
+  - alpha/oauth-oidc: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service is refused by the tenant, in the first realm of two: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543": {
+        "_id": "",
+        "_type": {
+          "_id": "DataStoreService",
+          "collection": true,
+          "name": "DataStoreService",
+        },
+        "note": "never pulled",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+        "enabled": true,
+        "sessionTimeout": 30,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b": {
+        "_id": "Embedded",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7": {
+        "_id": "OpenDJ",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+        "ldapsettings": {
+          "host": "ds.example.com",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/bravo/realm-config/services/session #f8073f1f33": {
+        "_id": "",
+        "_type": {
+          "_id": "session",
+          "collection": true,
+          "name": "session",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/bravo/realm-config/services/validation #8b903acb8a": {
+        "_id": "",
+        "_type": {
+          "_id": "validation",
+          "collection": true,
+          "name": "validation",
+        },
+        "validGotoDestinations": [
+          "https://zion.example.com/*",
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+    "PUT /json/realms/root/realms/bravo/realm-config/services/session #f8073f1f33",
+    "PUT /json/realms/root/realms/bravo/realm-config/services/validation #8b903acb8a",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service is refused by the tenant, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error importing services
+  Error putting alpha realm full service configs
+    Error putting alpha realm full service config oauth-oidc
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+✖ Service import completed with failures.
+1 of 4 services failed:
+  - alpha/oauth-oidc: fake tenant operation failed
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service is refused by the tenant, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543": {
+        "_id": "",
+        "_type": {
+          "_id": "DataStoreService",
+          "collection": true,
+          "name": "DataStoreService",
+        },
+        "note": "never pulled",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+        "enabled": true,
+        "sessionTimeout": 30,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b": {
+        "_id": "Embedded",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7": {
+        "_id": "OpenDJ",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+        "ldapsettings": {
+          "host": "ds.example.com",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service is refused by the tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error importing services
+  Error putting alpha realm full service configs
+    Error putting alpha realm full service config oauth-oidc
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+✖ Service import completed with failures.
+1 of 4 services failed:
+  - alpha/oauth-oidc: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service is refused by the tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543": {
+        "_id": "",
+        "_type": {
+          "_id": "DataStoreService",
+          "collection": true,
+          "name": "DataStoreService",
+        },
+        "note": "never pulled",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+        "enabled": true,
+        "sessionTimeout": 30,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b": {
+        "_id": "Embedded",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7": {
+        "_id": "OpenDJ",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+        "ldapsettings": {
+          "host": "ds.example.com",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service that is disabled in its file and that the tenant refuses: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error importing services
+  Error putting alpha realm full service configs
+    Error putting alpha realm full service config CorsService
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/CorsService
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - alpha/CorsService: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service that is disabled in its file and that the tenant refuses: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/CorsService #f44e3ceac0": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": false,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/CorsService #f44e3ceac0",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/CorsService.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service that is disabled in its file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service that is disabled in its file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/CorsService #f44e3ceac0": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": false,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/CorsService #f44e3ceac0",
+  ],
+  "untouched": [
+    "realms/alpha/services/CorsService.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service that the tenant does not have yet: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: a service that the tenant does not have yet: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/brand-new #c0dc54aa4c": {
+        "_id": "",
+        "_type": {
+          "_id": "brand-new",
+          "collection": true,
+          "name": "brand-new",
+        },
+        "fresh": true,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/brand-new #c0dc54aa4c",
+  ],
+  "untouched": [
+    "realms/alpha/services/brand-new.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: every realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: every realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543": {
+        "_id": "",
+        "_type": {
+          "_id": "DataStoreService",
+          "collection": true,
+          "name": "DataStoreService",
+        },
+        "note": "never pulled",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+        "enabled": true,
+        "sessionTimeout": 30,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b": {
+        "_id": "Embedded",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7": {
+        "_id": "OpenDJ",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+        "ldapsettings": {
+          "host": "ds.example.com",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/bravo/realm-config/services/session #f8073f1f33": {
+        "_id": "",
+        "_type": {
+          "_id": "session",
+          "collection": true,
+          "name": "session",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/bravo/realm-config/services/validation #8b903acb8a": {
+        "_id": "",
+        "_type": {
+          "_id": "validation",
+          "collection": true,
+          "name": "validation",
+        },
+        "validGotoDestinations": [
+          "https://zion.example.com/*",
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+    "PUT /json/realms/root/realms/bravo/realm-config/services/session #f8073f1f33",
+    "PUT /json/realms/root/realms/bravo/realm-config/services/validation #8b903acb8a",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: every service of a realm, with its next descendents: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: every service of a realm, with its next descendents: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+        "enabled": true,
+        "sessionTimeout": 30,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b": {
+        "_id": "Embedded",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7": {
+        "_id": "OpenDJ",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+        "ldapsettings": {
+          "host": "ds.example.com",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: every write is refused by the tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error importing services
+  Error putting alpha realm full service configs
+    Error putting alpha realm full service config email
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/email
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+    Error putting alpha realm full service config oauth-oidc
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
+✖ Service import completed with failures.
+2 of 2 services failed:
+  - alpha/email: fake tenant operation failed
+  - alpha/oauth-oidc: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: every write is refused by the tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: no folder of realms, a realm is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✖ Realms folder not found: ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: no folder of realms, a realm is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: no folder of realms, a service is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✖ Realms folder not found: ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: no folder of realms, a service is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: no folder of realms: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✖ Realms folder not found: ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: no folder of realms: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: one realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: one realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543": {
+        "_id": "",
+        "_type": {
+          "_id": "DataStoreService",
+          "collection": true,
+          "name": "DataStoreService",
+        },
+        "note": "never pulled",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+        "enabled": true,
+        "sessionTimeout": 30,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b": {
+        "_id": "Embedded",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7": {
+        "_id": "OpenDJ",
+        "_type": {
+          "_id": "LDAPv3ForOpenDS",
+          "collection": true,
+          "name": "LDAPv3ForOpenDS",
+        },
+        "ldapsettings": {
+          "host": "ds.example.com",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #e06d709543",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #4e0aa9e9fc",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/Embedded #1e585a476b",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ #b22f9eb8b7",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the ForgeOps root realm, a service named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the ForgeOps root realm, a service named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realm-config/services/root-service #c4f81c6c88": {
+        "_id": "",
+        "_type": {
+          "_id": "root-service",
+          "collection": true,
+          "name": "root-service",
+        },
+        "rootSetting": 1,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realm-config/services/root-service #c4f81c6c88",
+  ],
+  "untouched": [
+    "realms/root/services/root-service.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the ForgeOps root realm, named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the ForgeOps root realm, named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realm-config/services/root-service #c4f81c6c88": {
+        "_id": "",
+        "_type": {
+          "_id": "root-service",
+          "collection": true,
+          "name": "root-service",
+        },
+        "rootSetting": 1,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realm-config/services/root-service #c4f81c6c88",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/root/services/root-service.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the ForgeOps root realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the ForgeOps root realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realm-config/services/root-service #c4f81c6c88": {
+        "_id": "",
+        "_type": {
+          "_id": "root-service",
+          "collection": true,
+          "name": "root-service",
+        },
+        "rootSetting": 1,
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realm-config/services/root-service #c4f81c6c88",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/root/services/root-service.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of DataStoreService is in the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of DataStoreService is in the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #6e7f40ca26": {
+        "_id": "",
+        "_type": {
+          "_id": "DataStoreService",
+          "collection": true,
+          "name": "DataStoreService",
+        },
+        "note": "x",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/DataStoreService #6e7f40ca26",
+  ],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of a service holds a member that holds its next descendents: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of a service holds a member that holds its next descendents: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of a service holds the revision of the tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of a service holds the revision of the tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+        "port": 25,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #ceef734c98",
+  ],
+  "untouched": [
+    "realms/alpha/services/email.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of a service is a link that leads out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of a service is a link that leads out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/email #541a33d796": {
+        "_id": "",
+        "_type": {
+          "_id": "email",
+          "collection": true,
+          "name": "email",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "outside": {
+    "outside-email.json": "{
+  "_id": "",
+  "_type": {
+    "_id": "email",
+    "name": "email",
+    "collection": true
+  }
+}
+",
+  },
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/email #541a33d796",
+  ],
+  "untouched": [
+    "realms/alpha/services/email.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of a service is named by its id, not like the id of its content: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the file of a service is named by its id, not like the id of its content: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/whatever.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the folder of the next descendents is a link that leads out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the folder of the next descendents is a link that leads out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903": {
+        "_id": "one",
+        "_type": {
+          "_id": "T",
+          "collection": true,
+          "name": "T",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "outside": {
+    "outside-next/one.json": "{
+  "_id": "one",
+  "_type": {
+    "_id": "T",
+    "name": "T",
+    "collection": true
+  }
+}
+",
+  },
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories",
+    "realms/alpha/services/id-repositories.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the id of a service holds a space and a colon: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the id of a service holds a space and a colon: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/a b #d370636731": {
+        "_id": "",
+        "_type": {
+          "_id": "a b",
+          "collection": true,
+          "name": "a b",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/a:b #09068d1250": {
+        "_id": "",
+        "_type": {
+          "_id": "a:b",
+          "collection": true,
+          "name": "a:b",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/a b #d370636731",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/a:b #09068d1250",
+  ],
+  "untouched": [
+    "realms/alpha/services/colon.json",
+    "realms/alpha/services/space.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the id of a service is a path: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error importing services
+  Error putting alpha realm full service configs
+    Error putting alpha realm full service config ..
+      The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+    Error putting alpha realm full service config a%2Fb
+      The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.
+✖ Service import completed with failures.
+2 of 5 services failed:
+  - alpha/..: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+  - alpha/a%2Fb: The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the id of a service is a path: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/a?b #aa2ae7da62": {
+        "_id": "",
+        "_type": {
+          "_id": "a?b",
+          "collection": true,
+          "name": "a?b",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/a/b #87b21b2174": {
+        "_id": "",
+        "_type": {
+          "_id": "a/b",
+          "collection": true,
+          "name": "a/b",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/a?b #aa2ae7da62",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/a/b #87b21b2174",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/dots.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/alpha/services/percent.json",
+    "realms/alpha/services/query.json",
+    "realms/alpha/services/slash.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the id of a service that is a path is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the id of a service that is a path is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/a/b #87b21b2174": {
+        "_id": "",
+        "_type": {
+          "_id": "a/b",
+          "collection": true,
+          "name": "a/b",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/a/b #87b21b2174",
+  ],
+  "untouched": [
+    "realms/alpha/services/slash.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the root realm of a Cloud tenant is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ No services found to import in ./realms",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the root realm of a Cloud tenant is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/DataStoreService.json",
+    "realms/alpha/services/email.json",
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/Embedded.json",
+    "realms/alpha/services/id-repositories/OpenDJ.json",
+    "realms/alpha/services/oauth-oidc.json",
+    "realms/bravo/services/session.json",
+    "realms/bravo/services/validation.json",
+    "realms/root/services/root-service.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the settings of a service hold a placeholder that a value fills: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the settings of a service hold a placeholder that a value fills: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/placeholder #0eb837ec86": {
+        "_id": "",
+        "_type": {
+          "_id": "placeholder",
+          "collection": true,
+          "name": "placeholder",
+        },
+        "url": "https://zion.example.com/am",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/placeholder #0eb837ec86",
+  ],
+  "untouched": [
+    "realms/alpha/services/placeholder.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the settings of a service hold a placeholder that no value fills: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+Error reading service alpha/placeholder
+No value found for placeholder "HOST"
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - alpha/placeholder: No value found for placeholder "HOST"",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the settings of a service hold a placeholder that no value fills: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/services/placeholder.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the settings of a service hold an ESV placeholder that the tenant does not have: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the settings of a service hold an ESV placeholder that the tenant does not have: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/esv #6f33228301": {
+        "_id": "",
+        "_type": {
+          "_id": "esv",
+          "collection": true,
+          "name": "esv",
+        },
+        "url": "&{esv.service.url}",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/esv #6f33228301",
+  ],
+  "untouched": [
+    "realms/alpha/services/esv.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the settings of a service hold an escaped placeholder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: the settings of a service hold an escaped placeholder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/placeholder #46e91f8123": {
+        "_id": "",
+        "_type": {
+          "_id": "placeholder",
+          "collection": true,
+          "name": "placeholder",
+        },
+        "url": "https://\\\${HOST}/am",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/placeholder #46e91f8123",
+  ],
+  "untouched": [
+    "realms/alpha/services/placeholder.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: two files that hold one service, the service is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: two files that hold one service, the service is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-copy.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: two files that hold one service: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: two files that hold one service: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
+  "untouched": [
+    "realms/alpha/services/oauth-copy.json",
+    "realms/alpha/services/oauth-oidc.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: two next descendents that hold one id and one type: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
+✔ Service import completed.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services push: two next descendents that hold one id and one type: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
+        "_id": "",
+        "_type": {
+          "_id": "id-repositories",
+          "collection": true,
+          "name": "id-repositories",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903": {
+        "_id": "one",
+        "_type": {
+          "_id": "T",
+          "collection": true,
+          "name": "T",
+        },
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903": {
+        "_id": "one",
+        "_type": {
+          "_id": "T",
+          "collection": true,
+          "name": "T",
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903",
+    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903",
+  ],
+  "untouched": [
+    "realms/alpha/services/id-repositories.json",
+    "realms/alpha/services/id-repositories/one.json",
+    "realms/alpha/services/id-repositories/two.json",
+  ],
+  "written": {},
+}
+`;

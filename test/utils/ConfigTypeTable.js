@@ -1,0 +1,278 @@
+import cp from 'child_process';
+import { createHash, generateKeyPairSync } from 'crypto';
+import fs from 'fs';
+import { createRequire } from 'module';
+import os from 'os';
+import path from 'path';
+import { readRequests } from './FakeAmLog.js';
+import { startFakeAm } from './StartFakeAm.js';
+
+const require = createRequire(import.meta.url);
+const {
+  binaryPath,
+  ensureFrodoArtifact,
+} = require('../e2e/utils/FrodoBinary.cjs');
+
+/**
+ * The runner of a table of scenarios for one configuration type: each scenario is one run of one `frodo config pull|push` command
+ * as the real CLI of this checkout, against a fake tenant (`test/utils/FakeAm.mjs`, in a separate process) through the real library.
+ * What a run did is pinned as a snapshot in two parts: the exit code, the requests that reached the tenant (login left out; method,
+ * path with its query, and a hash of the body of a write), the bodies of the writes, and the files below the working directory; and,
+ * apart, what the command printed, on the standard output and on the standard error. The first part is the proof that a move of a
+ * type onto the library's file-set functions changes nothing that the tenant or the tree can see: a row of it that changes in a
+ * commit is a change of behaviour, and the commit says why. The second part moves where the library says a thing in its own words.
+ *
+ * A scenario is `{ id, args: ['pull' | 'push', '<type word>', ...arguments], ... }` and may also say: `deploy: 'forgeops'` (a ForgeOps
+ * login with a user and a password, and the root realm among the realms of the tenant), `world` (what the tenant holds, as the table
+ * of the type understands it), `fake` (more options of the fake tenant), `files` (files put in the working directory before the run),
+ * `dirs` (folders put there), `links` (a link made in the working directory to a file or a folder of `outside`), `outside` (files next
+ * to the working directory, whose content after the run is in the snapshot), `chmod` (the mode of a file of the scenario), `env`
+ * (more environment variables), `unordered` (the requests are sorted: a push that writes more than one object sends them in the
+ * order in which it read the files of a folder, which is the order of the file system) and `never` (patterns of requests that must
+ * not be among the requests, whatever the snapshot says).
+ *
+ * No tenant, no secret, no master key, no terminal; the values that look like secrets are made up. A temporary HOME and working
+ * directory keep it away from real profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
+ */
+
+const TIMEOUT = 120000;
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
+
+/** The requests that are the login and not the command. */
+const LOGIN =
+  /\/json\/serverinfo\/|\/oauth2\/access_token|\/oauth2\/authorize|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?/;
+
+/** Every file under a folder, relative to it, with its content. */
+function treeOf(root) {
+  const result = {};
+  const walk = (current) => {
+    if (!fs.existsSync(current)) return;
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isSymbolicLink()) result[path.relative(root, full)] = '<link>';
+      else if (entry.isDirectory()) walk(full);
+      else result[path.relative(root, full)] = fs.readFileSync(full, 'utf8');
+    }
+  };
+  walk(root);
+  return Object.fromEntries(Object.entries(result).sort());
+}
+
+/** Every folder under a folder that has nothing in it, relative to it. */
+function emptyFoldersOf(root) {
+  const result = [];
+  const walk = (current) => {
+    if (!fs.existsSync(current)) return;
+    const entries = fs.readdirSync(current, { withFileTypes: true });
+    if (entries.length === 0 && current !== root) {
+      result.push(path.relative(root, current));
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory()) walk(path.join(current, entry.name));
+    }
+  };
+  walk(root);
+  return result.sort();
+}
+
+/**
+ * Registers the table of one type as a Jest suite.
+ * @param {string} title the title of the suite
+ * @param {object[]} scenarios the scenarios (see the head of this file)
+ * @param {(scenario: object, forgeops: boolean) => object} fakeOf the options of the fake tenant for a scenario: what the type holds (`scenario.world` or the default of the type), with the realms of the deployment; the scenario's own `fake` is added after them
+ */
+export function defineTypeTable(title, scenarios, fakeOf) {
+  const suite = process.platform === 'win32' ? describe.skip : describe;
+  suite(title, () => {
+    let home;
+    let work;
+    let fakeAm;
+
+    beforeAll(() => {
+      ensureFrodoArtifact();
+    });
+
+    beforeEach(() => {
+      home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-table-home-'));
+      work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-table-work-'));
+    });
+
+    afterEach(() => {
+      fakeAm?.stop();
+      fakeAm = undefined;
+      fs.rmSync(home, { recursive: true, force: true });
+      fs.rmSync(work, { recursive: true, force: true });
+    });
+
+    /** Runs one scenario and answers what it did, in a form that does not depend on the machine. */
+    async function run(scenario) {
+      const record = path.join(home, 'requests.jsonl');
+      const forgeops = scenario.deploy === 'forgeops';
+      fakeAm = await startFakeAm({
+        journey: forgeops ? 'password' : 'service-account',
+        ...(forgeops ? { logApiKeys: [] } : {}),
+        recordPath: record,
+        ...fakeOf(scenario, forgeops),
+        ...(scenario.fake ?? {}),
+      });
+      for (const [file, text] of Object.entries(scenario.files ?? {})) {
+        fs.mkdirSync(path.dirname(path.join(work, file)), { recursive: true });
+        fs.writeFileSync(path.join(work, file), text);
+      }
+      for (const dir of scenario.dirs ?? []) {
+        fs.mkdirSync(path.join(work, dir), { recursive: true });
+      }
+      for (const [file, text] of Object.entries(scenario.outside ?? {})) {
+        fs.mkdirSync(path.dirname(path.join(home, file)), { recursive: true });
+        fs.writeFileSync(path.join(home, file), text);
+      }
+      for (const [link, target] of Object.entries(scenario.links ?? {})) {
+        fs.mkdirSync(path.dirname(path.join(work, link)), { recursive: true });
+        fs.symlinkSync(path.join(home, target), path.join(work, link));
+      }
+      for (const [file, mode] of Object.entries(scenario.chmod ?? {})) {
+        fs.chmodSync(path.join(work, file), mode);
+      }
+      const before = treeOf(work);
+      const foldersBefore = emptyFoldersOf(work);
+      const host = `http://127.0.0.1:${fakeAm.port}/am`;
+      const args = [
+        'config',
+        scenario.args[0],
+        scenario.args[1],
+        host,
+        ...(forgeops ? ['-m', 'forgeops'] : ['--type', 'cloud']),
+        ...scenario.args.slice(2),
+      ];
+      const result = await new Promise((resolve, reject) => {
+        const child = cp.spawn(binaryPath, args, {
+          cwd: work,
+          env: {
+            ...process.env,
+            HOME: home,
+            USERPROFILE: home,
+            FRODO_REALM: '',
+            FRODO_TEST: '1',
+            FRODO_NO_CACHE: 'true',
+            FRODO_NO_PROMPT: '1',
+            FRODO_NO_UPDATE_CHECK: '1',
+            ...(forgeops
+              ? { FRODO_USERNAME: 'admin', FRODO_PASSWORD: 'secret' }
+              : {}),
+            FRODO_SA_ID: 'test-account',
+            FRODO_SA_JWK: serviceAccountJwk,
+            NODE_OPTIONS: '',
+            NO_COLOR: '1',
+            ...scenario.env,
+          },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        let stdout = '';
+        let stderr = '';
+        child.stdout.on('data', (chunk) => (stdout += chunk));
+        child.stderr.on('data', (chunk) => (stderr += chunk));
+        child.once('error', reject);
+        child.once('close', (code) => resolve({ code, stdout, stderr }));
+      });
+      const sent = readRequests(record)
+        .filter(({ url }) => !LOGIN.test(url))
+        .map(({ method, url, body }) => ({
+          line: `${method} ${decodeURIComponent(url).replace(/^.*\/(json|openidm)\//, '/$1/')}${
+            body
+              ? ` #${createHash('sha256').update(body).digest('hex').slice(0, 10)}`
+              : ''
+          }`,
+          body: body ? JSON.parse(body) : undefined,
+        }));
+      if (scenario.unordered) sent.sort((a, b) => a.line.localeCompare(b.line));
+      const after = treeOf(work);
+      const emptyFolders = emptyFoldersOf(work).filter(
+        (folder) => !foldersBefore.includes(folder)
+      );
+      // what the run wrote or changed, not what the scenario put there
+      const files = Object.fromEntries(
+        Object.entries(after).filter(([file, text]) => before[file] !== text)
+      );
+      const scrub = (text) =>
+        text
+          .split(fs.realpathSync(work))
+          .join('<work>')
+          .split(work)
+          .join('<work>')
+          .split(String(fakeAm.port))
+          .join('<port>')
+          .split(fs.realpathSync(os.tmpdir()))
+          .join('<tmp>')
+          .split(os.tmpdir())
+          .join('<tmp>');
+      const lines = (text) =>
+        scrub(text)
+          .split('\n')
+          .filter(
+            (line) =>
+              !/^$|ExperimentalWarning|trace-warnings|^Connected to|^Running frodo|^Logging in|^Warning:.*API version/.test(
+                line
+              )
+          )
+          .join('\n');
+      return {
+        code: result.code,
+        requests: sent.map(({ line }) => line),
+        bodies: sent
+          .filter(({ body }) => body !== undefined)
+          .map(({ line, body }) => ({ [line]: body })),
+        files,
+        emptyFolders,
+        untouched: Object.keys(before).filter(
+          (file) => after[file] === before[file]
+        ),
+        // what a run left of the files that a scenario put next to the working directory
+        ...(scenario.outside
+          ? {
+              outside: Object.fromEntries(
+                Object.keys(scenario.outside).map((file) => [
+                  file,
+                  fs.readFileSync(path.join(home, file), 'utf8'),
+                ])
+              ),
+            }
+          : {}),
+        stdout: lines(result.stdout),
+        stderr: lines(result.stderr),
+      };
+    }
+
+    it('has one scenario per title', () => {
+      const titles = scenarios.map(({ id }) => id);
+      expect(new Set(titles).size).toBe(titles.length);
+    });
+
+    it.each(scenarios.map((scenario) => [scenario.id, scenario]))(
+      '%s',
+      async (_title, scenario) => {
+        const done = await run(scenario);
+        expect({
+          code: done.code,
+          requests: done.requests,
+          bodies: done.bodies,
+          written: done.files,
+          emptyFolders: done.emptyFolders,
+          untouched: done.untouched,
+          ...(done.outside ? { outside: done.outside } : {}),
+        }).toMatchSnapshot('what the tenant and the tree saw');
+        expect({ stdout: done.stdout, stderr: done.stderr }).toMatchSnapshot(
+          'what the command printed'
+        );
+        // what the snapshot cannot be bent to say: a request that is never sent
+        for (const pattern of scenario.never ?? []) {
+          expect(
+            done.requests.filter((line) => new RegExp(pattern).test(line))
+          ).toEqual([]);
+        }
+      },
+      TIMEOUT
+    );
+  });
+}
