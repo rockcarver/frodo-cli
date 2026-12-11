@@ -174,6 +174,8 @@ const COMMANDS = [
     }),
     control: { ref: 't1.en.html', file: 'email-templates/t1/t1.en.html' },
     hostile: [...up2, ...colon(2)],
+    // the library's reader refuses the reference (this command runs through its file-set functions), in its own words
+    refusal: `${{ html: 'the page number 1', message: 'the message number 1', styles: 'the style sheet' }[field]} refers to a file that is not inside the folder of the object.`,
   })),
   {
     command: 'scripts',

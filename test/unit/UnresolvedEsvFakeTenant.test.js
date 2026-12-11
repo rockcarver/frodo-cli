@@ -852,6 +852,17 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       ],
     },
     {
+      command: 'email-templates',
+      files: {
+        'email-templates/t1/t1.json': {
+          _id: 'emailTemplate/t1',
+          displayName: MISSING_IN('uses'),
+          enabled: true,
+        },
+      },
+      writes: [['PUT', '/openidm/config/emailTemplate/t1']],
+    },
+    {
       command: 'schedules',
       files: {
         'schedules/sch1/sch1.json': {
@@ -974,10 +985,10 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         )
         .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
 
-    it('the table names 29 commands, each of them once, and all of them are commands of config push that have the option', async () => {
-      expect(FILE_SET_COMMANDS).toHaveLength(29);
+    it('the table names 30 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(30);
       const names = FILE_SET_COMMANDS.map(({ command }) => command);
-      expect(new Set(names).size).toBe(29);
+      expect(new Set(names).size).toBe(30);
     });
 
     describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
@@ -1079,7 +1090,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
    * file is written, that the tenant is not asked for its ESVs, and that nothing is refused. THE DAY THE LIBRARY GUARDS
    * ONE OF THESE PATHS ITS ROW FAILS: take the step out of ALL_STATIC_STEPS_WITHOUT_ESV_CHECK (or the sentence of
    * oauth2-agents), classify it in test/unit/UnresolvedEsvOption.test.js, turn the row into a refused row of the table
-   * above, and let the help change with it. Four of the five steps without the check are driven here; `themes` (the
+   * above, and let the help change with it. Three of the four steps without the check are driven here; `themes` (the
    * fake tenant does not serve the theme configuration) stands on the call graph of the library.
    */
   describe('config push of files that the library does not check yet', () => {
@@ -1104,18 +1115,6 @@ suite('the ESV placeholder guard against a fake tenant', () => {
           ['PUT', '/openidm/config/servletfilter/cors'],
           ['PUT', '/am/json/global-config/services/CorsService'],
         ],
-      },
-      {
-        command: 'all-static',
-        step: 'email-templates',
-        files: {
-          'email-templates/t1/t1.json': {
-            _id: 'emailTemplate/t1',
-            displayName: uses,
-            enabled: true,
-          },
-        },
-        writes: [['PUT', '/openidm/config/emailTemplate/t1']],
       },
       {
         command: 'all-static',
@@ -1155,15 +1154,15 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         JSON.stringify(body ?? '').includes(MISSING)
       );
 
-    it('the table names four steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
+    it('the table names three steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
       const names = UNCHECKED_PATHS.map(
         ({ command, step }) => `${command}: ${step}`
       );
-      expect(names).toHaveLength(5);
-      expect(new Set(names).size).toBe(5);
+      expect(names).toHaveLength(4);
+      expect(new Set(names).size).toBe(4);
       expect(
         UNCHECKED_PATHS.filter((row) => row.command === 'all-static')
-      ).toHaveLength(4);
+      ).toHaveLength(3);
     });
 
     describe.each(UNCHECKED_PATHS)('config push $command: $step', (row) => {

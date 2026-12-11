@@ -3415,9 +3415,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a name that holds a slash (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates to files
-Error reading email template ../other
-  The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).",
+email templates 'emailTemplate/../other': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 1 email template failed:
+  - emailTemplate/../other: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -3436,9 +3436,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a name that is .. (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates to files
-Error reading email template ..
-  The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).",
+email templates 'emailTemplate/..': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 1 email template failed:
+  - emailTemplate/..: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -3457,14 +3457,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a name that is only the end of the name of a template (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates to files
-Error reading email template set
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/set
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found",
+email templates 'emailTemplate/set': the tenant has no email template of this name (HTTP 404)
+1 of 1 email template failed:
+  - emailTemplate/set: the tenant has no email template of this name (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -3485,14 +3480,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a name that is only the start of the name of a template (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates to files
-Error reading email template wel
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/wel
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found",
+email templates 'emailTemplate/wel': the tenant has no email template of this name (HTTP 404)
+1 of 1 email template failed:
+  - emailTemplate/wel: the tenant has no email template of this name (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -3566,9 +3556,9 @@ two
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a template named ..: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-'..' does not name an object: an id or a name is not a path
+email templates 'emailTemplate/..': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 email templates failed:
-  - ..: '..' does not name an object: an id or a name is not a path",
+  - emailTemplate/..: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -3626,14 +3616,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a template that does not exist (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates to files
-Error reading email template nosuch
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/nosuch
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found",
+email templates 'emailTemplate/nosuch': the tenant has no email template of this name (HTTP 404)
+1 of 1 email template failed:
+  - emailTemplate/nosuch: the tenant has no email template of this name (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -3744,7 +3729,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a template whose name holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
+email templates 'emailTemplate/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+1 of 2 email templates failed:
+  - emailTemplate/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
   "stdout": "",
 }
 `;
@@ -3752,49 +3740,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a template whose name holds a placeholder: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
   ],
   "untouched": [],
   "written": {
-    "email-templates/\${ZION_ID}/\${ZION_ID}.css": "p { color: red; } /* x */
-",
-    "email-templates/\${ZION_ID}/\${ZION_ID}.en.html": "<p>The x page</p>
-",
-    "email-templates/\${ZION_ID}/\${ZION_ID}.en.md": "The x message
-",
-    "email-templates/\${ZION_ID}/\${ZION_ID}.fr.html": "<p>La page x</p>
-",
-    "email-templates/\${ZION_ID}/\${ZION_ID}.json": "{
-  "_id": "emailTemplate/\${ZION_ID}",
-  "_rev": "1",
-  "defaultLocale": "en",
-  "displayName": "The x mail",
-  "enabled": true,
-  "from": "x@example.com",
-  "html": {
-    "en": {
-      "file": "\${ZION_ID}.en.html"
-    },
-    "fr": {
-      "file": "\${ZION_ID}.fr.html"
-    }
-  },
-  "message": {
-    "en": {
-      "file": "\${ZION_ID}.en.md"
-    }
-  },
-  "styles": {
-    "file": "\${ZION_ID}.css"
-  },
-  "subject": {
-    "en": "The x subject"
-  }
-}
-",
     "email-templates/welcome/welcome.css": "p { color: red; } /* welcome */
 ",
     "email-templates/welcome/welcome.en.html": "<p>The welcome page</p>
@@ -3837,7 +3789,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a template whose name holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
+email templates 'emailTemplate/a/b': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 email templates failed:
+  - emailTemplate/a/b: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -3845,49 +3800,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: a template whose name holds a slash: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
   ],
   "untouched": [],
   "written": {
-    "email-templates/a/a.css": "p { color: red; } /* a/b */
-",
-    "email-templates/a/a.en.html": "<p>The a/b page</p>
-",
-    "email-templates/a/a.en.md": "The a/b message
-",
-    "email-templates/a/a.fr.html": "<p>La page a/b</p>
-",
-    "email-templates/a/a.json": "{
-  "_id": "emailTemplate/a/b",
-  "_rev": "1",
-  "defaultLocale": "en",
-  "displayName": "The a/b mail",
-  "enabled": true,
-  "from": "a/b@example.com",
-  "html": {
-    "en": {
-      "file": "a.en.html"
-    },
-    "fr": {
-      "file": "a.fr.html"
-    }
-  },
-  "message": {
-    "en": {
-      "file": "a.en.md"
-    }
-  },
-  "styles": {
-    "file": "a.css"
-  },
-  "subject": {
-    "en": "The a/b subject"
-  }
-}
-",
     "email-templates/welcome/welcome.css": "p { color: red; } /* welcome */
 ",
     "email-templates/welcome/welcome.en.html": "<p>The welcome page</p>
@@ -4493,7 +4412,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "_id": "emailTemplate/welcome",
   "_rev": "1",
   "defaultLocale": "en",
-  "displayName": "uses \${ZION_A} and \\\\\${ZION_B}",
+  "displayName": "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}",
   "enabled": true,
   "from": "welcome@example.com",
   "html": {
@@ -4521,10 +4440,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the file of a template is a folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error saving email-templates/reset/reset.json
-  EISDIR: illegal operation on a directory, open 'email-templates/reset/reset.json'
+Error exporting email templates
+Error writing email-templates/reset/reset.json
+  The path 'email-templates/reset/reset.json' is a folder, not a file.
 1 of 3 email templates failed:
-  - reset: Error saving email-templates/reset/reset.json",
+  - reset: The path 'email-templates/reset/reset.json' is a folder, not a file.",
   "stdout": "",
 }
 `;
@@ -4685,10 +4605,19 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the folder of a template is a file and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error saving email-templates/reset/reset.en.html
-  EEXIST: file already exists, mkdir 'email-templates/reset'
+Error exporting email templates
+Error writing email-templates/reset/reset.css
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.en.html
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.en.md
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.fr.html
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.json
+  The path 'email-templates/reset' is a file, not a folder.
 1 of 3 email templates failed:
-  - reset: Error saving email-templates/reset/reset.en.html
+  - reset: The path 'email-templates/reset' is a file, not a folder.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -4785,10 +4714,19 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the folder of a template is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error saving email-templates/reset/reset.en.html
-  EEXIST: file already exists, mkdir 'email-templates/reset'
+Error exporting email templates
+Error writing email-templates/reset/reset.css
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.en.html
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.en.md
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.fr.html
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.json
+  The path 'email-templates/reset' is a file, not a folder.
 1 of 3 email templates failed:
-  - reset: Error saving email-templates/reset/reset.en.html",
+  - reset: The path 'email-templates/reset' is a file, not a folder.",
   "stdout": "",
 }
 `;
@@ -5015,14 +4953,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the one template that is named cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates to files
-Error reading email template reset
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/reset
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed",
+email templates 'emailTemplate/reset': it could not be read from the tenant (HTTP 500)
+1 of 1 email template failed:
+  - emailTemplate/reset: it could not be read from the tenant (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -5042,7 +4975,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "%2e%2e": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
+email templates 'emailTemplate/%2e%2e': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 email templates failed:
+  - emailTemplate/%2e%2e: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -5050,49 +4986,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "%2e%2e": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
   ],
   "untouched": [],
   "written": {
-    "email-templates/%2e%2e/%2e%2e.css": "p { color: red; } /* %2e%2e */
-",
-    "email-templates/%2e%2e/%2e%2e.en.html": "<p>The %2e%2e page</p>
-",
-    "email-templates/%2e%2e/%2e%2e.en.md": "The %2e%2e message
-",
-    "email-templates/%2e%2e/%2e%2e.fr.html": "<p>La page %2e%2e</p>
-",
-    "email-templates/%2e%2e/%2e%2e.json": "{
-  "_id": "emailTemplate/%2e%2e",
-  "_rev": "1",
-  "defaultLocale": "en",
-  "displayName": "The %2e%2e mail",
-  "enabled": true,
-  "from": "%2e%2e@example.com",
-  "html": {
-    "en": {
-      "file": "%2e%2e.en.html"
-    },
-    "fr": {
-      "file": "%2e%2e.fr.html"
-    }
-  },
-  "message": {
-    "en": {
-      "file": "%2e%2e.en.md"
-    }
-  },
-  "styles": {
-    "file": "%2e%2e.css"
-  },
-  "subject": {
-    "en": "The %2e%2e subject"
-  }
-}
-",
     "email-templates/welcome/welcome.css": "p { color: red; } /* welcome */
 ",
     "email-templates/welcome/welcome.en.html": "<p>The welcome page</p>
@@ -5136,9 +5036,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template ".": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-'.' does not name an object: an id or a name is not a path
+email templates 'emailTemplate/.': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 email templates failed:
-  - .: '.' does not name an object: an id or a name is not a path",
+  - emailTemplate/.: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -5196,9 +5096,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "..": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-'..' does not name an object: an id or a name is not a path
+email templates 'emailTemplate/..': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 email templates failed:
-  - ..: '..' does not name an object: an id or a name is not a path",
+  - emailTemplate/..: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -5256,9 +5156,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "../x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-'..' does not name an object: an id or a name is not a path
+email templates 'emailTemplate/../x': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 email templates failed:
-  - ..: '..' does not name an object: an id or a name is not a path",
+  - emailTemplate/../x: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -5316,9 +5216,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "/etc/x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-'' does not name an object: an id or a name is not a path
+email templates 'emailTemplate//etc/x': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 email templates failed:
-  - : '' does not name an object: an id or a name is not a path",
+  - emailTemplate//etc/x: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -5375,7 +5275,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "C:\\\\x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
+email templates 'emailTemplate/C:\\x': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 email templates failed:
+  - emailTemplate/C:\\x: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -5383,49 +5286,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "C:\\\\x": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
   ],
   "untouched": [],
   "written": {
-    "email-templates/C%3A%5Cx/C%3A%5Cx.css": "p { color: red; } /* C:\\x */
-",
-    "email-templates/C%3A%5Cx/C%3A%5Cx.en.html": "<p>The C:\\x page</p>
-",
-    "email-templates/C%3A%5Cx/C%3A%5Cx.en.md": "The C:\\x message
-",
-    "email-templates/C%3A%5Cx/C%3A%5Cx.fr.html": "<p>La page C:\\x</p>
-",
-    "email-templates/C%3A%5Cx/C%3A%5Cx.json": "{
-  "_id": "emailTemplate/C:\\\\x",
-  "_rev": "1",
-  "defaultLocale": "en",
-  "displayName": "The C:\\\\x mail",
-  "enabled": true,
-  "from": "C:\\\\x@example.com",
-  "html": {
-    "en": {
-      "file": "C%3A%5Cx.en.html"
-    },
-    "fr": {
-      "file": "C%3A%5Cx.fr.html"
-    }
-  },
-  "message": {
-    "en": {
-      "file": "C%3A%5Cx.en.md"
-    }
-  },
-  "styles": {
-    "file": "C%3A%5Cx.css"
-  },
-  "subject": {
-    "en": "The C:\\\\x subject"
-  }
-}
-",
     "email-templates/welcome/welcome.css": "p { color: red; } /* welcome */
 ",
     "email-templates/welcome/welcome.en.html": "<p>The welcome page</p>
@@ -5561,7 +5428,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "a ": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
+email templates 'emailTemplate/a ': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 email templates failed:
+  - emailTemplate/a : its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -5569,49 +5439,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "a ": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
   ],
   "untouched": [],
   "written": {
-    "email-templates/a /a .css": "p { color: red; } /* a  */
-",
-    "email-templates/a /a .en.html": "<p>The a  page</p>
-",
-    "email-templates/a /a .en.md": "The a  message
-",
-    "email-templates/a /a .fr.html": "<p>La page a </p>
-",
-    "email-templates/a /a .json": "{
-  "_id": "emailTemplate/a ",
-  "_rev": "1",
-  "defaultLocale": "en",
-  "displayName": "The a  mail",
-  "enabled": true,
-  "from": "a @example.com",
-  "html": {
-    "en": {
-      "file": "a .en.html"
-    },
-    "fr": {
-      "file": "a .fr.html"
-    }
-  },
-  "message": {
-    "en": {
-      "file": "a .en.md"
-    }
-  },
-  "styles": {
-    "file": "a .css"
-  },
-  "subject": {
-    "en": "The a  subject"
-  }
-}
-",
     "email-templates/welcome/welcome.css": "p { color: red; } /* welcome */
 ",
     "email-templates/welcome/welcome.en.html": "<p>The welcome page</p>
@@ -5747,7 +5581,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "a\\\\b": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
+email templates 'emailTemplate/a\\b': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 email templates failed:
+  - emailTemplate/a\\b: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -5755,49 +5592,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "a\\\\b": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
   ],
   "untouched": [],
   "written": {
-    "email-templates/a%5Cb/a%5Cb.css": "p { color: red; } /* a\\b */
-",
-    "email-templates/a%5Cb/a%5Cb.en.html": "<p>The a\\b page</p>
-",
-    "email-templates/a%5Cb/a%5Cb.en.md": "The a\\b message
-",
-    "email-templates/a%5Cb/a%5Cb.fr.html": "<p>La page a\\b</p>
-",
-    "email-templates/a%5Cb/a%5Cb.json": "{
-  "_id": "emailTemplate/a\\\\b",
-  "_rev": "1",
-  "defaultLocale": "en",
-  "displayName": "The a\\\\b mail",
-  "enabled": true,
-  "from": "a\\\\b@example.com",
-  "html": {
-    "en": {
-      "file": "a%5Cb.en.html"
-    },
-    "fr": {
-      "file": "a%5Cb.fr.html"
-    }
-  },
-  "message": {
-    "en": {
-      "file": "a%5Cb.en.md"
-    }
-  },
-  "styles": {
-    "file": "a%5Cb.css"
-  },
-  "subject": {
-    "en": "The a\\\\b subject"
-  }
-}
-",
     "email-templates/welcome/welcome.css": "p { color: red; } /* welcome */
 ",
     "email-templates/welcome/welcome.en.html": "<p>The welcome page</p>
@@ -5840,7 +5641,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "a\\nb": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
+email templates 'emailTemplate/a\\u000ab': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 email templates failed:
+  - emailTemplate/a\\u000ab: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -5848,53 +5652,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the template "a\\nb": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
   ],
   "untouched": [],
   "written": {
-    "email-templates/a%0Ab/a%0Ab.css": "p { color: red; } /* a
-b */
-",
-    "email-templates/a%0Ab/a%0Ab.en.html": "<p>The a
-b page</p>
-",
-    "email-templates/a%0Ab/a%0Ab.en.md": "The a
-b message
-",
-    "email-templates/a%0Ab/a%0Ab.fr.html": "<p>La page a
-b</p>
-",
-    "email-templates/a%0Ab/a%0Ab.json": "{
-  "_id": "emailTemplate/a\\nb",
-  "_rev": "1",
-  "defaultLocale": "en",
-  "displayName": "The a\\nb mail",
-  "enabled": true,
-  "from": "a\\nb@example.com",
-  "html": {
-    "en": {
-      "file": "a%0Ab.en.html"
-    },
-    "fr": {
-      "file": "a%0Ab.fr.html"
-    }
-  },
-  "message": {
-    "en": {
-      "file": "a%0Ab.en.md"
-    }
-  },
-  "styles": {
-    "file": "a%0Ab.css"
-  },
-  "subject": {
-    "en": "The a\\nb subject"
-  }
-}
-",
     "email-templates/welcome/welcome.css": "p { color: red; } /* welcome */
 ",
     "email-templates/welcome/welcome.en.html": "<p>The welcome page</p>
@@ -6124,7 +5888,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: the tenant cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates to files
+Error exporting email templates
 Error reading email templates
   Error reading config entities by type
     Network error:
@@ -6153,9 +5917,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates pull: two templates whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-The path "email-templates/collide" is the same as "email-templates/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+email templates 'emailTemplate/collide': another object has the same folder name (the name is kept by 'emailTemplate/Collide')
 1 of 3 email templates failed:
-  - collide: The path "email-templates/collide" is the same as "email-templates/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - emailTemplate/collide: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -6354,10 +6118,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that holds a placeholder that nothing fills: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-No value found for placeholder "ZION_NOT_SET"
-Email template welcome not found in ./email-templates.
+Error importing email templates
+Error processing email-templates/welcome/welcome.json
+  No value found for placeholder "ZION_NOT_SET"
 1 of 1 email template failed:
-  - welcome: No value found for placeholder "ZION_NOT_SET"",
+  - email-templates/welcome/welcome.json: No value found for placeholder "ZION_NOT_SET"",
   "stdout": "",
 }
 `;
@@ -6434,9 +6199,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that holds no id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Cannot read properties of undefined (reading 'replace')
+Error importing email templates
+Error processing email-templates/reset/reset.json
+  The file email-templates/reset/reset.json holds no _id that is a text.
 1 of 2 email templates failed:
-  - reset: Cannot read properties of undefined (reading 'replace')",
+  - email-templates/reset/reset.json: The file email-templates/reset/reset.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
@@ -6493,7 +6260,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that holds the id of another entity: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
+Error importing email templates
+Error processing email-templates/reset/reset.json
+  The file email-templates/reset/reset.json cannot be used: its id does not start with the prefix: not an object of this type.
+1 of 2 email templates failed:
+  - email-templates/reset/reset.json: The file email-templates/reset/reset.json cannot be used: its id does not start with the prefix: not an object of this type.",
   "stdout": "",
 }
 `;
@@ -6501,31 +6273,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that holds the id of another entity: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/config/emailTemplate/managed #30e8983f97": {
-        "_id": "managed",
-        "_rev": "1",
-        "defaultLocale": "en",
-        "displayName": "The reset mail",
-        "enabled": true,
-        "from": "reset@example.com",
-        "html": {
-          "en": "<p>x</p>
-",
-          "fr": "<p>x</p>
-",
-        },
-        "message": {
-          "en": "x
-",
-        },
-        "styles": "p {}
-",
-        "subject": {
-          "en": "The reset subject",
-        },
-      },
-    },
     {
       "PUT /openidm/config/emailTemplate/welcome #b6abef9e80": {
         "_id": "emailTemplate/welcome",
@@ -6552,10 +6299,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/emailTemplate/managed #30e8983f97",
     "PUT /openidm/config/emailTemplate/welcome #b6abef9e80",
   ],
   "untouched": [
@@ -6577,9 +6323,17 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that holds the id of another template than the one of its folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-ENOENT: no such file or directory, open 'email-templates/reset/verify.en.html'
-1 of 3 email templates failed:
-  - reset: ENOENT: no such file or directory, open 'email-templates/reset/verify.en.html'",
+Error importing email templates
+Error processing email-templates/reset/reset.json
+  Error reading file email-templates/reset/reset.json
+    The file email-templates/reset/reset.json holds the same _id as the file email-templates/verify/verify.json.
+Error importing email templates
+Error processing email-templates/verify/verify.json
+  Error reading file email-templates/verify/verify.json
+    The file email-templates/verify/verify.json holds the same _id as the file email-templates/reset/reset.json.
+2 of 3 email templates failed:
+  - email-templates/reset/reset.json: The file email-templates/reset/reset.json holds the same _id as the file email-templates/verify/verify.json.
+  - email-templates/verify/verify.json: The file email-templates/verify/verify.json holds the same _id as the file email-templates/reset/reset.json.",
   "stdout": "",
 }
 `;
@@ -6587,31 +6341,6 @@ ENOENT: no such file or directory, open 'email-templates/reset/verify.en.html'
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that holds the id of another template than the one of its folder: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/config/emailTemplate/verify #2eaa94f3bd": {
-        "_id": "emailTemplate/verify",
-        "_rev": "1",
-        "defaultLocale": "en",
-        "displayName": "The verify mail",
-        "enabled": true,
-        "from": "verify@example.com",
-        "html": {
-          "en": "<p>The verify page</p>
-",
-          "fr": "<p>La page verify</p>
-",
-        },
-        "message": {
-          "en": "The verify message
-",
-        },
-        "styles": "p { color: red; } /* verify */
-",
-        "subject": {
-          "en": "The verify subject",
-        },
-      },
-    },
     {
       "PUT /openidm/config/emailTemplate/welcome #b6abef9e80": {
         "_id": "emailTemplate/welcome",
@@ -6641,7 +6370,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/emailTemplate/verify #2eaa94f3bd",
     "PUT /openidm/config/emailTemplate/welcome #b6abef9e80",
   ],
   "untouched": [
@@ -6663,64 +6391,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that names an ESV and --allow-unresolved-esv is given: what the command printed 1`] = `
 {
-  "stderr": "error: unknown option '--allow-unresolved-esv'
-Usage: frodo config push email-templates [options] [host] [realm] [username] [password]
-[Experimental] Import email template objects.
-Arguments:
-  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
-                          use a connection profile, just specify a unique
-                          substring or alias.
-  realm                   Realm. Specify realm as '/' for the root realm or
-                          'realm' or '/parent/child' otherwise. (default:
-                          "alpha" for Identity Cloud tenants, "/" otherwise.)
-  username                Username to login with. Must be an admin user with
-                          appropriate rights to manage authentication
-                          journeys/trees. If given without a password, and it
-                          matches the username already stored in the connection
-                          profile for the target host, frodo uses that profile's
-                          stored password instead of requiring it on the command
-                          line.
-  password                Password.
-Options:
-  --allow-failures        Report operations that fail, but still exit with code
-                          0. Without this option the command runs every
-                          operation, prints a summary of what failed and exits
-                          with code 1.
-  -i, --template-id <id>  Email template id; imports only the email template
-                          with the specified id. (alias: -n, --name)
-  -h, --help              Help
-  -hh, --help-more        Help with all options.
-  -hhh, --help-all        Help with all options, environment variables, and
-                          usage examples.",
-  "stdout": "",
-}
-`;
-
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that names an ESV and --allow-unresolved-esv is given: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 1,
-  "emptyFolders": [],
-  "requests": [],
-  "untouched": [
-    "email-templates/welcome/welcome.css",
-    "email-templates/welcome/welcome.en.html",
-    "email-templates/welcome/welcome.en.md",
-    "email-templates/welcome/welcome.fr.html",
-    "email-templates/welcome/welcome.json",
-  ],
-  "written": {},
-}
-`;
-
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
-{
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that names an ESV and --allow-unresolved-esv is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -6753,6 +6429,39 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/emailTemplate/welcome #1f0a23411b",
+  ],
+  "untouched": [
+    "email-templates/welcome/welcome.css",
+    "email-templates/welcome/welcome.en.html",
+    "email-templates/welcome/welcome.en.md",
+    "email-templates/welcome/welcome.fr.html",
+    "email-templates/welcome/welcome.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
+Error importing email templates
+Error processing emailTemplate/welcome
+  Configuration names an ESV that does not exist in this tenant: &{esv.zion.name} (id esv-zion-name).
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 email template failed:
+  - emailTemplate/welcome: Configuration names an ESV that does not exist in this tenant: &{esv.zion.name} (id esv-zion-name).",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "email-templates/welcome/welcome.css",
@@ -6804,6 +6513,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
     "PUT /openidm/config/emailTemplate/welcome #1f0a23411b",
   ],
   "untouched": [
@@ -6820,10 +6531,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a folder of a template without its JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error reading file email-templates/empty/empty.json
-  ENOENT: no such file or directory, open 'email-templates/empty/empty.json'
+Error importing email templates
+Error processing email-templates/empty/empty.json
+  The file email-templates/empty/empty.json does not exist.
 1 of 2 email templates failed:
-  - empty: ENOENT: no such file or directory, open 'email-templates/empty/empty.json'",
+  - email-templates/empty/empty.json: The file email-templates/empty/empty.json does not exist.",
   "stdout": "",
 }
 `;
@@ -7017,9 +6729,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a page that a template refers to is not there: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-ENOENT: no such file or directory, open 'email-templates/welcome/welcome.fr.html'
+Error importing email templates
+Error processing email-templates/welcome/welcome.json
+  The file of the page number 2 does not exist.
 1 of 2 email templates failed:
-  - welcome: ENOENT: no such file or directory, open 'email-templates/welcome/welcome.fr.html'",
+  - email-templates/welcome/welcome.json: The file of the page number 2 does not exist.",
   "stdout": "",
 }
 `;
@@ -7128,10 +6842,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a page that is given as a text and not as a reference: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-The file reference 'undefined' must stay inside the config folder.
-Email template welcome not found in ./email-templates.
+Error importing email templates
+Error processing email-templates/welcome/welcome.json
+  The file email-templates/welcome/welcome.json cannot be used: the page number 1 does not refer to a file by a name that is a text.
 1 of 1 email template failed:
-  - welcome: The file reference 'undefined' must stay inside the config folder.",
+  - email-templates/welcome/welcome.json: The file email-templates/welcome/welcome.json cannot be used: the page number 1 does not refer to a file by a name that is a text.",
   "stdout": "",
 }
 `;
@@ -7155,44 +6870,25 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a page that names an ESV that the tenant does not hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
+Error importing email templates
+Error processing emailTemplate/welcome
+  Configuration names an ESV that does not exist in this tenant: &{esv.zion.name} (id esv-zion-name).
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 email template failed:
+  - emailTemplate/welcome: Configuration names an ESV that does not exist in this tenant: &{esv.zion.name} (id esv-zion-name).",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a page that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/emailTemplate/welcome #dcfad1e6f1": {
-        "_id": "emailTemplate/welcome",
-        "_rev": "1",
-        "defaultLocale": "en",
-        "displayName": "The welcome mail",
-        "enabled": true,
-        "from": "welcome@example.com",
-        "html": {
-          "en": "<p>&{esv.zion.name}</p>
-",
-          "fr": "<p>La page welcome</p>
-",
-        },
-        "message": {
-          "en": "The welcome message
-",
-        },
-        "styles": "p { color: red; } /* welcome */
-",
-        "subject": {
-          "en": "The welcome subject",
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/emailTemplate/welcome #dcfad1e6f1",
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "email-templates/welcome/welcome.css",
@@ -7208,13 +6904,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a reference that leaves the folder of the template: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error reading file email-templates/outside.html/outside.html.json
-  ENOTDIR: not a directory, open 'email-templates/outside.html/outside.html.json'
-The file reference '../outside.html' must stay inside the config folder.
-Email template welcome not found in ./email-templates.
-2 of 2 email templates failed:
-  - outside.html: ENOTDIR: not a directory, open 'email-templates/outside.html/outside.html.json'
-  - welcome: The file reference '../outside.html' must stay inside the config folder.",
+Error importing email templates
+Error processing email-templates/welcome/welcome.json
+  the page number 1 refers to a file that is not inside the folder of the object.
+1 of 1 email template failed:
+  - email-templates/welcome/welcome.json: the page number 1 refers to a file that is not inside the folder of the object.",
   "stdout": "",
 }
 `;
@@ -7293,10 +6987,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a reference with a backslash that goes up: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-The file reference '..\\outside.css' must stay inside the config folder.
-Email template welcome not found in ./email-templates.
+Error importing email templates
+Error processing email-templates/welcome/welcome.json
+  the style sheet refers to a file that is not inside the folder of the object.
 1 of 1 email template failed:
-  - welcome: The file reference '..\\outside.css' must stay inside the config folder.",
+  - email-templates/welcome/welcome.json: the style sheet refers to a file that is not inside the folder of the object.",
   "stdout": "",
 }
 `;
@@ -7373,11 +7068,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a stray file in the folder of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error reading file email-templates/notes.txt/notes.txt.json
-  ENOTDIR: not a directory, open 'email-templates/notes.txt/notes.txt.json'
-1 of 2 email templates failed:
-  - notes.txt: ENOTDIR: not a directory, open 'email-templates/notes.txt/notes.txt.json'",
+  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -7411,7 +7102,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/emailTemplate/welcome #b6abef9e80",
@@ -7466,10 +7157,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a template whose JSON is not JSON, next to good ones, and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error parsing JSON from email-templates/reset/reset.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing email templates
+Error processing email-templates/reset/reset.json
+  Error parsing JSON from email-templates/reset/reset.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 email templates failed:
-  - reset: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - email-templates/reset/reset.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -7555,10 +7248,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a template whose JSON is not JSON, next to good ones: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error parsing JSON from email-templates/reset/reset.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing email templates
+Error processing email-templates/reset/reset.json
+  Error parsing JSON from email-templates/reset/reset.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 email templates failed:
-  - reset: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - email-templates/reset/reset.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -7643,10 +7338,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: a template whose JSON is not JSON, one other template named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error parsing JSON from email-templates/reset/reset.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-1 of 2 email templates failed:
-  - reset: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+The file email-templates/reset/reset.json cannot be read as the JSON of a template, and the template that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -7680,7 +7372,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/emailTemplate/welcome #b6abef9e80",
@@ -8347,8 +8039,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: the name "a\\nb" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Email template a
-b not found in ./email-templates.",
+Email template a\\u000ab not found in ./email-templates.",
   "stdout": "",
 }
 `;
@@ -8480,11 +8171,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: the template that is named has a JSON that is not JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error parsing JSON from email-templates/reset/reset.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-Email template reset not found in ./email-templates.
+Error importing email templates
+Error processing email-templates/reset/reset.json
+  Error parsing JSON from email-templates/reset/reset.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 1 email template failed:
-  - reset: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - email-templates/reset/reset.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -8511,14 +8203,16 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
 Error importing email templates
-  Error updating email template reset
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/reset
-      Status: 403
-      Code: ERR_BAD_REQUEST
-      Message: This operation is not available in PingOne Advanced Identity Cloud.
+Error processing emailTemplate/reset
+  Error importing email templates
+    Error updating email template reset
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/reset
+        Status: 403
+        Code: ERR_BAD_REQUEST
+        Message: This operation is not available in PingOne Advanced Identity Cloud.
 1 of 2 email templates failed:
-  - Error updating email template reset: This operation is not available in PingOne Advanced Identity Cloud.",
+  - emailTemplate/reset: This operation is not available in PingOne Advanced Identity Cloud.",
   "stdout": "",
 }
 `;
@@ -8603,15 +8297,17 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
 Error importing email templates
-  Error updating email template reset
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/reset
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+Error processing emailTemplate/reset
+  Error importing email templates
+    Error updating email template reset
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/reset
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
 1 of 3 email templates failed:
-  - Error updating email template reset: fake tenant operation failed
+  - emailTemplate/reset: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -8728,15 +8424,17 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
 Error importing email templates
-  Error updating email template reset
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/reset
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+Error processing emailTemplate/reset
+  Error importing email templates
+    Error updating email template reset
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/reset
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
 1 of 3 email templates failed:
-  - Error updating email template reset: fake tenant operation failed",
+  - emailTemplate/reset: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -8850,37 +8548,28 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: two folders that hold one id and the id is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
+Error importing email templates
+Error processing email-templates/welcome/welcome.json
+  Error reading file email-templates/welcome/welcome.json
+    The file email-templates/welcome/welcome.json holds the same _id as the file email-templates/welcome-old/welcome-old.json.
+Error importing email templates
+Error processing email-templates/welcome-old/welcome-old.json
+  Error reading file email-templates/welcome-old/welcome-old.json
+    The file email-templates/welcome-old/welcome-old.json holds the same _id as the file email-templates/welcome/welcome.json.
+2 of 2 email templates failed:
+  - email-templates/welcome/welcome.json: The file email-templates/welcome/welcome.json holds the same _id as the file email-templates/welcome-old/welcome-old.json.
+  - email-templates/welcome-old/welcome-old.json: The file email-templates/welcome-old/welcome-old.json holds the same _id as the file email-templates/welcome/welcome.json.",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: two folders that hold one id and the id is named: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/emailTemplate/welcome #dbb655a72e": {
-        "_id": "emailTemplate/welcome",
-        "_rev": "0",
-        "defaultLocale": "en",
-        "displayName": "The welcome mail",
-        "enabled": true,
-        "from": "welcome@example.com",
-        "html": {
-          "en": "<p>old</p>
-",
-        },
-        "subject": {
-          "en": "The welcome subject",
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/emailTemplate/welcome #dbb655a72e",
-  ],
+  "requests": [],
   "untouched": [
     "email-templates/reset/reset.css",
     "email-templates/reset/reset.en.html",
@@ -8901,7 +8590,18 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant email-templates push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
+Error importing email templates
+Error processing email-templates/welcome/welcome.json
+  Error reading file email-templates/welcome/welcome.json
+    The file email-templates/welcome/welcome.json holds the same _id as the file email-templates/welcome-old/welcome-old.json.
+Error importing email templates
+Error processing email-templates/welcome-old/welcome-old.json
+  Error reading file email-templates/welcome-old/welcome-old.json
+    The file email-templates/welcome-old/welcome-old.json holds the same _id as the file email-templates/welcome/welcome.json.
+2 of 3 email templates failed:
+  - email-templates/welcome/welcome.json: The file email-templates/welcome/welcome.json holds the same _id as the file email-templates/welcome-old/welcome-old.json.
+  - email-templates/welcome-old/welcome-old.json: The file email-templates/welcome-old/welcome-old.json holds the same _id as the file email-templates/welcome/welcome.json.",
   "stdout": "",
 }
 `;
@@ -8934,29 +8634,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
         },
       },
     },
-    {
-      "PUT /openidm/config/emailTemplate/welcome #dbb655a72e": {
-        "_id": "emailTemplate/welcome",
-        "_rev": "0",
-        "defaultLocale": "en",
-        "displayName": "The welcome mail",
-        "enabled": true,
-        "from": "welcome@example.com",
-        "html": {
-          "en": "<p>old</p>
-",
-        },
-        "subject": {
-          "en": "The welcome subject",
-        },
-      },
-    },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/emailTemplate/reset #f418ef4ac5",
-    "PUT /openidm/config/emailTemplate/welcome #dbb655a72e",
   ],
   "untouched": [
     "email-templates/reset/reset.css",

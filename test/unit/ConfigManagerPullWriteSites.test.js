@@ -538,7 +538,7 @@ describe('every write of a pull passes the gate', () => {
     expect(MODULES).toContain(SHARED_WRITER);
     let writes = 0;
     for (const module of MODULES) writes += writesOf(sourceOf(module)).length;
-    expect(writes).toBeGreaterThan(90);
+    expect(writes).toBeGreaterThan(85);
   });
 
   test.each(MODULES)(
@@ -787,7 +787,6 @@ const GATE_CALLS = {
   'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': 6,
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': 3,
   'src/configManagerOps/FrConfigCorsOps.ts': 1,
-  'src/configManagerOps/FrConfigEmailTemplatesOps.ts': 4,
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': 4,
   'src/configManagerOps/FrConfigJourneysOps.ts': 5,
   'src/configManagerOps/FrConfigManagedObjectsOps.ts': 3,

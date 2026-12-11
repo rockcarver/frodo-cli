@@ -84,7 +84,6 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const scripts = await ops('FrConfigScriptOps');
-const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const services = await ops('FrConfigServiceOps');
 const themes = await ops('FrConfigThemeOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
@@ -310,70 +309,6 @@ describe('the longest ending of the files of an object decides where its name is
     }
   });
 
-  test('email templates: a page of a language ends with `.<language>.html`, so with `zh-CN` 244 bytes keep their name and 245 are shortened, and every file of the template has one name', async () => {
-    const fits = 'a'.repeat(244);
-    const over = 'a'.repeat(245);
-    facade.email.template.readEmailTemplates.mockResolvedValue(
-      [fits, over].map((name) => ({
-        _id: `emailTemplate/${name}`,
-        html: { 'zh-CN': '<p>html</p>' },
-        message: { 'zh-CN': 'message' },
-        styles: 'css',
-      }))
-    );
-
-    expect(await emailTemplates.configManagerExportEmailTemplates()).toBe(true);
-
-    const shortened = vector('nameInFolder', over, '.zh-CN.html');
-    expect(listed('email-templates')).toEqual([fits, shortened].sort());
-    for (const name of [fits, shortened]) {
-      expect(listed(`email-templates/${name}`)).toEqual(
-        [
-          `${name}.json`,
-          `${name}.zh-CN.html`,
-          `${name}.zh-CN.md`,
-          `${name}.css`,
-        ].sort()
-      );
-    }
-    // the file of the template refers to the files by the same name
-    const template = JSON.parse(
-      fs.readFileSync(
-        path.join(tree, 'email-templates', shortened, `${shortened}.json`),
-        'utf8'
-      )
-    );
-    expect(template.html['zh-CN'].file).toBe(`${shortened}.zh-CN.html`);
-    expect(template._id).toBe(`emailTemplate/${over}`);
-  });
-
-  test('email templates: the language of a message ends with `.<language>.md`, which can be longer than every page: 236 bytes with a message language of 22 bytes are shortened, and every file has the one name', async () => {
-    const id = 'a'.repeat(236);
-    const language = 'l'.repeat(22);
-    // the start of the name for the ending `.<language>.md` of 26 bytes (220 bytes), `~` and the checksum of the whole id (the
-    // independent implementation of FileNameVectors.js made it); a page of `en` alone (`.en.html`, 8 bytes) would leave the name
-    // as it is and make a file of 262 bytes
-    const shortened = `${'a'.repeat(220)}~6cfb5f1d`;
-    facade.email.template.readEmailTemplates.mockResolvedValue([
-      {
-        _id: `emailTemplate/${id}`,
-        html: { en: '<p>html</p>' },
-        message: { [language]: 'message' },
-      },
-    ]);
-
-    expect(await emailTemplates.configManagerExportEmailTemplates()).toBe(true);
-
-    expect(listed('email-templates')).toEqual([shortened]);
-    expect(listed(`email-templates/${shortened}`)).toEqual(
-      [
-        `${shortened}.json`,
-        `${shortened}.en.html`,
-        `${shortened}.${language}.md`,
-      ].sort()
-    );
-  });
-
   describe('managed objects: every ending of a script counts, by bytes', () => {
     // a name of 246 bytes fits with `.json`; the endings below are longer than 9 bytes, so the name is made for them
     const NAME = 'a'.repeat(246);
@@ -500,26 +435,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
   const pushedAgents = [];
 
   const FAMILIES = [
-    {
-      family: 'email templates',
-      arrange: (id = LONG) =>
-        facade.email.template.readEmailTemplates.mockResolvedValue([
-          {
-            _id: `emailTemplate/${id}`,
-            html: { en: '<p>html</p>' },
-            message: { en: 'message' },
-            styles: 'css',
-          },
-        ]),
-      pull: () => emailTemplates.configManagerExportEmailTemplates(),
-      push: (name) => emailTemplates.configManagerImportEmailTemplates(name),
-      sent: () =>
-        facade.email.template.importEmailTemplates.mock.calls
-          .flatMap(([data]) => Object.entries(data.emailTemplate))
-          .map(([id, template]) => JSON.stringify([id, template]))
-          .sort(),
-      rename: () => renameFolders('email-templates'),
-    },
     {
       family: 'scripts',
       arrange: (id = LONG) =>
@@ -929,7 +844,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
 
   beforeEach(() => {
     facade.idm.config.importConfigEntities.mockImplementation(importEntities);
-    facade.email.template.importEmailTemplates.mockResolvedValue(undefined);
     facade.role.importInternalRoles.mockResolvedValue(undefined);
     facade.idm.connector.importConnectors.mockResolvedValue(undefined);
     facade.script.updateScript.mockResolvedValue({});
@@ -1073,29 +987,5 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
   );
   test.todo(
     'push apps: the lookup of an owned mapping derives its folder with `.json` and misses a mapping whose name was shortened for a longer ending; the push of the other owned objects reads fixed names (the follow-up on the lookups by name)'
-  );
-
-  test.each(['email templates'])(
-    '%s: a pull twice writes the same files with the same content',
-    async (title) => {
-      const family = FAMILIES.find((candidate) => candidate.family === title);
-      family.arrange();
-      expect(await family.pull()).toBe(true);
-      const contents = () =>
-        Object.fromEntries(
-          filesBelow(tree).map((file) => [
-            file,
-            fs.readFileSync(path.join(tree, file), 'utf8'),
-          ])
-        );
-      const first = contents();
-
-      // the tenant hands out new objects: a pull changes the ones it is given
-      family.arrange();
-      expect(await family.pull()).toBe(true);
-
-      expect(contents()).toEqual(first);
-      expect(Object.keys(first).length).toBeGreaterThan(1);
-    }
   );
 });

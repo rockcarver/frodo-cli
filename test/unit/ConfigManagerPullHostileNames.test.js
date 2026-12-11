@@ -23,9 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges and the secret mappings: the section `hostile spellings`) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -103,7 +103,6 @@ const services = await ops('FrConfigServiceOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
 const saml = await ops('FrConfigSamlOps');
 const agents = await ops('FrConfigOauth2AgentOps');
-const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const raw = await ops('FrConfigRawOps');
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
@@ -681,53 +680,6 @@ const FAMILIES = [
     },
     run: () => agents.configManagerExportOAuth2Agents(ctx.agents),
     files: (n) => [`realms/alpha/realm-config/agents/OAuth2Client/${n}.json`],
-  },
-  {
-    family: 'email templates',
-    // the longest of the files of a template: `<name>.en.html`
-    suffix: '.en.html',
-    under: 'email-templates',
-    arrange: (values) =>
-      facade.email.template.readEmailTemplates.mockResolvedValue(
-        values.map((name) => ({
-          _id: `emailTemplate/${name}`,
-          html: { en: '<p>html</p>' },
-          message: { en: 'message' },
-          styles: 'css',
-        }))
-      ),
-    run: () => emailTemplates.configManagerExportEmailTemplates(),
-    files: (n, stem = n) => [
-      `email-templates/${n}/${n}.json`,
-      `email-templates/${n}/${stem}.en.html`,
-      `email-templates/${n}/${stem}.en.md`,
-      `email-templates/${n}/${stem}.css`,
-    ],
-    stem: true,
-    // an id of the tenant cannot hold a slash: it is the part after the first one
-    skipValue: (value) => typeof value === 'string' && value.includes('/'),
-  },
-  {
-    family: 'email templates (a language)',
-    // a name of this slot is part of the suffix of the other object: once it fills a whole name, nothing is left for the
-    // name of the object, and the object fails
-    override: {
-      '300 characters': { how: 'toolong' },
-      '255 bytes': { how: 'toolong' },
-    },
-    under: 'email-templates',
-    arrange: (values) =>
-      facade.email.template.readEmailTemplates.mockResolvedValue([
-        {
-          _id: 'emailTemplate/welcome',
-          html: Object.fromEntries(values.map((lang) => [lang, '<p>x</p>'])),
-        },
-        { _id: 'emailTemplate/other', html: { en: '<p>x</p>' } },
-      ]),
-    run: () => emailTemplates.configManagerExportEmailTemplates(),
-    files: (n) => [`email-templates/welcome/welcome.${n}.html`],
-    objectsAreKeys: true,
-    others: ['email-templates/other/other.json'],
   },
   {
     family: 'raw',
