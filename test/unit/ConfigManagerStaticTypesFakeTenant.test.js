@@ -34,6 +34,11 @@ const {
  * snapshot of that commit and the one before it is the differential of the move. No tenant, no secret, no master key, no
  * terminal; the values that look like secrets are made up. A temporary HOME and working directory keep it away from real
  * profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
+ *
+ * A scenario may also say: `deploy: 'forgeops'` (a ForgeOps login with a user and a password, and the root realm among the realms of
+ * the tenant), `names` (what the tenant holds), `links` (a link made in the working directory to a file of `outside`, a file next
+ * to the working directory whose content after the run is in the snapshot), `chmod` (the mode of a file of the scenario) and
+ * `never` (patterns of requests that must not be among the requests, whatever the snapshot says).
  */
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
@@ -44,7 +49,7 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 
 /** The requests that are the login and not the command. */
 const LOGIN =
-  /\/json\/serverinfo\/|\/oauth2\/access_token|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?/;
+  /\/json\/serverinfo\/|\/oauth2\/access_token|\/oauth2\/authorize|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?/;
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
@@ -111,7 +116,8 @@ const SPECS = {
   'password-policy': {
     word: 'password-policy',
     names: REALMS,
-    idOf: (realm) => `fieldPolicy/${realm}_user`,
+    idOf: (realm) =>
+      realm === '/' ? 'fieldPolicy/user' : `fieldPolicy/${realm}_user`,
     tenant(realm, extra = {}) {
       return {
         _id: this.idOf(realm),
@@ -1234,6 +1240,8 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
         ...spec.files(['zionOrgPrivileges']),
       },
       unordered: true,
+      // an IDM PUT creates the entity that is not there: no configuration of a realm that the tenant lacks may be made
+      never: ['zionOrgPrivileges'],
     },
     {
       id: `${k} push: a file for a realm that the tenant does not have is named (-i)`,
@@ -1673,6 +1681,19 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
         ...spec.files([zion], { realms: ['zionrealm'] }),
       },
       unordered: true,
+      never: ['zionrealm'],
+    },
+    {
+      id: `${k} push: a file for the root realm of a Cloud tenant`,
+      args: ['push', k],
+      files: {
+        ...spec.files([zion]),
+        ...spec.files([zion], { realms: ['root'] }),
+      },
+      // the tenant lists its root realm, as an AM does: it has no mappings on Cloud, and nothing is sent for it
+      fake: { realms: ['/', ...REALMS] },
+      unordered: true,
+      never: ['/json/realms/root/realm-config/secrets'],
     },
     {
       id: `${k} push: a file that is not JSON next to good ones`,
@@ -2498,6 +2519,321 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
   }
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// rows that the first review of the pull request asked for: a push of the whole folder never writes where the tenant has no realm,
+// what `--allow-failures` does not forgive, the root realm, a ForgeOps tenant, the order of the writes, and what the file system
+// does to a link, a folder and a read-only file
+// ---------------------------------------------------------------------------------------------------------------------------
+{
+  const authn = SPECS.authn;
+  const policy = SPECS['password-policy'];
+  const privileges = SPECS['org-privileges'];
+  const mappings = SPECS['secretstore-mappings'];
+  const templates = SPECS['email-templates'];
+  const [assignments, alphaPrivileges, bravoPrivileges] = privileges.names;
+  const [zion, matrix, oracle] = mappings.names;
+  const OUTSIDE = 'outside.json';
+
+  // the same five rows for every type: the file of one object is a link out of the tree, is read-only, is a folder
+  const templateTexts = Object.fromEntries(
+    Object.entries(templates.files(['welcome'])).filter(
+      ([file]) => file !== templates.fileOf('welcome')
+    )
+  );
+  const FILE_SYSTEM = [
+    {
+      k: 'authn',
+      spec: authn,
+      object: 'alpha',
+      pushArgs: [],
+      others: authn.files(['bravo']),
+      valid: json(authn.disk('alpha')),
+      missingFolder: [],
+    },
+    {
+      k: 'password-policy',
+      spec: policy,
+      object: 'alpha',
+      pushArgs: [],
+      others: policy.files(['bravo']),
+      valid: json(policy.disk('alpha')),
+      missingFolder: [],
+    },
+    {
+      k: 'org-privileges',
+      spec: privileges,
+      object: alphaPrivileges,
+      pushArgs: [],
+      others: privileges.files([assignments, bravoPrivileges]),
+      valid: json(privileges.disk(alphaPrivileges)),
+      missingFolder: [],
+    },
+    {
+      k: 'secretstore-mappings',
+      spec: mappings,
+      object: zion,
+      pushArgs: ['alpha'],
+      others: mappings.files([matrix, oracle]),
+      valid: json(mappings.disk(zion)),
+      missingFolder: ['alpha'],
+    },
+    {
+      k: 'email-templates',
+      spec: templates,
+      object: 'welcome',
+      pushArgs: [],
+      others: { ...templates.files(['reset']), ...templateTexts },
+      valid: json(templates.disk('welcome')),
+      missingFolder: [],
+    },
+  ];
+  for (const {
+    k,
+    spec,
+    object,
+    pushArgs,
+    others,
+    valid,
+    missingFolder,
+  } of FILE_SYSTEM) {
+    add(
+      {
+        id: `${k} pull: the file of an object is a link to a file outside the tree`,
+        args: ['pull', k],
+        links: { [spec.fileOf(object)]: OUTSIDE },
+        outside: { [OUTSIDE]: 'outside\n' },
+      },
+      {
+        id: `${k} pull: the file of an object is read-only`,
+        args: ['pull', k],
+        files: { [spec.fileOf(object)]: '{ "old": true }\n' },
+        chmod: { [spec.fileOf(object)]: 0o444 },
+      },
+      {
+        id: `${k} push: the file of an object is a link to a file outside the tree`,
+        args: ['push', k, ...pushArgs],
+        files: others,
+        links: { [spec.fileOf(object)]: OUTSIDE },
+        outside: { [OUTSIDE]: valid },
+        unordered: true,
+      },
+      {
+        id: `${k} push: the file of an object is a folder`,
+        args: ['push', k, ...pushArgs],
+        files: others,
+        dirs: [spec.fileOf(object)],
+        unordered: true,
+      },
+      {
+        id: `${k} push: the folder is missing and failures are allowed`,
+        args: ['push', k, ...missingFolder, '--allow-failures'],
+      }
+    );
+  }
+
+  // org-privileges
+  {
+    const k = 'org-privileges';
+    const spec = privileges;
+    add(
+      {
+        id: `${k} pull: a configuration of a realm that has none (-i)`,
+        args: ['pull', k, '-i', bravoPrivileges],
+        fake: spec.fake([assignments, alphaPrivileges]),
+      },
+      {
+        id: `${k} pull: a configuration of a realm that has none (-i) and failures are allowed`,
+        args: ['pull', k, '-i', bravoPrivileges, '--allow-failures'],
+        fake: spec.fake([assignments, alphaPrivileges]),
+      },
+      {
+        id: `${k} pull: a configuration that does not exist (-i) and failures are allowed`,
+        args: ['pull', k, '-i', 'zionOrgPrivileges', '--allow-failures'],
+      },
+      {
+        id: `${k} push: the file of the root realm of a ForgeOps tree is pushed to a Cloud tenant`,
+        args: ['push', k],
+        files: {
+          ...spec.files([assignments, alphaPrivileges]),
+          ...spec.files(['privileges']),
+        },
+        // the tenant lists its root realm, as an AM does: it has no organization privileges on Cloud, and nothing is created for it
+        fake: { realms: ['/', ...REALMS] },
+        unordered: true,
+        never: ['/config/privileges( |$)'],
+      },
+      {
+        id: `${k} push: the file of the root realm is named (-i) on a Cloud tenant`,
+        args: ['push', k, '-i', 'privileges'],
+        files: spec.files([assignments, alphaPrivileges, 'privileges']),
+      },
+      {
+        id: `${k} push: every configuration, in the order of the writes`,
+        args: ['push', k],
+        files: spec.files(spec.names),
+      },
+      {
+        id: `${k} push: the file of another object is a folder, one configuration named`,
+        args: ['push', k, '-i', bravoPrivileges],
+        files: spec.files([bravoPrivileges]),
+        dirs: [spec.fileOf(alphaPrivileges)],
+      }
+    );
+  }
+
+  // secretstore-mappings
+  {
+    const k = 'secretstore-mappings';
+    const spec = mappings;
+    add(
+      {
+        id: `${k} pull: a mapping that does not exist (-i) and failures are allowed`,
+        args: ['pull', k, '-i', 'esv-nosuch', '--allow-failures'],
+      },
+      {
+        id: `${k} push: a realm that the tenant does not have is named`,
+        args: ['push', k, 'zionrealm'],
+        files: spec.files([zion], { realms: ['zionrealm'] }),
+      },
+      {
+        id: `${k} push: the file of another mapping is a folder, one mapping named`,
+        args: ['push', k, 'alpha', '-i', oracle],
+        files: spec.files([oracle]),
+        dirs: [spec.fileOf(matrix)],
+      }
+    );
+  }
+
+  // the root realm of a Cloud tenant, named on a push: a Cloud tenant has none, with a file for it or without
+  for (const [k, spec] of [
+    ['authn', authn],
+    ['password-policy', policy],
+  ]) {
+    add(
+      {
+        id: `${k} push: the root realm is named and the tree holds no file for it`,
+        args: ['push', k, '/'],
+        files: spec.files(['alpha']),
+      },
+      {
+        id: `${k} push: the root realm is named and the tree holds its file`,
+        args: ['push', k, '/'],
+        files: spec.files(['alpha', '/']),
+      }
+    );
+  }
+
+  // a ForgeOps tenant, whose root realm has an authentication file, a password policy (`fieldPolicy/user`) and the organization
+  // privileges `privileges`
+  {
+    const forgeops = { deploy: 'forgeops' };
+    const realms = ['/', 'alpha', 'bravo'];
+    add(
+      {
+        id: `authn pull: every realm of a ForgeOps tenant`,
+        ...forgeops,
+        names: realms,
+        args: ['pull', 'authn'],
+      },
+      {
+        id: `authn push: every realm of a ForgeOps tenant, in the order of the writes`,
+        ...forgeops,
+        names: realms,
+        args: ['push', 'authn'],
+        files: authn.files(realms),
+      },
+      {
+        id: `authn push: the root realm is named on a ForgeOps tenant`,
+        ...forgeops,
+        names: realms,
+        args: ['push', 'authn', '/'],
+        files: authn.files(realms),
+      },
+      {
+        id: `authn push: the root realm is named on a ForgeOps tenant and the tree holds no file for it`,
+        ...forgeops,
+        names: realms,
+        args: ['push', 'authn', '/'],
+        files: authn.files(['alpha']),
+      },
+      {
+        id: `password-policy pull: every realm of a ForgeOps tenant`,
+        ...forgeops,
+        names: realms,
+        args: ['pull', 'password-policy'],
+      },
+      {
+        id: `password-policy pull: the root realm is named on a ForgeOps tenant`,
+        ...forgeops,
+        names: realms,
+        args: ['pull', 'password-policy', '/'],
+      },
+      {
+        id: `password-policy push: every realm of a ForgeOps tenant`,
+        ...forgeops,
+        names: realms,
+        args: ['push', 'password-policy'],
+        files: policy.files(realms),
+        unordered: true,
+      },
+      {
+        id: `password-policy push: the root realm is named on a ForgeOps tenant`,
+        ...forgeops,
+        names: realms,
+        args: ['push', 'password-policy', '/'],
+        files: policy.files(realms),
+      },
+      {
+        id: `password-policy push: the root realm is named on a ForgeOps tenant and the tree holds no file for it`,
+        ...forgeops,
+        names: realms,
+        args: ['push', 'password-policy', '/'],
+        files: policy.files(['alpha']),
+      },
+      {
+        id: `org-privileges pull: every configuration of a ForgeOps tenant`,
+        ...forgeops,
+        names: [assignments, 'privileges', alphaPrivileges, bravoPrivileges],
+        args: ['pull', 'org-privileges'],
+      },
+      {
+        id: `org-privileges push: every configuration of a ForgeOps tenant`,
+        ...forgeops,
+        names: [assignments, 'privileges', alphaPrivileges, bravoPrivileges],
+        args: ['push', 'org-privileges'],
+        files: privileges.files([
+          assignments,
+          'privileges',
+          alphaPrivileges,
+          bravoPrivileges,
+        ]),
+        unordered: true,
+      },
+      {
+        id: `org-privileges push: a file for a realm that a ForgeOps tenant does not have`,
+        ...forgeops,
+        names: [assignments, 'privileges', alphaPrivileges],
+        args: ['push', 'org-privileges'],
+        files: privileges.files([
+          assignments,
+          'privileges',
+          alphaPrivileges,
+          'zionOrgPrivileges',
+        ]),
+        unordered: true,
+        never: ['zionOrgPrivileges'],
+      },
+      {
+        id: `org-privileges push: the root configuration is named (-i) on a ForgeOps tenant`,
+        ...forgeops,
+        names: [assignments, 'privileges', alphaPrivileges],
+        args: ['push', 'org-privileges', '-i', 'privileges'],
+        files: privileges.files([assignments, 'privileges', alphaPrivileges]),
+      }
+    );
+  }
+}
+
 /** Every file under a folder, relative to it, with its content. */
 function treeOf(root) {
   const result = {};
@@ -2558,10 +2894,16 @@ suite(
     async function run(scenario) {
       const spec = SPECS[scenario.args[1]];
       const record = path.join(home, 'requests.jsonl');
+      const forgeops = scenario.deploy === 'forgeops';
       fakeAm = await startFakeAm({
-        journey: 'service-account',
+        journey: forgeops ? 'password' : 'service-account',
+        ...(forgeops ? { logApiKeys: [] } : {}),
         recordPath: record,
-        ...worldOf(spec),
+        ...worldOf(
+          spec,
+          scenario.names ?? spec.names,
+          forgeops ? { realms: ['/', ...REALMS] } : {}
+        ),
         ...(scenario.fake ?? {}),
       });
       for (const [file, text] of Object.entries(scenario.files ?? {})) {
@@ -2571,6 +2913,16 @@ suite(
       for (const dir of scenario.dirs ?? []) {
         fs.mkdirSync(path.join(work, dir), { recursive: true });
       }
+      for (const [file, text] of Object.entries(scenario.outside ?? {})) {
+        fs.writeFileSync(path.join(home, file), text);
+      }
+      for (const [link, target] of Object.entries(scenario.links ?? {})) {
+        fs.mkdirSync(path.dirname(path.join(work, link)), { recursive: true });
+        fs.symlinkSync(path.join(home, target), path.join(work, link));
+      }
+      for (const [file, mode] of Object.entries(scenario.chmod ?? {})) {
+        fs.chmodSync(path.join(work, file), mode);
+      }
       const before = treeOf(work);
       const foldersBefore = emptyFoldersOf(work);
       const host = `http://127.0.0.1:${fakeAm.port}/am`;
@@ -2579,8 +2931,7 @@ suite(
         scenario.args[0],
         scenario.args[1],
         host,
-        '--type',
-        'cloud',
+        ...(forgeops ? ['-m', 'forgeops'] : ['--type', 'cloud']),
         ...scenario.args.slice(2),
       ];
       const result = await new Promise((resolve, reject) => {
@@ -2591,10 +2942,13 @@ suite(
             HOME: home,
             USERPROFILE: home,
             FRODO_REALM: '',
-            FRODO_TEST: '1',
+            FRODO_TEST: forgeops ? '' : '1',
             FRODO_NO_CACHE: 'true',
             FRODO_NO_PROMPT: '1',
             FRODO_NO_UPDATE_CHECK: '1',
+            ...(forgeops
+              ? { FRODO_USERNAME: 'admin', FRODO_PASSWORD: 'secret' }
+              : {}),
             FRODO_SA_ID: 'test-account',
             FRODO_SA_JWK: serviceAccountJwk,
             NODE_OPTIONS: '',
@@ -2662,6 +3016,17 @@ suite(
         untouched: Object.keys(before).filter(
           (file) => after[file] === before[file]
         ),
+        // what a run left of the files that a scenario put next to the working directory
+        ...(scenario.outside
+          ? {
+              outside: Object.fromEntries(
+                Object.keys(scenario.outside).map((file) => [
+                  file,
+                  fs.readFileSync(path.join(home, file), 'utf8'),
+                ])
+              ),
+            }
+          : {}),
         stdout: lines(result.stdout),
         stderr: lines(result.stderr),
       };
@@ -2683,10 +3048,17 @@ suite(
           written: done.files,
           emptyFolders: done.emptyFolders,
           untouched: done.untouched,
+          ...(done.outside ? { outside: done.outside } : {}),
         }).toMatchSnapshot('what the tenant and the tree saw');
         expect({ stdout: done.stdout, stderr: done.stderr }).toMatchSnapshot(
           'what the command printed'
         );
+        // what the snapshot cannot be bent to say: a request that is never sent
+        for (const pattern of scenario.never ?? []) {
+          expect(
+            done.requests.filter((line) => new RegExp(pattern).test(line))
+          ).toEqual([]);
+        }
       },
       TIMEOUT
     );

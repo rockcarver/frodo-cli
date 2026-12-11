@@ -13,7 +13,8 @@ import {
 } from '../ops/FlatFileNarrowing';
 import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
 import { realmFolderOf } from '../utils/ConfigTreePath';
-import { printMessage } from '../utils/Console';
+import { printMessage, verboseMessage } from '../utils/Console';
+import { realmList } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 
@@ -31,7 +32,9 @@ const { DEFAULT_REALM_KEY } = frodo.utils.constants;
  * what the library may read (a push lists the file of the named mapping only), which goes when the library takes the name
  * itself (`src/ops/FlatFileNarrowing.ts`). The id of a mapping is the `_id` that its file holds, never the name of the file.
  * A named realm without its folder of mappings fails the push whatever `--allow-failures` says, with the words that the command
- * has always used.
+ * has always used. A push of every realm reads the list of realms of the tenant, as it always did, and leaves alone the folder of
+ * a realm that the tenant does not have: the library reads no list of realms for this type, so it would try the mappings of a
+ * realm that is not there (and a push never writes where the tenant has no realm).
  */
 
 /** The realm that a command names, or undefined for every realm (the default realm key is no name). */
@@ -101,18 +104,39 @@ export async function configManagerExportSecretMappings(
 }
 
 /**
+ * The names of the folders of the realms of the tenant, that is, the folders below `realms` that a push of every realm may visit
+ * (a realm whose name is no name of a folder has none to find; the library never visits the root realm of a Cloud tenant, which has
+ * no mappings, so its folder `root` is listed here and left alone there).
+ * @return {Promise<Set<string>>} the names of the folders
+ */
+async function foldersOfTheTenant(): Promise<Set<string>> {
+  const folders = new Set<string>();
+  for (const realm of await realmList()) {
+    try {
+      folders.add(realmFolderOf(realm));
+    } catch {
+      // not a name of a folder: no folder of the tree is this realm
+    }
+  }
+  return folders;
+}
+
+/**
  * The reader that a push of the secret mappings is given: for the folder of the mappings of each realm that the library lists, the
  * reader of the working directory narrowed to the mapping that was named (when one was), with what it met kept in a record of
- * its own, so that a file that cannot be read is left alone only when the mapping that was named is in the same folder.
+ * its own, so that a file that cannot be read is left alone only when the mapping that was named is in the same folder. When
+ * the realms of the tenant are given (a push of every realm), the folder of a realm that is not one of them is not listed.
  * @param {FileSetReader} reader the reader of the working directory
  * @param {string | undefined} name the id of the mapping that was named
  * @param {FilesSeen[]} seen where a record of each folder that was listed is put
+ * @param {Set<string> | undefined} ofTheTenant the names of the folders of the realms of the tenant
  * @returns {FileSetReader} the reader for the library
  */
 function readerOfMappings(
   reader: FileSetReader,
   name: string | undefined,
-  seen: FilesSeen[]
+  seen: FilesSeen[],
+  ofTheTenant?: Set<string>
 ): FileSetReader {
   const folders = new Map<string, FileSetReader>();
   const choose =
@@ -128,11 +152,22 @@ function readerOfMappings(
         folders.get(filePath.slice(0, filePath.lastIndexOf('/'))) ?? reader
       ).readFile(filePath),
     listDirectory: async (listed) => {
+      if (listed === 'realms' && ofTheTenant !== undefined) {
+        const entries = await reader.listDirectory(listed);
+        return entries?.filter((entry) => {
+          if (!entry.isDirectory || ofTheTenant.has(entry.name)) return true;
+          verboseMessage(
+            `Skipping the folder 'realms/${printable(entry.name)}': the tenant has no realm of that name, nothing to import.`
+          );
+          return false;
+        });
+      }
       if (!MAPPINGS_FOLDER.test(listed)) return reader.listDirectory(listed);
       const met = nothingSeenOfFiles();
       seen.push(met);
       const scoped = readerOfFiles(reader, listed, choose, met, frodo.state, {
         named: name !== undefined,
+        directoryNamedLikeAFileFails: true,
       });
       folders.set(listed, scoped);
       return scoped.listDirectory(listed);
@@ -148,7 +183,7 @@ function readerOfMappings(
  * @param {string} name the id of the mapping to import; every mapping when omitted
  * @param {string} realm the name of the realm to import to
  * @param {boolean} allowFailures True to succeed although some secret mappings could not be imported (the failures are still summarised)
- * @returns {Promise<boolean>} true if successful, false otherwise. A secret mapping that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a secret-mappings folder, and a named secret mapping that is in no file, fail the command whatever the option says.
+ * @returns {Promise<boolean>} true if successful, false otherwise. A secret mapping that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a secret-mappings folder, a named secret mapping that is in no file, and a list of realms that cannot be read (a push of every realm), fail the command whatever the option says.
  */
 export async function configManagerImportSecretMappings(
   name?: string,
@@ -161,6 +196,9 @@ export async function configManagerImportSecretMappings(
   let missing: string | undefined;
   const succeeded = await pushIntoFolder(
     async (reader) => {
+      // as before, the realms of the tenant are asked for first, and a push that cannot ask fails
+      const ofTheTenant =
+        named === undefined ? await foldersOfTheTenant() : undefined;
       if (named !== undefined) {
         let folder: string | undefined;
         try {
@@ -178,7 +216,7 @@ export async function configManagerImportSecretMappings(
         }
       }
       return frodo.secretStore.pushSecretMappingsConfig(
-        readerOfMappings(reader, name || undefined, seen),
+        readerOfMappings(reader, name || undefined, seen, ofTheTenant),
         named
       );
     },

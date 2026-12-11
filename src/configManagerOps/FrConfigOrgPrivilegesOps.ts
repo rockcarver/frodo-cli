@@ -5,16 +5,24 @@ import {
   nothingSeenOfFiles,
   readerOfFiles,
 } from '../ops/FlatFileNarrowing';
-import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
+import {
+  leftAloneWords,
+  withoutNotOfType,
+  type JsonObject,
+} from '../ops/ObjectFolderNarrowing';
 import { nameInFolder } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
+import { printError, printMessage, verboseMessage } from '../utils/Console';
+import { realmList } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 
-const { DEFAULT_REALM_KEY } = frodo.utils.constants;
+const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 /** The folder of the organization privileges in the file set of the library. */
 const ORG_PRIVILEGES_FOLDER = 'org-privileges';
+
+/** The id of the configuration that holds the global privilege assignments. */
+const PRIVILEGE_ASSIGNMENTS = 'privilegeAssignments';
 
 /**
  * The organization privileges: pull and push.
@@ -27,11 +35,60 @@ const ORG_PRIVILEGES_FOLDER = 'org-privileges';
  * configuration, so the CLI narrows what the library gives (a pull keeps the file of the named configuration) and what the
  * library may read (a push lists the file of the named configuration only), which goes when the library takes the name itself
  * (`src/ops/FlatFileNarrowing.ts`). The id of a configuration is the `_id` that its file holds, never the name of the file.
+ * A push of the whole folder reads the list of realms of the tenant, as it always did, and leaves alone the file of a realm that
+ * the tenant does not have (and the file of the root realm of a Cloud tenant): a push never creates a configuration that the
+ * realms of the tenant do not own.
  */
 
 /** The realm that a command names, or undefined for every realm (the default realm key is no name). */
 const namedRealm = (realm?: string): string | undefined =>
   realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+
+/**
+ * The ids of the configurations that a push of the whole folder may write, as they have always been: the global privilege
+ * assignments and the configuration of every realm that the tenant lists (`<realm>OrgPrivileges`, and `privileges` for the root
+ * realm of a deployment that is not Identity Cloud, which has none). The library reads no list of realms for this type, so a
+ * file of a realm that the tenant does not have would be written, and an IDM `PUT` creates the entity that is not there.
+ * @return {Promise<Set<string>>} the ids
+ */
+async function idsOfTheTenant(): Promise<Set<string>> {
+  const realms = await realmList();
+  return new Set([
+    PRIVILEGE_ASSIGNMENTS,
+    ...realms
+      .filter(
+        (realm) =>
+          realm !== '/' ||
+          frodo.state.getDeploymentType() !== CLOUD_DEPLOYMENT_TYPE_KEY
+      )
+      .map((realm) => (realm === '/' ? 'privileges' : `${realm}OrgPrivileges`)),
+  ]);
+}
+
+/** Whether an id is the id of the configuration of a realm, which the tenant may not have. */
+const isOfARealm = (id: unknown): id is string =>
+  typeof id === 'string' &&
+  (id === 'privileges' || id.endsWith('OrgPrivileges'));
+
+/**
+ * The choice of a push of the whole folder: every file is read but the file of a realm that the tenant does not have, which
+ * says so in the verbose output and is never listed, so the library never reads it. A file that holds no id of a realm is left to
+ * the library, which refuses it.
+ * @param {Set<string>} ids the ids that the tenant owns
+ * @return {(configuration: JsonObject) => { keep: boolean; found: boolean }} the choice
+ */
+function onlyOfTheTenant(
+  ids: Set<string>
+): (configuration: JsonObject) => { keep: boolean; found: boolean } {
+  return (configuration) => {
+    const id = configuration._id;
+    if (!isOfARealm(id) || ids.has(id)) return { keep: true, found: false };
+    verboseMessage(
+      `Skipping '${printable(id)}': it is not the configuration of a realm of the tenant, nothing to import.`
+    );
+    return { keep: false, found: false };
+  };
+}
 
 /**
  * Export the organization privileges configurations in fr-config manager format:
@@ -84,7 +141,7 @@ export async function configManagerExportOrgPrivileges(
  * imported even when another one failed, and one summary names the failed ones.
  * @param {string} name Optional id of the organization privileges configuration to import. All files when omitted.
  * @param {boolean} allowFailures True to succeed although some configurations could not be imported (the failures are still summarised)
- * @return {Promise<boolean>} False if the org-privileges folder is missing, the named configuration has no file, or a file cannot be imported (unless failures are allowed), true otherwise
+ * @return {Promise<boolean>} False if the org-privileges folder is missing, the realms cannot be listed (a push of the whole folder), the named configuration has no file, or a file cannot be imported (unless failures are allowed), true otherwise
  */
 export async function configManagerImportOrgPrivileges(
   name?: string,
@@ -100,9 +157,23 @@ export async function configManagerImportOrgPrivileges(
   const run = new OperationRun({ unit: 'configuration', allowFailures });
   const seen = nothingSeenOfFiles();
   const folder = `${frodo.utils.getWorkingDirectory()}/${ORG_PRIVILEGES_FOLDER}`;
+  let listingFailure: { error: unknown } | undefined;
   const succeeded = await pushIntoFolder(
-    (reader) =>
-      frodo.idm.config.pushOrgPrivilegesConfig(
+    async (reader) => {
+      let ofTheTenant: Set<string> | undefined;
+      // a folder that is not there is said below, before the realms are asked for
+      if (
+        name === undefined &&
+        (await reader.listDirectory(ORG_PRIVILEGES_FOLDER)) !== undefined
+      ) {
+        try {
+          ofTheTenant = await idsOfTheTenant();
+        } catch (error) {
+          listingFailure = { error };
+          return [];
+        }
+      }
+      return frodo.idm.config.pushOrgPrivilegesConfig(
         readerOfFiles(
           reader,
           ORG_PRIVILEGES_FOLDER,
@@ -111,15 +182,20 @@ export async function configManagerImportOrgPrivileges(
                 const named = configuration._id === name;
                 return { keep: named, found: named };
               }
-            : undefined,
+            : ofTheTenant && onlyOfTheTenant(ofTheTenant),
           seen,
           frodo.state,
-          { named: name !== undefined }
+          { named: name !== undefined, directoryNamedLikeAFileFails: true }
         )
-      ),
+      );
+    },
     'organization privileges',
     run
   );
+  if (listingFailure !== undefined) {
+    printError(listingFailure.error as Error, 'Error pushing org privileges');
+    return false;
+  }
   if (succeeded === undefined) return false;
   for (const left of seen.leftOut) {
     printMessage(

@@ -1,9 +1,10 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import { realmFolderOf } from '../utils/ConfigTreePath';
 import { printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
 
-const { DEFAULT_REALM_KEY } = frodo.utils.constants;
+const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 /**
  * The authentication settings of the realms: pull and push.
@@ -50,7 +51,7 @@ export async function configManagerExportAuthentication(
  * are still imported. A realm folder that holds other configuration and no authentication settings is skipped with a note.
  * @param {string} realm The realm of the authentication configuration being imported. If not supplied, will import all authentication configuration.
  * @param {boolean} allowFailures True to succeed although some realms could not be imported (the failures are still summarised)
- * @return {Promise<boolean>} a promise that resolves to false if the realm folders are missing, the file of a named realm is missing, or a realm cannot be imported (unless failures are allowed), true otherwise
+ * @return {Promise<boolean>} a promise that resolves to false if the realm folders are missing, the file of a named realm is missing (the root realm of a Cloud deployment has none, and none is needed), or a realm cannot be imported (unless failures are allowed), true otherwise
  */
 export async function configManagerImportAuthentication(
   realm?: string,
@@ -69,11 +70,27 @@ export async function configManagerImportAuthentication(
           };
           return [];
         }
-      } else {
-        // a realm that cannot be a folder name is the library's to refuse, with its words
-        const file = await reader
-          .readFile(`realms/${named}/realm-config/authentication.json`)
-          .catch(() => '');
+      } else if (
+        // the root realm of a Cloud deployment has no authentication settings: the library leaves it alone, and so does the
+        // command, as it always did, whether the tree holds a file for it or not
+        !(
+          named === '/' &&
+          frodo.state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
+        )
+      ) {
+        // the folder of the root realm is `root`; a realm that cannot be a folder name is the library's to refuse, with its words
+        let folder: string | undefined;
+        try {
+          folder = realmFolderOf(named);
+        } catch {
+          folder = undefined;
+        }
+        const file =
+          folder === undefined
+            ? ''
+            : await reader
+                .readFile(`realms/${folder}/realm-config/authentication.json`)
+                .catch(() => '');
         if (file === undefined) {
           missing = {
             words: 'No authentication file found to import.',

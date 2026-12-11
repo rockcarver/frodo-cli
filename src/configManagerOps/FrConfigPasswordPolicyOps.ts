@@ -4,7 +4,7 @@ import { objectFilePath, realmFolderOf } from '../utils/ConfigTreePath';
 import { printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
 
-const { DEFAULT_REALM_KEY } = frodo.utils.constants;
+const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 /**
  * The password policy of the realms: pull and push.
@@ -64,7 +64,7 @@ export async function configManagerExportPasswordPolicy(
  * are still imported. A realm folder without the file is skipped with a note.
  * @param {string} realm the realm to import into
  * @param {boolean} allowFailures True to succeed although some realms could not be imported (the failures are still summarised)
- * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise. A realm that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a password policy file, or a config folder without a realms folder, fails the command whatever the option says; a realm folder without the file is skipped with a note.
+ * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise. A realm that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a password policy file, or a config folder without a realms folder, fails the command whatever the option says; a realm folder without the file is skipped with a note. The root realm of a Cloud deployment has no password policy: naming it needs no file.
  */
 export async function configManagerImportPasswordPolicy(
   realm?: string,
@@ -83,7 +83,14 @@ export async function configManagerImportPasswordPolicy(
           };
           return [];
         }
-      } else {
+      } else if (
+        // the root realm of a Cloud deployment has no password policy: the library leaves it alone, and so does the command, as it
+        // always did, whether the tree holds a file for it or not
+        !(
+          named === '/' &&
+          frodo.state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
+        )
+      ) {
         const path = passwordPolicyPath(named);
         if (
           path !== undefined &&
