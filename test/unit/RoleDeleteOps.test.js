@@ -667,3 +667,21 @@ describe('deleteRoles with the check of a plain name: a name that is very long',
     expect(printed()).toContain(`Dry run: Deleting internal role: ${LONG}`);
   });
 });
+
+describe('deleteRoles with the check of a plain name: the id of a system role with a `;` after it', () => {
+  // the regular command refuses `openidm-admin;x` as the id of an internal system role, which --allow-failures does not
+  // forgive; with the check of a plain name it is refused earlier, as an id that is not a plain name, which it does
+  // forgive. Nothing is sent for it either way, and a system role is never deleted
+  it('is refused as an id that is not a plain name, and no request is sent for it', async () => {
+    regular.mockResolvedValue([OPERATORS, { _id: 'openidm-admin;x' }]);
+
+    expect(await deleteRoles({ all: true }, false, false, true)).toBe(false);
+    expect(await deleteRoles({ all: true }, false, true, true)).toBe(true);
+
+    expect(deleted.mock.calls).toEqual([[OPERATORS._id], [OPERATORS._id]]);
+    expect(printed().join('\n')).toContain(
+      "Internal role 'openidm-admin;x' is listed with an id that is not a plain name"
+    );
+    expect(printed().join('\n')).not.toContain('counts as an internal system role');
+  });
+});
