@@ -393,6 +393,17 @@ describe.each(LISTINGS)('the $name that a tenant lists', (listing) => {
     }
   });
 
+  test('a plan and a run summarise alike: the same count of failed items out of the same total', () => {
+    const summary = (output) =>
+      output.split('\n').filter((text) => /\d+ of \d+ .* failed/.test(text));
+    const plan = hostile.run(line('-d'));
+    const run = hostile.run(line('-y'));
+
+    // the summary of the items and the one of the steps
+    expect(summary(run.output).length).toBeGreaterThanOrEqual(2);
+    expect(summary(plan.output)).toEqual(summary(run.output));
+  });
+
   test('--allow-failures forgives a refused id as it forgives a failed delete, and still sends no request for it', () => {
     control.run(line('-y'));
     const result = hostile.run(line('-y --allow-failures'));

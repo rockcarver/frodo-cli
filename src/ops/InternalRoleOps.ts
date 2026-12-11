@@ -528,6 +528,9 @@ export async function deleteRoles(
     }
     if (dryRun) {
       printMessage(`Dry run: Deleting internal role: ${label}`);
+      // a planned role counts as one that succeeded, as the plan of every other step of `frodo config delete` counts it, so
+      // that the summary of the refused roles reads `3 of 4` in a plan as in a run
+      deleted++;
       continue;
     }
     try {

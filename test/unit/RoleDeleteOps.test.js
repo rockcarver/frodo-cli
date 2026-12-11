@@ -685,3 +685,43 @@ describe('deleteRoles with the check of a plain name: the id of a system role wi
     expect(printed().join('\n')).not.toContain('counts as an internal system role');
   });
 });
+
+describe('deleteRoles with the check of a plain name: a plan and a run summarise alike', () => {
+  const summaries = () =>
+    printed()
+      .map((text) => /\d+ of \d+ internal roles? failed/.exec(text)?.[0])
+      .filter((text) => text !== undefined);
+
+  beforeEach(() => {
+    regular.mockResolvedValue([
+      { _id: 'plain', name: 'Plain' },
+      { _id: 'a?b', name: 'Question' },
+      { _id: 'a;b', name: 'Semicolon' },
+      { _id: 'other', name: 'Other' },
+    ]);
+  });
+
+  it('the plan counts the roles that it would delete as the run counts the roles that it deleted', async () => {
+    await deleteRoles({ all: true }, true, false, true);
+    const plan = summaries();
+    printMessage.mockClear();
+    await deleteRoles({ all: true }, false, false, true);
+    const run = summaries();
+
+    expect(run).toEqual(['2 of 4 internal roles failed']);
+    expect(plan).toEqual(run);
+  });
+
+  it('a tree that is refused alone is summarised the same in both', async () => {
+    regular.mockResolvedValue([{ _id: 'a?b', name: 'Question' }]);
+
+    await deleteRoles({ all: true }, true, false, true);
+    const plan = summaries();
+    printMessage.mockClear();
+    await deleteRoles({ all: true }, false, false, true);
+
+    expect(summaries()).toHaveLength(1);
+    expect(summaries()[0]).toMatch(/^1 of 1 internal roles? failed$/);
+    expect(plan).toEqual(summaries());
+  });
+});
