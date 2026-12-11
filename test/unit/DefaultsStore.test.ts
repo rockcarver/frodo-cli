@@ -235,42 +235,49 @@ describe('options that are never saved as a default (--curlirize-secrets)', () =
 });
 
 /**
- * A saved `-y, --yes` or `--force` would answer a confirmation in advance: the
- * question of a delete or a replace would never be asked again, on any tenant,
- * without a word on the screen (frodo-cli#1668). They are never written and
- * never applied, by attribute name, in one place. The same holds for every
- * command of the real tree (ConfirmationBypassDefaults.test.js).
+ * A saved `-y, --yes`, `--force` or `-I, --ignore-encrypted-secrets` would
+ * answer a confirmation in advance: the question of a delete, a replace or a
+ * promotion would never be asked again, on any tenant, without a word on the
+ * screen (frodo-cli#1668). They are never written and never applied, by
+ * attribute name, in one place. The same holds for every command of the real
+ * tree (ConfirmationBypassDefaults.test.js).
  */
 function makeDeleteCommand(): Command {
   const command = new Command('delete');
   command.addOption(new Option('-a, --all', 'Delete all').default(false));
   command.addOption(new Option('-y, --yes', 'Do not ask'));
   command.addOption(new Option('--force', 'Delete although named'));
+  command.addOption(
+    new Option('-I, --ignore-encrypted-secrets', 'Ignore encrypted secrets')
+  );
   command.parent = new Command('journey');
   command.parent.name('journey');
   return command;
 }
 
 describe('a confirmation bypass is never saved', () => {
-  it('names exactly yes and force', () => {
+  it('names exactly yes, force and ignoreEncryptedSecrets', () => {
     expect([...CONFIRMATION_BYPASS_ATTRIBUTES].sort()).toEqual([
       'force',
+      'ignoreEncryptedSecrets',
       'yes',
     ]);
     expect(isConfirmationBypassAttribute('yes')).toBe(true);
     expect(isConfirmationBypassAttribute('force')).toBe(true);
+    expect(isConfirmationBypassAttribute('ignoreEncryptedSecrets')).toBe(true);
     // attribute names that only look alike are ordinary options
     expect(isConfirmationBypassAttribute('forceUpdate')).toBe(false);
     expect(isConfirmationBypassAttribute('all')).toBe(false);
   });
 
-  it('saveCommandDefaults leaves out yes and force and writes the rest', () => {
+  it('saveCommandDefaults leaves out yes, force and ignoreEncryptedSecrets and writes the rest', () => {
     isolateHome();
     const command = makeDeleteCommand();
     const written = saveCommandDefaults(command, {
       all: true,
       yes: true,
       force: true,
+      ignoreEncryptedSecrets: true,
     });
     expect(written).toEqual(['all']);
     expect(readDefaultsStore()).toEqual({ 'journey delete': { all: true } });
@@ -308,18 +315,40 @@ describe('a confirmation bypass is never saved', () => {
     expect(applicableCommandDefaults(command)).toEqual({ all: false });
   });
 
-  it('applicableCommandDefaults never returns yes or force, even when the file holds them', () => {
+  it('applicableCommandDefaults never returns yes, force or ignoreEncryptedSecrets, even when the file holds them', () => {
     isolateHome();
     const command = makeDeleteCommand();
     writeDefaultsStore({
-      'journey delete': { yes: true, force: true, all: true },
+      'journey delete': {
+        yes: true,
+        force: true,
+        ignoreEncryptedSecrets: true,
+        all: true,
+      },
     });
     expect(readCommandDefaults(command)).toEqual({
       yes: true,
       force: true,
+      ignoreEncryptedSecrets: true,
       all: true,
     });
     expect(applicableCommandDefaults(command)).toEqual({ all: true });
+  });
+
+  it('applicableCommandDefaults skips a stale bypass whatever its value is, not only the boolean true', () => {
+    isolateHome();
+    const command = makeDeleteCommand();
+    for (const stale of ['true', 1, 'yes', 'YES', {}, [true], null, false]) {
+      writeDefaultsStore({
+        'journey delete': {
+          yes: stale,
+          force: stale,
+          ignoreEncryptedSecrets: stale,
+          all: true,
+        },
+      });
+      expect(applicableCommandDefaults(command)).toEqual({ all: true });
+    }
   });
 
   it('a file that holds only a bypass applies nothing', () => {

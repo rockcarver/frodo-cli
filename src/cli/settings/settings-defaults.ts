@@ -27,7 +27,7 @@ export default function setup() {
 
   program
     .description(
-      "Show or clear per-command defaults saved with --prompt --save-defaults (~/.frodo/Defaults.json). Values apply to future runs whenever the option isn't given explicitly."
+      "Show or clear per-command defaults saved with --prompt --save-defaults (~/.frodo/Defaults.json). Values apply to future runs whenever the option isn't given explicitly, except the options that answer a confirmation in advance (-y, --yes, --force and -I, --ignore-encrypted-secrets): they are never saved and never applied."
     )
     .addOption(
       new Option(

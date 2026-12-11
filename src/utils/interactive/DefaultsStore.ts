@@ -55,10 +55,11 @@ export function isNeverSavedOption(option: Option): boolean {
 
 /**
  * The options that answer a confirmation in advance: `-y, --yes` (every
- * command that asks before a delete or a replace) and `--force` (the delete
- * commands that refuse an object that other objects still name). They are
- * decided on the command line of the run, so they are never written as a
- * default and never applied from one, by attribute name, whatever command
+ * command that asks before a delete or a replace), `--force` (the delete
+ * commands that refuse an object that other objects still name) and
+ * `-I, --ignore-encrypted-secrets` (the two promotion commands, see below).
+ * They are decided on the command line of the run, so they are never written
+ * as a default and never applied from one, by attribute name, whatever command
  * declares them and whether or not it marks the option. A saved one would
  * give the consent that
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0047-the-interactive-prompting-framework-never-changes-a-complete-command-line-and-is-invisible-when-it-is-off.md
@@ -69,6 +70,10 @@ export function isNeverSavedOption(option: Option): boolean {
 export const CONFIRMATION_BYPASS_ATTRIBUTES: readonly string[] = [
   'yes',
   'force',
+  // `config promote run` and `dry-run` ask whether to go on although the
+  // platform found encrypted secrets, a question that `-y` does not answer;
+  // this option answers it in advance, so a saved one would never let it appear
+  'ignoreEncryptedSecrets',
 ];
 
 /** Whether the attribute name is one of the options that answer a confirmation in advance. */
