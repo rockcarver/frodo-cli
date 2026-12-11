@@ -13,12 +13,13 @@ import {
 
 /**
  * Decision records 0040 and 0041 for the config-manager pulls and pushes of
- * part 2c: `pull` and `push` of email-templates and variables,
+ * part 2c: `pull` and `push` of variables,
  * `pull managed-objects` (the remote proxies are covered by
  * RemoteProxyOps.test.js). `push csp`, `pull internal-roles` and `push internal-roles`
  * are the library's file-set functions now: their rows are in
  * ConfigManagerSmallTypesFakeTenant.test.js. So are the connector definitions and the connector mappings: their rows are in
- * ConfigManagerConnectorSideFakeTenant.test.js.
+ * ConfigManagerConnectorSideFakeTenant.test.js. So are `pull email-templates` and `push email-templates`: their rows are in
+ * ConfigManagerStaticTypesFakeTenant.test.js.
  *
  * A pull writes one file per item. When one item cannot be written the others
  * are still written, one summary names the failed one, and the command fails,
@@ -97,32 +98,6 @@ let directory;
  */
 const PULLS = [
   {
-    name: 'config-manager pull email-templates',
-    file: 'src/configManagerOps/FrConfigEmailTemplatesOps.ts',
-    unit: 'email template',
-    arrange: () =>
-      frodo.email.template.readEmailTemplates
-        .mockReset()
-        .mockResolvedValue(
-          IDS.map((id) => ({ _id: `emailTemplate/${id}`, html: { en: 'x' } }))
-        ),
-    empty: () =>
-      frodo.email.template.readEmailTemplates.mockReset().mockResolvedValue([]),
-    emptyMessage: /No email templates found to export\./,
-    failToRead: () =>
-      frodo.email.template.readEmailTemplates
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    run: (m, allowFailures) =>
-      m.configManagerExportEmailTemplates(undefined, allowFailures),
-    named: (m, allowFailures) =>
-      m.configManagerExportEmailTemplates('zzz', allowFailures),
-    namedMissing: () =>
-      frodo.email.template.readEmailTemplate
-        .mockReset()
-        .mockRejectedValue(new Error('no such template')),
-  },
-  {
     name: 'config-manager pull variables',
     file: 'src/configManagerOps/FrConfigVariableOps.ts',
     unit: 'variable',
@@ -172,24 +147,6 @@ const PULLS = [
  * is where it finds them.
  */
 const PUSHES = [
-  {
-    name: 'config-manager push email-templates',
-    file: 'src/configManagerOps/FrConfigEmailTemplatesOps.ts',
-    unit: 'email template',
-    folder: 'email-templates',
-    files: (id) => ({
-      [`email-templates/${id}/${id}.json`]: { _id: `emailTemplate/${id}` },
-    }),
-    badFile: 'email-templates/b/b.json',
-    summaryNameOfBadFile: 'b',
-    libImport: () => frodo.email.template.importEmailTemplates,
-    key: 'emailTemplate',
-    run: (m, name, allowFailures) =>
-      m.configManagerImportEmailTemplates(name, allowFailures),
-    missingMessage: /email-templates does not exist/,
-    emptyMessage: /No email template folders found in /,
-    namedMessage: /Email template zzz not found in /,
-  },
   {
     name: 'config-manager push variables',
     file: 'src/configManagerOps/FrConfigVariableOps.ts',

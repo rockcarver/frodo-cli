@@ -138,12 +138,20 @@ export function readerOfFiles(
       return reader.readFile(filePath);
     },
     listDirectory: async (listed) => {
-      const listing = await reader.listDirectory(listed);
-      if (listed !== folder) return listing;
-      if (listing === undefined) {
+      const entries = await reader.listDirectory(listed);
+      if (listed !== folder) return entries;
+      if (entries === undefined) {
         seen.folderMissing = true;
-        return listing;
+        return entries;
       }
+      // a folder named like a file is a file that cannot be read, when the caller says so: the library fails it
+      const listing = scan.directoryNamedLikeAFileFails
+        ? entries.map((entry) =>
+            entry.isDirectory && entry.name.endsWith('.json')
+              ? { ...entry, isDirectory: false }
+              : entry
+          )
+        : entries;
       const isJsonFile = (entry: FileSetEntry) =>
         !entry.isDirectory && entry.name.endsWith('.json');
       seen.files = listing.filter(isJsonFile).length;

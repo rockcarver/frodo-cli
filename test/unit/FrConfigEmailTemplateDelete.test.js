@@ -22,6 +22,7 @@ let readFails = false;
 const template = (name) => ({ _id: `emailTemplate/${name}`, displayName: name });
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     utils: {
       getFilePath: (file) => file,
@@ -45,10 +46,6 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
       },
     },
   },
-}));
-
-jest.unstable_mockModule('../../src/utils/Config', () => ({
-  extractFrConfigDataToFile: () => {},
 }));
 
 jest.unstable_mockModule('../../src/utils/Console', () => ({

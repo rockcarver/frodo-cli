@@ -173,6 +173,11 @@
  * matched exactly); a `GET` of one store (`.../stores/<type>/<id>`) answers it, `404` for a
  * type or an id that is not listed; a `DELETE` of any other path under a store is answered `404`
  * like every path the fake does not know.
+ * FAKE_AM_AUTHN_SETTINGS_FILE=<path> names a JSON object `{ "<realm>": { ...the authentication settings of the realm } }`
+ * (`/` is the root realm) the fake serves as `GET .../realm-config/authentication` of that realm, `404` for a realm that the object
+ * does not name, and takes `PUT .../realm-config/authentication` for: the body replaces the settings of the realm (a realm that
+ * is not held yet is created) and is answered with `200`. The request log holds the body of every write. Without the file the
+ * route answers as it did (the fixed answer of FAKE_AM_JOURNEYS_FILE, or `404`).
  * FAKE_AM_TREES=<name,name,...> makes the journey list of the realm
  * (`.../authenticationtrees/trees`) answer with trees of those names; an empty
  * value is a realm without journeys. Without it the list answers 404. The
@@ -545,6 +550,7 @@ const services = idList(process.env.FAKE_AM_SERVICES);
 const realmServices = readJson(process.env.FAKE_AM_SERVICES_FILE);
 const serviceAccounts = idList(process.env.FAKE_AM_SERVICE_ACCOUNTS);
 const secretStores = readJson(process.env.FAKE_AM_SECRET_STORES_FILE);
+const authnSettings = readJson(process.env.FAKE_AM_AUTHN_SETTINGS_FILE);
 const agentTypes = idList(process.env.FAKE_AM_AGENT_TYPES);
 // the agents and OAuth2 clients of each realm (FAKE_AM_AGENTS_FILE), which a PUT changes
 const agentCollections = readJson(process.env.FAKE_AM_AGENTS_FILE);
@@ -2138,6 +2144,20 @@ const server = http.createServer((req, res) => {
       pathname.includes('/services/')
     ) {
       return send(200, {});
+    }
+    if (authnSettings && pathname.endsWith('/realm-config/authentication')) {
+      // the realm of the path: `/json/realms/root/realms/<realm>/...`, and the root realm has no `/realms/<realm>`
+      const named = pathname.match(/\/realms\/root\/realms\/([^/]+)\/realm-config\//);
+      const realmOfPath = named ? decodeURIComponent(named[1]) : '/';
+      if (req.method === 'GET') {
+        return realmOfPath in authnSettings
+          ? send(200, authnSettings[realmOfPath])
+          : send(404, { code: 404, message: 'not found' });
+      }
+      if (req.method === 'PUT') {
+        authnSettings[realmOfPath] = body ? JSON.parse(body) : {};
+        return send(200, authnSettings[realmOfPath]);
+      }
     }
     if (secretStores && pathname.includes('/secrets/stores')) {
       const search = new URL(req.url, 'http://fake').searchParams;

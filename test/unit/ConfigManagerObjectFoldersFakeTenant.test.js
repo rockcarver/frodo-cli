@@ -28,7 +28,10 @@ const {
  * same reason (`sortOutput`). Nothing else is normalised.
  *
  * The scenarios were recorded on the code that existed before the library's file-set functions of these types were used
- * (the base commit of the pull request that added this file), with the library 5.0.0-70. No tenant, no secret, no master key,
+ * (the base commit of the pull request that added this file), with the library 5.0.0-70. The rows of `email-templates` were
+ * recorded again when that type moved onto the file-set functions (https://github.com/rockcarver/frodo-cli/pull/1670): 25 of
+ * its 49 rows differ, 6 of them in what the tenant or the tree saw and 19 in the words only, each with its cause in the
+ * description of that pull request. No tenant, no secret, no master key,
  * no terminal; a temporary HOME and working directory keep it away from real profiles and files. Skipped on Windows: the
  * CLI binary shim is a shell script.
  */

@@ -255,51 +255,23 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an id that holds a placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
+email templates 'emailTemplate/\${ZION_ID}': its id holds a placeholder opener: an id is never filled from a placeholder
+1 of 2 email templates failed:
+  - emailTemplate/\${ZION_ID}: its id holds a placeholder opener: an id is never filled from a placeholder",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an id that holds a placeholder: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
   ],
   "untouched": [],
   "written": {
-    "email-templates/\${ZION_ID}/\${ZION_ID}.css": "p { color: red; }
-",
-    "email-templates/\${ZION_ID}/\${ZION_ID}.en.html": "<p>x</p>
-",
-    "email-templates/\${ZION_ID}/\${ZION_ID}.en.md": "x
-",
-    "email-templates/\${ZION_ID}/\${ZION_ID}.json": "{
-  "_id": "emailTemplate/\${ZION_ID}",
-  "_rev": "00000000-0000-0000-0000-000000000001",
-  "defaultLocale": "en",
-  "displayName": "x",
-  "enabled": true,
-  "html": {
-    "en": {
-      "file": "\${ZION_ID}.en.html"
-    }
-  },
-  "message": {
-    "en": {
-      "file": "\${ZION_ID}.en.md"
-    }
-  },
-  "mimeType": "text/html",
-  "styles": {
-    "file": "\${ZION_ID}.css"
-  },
-  "subject": {
-    "en": "The x mail"
-  }
-}
-",
     "email-templates/welcome/welcome.css": "p { color: red; }
 ",
     "email-templates/welcome/welcome.en.html": "<p>welcome</p>
@@ -338,9 +310,9 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an object named ..: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-'..' does not name an object: an id or a name is not a path
+email templates 'emailTemplate/..': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 email templates failed:
-  - ..: '..' does not name an object: an id or a name is not a path",
+  - emailTemplate/..: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -392,14 +364,9 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an object that does not exist: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates to files
-Error reading email template no-such-object
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/no-such-object
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found",
+email templates 'emailTemplate/no-such-object': the tenant has no email template of this name (HTTP 404)
+1 of 1 email template failed:
+  - emailTemplate/no-such-object: the tenant has no email template of this name (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -418,51 +385,23 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an object whose id holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
+email templates 'emailTemplate/a/b': its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 email templates failed:
+  - emailTemplate/a/b: its id is not an id of this type: it is not the prefix "emailTemplate/" followed by one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant email-templates pull: an object whose id holds a slash: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config?_queryFilter=_id sw 'emailTemplate'",
   ],
   "untouched": [],
   "written": {
-    "email-templates/a/a.css": "p { color: red; }
-",
-    "email-templates/a/a.en.html": "<p>a/b</p>
-",
-    "email-templates/a/a.en.md": "a/b
-",
-    "email-templates/a/a.json": "{
-  "_id": "emailTemplate/a/b",
-  "_rev": "00000000-0000-0000-0000-000000000001",
-  "defaultLocale": "en",
-  "displayName": "a/b",
-  "enabled": true,
-  "html": {
-    "en": {
-      "file": "a.en.html"
-    }
-  },
-  "message": {
-    "en": {
-      "file": "a.en.md"
-    }
-  },
-  "mimeType": "text/html",
-  "styles": {
-    "file": "a.css"
-  },
-  "subject": {
-    "en": "The a/b mail"
-  }
-}
-",
     "email-templates/welcome/welcome.css": "p { color: red; }
 ",
     "email-templates/welcome/welcome.en.html": "<p>welcome</p>
@@ -852,7 +791,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
   "_id": "emailTemplate/welcome",
   "_rev": "00000000-0000-0000-0000-000000000001",
   "defaultLocale": "en",
-  "description": "uses \${ZION_A} and \\\\\${ZION_B}",
+  "description": "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}",
   "displayName": "welcome",
   "enabled": true,
   "html": {
@@ -934,10 +873,17 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the folder of one object is a file and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error saving email-templates/reset/reset.en.html
-  EEXIST: file already exists, mkdir 'email-templates/reset'
+Error exporting email templates
+Error writing email-templates/reset/reset.css
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.en.html
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.en.md
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.json
+  The path 'email-templates/reset' is a file, not a folder.
 1 of 3 email templates failed:
-  - reset: Error saving email-templates/reset/reset.en.html
+  - reset: The path 'email-templates/reset' is a file, not a folder.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -1023,10 +969,17 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the folder of one object is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error saving email-templates/reset/reset.en.html
-  EEXIST: file already exists, mkdir 'email-templates/reset'
+Error exporting email templates
+Error writing email-templates/reset/reset.css
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.en.html
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.en.md
+  The path 'email-templates/reset' is a file, not a folder.
+Error writing email-templates/reset/reset.json
+  The path 'email-templates/reset' is a file, not a folder.
 1 of 3 email templates failed:
-  - reset: Error saving email-templates/reset/reset.en.html",
+  - reset: The path 'email-templates/reset' is a file, not a folder.",
   "stdout": "",
 }
 `;
@@ -1227,13 +1180,37 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the folder of the type is a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-ENOTDIR: not a directory, mkdir 'email-templates/welcome'
-ENOTDIR: not a directory, mkdir 'email-templates/reset'
-ENOTDIR: not a directory, mkdir 'email-templates/invite'
+Error exporting email templates
+Error writing email-templates/invite/invite.css
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/invite/invite.en.html
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/invite/invite.en.md
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/invite/invite.json
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/reset/reset.css
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/reset/reset.en.html
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/reset/reset.en.md
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/reset/reset.json
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/welcome/welcome.css
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/welcome/welcome.en.html
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/welcome/welcome.en.md
+  The path 'email-templates' is a file, not a folder.
+Error writing email-templates/welcome/welcome.json
+  The path 'email-templates' is a file, not a folder.
+Error creating the folder email-templates
+  The path 'email-templates' is a file, not a folder.
 3 of 3 email templates failed:
-  - welcome: ENOTDIR: not a directory, mkdir 'email-templates/welcome'
-  - reset: ENOTDIR: not a directory, mkdir 'email-templates/reset'
-  - invite: ENOTDIR: not a directory, mkdir 'email-templates/invite'",
+  - invite: The path 'email-templates' is a file, not a folder.
+  - reset: The path 'email-templates' is a file, not a folder.
+  - welcome: The path 'email-templates' is a file, not a folder.",
   "stdout": "",
 }
 `;
@@ -1255,7 +1232,7 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates pull: the tenant cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-Error exporting email templates to files
+Error exporting email templates
 Error reading email templates
   Error reading config entities by type
     Network error:
@@ -1283,9 +1260,9 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates pull: two objects whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull email-templates'. This feature may change without notice.
-The path "email-templates/collide" is the same as "email-templates/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+email templates 'emailTemplate/collide': another object has the same folder name (the name is kept by 'emailTemplate/Collide')
 1 of 3 email templates failed:
-  - collide: The path "email-templates/collide" is the same as "email-templates/Collide" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - emailTemplate/collide: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -1397,9 +1374,11 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that holds no _id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Cannot read properties of undefined (reading 'replace')
+Error importing email templates
+Error processing email-templates/reset/reset.json
+  The file email-templates/reset/reset.json holds no _id that is a text.
 1 of 2 email templates failed:
-  - reset: Cannot read properties of undefined (reading 'replace')",
+  - email-templates/reset/reset.json: The file email-templates/reset/reset.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
@@ -1428,17 +1407,14 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that is not JSON next to the named object: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error parsing JSON from email-templates/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-1 of 2 email templates failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+The file email-templates/broken/broken.json cannot be read as the JSON of a template, and the template that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that is not JSON next to the named object: what the tenant and the tree saw 1`] = `
 {
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/emailTemplate/welcome {"_id":"emailTemplate/welcome","defaultLocale":"en","displayName":"welcome","enabled":true,"html":{"en":"<p>welcome</p>\\n"},"message":{"en":"welcome\\n"},"mimeType":"text/html","styles":"p { color: red; }\\n","subject":{"en":"The welcome mail"}}",
@@ -1457,10 +1433,12 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that is not JSON, all objects: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error parsing JSON from email-templates/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing email templates
+Error processing email-templates/broken/broken.json
+  Error parsing JSON from email-templates/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 email templates failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - email-templates/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -1491,11 +1469,12 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that is not JSON, and the named object is not there: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error parsing JSON from email-templates/broken/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-Email template no-such-object not found in ./email-templates.
+Error importing email templates
+Error processing email-templates/broken/broken.json
+  Error parsing JSON from email-templates/broken/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 1 email template failed:
-  - broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - email-templates/broken/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -1518,18 +1497,14 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that lies in the folder of the type: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error reading file email-templates/stray.txt/stray.txt.json
-  ENOTDIR: not a directory, open 'email-templates/stray.txt/stray.txt.json'
-1 of 2 email templates failed:
-  - stray.txt: ENOTDIR: not a directory, open 'email-templates/stray.txt/stray.txt.json'",
+  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: a file that lies in the folder of the type: what the tenant and the tree saw 1`] = `
 {
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/emailTemplate/welcome {"_id":"emailTemplate/welcome","defaultLocale":"en","displayName":"welcome","enabled":true,"html":{"en":"<p>welcome</p>\\n"},"message":{"en":"welcome\\n"},"mimeType":"text/html","styles":"p { color: red; }\\n","subject":{"en":"The welcome mail"}}",
@@ -1549,10 +1524,10 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
 Error importing email templates
-  Error updating email template other/zion
-    The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.
+Error processing email-templates/reset/reset.json
+  The file email-templates/reset/reset.json cannot be used: its id does not start with the prefix: not an object of this type.
 1 of 2 email templates failed:
-  - Error updating email template other/zion: The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.",
+  - email-templates/reset/reset.json: The file email-templates/reset/reset.json cannot be used: its id does not start with the prefix: not an object of this type.",
   "stdout": "",
 }
 `;
@@ -1581,10 +1556,11 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates push: a folder with no JSON file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error reading file email-templates/nojson/nojson.json
-  ENOENT: no such file or directory, open 'email-templates/nojson/nojson.json'
+Error importing email templates
+Error processing email-templates/nojson/nojson.json
+  The file email-templates/nojson/nojson.json does not exist.
 1 of 2 email templates failed:
-  - nojson: ENOENT: no such file or directory, open 'email-templates/nojson/nojson.json'",
+  - email-templates/nojson/nojson.json: The file email-templates/nojson/nojson.json does not exist.",
   "stdout": "",
 }
 `;
@@ -1642,9 +1618,11 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates push: a placeholder in the object has no value: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-No value found for placeholder "ZION_MISSING"
+Error importing email templates
+Error processing email-templates/welcome/welcome.json
+  No value found for placeholder "ZION_MISSING"
 1 of 1 email template failed:
-  - welcome: No value found for placeholder "ZION_MISSING"",
+  - email-templates/welcome/welcome.json: No value found for placeholder "ZION_MISSING"",
   "stdout": "",
 }
 `;
@@ -1691,9 +1669,11 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates push: a reference that leaves the folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-The file reference '../../outside.js' must stay inside the config folder.
+Error importing email templates
+Error processing email-templates/reset/reset.json
+  the page number 1 refers to a file that is not inside the folder of the object.
 1 of 2 email templates failed:
-  - reset: The file reference '../../outside.js' must stay inside the config folder.",
+  - email-templates/reset/reset.json: the page number 1 refers to a file that is not inside the folder of the object.",
   "stdout": "",
 }
 `;
@@ -1723,9 +1703,11 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates push: a reference to a file that is not there: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-ENOENT: no such file or directory, open 'email-templates/reset/missing.js'
+Error importing email templates
+Error processing email-templates/reset/reset.json
+  The file of the page number 1 does not exist.
 1 of 2 email templates failed:
-  - reset: ENOENT: no such file or directory, open 'email-templates/reset/missing.js'",
+  - email-templates/reset/reset.json: The file of the page number 1 does not exist.",
   "stdout": "",
 }
 `;
@@ -1780,15 +1762,17 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
 Error importing email templates
-  Error updating email template welcome
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/welcome
-      Status: 403
-      Code: ERR_BAD_REQUEST
-      Reason: Forbidden
-      Message: refused
+Error processing emailTemplate/welcome
+  Error importing email templates
+    Error updating email template welcome
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/welcome
+        Status: 403
+        Code: ERR_BAD_REQUEST
+        Reason: Forbidden
+        Message: refused
 1 of 1 email template failed:
-  - Error updating email template welcome: refused",
+  - emailTemplate/welcome: refused",
   "stdout": "",
 }
 `;
@@ -1814,15 +1798,17 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
 Error importing email templates
-  Error updating email template welcome
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/welcome
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+Error processing emailTemplate/welcome
+  Error importing email templates
+    Error updating email template welcome
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/welcome
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
 1 of 2 email templates failed:
-  - Error updating email template welcome: fake tenant operation failed
+  - emailTemplate/welcome: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -1854,15 +1840,17 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
 Error importing email templates
-  Error updating email template welcome
-    Network error:
-      URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/welcome
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+Error processing emailTemplate/welcome
+  Error importing email templates
+    Error updating email template welcome
+      Network error:
+        URL: http://127.0.0.1:<port>/openidm/config/emailTemplate/welcome
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
 1 of 2 email templates failed:
-  - Error updating email template welcome: fake tenant operation failed",
+  - emailTemplate/welcome: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -2103,10 +2091,11 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 exports[`the types with a folder for each object against a fake tenant email-templates push: the folder of the type holds a folder and nothing else is a template: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
-Error reading file email-templates/empty/empty.json
-  ENOENT: no such file or directory, open 'email-templates/empty/empty.json'
+Error importing email templates
+Error processing email-templates/empty/empty.json
+  The file email-templates/empty/empty.json does not exist.
 1 of 1 email template failed:
-  - empty: ENOENT: no such file or directory, open 'email-templates/empty/empty.json'",
+  - email-templates/empty/empty.json: The file email-templates/empty/empty.json does not exist.",
   "stdout": "",
 }
 `;
@@ -2161,18 +2150,27 @@ exports[`the types with a folder for each object against a fake tenant email-tem
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push email-templates'. This feature may change without notice.
+Error importing email templates
+Error processing email-templates/twin/twin.json
+  Error reading file email-templates/twin/twin.json
+    The file email-templates/twin/twin.json holds the same _id as the file email-templates/welcome/welcome.json.
+Error importing email templates
+Error processing email-templates/welcome/welcome.json
+  Error reading file email-templates/welcome/welcome.json
+    The file email-templates/welcome/welcome.json holds the same _id as the file email-templates/twin/twin.json.
+2 of 2 email templates failed:
+  - email-templates/twin/twin.json: The file email-templates/twin/twin.json holds the same _id as the file email-templates/welcome/welcome.json.
+  - email-templates/welcome/welcome.json: The file email-templates/welcome/welcome.json holds the same _id as the file email-templates/twin/twin.json.",
   "stdout": "",
 }
 `;
 
 exports[`the types with a folder for each object against a fake tenant email-templates push: two folders that hold one id: what the tenant and the tree saw 1`] = `
 {
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/emailTemplate/welcome {"_id":"emailTemplate/welcome","defaultLocale":"en","displayName":"welcome","enabled":true,"html":{"en":"<p>welcome</p>\\n"},"message":{"en":"welcome\\n"},"mimeType":"text/html","styles":"p { color: red; }\\n","subject":{"en":"The welcome mail"}}",
-  ],
+  "requests": [],
   "untouched": [
     "email-templates/twin/twin.json",
     "email-templates/twin/welcome.css",
