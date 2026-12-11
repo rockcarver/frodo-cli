@@ -536,3 +536,224 @@ describe('a role that the library lists and refuses to delete', () => {
     expect(await deleteRoles({ all: true }, false, true)).toBe(true);
   });
 });
+
+describe('deleteRoles({ all: true }, dryRun, allowFailures, true): only roles whose id is a plain name', () => {
+  // each is listed by the tenant; the library refuses some of them (a slash, a `?`, a `%`, a blank at an end) and would
+  // send the others (a `;`, a text direction control, an invisible separator)
+  const HOSTILE = ['a?b', 'a/b', 'a%zz', ' x', 'a;b', '‮evil', 'a​b', 7];
+  const refusals = () =>
+    printMessage.mock.calls
+      .filter(([text]) =>
+        String(text).includes('with an id that is not a plain name')
+      )
+      .map(([text, type]) => [text, type]);
+
+  beforeEach(() => {
+    regular.mockResolvedValue([
+      OPERATORS,
+      ...HOSTILE.map((id) => ({ _id: id, name: `Role ${String(id)}` })),
+      AUDITORS,
+    ]);
+  });
+
+  it('a run refuses each one before any request, names it, deletes the plain ones, and fails', async () => {
+    expect(await deleteRoles({ all: true }, false, false, true)).toBe(false);
+
+    expect(deleted.mock.calls).toEqual([[OPERATORS._id], [AUDITORS._id]]);
+    expect(refusals()).toHaveLength(HOSTILE.length);
+    expect(refusals()).toContainEqual([
+      expect.stringMatching(
+        /^Internal role 'a;b' is listed with an id that is not a plain name \(.*\): it is not deleted, and no request was sent for it\.$/
+      ),
+      'error',
+    ]);
+    // a text direction control and an invisible separator are named as \uXXXX, never raw
+    expect(
+      refusals()
+        .map(([text]) => text)
+        .join('\n')
+    ).toContain("'\\u202eevil'");
+    expect(
+      refusals()
+        .map(([text]) => text)
+        .join('\n')
+    ).toContain("'a\\u200bb'");
+    expect(printed().join('\n')).toContain('8 of 10 internal roles failed');
+    expect(printed()).toEqual(
+      expect.arrayContaining([
+        'Deleting internal role: zion-operators',
+        'Deleting internal role: zion-auditors',
+      ])
+    );
+  });
+
+  it('a plan says the same and sends no delete: false', async () => {
+    expect(await deleteRoles({ all: true }, true, false, true)).toBe(false);
+    const planRefusals = refusals();
+    printMessage.mockClear();
+
+    expect(deleteCalls()).toEqual([]);
+    await deleteRoles({ all: true }, false, false, true);
+    expect(planRefusals).toEqual(refusals());
+    expect(printed()).not.toContain(
+      'Dry run: Deleting internal role: Role a;b'
+    );
+  });
+
+  it('the plan names the plain roles only, as it names what the run deletes', async () => {
+    await deleteRoles({ all: true }, true, false, true);
+
+    expect(printed()).toEqual(
+      expect.arrayContaining([
+        'Dry run: Deleting internal role: zion-operators',
+        'Dry run: Deleting internal role: zion-auditors',
+      ])
+    );
+    expect(
+      printed().filter((text) => text.startsWith('Dry run: Deleting'))
+    ).toHaveLength(2);
+  });
+
+  it('--allow-failures forgives the refusal as it forgives a failed delete, and still sends no request for it', async () => {
+    expect(await deleteRoles({ all: true }, false, true, true)).toBe(true);
+    expect(deleted.mock.calls).toEqual([[OPERATORS._id], [AUDITORS._id]]);
+    expect(printed().join('\n')).toContain('8 of 10 internal roles failed');
+  });
+
+  it('without the check, as frodo role delete -a calls it, every listed role reaches the library: the regular command is as it was', async () => {
+    await deleteRoles({ all: true });
+
+    expect(deleted.mock.calls.map(([id]) => id)).toEqual([
+      OPERATORS._id,
+      ...HOSTILE,
+      AUDITORS._id,
+    ]);
+    expect(refusals()).toEqual([]);
+  });
+});
+
+describe('deleteRoles with the check of a plain name: a name that is very long', () => {
+  const LONG = 'n'.repeat(10000);
+  const CUT = `${'n'.repeat(128)}...`;
+
+  beforeEach(() => {
+    regular.mockResolvedValue([
+      { _id: 'plain', name: LONG },
+      { _id: `a?${LONG}`, name: 'Hostile' },
+    ]);
+  });
+
+  it('is cut in the lines of the plan, the run, the refusal and the summary, and the library gets the whole id', async () => {
+    await deleteRoles({ all: true }, true, false, true);
+    await deleteRoles({ all: true }, false, false, true);
+
+    const lines = printed();
+    expect(lines).toContain(`Dry run: Deleting internal role: ${CUT}`);
+    expect(lines).toContain(`Deleting internal role: ${CUT}`);
+    expect(
+      lines.some((line) =>
+        line.startsWith(
+          `Internal role 'a?${'n'.repeat(126)}...' is listed with an id that is not a plain name`
+        )
+      )
+    ).toBe(true);
+    expect(lines.filter((line) => line.length > 700)).toEqual([]);
+    expect(deleted.mock.calls).toEqual([['plain']]);
+  });
+
+  it('is shown whole by the regular command, which does not set the check', async () => {
+    await deleteRoles({ all: true }, true);
+
+    expect(printed()).toContain(`Dry run: Deleting internal role: ${LONG}`);
+  });
+});
+
+describe('deleteRoles with the check of a plain name: the id of a system role with a `;` after it', () => {
+  // the regular command refuses `openidm-admin;x` as the id of an internal system role, which --allow-failures does not
+  // forgive; with the check of a plain name it is refused earlier, as an id that is not a plain name, which it does
+  // forgive. Nothing is sent for it either way, and a system role is never deleted
+  it('is refused as an id that is not a plain name, and no request is sent for it', async () => {
+    regular.mockResolvedValue([OPERATORS, { _id: 'openidm-admin;x' }]);
+
+    expect(await deleteRoles({ all: true }, false, false, true)).toBe(false);
+    expect(await deleteRoles({ all: true }, false, true, true)).toBe(true);
+
+    expect(deleted.mock.calls).toEqual([[OPERATORS._id], [OPERATORS._id]]);
+    expect(printed().join('\n')).toContain(
+      "Internal role 'openidm-admin;x' is listed with an id that is not a plain name"
+    );
+    expect(printed().join('\n')).not.toContain('counts as an internal system role');
+  });
+});
+
+describe('deleteRoles with the check of a plain name: a plan and a run summarise alike', () => {
+  const summaries = () =>
+    printed()
+      .map((text) => /\d+ of \d+ internal roles? failed/.exec(text)?.[0])
+      .filter((text) => text !== undefined);
+
+  beforeEach(() => {
+    regular.mockResolvedValue([
+      { _id: 'plain', name: 'Plain' },
+      { _id: 'a?b', name: 'Question' },
+      { _id: 'a;b', name: 'Semicolon' },
+      { _id: 'other', name: 'Other' },
+    ]);
+  });
+
+  it('the plan counts the roles that it would delete as the run counts the roles that it deleted', async () => {
+    await deleteRoles({ all: true }, true, false, true);
+    const plan = summaries();
+    printMessage.mockClear();
+    await deleteRoles({ all: true }, false, false, true);
+    const run = summaries();
+
+    expect(run).toEqual(['2 of 4 internal roles failed']);
+    expect(plan).toEqual(run);
+  });
+
+  it('a tree that is refused alone is summarised the same in both', async () => {
+    regular.mockResolvedValue([{ _id: 'a?b', name: 'Question' }]);
+
+    await deleteRoles({ all: true }, true, false, true);
+    const plan = summaries();
+    printMessage.mockClear();
+    await deleteRoles({ all: true }, false, false, true);
+
+    expect(summaries()).toHaveLength(1);
+    expect(summaries()[0]).toMatch(/^1 of 1 internal roles? failed$/);
+    expect(plan).toEqual(summaries());
+  });
+});
+
+describe('deleteRoles with the check of a plain name: a plain role with a very long id', () => {
+  const LONG = 'r'.repeat(300);
+  const CUT = `${'r'.repeat(128)}...`;
+
+  beforeEach(() => {
+    regular.mockResolvedValue([{ _id: LONG }]);
+  });
+
+  it('the request carries the whole id and the lines show it cut, in the run', async () => {
+    expect(await deleteRoles({ all: true }, false, false, true)).toBe(true);
+
+    expect(deleted.mock.calls).toEqual([[LONG]]);
+    expect(printed()).toContain(`Deleting internal role: ${CUT}`);
+    expect(printed().filter((text) => text.includes('r'.repeat(129)))).toEqual([]);
+  });
+
+  it('the plan shows it cut and sends nothing', async () => {
+    expect(await deleteRoles({ all: true }, true, false, true)).toBe(true);
+
+    expect(deleted.mock.calls).toEqual([]);
+    expect(printed()).toContain(`Dry run: Deleting internal role: ${CUT}`);
+  });
+
+  it('the regular command shows it whole, as it did', async () => {
+    await deleteRoles({ all: true }, false, false);
+
+    expect(deleted.mock.calls).toEqual([[LONG]]);
+    expect(printed()).toContain(`Deleting internal role: ${LONG}`);
+  });
+});
+

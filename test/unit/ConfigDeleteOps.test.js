@@ -159,9 +159,19 @@ describe('the order of a run', () => {
     );
     // what ran in another realm is not what ran before in this one
     const first = contexts.find(
-      (c) => c.name === 'oauth-cimd-profiles' && c.realm === 'bravo'
+      (c) => c.name === 'authz-policies' && c.realm === 'bravo'
     );
     expect([...first.before]).toEqual(['apps']);
+    const cimd = contexts.find(
+      (c) => c.name === 'oauth-cimd-profiles' && c.realm === 'bravo'
+    );
+    expect([...cimd.before]).toEqual([
+      'apps',
+      'authz-policies',
+      'oauth-clients',
+      'agents',
+      'saml',
+    ]);
   });
 
   test('a step that failed has not deleted what it names: it is not among the steps before', async () => {
@@ -229,6 +239,151 @@ describe('a failed step and a kept object', () => {
       contexts
         .find((c) => c.name === 'journeys')
         .before.has('oauth-cimd-profiles')
+    ).toBe(false);
+  });
+
+  test('a step that left an object behind, with its failure forgiven, is not counted as what the realm deleted before: the steps after it know', async () => {
+    // the step went well (--allow-failures forgave the failed delete), and one object is still there
+    const { contexts, deps } = recorder({
+      'oauth-clients@alpha': { ok: true, kept: [], left: 1 },
+      'agents@alpha': { ok: true, kept: [], left: 2 },
+      'saml@alpha': { ok: true, kept: [], left: 0 },
+      // an answer that counts nothing (the heritage steps answer a boolean, a few an object without it) left none that it knows
+      'oauth-cimd-profiles@alpha': { ok: true, kept: [] },
+    });
+
+    const outcome = await runConfigDelete(
+      request({ realms: ['alpha'], allowFailures: true }),
+      deps
+    );
+
+    const journeys = contexts.find((c) => c.name === 'journeys');
+    expect(journeys.before.has('oauth-clients')).toBe(false);
+    expect(journeys.before.has('agents')).toBe(false);
+    // a step that left none, and a step that answers no count at all, are counted
+    expect(journeys.before.has('saml')).toBe(true);
+    expect(journeys.before.has('oauth-cimd-profiles')).toBe(true);
+    expect(journeys.before.has('apps')).toBe(true);
+    // the forgiven failure is no failure of the run: the journey step is what keeps the journey and fails the run
+    expect(outcome.ok).toBe(true);
+  });
+
+  test('a step that spared an object still counts as having run, and the later steps are told which object is still there', async () => {
+    const { contexts, deps } = recorder({
+      'oauth-clients@alpha': { ok: true, kept: [], left: 0, spared: ['idm'] },
+      'agents@alpha': { ok: true, kept: [], left: 0, spared: ['bot', 'bot2'] },
+    });
+
+    await runConfigDelete(request({ realms: ['alpha', 'bravo'] }), deps);
+
+    const alpha = contexts.find(
+      (c) => c.name === 'journeys' && c.realm === 'alpha'
+    );
+    expect(alpha.before.has('oauth-clients')).toBe(true);
+    expect(alpha.before.has('agents')).toBe(true);
+    expect([...alpha.stillThere].sort()).toEqual([
+      'agents:bot',
+      'agents:bot2',
+      'oauth-clients:idm',
+    ]);
+    // what one realm spared is not what the next realm still has
+    const bravo = contexts.find(
+      (c) => c.name === 'journeys' && c.realm === 'bravo'
+    );
+    expect(bravo.stillThere.size).toBe(0);
+    expect(
+      contexts
+        .filter((c) => c.name === 'oauth-clients')
+        .every((c) => c.stillThere.size === 0)
+    ).toBe(true);
+  });
+
+  test('a step that spared an object and also left one is not counted as having run, and its spared objects are not named (the run reads the tenant as it is)', async () => {
+    const { contexts, deps } = recorder({
+      'oauth-clients@alpha': { ok: true, kept: [], left: 1, spared: ['idm'] },
+    });
+
+    await runConfigDelete(request({ realms: ['alpha'] }), deps);
+
+    const journeys = contexts.find((c) => c.name === 'journeys');
+    expect(journeys.before.has('oauth-clients')).toBe(false);
+    expect(journeys.stillThere.size).toBe(0);
+  });
+
+  test('a step that answers an explicit undefined for what it spared and left is a step that spared and left none: it counts as having run, and the run goes on', async () => {
+    const { contexts, deps } = recorder({
+      'oauth-clients@alpha': {
+        ok: true,
+        kept: [],
+        left: undefined,
+        spared: undefined,
+      },
+    });
+
+    const outcome = await runConfigDelete(request({ realms: ['alpha'] }), deps);
+
+    const journeys = contexts.find((c) => c.name === 'journeys');
+    expect(journeys.before.has('oauth-clients')).toBe(true);
+    expect(journeys.stillThere.size).toBe(0);
+    expect(text()).not.toContain('is not iterable');
+    expect(text()).not.toContain('steps failed');
+    expect(outcome.ok).toBe(true);
+  });
+
+  test('a step that kept an object that names nothing (a circle of trust) fails the run, and still counts as having deleted what it found: the objects that it deleted no longer name anything', async () => {
+    const answer = (extra) => ({
+      'saml@alpha': {
+        ok: true,
+        kept: ["circle of trust 'c' in realm 'alpha'"],
+        left: 0,
+        spared: [],
+        ...extra,
+      },
+    });
+    const named = recorder(answer({ keptNameNothing: true }));
+    const other = recorder(answer({}));
+
+    const outcome = await runConfigDelete(
+      request({ realms: ['alpha'] }),
+      named.deps
+    );
+    await runConfigDelete(request({ realms: ['alpha'] }), other.deps);
+
+    expect(outcome.ok).toBe(false);
+    expect(text()).toContain("kept circle of trust 'c' in realm 'alpha'");
+    expect(
+      named.contexts.find((c) => c.name === 'journeys').before.has('saml')
+    ).toBe(true);
+    // a step that kept something that may name another object still holds that back
+    expect(
+      other.contexts.find((c) => c.name === 'journeys').before.has('saml')
+    ).toBe(false);
+  });
+
+  test('what a step spares does not make it fail', async () => {
+    const { deps } = recorder({
+      'oauth-clients@alpha': { ok: true, kept: [], left: 0, spared: ['idm'] },
+    });
+
+    expect(
+      (await runConfigDelete(request({ realms: ['alpha'] }), deps)).ok
+    ).toBe(true);
+  });
+
+  test('a left object does not make the step a failure, and a kept object still does', async () => {
+    const { deps } = recorder({
+      'agents@alpha': { ok: true, kept: [], left: 1 },
+    });
+
+    expect(
+      (await runConfigDelete(request({ realms: ['alpha'] }), deps)).ok
+    ).toBe(true);
+    printed.length = 0;
+    const kept = recorder({
+      'agents@alpha': { ok: true, kept: ['an AI agent'], left: 1 },
+    });
+    expect(
+      (await runConfigDelete(request({ realms: ['alpha'] }), kept.deps)).ok
     ).toBe(false);
   });
 
@@ -473,7 +628,7 @@ describe('what a run says before its first step', () => {
     }
   });
 
-  test('the order of the lines is the heading, the warning, the identity, the steps, what has no step, the summary', async () => {
+  test('the order of the lines is the heading, the warning, the identity, the steps, the summary', async () => {
     const { deps } = recorder();
 
     await runConfigDelete(request(), deps);
@@ -484,7 +639,6 @@ describe('what a run says before its first step', () => {
       out.indexOf('INCOMPLETE'),
       out.indexOf('the identity this run uses'),
       out.indexOf('Step 1/'),
-      out.indexOf('Left alone, no step yet'),
       out.indexOf('Summary:'),
     ];
     expect(places.every((place) => place >= 0)).toBe(true);
@@ -627,10 +781,25 @@ describe('the lines of the plan and of the question', () => {
     expect(withoutSecrets.warning).not.toContain('INCOMPLETE');
   });
 
-  test('the plan says what this version has no step for', async () => {
+  test('every type has a step now: the plan does not say that a type is left alone for want of one', async () => {
     const { deps } = recorder();
     await runConfigDelete(request({ dryRun: true }), deps);
-    expect(text()).toContain('Left alone, no step yet');
-    expect(text()).toContain('frodo saml delete');
+    expect(text()).not.toContain('no step yet');
+    expect(text()).toContain('Step 29/29 environment secrets');
+  });
+
+  test('every step is told who the run is, so that a step that lists clients and agents can leave them alone', async () => {
+    const { contexts, deps } = recorder();
+    const self = [
+      { category: 'service account', id: 'sa-1' },
+      { category: 'admin client', id: 'service-account' },
+    ];
+
+    await runConfigDelete(request({ self }), deps);
+
+    expect(contexts.length).toBeGreaterThan(29);
+    for (const context of contexts) {
+      expect([context.name, context.self]).toEqual([context.name, self]);
+    }
   });
 });

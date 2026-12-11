@@ -67,13 +67,13 @@ export default function setup() {
     .addOption(
       new Option(
         '--static',
-        'Delete only static configuration: what an environment promotion carries (journeys, scripts, themes, services, IDM files and the like). With --dynamic it deletes both, which is also what happens without either.'
+        'Delete only static configuration: what an environment promotion carries (journeys, scripts, themes, services, remote proxies, IDM files and the like). With --dynamic it deletes both, which is also what happens without either.'
       )
     )
     .addOption(
       new Option(
         '--dynamic',
-        'Delete only dynamic configuration: what an environment promotion does not carry (applications, CIMD profiles, trusted issuers, software publishers, log exporters, environment secrets and variables). With --static it deletes both, which is also what happens without either.'
+        'Delete only dynamic configuration: what an environment promotion does not carry (applications, policies, OAuth2 clients, agents, SAML providers and, after them, circles of trust, CIMD profiles, trusted issuers, software publishers, IGA workflows, log exporters, internal roles, environment secrets and variables). With --static it deletes both, which is also what happens without either.'
       )
     )
     .addOption(
@@ -91,7 +91,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-d, --dry-run',
-        'Show what would be deleted, in the order it would be deleted, and delete nothing. The exit code is what a real run would give.'
+        'Show what would be deleted, in the order it would be deleted, and delete nothing. The exit code is 1 for what the plan already shows as kept or refused (an id that is not a plain name is refused in a plan as in a run); it cannot know that a delete will fail (a delete that fails, an id that the library refuses, a name that IDM cannot address), so a real run can exit 1 where the plan exits 0.'
       )
     )
     .addOption(
@@ -103,7 +103,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--force',
-        'Delete a journey that an OAuth2 client, a SAML provider or an AI agent outside the run still names, after clearing it in them, as frodo journey delete --force does. It acts on journeys only. Without it such a journey is kept and the command exits with code 1, and --allow-failures does not change that. A journey whose holders could not be read is kept also with --force (frodo journey delete --force deletes such a journey without that check). Cannot be used with --reset.'
+        'Delete what something still names, which is kept without it: a journey that an OAuth2 client, a SAML provider or an AI agent outside the run still names, after clearing it in them, as frodo journey delete --force does, and a circle of trust that still lists a provider that was not deleted, or one that is not SAML 2.0 and so cannot be looked up (the provider stays). It acts on journeys and circles of trust only, and never on the identity that the run logs in as: a journey that it names is kept also with --force. Without it such an object is kept and the command exits with code 1, and --allow-failures does not change that. A journey whose holders could not be read is kept also with --force (frodo journey delete --force deletes such a journey without that check), and so is every circle of trust of a realm whose SAML providers could not be read. Cannot be used with --reset.'
       ).conflicts(['reset'])
     )
     .addOption(
@@ -117,8 +117,8 @@ export default function setup() {
     .realmPickerOnlyWith('realmOnly')
     .addHelpText(
       'after',
-      `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment secrets and variables last. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). A journey whose holders could not be read is kept in the same way, also with --force: nothing is deleted that could not be checked. Run the same command again to continue after a partial run.\n` +
-        `The command never deletes the root realm itself, a system object, a settings object, a managed object type or the identity it runs as. It does not visit the root realm unless it is named with --realm-only (on a ForgeOps or classic deployment; never on Identity Cloud), and then it deletes the configuration in that realm and not the realm. A kept object is not proof that it is unused, and a kept journey is not kept together with what it uses: the journeys inside it and its scripts are deleted by the same run. The objects that the platform ships cannot be told from yours yet, except the few that the regular delete commands spare (default scripts, DataStoreService): there is no baseline of platform defaults, so the rest is deleted together with yours, and the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.\n` +
+      `The order is holders before targets: what names an object is deleted before that object, every realm first, then the configuration of the tenant, and the environment secrets and variables last. Every step runs even after one failed, and one summary names what failed. A journey that an OAuth2 client, a SAML provider or an AI agent still names is kept, and that is an error: the exit code is 1, and --allow-failures does not change it (it forgives failed deletes only). That includes a journey named by an object whose delete failed: the object is still there, so the journey is kept. --force deletes such a journey after clearing it in its holders. A journey whose holders could not be read is kept in the same way, also with --force: nothing is deleted that could not be checked. So is a journey that the identity the run logs in as names (an OAuth2 client or an AI agent that the run spares): it is never cleared, so the journey stays, and the exit code is 1. Run the same command again to continue after a partial run.\n` +
+        `The command never deletes the root realm itself, a system object, an internal system role, a settings object, a managed object type or the identity it runs as. It does not visit the root realm unless it is named with --realm-only (on a ForgeOps or classic deployment; never on Identity Cloud), and then it deletes the configuration in that realm and not the realm. The circles of trust of a realm are deleted by frodo saml cot delete and by this command, which deletes them after the SAML providers and keeps the guard of frodo saml cot delete: a circle that still lists a provider that exists is kept, with exit code 1 that --allow-failures does not forgive (the command can only look up SAML 2.0 providers, so a listed provider that is not SAML 2.0 counts as one that exists, and a SAML 2.0 provider that this run deletes does not), unless --force deletes it anyway (the provider stays; the lines of a circle name the providers that it lists), and no circle is touched when the providers cannot be read, also with --force. The record that decides this, the whole-configuration delete with circles of trust included, is proposed: https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0068-one-object-or-one-type-is-deleted-by-the-delete-command-of-its-own-group-and-the-configuration-group-deletes-the-whole-configuration-circles-of-trust-included.md. A kept object is not proof that it is unused, and a kept journey is not kept together with what it uses: the journeys inside it and its scripts are deleted by the same run. The objects that the platform ships cannot be told from yours yet, except the few that the regular delete commands spare (default scripts, DataStoreService): there is no baseline of platform defaults, so the rest is deleted together with yours, and the plan says that its list of what is spared is incomplete. Run it with -d first, and export what you want to keep.\n` +
         `A script written for one of the removed per-type commands, which put the word of a type where the host goes, is refused before the login: use the delete command of the type (frodo journey delete).\n\n` +
         `Usage Examples:\n` +
         `  Show what would be deleted from every realm and from the tenant, and delete nothing:\n` +

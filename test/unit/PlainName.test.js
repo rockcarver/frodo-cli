@@ -6,7 +6,9 @@ import {
   PLAIN_NAME_RULE,
   printable,
   shownId,
+  SHOWN_NAME_LENGTH,
   shownIdInSingleQuotes,
+  shownName,
 } from '../../src/utils/PlainName';
 
 /**
@@ -372,5 +374,50 @@ describe('shownIdInSingleQuotes', () => {
     expect(shownIdInSingleQuotes('a\u001bb')).toBe("'a\\u001bb'");
     expect(shownIdInSingleQuotes('a"b\\c')).toBe("'a\"b\\c'");
     expect(shownIdInSingleQuotes('a\u202eb')).toBe("'a\\u202eb'");
+  });
+});
+
+describe('shownName', () => {
+  test('a name of up to 128 characters is shown whole, as printable shows it', () => {
+    expect(SHOWN_NAME_LENGTH).toBe(128);
+    expect(shownName('email')).toBe('email');
+    expect(shownName('a\u001bb\u202ec')).toBe(printable('a\u001bb\u202ec'));
+    expect(shownName('x'.repeat(128))).toBe('x'.repeat(128));
+  });
+
+  test('a longer name is cut after 128 characters and ends in three dots', () => {
+    expect(shownName('x'.repeat(129))).toBe(`${'x'.repeat(128)}...`);
+    expect(shownName('y'.repeat(10000))).toBe(`${'y'.repeat(128)}...`);
+  });
+
+  test('a character that is written out counts as what it is written as, and is never cut in two', () => {
+    // a text direction control is written as the six characters \u202e
+    expect(shownName(`${'x'.repeat(122)}\u202e`)).toBe(
+      `${'x'.repeat(122)}\\u202e`
+    );
+    expect(shownName(`${'x'.repeat(123)}\u202e`)).toBe(
+      `${'x'.repeat(123)}...`
+    );
+    expect(shownName(`${'x'.repeat(200)}\u202e`)).not.toContain('\\u2');
+  });
+
+  test('a character beyond U+FFFF counts as the two units of a string that it is, and is never split', () => {
+    const emoji = '\u{1F600}';
+    expect(shownName(`${'x'.repeat(126)}${emoji}${emoji}`)).toBe(
+      `${'x'.repeat(126)}${emoji}...`
+    );
+    expect(shownName(`${'x'.repeat(127)}${emoji}`)).toBe(
+      `${'x'.repeat(127)}...`
+    );
+  });
+
+  test('a value that is no text is written out, not an error', () => {
+    expect(shownName(7)).toBe('7');
+    expect(shownName(null)).toBe('null');
+  });
+
+  test('the length is a parameter', () => {
+    expect(shownName('abcdef', 3)).toBe('abc...');
+    expect(shownName('abc', 3)).toBe('abc');
   });
 });
