@@ -6,6 +6,7 @@ import {
 } from '../../utils/Console';
 import {
   clearDefaultsByPath,
+  isConfirmationBypassAttribute,
   readDefaultsStore,
 } from '../../utils/interactive/DefaultsStore';
 import { FrodoCommand } from '../FrodoCommand';
@@ -26,7 +27,7 @@ export default function setup() {
 
   program
     .description(
-      "Show or clear per-command defaults saved with --prompt --save-defaults (~/.frodo/Defaults.json). Values apply to future runs whenever the option isn't given explicitly."
+      "Show or clear per-command defaults saved with --prompt --save-defaults (~/.frodo/Defaults.json). Values apply to future runs whenever the option isn't given explicitly, except the options that answer a confirmation in advance (-y, --yes, --force and -I, --ignore-encrypted-secrets): they are never saved and never applied."
     )
     .addOption(
       new Option(
@@ -62,7 +63,12 @@ export default function setup() {
         for (const storePath of paths) {
           printMessage(`${storePath}:`);
           for (const [name, value] of Object.entries(store[storePath])) {
-            printMessage(`  ${name} = ${JSON.stringify(value)}`);
+            // An entry that an earlier version saved is still in the file but
+            // is never applied: say so, so that it does not read as active.
+            const note = isConfirmationBypassAttribute(name)
+              ? ' (ignored: a confirmation bypass is never applied as a default)'
+              : '';
+            printMessage(`  ${name} = ${JSON.stringify(value)}${note}`);
           }
         }
       } catch (error) {
