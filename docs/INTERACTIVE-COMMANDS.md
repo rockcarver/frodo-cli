@@ -36,6 +36,8 @@ hook, before the action body, and fills missing input in order:
    value from flag or env this invocation, written with commander
    source `'cli'`: a saved default is user-authored configuration.
    Precedence: explicit flag > env var > persisted default > built-in.
+   A secret and a confirmation bypass (`-y, --yes`, `--force`,
+   `-I, --ignore-encrypted-secrets`) are never saved and never applied.
 2. **Connection arguments** — missing `host` (dropdown of saved
    profiles, single profile auto-assumed, free-text entry when none),
    then `username`/`password` — only when no saved profile can supply
@@ -137,6 +139,10 @@ class) is what makes every other surface treat it as a secret:
   value, and the flag alone while its value is still to be asked for.
 - A secret is never written by `--save-defaults` and never applied from a
   saved default. In the editor it is asked for hidden and shown as `(set)`.
+- A confirmation bypass (`-y, --yes`, `--force` and `-I, --ignore-encrypted-secrets`,
+  on every command that declares them) is never written by `--save-defaults` and
+  never applied from a saved default; the editor lets a person pick it for the
+  run at hand only (`DefaultsStore.ts`).
 - Commander gives an optional-value option the next argument that does not
   start with `-`, so `frodo conn set --password nightly` sets the password to
   `nightly`. The host goes first. `conn set` skips the connection step when a
