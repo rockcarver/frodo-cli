@@ -44,6 +44,10 @@ Options:
                                        "sync", "provisioner-<connector-name>",
                                        etc. Cannot be used with -e, -a or -A.
                                        (pick from config entity)
+  -M, --modified-properties            Include modified properties in export
+                                       (e.g. lastModifiedDate, lastModifiedBy,
+                                       createdBy, creationDate, etc.) (default:
+                                       false)
   -N, --no-metadata                    Does not include metadata in the export
                                        file.
   -r, --raw                            Export the configuration object as IDM

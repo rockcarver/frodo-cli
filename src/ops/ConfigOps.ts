@@ -312,7 +312,9 @@ export function exportItem(
       obj as SyncSkeleton,
       `${baseDirectory.substring(getWorkingDirectory(false).length + 1)}/${fileType}`,
       includeMeta,
-      extract
+      extract,
+      undefined,
+      keepModifiedProperties
     );
   } else if (type === 'server') {
     saveServersToFiles(
@@ -328,7 +330,8 @@ export function exportItem(
         mapping as MappingSkeleton,
         `${baseDirectory.substring(getWorkingDirectory(false).length + 1)}/${fileType}`,
         includeMeta,
-        extract
+        extract,
+        keepModifiedProperties
       );
     }
   } else {
@@ -340,14 +343,17 @@ export function exportItem(
               value as ManagedSkeleton,
               `${baseDirectory.substring(getWorkingDirectory(false).length + 1)}/${fileType}/managed`,
               includeMeta,
-              extract
+              extract,
+              undefined,
+              keepModifiedProperties
             );
           } else {
             writeIdmObjectToDirectory(
               value as IdObjectSkeletonInterface,
               `${baseDirectory.substring(getWorkingDirectory(false).length + 1)}/${fileType}`,
               includeMeta,
-              extract
+              extract,
+              keepModifiedProperties
             );
           }
         }

@@ -4,11 +4,11 @@
 // Cloud
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export --entity-id script
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export -xi script --env-file test/e2e/env/testEnvFile.env -f my-script.idm.json
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export -i script -D idmExportDir4
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export -Mi script -D idmExportDir4
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export -xNi sync
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export -a
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export --all --file allIdmTestFile.json -e test/e2e/env/testEntitiesFile.json --env-file test/e2e/env/testEnvFile.env --no-metadata
-FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export -AD idmExportDir1
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export --modified-properties --all --file allIdmTestFile.json -e test/e2e/env/testEntitiesFile.json --env-file test/e2e/env/testEnvFile.env --no-metadata
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export -MAD idmExportDir1
 
 // ForgeOps
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm export --no-extract --all-separate --no-metadata --directory idmTestDir3 --entities-file test/e2e/env/testEntitiesFile.json --env-file test/e2e/env/testEnvFile.env --type forgeops
@@ -48,9 +48,9 @@ describe('frodo idm export', () => {
     await testExport(CMD, env, type, exportFile, undefined, false);
   });
 
-  test('"frodo idm export -i script -D idmExportDir4": should export the idm config entity with idm id "script" into the directory idmExportDir4', async () => {
+  test('"frodo idm export -Mi script -D idmExportDir4": should export the idm config entity with idm id "script" into the directory idmExportDir4 with modified properties', async () => {
     const dirName = 'idmExportDir4';
-    const CMD = `frodo idm export -i script -D ${dirName}`;
+    const CMD = `frodo idm export -Mi script -D ${dirName}`;
     await testExport(CMD, env, type, undefined, dirName, false);
   });
 
@@ -65,15 +65,15 @@ describe('frodo idm export', () => {
     await testExport(CMD, env, type, exportFile);
   });
 
-  test(`"frodo idm export --all --file allIdmTestFile.json -e ${entitiesFile} --env-file ${envFile} --no-metadata": should export all idm config entities to a single file named allIdmTestFile.json`, async () => {
+  test(`"frodo idm export --modified-properties --all --file allIdmTestFile.json -e ${entitiesFile} --env-file ${envFile} --no-metadata": should export all idm config entities to a single file named allIdmTestFile.json with modified properties`, async () => {
     const exportFile = 'allIdmTestFile.json';
-    const CMD = `frodo idm export --all --file ${exportFile} -e ${entitiesFile} --env-file ${envFile} --no-metadata`;
+    const CMD = `frodo idm export --modified-properties --all --file ${exportFile} -e ${entitiesFile} --env-file ${envFile} --no-metadata`;
     await testExport(CMD, env, type, exportFile, undefined, false);
   });
 
-  test('"frodo idm export -AD idmExportDir1": should export all idm config entities to separate files in the "testDir" directory', async () => {
+  test('"frodo idm export -MAD idmExportDir1": should export all idm config entities to separate files in the "testDir" directory with modified properties', async () => {
     const dirName = 'idmExportDir1';
-    const CMD = `frodo idm export -AD ${dirName}`;
+    const CMD = `frodo idm export -MAD ${dirName}`;
     await testExport(CMD, env, undefined, undefined, dirName, false);
   });
 

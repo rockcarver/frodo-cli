@@ -351,16 +351,18 @@ export async function getConfig(
  * @param {any} data The data to extract
  * @param {string} file The relative file path to the directory
  * @param {string} directory The directory within the base directory to start. If not provided, defaults to base directory.
+ * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  * @returns the extracted file path
  */
 export function extractDataToFile(
   data: any,
   file: string,
-  directory?: string
+  directory?: string,
+  keepModifiedProperties: boolean = false
 ): string {
   const filePath = getFilePath((directory ? `${directory}/` : '') + file, true);
   if (typeof data === 'object') {
-    saveJsonToFile(data, filePath, false);
+    saveJsonToFile(data, filePath, false, false, keepModifiedProperties);
   } else {
     saveTextToFile(String(data), filePath);
   }
