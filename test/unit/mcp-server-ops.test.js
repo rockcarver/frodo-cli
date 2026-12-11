@@ -5650,6 +5650,80 @@ describe('buildSuccessResult: the inline limit of the transport and what a repla
       ]);
     });
 
+    test('says that it is cut also when the library result has no data field, after the fields that it has', () => {
+      const parsed = JSON.parse(
+        textOf({
+          toolName: 'frodo_dispatch_read_only',
+          descriptorId: 'authn.journey.readJourneys',
+          note: 'x'.repeat(INLINE_LIMIT_BYTES),
+        })
+      );
+
+      expect(Object.keys(parsed)).toEqual([
+        'toolName',
+        'descriptorId',
+        'note',
+        'truncated',
+        'returned',
+        'warning',
+        'data',
+        'metadata',
+      ]);
+      expect(parsed.data._truncated).toBe(true);
+    });
+
+    describe('that carries warnings about the request', () => {
+      const WARNINGS = [
+        'A filter path into a relationship array can match nothing without an error on some tenants.',
+      ];
+
+      test('puts the fields that say it is cut in front of warnings, and warnings in front of data, where the library had it', () => {
+        const parsed = JSON.parse(
+          textOf(
+            resultOfSize(INLINE_LIMIT_BYTES + 1, {
+              fields: { ...LIBRARY_FIELDS, warnings: WARNINGS },
+            })
+          )
+        );
+
+        expect(Object.keys(parsed)).toEqual([
+          'toolName',
+          'descriptorId',
+          'truncated',
+          'returned',
+          'total',
+          'warning',
+          'warnings',
+          'data',
+          'metadata',
+        ]);
+        expect(parsed.warnings).toEqual(WARNINGS);
+      });
+
+      test('puts them there also when the library reported no list fields, as for a count or a read', () => {
+        const parsed = JSON.parse(
+          textOf(
+            resultOfSize(INLINE_LIMIT_BYTES + 1, {
+              fields: { warnings: WARNINGS },
+            })
+          )
+        );
+
+        expect(Object.keys(parsed)).toEqual([
+          'toolName',
+          'descriptorId',
+          'truncated',
+          'returned',
+          'warning',
+          'warnings',
+          'data',
+          'metadata',
+        ]);
+        expect(parsed.warnings).toEqual(WARNINGS);
+        expect(parsed.warning).toContain('holds none of the result');
+      });
+    });
+
     test('is marked also when it is not a list, and also the result of the discovery tool', () => {
       const discovery = JSON.parse(
         textOf(

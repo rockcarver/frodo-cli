@@ -3667,20 +3667,32 @@ function buildTruncatedSuccessPayload(
     returned: 0,
     ...('total' in resultObject && { total: resultObject.total }),
     warning: `Result is not complete: it is larger than the inline response limit of ${inlineLimitBytes} bytes (this one is ${payloadSizeBytes} bytes), so data was replaced and holds none of the result. ${describeWhatToDoAfterReplacement(resultObject, metadataObject)}`,
-    data: {
-      _truncated: true,
-      message: warning,
-    },
+  };
+  const replacedData = {
+    _truncated: true,
+    message: warning,
   };
 
-  // The fields of the library keep their order; the ones that described its page are replaced in front of data.
+  // The fields of the library keep their order; the ones that described its page are replaced in front of data,
+  // and in front of `warnings` too, which the library puts after them: what says the result was cut comes first.
   const replaced: Record<string, unknown> = {};
+  let completenessPlaced = false;
+  const placeCompleteness = () => {
+    if (!completenessPlaced) {
+      Object.assign(replaced, completeness);
+      completenessPlaced = true;
+    }
+  };
   for (const [key, value] of Object.entries(resultObject)) {
     if (LIST_COMPLETENESS_FIELDS.has(key)) {
       continue;
     }
     if (key === 'data') {
-      Object.assign(replaced, completeness);
+      placeCompleteness();
+      replaced.data = replacedData;
+    } else if (key === 'warnings') {
+      placeCompleteness();
+      replaced.warnings = value;
     } else if (key === 'metadata') {
       replaced.metadata = replacedMetadata;
     } else {
@@ -3688,7 +3700,8 @@ function buildTruncatedSuccessPayload(
     }
   }
   if (!('data' in replaced)) {
-    Object.assign(replaced, completeness);
+    placeCompleteness();
+    replaced.data = replacedData;
   }
   if (!('metadata' in replaced)) {
     replaced.metadata = replacedMetadata;
