@@ -2173,12 +2173,31 @@ async function runInvocationEditor(command: Command): Promise<void> {
   if (savingDefaults && Object.keys(committed).length > 0) {
     const { saveCommandDefaults } =
       await import('../utils/interactive/DefaultsStore');
-    saveCommandDefaults(command, committed);
-    successMessage(
-      `Saved ${Object.keys(committed).length} option${
-        Object.keys(committed).length === 1 ? '' : 's'
-      } as defaults for '${commandStorePath(command)}'.`
-    );
+    const saved = saveCommandDefaults(command, committed);
+    if (saved.length > 0) {
+      successMessage(
+        `Saved ${saved.length} option${
+          saved.length === 1 ? '' : 's'
+        } as defaults for '${commandStorePath(command)}'.`
+      );
+    }
+    // What the store leaves out (a confirmation bypass such as -y, an option
+    // that is never saved) still holds for this run; the person is told that
+    // it is not kept.
+    const notSaved = Object.keys(committed)
+      .filter((attributeName) => !saved.includes(attributeName))
+      .map(
+        (attributeName) =>
+          command.options.find(
+            (candidate) => candidate.attributeName() === attributeName
+          )?.flags ?? attributeName
+      );
+    if (notSaved.length > 0) {
+      printMessage(
+        `Not saved as a default, used for this run only: ${notSaved.join(', ')}.`,
+        'info'
+      );
+    }
   }
 }
 
