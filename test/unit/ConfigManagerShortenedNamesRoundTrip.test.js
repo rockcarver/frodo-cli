@@ -25,7 +25,8 @@ import {
  * The library is a set of fakes, the file functions are real, and the files are in a temporary folder. The types that the
  * library turns into file sets are not in the rows of this file (their names are the library's, and the table of
  * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
- * name that is too long, a folder that is renamed, two folders that hold one id).
+ * name that is too long, a folder that is renamed, two folders that hold one id; the table of ConfigManagerConnectorSideFakeTenant.test.js
+ * does the same for the connector definitions and the connector mappings).
  */
 
 import { CLI_ONLY, GOLDEN } from './FileNameVectors.js';
@@ -83,9 +84,7 @@ const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const scripts = await ops('FrConfigScriptOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
-const connectorMappings = await ops('FrConfigConnectorMappingOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
-const connectorDefinitions = await ops('FrConfigConnectorDefinitionsOps');
 const services = await ops('FrConfigServiceOps');
 const themes = await ops('FrConfigThemeOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
@@ -433,71 +432,6 @@ describe('the longest ending of the files of an object decides where its name is
       );
     });
   });
-
-  test('connector mappings: the key with more bytes and fewer characters is the longest ending, and a script value without a source is no script', async () => {
-    const shortened = `${'a'.repeat(236)}~06bf3523`;
-    const script = () => ({ type: 'text/javascript', source: 'x();' });
-    const bare = 'b'.repeat(244);
-    facade.idm.config.readConfigEntity.mockResolvedValue({
-      mappings: [
-        { name: 'a'.repeat(246), ééé: script(), aaaa: script() },
-        // a value of the type of a script that holds no source stays in the file of the mapping: it has no file of its own, so
-        // it makes no ending, and 244 bytes keep their name
-        { name: bare, onCreate: { type: 'text/javascript' } },
-      ],
-    });
-
-    expect(await connectorMappings.configManagerExportMappings()).toBe(true);
-
-    expect(listed('sync/mappings')).toEqual([bare, shortened].sort());
-    expect(listed(`sync/mappings/${shortened}`)).toEqual(
-      [
-        `${shortened}.json`,
-        `${shortened}.aaaa.js`,
-        `${shortened}.ééé.js`,
-      ].sort()
-    );
-    expect(listed(`sync/mappings/${bare}`)).toEqual([`${bare}.json`]);
-    const kept = JSON.parse(
-      fs.readFileSync(
-        path.join(tree, 'sync/mappings', bare, `${bare}.json`),
-        'utf8'
-      )
-    );
-    expect(kept.onCreate).toEqual({ type: 'text/javascript' });
-  });
-
-  test('connector mappings: a script of the key `correlationQuery` ends with `.correlationQuery.js`, so 235 bytes keep their name and 236 are shortened, and every file of the mapping has one name', async () => {
-    const fits = 'a'.repeat(235);
-    const over = 'a'.repeat(236);
-    facade.idm.config.readConfigEntity.mockResolvedValue({
-      mappings: [fits, over].map((name) => ({
-        name,
-        correlationQuery: { type: 'text/javascript', source: 'query();' },
-      })),
-    });
-
-    expect(await connectorMappings.configManagerExportMappings()).toBe(true);
-
-    const shortened = vector('nameInFolder', over, '.correlationQuery.js');
-    expect(listed('sync/mappings')).toEqual([fits, shortened].sort());
-    for (const name of [fits, shortened]) {
-      expect(listed(`sync/mappings/${name}`)).toEqual(
-        [`${name}.json`, `${name}.correlationQuery.js`].sort()
-      );
-    }
-    // the file of the mapping refers to the script by the same name, and holds the complete name of the mapping
-    const mapping = JSON.parse(
-      fs.readFileSync(
-        path.join(tree, 'sync/mappings', shortened, `${shortened}.json`),
-        'utf8'
-      )
-    );
-    expect(mapping.correlationQuery.file).toBe(
-      `${shortened}.correlationQuery.js`
-    );
-    expect(mapping.name).toBe(over);
-  });
 });
 
 /**
@@ -634,25 +568,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       rename: () => renameFiles('realms/alpha/secret-mappings'),
     },
     {
-      family: 'connector definitions',
-      arrange: (id = LONG) =>
-        facade.idm.connector.readConnectors.mockResolvedValue([
-          { _id: `provisioner.openicf/${id}` },
-          { _id: 'provisioner.openicf/plain' },
-        ]),
-      pull: () =>
-        connectorDefinitions.configManagerExportConnectorDefinitions(),
-      push: (name) => connectorDefinitions.configManagerImportConnectors(name),
-      sent: () =>
-        facade.idm.connector.importConnectors.mock.calls
-          .flatMap(([data]) => Object.entries(data.connector))
-          .map(([id, connector]) => JSON.stringify([id, connector]))
-          .sort(),
-      rename: () => renameFiles('sync/connectors'),
-      // a connector that is named on the command line is looked for by the name that its id has
-      byNameAfterRename: false,
-    },
-    {
       family: 'services',
       arrange: (id = LONG) =>
         facade.service.getFullServices.mockResolvedValue([
@@ -749,27 +664,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
           .map((object) => JSON.stringify([object.name, object.onCreate]))
           .sort(),
       // a push by name derives the name with `.json`, and the object has a longer ending (`.onCreate.js`)
-      byName: false,
-    },
-    {
-      family: 'connector mappings',
-      arrange: (id = LONG) =>
-        facade.idm.config.readConfigEntity.mockResolvedValue({
-          mappings: [
-            {
-              name: id,
-              onCreate: { type: 'text/javascript', source: 'create();' },
-            },
-          ],
-        }),
-      pull: () => connectorMappings.configManagerExportMappings(),
-      push: (name) => connectorMappings.configManagerImportMappings(name),
-      sent: () =>
-        facade.idm.config.importConfigEntities.mock.calls
-          .flatMap(([data]) => data.idm.sync.mappings)
-          .map((mapping) => JSON.stringify([mapping.name, mapping.onCreate]))
-          .sort(),
-      // the same: the mapping has a script, so its name is made for `.onCreate.js`
       byName: false,
     },
     {

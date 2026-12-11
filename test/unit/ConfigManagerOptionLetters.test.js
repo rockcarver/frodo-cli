@@ -1183,9 +1183,9 @@ describe('the options of the configuration commands', () => {
   });
 
   it('declares the short forms that the record decided', () => {
-    // 33 different rows, and every one of them is what the tree declares
-    expect(checked.rows).toBe(33);
-    expect(checked.rowsMatched).toBe(33);
+    // 34 different rows, and every one of them is what the tree declares
+    expect(checked.rows).toBe(34);
+    expect(checked.rowsMatched).toBe(34);
     expect(problems.shortForms).toEqual([]);
   });
 
@@ -1236,10 +1236,10 @@ describe('the options of the configuration commands', () => {
   });
 
   it('lists every removed spelling in MIGRATION.md', () => {
-    // 32 removed spellings found on a line with their command, and the dry
-    // run that got -d named in the paragraph that announces it
+    // 32 removed spellings found on a line with their command, and the two
+    // dry runs that got -d (`push secrets`, `push connector-mappings`) named in the paragraph that announces them
     expect(checked.spellings).toBe(32);
-    expect(checked.dryRunAdded).toBe(1);
+    expect(checked.dryRunAdded).toBe(2);
     expect(problems.migration).toEqual([]);
   });
 

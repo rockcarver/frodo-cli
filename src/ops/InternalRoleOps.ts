@@ -11,12 +11,14 @@ import {
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { importItemsOfFile } from '../utils/ImportItems';
+import { listedIdRefusal } from '../utils/ListedId';
 import {
   ALLOW_FAILURES_OPTION,
   OperationRun,
   printSkippedBuiltInRoles,
   withoutBuiltInRoleRefusals,
 } from '../utils/OperationRun';
+import { shownName } from '../utils/PlainName';
 
 const {
   getTypedFilename,
@@ -396,6 +398,10 @@ function notFound(typed: string): string {
  * lists a role whose id it does not take as one name (it holds a `;`, a `/`, a
  * `%` or a blank at an end), and refuses to delete it. The plan names such a
  * role, the delete fails for it as one item, and the others are still deleted.
+ * `frodo config delete` asks for the check of a plain name (`plainIdsOnly`)
+ * and then there is no such exception: a role whose id is not a plain name is
+ * refused in the plan as in the run, before any request, and the library is
+ * given the others.
  * An id that the library reads as the id of an internal system role (`;` after
  * a system id) is refused with the refusal of a named system role, which
  * `allowFailures` does not forgive. The library does not export what it folds
@@ -417,12 +423,14 @@ function notFound(typed: string): string {
  * @param {RoleDeleteSelector} selector all regular roles, or the one with this exact id or this exact name
  * @param {boolean} dryRun true to show which roles would be deleted and delete none. Default: false
  * @param {boolean} allowFailures true to succeed although some roles could not be deleted (the failures are still summarised). Default: false
+ * @param {boolean} plainIdsOnly true to refuse a listed role whose id is not a plain name before any request, in the plan as in the run, as one failed item that `allowFailures` forgives, and to delete the others; only `frodo config delete` asks for it, so `frodo role delete` is as it was. Default: false
  * @returns {Promise<boolean>} false, after printing why, if the id or name is empty, names an internal system role, is not found or is the name of more than one role, the roles cannot be read, a role was refused for the id of an internal system role, or a delete failed (unless failures are allowed); true otherwise, also when there is nothing to delete and no role was named
  */
 export async function deleteRoles(
   selector: RoleDeleteSelector,
   dryRun: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  plainIdsOnly: boolean = false
 ): Promise<boolean> {
   const typed =
     'roleId' in selector
@@ -498,9 +506,31 @@ export async function deleteRoles(
   // roles that the library refused as the id of an internal system role
   const refused: string[] = [];
   for (const role of selected) {
-    const label = roleLabel(role);
+    // `frodo config delete` shows a name with its control characters written out and a long one cut
+    const label = plainIdsOnly ? shownName(roleLabel(role)) : roleLabel(role);
+    if (plainIdsOnly) {
+      // the library does not refuse every id that is not a plain name (a `;`, a text direction control and an
+      // invisible separator reach the tenant), so the check is made here, before the plan and before the request
+      const shownId = `'${shownName(role._id as string)}'`;
+      const refusal = listedIdRefusal({
+        subject: 'Internal role',
+        listedId: role._id as string,
+        shownId,
+      });
+      if (refusal !== undefined) {
+        printMessage(refusal, 'error');
+        failed.push({
+          label: `internal role ${shownId}`,
+          reason: 'its id is not a plain name',
+        });
+        continue;
+      }
+    }
     if (dryRun) {
       printMessage(`Dry run: Deleting internal role: ${label}`);
+      // a planned role counts as one that succeeded, as the plan of every other step of `frodo config delete` counts it, so
+      // that the summary of the refused roles reads `3 of 4` in a plan as in a run
+      deleted++;
       continue;
     }
     try {

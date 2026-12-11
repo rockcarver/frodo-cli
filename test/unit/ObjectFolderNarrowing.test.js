@@ -18,6 +18,9 @@ const {
   withoutNotOfType,
   nothingSeen,
 } = await import('../../src/ops/ObjectFolderNarrowing.ts');
+const { nothingSeenOfFiles, readerOfFiles } = await import(
+  '../../src/ops/FlatFileNarrowing.ts'
+);
 
 const FOLDER = 'endpoints';
 
@@ -294,7 +297,11 @@ describe('readerOfObjectFolders', () => {
     expect(await reader.listDirectory(FOLDER)).toEqual([
       { name: 'zion-echo', isDirectory: true },
     ]);
-    expect(seen).toEqual({ folderMissing: false, found: true });
+    expect(seen).toEqual({
+      folderMissing: false,
+      found: true,
+      leftOut: [],
+    });
   });
 
   it('keeps a folder whose JSON is not JSON, is not an object, or cannot be read, so that the library fails it', async () => {
@@ -879,5 +886,63 @@ describe('the copies of the library against the library', () => {
     );
     expect(written).not.toBe('{"_id":"x","displayName":"a${X}b"}');
     expect(narrowed.fileSet.files).toHaveLength(1);
+  });
+});
+
+describe('readerOfFiles (a type with one file for each object)', () => {
+  const FILES = 'remote-proxies';
+  const proxyFile = (name) => ({
+    [`${FILES}/${name}.json`]: JSON.stringify({ _id: `external.idm/${name}` }),
+  });
+  const tree = () => ({
+    ...proxyFile('a'),
+    [`${FILES}/b.json`]: '{ half written',
+    ...proxyFile('c'),
+    [`${FILES}/x.txt`]: 'a note',
+  });
+  const namesOf = async (reader) =>
+    (await reader.listDirectory(FILES)).map(({ name }) => name);
+
+  it('gives the library the entries in the order of the listing: the files that cannot be read are not moved to the end, and the entries that are no JSON are not moved to the front', async () => {
+    const reader = readerOfFiles(
+      memoryReader(tree()),
+      FILES,
+      undefined,
+      nothingSeenOfFiles(),
+      surroundings().values
+    );
+    expect(await namesOf(reader)).toEqual(['a.json', 'b.json', 'c.json', 'x.txt']);
+  });
+
+  it('keeps that order when the push names an object: the other objects are not listed, a file that cannot be read is left alone after the named one was found', async () => {
+    const seen = nothingSeenOfFiles();
+    const reader = readerOfFiles(
+      memoryReader(tree()),
+      FILES,
+      (object) => ({
+        keep: object._id === 'external.idm/c',
+        found: object._id === 'external.idm/c',
+      }),
+      seen,
+      surroundings().values,
+      { named: true }
+    );
+    expect(await namesOf(reader)).toEqual(['c.json', 'x.txt']);
+    expect(seen.leftOut).toEqual([`${FILES}/b.json`]);
+  });
+
+  it('keeps a file that cannot be read in its place when the named object is not found', async () => {
+    const reader = readerOfFiles(
+      memoryReader(tree()),
+      FILES,
+      (object) => ({
+        keep: object._id === 'external.idm/nope',
+        found: object._id === 'external.idm/nope',
+      }),
+      nothingSeenOfFiles(),
+      surroundings().values,
+      { named: true }
+    );
+    expect(await namesOf(reader)).toEqual(['b.json', 'x.txt']);
   });
 });

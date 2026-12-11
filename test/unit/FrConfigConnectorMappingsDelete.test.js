@@ -123,6 +123,20 @@ jest.unstable_mockModule('../../src/ops/ApplicationOwnedObjects', () => ({
 jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractFrConfigDataToFile: jest.fn(),
 }));
+// the runners of the pull and the push are not loaded: their file-system adapters load library values that the mock above does not
+// have, and the delete code does not use them
+jest.unstable_mockModule('../../src/ops/FileSetRuns', () => ({
+  pullToFolder: async () => false,
+  pushIntoFolder: async () => false,
+  pushSurroundings: async () => undefined,
+}));
+// the reader of the file system and the guard of the replacement belong to the push of all the mappings, which the delete code does not use
+jest.unstable_mockModule('../../src/utils/FsFileSetReader', () => ({
+  fsFileSetReader: jest.fn(),
+}));
+jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
+  confirmBulkDelete: jest.fn(),
+}));
 jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
   nameInFolder: jest.fn(),
   nameInStem: jest.fn(),

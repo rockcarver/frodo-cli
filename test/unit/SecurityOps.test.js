@@ -29,6 +29,13 @@ const packageJson = JSON.parse(
   readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
 );
 
+/**
+ * The runtime version a test gives the library when the whole catalogue must load. The nine journey checks of
+ * https://github.com/rockcarver/frodo-lib/pull/1298 need frodo-lib 5.0.0-72, so a runtime of 5.0.0-71 loads only
+ * the older thirteen and leaves the others as not loaded.
+ */
+const RUNTIME_LIB = '5.0.0-72';
+
 let work;
 let logSpy;
 let errorSpy;
@@ -55,7 +62,7 @@ const source = (name) => {
 
 const options = () => ({
   realm: 'alpha',
-  versions: { lib: '5.0.0-71' },
+  versions: { lib: RUNTIME_LIB },
   baseline: join(work, 'baseline.json'),
   config: missingConfig,
   checks: ['authn.lockout-disabled'],
@@ -709,7 +716,7 @@ test('baseline diff reports catalogue and policy metadata changes', async () => 
     diffSecurityBaseline({ ...options(), json: true })
   ).resolves.toBe(0);
   expect(JSON.parse(stdout()).metadataChanges).toEqual([
-    'catalogue layer 2026-12-08',
+    'catalogue layer 2026-12-10',
     'policy',
   ]);
 });
@@ -1770,12 +1777,12 @@ describe('the local verbs', () => {
     await expect(
       statusSecurityChecks({
         config: missingConfig,
-        versions: { lib: '5.0.0-71' },
+        versions: { lib: RUNTIME_LIB },
       })
     ).resolves.toBe(true);
     expect(stdout()).toMatch(/Catalogue: /);
-    expect(stdout()).toContain('"lib":"5.0.0-71"');
-    expect(stdout()).toMatch(/\(frodo\): 13\/13 checks; sha256 [0-9a-f]{64}/);
+    expect(stdout()).toContain(`"lib":"${RUNTIME_LIB}"`);
+    expect(stdout()).toMatch(/\(frodo\): 22\/22 checks; sha256 [0-9a-f]{64}/);
   });
 
   test('a folder of layers holds only the files that end in .json', async () => {
@@ -2332,6 +2339,41 @@ describe('a --checks or --families value that no check has', () => {
       )
     ).resolves.toBe(1);
     expect(stderr()).not.toContain('Unknown security check');
+  });
+
+  test('a runtime that lacks the newest checks leaves them not loaded, and the family name is then left to the library, realm by realm', async () => {
+    const old = { lib: '5.0.0-71' };
+    const loaded = frodo.security.checks.load({ versions: old });
+    expect(loaded.checks).toHaveLength(13);
+    expect(loaded.notLoaded).toHaveLength(9);
+    expect(
+      loaded.notLoaded.every(
+        (entry) => entry.reason === 'needs frodo-lib >= 5.0.0-72'
+      )
+    ).toBe(true);
+    const asked = [];
+    const run = (versions) =>
+      everyRealm({
+        readRealms: async () => (asked.push('realms'), realmList),
+        readSource: (name) => (asked.push(name), source(name)),
+        checks: undefined,
+        families: ['NOPE'],
+        versions,
+      });
+    // with checks that are not loaded the pre-check of the family is skipped, so the realms are read
+    await expect(scanSecurity(run(old))).resolves.toBe(1);
+    expect(asked).toEqual(['realms']);
+    expect(
+      count(stderr(), /Unknown security check or family: NOPE/g)
+    ).toBeGreaterThan(1);
+    expect(stderr()).toContain('2 of 2 realms failed');
+    // the same run with the whole catalogue loaded is refused once, before any realm is looked at
+    clear();
+    asked.length = 0;
+    await expect(scanSecurity(run({ lib: RUNTIME_LIB }))).resolves.toBe(1);
+    expect(asked).toEqual([]);
+    expect(count(stderr(), /Unknown security check or family: NOPE/g)).toBe(1);
+    expect(stderr()).not.toContain('realms failed');
   });
 });
 

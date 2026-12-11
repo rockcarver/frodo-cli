@@ -36,6 +36,8 @@ import {
 import {
   configManagerExportMappings,
   configManagerImportMappings,
+  guardPushOfAllMappings,
+  previewPushOfAllMappings,
 } from './FrConfigConnectorMappingOps';
 import {
   configManagerExportCors,
@@ -159,6 +161,21 @@ export interface AllStep {
    * read or parsed is the failure of the step. Without it the step always runs.
    */
   reads?: (options: ConfigManagerAllOptions) => string[];
+  /**
+   * What `push all-static` asks before the first step writes, for a step that would do something the person running the command
+   * must agree to (the connector mappings step deletes the mappings that the folder lacks). It runs once, after the tree has
+   * been checked and before any step of the run writes, and only when the step is to run (a step that is skipped asks nothing).
+   * Answers false when the push must not start: it has printed why, nothing was sent and the command fails. A refusal is not a
+   * failed step, so `allowFailures` does not turn it into a success.
+   */
+  preflight?: (options: ConfigManagerAllOptions) => Promise<boolean>;
+  /**
+   * What `push all-static --dry-run` shows for a step: its plan, sending nothing. A dry run runs this for the steps that have it and
+   * no step itself; it says that it did not look at the others. Answers true when the plan was shown, false when the check of the
+   * step failed (the words of the push were printed: the step counts as failed), a text when the step has nothing to show (the
+   * reason, in one clause).
+   */
+  dryRun?: (options: ConfigManagerAllOptions) => Promise<boolean | string>;
 }
 
 /**
@@ -200,6 +217,18 @@ const readsInRealm =
  */
 const metadataWasGiven = (options: ConfigManagerAllOptions): boolean =>
   !!options.metadata && Object.keys(options.metadata).length > 0;
+
+/**
+ * The `preflight` of the `connector-mappings` step: a push of all the mappings replaces the `sync` configuration of the tenant and
+ * so deletes the mappings that the folder lacks, so the run asks before the first step writes
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md,
+ * a command that can delete more than the one object it names asks first). The refusal names `-y` and `--dry-run`.
+ * @param {ConfigManagerAllOptions} options what the command was given
+ * @returns {Promise<boolean>} false after the reason was printed when the push must not start
+ */
+const mappingsReplacementGuard = (
+  options: ConfigManagerAllOptions
+): Promise<boolean> => guardPushOfAllMappings({ yes: options.yes });
 
 /**
  * A step that reads a file from the config folder, like {@link configFileStep}, and pulls everything
@@ -782,6 +811,8 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       export: () => configManagerExportMappings(),
       import: () => configManagerImportMappings(),
       reads: readsPaths('sync/mappings'),
+      preflight: mappingsReplacementGuard,
+      dryRun: previewPushOfAllMappings,
     }),
     step('cors', {
       export: () => configManagerExportCors(),
@@ -972,6 +1003,8 @@ export const deploymentMapAllStatic: Record<string, AllStep[]> = {
       export: () => configManagerExportMappings(),
       import: () => configManagerImportMappings(),
       reads: readsPaths('sync/mappings'),
+      preflight: mappingsReplacementGuard,
+      dryRun: previewPushOfAllMappings,
     }),
     step('cookie-domains', {
       export: () =>
@@ -1197,6 +1230,17 @@ export interface ConfigManagerAllOptions {
   /** Report failed steps but succeed anyway (`--allow-failures`, decision record 0040). */
   allowFailures?: boolean;
   /**
+   * `-y, --yes` of a push: go ahead without asking before the connector mappings step replaces the `sync` configuration of the
+   * tenant and deletes the mappings that the folder lacks. Without it the run asks first (see `preflight` of the step), and
+   * refuses when nobody can be asked.
+   */
+  yes?: boolean;
+  /**
+   * `-d, --dry-run` of a push: no step sends anything, the run shows the plan of the steps that have one and says that it did not
+   * look at the others, and it never asks (`yes` has no effect).
+   */
+  dryRun?: boolean;
+  /**
    * What the tree is and which layout it uses, decided once before the first step runs (set by
    * the runner, not by the caller): the steps that write at the paths of a kind change the tree,
    * so a step that runs later could not tell a new tree from one that these steps made.
@@ -1281,6 +1325,66 @@ function stepsToPush(
 }
 
 /**
+ * The dry run of a push: no step runs. The steps that have a plan show it (the check of a step that fails counts as failed, as in
+ * the push), and one closing block says what became of each of them, names the other steps that a push would run and says plainly
+ * that the dry run did not look at those.
+ * @param {AllStep[]} planned the steps that apply to this run
+ * @param {AllStep[]} toRun the steps that the push would run
+ * @param {ConfigManagerAllOptions} options what the command was given
+ * @param {OperationRun} run the run of the command
+ * @returns {Promise<boolean>} true if the dry run succeeded
+ */
+async function dryRunOfSteps(
+  planned: AllStep[],
+  toRun: AllStep[],
+  options: ConfigManagerAllOptions,
+  run: OperationRun
+): Promise<boolean> {
+  const looked: string[] = [];
+  const said: string[] = [];
+  for (const s of planned) {
+    if (!s.dryRun) continue;
+    const plan = s.dryRun;
+    if (!toRun.includes(s)) {
+      said.push(
+        `The ${s.name} step is skipped (see the warning above): there is no plan to show.`
+      );
+      continue;
+    }
+    await run.run(s.name, async () => {
+      const shown = await plan(options);
+      if (typeof shown === 'string') {
+        said.push(`Nothing to show for ${s.name}: ${shown}.`);
+        return true;
+      }
+      looked.push(s.name);
+      said.push(
+        shown
+          ? `Looked at (see above): ${s.name}.`
+          : `The check of ${s.name} failed (see above).`
+      );
+      return shown;
+    });
+  }
+  if (!planned.some((s) => s.dryRun)) {
+    said.push('No step of this deployment has a plan to show.');
+  }
+  const others = toRun.map((s) => s.name).filter((n) => !looked.includes(n));
+  printMessage(
+    [
+      '\nDry run: nothing was sent, by any step.',
+      ...said.map((line) => `  ${line}`),
+      others.length > 0
+        ? `  Not looked at: ${others.join(', ')}. A push would run these steps, and the dry run says nothing about them.`
+        : '  A push would run no other step.',
+      '  Leave --dry-run out to push.',
+    ].join('\n'),
+    'info'
+  );
+  return run.finish();
+}
+
+/**
  * Runs every step even after one failed, prints one summary of the failed
  * steps and answers whether the command succeeded (decision record 0040).
  * A push checks the tree before it writes anything (see {@link stepsToPush}), and the steps it skips
@@ -1322,7 +1426,14 @@ async function runSteps(
   if (!exporting) {
     toRun = stepsToPush(planned, stepOptions);
     if (!toRun) return false;
-    announce('Importing from');
+    announce(options.dryRun ? 'Dry run of the push from' : 'Importing from');
+    if (options.dryRun) {
+      return dryRunOfSteps(planned, toRun, stepOptions, run);
+    }
+    // before the first step writes: a refusal leaves the tenant as it was
+    for (const s of toRun) {
+      if (s.preflight && !(await s.preflight(stepOptions))) return false;
+    }
   }
   for (const s of toRun) {
     await run.run(s.name, () => s[operation](stepOptions));

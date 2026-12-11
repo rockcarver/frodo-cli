@@ -697,7 +697,7 @@ suite(
         [
           'push connector-mappings -i',
           ['config', 'push', 'connector-mappings', '-i', 'nosuch'],
-          /Connector mapping 'nosuch' not found: '.*sync\/mappings\/nosuch\/nosuch\.json' does not exist\./,
+          /No connector mappings to import: the folder '.*sync\/mappings' does not exist\./,
         ],
       ];
       for (const [name, args, says] of NAMED) {

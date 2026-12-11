@@ -90,6 +90,26 @@ describe('a failed operation', () => {
     expect(summary()).toBe('1 of 2 scripts failed:\n  - x: could not read it');
   });
 
+  it('puts the plural of a unit that has an "of" on its first noun: circle of trust, circles of trust', async () => {
+    const run = new OperationRun({ unit: 'circle of trust' });
+    await run.run('a', async () => false);
+    await run.run('b', async () => true);
+    await run.run('c', async () => true);
+    run.finish();
+    expect(summary()).toBe('1 of 3 circles of trust failed:\n  - a');
+    printMessage.mockClear();
+    const one = new OperationRun({ unit: 'circle of trust' });
+    await one.run('only', async () => false);
+    one.finish();
+    expect(summary()).toBe('1 of 1 circle of trust failed:\n  - only');
+    printMessage.mockClear();
+    const policies = new OperationRun({ unit: 'policy' });
+    await policies.run('p', async () => false);
+    await policies.run('q', async () => true);
+    policies.finish();
+    expect(summary()).toBe('1 of 2 policies failed:\n  - p');
+  });
+
   it('counts a thrown value that is not an error', async () => {
     const run = new OperationRun();
     await run.run('x', async () => {

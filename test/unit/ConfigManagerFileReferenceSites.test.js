@@ -367,7 +367,7 @@ describe('the reads of a file reference in the push code of the config tree', ()
       readsOfFile(sourceOf(module)).filter((read) => read.verdict === 'guarded')
     );
 
-    // S1 to S11 and S15 read a `.file` (S12 to S14, the scripts of schedules and endpoints, are the library's push now; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
+    // S1 to S11 and S15 read a `.file` (S12 to S14, the scripts of schedules and endpoints, are the library's push now; S1 and S2 of `push connector-mappings` are read by the library too, and the CLI refuses a reference that leaves the folder before the library reads it; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
     expect(guarded.length).toBeGreaterThanOrEqual(12);
   });
 });
@@ -383,9 +383,8 @@ describe('the reads of a file reference in the push code of the config tree', ()
  */
 const PLACES = {
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': {
-    referencedFilePath: 2, // S1, S2
-    objectFilePath: 2, // the selector (-i), and the file of a mapping that an application owns (S19)
-    objectFolderPath: 1, // the selector (-i)
+    referencedFilePath: 2, // S1 (the script of a mapping that an application owns), and S1 and S2 of `push connector-mappings` (`whyReferenceLeavesFolder`: the scripts are the library's push now, the refusal of a reference that leaves the folder is the CLI's)
+    objectFilePath: 1, // the file of a mapping that an application owns (S19); the selector (-i) of `push connector-mappings` is the `name` that a file holds
   },
   'src/configManagerOps/FrConfigManagedObjectsOps.ts': {
     referencedFilePath: 1, // S3

@@ -2,27 +2,44 @@ import fs from 'fs';
 import path from 'path';
 import {
   frodo,
+  FrodoError,
+  type FileSetReader,
   type MappingReference,
   type MappingSkeleton,
+  type PullResult,
 } from '@rockcarver/frodo-lib';
 import {
-  objectNameInFile,
   ownedObjectMessage,
   OwnedObjects,
   skipsOwnedObjects,
 } from '../ops/ApplicationOwnedObjects';
+import {
+  pullToFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
+import { withoutEmptyFolders } from '../ops/FlatFileNarrowing';
+import {
+  leftAloneWords,
+  narrowedObjectPull,
+  nothingSeen,
+  readerOfObjectFolders,
+  scannedEntry,
+  type JsonObject,
+} from '../ops/ObjectFolderNarrowing';
+import { confirmBulkDelete } from '../utils/BulkDeleteGuard';
 import { extractFrConfigDataToFile } from '../utils/Config';
 import {
   nameInFolder,
   nameInStem,
   objectFilePath,
-  objectFolderPath,
   pulledFilePath,
   PulledPaths,
   referencedFilePath,
 } from '../utils/ConfigTreePath';
-import { printError, printMessage, verboseMessage } from '../utils/Console';
-import { causeOf, isNotFoundError } from '../utils/ErrorCause';
+import { printError, printMessage } from '../utils/Console';
+import { causeOf } from '../utils/ErrorCause';
+import { fsFileSetReader } from '../utils/FsFileSetReader';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 import { reasonOf, unreadableSources } from '../utils/ReferenceDelete';
@@ -30,8 +47,9 @@ import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
 
 const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
   frodo.utils;
-const { readConfigEntity, importConfigEntities, importSubConfigEntity } =
-  frodo.idm.config;
+
+/** The folder of the connector mappings in the file set of the library. */
+const MAPPINGS_FOLDER = 'sync/mappings';
 
 /**
  * The keys of the values of a mapping that are written to a file of their own: the script values.
@@ -149,23 +167,80 @@ export function exportMappingToDirectory(
 }
 
 /**
- * Read the sync configuration, which holds the mappings. A tenant that never had a mapping has no
- * such configuration at all and answers 404: that is no mappings, not a failure. Every other error,
- * a refused request included, is thrown.
- * @returns {Promise<any | undefined>} the sync configuration, or undefined when the tenant has none
+ * The connector mappings: pull, push and delete.
+ *
+ * The pull and the push of the connector mappings are the library's file-set functions (`pullConnectorMappingsConfig`,
+ * `pushConnectorMappingsConfig`), run through `pullToFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the steps of
+ * the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below stay as thin functions of this file, with the names
+ * and the arguments that the two commands and the steps of `pull all`, `pull all-static` and `push all-static` call, for three
+ * reasons: the file holds the delete and the functions that `pull apps` and `push apps` share, which are not file-set
+ * functions and stay; the library has no way to name one mapping, so the CLI narrows what the library gives (a pull keeps the
+ * folder of the named mapping) and what the library may read (a push lists the folder of the named mapping only), which goes
+ * when the library takes the name itself (`src/ops/ObjectFolderNarrowing.ts`); and a tree that keeps what an application owns
+ * in the folder of the application leaves the mappings that an application owns to `pull apps` and `push apps`, which only
+ * the CLI knows.
+ *
+ * The two options of the library are set from what the command was given, because the command has none for them: the pull
+ * reads the `sync` configuration only (`legacyOnly`), which is where the command always read the mappings and what a push
+ * gives back unchanged, and a push of all the mappings of a tree that does not use the application layout replaces the `sync`
+ * configuration (`replaceAll`), as the command always did; one that names a mapping, or runs in such a tree, writes each
+ * mapping into the stored configuration and deletes none, as the command always did.
  */
-async function readSyncConfig(): Promise<any | undefined> {
-  try {
-    return await readConfigEntity('sync');
-  } catch (error) {
-    if (!isNotFoundError(error)) throw error;
-    verboseMessage('The tenant has no sync configuration.');
-    return undefined;
+
+/**
+ * What a pull gave, without the mappings that an application owns: each is named and left out, with its folder and the
+ * findings about it.
+ * @param {PullResult} pulled what the library gave
+ * @param {OwnedObjects} owned who owns what
+ * @returns {{ pulled: PullResult; skipped: number }} the set without them, and how many were left out
+ */
+function withoutOwnedMappings(
+  pulled: PullResult,
+  owned: OwnedObjects
+): { pulled: PullResult; skipped: number } {
+  const ownedFolders = new Set<string>();
+  const ownedNames = new Set<string>();
+  for (const file of pulled.fileSet.files) {
+    const match = file.path.match(/^sync\/mappings\/([^/]+)\/([^/]+)\.json$/);
+    if (!match || match[1] !== match[2]) continue;
+    let mappingName: unknown;
+    try {
+      mappingName = (JSON.parse(file.content) as JsonObject).name;
+    } catch {
+      continue;
+    }
+    if (typeof mappingName !== 'string') continue;
+    const owners = owned.ownersInAnyRealm('mapping', mappingName);
+    if (owners.length === 0) continue;
+    printMessage(
+      ownedObjectMessage('mapping', mappingName, owners, true),
+      'info'
+    );
+    ownedFolders.add(match[1]);
+    ownedNames.add(mappingName);
   }
+  if (ownedFolders.size === 0) return { pulled, skipped: 0 };
+  return {
+    pulled: {
+      fileSet: {
+        files: pulled.fileSet.files.filter(
+          (file) => !ownedFolders.has(file.path.split('/')[2])
+        ),
+        ownedFolders: pulled.fileSet.ownedFolders,
+      },
+      findings: pulled.findings.filter(
+        (finding) => !ownedNames.has(finding.id ?? '')
+      ),
+    },
+    skipped: ownedFolders.size,
+  };
 }
 
 /**
- * Export all mappings to separate files in fr-config-manager format
+ * Export all mappings to separate folders in fr-config-manager format: `sync/mappings/<name>/<name>.json`, with the script
+ * of a mapping in a file of its own beside it.
  * Every mapping is one operation of an {@link OperationRun}: a mapping whose files cannot be
  * written is printed and named in one summary, and the others are still written. A failure to read
  * the sync configuration, or a named mapping that does not exist, ends the command whatever
@@ -185,49 +260,48 @@ export async function configManagerExportMappings(
   allowFailures: boolean = false,
   layout?: ApplicationLayoutDecision
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'mapping', allowFailures });
+  let owned: OwnedObjects | undefined;
   try {
-    const owned = skipsOwnedObjects(layout) ? new OwnedObjects() : undefined;
+    owned = skipsOwnedObjects(layout) ? new OwnedObjects() : undefined;
     if (owned) await owned.loadAllRealms();
-    const exportData = await readSyncConfig();
-    const fileDir = `sync/mappings`;
-    const selected = Object.values(exportData?.mappings ?? {}).filter(
-      (mapping: any) => !name || name === mapping.name
-    );
-    if (selected.length === 0) {
-      if (name) {
-        printMessage(`Mapping ${name} not found.`, 'error');
-        return false;
-      }
-      printMessage('No connector mappings found to export.', 'info');
-      return true;
-    }
-    const pulledPaths = new PulledPaths();
-    for (const mapping of selected as any[]) {
-      const owners = owned
-        ? owned.ownersInAnyRealm('mapping', mapping.name)
-        : [];
-      if (owners.length > 0) {
-        printMessage(
-          ownedObjectMessage('mapping', mapping.name, owners, true),
-          'info'
-        );
-        continue;
-      }
-      await run.run(mapping.name, () => {
-        exportMappingToDirectory(
-          mapping,
-          `${fileDir}/${mappingFolderName(mapping)}`,
-          pulledPaths
-        );
-      });
-    }
-    return run.finish();
   } catch (error) {
     printError(error, `Error exporting mappings to files`);
-    if (run.hasFailures) run.finish();
+    return false;
   }
-  return false;
+  let named = true;
+  let skipped = 0;
+  let written = 0;
+  const succeeded = await pullToFolder(
+    async () => {
+      // the mappings of the `sync` configuration only, as they are stored (one request)
+      let pulled = await frodo.idm.mapping.pullConnectorMappingsConfig(true);
+      if (name) {
+        pulled = narrowedObjectPull(pulled, MAPPINGS_FOLDER, {
+          matches: (mapping) => mapping.name === name,
+          findingId: name,
+        });
+        named = pulled.fileSet.files.length + pulled.findings.length > 0;
+      }
+      if (owned) {
+        const without = withoutOwnedMappings(pulled, owned);
+        pulled = without.pulled;
+        skipped = without.skipped;
+      }
+      pulled = withoutEmptyFolders(pulled);
+      written = pulled.fileSet.files.length;
+      return pulled;
+    },
+    'connector mappings',
+    { unit: 'mapping', allowFailures, objectFolder: MAPPINGS_FOLDER }
+  );
+  if (!named) {
+    printMessage(`Mapping ${name} not found.`, 'error');
+    return false;
+  }
+  if (succeeded && !name && written === 0 && skipped === 0) {
+    printMessage('No connector mappings found to export.', 'info');
+  }
+  return succeeded;
 }
 
 /**
@@ -266,7 +340,348 @@ function getConnectorMappingImportData(file: string): object {
 }
 
 /**
- * Import all mappings in fr-config-manager format
+ * Why a mapping cannot be pushed although the library would accept it: a file reference that leaves the folder of the mapping.
+ * The library keeps a reference with a path as it is (a file of the IDM server, `script/x.js`) and never reads a file outside
+ * the folder, but a path that goes up (`..`), is absolute, holds a backslash or starts with a drive letter is no file of the
+ * folder and no file of the server either, so the push refuses the mapping, as it always did. A reference that stays inside
+ * the folder is not refused. The walk covers every script (`type` `text/javascript` with a `file`) below the mapping, at any
+ * depth, and, when a push of all the mappings asks for it (`ownFile`), the `file` of the mapping itself, as the push of all the
+ * mappings always read it.
+ * @param {JsonObject} mapping the mapping, as its file holds it
+ * @param {string} folderName the name of the folder of the mapping
+ * @param {boolean} ownFile whether the `file` of the mapping itself is a reference that the push refuses when it leaves the folder
+ * @returns {string | undefined} the words of the refusal, or undefined when every reference stays inside the folder
+ */
+function whyReferenceLeavesFolder(
+  mapping: JsonObject,
+  folderName: string,
+  ownFile: boolean
+): string | undefined {
+  const folder = `${MAPPINGS_FOLDER}/${folderName}`;
+  // the objects that hold a reference: the mapping itself, and every script below it
+  const holders: JsonObject[] = [];
+  if (ownFile && mapping.file) holders.push(mapping);
+  const left: unknown[] = Object.values(mapping);
+  while (left.length > 0) {
+    const value = left.pop();
+    if (Array.isArray(value)) {
+      left.push(...value);
+    } else if (typeof value === 'object' && value !== null) {
+      const node = value as JsonObject;
+      if (node.type === 'text/javascript' && node.file) {
+        holders.push(node);
+      } else {
+        left.push(...Object.values(node));
+      }
+    }
+  }
+  for (const holder of holders) {
+    try {
+      referencedFilePath(folder, holder.file as string);
+    } catch (error) {
+      return (error as Error).message;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The mappings that the folder `sync/mappings` holds, as the library will read them: the `name` of the JSON of each folder, with
+ * its placeholders filled in, and the JSON files that give no name (that cannot be read, that are not a JSON object, or hold no
+ * `name` that is a text), which make the library refuse the replacement of the `sync` configuration as a whole.
+ * @returns {Promise<{ names: string[]; unusable: string[] }>} the names, in the order of the folders, and the paths of the files that give none
+ */
+async function mappingsInFolder(): Promise<{
+  names: string[];
+  unusable: string[];
+}> {
+  const reader = fsFileSetReader(getWorkingDirectory());
+  const names: string[] = [];
+  const unusable: string[] = [];
+  for (const entry of (await reader.listDirectory(MAPPINGS_FOLDER)) ?? []) {
+    if (!entry.isDirectory) continue;
+    const scanned = await scannedEntry(
+      reader,
+      entry,
+      `${MAPPINGS_FOLDER}/${entry.name}/${entry.name}.json`,
+      frodo.state
+    );
+    const name = scanned.object?.name;
+    if (typeof name === 'string' && name !== '') names.push(name);
+    else unusable.push(scanned.path);
+  }
+  return { names, unusable };
+}
+
+/** What the guard of the replacement of the `sync` configuration needs from the command line. */
+export type ReplacementGuard = {
+  /** `-y, --yes`: replace without asking. */
+  yes?: boolean;
+  /** `-d, --dry-run`: say what would be replaced and deleted, and send nothing. */
+  dryRun?: boolean;
+};
+
+/**
+ * Whether a failure of the library comes from an answer that holds no list of mappings (it could not take the list apart): the
+ * library says so with an error of the language underneath, where a failed request has an HTTP error.
+ * @param {unknown} error the error that the library threw
+ * @returns {boolean} true if a `TypeError` is in the causes
+ */
+function holdsTypeError(error: unknown): boolean {
+  const queue: unknown[] = [error];
+  const visited = new Set<unknown>();
+  while (queue.length > 0) {
+    const current = queue.shift() as
+      { name?: unknown; originalErrors?: unknown } | undefined;
+    if (!current || typeof current !== 'object' || visited.has(current)) {
+      continue;
+    }
+    visited.add(current);
+    if (current.name === 'TypeError') return true;
+    if (Array.isArray(current.originalErrors)) {
+      queue.push(...current.originalErrors);
+    }
+  }
+  return false;
+}
+
+/**
+ * The mappings that the `sync` configuration of the tenant holds, by name. A configuration that holds no list of mappings (no
+ * `mappings` member, or one that is no list) holds none that a replacement could delete: the push is then the first set of
+ * mappings that it holds. A configuration that the tenant does not have is the library's to answer (it holds none).
+ * @returns {Promise<{ names: string[]; unnamed: number }>} the names, and how many mappings have no name that is a text (the replacement deletes those too)
+ * @throws {Error} if the configuration cannot be read
+ */
+async function tenantMappings(): Promise<{
+  names: string[];
+  unnamed: number;
+}> {
+  let mappings: MappingSkeleton[];
+  try {
+    mappings = await frodo.idm.mapping.readSyncMappings();
+  } catch (error) {
+    // an answer that holds no list of mappings: the library cannot take it apart, and the configuration says so itself
+    if (
+      !holdsTypeError(error) ||
+      Array.isArray((await frodo.idm.config.readConfigEntity('sync')).mappings)
+    ) {
+      throw error;
+    }
+    mappings = [];
+  }
+  const names = mappings
+    .map((mapping) => mapping.name)
+    .filter((name): name is string => typeof name === 'string' && name !== '');
+  return { names, unnamed: mappings.length - names.length };
+}
+
+/**
+ * The words for the mappings that the replacement would delete: their names, and how many have no name.
+ * @param {string[]} names the names of the mappings that the tenant holds and the folder lacks
+ * @param {number} unnamed how many mappings of the tenant have no name that is a text
+ * @returns {string} the words, `none` when there is none
+ */
+function deletedWords(names: string[], unnamed: number): string {
+  const shown = names.map(printable).join(', ');
+  const without = `${unnamed} mapping${unnamed === 1 ? '' : 's'} without a name`;
+  if (unnamed === 0) return shown === '' ? 'none' : shown;
+  return shown === '' ? without : `${shown} and ${without}`;
+}
+
+/**
+ * The guard of a push of all the mappings, which replaces the `sync` configuration of the tenant and so deletes the mappings
+ * that the folder lacks
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0037-a-command-that-can-delete-more-than-the-one-object-it-names-asks-first.md,
+ * a command that can delete more than the one object it names asks first). It reads the mappings of the tenant (`GET
+ * config/sync`) and the names that the folder holds, and:
+ * - with `--dry-run` says what would be replaced, added and deleted and asks the caller to check the folder as the push does,
+ *   without sending anything (`preview`);
+ * - with `--yes` asks nothing and reads nothing (the push is as it always was);
+ * - when the folder lacks no mapping that the tenant holds, or a file of the folder gives no name (the push fails by itself and
+ *   sends nothing), asks nothing; the tenant holds nothing that could be deleted when its `sync` configuration holds no list of
+ *   mappings;
+ * - otherwise asks, on a terminal, and refuses without one.
+ * @param {ReplacementGuard} guard what the command line said
+ * @param {{ names: string[]; unusable: string[] }} folderHeld optional: the mappings that the folder holds, when the caller has read them already. Default: read them here
+ * @returns {Promise<'go' | 'preview' | 'refused'>} `go` when the push may be made, `preview` when a dry run has said what it would replace and the folder is to be checked, `refused` when nothing was sent and the command fails (the reason is printed)
+ */
+async function guardOfReplacement(
+  guard: ReplacementGuard,
+  folderHeld?: { names: string[]; unusable: string[] }
+): Promise<'go' | 'preview' | 'refused'> {
+  if (guard.yes && !guard.dryRun) return 'go';
+  let held: { names: string[]; unnamed: number };
+  try {
+    held = await tenantMappings();
+  } catch (error) {
+    printError(error, 'Error reading the mappings of the tenant');
+    return 'refused';
+  }
+  const { names: tenant, unnamed } = held;
+  const { names: folder, unusable } = folderHeld ?? (await mappingsInFolder());
+  const deleted = tenant.filter((name) => !folder.includes(name));
+  const replaced = [...new Set(folder)].filter((name) => tenant.includes(name));
+  const added = [...new Set(folder)].filter((name) => !tenant.includes(name));
+  const shown = (names: string[]) =>
+    names.length > 0 ? names.map(printable).join(', ') : 'none';
+  const showPlan = async () => {
+    printMessage(
+      `The sync configuration of the tenant would be replaced with the mappings of the folder ${MAPPINGS_FOLDER}:\n` +
+        `  replaced (in both): ${shown(replaced)}\n` +
+        `  added (only in the folder): ${shown(added)}\n` +
+        `  deleted (only on the tenant): ${deletedWords(deleted, unnamed)}` +
+        (unusable.length > 0
+          ? `\n  cannot be used (the push would fail and send nothing): ${unusable.map(printable).join(', ')}`
+          : ''),
+      'info'
+    );
+    return true;
+  };
+  if (guard.dryRun) {
+    await showPlan();
+    return 'preview';
+  }
+  // a file that gives no name fails the replacement by itself, and nothing is sent: no question is worth asking
+  if (deleted.length + unnamed === 0 || unusable.length > 0) return 'go';
+  if (
+    !(await confirmBulkDelete({
+      what: `${deleted.length + unnamed} connector mapping${deleted.length + unnamed === 1 ? '' : 's'} that the tenant holds and the folder ${MAPPINGS_FOLDER} lacks (${deletedWords(deleted, unnamed)})`,
+      showPlan,
+    }))
+  ) {
+    printMessage('Nothing was sent.', 'info');
+    return 'refused';
+  }
+  return 'go';
+}
+
+/**
+ * The mappings that applications own in the working tree, when the tree uses the application layout.
+ * @returns {OwnedObjects | undefined} the owned objects of every realm of the tree, undefined when the tree does not use the layout
+ * @throws {Error} if the application folders of a realm cannot be read
+ */
+function ownedObjectsOfTree(): OwnedObjects | undefined {
+  const owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
+  owned?.loadAllRealmsOfTree(getWorkingDirectory());
+  return owned;
+}
+
+/**
+ * The guard of a command that pushes the mappings as one step of a larger run (the `connector-mappings` step of `push all-static`),
+ * asked before the first step of the run writes, so that a refusal leaves the tenant as it was. It asks the question of
+ * {@link configManagerImportMappings} when that step would replace the `sync` configuration of the tenant and delete a mapping
+ * that the folder lacks, with the same read, the same plan and the same words, and never otherwise:
+ * - with `--yes` it asks nothing and reads nothing;
+ * - a tree that uses the application layout writes the mappings one at a time and deletes none: no question;
+ * - a tree whose application folders cannot be read, a folder `sync/mappings` that cannot be listed, and a folder that holds no
+ *   mapping folder at all are the step's own business (it fails by itself, with its own words, or refuses the empty list, and
+ *   in each case sends nothing and deletes nothing): no question, and the other steps of the run go on as they always did.
+ * The caller asks only when the step is to run: a tree without the folder `sync/mappings` skips the step, and nothing is asked
+ * for it. The step itself then runs without a guard, as it always did. A dry run of the command does not come here: it never asks
+ * and sends nothing for any step (see {@link previewPushOfAllMappings}).
+ * @param {Pick<ReplacementGuard, 'yes'>} guard what the command line said (`yes`): a dry run of the command never comes here
+ * @returns {Promise<boolean>} true if the run may go on, false when nothing is to be sent (the reason is printed)
+ */
+export async function guardPushOfAllMappings(
+  guard: Pick<ReplacementGuard, 'yes'>
+): Promise<boolean> {
+  if (guard.yes) return true;
+  try {
+    // the application layout writes the mappings one at a time and deletes none
+    if (ownedObjectsOfTree()) return true;
+  } catch {
+    // the step reads the same folders and fails with its own words; it sends nothing
+    return true;
+  }
+  let held: { names: string[]; unusable: string[] };
+  try {
+    held = await mappingsInFolder();
+  } catch {
+    // the folder cannot be listed: the step fails by itself with its own words, and the other steps run (fail late)
+    return true;
+  }
+  // a folder with no mapping folder in it: the step refuses the empty list and sends nothing
+  if (held.names.length === 0) return true;
+  return (await guardOfReplacement(guard, held)) !== 'refused';
+}
+
+/**
+ * What `push all-static --dry-run` shows for the `connector-mappings` step: the dry run of the push of all the mappings, as
+ * `push connector-mappings --dry-run` makes it (see {@link configManagerImportMappings}): which mappings the replacement of the
+ * `sync` configuration would replace, add and delete, and the check of the folder as the push makes it, with the words and the
+ * answer of a push. It sends nothing, asks nothing and never needs a terminal. A tree that uses the application layout has
+ * nothing to show: its push writes the mappings one at a time and deletes none, so the step answers why, in one clause.
+ * @returns {Promise<boolean | string>} true when the plan was shown and the folder can be used, false when the folder check failed (the reason is printed), the reason why there is nothing to show
+ */
+export async function previewPushOfAllMappings(): Promise<boolean | string> {
+  try {
+    if (ownedObjectsOfTree()) {
+      return 'this tree keeps the mappings that applications own in their own folders, so a push adds them one at a time and deletes none';
+    }
+  } catch {
+    // the dry run of the push reads the same folders and fails with the words of a push
+  }
+  try {
+    return await configManagerImportMappings(undefined, { dryRun: true });
+  } catch (error) {
+    // the one thing that throws here is the listing of the folder `sync/mappings` (a file of that name, a folder that cannot be
+    // read): the step fails, and the push says it in the same words, because the library wraps the error of the reader
+    printError(
+      new FrodoError(`Error listing the folder ${MAPPINGS_FOLDER}`, error),
+      'Error importing connector mappings'
+    );
+    return false;
+  }
+}
+
+/**
+ * The name of a folder of the mappings that the folder `sync/mappings` does not hold, for the check of a dry run.
+ * @param {FileSetReader} reader the reader that the push is given
+ * @returns {Promise<string | undefined>} the name, or undefined when the folder holds no mapping folder at all (the push then fails by itself)
+ */
+async function refusedFolderName(
+  reader: FileSetReader
+): Promise<string | undefined> {
+  const listing = (await reader.listDirectory(MAPPINGS_FOLDER)) ?? [];
+  if (!listing.some((entry) => entry.isDirectory)) return undefined;
+  const taken = new Set(listing.map((entry) => entry.name));
+  let name = 'frodo-dry-run';
+  for (let place = 1; taken.has(name); place++) name = `frodo-dry-run-${place}`;
+  return name;
+}
+
+/**
+ * The reader of the check of a dry run: the folders of the mappings that the push would read, and one more that the reader does not
+ * hold (it lists no file, as a folder that is not there).
+ * The library reads every folder first and replaces the `sync` configuration only when each of them can be used, and a folder
+ * that holds no mapping cannot be used, so a file set that holds one makes it say, for each folder, why it cannot be used (or that
+ * another cannot), and send nothing. The check is the push, as far as the library goes before it asks for the ESVs that the files name.
+ * @param {FileSetReader} reader the reader that the push is given
+ * @param {string} refused the name of the folder that is not there (see {@link refusedFolderName})
+ * @returns {FileSetReader} the reader
+ */
+function readerThatRefusesOneFolder(
+  reader: FileSetReader,
+  refused: string
+): FileSetReader {
+  return {
+    readFile: (filePath) => reader.readFile(filePath),
+    listDirectory: async (listed) => {
+      const listing = await reader.listDirectory(listed);
+      if (listed !== MAPPINGS_FOLDER || listing === undefined) return listing;
+      return [...listing, { name: refused, isDirectory: true }];
+    },
+  };
+}
+
+/**
+ * Import all mappings in fr-config-manager format: the folders of `sync/mappings`, each with the script files that its JSON
+ * refers to, through the library's file-set push (`pushConnectorMappingsConfig`, run through `pushIntoFolder`).
+ * Pushing all the mappings of a tree that does not use the application layout replaces the `sync` configuration of the tenant
+ * (`replaceAll`) and so deletes the mappings that the folder lacks: with `guard` it first says what it would replace, add and
+ * delete, and asks on a terminal when it would delete (see {@link guardOfReplacement}); without `guard` (the step of `push
+ * all-static`, whose run asks before its first step writes: see {@link guardPushOfAllMappings}) it is the push that it always was. A push that names a mapping, or of a tree that uses the
+ * application layout, writes the mappings one at a time and deletes none.
  * In a tree that uses the application layout (decision record 0042) a mapping that an application
  * owns is not imported here: `push apps` imports it from the folder of the application. A
  * mapping that an application folder of any realm owns is named and skipped, which is not a
@@ -275,97 +690,144 @@ function getConnectorMappingImportData(file: string): object {
  * is imported. Such a tree does not hold the mappings that applications own, so pushing all mappings
  * adds them to the sync configuration of the tenant, one by one, instead of replacing it: replacing
  * it would delete the mappings of the applications.
- * A push that replaces the sync configuration refuses an empty list, which would delete every mapping.
+ * A push that replaces the sync configuration refuses an empty list, which would delete every mapping, and a
+ * folder that cannot be used (a mapping that has no `name`, two folders that hold one `name`, a script file that is not there, a
+ * reference to a file that leaves the folder, a file that is not JSON) fails the whole replacement: nothing is sent.
  * @param {string} name optional connector name to import
+ * @param {ReplacementGuard} guard optional: the guard of the replacement of the `sync` configuration (`-y`, `-d`). Default: none
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function configManagerImportMappings(
-  name?: string
+  name?: string,
+  guard?: ReplacementGuard
 ): Promise<boolean> {
+  let owned: OwnedObjects | undefined;
   try {
-    const owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
-    owned?.loadAllRealmsOfTree(getWorkingDirectory());
-    const skipIfOwned = (folderName: string, file: string): boolean => {
-      if (!owned) return false;
-      const mappingName = objectNameInFile(
-        file,
-        (content) => content?.name,
-        folderName
-      );
-      const owners = owned.ownersInAnyRealm('mapping', mappingName);
-      if (owners.length === 0) return false;
-      printMessage(
-        ownedObjectMessage('mapping', mappingName, owners, true, 'pushed'),
-        'info'
-      );
-      return true;
-    };
-    if (name) {
-      const jsonFilePath = objectFilePath(
-        objectFolderPath(getFilePath('sync/mappings'), name),
-        name
-      );
-      if (skipIfOwned(name, jsonFilePath)) return true;
-      // what the command line names must be there, and is said in plain words when it is not
-      if (!fs.existsSync(jsonFilePath)) {
-        printMessage(
-          `Connector mapping '${name}' not found: '${jsonFilePath}' does not exist.`,
-          'error'
-        );
-        return false;
-      }
-      const importData = getConnectorMappingImportData(jsonFilePath) as any;
-      await importSubConfigEntity('sync', importData);
-      return true;
-    } else {
-      const mappingDir = getFilePath('sync/mappings');
-      if (!fs.existsSync(mappingDir)) {
-        printMessage(
-          `No connector mappings to import: the folder '${mappingDir}' does not exist.`,
-          'error'
-        );
-        return false;
-      }
-      const mappingFiles = fs.readdirSync(mappingDir);
-      const importMappingData = {
-        idm: { sync: { _id: 'sync', mappings: [] as any } },
-      };
-      for (const mappingFile of mappingFiles) {
-        const jsonFilePath = getFilePath(
-          `sync/mappings/${mappingFile}/${mappingFile}.json`
-        );
-        if (skipIfOwned(mappingFile, jsonFilePath)) continue;
-        const importData = getConnectorMappingImportData(jsonFilePath) as any;
-        if (importData.file) {
-          const scriptPath = getFilePath(
-            referencedFilePath(`sync/mappings/${mappingFile}`, importData.file)
-          );
-          importData.source = fs.readFileSync(scriptPath, 'utf8');
-          delete importData.file;
-        }
-        importMappingData.idm.sync.mappings.push(importData);
-      }
-      if (owned) {
-        for (const mapping of importMappingData.idm.sync.mappings) {
-          await importSubConfigEntity('sync', mapping);
-        }
-      } else {
-        if (importMappingData.idm.sync.mappings.length === 0) {
-          // replacing the sync configuration with an empty list would delete every mapping of the tenant
-          printMessage(
-            'The sync/mappings folder holds no connector mapping: nothing was sent, because pushing it would write an empty list of mappings to the tenant.',
-            'error'
-          );
-          return false;
-        }
-        await importConfigEntities(importMappingData);
-      }
-    }
-    return true;
+    // `.` and `..` name no mapping: the words of a pull
+    if (name) nameInFolder(name);
+    owned = ownedObjectsOfTree();
   } catch (error) {
     printError(error, `Error importing mappings from files`);
+    return false;
   }
-  return false;
+  const mappingDir = getFilePath(MAPPINGS_FOLDER);
+  if (!fs.existsSync(mappingDir)) {
+    printMessage(
+      `No connector mappings to import: the folder '${mappingDir}' does not exist.`,
+      'error'
+    );
+    return false;
+  }
+  // all the mappings of a tree that has no mappings of applications replace the stored configuration
+  const replaceAll = !name && !owned;
+  if (guard?.dryRun && !replaceAll) {
+    printMessage(
+      '--dry-run only shows what a push of all the mappings would replace and delete, because it replaces the sync configuration. This push writes the mappings one at a time (one mapping was named with -i, or the tree keeps the mappings that applications own in their own folders) and deletes none, so there is nothing to preview. Leave --dry-run out to push.',
+      'error'
+    );
+    return false;
+  }
+  // a dry run says what would be replaced and then checks the folder as the push does, and sends nothing: whatever the guard says
+  const dryRun = guard?.dryRun === true && replaceAll;
+  if (guard && replaceAll) {
+    if ((await guardOfReplacement(guard)) === 'refused') return false;
+  }
+  const run = new OperationRun({ unit: 'mapping', allowFailures: false });
+  const seen = nothingSeen();
+  const succeeded = await pushIntoFolder(
+    async (reader) => {
+      const narrowed = readerOfObjectFolders(
+        reader,
+        MAPPINGS_FOLDER,
+        name || owned
+          ? (mapping) => {
+              const mappingName =
+                typeof mapping.name === 'string' ? mapping.name : undefined;
+              // the name that was given is found even when an application owns the mapping
+              const named = !name || mapping.name === name;
+              if (!named) return { keep: false, found: false };
+              const owners =
+                owned && mappingName !== undefined
+                  ? owned.ownersInAnyRealm('mapping', mappingName)
+                  : [];
+              if (owners.length > 0) {
+                printMessage(
+                  ownedObjectMessage(
+                    'mapping',
+                    mappingName as string,
+                    owners,
+                    true,
+                    'pushed'
+                  ),
+                  'info'
+                );
+                return { keep: false, found: true };
+              }
+              return { keep: true, found: true };
+            }
+          : undefined,
+        seen,
+        pushSurroundings(),
+        {
+          named: name !== undefined,
+          idProperty: 'name',
+          refusal: (mapping, folderName) =>
+            whyReferenceLeavesFolder(mapping, folderName, !name),
+        }
+      );
+      if (!dryRun) {
+        return frodo.idm.mapping.pushConnectorMappingsConfig(
+          narrowed,
+          replaceAll
+        );
+      }
+      // the push, with one folder more that holds no file (the library cannot use it): the library then checks every folder and sends nothing
+      const refused = await refusedFolderName(narrowed);
+      const outcomes = await frodo.idm.mapping.pushConnectorMappingsConfig(
+        refused === undefined
+          ? narrowed
+          : readerThatRefusesOneFolder(narrowed, refused),
+        true
+      );
+      const real = outcomes.filter(
+        (outcome) =>
+          refused === undefined ||
+          !String(outcome.id).includes(`${MAPPINGS_FOLDER}/${refused}/`)
+      );
+      // every folder that has an error of its own is told as the push tells it; when none has, the folder can be used
+      return real.some(
+        (outcome) =>
+          outcome.error &&
+          !causeOf(outcome.error).startsWith('Nothing was sent')
+      )
+        ? real
+        : [];
+    },
+    'connector mappings',
+    run
+  );
+  const finished = (ok: boolean) => {
+    if (dryRun) {
+      printMessage(
+        '\nDry run: nothing was replaced and nothing was pushed. The ESV placeholders that the files name are not checked against the ESVs of the tenant: the push does that.',
+        'info'
+      );
+    }
+    return ok;
+  };
+  if (succeeded === undefined) return finished(false);
+  for (const left of seen.leftOut) {
+    printMessage(leftAloneWords(printable(left), 'connector mapping'), 'warn');
+  }
+  // a folder that could not be read may have been the named one: its failure says so
+  if (name && !seen.found && !run.hasFailures) {
+    printMessage(
+      `Connector mapping '${name}' not found: no folder of ${mappingDir} holds the name '${name}'.`,
+      'error'
+    );
+    return false;
+  }
+  return finished(run.finish());
 }
 
 /**
