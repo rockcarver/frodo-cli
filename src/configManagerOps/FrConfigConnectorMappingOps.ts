@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import {
   frodo,
+  FrodoError,
   type FileSetReader,
   type MappingReference,
   type MappingSkeleton,
@@ -501,10 +502,12 @@ function deletedWords(names: string[], unnamed: number): string {
  *   mappings;
  * - otherwise asks, on a terminal, and refuses without one.
  * @param {ReplacementGuard} guard what the command line said
+ * @param {{ names: string[]; unusable: string[] }} folderHeld optional: the mappings that the folder holds, when the caller has read them already. Default: read them here
  * @returns {Promise<'go' | 'preview' | 'refused'>} `go` when the push may be made, `preview` when a dry run has said what it would replace and the folder is to be checked, `refused` when nothing was sent and the command fails (the reason is printed)
  */
 async function guardOfReplacement(
-  guard: ReplacementGuard
+  guard: ReplacementGuard,
+  folderHeld?: { names: string[]; unusable: string[] }
 ): Promise<'go' | 'preview' | 'refused'> {
   if (guard.yes && !guard.dryRun) return 'go';
   let held: { names: string[]; unnamed: number };
@@ -515,7 +518,7 @@ async function guardOfReplacement(
     return 'refused';
   }
   const { names: tenant, unnamed } = held;
-  const { names: folder, unusable } = await mappingsInFolder();
+  const { names: folder, unusable } = folderHeld ?? (await mappingsInFolder());
   const deleted = tenant.filter((name) => !folder.includes(name));
   const replaced = [...new Set(folder)].filter((name) => tenant.includes(name));
   const added = [...new Set(folder)].filter((name) => !tenant.includes(name));
@@ -550,6 +553,85 @@ async function guardOfReplacement(
     return 'refused';
   }
   return 'go';
+}
+
+/**
+ * The mappings that applications own in the working tree, when the tree uses the application layout.
+ * @returns {OwnedObjects | undefined} the owned objects of every realm of the tree, undefined when the tree does not use the layout
+ * @throws {Error} if the application folders of a realm cannot be read
+ */
+function ownedObjectsOfTree(): OwnedObjects | undefined {
+  const owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
+  owned?.loadAllRealmsOfTree(getWorkingDirectory());
+  return owned;
+}
+
+/**
+ * The guard of a command that pushes the mappings as one step of a larger run (the `connector-mappings` step of `push all-static`),
+ * asked before the first step of the run writes, so that a refusal leaves the tenant as it was. It asks the question of
+ * {@link configManagerImportMappings} when that step would replace the `sync` configuration of the tenant and delete a mapping
+ * that the folder lacks, with the same read, the same plan and the same words, and never otherwise:
+ * - with `--yes` it asks nothing and reads nothing;
+ * - a tree that uses the application layout writes the mappings one at a time and deletes none: no question;
+ * - a tree whose application folders cannot be read, a folder `sync/mappings` that cannot be listed, and a folder that holds no
+ *   mapping folder at all are the step's own business (it fails by itself, with its own words, or refuses the empty list, and
+ *   in each case sends nothing and deletes nothing): no question, and the other steps of the run go on as they always did.
+ * The caller asks only when the step is to run: a tree without the folder `sync/mappings` skips the step, and nothing is asked
+ * for it. The step itself then runs without a guard, as it always did. A dry run of the command does not come here: it never asks
+ * and sends nothing for any step (see {@link previewPushOfAllMappings}).
+ * @param {Pick<ReplacementGuard, 'yes'>} guard what the command line said (`yes`): a dry run of the command never comes here
+ * @returns {Promise<boolean>} true if the run may go on, false when nothing is to be sent (the reason is printed)
+ */
+export async function guardPushOfAllMappings(
+  guard: Pick<ReplacementGuard, 'yes'>
+): Promise<boolean> {
+  if (guard.yes) return true;
+  try {
+    // the application layout writes the mappings one at a time and deletes none
+    if (ownedObjectsOfTree()) return true;
+  } catch {
+    // the step reads the same folders and fails with its own words; it sends nothing
+    return true;
+  }
+  let held: { names: string[]; unusable: string[] };
+  try {
+    held = await mappingsInFolder();
+  } catch {
+    // the folder cannot be listed: the step fails by itself with its own words, and the other steps run (fail late)
+    return true;
+  }
+  // a folder with no mapping folder in it: the step refuses the empty list and sends nothing
+  if (held.names.length === 0) return true;
+  return (await guardOfReplacement(guard, held)) !== 'refused';
+}
+
+/**
+ * What `push all-static --dry-run` shows for the `connector-mappings` step: the dry run of the push of all the mappings, as
+ * `push connector-mappings --dry-run` makes it (see {@link configManagerImportMappings}): which mappings the replacement of the
+ * `sync` configuration would replace, add and delete, and the check of the folder as the push makes it, with the words and the
+ * answer of a push. It sends nothing, asks nothing and never needs a terminal. A tree that uses the application layout has
+ * nothing to show: its push writes the mappings one at a time and deletes none, so the step answers why, in one clause.
+ * @returns {Promise<boolean | string>} true when the plan was shown and the folder can be used, false when the folder check failed (the reason is printed), the reason why there is nothing to show
+ */
+export async function previewPushOfAllMappings(): Promise<boolean | string> {
+  try {
+    if (ownedObjectsOfTree()) {
+      return 'this tree keeps the mappings that applications own in their own folders, so a push adds them one at a time and deletes none';
+    }
+  } catch {
+    // the dry run of the push reads the same folders and fails with the words of a push
+  }
+  try {
+    return await configManagerImportMappings(undefined, { dryRun: true });
+  } catch (error) {
+    // the one thing that throws here is the listing of the folder `sync/mappings` (a file of that name, a folder that cannot be
+    // read): the step fails, and the push says it in the same words, because the library wraps the error of the reader
+    printError(
+      new FrodoError(`Error listing the folder ${MAPPINGS_FOLDER}`, error),
+      'Error importing connector mappings'
+    );
+    return false;
+  }
 }
 
 /**
@@ -597,8 +679,8 @@ function readerThatRefusesOneFolder(
  * refers to, through the library's file-set push (`pushConnectorMappingsConfig`, run through `pushIntoFolder`).
  * Pushing all the mappings of a tree that does not use the application layout replaces the `sync` configuration of the tenant
  * (`replaceAll`) and so deletes the mappings that the folder lacks: with `guard` it first says what it would replace, add and
- * delete, and asks on a terminal when it would delete (see {@link guardOfReplacement}); without `guard` (the steps of `push
- * all-static` and `pull all`) it is the push that it always was. A push that names a mapping, or of a tree that uses the
+ * delete, and asks on a terminal when it would delete (see {@link guardOfReplacement}); without `guard` (the step of `push
+ * all-static`, whose run asks before its first step writes: see {@link guardPushOfAllMappings}) it is the push that it always was. A push that names a mapping, or of a tree that uses the
  * application layout, writes the mappings one at a time and deletes none.
  * In a tree that uses the application layout (decision record 0042) a mapping that an application
  * owns is not imported here: `push apps` imports it from the folder of the application. A
@@ -623,8 +705,7 @@ export async function configManagerImportMappings(
   try {
     // `.` and `..` name no mapping: the words of a pull
     if (name) nameInFolder(name);
-    owned = skipsOwnedObjects() ? new OwnedObjects() : undefined;
-    owned?.loadAllRealmsOfTree(getWorkingDirectory());
+    owned = ownedObjectsOfTree();
   } catch (error) {
     printError(error, `Error importing mappings from files`);
     return false;
