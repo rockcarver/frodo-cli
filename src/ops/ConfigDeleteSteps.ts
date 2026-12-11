@@ -325,6 +325,8 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     phase: 'global',
     category: 'dynamic',
     deployments: CLOUD_FORGEOPS,
+    // the step checks every listed id first (a role whose id is not a plain name is one failed item, in the plan as in
+    // the run) and then calls the delete of all roles that `role delete -a` runs, `deleteRoles`, for the others
     composes: 'role delete -a',
     never: ['internal system roles'],
     sparesBaseline: false,

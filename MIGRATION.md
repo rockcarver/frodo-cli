@@ -988,8 +988,12 @@ https://github.com/rockcarver/frodo-lib/issues/1153.
 **New command: `frodo role delete`** deletes one internal role, or all of them
 except the internal system roles. Before, nothing in frodo deleted an internal
 role: `frodo role` had `export`, `import` and `list`, and `frodo config delete`
-had no type for them. `frodo config delete --all` deletes them now, with the
-delete of all roles that `-a` runs (the step of the internal roles).
+had no type for them. `frodo config delete --all` deletes them now (the step
+of the internal roles): it first checks that each listed id is a plain name, and
+names one that is not (a `;`, a text direction control or an invisible separator
+among them) as a failed item, in the plan as in the run, which
+`--allow-failures` forgives and for which no request is sent, and then runs the
+delete of all roles that `-a` runs for the others.
 `-i, --role-id <role-id>` and `-n, --role-name <role-name>` name one role and
 are matched exactly and case-sensitively against the roles of the tenant; one
 that is not there exits with code 1, also with `-d` and with
