@@ -114,7 +114,7 @@ describe('the credential that the library logged in with is the one that frodo_d
     ],
     [
       'a cached browser session reused: a user name held and no password',
-      { held: { setUsername: 'operator@example.com' }, source: 'browser' },
+      { held: { setUsername: 'operator-subject' }, source: 'browser' },
       'state-config',
       'browser',
     ],
