@@ -27,7 +27,7 @@ import {
  * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
  * name that is too long, a folder that is renamed, two folders that hold one id; the table of ConfigManagerConnectorSideFakeTenant.test.js
  * does the same for the connector definitions and the connector mappings, and the table of ConfigManagerStaticTypesFakeTenant.test.js for the
- * authentication settings, the password policy and the organization privileges: a realm with a very long name).
+ * authentication settings, the password policy, the organization privileges and the secret mappings: a realm with a very long name).
  */
 
 import { CLI_ONLY, GOLDEN } from './FileNameVectors.js';
@@ -85,7 +85,6 @@ const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const scripts = await ops('FrConfigScriptOps');
 const emailTemplates = await ops('FrConfigEmailTemplatesOps');
-const secretMappings = await ops('FrConfigSecretMappingsOps');
 const services = await ops('FrConfigServiceOps');
 const themes = await ops('FrConfigThemeOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
@@ -548,23 +547,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
           .sort(),
       // the content of a script is a file that the file of the script refers to: it keeps its name
       rename: () => renameFiles('realms/alpha/scripts/scripts-config'),
-    },
-    {
-      family: 'secret mappings',
-      arrange: (id = LONG) =>
-        facade.secretStore.readSecretStoreMappings.mockResolvedValue([
-          { _id: id },
-          { _id: 'plain' },
-        ]),
-      pull: () =>
-        secretMappings.configManagerExportSecretMappings(undefined, 'alpha'),
-      push: (name) =>
-        secretMappings.configManagerImportSecretMappings(name, 'alpha'),
-      sent: () =>
-        facade.secretStore.updateSecretStoreMapping.mock.calls
-          .map(([, , mapping]) => JSON.stringify(mapping))
-          .sort(),
-      rename: () => renameFiles('realms/alpha/secret-mappings'),
     },
     {
       family: 'services',

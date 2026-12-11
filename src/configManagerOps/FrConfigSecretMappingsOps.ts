@@ -1,200 +1,202 @@
-import fs from 'fs';
-import path from 'path';
 import {
   frodo,
-  state,
-  type SecretStoreMappingSkeleton,
+  type FileSetReader,
+  type PullResult,
 } from '@rockcarver/frodo-lib';
+import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
 import {
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-  realmFolderOf,
-} from '../utils/ConfigTreePath';
-import { printError, printMessage, verboseMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { realmList } from '../utils/FrConfig';
+  narrowedFilePull,
+  nothingSeenOfFiles,
+  readerOfFiles,
+  withoutEmptyFolders,
+  type FilesSeen,
+} from '../ops/FlatFileNarrowing';
+import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
+import { realmFolderOf } from '../utils/ConfigTreePath';
+import { printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
-const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
-const { readSecretStoreMappings, updateSecretStoreMapping } = frodo.secretStore;
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 
-const constants = frodo.utils.constants;
-const { DEFAULT_REALM_KEY } = constants;
+/**
+ * The secret mappings of the ESV secret store: pull and push.
+ *
+ * The pull and the push are the library's file-set functions (`pullSecretMappingsConfig`, `pushSecretMappingsConfig`), run
+ * through `pullToFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two
+ * commands and the steps of `pull all`, `pull all-static` and `push all-static` call. The library takes the realm itself and
+ * has no way to name one mapping, so the CLI narrows what the library gives (a pull keeps the file of the named mapping) and
+ * what the library may read (a push lists the file of the named mapping only), which goes when the library takes the name
+ * itself (`src/ops/FlatFileNarrowing.ts`). The id of a mapping is the `_id` that its file holds, never the name of the file.
+ * A named realm without its folder of mappings fails the push whatever `--allow-failures` says, with the words that the command
+ * has always used.
+ */
 
-const ESV_SECRET_STORE_ID = 'ESV';
-const ESV_SECRET_STORE_TYPE = 'GoogleSecretManagerSecretStoreProvider';
+/** The realm that a command names, or undefined for every realm (the default realm key is no name). */
+const namedRealm = (realm?: string): string | undefined =>
+  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+
+/** A folder of the mappings of one realm in the file set of the library: `realms/<realm folder>/secret-mappings`. */
+const MAPPINGS_FOLDER = /^realms\/[^/]+\/secret-mappings$/;
+
+/**
+ * What a pull gave, cut down to the one mapping that was named: its file (in every realm that has it), the findings about its id
+ * (the id of a finding is `<realm folder>/<id>`) and the findings about a realm or the list of realms, which are what a run
+ * that names a mapping still has to fail for (a realm that cannot be read may have been the one that holds it).
+ * @param {PullResult} pulled what the library gave for every mapping
+ * @param {string} name the id of the mapping that was named
+ * @returns {PullResult} the files and the findings of that mapping
+ */
+function narrowedMappingsPull(pulled: PullResult, name: string): PullResult {
+  const narrowed = narrowedFilePull(pulled, name);
+  return {
+    fileSet: narrowed.fileSet,
+    findings: pulled.findings.filter((finding) => {
+      const slash = finding.id.indexOf('/');
+      return slash === -1 || finding.id.slice(slash + 1) === name;
+    }),
+  };
+}
 
 /**
  * Export all secret-mappings for ESV secret store
- * @param {string} name the name of the mapping to export
+ * @param {string} name the id of the one mapping to export; every mapping when omitted
  * @param {string} realm the name of the realm to export from
  * @param {boolean} allowFailures True to succeed although some secret mappings could not be exported (the failures are still summarised)
  * @returns {Promise<boolean>} true if successful, false otherwise. A secret mapping or a realm that cannot be exported does not stop the others; the result is false if any failed, unless failures are allowed. A named secret mapping that exists in none of the realms fails the command whatever the option says; nothing to export is a success.
  */
 export async function configManagerExportSecretMappings(
-  name?,
-  realm?,
+  name?: string,
+  realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    const realms =
-      realm && realm !== DEFAULT_REALM_KEY ? [realm] : await realmList();
-    const run = new OperationRun({ unit: 'secret mapping', allowFailures });
-    let found = false;
-    const pulledPaths = new PulledPaths();
-    for (const currentRealm of realms) {
-      if (currentRealm === '/') continue;
-      // the tenant names the realm: it is the name of a folder here, never a path
-      const realmDir = run.deriveOrFail(
-        `realm ${currentRealm}`,
-        () => realmFolderOf(currentRealm),
-        'Its secret mappings are not pulled.'
+  let addressed = true;
+  const succeeded = await pullToFolder(
+    async () => {
+      let pulled = withoutNotOfType(
+        await frodo.secretStore.pullSecretMappingsConfig(namedRealm(realm))
       );
-      if (realmDir === undefined) continue;
-      state.setRealm(currentRealm);
-      let mappings: SecretStoreMappingSkeleton[];
-      try {
-        mappings = await readSecretStoreMappings(
-          ESV_SECRET_STORE_ID,
-          ESV_SECRET_STORE_TYPE,
-          false
-        );
-      } catch (error) {
-        printError(
-          error,
-          `Error reading the secret mappings of realm '${currentRealm}'`
-        );
-        run.recordFailure(`realm ${currentRealm}`, causeOf(error));
-        continue;
+      if (name) {
+        pulled = narrowedMappingsPull(pulled, name);
+        // a realm that has no mappings store is only a notice for the library: what was named has to exist
+        addressed =
+          pulled.fileSet.files.length > 0 ||
+          pulled.findings.some((finding) => finding.kind !== 'notice');
       }
-      for (const mapping of mappings) {
-        if (name && name !== mapping._id) {
-          continue;
-        }
-        found = true;
-        try {
-          pulledPaths.owner = mapping._id;
-          const fileName = `realms/${realmDir}/secret-mappings/${nameInFolder(mapping._id)}.json`;
-          saveJsonToFile(
-            mapping,
-            getFilePath(pulledFilePath(fileName, pulledPaths), true),
-            false,
-            true
-          );
-          run.recordSuccess();
-        } catch (error) {
-          printError(
-            error,
-            `Error exporting secret mapping '${mapping._id}' of realm '${currentRealm}'`
-          );
-          run.recordFailure(
-            `${mapping._id} in realm ${currentRealm}`,
-            causeOf(error)
-          );
-        }
-      }
-    }
-    // a named secret mapping that is nowhere is not an operation that failed
-    // among others: it fails the command whatever --allow-failures says
-    const notFound = !!name && !found && !run.hasFailures;
-    if (notFound) {
-      printMessage(`Secret mapping '${name}' not found.`, 'error');
-    }
-    return run.finish() && !notFound;
-  } catch (error) {
-    printError(error, `Error exporting secret mappings`);
+      return withoutEmptyFolders(pulled);
+    },
+    'secret mappings',
+    { unit: 'secret mapping', allowFailures }
+  );
+  if (!addressed) {
+    printMessage(
+      `Secret mapping '${printable(name ?? '')}' not found.`,
+      'error'
+    );
+    return false;
   }
-  return false;
+  return succeeded;
 }
 
 /**
- * Import all secret-mappings for ESV secret store
- * @param {string} name the name of the mapping to import
+ * The reader that a push of the secret mappings is given: for the folder of the mappings of each realm that the library lists, the
+ * reader of the working directory narrowed to the mapping that was named (when one was), with what it met kept in a record of
+ * its own, so that a file that cannot be read is left alone only when the mapping that was named is in the same folder.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {string | undefined} name the id of the mapping that was named
+ * @param {FilesSeen[]} seen where a record of each folder that was listed is put
+ * @returns {FileSetReader} the reader for the library
+ */
+function readerOfMappings(
+  reader: FileSetReader,
+  name: string | undefined,
+  seen: FilesSeen[]
+): FileSetReader {
+  const folders = new Map<string, FileSetReader>();
+  const choose =
+    name === undefined
+      ? undefined
+      : (mapping: { _id?: unknown }) => {
+          const found = mapping._id === name;
+          return { keep: found, found };
+        };
+  return {
+    readFile: (filePath) =>
+      (
+        folders.get(filePath.slice(0, filePath.lastIndexOf('/'))) ?? reader
+      ).readFile(filePath),
+    listDirectory: async (listed) => {
+      if (!MAPPINGS_FOLDER.test(listed)) return reader.listDirectory(listed);
+      const met = nothingSeenOfFiles();
+      seen.push(met);
+      const scoped = readerOfFiles(reader, listed, choose, met, frodo.state, {
+        named: name !== undefined,
+      });
+      folders.set(listed, scoped);
+      return scoped.listDirectory(listed);
+    },
+  };
+}
+
+/**
+ * Import all secret-mappings for ESV secret store, or the one that is named. A file has to hold the id of its mapping (the
+ * library refuses a file that holds none, one that holds more than one name, and one whose `secretId` is another text), and the
+ * name that is given is found by the `_id` that a file holds. Every file is imported even when another one failed, and one
+ * summary names the failed ones.
+ * @param {string} name the id of the mapping to import; every mapping when omitted
  * @param {string} realm the name of the realm to import to
  * @param {boolean} allowFailures True to succeed although some secret mappings could not be imported (the failures are still summarised)
- * @returns {Promise<boolean>} true if successful, false otherwise. A secret mapping that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a secret-mappings folder, and a named secret mapping that is in no file, fail the command whatever the option says. A realm of the tenant without a folder has nothing to push and is skipped.
+ * @returns {Promise<boolean>} true if successful, false otherwise. A secret mapping that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a secret-mappings folder, and a named secret mapping that is in no file, fail the command whatever the option says.
  */
 export async function configManagerImportSecretMappings(
   name?: string,
   realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    const named = !!realm && realm !== DEFAULT_REALM_KEY;
-    const realms = named ? [realm] : await realmList();
-    const run = new OperationRun({ unit: 'secret mapping', allowFailures });
-    let found = false;
-    let missingNamedFolder = false;
-
-    for (const currentRealm of realms) {
-      if (currentRealm === '/') continue;
-
-      state.setRealm(currentRealm);
-
-      const dir = getFilePath(`realms/${currentRealm}/secret-mappings/`);
-      if (!fs.existsSync(dir)) {
-        if (named) {
-          printMessage(
-            `There is no secret-mappings folder for realm '${currentRealm}': expected '${dir}'.`,
-            'error'
-          );
-          missingNamedFolder = true;
-        } else {
-          verboseMessage(
-            `Skipping realm '${currentRealm}': no secret-mappings folder '${dir}'.`
-          );
-        }
-        continue;
-      }
-
-      const configFiles = fs
-        .readdirSync(dir)
-        .filter((f) => path.extname(f) === '.json');
-
-      for (const configFile of configFiles) {
-        let label = configFile;
+  const named = namedRealm(realm);
+  const run = new OperationRun({ unit: 'secret mapping', allowFailures });
+  const seen: FilesSeen[] = [];
+  let missing: string | undefined;
+  const succeeded = await pushIntoFolder(
+    async (reader) => {
+      if (named !== undefined) {
+        let folder: string | undefined;
         try {
-          const importData = readJsonFile(
-            path.join(dir, configFile)
-          ) as SecretStoreMappingSkeleton;
-          label = importData._id ?? configFile;
-
-          if (name && name !== importData._id) continue;
-          found = true;
-
-          delete importData._rev;
-
-          await updateSecretStoreMapping(
-            ESV_SECRET_STORE_ID,
-            ESV_SECRET_STORE_TYPE,
-            importData,
-            false
-          );
-          run.recordSuccess();
-        } catch (error) {
-          printError(
-            error,
-            `Error importing secret mapping '${label}' of realm '${currentRealm}'`
-          );
-          run.recordFailure(
-            `${label} in realm ${currentRealm}`,
-            causeOf(error)
-          );
+          folder = `realms/${realmFolderOf(named)}/secret-mappings`;
+        } catch {
+          // the realm is no name of a folder: the library refuses it, with its words
+          folder = undefined;
+        }
+        if (
+          folder !== undefined &&
+          (await reader.listDirectory(folder)) === undefined
+        ) {
+          missing = `There is no secret-mappings folder for realm '${named}': expected '${frodo.utils.getFilePath(`${folder}/`)}'.`;
+          return [];
         }
       }
-    }
-    // a named realm without its folder, or a named secret mapping that is in no
-    // file, is not an operation that failed among others: it fails the command
-    // whatever --allow-failures says
-    const notFound =
-      !!name && !found && !missingNamedFolder && !run.hasFailures;
-    if (notFound) {
-      printMessage(`Secret mapping '${name}' not found.`, 'error');
-    }
-    return run.finish() && !missingNamedFolder && !notFound;
-  } catch (error) {
-    printError(error, `Error importing secret mappings`);
+      return frodo.secretStore.pushSecretMappingsConfig(
+        readerOfMappings(reader, name || undefined, seen),
+        named
+      );
+    },
+    'secret mappings',
+    run
+  );
+  if (succeeded === undefined) return false;
+  for (const left of seen.flatMap((met) => met.leftOut)) {
+    printMessage(leftAloneWords(printable(left), 'secret mapping'), 'warn');
+  }
+  if (missing !== undefined) {
+    printMessage(missing, 'error');
     return false;
   }
+  // a file that could not be read may have been the named one: its failure says so
+  if (name && !seen.some((met) => met.found) && !run.hasFailures) {
+    printMessage(`Secret mapping '${printable(name)}' not found.`, 'error');
+    return false;
+  }
+  return run.finish();
 }

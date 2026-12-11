@@ -23,9 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy and the organization privileges: the section `hostile spellings`) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges and the secret mappings: the section `hostile spellings`) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -107,7 +107,6 @@ const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const raw = await ops('FrConfigRawOps');
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
-const secretMappings = await ops('FrConfigSecretMappingsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
 const telemetry = await ops('FrConfigTelemetryOps');
@@ -812,17 +811,6 @@ const FAMILIES = [
     nonames: ['CON', 'nul.txt'],
   },
   {
-    family: 'secret mappings',
-    under: 'realms/alpha/secret-mappings',
-    arrange: (values) =>
-      facade.secretStore.readSecretStoreMappings.mockResolvedValue(
-        values.map((name) => ({ _id: name }))
-      ),
-    run: () =>
-      secretMappings.configManagerExportSecretMappings(undefined, 'alpha'),
-    files: (n) => [`realms/alpha/secret-mappings/${n}.json`],
-  },
-  {
     family: 'secrets',
     under: 'esvs/secrets',
     arrange: (values) => {
@@ -1116,16 +1104,6 @@ const REALM_FAMILIES = [
     files: (realm) => [
       `realms/${realm}/realm-config/agents/OAuth2Client/one.json`,
     ],
-  },
-  {
-    family: 'secret mappings',
-    derives: true,
-    arrange: () =>
-      facade.secretStore.readSecretStoreMappings.mockResolvedValue([
-        { _id: 'm' },
-      ]),
-    run: () => secretMappings.configManagerExportSecretMappings(),
-    files: (realm) => [`realms/${realm}/secret-mappings/m.json`],
   },
   {
     family: 'journeys',

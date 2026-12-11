@@ -16364,10 +16364,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: a mapping named ..: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error exporting secret mapping '..' of realm 'alpha'
-'..' does not name an object: an id or a name is not a path
+secret mappings 'alpha/..': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 secret mappings failed:
-  - .. in realm alpha: '..' does not name an object: an id or a name is not a path",
+  - alpha/..: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -16449,7 +16448,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: a mapping whose id holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'alpha/esv-a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 secret mappings failed:
+  - alpha/esv-a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -16457,21 +16459,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: a mapping whose id holds a slash: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/secret-mappings/esv-a%2Fb.json": "{
-  "_id": "esv-a/b",
-  "aliases": [
-    "x"
-  ],
-  "secretId": "esv-a/b"
-}
-",
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
@@ -16504,7 +16498,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
-    "uses \${ZION_A} and \\\\\${ZION_B}"
+    "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}"
   ],
   "secretId": "esv-zion"
 }
@@ -16960,11 +16954,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the file of a mapping is a folder and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error exporting secret mapping 'esv-matrix' of realm 'alpha'
-Error saving realms/alpha/secret-mappings/esv-matrix.json
-  EISDIR: illegal operation on a directory, open 'realms/alpha/secret-mappings/esv-matrix.json'
+Error exporting secret mappings
+Error writing realms/alpha/secret-mappings/esv-matrix.json
+  The path 'realms/alpha/secret-mappings/esv-matrix.json' is a folder, not a file.
 1 of 3 secret mappings failed:
-  - esv-matrix in realm alpha: EISDIR: illegal operation on a directory, open 'realms/alpha/secret-mappings/esv-matrix.json'
+  - realms/alpha/secret-mappings/esv-matrix.json: The path 'realms/alpha/secret-mappings/esv-matrix.json' is a folder, not a file.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -17003,11 +16997,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the file of a mapping is a folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error exporting secret mapping 'esv-matrix' of realm 'alpha'
-Error saving realms/alpha/secret-mappings/esv-matrix.json
-  EISDIR: illegal operation on a directory, open 'realms/alpha/secret-mappings/esv-matrix.json'
+Error exporting secret mappings
+Error writing realms/alpha/secret-mappings/esv-matrix.json
+  The path 'realms/alpha/secret-mappings/esv-matrix.json' is a folder, not a file.
 1 of 3 secret mappings failed:
-  - esv-matrix in realm alpha: EISDIR: illegal operation on a directory, open 'realms/alpha/secret-mappings/esv-matrix.json'",
+  - realms/alpha/secret-mappings/esv-matrix.json: The path 'realms/alpha/secret-mappings/esv-matrix.json' is a folder, not a file.",
   "stdout": "",
 }
 `;
@@ -17122,7 +17116,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "%2e%2e": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'alpha/%2e%2e': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 secret mappings failed:
+  - alpha/%2e%2e: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -17130,21 +17127,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "%2e%2e": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/secret-mappings/%2e%2e.json": "{
-  "_id": "%2e%2e",
-  "aliases": [
-    "x"
-  ],
-  "secretId": "%2e%2e"
-}
-",
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
@@ -17160,10 +17149,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping ".": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error exporting secret mapping '.' of realm 'alpha'
-'.' does not name an object: an id or a name is not a path
+secret mappings 'alpha/.': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 secret mappings failed:
-  - . in realm alpha: '.' does not name an object: an id or a name is not a path",
+  - alpha/.: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -17193,10 +17181,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "..": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error exporting secret mapping '..' of realm 'alpha'
-'..' does not name an object: an id or a name is not a path
+secret mappings 'alpha/..': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 2 secret mappings failed:
-  - .. in realm alpha: '..' does not name an object: an id or a name is not a path",
+  - alpha/..: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -17225,7 +17212,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "../x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'alpha/../x': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 secret mappings failed:
+  - alpha/../x: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -17233,21 +17223,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "../x": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/secret-mappings/..%2Fx.json": "{
-  "_id": "../x",
-  "aliases": [
-    "x"
-  ],
-  "secretId": "../x"
-}
-",
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
@@ -17262,7 +17244,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "/etc/x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'alpha//etc/x': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 secret mappings failed:
+  - alpha//etc/x: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -17270,21 +17255,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "/etc/x": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/secret-mappings/%2Fetc%2Fx.json": "{
-  "_id": "/etc/x",
-  "aliases": [
-    "x"
-  ],
-  "secretId": "/etc/x"
-}
-",
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
@@ -17299,7 +17276,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "C:\\\\x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'alpha/C:\\x': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 secret mappings failed:
+  - alpha/C:\\x: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -17307,21 +17287,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "C:\\\\x": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/secret-mappings/C%3A%5Cx.json": "{
-  "_id": "C:\\\\x",
-  "aliases": [
-    "x"
-  ],
-  "secretId": "C:\\\\x"
-}
-",
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
@@ -17373,7 +17345,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "a ": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'alpha/a ': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 secret mappings failed:
+  - alpha/a : its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -17381,21 +17356,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "a ": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/secret-mappings/a .json": "{
-  "_id": "a ",
-  "aliases": [
-    "x"
-  ],
-  "secretId": "a "
-}
-",
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
@@ -17447,7 +17414,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "a\\\\b": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'alpha/a\\b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 secret mappings failed:
+  - alpha/a\\b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -17455,21 +17425,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "a\\\\b": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/secret-mappings/a%5Cb.json": "{
-  "_id": "a\\\\b",
-  "aliases": [
-    "x"
-  ],
-  "secretId": "a\\\\b"
-}
-",
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
@@ -17484,7 +17446,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "a\\nb": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'alpha/a\\u000ab': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 2 secret mappings failed:
+  - alpha/a\\u000ab: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -17492,21 +17457,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mapping "a\\nb": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/secret-mappings/a%0Ab.json": "{
-  "_id": "a\\nb",
-  "aliases": [
-    "x"
-  ],
-  "secretId": "a\\nb"
-}
-",
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
@@ -17596,16 +17553,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mappings of one realm cannot be read and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error reading the secret mappings of realm 'alpha'
-Error reading secret store mappings for the alpha realm secret store 'ESV'
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+secret mappings 'alpha': the realm could not be read (HTTP 500)
 1 of 4 secret mappings failed:
-  - realm alpha: fake tenant operation failed
+  - alpha: the realm could not be read (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -17654,16 +17604,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mappings of one realm cannot be read, one mapping named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error reading the secret mappings of realm 'alpha'
-Error reading secret store mappings for the alpha realm secret store 'ESV'
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+secret mappings 'alpha': the realm could not be read (HTTP 500)
 1 of 2 secret mappings failed:
-  - realm alpha: fake tenant operation failed",
+  - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -17695,16 +17638,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the mappings of one realm cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error reading the secret mappings of realm 'alpha'
-Error reading secret store mappings for the alpha realm secret store 'ESV'
-  Network error:
-    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+secret mappings 'alpha': the realm could not be read (HTTP 500)
 1 of 4 secret mappings failed:
-  - realm alpha: fake tenant operation failed",
+  - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -17752,9 +17688,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realm "%2e%2e": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-The realm '%2e%2e' is not '/', a name or a path of names. Its secret mappings are not pulled.
+secret mappings '%2e%2e': it is not the name of a realm: a request is never sent for it
 1 of 2 secret mappings failed:
-  - realm %2e%2e: The realm '%2e%2e' is not '/', a name or a path of names.",
+  - %2e%2e: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -17785,9 +17721,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realm ".": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-The realm '.' is not '/', a name or a path of names. Its secret mappings are not pulled.
+secret mappings '.': it is not the name of a realm: a request is never sent for it
 1 of 2 secret mappings failed:
-  - realm .: The realm '.' is not '/', a name or a path of names.",
+  - .: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -17818,9 +17754,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realm "..": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-The realm '..' is not '/', a name or a path of names. Its secret mappings are not pulled.
+secret mappings '..': it is not the name of a realm: a request is never sent for it
 1 of 2 secret mappings failed:
-  - realm ..: The realm '..' is not '/', a name or a path of names.",
+  - ..: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -17851,9 +17787,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realm "../x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-The realm '../x' is not '/', a name or a path of names. Its secret mappings are not pulled.
+secret mappings '../x': it is not the name of a realm: a request is never sent for it
 1 of 2 secret mappings failed:
-  - realm ../x: The realm '../x' is not '/', a name or a path of names.",
+  - ../x: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -17923,9 +17859,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realm "C:\\\\x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-The realm 'C:\\x' is not '/', a name or a path of names. Its secret mappings are not pulled.
+secret mappings 'C:\\x': it is not the name of a realm: a request is never sent for it
 1 of 2 secret mappings failed:
-  - realm C:\\x: The realm 'C:\\x' is not '/', a name or a path of names.",
+  - C:\\x: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -17994,7 +17930,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realm "a ": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'a ': it is not the name of a realm: a request is never sent for it
+1 of 2 secret mappings failed:
+  - a : it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -18002,23 +17941,14 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realm "a ": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
-    "GET /json/realms/root/realms/a /realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings?_queryFilter=true",
   ],
   "untouched": [],
   "written": {
-    "realms/a /secret-mappings/esv-zion.json": "{
-  "_id": "esv-zion",
-  "aliases": [
-    "zion"
-  ],
-  "secretId": "esv-zion"
-}
-",
     "realms/alpha/secret-mappings/esv-zion.json": "{
   "_id": "esv-zion",
   "aliases": [
@@ -18073,9 +18003,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realm "a\\\\b": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-The realm 'a\\b' is not '/', a name or a path of names. Its secret mappings are not pulled.
+secret mappings 'a\\b': it is not the name of a realm: a request is never sent for it
 1 of 2 secret mappings failed:
-  - realm a\\b: The realm 'a\\b' is not '/', a name or a path of names.",
+  - a\\b: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -18106,9 +18036,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realm "a\\nb": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-The realm 'a\\u000ab' is not '/', a name or a path of names. Its secret mappings are not pulled.
+secret mappings 'a\\u000ab': it is not the name of a realm: a request is never sent for it
 1 of 2 secret mappings failed:
-  - realm a\\u000ab: The realm 'a\\u000ab' is not '/', a name or a path of names.",
+  - a\\u000ab: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -18217,11 +18147,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the realms cannot be listed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error exporting secret mappings
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed",
+secret mappings 'realms': the list of realms could not be read (HTTP 500)
+1 of 1 secret mapping failed:
+  - realms: the list of realms could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -18241,7 +18169,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: the root realm is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
+secret mappings 'root': the root realm of a Cloud deployment has no objects of this type",
   "stdout": "",
 }
 `;
@@ -18260,10 +18189,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings pull: two mappings whose ids differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull secretstore-mappings'. This feature may change without notice.
-Error exporting secret mapping 'collide' of realm 'alpha'
-The path "realms/alpha/secret-mappings/collide.json" is the same as "realms/alpha/secret-mappings/Collide.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+secret mappings 'alpha/collide': another object has the same file name (the name is kept by 'alpha/Collide')
 1 of 3 secret mappings failed:
-  - collide in realm alpha: The path "realms/alpha/secret-mappings/collide.json" is the same as "realms/alpha/secret-mappings/Collide.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - alpha/collide: another object has the same file name",
   "stdout": "",
 }
 `;
@@ -18317,12 +18245,21 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
         "secretId": "esv-zion",
       },
     },
+    {
+      "PUT /json/realms/root/realms/zionrealm/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93": {
+        "_id": "esv-zion",
+        "aliases": [
+          "zion",
+        ],
+        "secretId": "esv-zion",
+      },
+    },
   ],
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
+    "PUT /json/realms/root/realms/zionrealm/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
   ],
   "untouched": [
     "realms/alpha/secret-mappings/esv-zion.json",
@@ -18400,10 +18337,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that holds a placeholder that nothing fills: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Error importing secret mapping 'esv-zion.json' of realm 'alpha'
-No value found for placeholder "ZION_NOT_SET"
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-zion.json
+  No value found for placeholder "ZION_NOT_SET"
 1 of 1 secret mapping failed:
-  - esv-zion.json in realm alpha: No value found for placeholder "ZION_NOT_SET"",
+  - realms/alpha/secret-mappings/esv-zion.json: No value found for placeholder "ZION_NOT_SET"",
   "stdout": "",
 }
 `;
@@ -18455,28 +18393,22 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that holds no id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-zion.json
+  The file realms/alpha/secret-mappings/esv-zion.json holds no _id.
+1 of 1 secret mapping failed:
+  - realms/alpha/secret-mappings/esv-zion.json: The file realms/alpha/secret-mappings/esv-zion.json holds no _id.",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that holds no id: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #cf8571eb9d": {
-        "aliases": [
-          "zion",
-        ],
-        "secretId": "esv-zion",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #cf8571eb9d",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/secret-mappings/esv-zion.json",
   ],
@@ -18487,11 +18419,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that is not JSON next to good ones and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Error importing secret mapping 'esv-matrix.json' of realm 'alpha'
-Error parsing JSON from realms/alpha/secret-mappings/esv-matrix.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-matrix.json
+  Error parsing JSON from realms/alpha/secret-mappings/esv-matrix.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 secret mappings failed:
-  - esv-matrix.json in realm alpha: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+  - realms/alpha/secret-mappings/esv-matrix.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -18537,11 +18470,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that is not JSON next to good ones: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Error importing secret mapping 'esv-matrix.json' of realm 'alpha'
-Error parsing JSON from realms/alpha/secret-mappings/esv-matrix.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-matrix.json
+  Error parsing JSON from realms/alpha/secret-mappings/esv-matrix.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 secret mappings failed:
-  - esv-matrix.json in realm alpha: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - realms/alpha/secret-mappings/esv-matrix.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -18586,11 +18520,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that is not JSON, one other mapping named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Error importing secret mapping 'esv-matrix.json' of realm 'alpha'
-Error parsing JSON from realms/alpha/secret-mappings/esv-matrix.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-1 of 2 secret mappings failed:
-  - esv-matrix.json in realm alpha: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+The file realms/alpha/secret-mappings/esv-matrix.json cannot be read as the JSON of a secret mapping, and the secret mapping that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -18608,7 +18538,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
@@ -18623,64 +18553,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that names an ESV and --allow-unresolved-esv is given: what the command printed 1`] = `
 {
-  "stderr": "error: unknown option '--allow-unresolved-esv'
-Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
-[Experimental] [Cloud-only] Import secret mappings. (formerly: secret-mappings)
-Arguments:
-  host                          AM base URL, e.g.:
-                                https://cdk.iam.example.com/am. To use a
-                                connection profile, just specify a unique
-                                substring or alias.
-  realm                         Realm. Specify realm as '/' for the root realm
-                                or 'realm' or '/parent/child' otherwise.
-                                (default: "alpha" for Identity Cloud tenants,
-                                "/" otherwise.)
-  username                      Username to login with. Must be an admin user
-                                with appropriate rights to manage authentication
-                                journeys/trees. If given without a password, and
-                                it matches the username already stored in the
-                                connection profile for the target host, frodo
-                                uses that profile's stored password instead of
-                                requiring it on the command line.
-  password                      Password.
-Deployment: Cloud-only
-Options:
-  --allow-failures              Report operations that fail, but still exit with
-                                code 0. Without this option the command runs
-                                every operation, prints a summary of what failed
-                                and exits with code 1.
-  -i, --secret-mapping-id <id>  Secret mapping id. It will only import the
-                                secret mapping with the specified id. (alias:
-                                -n, --name)
-  -h, --help                    Help
-  -hh, --help-more              Help with all options.
-  -hhh, --help-all              Help with all options, environment variables,
-                                and usage examples.",
-  "stdout": "",
-}
-`;
-
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that names an ESV and --allow-unresolved-esv is given: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 1,
-  "emptyFolders": [],
-  "requests": [],
-  "untouched": [
-    "realms/alpha/secret-mappings/esv-zion.json",
-  ],
-  "written": {},
-}
-`;
-
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
-{
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that names an ESV and --allow-unresolved-esv is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -18697,6 +18575,35 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #984e0e8fa3",
+  ],
+  "untouched": [
+    "realms/alpha/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Error importing secret mappings
+Error processing alpha/esv-zion
+  Configuration names an ESV that does not exist in this tenant: &{esv.zion.alias} (id esv-zion-alias).
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 secret mapping failed:
+  - alpha/esv-zion: Configuration names an ESV that does not exist in this tenant: &{esv.zion.alias} (id esv-zion-alias).",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "realms/alpha/secret-mappings/esv-zion.json",
@@ -18728,6 +18635,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #984e0e8fa3",
   ],
   "untouched": [
@@ -18740,34 +18649,21 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file whose id is not one name: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Error importing secret mapping 'esv-a/b' of realm 'alpha'
-HTTP client error
-  Code: ERR_BAD_REQUEST
-  Status: 404
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-zion.json
+  The file realms/alpha/secret-mappings/esv-zion.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 1 of 1 secret mapping failed:
-  - esv-a/b in realm alpha: Request failed with status code 404",
+  - realms/alpha/secret-mappings/esv-zion.json: The file realms/alpha/secret-mappings/esv-zion.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file whose id is not one name: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-a/b #39452c8b4b": {
-        "_id": "esv-a/b",
-        "aliases": [
-          "zion",
-        ],
-        "secretId": "esv-a/b",
-      },
-    },
-  ],
+  "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-a/b #39452c8b4b",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/secret-mappings/esv-zion.json",
   ],
@@ -18777,29 +18673,22 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file whose secret id is not its id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Error importing secret mappings
+Error processing alpha/esv-zion
+  The mapping holds a secretId that is not its _id: the request is made for the secretId, so nothing is sent.
+1 of 1 secret mapping failed:
+  - alpha/esv-zion: The mapping holds a secretId that is not its _id: the request is made for the secretId, so nothing is sent.",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file whose secret id is not its id: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-other #7a77fba7c6": {
-        "_id": "esv-zion",
-        "aliases": [
-          "zion",
-        ],
-        "secretId": "esv-other",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-other #7a77fba7c6",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/secret-mappings/esv-zion.json",
   ],
@@ -18917,7 +18806,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-matrix #5d7eefd1a0",
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-oracle #5be5beba2a",
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
@@ -19033,7 +18921,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-matrix #5d7eefd1a0",
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-oracle #5be5beba2a",
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
@@ -19065,9 +18952,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "bodies": [],
   "code": 0,
   "emptyFolders": [],
-  "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-  ],
+  "requests": [],
   "untouched": [],
   "written": {},
 }
@@ -19078,7 +18963,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
 The -i, --secret-mapping-id option requires a realm argument to be specified.",
   "stdout": "Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
-[Experimental] [Cloud-only] Import secret mappings. (formerly: secret-mappings)
+[Experimental] [Cloud-only] Import secret mappings.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: secret-mappings)
 Arguments:
   host                          AM base URL, e.g.:
                                 https://cdk.iam.example.com/am. To use a
@@ -19101,7 +18992,23 @@ Options:
   --allow-failures              Report operations that fail, but still exit with
                                 code 0. Without this option the command runs
                                 every operation, prints a summary of what failed
-                                and exits with code 1.
+                                and exits with code 1. It does not write a
+                                script text or a configuration file that names
+                                an ESV that does not exist: that is what
+                                --allow-unresolved-esv is for.
+  --allow-unresolved-esv        Write a script text or a configuration file that
+                                names an ESV placeholder (\`&{esv.<name>}\`) for
+                                an ESV that the tenant does not hold, or that
+                                could not be checked when the ESVs of the tenant
+                                could not be read. Without it the command
+                                refuses it: it counts as a failed item, the
+                                other items still run, and the command exits
+                                with code 1. A placeholder like that can stop AM
+                                from starting, so use this option only if you
+                                know the ESV will exist. It is not
+                                --allow-failures, which only changes the exit
+                                code and never writes a refused script text or
+                                configuration file. Never saved as a default.
   -i, --secret-mapping-id <id>  Secret mapping id. It will only import the
                                 secret mapping with the specified id. (alias:
                                 -n, --name)
@@ -19287,11 +19194,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the file of the mapping that is named is not JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Error importing secret mapping 'esv-matrix.json' of realm 'alpha'
-Error parsing JSON from realms/alpha/secret-mappings/esv-matrix.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-matrix.json
+  Error parsing JSON from realms/alpha/secret-mappings/esv-matrix.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 1 secret mapping failed:
-  - esv-matrix.json in realm alpha: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - realms/alpha/secret-mappings/esv-matrix.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -19561,8 +19469,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the name "a\\nb" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Secret mapping 'a
-b' not found.",
+Secret mapping 'a\\u000ab' not found.",
   "stdout": "",
 }
 `;
@@ -19653,7 +19560,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "error: command-argument value '%2e%2e' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
-[Experimental] [Cloud-only] Import secret mappings. (formerly: secret-mappings)
+[Experimental] [Cloud-only] Import secret mappings.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: secret-mappings)
 Arguments:
   host                          AM base URL, e.g.:
                                 https://cdk.iam.example.com/am. To use a
@@ -19676,7 +19589,23 @@ Options:
   --allow-failures              Report operations that fail, but still exit with
                                 code 0. Without this option the command runs
                                 every operation, prints a summary of what failed
-                                and exits with code 1.
+                                and exits with code 1. It does not write a
+                                script text or a configuration file that names
+                                an ESV that does not exist: that is what
+                                --allow-unresolved-esv is for.
+  --allow-unresolved-esv        Write a script text or a configuration file that
+                                names an ESV placeholder (\`&{esv.<name>}\`) for
+                                an ESV that the tenant does not hold, or that
+                                could not be checked when the ESVs of the tenant
+                                could not be read. Without it the command
+                                refuses it: it counts as a failed item, the
+                                other items still run, and the command exits
+                                with code 1. A placeholder like that can stop AM
+                                from starting, so use this option only if you
+                                know the ESV will exist. It is not
+                                --allow-failures, which only changes the exit
+                                code and never writes a refused script text or
+                                configuration file. Never saved as a default.
   -i, --secret-mapping-id <id>  Secret mapping id. It will only import the
                                 secret mapping with the specified id. (alias:
                                 -n, --name)
@@ -19707,7 +19636,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "error: command-argument value '.' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
-[Experimental] [Cloud-only] Import secret mappings. (formerly: secret-mappings)
+[Experimental] [Cloud-only] Import secret mappings.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: secret-mappings)
 Arguments:
   host                          AM base URL, e.g.:
                                 https://cdk.iam.example.com/am. To use a
@@ -19730,7 +19665,23 @@ Options:
   --allow-failures              Report operations that fail, but still exit with
                                 code 0. Without this option the command runs
                                 every operation, prints a summary of what failed
-                                and exits with code 1.
+                                and exits with code 1. It does not write a
+                                script text or a configuration file that names
+                                an ESV that does not exist: that is what
+                                --allow-unresolved-esv is for.
+  --allow-unresolved-esv        Write a script text or a configuration file that
+                                names an ESV placeholder (\`&{esv.<name>}\`) for
+                                an ESV that the tenant does not hold, or that
+                                could not be checked when the ESVs of the tenant
+                                could not be read. Without it the command
+                                refuses it: it counts as a failed item, the
+                                other items still run, and the command exits
+                                with code 1. A placeholder like that can stop AM
+                                from starting, so use this option only if you
+                                know the ESV will exist. It is not
+                                --allow-failures, which only changes the exit
+                                code and never writes a refused script text or
+                                configuration file. Never saved as a default.
   -i, --secret-mapping-id <id>  Secret mapping id. It will only import the
                                 secret mapping with the specified id. (alias:
                                 -n, --name)
@@ -19761,7 +19712,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "error: command-argument value '..' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
-[Experimental] [Cloud-only] Import secret mappings. (formerly: secret-mappings)
+[Experimental] [Cloud-only] Import secret mappings.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: secret-mappings)
 Arguments:
   host                          AM base URL, e.g.:
                                 https://cdk.iam.example.com/am. To use a
@@ -19784,7 +19741,23 @@ Options:
   --allow-failures              Report operations that fail, but still exit with
                                 code 0. Without this option the command runs
                                 every operation, prints a summary of what failed
-                                and exits with code 1.
+                                and exits with code 1. It does not write a
+                                script text or a configuration file that names
+                                an ESV that does not exist: that is what
+                                --allow-unresolved-esv is for.
+  --allow-unresolved-esv        Write a script text or a configuration file that
+                                names an ESV placeholder (\`&{esv.<name>}\`) for
+                                an ESV that the tenant does not hold, or that
+                                could not be checked when the ESVs of the tenant
+                                could not be read. Without it the command
+                                refuses it: it counts as a failed item, the
+                                other items still run, and the command exits
+                                with code 1. A placeholder like that can stop AM
+                                from starting, so use this option only if you
+                                know the ESV will exist. It is not
+                                --allow-failures, which only changes the exit
+                                code and never writes a refused script text or
+                                configuration file. Never saved as a default.
   -i, --secret-mapping-id <id>  Secret mapping id. It will only import the
                                 secret mapping with the specified id. (alias:
                                 -n, --name)
@@ -19815,7 +19788,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "error: command-argument value '../x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
-[Experimental] [Cloud-only] Import secret mappings. (formerly: secret-mappings)
+[Experimental] [Cloud-only] Import secret mappings.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: secret-mappings)
 Arguments:
   host                          AM base URL, e.g.:
                                 https://cdk.iam.example.com/am. To use a
@@ -19838,7 +19817,23 @@ Options:
   --allow-failures              Report operations that fail, but still exit with
                                 code 0. Without this option the command runs
                                 every operation, prints a summary of what failed
-                                and exits with code 1.
+                                and exits with code 1. It does not write a
+                                script text or a configuration file that names
+                                an ESV that does not exist: that is what
+                                --allow-unresolved-esv is for.
+  --allow-unresolved-esv        Write a script text or a configuration file that
+                                names an ESV placeholder (\`&{esv.<name>}\`) for
+                                an ESV that the tenant does not hold, or that
+                                could not be checked when the ESVs of the tenant
+                                could not be read. Without it the command
+                                refuses it: it counts as a failed item, the
+                                other items still run, and the command exits
+                                with code 1. A placeholder like that can stop AM
+                                from starting, so use this option only if you
+                                know the ESV will exist. It is not
+                                --allow-failures, which only changes the exit
+                                code and never writes a refused script text or
+                                configuration file. Never saved as a default.
   -i, --secret-mapping-id <id>  Secret mapping id. It will only import the
                                 secret mapping with the specified id. (alias:
                                 -n, --name)
@@ -19868,7 +19863,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realm "/etc/x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-There is no secret-mappings folder for realm '/etc/x': expected 'realms//etc/x/secret-mappings/'.",
+There is no secret-mappings folder for realm '/etc/x': expected 'realms/etc/x/secret-mappings/'.",
   "stdout": "",
 }
 `;
@@ -19892,7 +19887,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "error: command-argument value 'C:\\x' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
-[Experimental] [Cloud-only] Import secret mappings. (formerly: secret-mappings)
+[Experimental] [Cloud-only] Import secret mappings.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: secret-mappings)
 Arguments:
   host                          AM base URL, e.g.:
                                 https://cdk.iam.example.com/am. To use a
@@ -19915,7 +19916,23 @@ Options:
   --allow-failures              Report operations that fail, but still exit with
                                 code 0. Without this option the command runs
                                 every operation, prints a summary of what failed
-                                and exits with code 1.
+                                and exits with code 1. It does not write a
+                                script text or a configuration file that names
+                                an ESV that does not exist: that is what
+                                --allow-unresolved-esv is for.
+  --allow-unresolved-esv        Write a script text or a configuration file that
+                                names an ESV placeholder (\`&{esv.<name>}\`) for
+                                an ESV that the tenant does not hold, or that
+                                could not be checked when the ESVs of the tenant
+                                could not be read. Without it the command
+                                refuses it: it counts as a failed item, the
+                                other items still run, and the command exits
+                                with code 1. A placeholder like that can stop AM
+                                from starting, so use this option only if you
+                                know the ESV will exist. It is not
+                                --allow-failures, which only changes the exit
+                                code and never writes a refused script text or
+                                configuration file. Never saved as a default.
   -i, --secret-mapping-id <id>  Secret mapping id. It will only import the
                                 secret mapping with the specified id. (alias:
                                 -n, --name)
@@ -20015,7 +20032,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 {
   "stderr": "error: command-argument value 'a\\b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
-[Experimental] [Cloud-only] Import secret mappings. (formerly: secret-mappings)
+[Experimental] [Cloud-only] Import secret mappings.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: secret-mappings)
 Arguments:
   host                          AM base URL, e.g.:
                                 https://cdk.iam.example.com/am. To use a
@@ -20038,7 +20061,23 @@ Options:
   --allow-failures              Report operations that fail, but still exit with
                                 code 0. Without this option the command runs
                                 every operation, prints a summary of what failed
-                                and exits with code 1.
+                                and exits with code 1. It does not write a
+                                script text or a configuration file that names
+                                an ESV that does not exist: that is what
+                                --allow-unresolved-esv is for.
+  --allow-unresolved-esv        Write a script text or a configuration file that
+                                names an ESV placeholder (\`&{esv.<name>}\`) for
+                                an ESV that the tenant does not hold, or that
+                                could not be checked when the ESVs of the tenant
+                                could not be read. Without it the command
+                                refuses it: it counts as a failed item, the
+                                other items still run, and the command exits
+                                with code 1. A placeholder like that can stop AM
+                                from starting, so use this option only if you
+                                know the ESV will exist. It is not
+                                --allow-failures, which only changes the exit
+                                code and never writes a refused script text or
+                                configuration file. Never saved as a default.
   -i, --secret-mapping-id <id>  Secret mapping id. It will only import the
                                 secret mapping with the specified id. (alias:
                                 -n, --name)
@@ -20070,7 +20109,13 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "stderr": "error: command-argument value 'a
 b' is invalid for argument 'realm'. A realm is '/', a name or a path of names such as /parent/child, never a path of the file system.
 Usage: frodo config push secretstore-mappings [options] [host] [realm] [username] [password]
-[Experimental] [Cloud-only] Import secret mappings. (formerly: secret-mappings)
+[Experimental] [Cloud-only] Import secret mappings.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it as a failed item; --allow-unresolved-esv
+writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+(formerly: secret-mappings)
 Arguments:
   host                          AM base URL, e.g.:
                                 https://cdk.iam.example.com/am. To use a
@@ -20093,7 +20138,23 @@ Options:
   --allow-failures              Report operations that fail, but still exit with
                                 code 0. Without this option the command runs
                                 every operation, prints a summary of what failed
-                                and exits with code 1.
+                                and exits with code 1. It does not write a
+                                script text or a configuration file that names
+                                an ESV that does not exist: that is what
+                                --allow-unresolved-esv is for.
+  --allow-unresolved-esv        Write a script text or a configuration file that
+                                names an ESV placeholder (\`&{esv.<name>}\`) for
+                                an ESV that the tenant does not hold, or that
+                                could not be checked when the ESVs of the tenant
+                                could not be read. Without it the command
+                                refuses it: it counts as a failed item, the
+                                other items still run, and the command exits
+                                with code 1. A placeholder like that can stop AM
+                                from starting, so use this option only if you
+                                know the ESV will exist. It is not
+                                --allow-failures, which only changes the exit
+                                code and never writes a refused script text or
+                                configuration file. Never saved as a default.
   -i, --secret-mapping-id <id>  Secret mapping id. It will only import the
                                 secret mapping with the specified id. (alias:
                                 -n, --name)
@@ -20168,23 +20229,48 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realms cannot be listed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Error importing secret mappings
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed",
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the realms cannot be listed: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
-  "code": 1,
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-matrix #5d7eefd1a0": {
+        "_id": "esv-matrix",
+        "aliases": [
+          "matrix",
+        ],
+        "secretId": "esv-matrix",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-oracle #5be5beba2a": {
+        "_id": "esv-oracle",
+        "aliases": [
+          "oracle",
+        ],
+        "secretId": "esv-oracle",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93": {
+        "_id": "esv-zion",
+        "aliases": [
+          "zion",
+        ],
+        "secretId": "esv-zion",
+      },
+    },
+  ],
+  "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-matrix #5d7eefd1a0",
+    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-oracle #5be5beba2a",
+    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
   ],
   "untouched": [
     "realms/alpha/secret-mappings/esv-matrix.json",
@@ -20198,13 +20284,16 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the tenant refuses the write of one mapping and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Error importing secret mapping 'esv-matrix' of realm 'alpha'
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed
+Error importing secret mappings
+Error processing alpha/esv-matrix
+  Network error:
+    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-matrix
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed
 1 of 3 secret mappings failed:
-  - esv-matrix in realm alpha: Request failed with status code 500
+  - alpha/esv-matrix: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -20260,13 +20349,16 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the tenant refuses the write of one mapping: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
-Error importing secret mapping 'esv-matrix' of realm 'alpha'
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed
+Error importing secret mappings
+Error processing alpha/esv-matrix
+  Network error:
+    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-matrix
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed
 1 of 3 secret mappings failed:
-  - esv-matrix in realm alpha: Request failed with status code 500",
+  - alpha/esv-matrix: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -20320,39 +20412,28 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: two files that hold one id and the id is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-zion-old.json
+  Error reading file realms/alpha/secret-mappings/esv-zion-old.json
+    The file realms/alpha/secret-mappings/esv-zion-old.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion.json.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-zion.json
+  Error reading file realms/alpha/secret-mappings/esv-zion.json
+    The file realms/alpha/secret-mappings/esv-zion.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion-old.json.
+2 of 2 secret mappings failed:
+  - realms/alpha/secret-mappings/esv-zion-old.json: The file realms/alpha/secret-mappings/esv-zion-old.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion.json.
+  - realms/alpha/secret-mappings/esv-zion.json: The file realms/alpha/secret-mappings/esv-zion.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion-old.json.",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: two files that hold one id and the id is named: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93": {
-        "_id": "esv-zion",
-        "aliases": [
-          "zion",
-        ],
-        "secretId": "esv-zion",
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93": {
-        "_id": "esv-zion",
-        "aliases": [
-          "zion",
-        ],
-        "secretId": "esv-zion",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
-    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/secret-mappings/esv-matrix.json",
     "realms/alpha/secret-mappings/esv-zion-old.json",
@@ -20364,7 +20445,18 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: two files that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-zion-old.json
+  Error reading file realms/alpha/secret-mappings/esv-zion-old.json
+    The file realms/alpha/secret-mappings/esv-zion-old.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion.json.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings/esv-zion.json
+  Error reading file realms/alpha/secret-mappings/esv-zion.json
+    The file realms/alpha/secret-mappings/esv-zion.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion-old.json.
+2 of 3 secret mappings failed:
+  - realms/alpha/secret-mappings/esv-zion-old.json: The file realms/alpha/secret-mappings/esv-zion-old.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion.json.
+  - realms/alpha/secret-mappings/esv-zion.json: The file realms/alpha/secret-mappings/esv-zion.json holds the same _id as the file realms/alpha/secret-mappings/esv-zion-old.json.",
   "stdout": "",
 }
 `;
@@ -20381,31 +20473,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
         "secretId": "esv-matrix",
       },
     },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93": {
-        "_id": "esv-zion",
-        "aliases": [
-          "zion",
-        ],
-        "secretId": "esv-zion",
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93": {
-        "_id": "esv-zion",
-        "aliases": [
-          "zion",
-        ],
-        "secretId": "esv-zion",
-      },
-    },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-matrix #5d7eefd1a0",
-    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
-    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
   ],
   "untouched": [
     "realms/alpha/secret-mappings/esv-matrix.json",
