@@ -250,7 +250,7 @@ const SPECS = {
         defaultLocale: 'en',
         displayName: `The ${name} mail`,
         enabled: true,
-        from: `${name}@example.com`,
+        from: `The ${name} sender`,
         subject: { en: `The ${name} subject` },
         html: { en: `<p>The ${name} page</p>`, fr: `<p>La page ${name}</p>` },
         message: { en: `The ${name} message` },
@@ -266,7 +266,7 @@ const SPECS = {
         defaultLocale: 'en',
         displayName: `The ${name} mail`,
         enabled: true,
-        from: `${name}@example.com`,
+        from: `The ${name} sender`,
         html: {
           en: { file: `${name}.en.html` },
           fr: { file: `${name}.fr.html` },
@@ -1487,6 +1487,18 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
       }),
     },
     {
+      id: `${k} pull: one mapping is named and another mapping has an id that holds a slash`,
+      args: ['pull', k, 'alpha', '-i', zion],
+      fake: spec.fake([zion], {
+        secretStores: {
+          stores: [SECRET_STORE],
+          mappings: {
+            ESV: [spec.tenant(zion), { secretId: 'esv-a/b', aliases: ['x'] }],
+          },
+        },
+      }),
+    },
+    {
       id: `${k} pull: a mapping named ..`,
       args: ['pull', k, 'alpha'],
       fake: spec.fake([zion], {
@@ -1848,6 +1860,10 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
       args: ['pull', k, '-i', 'nosuch'],
     },
     {
+      id: `${k} pull: a template that does not exist (-i) and failures are allowed`,
+      args: ['pull', k, '-i', 'nosuch', '--allow-failures'],
+    },
+    {
       id: `${k} pull: a name that is only the end of the name of a template (-i)`,
       args: ['pull', k, '-i', 'set'],
     },
@@ -1869,6 +1885,16 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
       id: `${k} pull: the one template that is named cannot be read`,
       args: ['pull', k, '-i', reset],
       fake: { failRequests: [{ method: 'GET', path: entityPath(reset) }] },
+    },
+    {
+      id: `${k} pull: the tenant holds an entity whose id only starts like the id of a template`,
+      args: ['pull', k],
+      fake: spec.fake([welcome], {
+        idmEntities: {
+          [spec.idOf(welcome)]: spec.tenant(welcome),
+          emailTemplateSettings: { _id: 'emailTemplateSettings', enabled: true },
+        },
+      }),
     },
     {
       id: `${k} pull: a template whose name holds a slash`,

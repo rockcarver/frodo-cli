@@ -54,18 +54,13 @@ export async function configManagerExportEmailTemplates(
   name?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  let namedNotRead = false;
-  const succeeded = await pullToFolder(
+  return pullToFolder(
     async () => {
       const pulled = withoutNotOfType(
         await frodo.email.template.pullEmailTemplatesConfig(
           name ? [name] : undefined
         )
       );
-      // the one template that was named has to be read: what the pull says about it (not found, cannot be read, not a name) is no
-      // operation that failed among others
-      namedNotRead =
-        !!name && pulled.findings.some((finding) => finding.kind !== 'notice');
       // a tenant without templates made no folder before, and said so
       if (
         !name &&
@@ -79,11 +74,12 @@ export async function configManagerExportEmailTemplates(
     'email templates',
     {
       unit: 'email template',
-      allowFailures,
+      // the one template that was named has to be read: what the pull says about it (not found, cannot be read, not a name) is no
+      // operation that failed among others, so `--allow-failures` does not keep it
+      allowFailures: allowFailures && !name,
       objectFolder: EMAIL_TEMPLATES_FOLDER,
     }
   );
-  return succeeded && !namedNotRead;
 }
 
 /**

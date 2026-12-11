@@ -4,7 +4,6 @@ import {
   narrowedFilePull,
   nothingSeenOfFiles,
   readerOfFiles,
-  withoutEmptyFolders,
 } from '../ops/FlatFileNarrowing';
 import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
 import { nameInFolder } from '../utils/ConfigTreePath';
@@ -63,7 +62,7 @@ export async function configManagerExportOrgPrivileges(
           pulled.fileSet.files.length > 0 ||
           pulled.findings.some((finding) => finding.kind !== 'notice');
       }
-      return withoutEmptyFolders(pulled);
+      return pulled;
     },
     'organization privileges',
     { unit: 'configuration', allowFailures }
