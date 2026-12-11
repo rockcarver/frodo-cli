@@ -42,6 +42,9 @@ let mockStateSecrets = {};
 let mockStateAuth = {};
 // Overridable per-test; the version that the library reports.
 let mockLibVersion = () => '5.0.0-72';
+// Overridable per-test; the credential that the library recorded as the one it logged in with
+// (`state.getActiveCredentialSource()`): 'svcacct', 'user', 'browser' or 'amster', and undefined before a login.
+let mockActiveCredentialSource = () => undefined;
 // Overridable per-test; external-IDP verifier/resolver tests reassign these.
 let mockVerifyJwtAgainstJwks = async () => {
   throw new Error('verifyJwtAgainstJwks mock not configured');
@@ -127,6 +130,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getCurlirize: () => false,
     getState: () => ({}),
     getAuthMode: () => mockStateAuth.authMode ?? 'noninteractive',
+    getActiveCredentialSource: () => mockActiveCredentialSource(),
     getAdminClientRedirectUri: () => undefined,
     getBrowserLoginClientId: () => undefined,
     getBrowserLoginScope: () => undefined,
@@ -5896,6 +5900,7 @@ describe('frodo_discover: what it says about the server that answers it', () => 
     'browser',
     'bearer-token',
     'state-config',
+    'amster',
   ];
   const cliVersion = JSON.parse(
     fsPromise.readFileSync('package.json', 'utf8')
@@ -5920,6 +5925,7 @@ describe('frodo_discover: what it says about the server that answers it', () => 
     mockStateHost = undefined;
     mockStateAuth = {};
     mockLibVersion = () => '5.0.0-72';
+    mockActiveCredentialSource = () => undefined;
   });
 
   /** The server of the CLI over a service with this policy that answers with `answer`, and its tools. */
@@ -5966,7 +5972,7 @@ describe('frodo_discover: what it says about the server that answers it', () => 
     ['browser', { host: HOST, auth: { authMode: 'interactive' } }, undefined],
     ['bearer-token', { host: HOST }, authInfo],
   ])(
-    'says the type of the credential of the request (%s), the policy and both versions, and no value of the credential',
+    'says the type of the credential that the state holds when no login was recorded (%s), the policy and both versions, and no value of the credential',
     async (mode, setup, requestAuthInfo) => {
       mockStateHost = setup.host;
       mockStateAuth = setup.auth ?? {};
@@ -6005,6 +6011,156 @@ describe('frodo_discover: what it says about the server that answers it', () => 
     }
   );
 
+  describe('the credential that the library logged in with is the one that it says', () => {
+    const SA_STATE = {
+      serviceAccountId: MARKERS.serviceAccount,
+      serviceAccountJwk: { kty: 'RSA', d: MARKERS.jwkKey },
+    };
+    const USER_STATE = { username: MARKERS.user, password: MARKERS.password };
+    const CLAIM_MAPPED = {
+      token: MARKERS.token,
+      clientId: 'client',
+      scopes: [],
+      extra: {
+        resolvedServiceAccountId: MARKERS.serviceAccount,
+        resolvedServiceAccountJwk: { kty: 'RSA', d: MARKERS.jwkKey },
+      },
+    };
+
+    // [name, what the state holds, the source that the library recorded, the verified identity, the word of the
+    // request context (what the state holds, first match), the word that is said]
+    test.each([
+      // the rows where the credential that the state holds is not the one that was used
+      [
+        'a service account and a user both held, the library logged in as the user',
+        { ...SA_STATE, ...USER_STATE },
+        'user',
+        undefined,
+        'service-account',
+        'admin-account',
+      ],
+      [
+        'a cached browser session reused: a user name and no password held',
+        { username: MARKERS.user },
+        'browser',
+        undefined,
+        'state-config',
+        'browser',
+      ],
+      ['an Amster login', {}, 'amster', undefined, 'state-config', 'amster'],
+      [
+        'a browser login while the connection also holds a user and a password',
+        USER_STATE,
+        'browser',
+        undefined,
+        'admin-account',
+        'browser',
+      ],
+      // the rows where the two agree: a service account (environment), a user (arguments, environment, saved connection)
+      [
+        'a service account held and used',
+        SA_STATE,
+        'svcacct',
+        undefined,
+        'service-account',
+        'service-account',
+      ],
+      [
+        'a user and a password held and used',
+        USER_STATE,
+        'user',
+        undefined,
+        'admin-account',
+        'admin-account',
+      ],
+      // a verified identity of the request is first, whatever the process logged in with
+      [
+        'a verified identity of the request, a user recorded',
+        USER_STATE,
+        'user',
+        authInfo,
+        'bearer-token',
+        'bearer-token',
+      ],
+      [
+        'a service account that the claims of the request map to, a browser login recorded',
+        {},
+        'browser',
+        CLAIM_MAPPED,
+        'service-account',
+        'service-account',
+      ],
+    ])(
+      '%s',
+      async (_name, held, source, requestAuthInfo, contextWord, word) => {
+        mockStateHost = HOST;
+        mockStateAuth = held;
+        mockActiveCredentialSource = () => source;
+        // the row is the case that it claims to be: the state alone would say another word
+        expect(
+          buildRequestContext(undefined, undefined, requestAuthInfo).auth.mode
+        ).toBe(contextWord);
+
+        const parsed = await discover(
+          toolsOf(libraryResult),
+          requestAuthInfo && { http: { authInfo: requestAuthInfo } }
+        );
+
+        expect(parsed.data.authMode).toBe(word);
+        expect(CREDENTIAL_WORDS).toContain(parsed.data.authMode);
+        const text = JSON.stringify(parsed);
+        for (const marker of Object.values(MARKERS)) {
+          expect(text).not.toContain(marker);
+        }
+      }
+    );
+
+    test.each([
+      ['svcacct', 'service-account'],
+      ['user', 'admin-account'],
+      ['browser', 'browser'],
+      ['amster', 'amster'],
+    ])(
+      'the source %s is the word %s, whatever the state holds',
+      async (source, word) => {
+        mockStateHost = HOST;
+        mockActiveCredentialSource = () => source;
+
+        const parsed = await discover(toolsOf(libraryResult));
+
+        expect(parsed.data.authMode).toBe(word);
+      }
+    );
+
+    test.each([
+      ['a source that is not one of the four', 'sso'],
+      ['the name of a property of every object', 'toString'],
+      ['an empty source', ''],
+    ])(
+      '%s is no credential: the word is the one that the state holds',
+      async (_name, source) => {
+        mockStateHost = HOST;
+        mockStateAuth = USER_STATE;
+        mockActiveCredentialSource = () => source;
+
+        const parsed = await discover(toolsOf(libraryResult));
+
+        expect(parsed.data.authMode).toBe('admin-account');
+      }
+    );
+
+    test('a state that cannot say what it logged in with leaves the result as the library made it, and no error', async () => {
+      mockStateHost = HOST;
+      mockActiveCredentialSource = () => {
+        throw new Error('no state');
+      };
+
+      const parsed = await discover(toolsOf(libraryResult));
+
+      expect(parsed).toEqual(libraryResult());
+    });
+  });
+
   test('says the policy that the server runs with, whichever it is', async () => {
     const parsed = await discover(toolsOf(libraryResult, { name: 'admin' }));
 
@@ -6041,11 +6197,96 @@ describe('frodo_discover: what it says about the server that answers it', () => 
       ['a list', { toolName: 'frodo_discover', data: ['a'] }],
       ['no data', { toolName: 'frodo_discover' }],
       ['null', null],
+      ['data null', { toolName: 'frodo_discover', data: null }],
     ])('a result whose data is %s is sent as it is', async (_name, answer) => {
       const parsed = await discover(toolsOf(() => answer));
 
       expect(parsed).toEqual(answer);
     });
+
+    test.each([
+      ['a Date', () => new Date(0)],
+      ['a Map', () => new Map([['a', 1]])],
+      [
+        'an instance of a class that serializes itself',
+        () =>
+          new (class Data {
+            a = 1;
+            toJSON() {
+              return { a: this.a };
+            }
+          })(),
+      ],
+      ['an object without a prototype', () => Object.create(null)],
+    ])(
+      'a result whose data is %s is sent as it is, not spread into the new fields',
+      async (_name, makeData) => {
+        const data = makeData();
+
+        const result = await toolsOf(() => ({
+          toolName: 'frodo_discover',
+          data,
+        })).frodo_discover.handler({}, {});
+
+        expect(result.isError).toBeUndefined();
+        expect(JSON.parse(result.content[0].text)).toEqual(
+          JSON.parse(JSON.stringify({ toolName: 'frodo_discover', data }))
+        );
+        for (const field of ['server', 'service', 'authMode']) {
+          expect(result.content[0].text).not.toContain(field);
+        }
+      }
+    );
+
+    test('a data that throws when it is first read is no error, the result is sent as it is', async () => {
+      let reads = 0;
+      const answer = {
+        toolName: 'frodo_discover',
+        get data() {
+          if (reads++ === 0) {
+            throw new Error('data getter');
+          }
+          return { activeDeploymentType: 'cloud' };
+        },
+      };
+
+      const result = await toolsOf(() => answer).frodo_discover.handler({}, {});
+
+      expect(result.isError).toBeUndefined();
+      expect(JSON.parse(result.content[0].text)).toEqual({
+        toolName: 'frodo_discover',
+        data: { activeDeploymentType: 'cloud' },
+      });
+    });
+
+    test.each([
+      ['undefined', undefined],
+      ['null', null],
+      ['a number', 5],
+      ['an object', { version: '5.0.0-72' }],
+    ])(
+      'a version of the library that is %s is a lookup that failed: the result is sent as it is',
+      async (_name, version) => {
+        mockLibVersion = () => version;
+
+        const parsed = await discover(toolsOf(libraryResult));
+
+        expect(parsed).toEqual(libraryResult());
+      }
+    );
+
+    test.each([
+      ['undefined', undefined],
+      ['a number', 5],
+      ['an object', { name: 'read-only' }],
+    ])(
+      'a policy name that is %s is a lookup that failed: the result is sent as it is',
+      async (_name, name) => {
+        const parsed = await discover(toolsOf(libraryResult, { name }));
+
+        expect(parsed).toEqual(libraryResult());
+      }
+    );
 
     test('an error of the library is still an error of the tool', async () => {
       const tools = buildMcpServer({
@@ -6111,9 +6352,15 @@ describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told to do with a 
 });
 
 describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told about the credential of this server', () => {
-  test('says that the credential of the profile is the only one that these tools use, and that a local frodo command runs under the login of the operator, which can be wider', () => {
+  test('says that the credential this server runs with (see authMode) is the only one that these tools use, and that a local frodo command runs under the login of the operator, which can be wider', () => {
     expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
-      'The credential of this profile is the only one that these tools use: a local `frodo` command in a shell runs under the login of the operator, which can be wider than this profile, so do not run one in a read-only task unless asked to.'
+      'The credential this server runs with (see authMode) is the only one that these tools use: a local `frodo` command in a shell runs under the login of the operator, which can be wider than this profile, so do not run one in a read-only task unless asked to.'
+    );
+  });
+
+  test('does not call the credential the credential of a profile, which is the name of a set of capabilities', () => {
+    expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).not.toContain(
+      'credential of this profile'
     );
   });
 });

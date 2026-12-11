@@ -586,7 +586,8 @@ export function buildMcpServer(
             return describeServerInDiscovery(
               result,
               service,
-              context.auth.mode
+              context,
+              ctx.http?.authInfo
             );
           }, ctx.http?.authInfo);
         }
@@ -690,41 +691,100 @@ export function buildMcpServer(
 }
 
 /**
+ * The word for the credential that the library recorded as the one it logged in with
+ * (`state.getActiveCredentialSource()`), as `authMode` of `frodo_discover` says it. The library does not name
+ * a source `state-config`: an unset source, and any other value, give `undefined`.
+ * @param {string | undefined} source the active credential source of the state
+ * @returns {string | undefined} the word, or `undefined` when the source says nothing
+ */
+function describeCredentialSource(
+  source: string | undefined
+): string | undefined {
+  switch (source) {
+    case 'svcacct':
+      return 'service-account';
+    case 'user':
+      return 'admin-account';
+    case 'browser':
+      return 'browser';
+    case 'amster':
+      return 'amster';
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The type of the credential that serves a request, as a word: `service-account`, `admin-account`, `browser`,
+ * `bearer-token`, `state-config` or `amster`. A request that brought a verified identity (`authInfo`, only in
+ * resource-server mode) is served with it, and the word of its context says which one. For every other request
+ * the library logged in once, with the credential that it chose (it does not log in with the first credential
+ * that the state holds), and recorded the choice, so that is the word. When nothing was recorded (no login
+ * happened) the word is the one of the context: the credential that the state holds.
+ * @param {McpRuntimeRequestContext} context the context of the request
+ * @param {AuthInfo | undefined} authInfo the verified identity of the request, when it has one
+ * @returns {string} the word
+ */
+function describeCredentialOfRequest(
+  context: McpRuntimeRequestContext,
+  authInfo: AuthInfo | undefined
+): string {
+  if (authInfo) {
+    return context.auth.mode;
+  }
+  return (
+    describeCredentialSource(state.getActiveCredentialSource()) ??
+    context.auth.mode
+  );
+}
+
+/**
  * Adds to the result of `frodo_discover` what an agent needs to know about the server that answers it, in front of
  * the fields of the library: the versions of the CLI and of the library (`server`), the policy that the server runs
  * with (`service`), and the type of credential that this request is served with (`authMode`: one of
- * `service-account`, `admin-account`, `browser`, `bearer-token` and `state-config`). All of it is a name or a
- * version, never a value of the credential.
+ * `service-account`, `admin-account`, `browser`, `bearer-token`, `state-config` and `amster`). All of it is a name
+ * or a version, never a value of the credential.
  *
  * The result has been produced already, so a failure to read any of it leaves the result as the library made it
- * and never turns it into an error. A result without a `data` object is not a discovery result and stays as it is.
+ * and never turns it into an error: a version that is not a text, a service without a policy, a state that
+ * throws. A result without a `data` object (a text, a list, `null`, an object that is not plain JSON) is not a
+ * discovery result and stays as it is.
  * @param {unknown} result the result of the library
  * @param {McpService} service the service that produced it
- * @param {string} authMode the `auth.mode` of the context of the request
+ * @param {McpRuntimeRequestContext} context the context that the result was produced with
+ * @param {AuthInfo | undefined} authInfo the verified identity of the request, when it has one
  * @returns {unknown} the result to send
  */
 function describeServerInDiscovery(
   result: unknown,
   service: McpService,
-  authMode: string
+  context: McpRuntimeRequestContext,
+  authInfo: AuthInfo | undefined
 ): unknown {
-  if (!result || typeof result !== 'object') {
-    return result;
-  }
-  const { data } = result as { data?: unknown };
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    return result;
-  }
   try {
+    if (!result || typeof result !== 'object') {
+      return result;
+    }
+    const { data } = result as { data?: Record<string, unknown> };
+    if (!data || Object.getPrototypeOf(data) !== Object.prototype) {
+      return result;
+    }
+    const cliVersion: unknown = packageJson.version;
+    const libVersion: unknown = frodo.utils.version.getVersion();
+    const policy: unknown = service.policy.name;
+    if (
+      typeof cliVersion !== 'string' ||
+      typeof libVersion !== 'string' ||
+      typeof policy !== 'string'
+    ) {
+      return result;
+    }
     return {
       ...result,
       data: {
-        server: {
-          cli: { version: packageJson.version },
-          lib: { version: frodo.utils.version.getVersion() },
-        },
-        service: { policy: service.policy.name },
-        authMode,
+        server: { cli: { version: cliVersion }, lib: { version: libVersion } },
+        service: { policy },
+        authMode: describeCredentialOfRequest(context, authInfo),
         ...data,
       },
     };
