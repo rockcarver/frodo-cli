@@ -3593,36 +3593,87 @@ function describeReplacedPagination(pagination: unknown): unknown {
 }
 
 /**
+ * What the library knows about the capability that produced a result, as far as the text of a replaced result
+ * needs it: whether it reads a list or search page by page, and the sentence that its descriptor carries on how
+ * to narrow a result that is large.
+ */
+type ReplacedResultFacts = {
+  supportsPaging: boolean;
+  largeResultHint?: string;
+};
+
+let replacedResultFacts: Map<string, ReplacedResultFacts> | undefined;
+
+/**
+ * The facts of the capability with this id, read from the capability inventory of the library once, when the first
+ * result is replaced. A result of a tool that is not a capability (the discovery tool, the search for capabilities)
+ * has no id and no facts, and neither has one that the inventory does not list.
+ *
+ * The result has been produced already (a write may have been made), so a failure to read the inventory must not
+ * turn it into an error: the text is then the one for a capability without facts, and the next replaced result
+ * reads the inventory again.
+ * @param {unknown} descriptorId the `descriptorId` of the result of the library
+ * @returns {ReplacedResultFacts | undefined} what the inventory says about the capability, when it lists it
+ */
+function findReplacedResultFacts(
+  descriptorId: unknown
+): ReplacedResultFacts | undefined {
+  if (typeof descriptorId !== 'string') {
+    return undefined;
+  }
+  try {
+    replacedResultFacts ??= new Map(
+      frodo.mcp.buildCapabilityInventory().map((capability) => [
+        capability.id,
+        {
+          supportsPaging: capability.supportsPaging,
+          largeResultHint: capability.largeResultHint,
+        },
+      ])
+    );
+  } catch {
+    return undefined;
+  }
+  return replacedResultFacts.get(descriptorId);
+}
+
+/**
  * What to do next with a result that was replaced, in the words of the tool that produced it: the argument
- * that asks for fewer items is `pageSize` on a list or search read (the library reports `metadata.pagination`
- * for those and for no other result), `limit` for `frodo_find_skills`, and none for any other result.
+ * that asks for fewer items is `pageSize` on a list or search read of a capability that pages (the library
+ * reports `metadata.pagination` for those and for no other result), `limit` for `frodo_find_skills`, and for
+ * any other result the hint that the descriptor of the capability carries, or none. The text names only what
+ * the capability has.
  * @param {Record<string, unknown>} resultObject the result of the library
  * @param {Record<string, unknown>} metadataObject its `metadata`
+ * @param {ReplacedResultFacts | undefined} facts what the library says about the capability, when it has an id
  * @returns {string} the advice, one or two sentences
  */
 function describeWhatToDoAfterReplacement(
   resultObject: Record<string, unknown>,
-  metadataObject: Record<string, unknown>
+  metadataObject: Record<string, unknown>,
+  facts: ReplacedResultFacts | undefined
 ): string {
   if (resultObject.toolName === 'frodo_find_skills') {
     return 'Repeat the same request with a smaller limit; otherwise narrow the request.';
   }
   const isListOrSearch =
     typeof metadataObject.pagination === 'object' &&
-    metadataObject.pagination !== null;
+    metadataObject.pagination !== null &&
+    facts?.supportsPaging !== false;
   return isListOrSearch
     ? 'Repeat the same request with a smaller pageSize; if a single item is too large, read it with a more specific read that names it by id; otherwise narrow the request.'
-    : 'Narrow the request.';
+    : (facts?.largeResultHint ?? 'Narrow the request.');
 }
 
 /**
  * Replaces oversized inline payloads with a summary/truncation envelope.
  *
- * The replacement says so in the first fields of the result as well, in front of `data`: `truncated: true`,
- * `returned: 0` (no item of `data` is in the response), the `total` that the library reported (when it
- * did) and a `warning` that names what to do. `metadata.pagination` agrees: nothing returned, partial, no
- * pointer to a next page. The text of `data` and `metadata.result` is unchanged, and every other field of
- * the result keeps its place.
+ * The replacement says so in the first fields of the result as well, in front of `data` and of the
+ * library's `warnings`: `truncated: true`, `returned: 0` (no item of `data` is in the response), the `total`
+ * that the library reported (when it did) and a `warning` that names what to do. `metadata.pagination`
+ * agrees: nothing returned, partial, no pointer to a next page. What to do is the hint that the descriptor of
+ * the capability carries when there is one (`metadata.result.warning` keeps it as the library wrote it), and
+ * otherwise a text that names only what the capability has. Every other field of the result keeps its place.
  * @param {unknown} result the result of the library, larger than the inline limit
  * @param {number} payloadSizeBytes the size of the indented JSON text of the result
  * @param {number} inlineLimitBytes the limit that applied to this result
@@ -3633,8 +3684,6 @@ function buildTruncatedSuccessPayload(
   payloadSizeBytes: number,
   inlineLimitBytes: number
 ): unknown {
-  const warning =
-    'Result exceeded the inline response limit. Narrow the request using scope, deps=false, paging, or a more specific read/export.';
   const resultObject =
     result && typeof result === 'object'
       ? (result as Record<string, unknown>)
@@ -3647,6 +3696,13 @@ function buildTruncatedSuccessPayload(
     metadataObject.result && typeof metadataObject.result === 'object'
       ? (metadataObject.result as Record<string, unknown>)
       : {};
+  const facts = findReplacedResultFacts(resultObject.descriptorId);
+  const advice = describeWhatToDoAfterReplacement(
+    resultObject,
+    metadataObject,
+    facts
+  );
+  const note = `Result exceeded the inline response limit. ${advice}`;
   const replacedMetadata = {
     ...metadataObject,
     ...('pagination' in metadataObject && {
@@ -3658,7 +3714,8 @@ function buildTruncatedSuccessPayload(
       payloadSizeHuman: formatByteSize(payloadSizeBytes),
       isLarge: true,
       isTruncated: true,
-      warning,
+      // The hint of the descriptor is what the library wrote here; keep it, as it is the capability's own.
+      warning: facts?.largeResultHint ?? note,
     },
   };
   // What the result says in front of its data, where the library puts its own fields.
@@ -3666,21 +3723,33 @@ function buildTruncatedSuccessPayload(
     truncated: true,
     returned: 0,
     ...('total' in resultObject && { total: resultObject.total }),
-    warning: `Result is not complete: it is larger than the inline response limit of ${inlineLimitBytes} bytes (this one is ${payloadSizeBytes} bytes), so data was replaced and holds none of the result. ${describeWhatToDoAfterReplacement(resultObject, metadataObject)}`,
-    data: {
-      _truncated: true,
-      message: warning,
-    },
+    warning: `Result is not complete: it is larger than the inline response limit of ${inlineLimitBytes} bytes (this one is ${payloadSizeBytes} bytes), so data was replaced and holds none of the result. ${advice}`,
+  };
+  const replacedData = {
+    _truncated: true,
+    message: note,
   };
 
-  // The fields of the library keep their order; the ones that described its page are replaced in front of data.
+  // The fields of the library keep their order; the ones that described its page are replaced in front of data,
+  // and in front of `warnings` too, which the library puts after them: what says the result was cut comes first.
   const replaced: Record<string, unknown> = {};
+  let completenessPlaced = false;
+  const placeCompleteness = () => {
+    if (!completenessPlaced) {
+      Object.assign(replaced, completeness);
+      completenessPlaced = true;
+    }
+  };
   for (const [key, value] of Object.entries(resultObject)) {
     if (LIST_COMPLETENESS_FIELDS.has(key)) {
       continue;
     }
     if (key === 'data') {
-      Object.assign(replaced, completeness);
+      placeCompleteness();
+      replaced.data = replacedData;
+    } else if (key === 'warnings') {
+      placeCompleteness();
+      replaced.warnings = value;
     } else if (key === 'metadata') {
       replaced.metadata = replacedMetadata;
     } else {
@@ -3688,7 +3757,8 @@ function buildTruncatedSuccessPayload(
     }
   }
   if (!('data' in replaced)) {
-    Object.assign(replaced, completeness);
+    placeCompleteness();
+    replaced.data = replacedData;
   }
   if (!('metadata' in replaced)) {
     replaced.metadata = replacedMetadata;
