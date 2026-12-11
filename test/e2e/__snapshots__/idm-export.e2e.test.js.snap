@@ -62874,6 +62874,61 @@ exports[`frodo idm export "frodo idm export -xAD idmTestDir6 -m forgeops": shoul
 }
 `;
 
+exports[`frodo idm export "frodo idm export -xMi uilocale/fr": should export an IDM locale with modified properties 1`] = `0`;
+
+exports[`frodo idm export "frodo idm export -xMi uilocale/fr": should export an IDM locale with modified properties 2`] = `""`;
+
+exports[`frodo idm export "frodo idm export -xMi uilocale/fr": should export an IDM locale with modified properties: locale-modified.idm.json 1`] = `
+{
+  "idm": {
+    "uilocale/fr": {
+      "_id": "uilocale/fr",
+      "admin": {
+        "overrides": {
+          "AppLogoURI": "URI du logo de l’application",
+          "EmailAddress": "Adresse e-mail",
+          "Name": "Nom",
+          "Owners": "Les propriétaires",
+        },
+        "sideMenu": {
+          "securityQuestions": "Questions de sécurité",
+        },
+      },
+      "enduser": {
+        "overrides": {
+          "FirstName": "Prénom",
+          "LastName": "Nom de famille",
+        },
+        "pages": {
+          "dashboard": {
+            "widgets": {
+              "welcome": {
+                "greeting": "Bonjour",
+              },
+            },
+          },
+        },
+      },
+      "login": {
+        "login": {
+          "next": "Suivant",
+        },
+        "overrides": {
+          "Password": "Mot de passe",
+          "UserName": "Nom d'utilisateur",
+        },
+      },
+      "shared": {
+        "sideMenu": {
+          "dashboard": "Tableau de bord",
+        },
+      },
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
 exports[`frodo idm export "frodo idm export -xNi sync": should export the idm config entity with idm id "sync" separately 1`] = `0`;
 
 exports[`frodo idm export "frodo idm export -xNi sync": should export the idm config entity with idm id "sync" separately 2`] = `""`;
@@ -66974,6 +67029,61 @@ exports[`frodo idm export "frodo idm export -xi script --env-file test/e2e/env/t
         },
         "project-script": {
           "directory": "&{idm.instance.dir}/script",
+        },
+      },
+    },
+  },
+  "meta": Any<Object>,
+}
+`;
+
+exports[`frodo idm export "frodo idm export -xi uilocale/fr": should export an IDM locale without modified properties 1`] = `0`;
+
+exports[`frodo idm export "frodo idm export -xi uilocale/fr": should export an IDM locale without modified properties 2`] = `""`;
+
+exports[`frodo idm export "frodo idm export -xi uilocale/fr": should export an IDM locale without modified properties: locale-default.idm.json 1`] = `
+{
+  "idm": {
+    "uilocale/fr": {
+      "_id": "uilocale/fr",
+      "admin": {
+        "overrides": {
+          "AppLogoURI": "URI du logo de l’application",
+          "EmailAddress": "Adresse e-mail",
+          "Name": "Nom",
+          "Owners": "Les propriétaires",
+        },
+        "sideMenu": {
+          "securityQuestions": "Questions de sécurité",
+        },
+      },
+      "enduser": {
+        "overrides": {
+          "FirstName": "Prénom",
+          "LastName": "Nom de famille",
+        },
+        "pages": {
+          "dashboard": {
+            "widgets": {
+              "welcome": {
+                "greeting": "Bonjour",
+              },
+            },
+          },
+        },
+      },
+      "login": {
+        "login": {
+          "next": "Suivant",
+        },
+        "overrides": {
+          "Password": "Mot de passe",
+          "UserName": "Nom d'utilisateur",
+        },
+      },
+      "shared": {
+        "sideMenu": {
+          "dashboard": "Tableau de bord",
         },
       },
     },

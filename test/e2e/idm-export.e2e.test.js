@@ -20,6 +20,8 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/a
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm export -x --entity-id sync -f syncForgeops.idm.json -m forgeops
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm export -i managed -D idmTestDir9 --type forgeops
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://nightly.gcp.forgeops.com/am frodo idm export -xi managed --type forgeops
+FRODO_TEST_NAME=idm_locale_default FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export -xi uilocale/fr -f locale-default.idm.json
+FRODO_TEST_NAME=idm_locale_modified FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo idm export -xMi uilocale/fr -f locale-modified.idm.json
 */
 import { getEnv, testExport } from './utils/TestUtils';
 import { connection as c, forgeops_connection as fc } from './utils/TestConfig';
@@ -133,5 +135,25 @@ describe('frodo idm export', () => {
     const CMD = `frodo idm export -xi managed --type forgeops -D ${dirName}`;
     // recorded without -D (the recording is found under the pin, not under the id of this command)
     await testExport(CMD, { ...forgeopsEnv, env: { ...forgeopsEnv.env, FRODO_TEST_NAME: '0_xi_type' } }, type, fileName, dirName);
+  });
+  test('"frodo idm export -xi uilocale/fr": should export an IDM locale without modified properties', async () => {
+    const exportFile = 'locale-default.idm.json';
+    const CMD = `frodo idm export -xi uilocale/fr -f ${exportFile}`;
+    await testExport(
+      CMD,
+      { ...env, env: { ...env.env, FRODO_TEST_NAME: 'idm_locale_default' } },
+      type,
+      exportFile
+    );
+  });
+  test('"frodo idm export -xMi uilocale/fr": should export an IDM locale with modified properties', async () => {
+    const exportFile = 'locale-modified.idm.json';
+    const CMD = `frodo idm export -xMi uilocale/fr -f ${exportFile}`;
+    await testExport(
+      CMD,
+      { ...env, env: { ...env.env, FRODO_TEST_NAME: 'idm_locale_modified' } },
+      type,
+      exportFile
+    );
   });
 });

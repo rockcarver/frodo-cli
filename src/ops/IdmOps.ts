@@ -146,18 +146,26 @@ type ManagedObjectTypeConfig = ObjectSkeleton & {
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} extract true to extract idm scripts, false otherwise. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
+ * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  */
 export async function exportConfigEntityToFile(
   id: string,
   file?: string,
   includeMeta: boolean = true,
-  extract: boolean = false
+  extract: boolean = false,
+  keepModifiedProperties: boolean = false
 ): Promise<boolean> {
   try {
     const exportData = await exportConfigEntity(id);
     if (!extract) {
       const fileName = file || getTypedFilename(`${id}`, 'idm');
-      saveJsonToFile(exportData, getFilePath(fileName, true), includeMeta);
+      saveJsonToFile(
+        exportData,
+        getFilePath(fileName, true),
+        includeMeta,
+        false,
+        keepModifiedProperties
+      );
       return true;
     }
     if (id === 'sync') {
@@ -165,7 +173,9 @@ export async function exportConfigEntityToFile(
         exportData.idm[id] as SyncSkeleton,
         'sync',
         includeMeta,
-        extract
+        extract,
+        undefined,
+        keepModifiedProperties
       );
       return true;
     }
@@ -174,11 +184,19 @@ export async function exportConfigEntityToFile(
         exportData.idm[id] as ManagedSkeleton,
         'managed',
         includeMeta,
-        extract
+        extract,
+        undefined,
+        keepModifiedProperties
       );
       return true;
     }
-    writeIdmObjectToDirectory(exportData.idm[id], '.', includeMeta, extract);
+    writeIdmObjectToDirectory(
+      exportData.idm[id],
+      '.',
+      includeMeta,
+      extract,
+      keepModifiedProperties
+    );
     return true;
   } catch (error) {
     printError(error, `Error exporting config entity ${id}`);
@@ -285,11 +303,13 @@ function assertIdmExport(
  * with `importRawConfigEntityFromFile`.
  * @param {string} id the desired configuration object
  * @param {string} file optional export file name. Default: `<id>.json`, see {@link getRawConfigEntityFilename}
+ * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function exportRawConfigEntityToFile(
   id: string,
-  file?: string
+  file?: string,
+  keepModifiedProperties: boolean = false
 ): Promise<boolean> {
   try {
     const exportData = await exportConfigEntity(id);
@@ -301,7 +321,9 @@ export async function exportRawConfigEntityToFile(
     saveJsonToFile(
       entity,
       getFilePath(file || getRawConfigEntityFilename(id), true),
-      false
+      false,
+      false,
+      keepModifiedProperties
     );
     return true;
   } catch (error) {
@@ -387,13 +409,15 @@ export async function exportManagedObjectsToFiles(
  * @param {string} entitiesFile JSON file that specifies the config entities to export/import
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} allowFailures true to report objects that could not be exported but still succeed. Default: false
+ * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function exportAllConfigEntitiesToFile(
   file?: string,
   entitiesFile?: string,
   includeMeta: boolean = true,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keepModifiedProperties: boolean = false
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'config entity', allowFailures });
   try {
@@ -410,7 +434,13 @@ export async function exportAllConfigEntitiesToFile(
     }
     // the file is one more operation: when it cannot be written, that is named too
     await run.run(fileName, () =>
-      saveJsonToFile(exportData, getFilePath(fileName, true), includeMeta)
+      saveJsonToFile(
+        exportData,
+        getFilePath(fileName, true),
+        includeMeta,
+        false,
+        keepModifiedProperties
+      )
     );
     return run.finish();
   } catch (error) {
@@ -423,20 +453,22 @@ export async function exportAllConfigEntitiesToFile(
 
 /**
  * Export all IDM configuration objects to separate files
- * The library reports every configuration object it could not export to the result callback of an
- * {@link OperationRun}; every object it could export is written to its own file, a file that
+ * The library reports every configuration object it could not export to the result callback
+ * of an {@link OperationRun}; every object it could export is written to its own file, a file that
  * cannot be written is a failure of that object only, and one summary names the failed objects.
  * @param {string} entitiesFile JSON file that specifies the config entities to export/import
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} extract true to extract idm scripts, false otherwise. Default: false
  * @param {boolean} allowFailures true to report objects that could not be exported but still succeed. Default: false
+ * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function exportAllConfigEntitiesToFiles(
   entitiesFile?: string,
   includeMeta: boolean = true,
   extract: boolean = false,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keepModifiedProperties: boolean = false
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'config entity', allowFailures });
   try {
@@ -460,7 +492,8 @@ export async function exportAllConfigEntitiesToFiles(
             obj,
             '_id',
             getFilePath(`${id}.idm.json`, true),
-            includeMeta
+            includeMeta,
+            keepModifiedProperties
           );
           return;
         }
@@ -469,7 +502,9 @@ export async function exportAllConfigEntitiesToFiles(
             obj as SyncSkeleton,
             'sync',
             includeMeta,
-            extract
+            extract,
+            undefined,
+            keepModifiedProperties
           );
           return;
         }
@@ -478,7 +513,9 @@ export async function exportAllConfigEntitiesToFiles(
             obj as ManagedSkeleton,
             'managed',
             includeMeta,
-            extract
+            extract,
+            undefined,
+            keepModifiedProperties
           );
           return;
         }
@@ -487,11 +524,18 @@ export async function exportAllConfigEntitiesToFiles(
             obj as MappingSkeleton,
             'mapping',
             includeMeta,
-            extract
+            extract,
+            keepModifiedProperties
           );
           return;
         }
-        writeIdmObjectToDirectory(obj, '.', includeMeta, extract);
+        writeIdmObjectToDirectory(
+          obj,
+          '.',
+          includeMeta,
+          extract,
+          keepModifiedProperties
+        );
       });
     }
     return run.finish();
@@ -502,7 +546,6 @@ export async function exportAllConfigEntitiesToFiles(
   }
   return false;
 }
-
 /**
  * Result callback for the imports of one config entity: the library reports the entity (or the
  * error that names it) to it. A failure is printed and remembered, so that the function can
@@ -2932,13 +2975,15 @@ export function getIdmImportExportOptions(entitiesFile?: string): {
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} extract true to extract idm scripts, false otherwise. Default: false
  * @param {OperationRun} run Optional. When given, every managed object type and the file that lists them are one operation of the run: a failure is printed and recorded and the others are still written. Without it the first failure is thrown.
+ * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  */
 export function writeManagedJsonToDirectory(
   managed: ManagedSkeleton,
   directory: string = 'managed',
   includeMeta: boolean = true,
   extract: boolean = false,
-  run?: OperationRun
+  run?: OperationRun,
+  keepModifiedProperties: boolean = false
 ) {
   // one operation of the run, or just the operation when there is no run
   const attempt = (name: string, operation: () => void) => {
@@ -2967,10 +3012,17 @@ export function writeManagedJsonToDirectory(
         )
       ) {
         objectPaths.push(
-          extractDataToFile(object, `${object.name}/${fileName}`, directory)
+          extractDataToFile(
+            object,
+            `${object.name}/${fileName}`,
+            directory,
+            keepModifiedProperties
+          )
         );
       } else {
-        objectPaths.push(extractDataToFile(object, fileName, directory));
+        objectPaths.push(
+          extractDataToFile(object, fileName, directory, keepModifiedProperties)
+        );
       }
     });
   }
@@ -2981,7 +3033,8 @@ export function writeManagedJsonToDirectory(
       managed,
       '_id',
       getFilePath(`${directory}/managed.idm.json`, true),
-      includeMeta
+      includeMeta,
+      keepModifiedProperties
     )
   );
 }
@@ -3019,12 +3072,14 @@ export function extractManagedObjectScriptsToDirectory(
  * @param {string} directory The directory to save the entity to within the base directory
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} extract true to extract idm scripts, false otherwise. Default: false
+ * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  */
 export function writeIdmObjectToDirectory(
   object: IdObjectSkeletonInterface,
   directory: string = '.',
   includeMeta: boolean = true,
-  extract: boolean = false
+  extract: boolean = false,
+  keepModifiedProperties: boolean = false
 ) {
   let filePath;
   if (extract && extractIdmScriptsToDirectory(object, directory)) {
@@ -3038,7 +3093,14 @@ export function writeIdmObjectToDirectory(
   const directoryPath = path.dirname(filePath);
   if (!fs.existsSync(directoryPath))
     fs.mkdirSync(directoryPath, { recursive: true });
-  saveToFile('idm', object, '_id', filePath, includeMeta);
+  saveToFile(
+    'idm',
+    object,
+    '_id',
+    filePath,
+    includeMeta,
+    keepModifiedProperties
+  );
 }
 
 /**
