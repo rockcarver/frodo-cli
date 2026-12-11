@@ -2810,12 +2810,15 @@ in front of it, then `data`.
 **`frodo mcp server`: `frodo_discover` says which server answers it** (the group
 is experimental): `data` of the result of `frodo_discover` has three new fields in
 front of the ones that were there, `server` (`cli.version` and `lib.version`),
-`service` (`policy`) and `authMode` (the type of the credential of the request:
-`service-account`, `admin-account`, `browser`, `bearer-token` or `state-config`),
-and the instructions of the server now say that the credential of the profile is
-the only one that its tools use and that a local `frodo` command in a shell runs
-under the login of the operator. A client that ignores the new fields keeps
-working; none of them holds a value of a credential.
+`service` (`policy`) and `authMode` (the type of the credential that the server
+logged in with, as frodo-lib recorded it: `service-account`, `admin-account`,
+`browser`, `bearer-token`, `state-config` or `amster`; a request that brings its
+own verified identity says that identity). The startup line `Auth mode:` keeps
+its own words and does not change. The instructions of the server now say that
+the credential this server runs with (see `authMode`) is the only one that its
+tools use and that a local `frodo` command in a shell runs under the login of
+the operator. A client that ignores the new fields keeps working; none of them
+holds a value of a credential.
 
 **`config-manager pull test`, `push test` and `delete test` are removed**: the
 three commands were `frodo conn test` mounted under each group, the same code
