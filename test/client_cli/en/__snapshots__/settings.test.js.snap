@@ -30,7 +30,10 @@ Commands:
   defaults               Show or clear per-command defaults saved with --prompt
                          --save-defaults (~/.frodo/Defaults.json). Values apply
                          to future runs whenever the option isn't given
-                         explicitly.
+                         explicitly, except the options that answer a
+                         confirmation in advance (-y, --yes, --force and -I,
+                         --ignore-encrypted-secrets): they are never saved and
+                         never applied.
   guided                 Show or set guided mode: run the full interactive flow
                          (connection page, options editor) by default on every
                          interactive command.
