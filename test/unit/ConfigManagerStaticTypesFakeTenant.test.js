@@ -36,7 +36,7 @@ const {
  * profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
  *
  * A scenario may also say: `deploy: 'forgeops'` (a ForgeOps login with a user and a password, and the root realm among the realms of
- * the tenant), `names` (what the tenant holds), `links` (a link made in the working directory to a file of `outside`, a file next
+ * the tenant), `names` (what the tenant holds), `links` (a link made in the working directory to a file or a folder of `outside`, files next
  * to the working directory whose content after the run is in the snapshot), `chmod` (the mode of a file of the scenario) and
  * `never` (patterns of requests that must not be among the requests, whatever the snapshot says).
  */
@@ -2834,6 +2834,140 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
   }
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// rows that the second review of the pull request asked for: the root realm of a Cloud tenant named on a push of the secret
+// mappings, the realm `root` named on a push of the authentication settings, a folder of a realm that is a link out of the tree,
+// and the line that says which file a push of the whole folder skipped (`--verbose`)
+// ---------------------------------------------------------------------------------------------------------------------------
+{
+  const authn = SPECS.authn;
+  const policy = SPECS['password-policy'];
+  const privileges = SPECS['org-privileges'];
+  const mappings = SPECS['secretstore-mappings'];
+  const [assignments, alphaPrivileges] = privileges.names;
+  const [zion, matrix] = mappings.names;
+  const forgeops = { deploy: 'forgeops' };
+
+  add(
+    // a Cloud tenant has no root realm of its own, so a push that names it has nothing to find and nothing to send
+    {
+      id: `secretstore-mappings push: the root realm is named and the tree holds no folder for it`,
+      args: ['push', 'secretstore-mappings', '/'],
+      files: mappings.files([zion]),
+      never: ['/json/realms/root/realm-config/secrets'],
+    },
+    {
+      id: `secretstore-mappings push: the root realm is named and the tree holds its folder`,
+      args: ['push', 'secretstore-mappings', '/'],
+      files: {
+        ...mappings.files([zion]),
+        ...mappings.files([zion], { realms: ['root'] }),
+      },
+      never: ['/json/realms/root/realm-config/secrets'],
+    },
+    {
+      id: `secretstore-mappings push: a mapping is named (-i) in the root realm and the tree holds no folder for it`,
+      args: ['push', 'secretstore-mappings', '/', '-i', zion],
+      files: mappings.files([zion]),
+      never: ['/json/realms/root/realm-config/secrets'],
+    },
+    {
+      id: `secretstore-mappings push: a mapping is named (-i) in the root realm and the tree holds its folder`,
+      args: ['push', 'secretstore-mappings', '/', '-i', zion],
+      files: mappings.files([zion], { realms: ['root'] }),
+      never: ['/json/realms/root/realm-config/secrets'],
+    },
+    // the realm `root` is the root realm for a push of the authentication settings (it is a realm of that name for the others)
+    {
+      id: `authn push: the realm is named root and the tree holds no file for it`,
+      args: ['push', 'authn', 'root'],
+      files: authn.files(['alpha']),
+    },
+    {
+      id: `authn push: the realm is named root and the tree holds its file`,
+      args: ['push', 'authn', 'root'],
+      files: authn.files(['alpha', '/']),
+      never: ['/realms/root/realms/root/'],
+    },
+    {
+      id: `authn push: the realm is named root on a ForgeOps tenant`,
+      ...forgeops,
+      names: ['/', 'alpha', 'bravo'],
+      args: ['push', 'authn', 'root'],
+      files: authn.files(['/', 'alpha', 'bravo']),
+      never: ['/realms/root/realms/root/'],
+    },
+    {
+      id: `authn push: the realm is named root on a ForgeOps tenant and the tree holds no file for it`,
+      ...forgeops,
+      names: ['/', 'alpha', 'bravo'],
+      args: ['push', 'authn', 'root'],
+      files: authn.files(['alpha']),
+    },
+    // the folder of a realm is a link that leaves the tree: that realm fails (the others are pushed), where it was followed
+    // (authn, secret mappings) or left alone without a word (password policy)
+    {
+      id: `authn push: the folder of a realm is a link out of the tree`,
+      args: ['push', 'authn'],
+      files: authn.files(['bravo']),
+      links: { 'realms/alpha': 'outside-realm' },
+      outside: {
+        'outside-realm/realm-config/authentication.json': json(
+          authn.disk('alpha')
+        ),
+      },
+      never: ['/realms/root/realms/alpha/'],
+    },
+    {
+      id: `password-policy push: the folder of a realm is a link out of the tree`,
+      args: ['push', 'password-policy'],
+      files: policy.files(['bravo']),
+      links: { 'realms/alpha': 'outside-realm' },
+      outside: {
+        'outside-realm/password-policy/alpha_user-password-policy.json': json(
+          policy.disk('alpha')
+        ),
+      },
+      never: ['alpha_user'],
+    },
+    {
+      id: `secretstore-mappings push: the folder of a realm is a link out of the tree`,
+      args: ['push', 'secretstore-mappings'],
+      files: mappings.files([matrix], { realms: ['bravo'] }),
+      links: { 'realms/alpha': 'outside-realm' },
+      outside: {
+        'outside-realm/secret-mappings/esv-zion.json': json(
+          mappings.disk(zion)
+        ),
+      },
+      never: ['/realms/root/realms/alpha/'],
+    },
+    // what the push says about a file that it skipped for a realm that the tenant does not have, with --verbose
+    {
+      id: `org-privileges push: a file for a realm that the tenant does not have, with --verbose`,
+      args: ['push', 'org-privileges', '--verbose'],
+      files: privileges.files([
+        assignments,
+        alphaPrivileges,
+        'zionOrgPrivileges',
+      ]),
+      unordered: true,
+      never: ['zionOrgPrivileges'],
+    },
+    {
+      id: `secretstore-mappings push: a file for a realm that the tenant does not have, with --verbose`,
+      args: ['push', 'secretstore-mappings', '--verbose'],
+      files: {
+        ...mappings.files([zion]),
+        ...mappings.files([zion], { realms: ['zionrealm'] }),
+        'realms/stray.txt': 'stray\n',
+      },
+      unordered: true,
+      never: ['zionrealm'],
+    }
+  );
+}
+
 /** Every file under a folder, relative to it, with its content. */
 function treeOf(root) {
   const result = {};
@@ -2914,6 +3048,7 @@ suite(
         fs.mkdirSync(path.join(work, dir), { recursive: true });
       }
       for (const [file, text] of Object.entries(scenario.outside ?? {})) {
+        fs.mkdirSync(path.dirname(path.join(home, file)), { recursive: true });
         fs.writeFileSync(path.join(home, file), text);
       }
       for (const [link, target] of Object.entries(scenario.links ?? {})) {

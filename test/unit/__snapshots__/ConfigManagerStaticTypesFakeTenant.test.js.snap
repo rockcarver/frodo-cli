@@ -2789,6 +2789,83 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 }
 `;
 
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the folder of a realm is a link out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.
+Error importing authentication settings
+Error reading file realms/alpha/realm-config/authentication.json
+  The link 'realms/alpha' leads out of the folder of the file set.
+1 of 2 realms failed:
+  - realms/alpha/realm-config/authentication.json: The link 'realms/alpha' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the folder of a realm is a link out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/bravo/realm-config/authentication #b42bd586fc": {
+        "_id": "",
+        "_type": {
+          "_id": "EMPTY",
+          "collection": false,
+          "name": "Core",
+        },
+        "core": {
+          "adminAuthModule": "ldapService",
+          "orgConfig": "bravoLogin",
+        },
+        "postauthprocess": {
+          "loginSuccessUrl": [
+            "/console",
+          ],
+        },
+        "security": {
+          "addClearSiteDataHeader": true,
+          "moduleBasedAuthEnabled": false,
+        },
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside-realm/realm-config/authentication.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "EMPTY",
+    "name": "Core",
+    "collection": false
+  },
+  "core": {
+    "orgConfig": "alphaLogin",
+    "adminAuthModule": "ldapService"
+  },
+  "security": {
+    "addClearSiteDataHeader": true,
+    "moduleBasedAuthEnabled": false
+  },
+  "postauthprocess": {
+    "loginSuccessUrl": [
+      "/console"
+    ]
+  }
+}
+",
+  },
+  "requests": [
+    "PUT /json/realms/root/realms/bravo/realm-config/authentication #b42bd586fc",
+  ],
+  "untouched": [
+    "realms/alpha",
+    "realms/bravo/realm-config/authentication.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the folder of the realms holds nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.",
@@ -3410,6 +3487,116 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "requests": [],
   "untouched": [
     "realms/alpha/realm-config/authentication.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root and the tree holds its file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root and the tree holds its file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/authentication.json",
+    "realms/root/realm-config/authentication.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root and the tree holds no file for it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root and the tree holds no file for it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/authentication.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root on a ForgeOps tenant and the tree holds no file for it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.
+No authentication file found to import.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root on a ForgeOps tenant and the tree holds no file for it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/realm-config/authentication.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root on a ForgeOps tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push authn'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant authn push: the realm is named root on a ForgeOps tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realm-config/authentication #9ad0ff5015": {
+        "_id": "",
+        "_type": {
+          "_id": "EMPTY",
+          "collection": false,
+          "name": "Core",
+        },
+        "core": {
+          "adminAuthModule": "ldapService",
+          "orgConfig": "/Login",
+        },
+        "postauthprocess": {
+          "loginSuccessUrl": [
+            "/console",
+          ],
+        },
+        "security": {
+          "addClearSiteDataHeader": true,
+          "moduleBasedAuthEnabled": false,
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/realms/root/realm-config/authentication #9ad0ff5015",
+  ],
+  "untouched": [
+    "realms/alpha/realm-config/authentication.json",
+    "realms/bravo/realm-config/authentication.json",
+    "realms/root/realm-config/authentication.json",
   ],
   "written": {},
 }
@@ -12442,6 +12629,67 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 }
 `;
 
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file for a realm that the tenant does not have, with --verbose: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
+Importing organization privileges config for all realms
+Skipping 'zionOrgPrivileges': it is not the configuration of a realm of the tenant, nothing to import.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file for a realm that the tenant does not have, with --verbose: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436": {
+        "_id": "alphaOrgPrivileges",
+        "_rev": "2",
+        "privilegeAssignments": [
+          {
+            "name": "org-admin",
+            "privileges": [
+              {
+                "accessFlags": [],
+                "actions": [],
+                "path": "managed/alphaOrgPrivileges",
+                "permissions": [
+                  "VIEW",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "PUT /openidm/config/privilegeAssignments #500548535d": {
+        "_id": "privilegeAssignments",
+        "privileges": [
+          {
+            "name": "manage",
+            "path": "managed/alpha_user",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436",
+    "PUT /openidm/config/privilegeAssignments #500548535d",
+  ],
+  "untouched": [
+    "org-privileges/alphaOrgPrivileges.json",
+    "org-privileges/privilegeAssignments.json",
+    "org-privileges/zionOrgPrivileges.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file for a realm that the tenant does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.",
@@ -17759,6 +18007,87 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 }
 `;
 
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the folder of a realm is a link out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
+Updating password policy
+Error importing password policies
+Error reading file realms/alpha/password-policy/alpha_user-password-policy.json
+  The link 'realms/alpha' leads out of the folder of the file set.
+1 of 2 realms failed:
+  - realms/alpha/password-policy/alpha_user-password-policy.json: The link 'realms/alpha' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the folder of a realm is a link out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/fieldPolicy/bravo_user #19599752ef": {
+        "_id": "fieldPolicy/bravo_user",
+        "_rev": "3",
+        "properties": {
+          "password": {
+            "policies": [
+              {
+                "params": {
+                  "minLength": 8,
+                },
+                "policyId": "minimum-length",
+              },
+              {
+                "params": {
+                  "numCaps": 1,
+                },
+                "policyId": "at-least-X-capitals",
+              },
+            ],
+          },
+        },
+        "type": "object",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside-realm/password-policy/alpha_user-password-policy.json": "{
+  "_id": "fieldPolicy/alpha_user",
+  "_rev": "3",
+  "type": "object",
+  "properties": {
+    "password": {
+      "policies": [
+        {
+          "policyId": "minimum-length",
+          "params": {
+            "minLength": 8
+          }
+        },
+        {
+          "policyId": "at-least-X-capitals",
+          "params": {
+            "numCaps": 1
+          }
+        }
+      ]
+    }
+  }
+}
+",
+  },
+  "requests": [
+    "PUT /openidm/config/fieldPolicy/bravo_user #19599752ef",
+  ],
+  "untouched": [
+    "realms/alpha",
+    "realms/bravo/password-policy/bravo_user-password-policy.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant password-policy push: the folder of the realms holds nothing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push password-policy'. This feature may change without notice.
@@ -20744,6 +21073,43 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 }
 `;
 
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file for a realm that the tenant does not have, with --verbose: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Importing secret mappings configuration.
+Skipping the folder 'realms/zionrealm': the tenant has no realm of that name, nothing to import.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file for a realm that the tenant does not have, with --verbose: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93": {
+        "_id": "esv-zion",
+        "aliases": [
+          "zion",
+        ],
+        "secretId": "esv-zion",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "PUT /json/realms/root/realms/alpha/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-zion #345da97f93",
+  ],
+  "untouched": [
+    "realms/alpha/secret-mappings/esv-zion.json",
+    "realms/stray.txt",
+    "realms/zionrealm/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file for a realm that the tenant does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
@@ -21227,6 +21593,48 @@ Error processing alpha/esv-zion
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a file whose secret id is not its id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a mapping is named (-i) in the root realm and the tree holds its folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Secret mapping 'esv-zion' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a mapping is named (-i) in the root realm and the tree holds its folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/root/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a mapping is named (-i) in the root realm and the tree holds no folder for it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Secret mapping 'esv-zion' not found.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: a mapping is named (-i) in the root realm and the tree holds no folder for it: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -21955,6 +22363,58 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the folder of a realm is a link out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.
+Error importing secret mappings
+Error processing realms/alpha/secret-mappings
+  Error reading the folder realms/alpha/secret-mappings
+    Error listing the folder realms/alpha/secret-mappings
+      The link 'realms/alpha' leads out of the folder of the file set.
+1 of 2 secret mappings failed:
+  - realms/alpha/secret-mappings: The link 'realms/alpha' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the folder of a realm is a link out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-matrix #5d7eefd1a0": {
+        "_id": "esv-matrix",
+        "aliases": [
+          "matrix",
+        ],
+        "secretId": "esv-matrix",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside-realm/secret-mappings/esv-zion.json": "{
+  "_id": "esv-zion",
+  "_rev": "1",
+  "aliases": [
+    "zion"
+  ],
+  "secretId": "esv-zion"
+}
+",
+  },
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "PUT /json/realms/root/realms/bravo/realm-config/secrets/stores/GoogleSecretManagerSecretStoreProvider/ESV/mappings/esv-matrix #5d7eefd1a0",
+  ],
+  "untouched": [
+    "realms/alpha",
+    "realms/bravo/secret-mappings/esv-matrix.json",
+  ],
   "written": {},
 }
 `;
@@ -22991,6 +23451,47 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "untouched": [
     "realms/alpha/secret-mappings/esv-matrix.json",
     "realms/alpha/secret-mappings/esv-oracle.json",
+    "realms/alpha/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the root realm is named and the tree holds its folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the root realm is named and the tree holds its folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/secret-mappings/esv-zion.json",
+    "realms/root/secret-mappings/esv-zion.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the root realm is named and the tree holds no folder for it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push secretstore-mappings'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant secretstore-mappings push: the root realm is named and the tree holds no folder for it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
     "realms/alpha/secret-mappings/esv-zion.json",
   ],
   "written": {},

@@ -1,5 +1,9 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import {
+  namingLinkedFolders,
+  pullToFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
 import { realmFolderOf } from '../utils/ConfigTreePath';
 import { printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
@@ -23,6 +27,15 @@ const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 /** The realm that a command names, or undefined for every realm (the default realm key is no name). */
 const namedRealm = (realm?: string): string | undefined =>
   realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+
+/**
+ * The realm that a push of the authentication settings means by the name `root`: the root realm (`/`), as the push has always read
+ * it, because the folder of the root realm is `realms/root`. The other types and the pull take `root` for a realm of that name.
+ * @param {string | undefined} realm the realm that the command names
+ * @returns {string | undefined} the realm, with `root` read as `/`
+ */
+const rootRealmNamedRoot = (realm: string | undefined): string | undefined =>
+  realm === 'root' ? '/' : realm;
 
 /**
  * Export authentication settings in the fr-config-manager format: one file for each realm,
@@ -49,7 +62,7 @@ export async function configManagerExportAuthentication(
  * Import authentication configuration from the fr-config-manager format.
  * Every realm is one operation: a realm that cannot be imported is printed and named in one summary, and the other realms
  * are still imported. A realm folder that holds other configuration and no authentication settings is skipped with a note.
- * @param {string} realm The realm of the authentication configuration being imported. If not supplied, will import all authentication configuration.
+ * @param {string} realm The realm of the authentication configuration being imported (the name `root` is the root realm). If not supplied, will import all authentication configuration.
  * @param {boolean} allowFailures True to succeed although some realms could not be imported (the failures are still summarised)
  * @return {Promise<boolean>} a promise that resolves to false if the realm folders are missing, the file of a named realm is missing (the root realm of a Cloud deployment has none, and none is needed), or a realm cannot be imported (unless failures are allowed), true otherwise
  */
@@ -57,11 +70,14 @@ export async function configManagerImportAuthentication(
   realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const named = namedRealm(realm);
+  // the realm `root` is the root realm for this push, as it always was (the folder of the root realm is `root`)
+  const named = rootRealmNamedRoot(namedRealm(realm));
   const run = new OperationRun({ unit: 'realm', allowFailures });
   let missing: { words: string; failure: boolean } | undefined;
   const succeeded = await pushIntoFolder(
-    async (reader) => {
+    async (folderReader) => {
+      // the folder of a realm that is a link out of the tree is one failed realm, and the others are pushed
+      const reader = namingLinkedFolders(folderReader, 'realms');
       if (named === undefined) {
         if ((await reader.listDirectory('realms')) === undefined) {
           missing = {

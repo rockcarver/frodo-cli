@@ -1,5 +1,9 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import {
+  namingLinkedFolders,
+  pullToFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
 import { objectFilePath, realmFolderOf } from '../utils/ConfigTreePath';
 import { printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
@@ -75,7 +79,9 @@ export async function configManagerImportPasswordPolicy(
   const run = new OperationRun({ unit: 'realm', allowFailures });
   let missing: { words: string } | undefined;
   const succeeded = await pushIntoFolder(
-    async (reader) => {
+    async (folderReader) => {
+      // the folder of a realm that is a link out of the tree is one failed realm, and the others are pushed
+      const reader = namingLinkedFolders(folderReader, 'realms');
       if (named === undefined) {
         if ((await reader.listDirectory('realms')) === undefined) {
           missing = {

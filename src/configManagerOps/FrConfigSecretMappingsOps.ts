@@ -3,7 +3,11 @@ import {
   type FileSetReader,
   type PullResult,
 } from '@rockcarver/frodo-lib';
-import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import {
+  namingLinkedFolders,
+  pullToFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
 import {
   narrowedFilePull,
   nothingSeenOfFiles,
@@ -18,7 +22,7 @@ import { realmList } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 
-const { DEFAULT_REALM_KEY } = frodo.utils.constants;
+const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 /**
  * The secret mappings of the ESV secret store: pull and push.
@@ -183,7 +187,7 @@ function readerOfMappings(
  * @param {string} name the id of the mapping to import; every mapping when omitted
  * @param {string} realm the name of the realm to import to
  * @param {boolean} allowFailures True to succeed although some secret mappings could not be imported (the failures are still summarised)
- * @returns {Promise<boolean>} true if successful, false otherwise. A secret mapping that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a secret-mappings folder, a named secret mapping that is in no file, and a list of realms that cannot be read (a push of every realm), fail the command whatever the option says.
+ * @returns {Promise<boolean>} true if successful, false otherwise. A secret mapping that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a secret-mappings folder (the root realm of a Cloud deployment has none, and none is needed), a named secret mapping that is in no file, and a list of realms that cannot be read (a push of every realm), fail the command whatever the option says.
  */
 export async function configManagerImportSecretMappings(
   name?: string,
@@ -195,11 +199,21 @@ export async function configManagerImportSecretMappings(
   const seen: FilesSeen[] = [];
   let missing: string | undefined;
   const succeeded = await pushIntoFolder(
-    async (reader) => {
+    async (folderReader) => {
+      // the folder of a realm that is a link out of the tree is one failed realm, and the others are pushed
+      const reader = namingLinkedFolders(folderReader, 'realms');
       // as before, the realms of the tenant are asked for first, and a push that cannot ask fails
       const ofTheTenant =
         named === undefined ? await foldersOfTheTenant() : undefined;
-      if (named !== undefined) {
+      // the root realm of a Cloud deployment has no secret mappings: a push that names it has nothing to find and nothing to
+      // send, with a folder for it or without, as it always did (a mapping that is named in it is not found)
+      if (
+        named !== undefined &&
+        !(
+          named === '/' &&
+          frodo.state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
+        )
+      ) {
         let folder: string | undefined;
         try {
           folder = `realms/${realmFolderOf(named)}/secret-mappings`;
