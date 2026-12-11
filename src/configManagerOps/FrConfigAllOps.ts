@@ -172,9 +172,10 @@ export interface AllStep {
   /**
    * What `push all-static --dry-run` shows for a step: its plan, sending nothing. A dry run runs this for the steps that have it and
    * no step itself; it says that it did not look at the others. Answers true when the plan was shown, false when the check of the
-   * step failed (the words of the push were printed: the step counts as failed), undefined when the step has nothing to show.
+   * step failed (the words of the push were printed: the step counts as failed), a text when the step has nothing to show (the
+   * reason, in one clause).
    */
-  dryRun?: (options: ConfigManagerAllOptions) => Promise<boolean | undefined>;
+  dryRun?: (options: ConfigManagerAllOptions) => Promise<boolean | string>;
 }
 
 /**
@@ -227,8 +228,7 @@ const metadataWasGiven = (options: ConfigManagerAllOptions): boolean =>
  */
 const mappingsReplacementGuard = (
   options: ConfigManagerAllOptions
-): Promise<boolean> =>
-  guardPushOfAllMappings({ yes: options.yes, dryRunAvailable: true });
+): Promise<boolean> => guardPushOfAllMappings({ yes: options.yes });
 
 /**
  * A step that reads a file from the config folder, like {@link configFileStep}, and pulls everything
@@ -1326,34 +1326,54 @@ function stepsToPush(
 
 /**
  * The dry run of a push: no step runs. The steps that have a plan show it (the check of a step that fails counts as failed, as in
- * the push), and one closing block names the steps that a push would run and says plainly that the dry run did not look at them.
+ * the push), and one closing block says what became of each of them, names the other steps that a push would run and says plainly
+ * that the dry run did not look at those.
+ * @param {AllStep[]} planned the steps that apply to this run
  * @param {AllStep[]} toRun the steps that the push would run
  * @param {ConfigManagerAllOptions} options what the command was given
  * @param {OperationRun} run the run of the command
  * @returns {Promise<boolean>} true if the dry run succeeded
  */
 async function dryRunOfSteps(
+  planned: AllStep[],
   toRun: AllStep[],
   options: ConfigManagerAllOptions,
   run: OperationRun
 ): Promise<boolean> {
   const looked: string[] = [];
-  for (const s of toRun) {
+  const said: string[] = [];
+  for (const s of planned) {
     if (!s.dryRun) continue;
     const plan = s.dryRun;
+    if (!toRun.includes(s)) {
+      said.push(
+        `The ${s.name} step is skipped (see the warning above): there is no plan to show.`
+      );
+      continue;
+    }
     await run.run(s.name, async () => {
       const shown = await plan(options);
-      if (shown !== undefined) looked.push(s.name);
-      return shown ?? true;
+      if (typeof shown === 'string') {
+        said.push(`Nothing to show for ${s.name}: ${shown}.`);
+        return true;
+      }
+      looked.push(s.name);
+      said.push(
+        shown
+          ? `Looked at (see above): ${s.name}.`
+          : `The check of ${s.name} failed (see above).`
+      );
+      return shown;
     });
+  }
+  if (!planned.some((s) => s.dryRun)) {
+    said.push('No step of this deployment has a plan to show.');
   }
   const others = toRun.map((s) => s.name).filter((n) => !looked.includes(n));
   printMessage(
     [
       '\nDry run: nothing was sent, by any step.',
-      looked.length > 0
-        ? `  Looked at (see above): ${looked.join(', ')}.`
-        : '  The connector-mappings step has nothing to show here.',
+      ...said.map((line) => `  ${line}`),
       others.length > 0
         ? `  Not looked at: ${others.join(', ')}. A push would run these steps, and the dry run says nothing about them.`
         : '  A push would run no other step.',
@@ -1407,7 +1427,9 @@ async function runSteps(
     toRun = stepsToPush(planned, stepOptions);
     if (!toRun) return false;
     announce(options.dryRun ? 'Dry run of the push from' : 'Importing from');
-    if (options.dryRun) return dryRunOfSteps(toRun, stepOptions, run);
+    if (options.dryRun) {
+      return dryRunOfSteps(planned, toRun, stepOptions, run);
+    }
     // before the first step writes: a refusal leaves the tenant as it was
     for (const s of toRun) {
       if (s.preflight && !(await s.preflight(stepOptions))) return false;

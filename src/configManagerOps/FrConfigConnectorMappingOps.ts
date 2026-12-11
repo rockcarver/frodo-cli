@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import {
   frodo,
+  FrodoError,
   type FileSetReader,
   type MappingReference,
   type MappingSkeleton,
@@ -418,11 +419,6 @@ export type ReplacementGuard = {
   yes?: boolean;
   /** `-d, --dry-run`: say what would be replaced and deleted, and send nothing. */
   dryRun?: boolean;
-  /**
-   * Whether the command has a `--dry-run` that the refusal (no terminal, no `--yes`) may name. Default: true. A command that
-   * asks as part of a larger run and has no preview says false, so that the refusal names `--yes` only.
-   */
-  dryRunAvailable?: boolean;
 };
 
 /**
@@ -550,7 +546,6 @@ async function guardOfReplacement(
   if (
     !(await confirmBulkDelete({
       what: `${deleted.length + unnamed} connector mapping${deleted.length + unnamed === 1 ? '' : 's'} that the tenant holds and the folder ${MAPPINGS_FOLDER} lacks (${deletedWords(deleted, unnamed)})`,
-      dryRunAvailable: guard.dryRunAvailable,
       showPlan,
     }))
   ) {
@@ -584,11 +579,11 @@ function ownedObjectsOfTree(): OwnedObjects | undefined {
  * The caller asks only when the step is to run: a tree without the folder `sync/mappings` skips the step, and nothing is asked
  * for it. The step itself then runs without a guard, as it always did. A dry run of the command does not come here: it never asks
  * and sends nothing for any step (see {@link previewPushOfAllMappings}).
- * @param {Pick<ReplacementGuard, 'yes' | 'dryRunAvailable'>} guard what the command line said (`yes`), and whether the refusal may name `--dry-run`
+ * @param {Pick<ReplacementGuard, 'yes'>} guard what the command line said (`yes`): a dry run of the command never comes here
  * @returns {Promise<boolean>} true if the run may go on, false when nothing is to be sent (the reason is printed)
  */
 export async function guardPushOfAllMappings(
-  guard: Pick<ReplacementGuard, 'yes' | 'dryRunAvailable'>
+  guard: Pick<ReplacementGuard, 'yes'>
 ): Promise<boolean> {
   if (guard.yes) return true;
   try {
@@ -615,17 +610,13 @@ export async function guardPushOfAllMappings(
  * `push connector-mappings --dry-run` makes it (see {@link configManagerImportMappings}): which mappings the replacement of the
  * `sync` configuration would replace, add and delete, and the check of the folder as the push makes it, with the words and the
  * answer of a push. It sends nothing, asks nothing and never needs a terminal. A tree that uses the application layout has
- * nothing to show: its push writes the mappings one at a time and deletes none, so the step says so and answers `undefined`.
- * @returns {Promise<boolean | undefined>} true when the plan was shown and the folder can be used, false when the folder check failed (the reason is printed), undefined when there is nothing to show
+ * nothing to show: its push writes the mappings one at a time and deletes none, so the step answers why, in one clause.
+ * @returns {Promise<boolean | string>} true when the plan was shown and the folder can be used, false when the folder check failed (the reason is printed), the reason why there is nothing to show
  */
-export async function previewPushOfAllMappings(): Promise<boolean | undefined> {
+export async function previewPushOfAllMappings(): Promise<boolean | string> {
   try {
     if (ownedObjectsOfTree()) {
-      printMessage(
-        'The connector-mappings step has nothing to show: this tree keeps the mappings that applications own in their own folders, so the step adds mappings one at a time and deletes none.',
-        'info'
-      );
-      return undefined;
+      return 'this tree keeps the mappings that applications own in their own folders, so a push adds them one at a time and deletes none';
     }
   } catch {
     // the dry run of the push reads the same folders and fails with the words of a push
@@ -633,8 +624,12 @@ export async function previewPushOfAllMappings(): Promise<boolean | undefined> {
   try {
     return await configManagerImportMappings(undefined, { dryRun: true });
   } catch (error) {
-    // a folder `sync/mappings` that cannot be listed ends the plan before it begins: the step fails, as the push's does
-    printError(error, 'Error importing connector mappings');
+    // the one thing that throws here is the listing of the folder `sync/mappings` (a file of that name, a folder that cannot be
+    // read): the step fails, and the push says it in the same words, because the library wraps the error of the reader
+    printError(
+      new FrodoError(`Error listing the folder ${MAPPINGS_FOLDER}`, error),
+      'Error importing connector mappings'
+    );
     return false;
   }
 }
