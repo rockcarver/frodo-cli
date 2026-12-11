@@ -69,6 +69,31 @@ const pickYes = [
   { type: 'sleep', ms: 400 },
   { type: 'key', name: 'enter' },
 ];
+/**
+ * The editor: filter to `yes`, select it, change the filter to `other` and select that too, commit the
+ * set, and stop at the Ready step. The filter is cleared with backspace between the two.
+ */
+const pickYesAnd = (other) => [
+  waitFor('Optional options for'),
+  { type: 'sleep', ms: 400 },
+  { type: 'send', text: 'yes' },
+  { type: 'sleep', ms: 600 },
+  { type: 'key', name: 'space' },
+  { type: 'sleep', ms: 400 },
+  ...[1, 2, 3].map(() => ({ type: 'key', name: 'backspace' })),
+  { type: 'sleep', ms: 400 },
+  { type: 'send', text: other },
+  { type: 'sleep', ms: 600 },
+  { type: 'key', name: 'space' },
+  { type: 'sleep', ms: 400 },
+  { type: 'key', name: 'enter' },
+];
+/** What the editor prints for what it did not keep, to the end of its line: nothing may follow the names. */
+const notSavedLine = (flags) =>
+  new RegExp(
+    `Not saved as a default, used for this run only: ${flags.replace(/[-,.]/g, '\\$&')}\\.\\s*$`,
+    'm'
+  );
 /** Cancel at the Ready step: the command does not run. */
 const cancelAtReady = [
   waitFor('Ready to run\\?'),
@@ -269,11 +294,30 @@ suite('a saved confirmation bypass on a terminal', () => {
           ['--prompt', '--save-defaults'],
           [...pickYes, ...cancelAtReady]
         );
-        expect(result.plainOutput).toContain(
-          'Not saved as a default, used for this run only: -y, --yes.'
-        );
+        expect(result.plainOutput).toMatch(notSavedLine('-y, --yes'));
         expect(result.plainOutput).not.toContain('as defaults for');
+        expect(result.plainOutput).not.toMatch(/Saved \d+ option/);
         expect(storedDefaults()).toBeUndefined();
+        expect(mappingWrites()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the editor with -y and another option saves the other one only, and the message names -y alone',
+      async () => {
+        const result = await pushMappings(
+          ['--prompt', '--save-defaults'],
+          [...pickYesAnd('force-up'), ...cancelAtReady]
+        );
+        const plain = result.plainOutput;
+        expect(plain).toMatch(
+          /Saved 1 option as defaults for 'frodo config push connector-mappings'\.\s*$/m
+        );
+        expect(plain).toMatch(notSavedLine('-y, --yes'));
+        expect(storedDefaults()).toEqual({
+          [MAPPINGS_STORE_KEY]: { forceUpdate: true },
+        });
         expect(mappingWrites()).toEqual([]);
       },
       TIMEOUT
@@ -370,13 +414,144 @@ suite('a saved confirmation bypass on a terminal', () => {
           ['-a', '--prompt', '--save-defaults'],
           [...pickYes, ...cancelAtReady]
         );
-        expect(result.plainOutput).toContain(
-          'Not saved as a default, used for this run only: -y, --yes.'
-        );
+        expect(result.plainOutput).toMatch(notSavedLine('-y, --yes'));
         expect(storedDefaults()).toBeUndefined();
         expect(cotWrites()).toEqual([]);
       },
       TIMEOUT
+    );
+  });
+
+  // `config promote run` and `dry-run` ask, when the platform stops for encrypted secrets, whether to go on without them. `-y`
+  // does not answer that question; `-I, --ignore-encrypted-secrets` does, so a saved one must not (the fake tenant serves the
+  // promotion API)
+  describe('config promote', () => {
+    const LOCK_ID = 'lock-of-the-bypass-test';
+    const API = '/environment/promotion/';
+    const COMPLETED = { status: 'READY', message: 'Promotion completed' };
+    const ENCRYPTED = {
+      status: 'ERROR',
+      message: 'Found encrypted values in the AM/IDM configuration',
+      encryptedSecrets: ['* am/services/realm/root-alpha/x.json:9'],
+    };
+    const ENCRYPTED_QUESTION = {
+      type: 'wait_plain',
+      regex: 'ignore the encrypted secrets\\? Continue\\? \\(y/N\\)',
+      timeoutMs: 60000,
+    };
+    const ENDED = { type: 'wait_exit', timeoutMs: 60000 };
+
+    const promote = async (
+      verb,
+      args,
+      actions,
+      script = [{ statuses: [ENCRYPTED] }, { statuses: [COMPLETED] }]
+    ) => {
+      fakeAm = await startFakeAm({
+        journey: 'service-account',
+        recordPath,
+        promotion: {
+          lockId: LOCK_ID,
+          promote: script,
+        },
+      });
+      return runShellScenario({
+        homeDir: home,
+        allowPrompting: true,
+        env: { FRODO_SA_ID: 'test-account', FRODO_SA_JWK: jwk },
+        args: [
+          'config',
+          'promote',
+          verb,
+          ...args,
+          `http://127.0.0.1:${fakeAm.port}/am`,
+          '--type',
+          'cloud',
+        ],
+        actions,
+      });
+    };
+    const promoteBodies = () =>
+      readRequests(recordPath)
+        .filter(
+          ({ method, url }) =>
+            method === 'POST' && url.endsWith(`${API}promote`)
+        )
+        .map(({ body }) => JSON.parse(body).ignoreEncryptedSecrets);
+    const unlocked = () =>
+      readRequests(recordPath).some(
+        ({ method, url }) =>
+          method === 'DELETE' && url.endsWith(`${API}lock/${LOCK_ID}`)
+      );
+
+    test.each([
+      ['run', 'a clean home', undefined],
+      [
+        'run',
+        'a store file that holds ignoreEncryptedSecrets',
+        { 'frodo config promote run': { ignoreEncryptedSecrets: true } },
+      ],
+      [
+        'dry-run',
+        'a store file that holds ignoreEncryptedSecrets',
+        {
+          'frodo config promote dry-run': { ignoreEncryptedSecrets: true },
+        },
+      ],
+    ])(
+      '%s with %s: the question about the encrypted secrets is asked, and n runs nothing again, unlocks and exits 1',
+      async (verb, _name, entries) => {
+        if (entries) poison(entries);
+        const result = await promote(
+          verb,
+          ['--full', '-y'],
+          [ENCRYPTED_QUESTION, { type: 'send_line', text: 'n' }, ENDED]
+        );
+        expect(result.plainOutput).toContain(
+          '* am/services/realm/root-alpha/x.json:9'
+        );
+        // one start, sent with the encrypted secrets not ignored
+        expect(promoteBodies()).toEqual([false]);
+        expect(unlocked()).toBe(true);
+        expect(result.exitCode).toBe(1);
+      },
+      TIMEOUT * 2
+    );
+
+    test(
+      'run with a store file that holds ignoreEncryptedSecrets: y to the question runs it again with them ignored, after the answer',
+      async () => {
+        poison({
+          'frodo config promote run': { ignoreEncryptedSecrets: true },
+        });
+        const result = await promote(
+          'run',
+          ['--full', '-y'],
+          [ENCRYPTED_QUESTION, { type: 'send_line', text: 'y' }, ENDED]
+        );
+        expect(promoteBodies()).toEqual([false, true]);
+        expect(result.exitCode).toBe(0);
+      },
+      TIMEOUT * 2
+    );
+
+    test(
+      'run with -I on the command line still answers it in advance: one start, no question',
+      async () => {
+        const result = await promote(
+          'run',
+          ['--full', '-y', '-I'],
+          [ENDED],
+          [{ statuses: [COMPLETED] }]
+        );
+        expect(promoteBodies()).toEqual([true]);
+        expect(result.plainOutput).not.toContain(
+          'ignore the encrypted secrets'
+        );
+        expect(unlocked()).toBe(true);
+        expect(result.exitCode).toBe(0);
+      },
+      TIMEOUT * 2
     );
   });
 });
