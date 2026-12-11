@@ -811,18 +811,22 @@ suite('push all-static against a fake tenant', () => {
     TIMEOUT
   );
 
-  // `-y` is the option of the question before the connector mappings replace the sync configuration (see
-  // ConfigManagerPushAllStaticSyncGuard.test.js); the command has no dry run
-  it(
-    '-d is an unknown option: the command has no dry run',
-    async () => {
+  // `-y` is the option of the question before the connector mappings replace the sync configuration, and `-d` is the dry run
+  // of the whole command (see ConfigManagerPushAllStaticSyncGuard.test.js for both)
+  it.each([['-d'], ['--dry-run']])(
+    '%s on a tree with every folder sends not one write for any of the steps, and says that it looked at the mappings step only',
+    async (option) => {
       write(cloudTree());
 
-      const { code, output } = await push(['-D', work, '-d']);
+      const { code, output } = await push(['-D', work, option]);
 
-      expect(code).not.toBe(0);
-      expect(output).toContain("unknown option '-d'");
+      expect(code).toBe(0);
+      // every step of the push is there to be run (the test above), and not one of them wrote
       expect(writes()).toEqual([]);
+      expect(output).toContain('Looked at (see above): connector-mappings.');
+      expect(output).toContain('Not looked at: access-config, audit, ');
+      expect(output).toContain('journeys');
+      expect(output).not.toContain('Imported from');
     },
     TIMEOUT
   );
@@ -866,18 +870,43 @@ suite('push all-static against a fake tenant', () => {
       }
     });
 
-    it('there are five, the last one with --allow-unresolved-esv', () => {
-      expect(examples).toHaveLength(5);
-      expect(examples[4]).toContain('--allow-unresolved-esv');
+    it('there are six, the fourth with --dry-run and the last one with --allow-unresolved-esv', () => {
+      expect(examples).toHaveLength(6);
+      expect(examples[3]).toContain('--dry-run');
+      expect(examples[5]).toContain('--allow-unresolved-esv');
     });
 
-    it('every one carries -y: a push of all the connector mappings can ask, and an example opens no prompt', () => {
+    it('every one carries -y or --dry-run: a push of all the connector mappings can ask, and an example opens no prompt', () => {
       for (const example of examples) {
-        expect(example.split(' ')).toContain('-y');
+        const words = example.split(' ');
+        expect(words.includes('-y') || words.includes('--dry-run')).toBe(true);
       }
     });
 
-    it.each([0, 1, 2, 3, 4])(
+    it(
+      'example 3 is a dry run: exits 0, asks nothing and sends not one write',
+      async () => {
+        write(cloudTree(), 'config');
+        const words = [
+          ...examples[3]
+            .split(' ')
+            .map((word) =>
+              word === 'matrix' || word.startsWith('https://') ? '{host}' : word
+            ),
+          '--type',
+          'cloud',
+        ];
+
+        const { code, output } = await runAgainst(words);
+
+        expect(code).toBe(0);
+        expect(writes()).toEqual([]);
+        expect(output).toContain('Dry run: nothing was sent, by any step.');
+      },
+      TIMEOUT
+    );
+
+    it.each([0, 1, 2, 4, 5])(
       'example %i pushes the tree of ./config, exits 0 and asks nothing',
       async (index) => {
         write(cloudTree(), 'config');
