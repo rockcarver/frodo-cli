@@ -3607,7 +3607,11 @@ let replacedResultFacts: Map<string, ReplacedResultFacts> | undefined;
 /**
  * The facts of the capability with this id, read from the capability inventory of the library once, when the first
  * result is replaced. A result of a tool that is not a capability (the discovery tool, the search for capabilities)
- * has no id and no facts.
+ * has no id and no facts, and neither has one that the inventory does not list.
+ *
+ * The result has been produced already (a write may have been made), so a failure to read the inventory must not
+ * turn it into an error: the text is then the one for a capability without facts, and the next replaced result
+ * reads the inventory again.
  * @param {unknown} descriptorId the `descriptorId` of the result of the library
  * @returns {ReplacedResultFacts | undefined} what the inventory says about the capability, when it lists it
  */
@@ -3617,15 +3621,19 @@ function findReplacedResultFacts(
   if (typeof descriptorId !== 'string') {
     return undefined;
   }
-  replacedResultFacts ??= new Map(
-    frodo.mcp.buildCapabilityInventory().map((capability) => [
-      capability.id,
-      {
-        supportsPaging: capability.supportsPaging,
-        largeResultHint: capability.largeResultHint,
-      },
-    ])
-  );
+  try {
+    replacedResultFacts ??= new Map(
+      frodo.mcp.buildCapabilityInventory().map((capability) => [
+        capability.id,
+        {
+          supportsPaging: capability.supportsPaging,
+          largeResultHint: capability.largeResultHint,
+        },
+      ])
+    );
+  } catch {
+    return undefined;
+  }
   return replacedResultFacts.get(descriptorId);
 }
 
