@@ -725,3 +725,35 @@ describe('deleteRoles with the check of a plain name: a plan and a run summarise
     expect(plan).toEqual(summaries());
   });
 });
+
+describe('deleteRoles with the check of a plain name: a plain role with a very long id', () => {
+  const LONG = 'r'.repeat(300);
+  const CUT = `${'r'.repeat(128)}...`;
+
+  beforeEach(() => {
+    regular.mockResolvedValue([{ _id: LONG }]);
+  });
+
+  it('the request carries the whole id and the lines show it cut, in the run', async () => {
+    expect(await deleteRoles({ all: true }, false, false, true)).toBe(true);
+
+    expect(deleted.mock.calls).toEqual([[LONG]]);
+    expect(printed()).toContain(`Deleting internal role: ${CUT}`);
+    expect(printed().filter((text) => text.includes('r'.repeat(129)))).toEqual([]);
+  });
+
+  it('the plan shows it cut and sends nothing', async () => {
+    expect(await deleteRoles({ all: true }, true, false, true)).toBe(true);
+
+    expect(deleted.mock.calls).toEqual([]);
+    expect(printed()).toContain(`Dry run: Deleting internal role: ${CUT}`);
+  });
+
+  it('the regular command shows it whole, as it did', async () => {
+    await deleteRoles({ all: true }, false, false);
+
+    expect(deleted.mock.calls).toEqual([[LONG]]);
+    expect(printed()).toContain(`Deleting internal role: ${LONG}`);
+  });
+});
+

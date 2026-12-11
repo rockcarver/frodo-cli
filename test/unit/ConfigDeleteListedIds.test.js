@@ -458,6 +458,43 @@ describe.each(LISTINGS)(
   }
 );
 
+describe('a plain internal role with an id of 300 characters', () => {
+  // the lines show at most 128 characters of the id, and the request that deletes the role carries all of it
+  const LONG = 'r'.repeat(300);
+  const tenant = useTenant(() => ({
+    ...tenantData(),
+    internalRoles: [
+      { _id: LONG },
+      { _id: 'openidm-admin', name: 'Administrator' },
+    ],
+  }));
+
+  test.each([['-d'], ['-y']])(
+    '%s shows the id cut and sends it whole',
+    (flag) => {
+      const result = tenant.run(
+        `config delete --all --global-only --dynamic ${flag}`
+      );
+
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(
+        `${flag === '-d' ? 'Dry run: ' : ''}Deleting internal role: ${'r'.repeat(128)}...`
+      );
+      expect(
+        result.output
+          .split('\n')
+          .filter((text) => text.includes('r'.repeat(129)))
+      ).toEqual([]);
+      if (flag === '-d') expect(tenant.writes()).toEqual([]);
+      else {
+        expect(tenant.writes()).toContain(
+          `DELETE /openidm/internal/role/${LONG}`
+        );
+      }
+    }
+  );
+});
+
 describe('an id of 10,000 characters that a tenant lists', () => {
   // one hostile name must not fill the screen: every line shows at most 128 characters of it, and the request that
   // deletes a plain one carries it whole
