@@ -66,7 +66,8 @@ const listsTheFolder = (agentType, trail) => async (reader, realm) => {
 };
 
 /**
- * A push of the library for a type with one file for each object (the connector definitions, the remote proxies): it lists
+ * A push of the library for a type with one file for each object (the connector definitions, the remote proxies, the
+ * organization privileges): it lists
  * the folder of the type through the reader that it is given and reads every file that is listed, as the library does, and
  * writes nothing. The CLI narrows what the library may read, so a file that the reader does not list is never read.
  */
@@ -191,6 +192,15 @@ const lib = {
           ),
         },
         'frodo.idm.connector'
+      ),
+      config: deep(
+        {
+          pushOrgPrivilegesConfig: recorded(
+            'frodo.idm.config.pushOrgPrivilegesConfig',
+            listsTheFiles('org-privileges', 'frodo.idm.config')
+          ),
+        },
+        'frodo.idm.config'
       ),
       mapping: deep(
         {
@@ -322,8 +332,10 @@ const COMMANDS = [
     command: 'org-privileges',
     folder: 'org-privileges',
     shape: 'file',
-    names: true,
+    // an object is found by the id that its file holds, so the failure names the selector and not a file
+    names: 'selector',
     object: { _id: 'a/b' },
+    objectNamed: (name) => ({ _id: name }),
     run: (name, allowFailures) =>
       configManagerImportOrgPrivileges(name, allowFailures),
   },

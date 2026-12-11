@@ -362,13 +362,13 @@ describe('the reads of a file reference in the push code of the config tree', ()
     }
   });
 
-  test('the places that read a file reference are found: at least 12 reads go through the helper', () => {
+  test('the places that read a file reference are found: at least 9 reads go through the helper', () => {
     const guarded = modules.flatMap((module) =>
       readsOfFile(sourceOf(module)).filter((read) => read.verdict === 'guarded')
     );
 
-    // S1 to S11 and S15 read a `.file` (S12 to S14, the scripts of schedules and endpoints, are the library's push now; S1 and S2 of `push connector-mappings` are read by the library too, and the CLI refuses a reference that leaves the folder before the library reads it; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
-    expect(guarded.length).toBeGreaterThanOrEqual(12);
+    // S1 to S5, S9 to S11 and S15 read a `.file` (S6 to S8, the pages, messages and style sheets of email templates, and S12 to S14, the scripts of schedules and endpoints, are the library's push now; S1 and S2 of `push connector-mappings` are read by the library too, and the CLI refuses a reference that leaves the folder before the library reads it; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
+    expect(guarded.length).toBeGreaterThanOrEqual(9);
   });
 });
 
@@ -393,9 +393,6 @@ const PLACES = {
   },
   'src/configManagerOps/FrConfigThemeOps.ts': {
     referencedFilePath: 2, // S4, S5
-  },
-  'src/configManagerOps/FrConfigEmailTemplatesOps.ts': {
-    referencedFilePath: 3, // S6, S7, S8
   },
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': {
     referencedFilePath: 1, // S9

@@ -280,6 +280,41 @@ export async function pullToFolder(
 }
 
 /**
+ * The reader of a push, with one difference: in the listing of one folder, a link that cannot be followed (it leaves the folder
+ * of the file set, leads nowhere or loops) is listed as a folder. The reader lists such a link as a name that is not a directory,
+ * and the library takes a name that is not a directory for a file that is not its own and leaves it alone, so the folder of a
+ * realm that is a link out of the tree would be skipped, with exit code 0 and nothing pushed for the realm. Listed as a folder,
+ * the library lists it, the reader rejects with the words of the link, and the realm is one failed result that names it, as it is
+ * when the realm is named; the other realms are pushed.
+ * @param {FileSetReader} reader the reader of the file set
+ * @param {string} folder the folder whose listing names such a link as a folder (`realms`)
+ * @returns {FileSetReader} the reader to hand to the library
+ */
+export function namingLinkedFolders(
+  reader: FileSetReader,
+  folder: string
+): FileSetReader {
+  return {
+    async listDirectory(setPath) {
+      const entries = await reader.listDirectory(setPath);
+      if (entries === undefined || setPath !== folder) return entries;
+      return Promise.all(
+        entries.map(async (entry) =>
+          !entry.isDirectory &&
+          (await isLinkThatCannotBeFollowed(
+            frodo.utils.getWorkingDirectory(),
+            `${setPath}/${entry.name}`
+          ))
+            ? { ...entry, isDirectory: true }
+            : entry
+        )
+      );
+    },
+    readFile: (setPath) => reader.readFile(setPath),
+  };
+}
+
+/**
  * Runs a push of the library with the working directory as the place that it reads its files from, counting what it did in a
  * run that the caller owns (see {@link pullIntoFolder}).
  *

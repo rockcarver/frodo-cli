@@ -1,7 +1,10 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { configManagerImportPasswordPolicy } from '../../../configManagerOps/FrConfigPasswordPolicyOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -24,6 +27,19 @@ export default function setup() {
     .description('Import password-policy objects.')
     .multiOp()
     .usesRealm()
+    .writesEsvPlaceholders({ files: true })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the password policy of the folder ./config using a connection profile:\n` +
+        c.command(
+          `  $ frodo config push password-policy -D ./config ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push password-policy -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

@@ -1,24 +1,52 @@
-import fs from 'fs';
-import { frodo, state } from '@rockcarver/frodo-lib';
+import { frodo } from '@rockcarver/frodo-lib';
 import {
-  nameInFolder,
-  objectFilePath,
-  pulledFilePath,
-  PulledPaths,
-  realmFolderOf,
-} from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { realmList } from '../utils/FrConfig';
+  namingLinkedFolders,
+  pullToFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
+import { objectFilePath, realmFolderOf } from '../utils/ConfigTreePath';
+import { printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
 
-const { DEFAULT_REALM_KEY } = frodo.utils.constants;
-const { getFilePath, saveJsonToFile, getWorkingDirectory, readJsonFile } =
-  frodo.utils;
-const { readConfigEntity, importConfigEntities } = frodo.idm.config;
+const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
+
+/**
+ * The password policy of the realms: pull and push.
+ *
+ * The pull and the push are the library's file-set functions (`pullPasswordPolicyConfig`, `pushPasswordPolicyConfig`),
+ * run through `pullToFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two
+ * commands and the steps of `pull all`, `pull all-static` and `push all-static` call. The library takes the realm
+ * itself, so nothing is narrowed here; the push says two things before it hands the library the working directory, with
+ * the words that the command has always used, because they are the command line's: a tree without the folder `realms`,
+ * and a named realm without its file, fail the command whatever `--allow-failures` says.
+ */
+
+/** The realm that a command names, or undefined for every realm (the default realm key is no name). */
+const namedRealm = (realm?: string): string | undefined =>
+  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+
+/**
+ * The path of the file of the password policy of a realm, below the working directory, as a pull names it.
+ * @param {string} realm the realm, `/` for the root realm
+ * @return {string | undefined} the path, or undefined when the realm is no name of a folder: the library refuses it, with its words
+ */
+function passwordPolicyPath(realm: string): string | undefined {
+  try {
+    return objectFilePath(
+      `realms/${realmFolderOf(realm)}/password-policy`,
+      `${realm === '/' ? '' : `${realm}_`}user-password-policy`
+    );
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Export IDM password policy configuration object in the fr-config-manager format.
+ * Every realm is one operation of an `OperationRun`: a realm that cannot be exported is printed and named in one summary, and
+ * the others are still written. The root realm of a Cloud deployment has no password policy and is left out.
  * @param {string} realm Defines a specific realm to pull password-policy config from
  * @param {boolean} allowFailures True to succeed although some realms could not be exported (the failures are still summarised)
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise. A realm that cannot be exported does not stop the others; the result is false if any failed, unless failures are allowed. Nothing to export is a success.
@@ -27,147 +55,68 @@ export async function configManagerExportPasswordPolicy(
   realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    const realms =
-      realm && realm !== DEFAULT_REALM_KEY ? [realm] : await realmList();
-    const run = new OperationRun({ unit: 'realm', allowFailures });
-    const pulledPaths = new PulledPaths();
-    for (const currentRealm of realms) {
-      if (
-        currentRealm === '/' &&
-        state.getDeploymentType() ===
-          frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY
-      ) {
-        continue;
-      }
-      try {
-        // the tenant names the realm: it is the name of a folder here, never a path
-        const realmDir = realmFolderOf(currentRealm);
-        pulledPaths.owner = currentRealm;
-        const objectName = `${currentRealm === '/' ? '' : `${currentRealm}_`}user`;
-        const passwordPolicy = await readConfigEntity(
-          `fieldPolicy/${objectName}`
-        );
-        const fileName = `realms/${realmDir}/password-policy/${nameInFolder(`${objectName}-password-policy`)}.json`;
-        saveJsonToFile(
-          passwordPolicy,
-          getFilePath(pulledFilePath(fileName, pulledPaths), true),
-          false,
-          true
-        );
-        run.recordSuccess();
-      } catch (error) {
-        printError(
-          error,
-          `Error exporting the password policy of realm '${currentRealm}'`
-        );
-        run.recordFailure(currentRealm, causeOf(error));
-      }
-    }
-    return run.finish();
-  } catch (error) {
-    printError(error, `Error exporting password policies`);
-  }
-  return false;
+  return pullToFolder(
+    () => frodo.idm.config.pullPasswordPolicyConfig(namedRealm(realm)),
+    'password policies',
+    { unit: 'realm', allowFailures }
+  );
 }
 
 /**
  * Import IDM password policy configuration object from fr-config-manager export.
+ * Every realm is one operation: a realm that cannot be imported is printed and named in one summary, and the other realms
+ * are still imported. A realm folder without the file is skipped with a note.
  * @param {string} realm the realm to import into
  * @param {boolean} allowFailures True to succeed although some realms could not be imported (the failures are still summarised)
- * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise. A realm that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a password policy file, or a config folder without a realms folder, fails the command whatever the option says; a realm folder without the file is skipped with a warning.
+ * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise. A realm that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named realm without a password policy file, or a config folder without a realms folder, fails the command whatever the option says; a realm folder without the file is skipped with a note. The root realm of a Cloud deployment has no password policy: naming it needs no file.
  */
 export async function configManagerImportPasswordPolicy(
   realm?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  try {
-    printMessage('Updating password policy');
-    const named = !!realm && realm !== DEFAULT_REALM_KEY;
-    let realms: string[];
-    if (named) {
-      realms = [realm];
-    } else {
-      const realmsDir = `${getWorkingDirectory()}/realms`;
-      if (!fs.existsSync(realmsDir)) {
-        printMessage(
-          `There is no 'realms' folder in '${getWorkingDirectory()}', so there are no password policies to push.`,
-          'error'
-        );
-        return false;
-      }
-      realms = fs
-        .readdirSync(realmsDir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => (entry.name === 'root' ? '/' : entry.name));
-    }
-    const run = new OperationRun({ unit: 'realm', allowFailures });
-    let missingNamedFile = false;
-    for (const currentRealm of realms) {
-      if (
-        currentRealm === '/' &&
-        state.getDeploymentType() ===
-          frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY
-      ) {
-        continue;
-      }
-      const objectName = `${currentRealm === '/' ? '' : `${currentRealm}_`}user`;
-      // the file has the name that a pull gave it, which is a shortened name for a realm with a very long name
-      const filePath = getFilePath(
-        objectFilePath(
-          `realms/${currentRealm === '/' ? 'root' : currentRealm}/password-policy`,
-          `${objectName}-password-policy`
+  printMessage('Updating password policy');
+  const named = namedRealm(realm);
+  const run = new OperationRun({ unit: 'realm', allowFailures });
+  let missing: { words: string } | undefined;
+  const succeeded = await pushIntoFolder(
+    async (folderReader) => {
+      // the folder of a realm that is a link out of the tree is one failed realm, and the others are pushed
+      const reader = namingLinkedFolders(folderReader, 'realms');
+      if (named === undefined) {
+        if ((await reader.listDirectory('realms')) === undefined) {
+          missing = {
+            words: `There is no 'realms' folder in '${frodo.utils.getWorkingDirectory()}', so there are no password policies to push.`,
+          };
+          return [];
+        }
+      } else if (
+        // the root realm of a Cloud deployment has no password policy: the library leaves it alone, and so does the command, as it
+        // always did, whether the tree holds a file for it or not
+        !(
+          named === '/' &&
+          frodo.state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
         )
-      );
-      if (!fs.existsSync(filePath)) {
-        if (named) {
-          printMessage(
-            `There is no password policy file for realm '${currentRealm}': expected '${filePath}'.`,
-            'error'
-          );
-          missingNamedFile = true;
-        } else {
-          printMessage(
-            `Skipping realm '${currentRealm}': no password policy file '${filePath}'.`,
-            'warn'
-          );
-        }
-        continue;
-      }
-      try {
-        const parsedData = readJsonFile(filePath) as any;
-        // Support both fr-config wrappers ({ idm: { ... }, meta: ... }) and
-        // single-entity files with a top-level _id.
+      ) {
+        const path = passwordPolicyPath(named);
         if (
-          parsedData?.idm &&
-          typeof parsedData.idm === 'object' &&
-          Object.keys(parsedData.idm).length > 0
+          path !== undefined &&
+          (await reader.readFile(path).catch(() => '')) === undefined
         ) {
-          await importConfigEntities({ idm: parsedData.idm });
-        } else {
-          if (!parsedData?._id) {
-            throw new Error(
-              `Invalid password policy payload in '${filePath}': expected either an 'idm' map or top-level '_id'.`
-            );
-          }
-          await importConfigEntities({
-            idm: { [parsedData._id]: parsedData },
-          });
+          missing = {
+            words: `There is no password policy file for realm '${named}': expected '${frodo.utils.getFilePath(path)}'.`,
+          };
+          return [];
         }
-        run.recordSuccess();
-      } catch (error) {
-        printError(
-          error,
-          `Error importing the password policy of realm '${currentRealm}'`
-        );
-        run.recordFailure(currentRealm, causeOf(error));
       }
-    }
-    // a named realm without its file is not an operation that failed among
-    // others: it fails the command whatever --allow-failures says
-    return run.finish() && !missingNamedFile;
-  } catch (error) {
-    printError(error, `Error importing password policies`);
+      return frodo.idm.config.pushPasswordPolicyConfig(reader, named);
+    },
+    'password policies',
+    run
+  );
+  if (succeeded === undefined) return false;
+  if (missing !== undefined) {
+    printMessage(missing.words, 'error');
+    return false;
   }
-  return false;
+  return run.finish();
 }

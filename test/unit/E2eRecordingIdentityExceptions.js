@@ -52,6 +52,12 @@ export const LABELS = [
     why: 'a named pull reads the list of the connector definitions and keeps one, so it replays the recording of the pull of all of them; the recording 0_D_n of the read by name stays unused',
   },
   {
+    file: 'config-manager-pull-org-privileges.e2e.test.js',
+    cmd: 'frodo config-manager pull org-privileges -i alphaOrgPrivileges -D configManagerExportOrgPrivilegesDir1',
+    pin: '0_D',
+    why: 'a named pull reads every configuration and keeps one, so it replays the recording of the pull of all of them; the recording 0_n_D of the read by name stays unused',
+  },
+  {
     file: 'config-manager-push-connector-mappings.e2e.test.js',
     cmd: 'frodo config-manager push connector-mappings -D test/e2e/exports/fr-config-manager/forgeops -m forgeops -y',
     pin: '0_D_m',
@@ -576,13 +582,6 @@ export const RENAMED = [
     file: 'config-manager-pull-managed-objects.e2e.test.js',
     cmd: 'frodo config-manager pull managed-objects -i alpha_user -D testDir18',
     was: 'frodo config-manager pull managed-objects -n alpha_user -D testDir18',
-    pin: '0_n_D',
-    why: SELECTORS_RECORD_WHY,
-  },
-  {
-    file: 'config-manager-pull-org-privileges.e2e.test.js',
-    cmd: 'frodo config-manager pull org-privileges -i alphaOrgPrivileges -D configManagerExportOrgPrivilegesDir1',
-    was: 'frodo config-manager pull org-privileges -n alphaOrgPrivileges -D configManagerExportOrgPrivilegesDir1',
     pin: '0_n_D',
     why: SELECTORS_RECORD_WHY,
   },

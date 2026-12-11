@@ -538,7 +538,7 @@ describe('every write of a pull passes the gate', () => {
     expect(MODULES).toContain(SHARED_WRITER);
     let writes = 0;
     for (const module of MODULES) writes += writesOf(sourceOf(module)).length;
-    expect(writes).toBeGreaterThan(95);
+    expect(writes).toBeGreaterThan(85);
   });
 
   test.each(MODULES)(
@@ -784,21 +784,16 @@ describe('the scan can fail: each form of a write that it knows is found', () =>
  * has them. A module that is not in the table has none.
  */
 const GATE_CALLS = {
-  'src/configManagerOps/FrConfigAuthenticationOps.ts': 1,
   'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': 6,
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': 3,
   'src/configManagerOps/FrConfigCorsOps.ts': 1,
-  'src/configManagerOps/FrConfigEmailTemplatesOps.ts': 4,
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': 4,
   'src/configManagerOps/FrConfigJourneysOps.ts': 5,
   'src/configManagerOps/FrConfigManagedObjectsOps.ts': 3,
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': 1,
-  'src/configManagerOps/FrConfigOrgPrivilegesOps.ts': 1,
-  'src/configManagerOps/FrConfigPasswordPolicyOps.ts': 1,
   'src/configManagerOps/FrConfigRawOps.ts': 1,
   'src/configManagerOps/FrConfigSamlOps.ts': 2,
   'src/configManagerOps/FrConfigScriptOps.ts': 2,
-  'src/configManagerOps/FrConfigSecretMappingsOps.ts': 1,
   'src/configManagerOps/FrConfigSecretOps.ts': 1,
   'src/configManagerOps/FrConfigServiceObjectsOps.ts': 1,
   'src/configManagerOps/FrConfigServiceOps.ts': 2,

@@ -243,6 +243,12 @@ export type PushScan = {
    * be used).
    */
   refusal?: (object: JsonObject, name: string) => string | undefined;
+  /**
+   * Only for the types whose objects are the `.json` files of one folder (`readerOfFiles`): a folder whose name ends in `.json`
+   * is listed as a file, so that the library reads it and fails it with the words of the reader (`The path ... is a directory,
+   * not a file.`), as the push of every other type does. Without it the folder is left alone, as the push of the connectors does.
+   */
+  directoryNamedLikeAFileFails?: boolean;
 };
 
 /** What the scan of one file or folder of the type made of it. */
