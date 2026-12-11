@@ -27,7 +27,7 @@ import {
  * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
  * name that is too long, a folder that is renamed, two folders that hold one id; the table of ConfigManagerConnectorSideFakeTenant.test.js
  * does the same for the connector definitions and the connector mappings, and the table of ConfigManagerStaticTypesFakeTenant.test.js for the
- * authentication settings and the password policy: a realm with a very long name).
+ * authentication settings, the password policy and the organization privileges: a realm with a very long name).
  */
 
 import { CLI_ONLY, GOLDEN } from './FileNameVectors.js';
@@ -93,7 +93,6 @@ const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
 const oauth2Agents = await ops('FrConfigOauth2AgentOps');
 const saml = await ops('FrConfigSamlOps');
-const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const journeys = await ops('FrConfigJourneysOps');
 const agentKind = await import('../../src/ops/ConfigManagerAgentKind.ts');
 const { fileNameOf } = await import('../../src/utils/ConfigTreePath.ts');
@@ -888,22 +887,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       // query), and not the name of the file
       expectedSent: JSON.stringify(['alpha_user', 'one']),
       rename: () => renameFiles('service-objects/alpha_user'),
-    },
-    {
-      // a realm has no folder here (`org-privileges/<realm>OrgPrivileges.json`), so a realm of any length makes a file name
-      family: 'organization privileges (a realm)',
-      arrange: (id = LONG) => {
-        facade.realm.readRealms.mockResolvedValue([{ name: id }]);
-        facade.idm.config.readConfigEntity.mockImplementation(
-          async (entityId) => ({ _id: entityId })
-        );
-      },
-      pull: () => orgPrivileges.configManagerExportOrgPrivileges(),
-      push: (realm) =>
-        orgPrivileges.configManagerImportOrgPrivileges(
-          realm === undefined ? undefined : `${realm}OrgPrivileges`
-        ),
-      sent: entities,
     },
     {
       // the code that the commands for CIMD profiles, trusted JWT issuers and software publishers share. The library names the

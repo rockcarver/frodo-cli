@@ -1,213 +1,147 @@
-import fs from 'fs';
+import { frodo } from '@rockcarver/frodo-lib';
+import { pullToFolder, pushIntoFolder } from '../ops/FileSetRuns';
 import {
-  frodo,
-  state,
-  type FrodoError,
-  type IdObjectSkeletonInterface,
-} from '@rockcarver/frodo-lib';
-import {
-  nameInFolder,
-  objectFilePath,
-  pulledFilePath,
-  PulledPaths,
-} from '../utils/ConfigTreePath';
-import { printError, printMessage, verboseMessage } from '../utils/Console';
-import { realmList } from '../utils/FrConfig';
+  narrowedFilePull,
+  nothingSeenOfFiles,
+  readerOfFiles,
+  withoutEmptyFolders,
+} from '../ops/FlatFileNarrowing';
+import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
+import { nameInFolder } from '../utils/ConfigTreePath';
+import { printError, printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
-const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
-const { readConfigEntity, importConfigEntities } = frodo.idm.config;
-const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
+const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 
-const PRIVILEGE_ASSIGNMENTS = 'privilegeAssignments';
-
-/**
- * The id of the configuration entity that holds the organization privileges of a realm:
- * `<realm>OrgPrivileges`, and `privileges` for the root realm of a deployment that is not Identity Cloud.
- * @param realm Name of the realm
- * @returns The id of the configuration entity
- */
-function orgPrivilegesId(realm: string): string {
-  return realm === '/' ? 'privileges' : `${realm}OrgPrivileges`;
-}
+/** The folder of the organization privileges in the file set of the library. */
+const ORG_PRIVILEGES_FOLDER = 'org-privileges';
 
 /**
- * The ids of the organization privileges configurations of a tenant: the global privilege assignments
- * and the configuration of every realm that can have one (the root realm of Identity Cloud cannot), or of
- * one realm when a realm is given.
- * @param realm Optional name of the one realm. All realms when omitted or the default realm key.
- * @returns The ids of the configuration entities, the privilege assignments first
+ * The organization privileges: pull and push.
+ *
+ * The pull and the push are the library's file-set functions (`pullOrgPrivilegesConfig`, `pushOrgPrivilegesConfig`), run
+ * through `pullToFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two
+ * commands and the steps of `pull all`, `pull all-static` and `push all-static` call. The library has no way to name one
+ * configuration, so the CLI narrows what the library gives (a pull keeps the file of the named configuration) and what the
+ * library may read (a push lists the file of the named configuration only), which goes when the library takes the name itself
+ * (`src/ops/FlatFileNarrowing.ts`). The id of a configuration is the `_id` that its file holds, never the name of the file.
  */
-async function orgPrivilegesIds(realm?: string): Promise<string[]> {
-  const realms =
-    realm && realm !== DEFAULT_REALM_KEY ? [realm] : await realmList();
-  return [
-    PRIVILEGE_ASSIGNMENTS,
-    ...realms
-      .filter(
-        (r) =>
-          r !== '/' || state.getDeploymentType() !== CLOUD_DEPLOYMENT_TYPE_KEY
-      )
-      .map(orgPrivilegesId),
-  ];
-}
 
-/**
- * Saves one organization privileges configuration.
- * @param id The id of the configuration entity (it holds the name of the realm, so it is a name of a file, never a path)
- * @param ignoreMissing True to treat a configuration that does not exist as nothing to export instead of an error
- * @param pulledPaths The files of this pull, to refuse a file that another one replaces on a file system that ignores case
- */
-async function exportOrgPrivileges(
-  id: string,
-  ignoreMissing: boolean,
-  pulledPaths: PulledPaths
-): Promise<void> {
-  try {
-    pulledPaths.owner = id;
-    const orgPrivileges: IdObjectSkeletonInterface = await readConfigEntity(id);
-    saveJsonToFile(
-      orgPrivileges,
-      getFilePath(
-        pulledFilePath(`org-privileges/${nameInFolder(id)}.json`, pulledPaths),
-        true
-      ),
-      false,
-      // as before the files were consolidated: the realm files keep the revision, the assignments do not
-      id !== PRIVILEGE_ASSIGNMENTS
-    );
-  } catch (error) {
-    if (ignoreMissing && (error as FrodoError).httpStatus === 404) {
-      verboseMessage(
-        `No organization privileges config "${id}", nothing to export.`
-      );
-      return;
-    }
-    throw error;
-  }
-}
+/** The realm that a command names, or undefined for every realm (the default realm key is no name). */
+const namedRealm = (realm?: string): string | undefined =>
+  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
 
 /**
  * Export the organization privileges configurations in fr-config manager format:
  * the global privilege assignments plus the configuration of every realm, of one realm when a realm is given,
- * or the one configuration that is named. Every configuration is exported even when another one failed, and
- * one summary names the failed ones.
- * @param name Optional id of the one configuration to export: `privilegeAssignments` or the id of the configuration of a realm (`alphaOrgPrivileges`). All configurations when omitted.
- * @param allowFailures True to succeed although some configurations could not be exported (the failures are still summarised)
- * @param realm Optional name of the one realm to export (its configuration plus the global assignments). All realms when omitted or the default realm key.
- * @returns False if the realms cannot be listed, the name is not one of the configurations, or a configuration cannot be exported (unless failures are allowed), true otherwise
+ * or the one configuration that is named. Every configuration is one operation of an {@link OperationRun}: a configuration
+ * that cannot be exported is printed and named in one summary, and the others are still written. A named configuration that the
+ * tenant does not have ends the command whatever `--allow-failures` says.
+ * @param {string} name Optional id of the one configuration to export: `privilegeAssignments` or the id of the configuration of a realm (`alphaOrgPrivileges`). All configurations when omitted.
+ * @param {boolean} allowFailures True to succeed although some configurations could not be exported (the failures are still summarised)
+ * @param {string} realm Optional name of the one realm to export (its configuration plus the global assignments). All realms when omitted or the default realm key.
+ * @return {Promise<boolean>} False if the realms cannot be listed, the named configuration is not there, or a configuration cannot be exported (unless failures are allowed), true otherwise
  */
 export async function configManagerExportOrgPrivileges(
   name?: string,
   allowFailures: boolean = false,
   realm?: string
 ): Promise<boolean> {
-  try {
-    const ids = await orgPrivilegesIds(realm);
-    if (name !== undefined && !ids.includes(name)) {
-      printMessage(
-        `Error: Unrecognized org config '${name}'. Recognized org config includes: ${ids.join(', ')}`,
-        'error'
+  let addressed = true;
+  const succeeded = await pullToFolder(
+    async () => {
+      let pulled = withoutNotOfType(
+        await frodo.idm.config.pullOrgPrivilegesConfig(namedRealm(realm))
       );
-      return false;
-    }
-    // what was asked for has to exist; a realm that the tenant lists just may have no configuration
-    const asked =
-      name !== undefined || (!!realm && realm !== DEFAULT_REALM_KEY);
-    const run = new OperationRun({ unit: 'configuration', allowFailures });
-    const pulledPaths = new PulledPaths();
-    for (const id of name !== undefined ? [name] : ids) {
-      await run.run(id, () =>
-        exportOrgPrivileges(
-          id,
-          id !== PRIVILEGE_ASSIGNMENTS && !asked,
-          pulledPaths
-        )
-      );
-    }
-    return run.finish();
-  } catch (error) {
-    printError(error, 'Error pulling org privileges');
+      if (name !== undefined) {
+        pulled = narrowedFilePull(pulled, name);
+        // a realm that has no configuration is only a notice for the library: what was named has to exist
+        addressed =
+          pulled.fileSet.files.length > 0 ||
+          pulled.findings.some((finding) => finding.kind !== 'notice');
+      }
+      return withoutEmptyFolders(pulled);
+    },
+    'organization privileges',
+    { unit: 'configuration', allowFailures }
+  );
+  if (!addressed) {
+    printMessage(
+      `Organization privileges configuration '${printable(name ?? '')}' not found.`,
+      'error'
+    );
     return false;
   }
-}
-
-/**
- * Import one organization privileges file.
- * @param file The path of the file
- * @param id The id of the configuration entity that the file has to hold
- */
-async function importOrgPrivilegesFromFile(
-  file: string,
-  id: string
-): Promise<void> {
-  const orgPrivileges = readJsonFile(file) as IdObjectSkeletonInterface;
-  if (orgPrivileges._id !== id) {
-    throw new Error(
-      `The file ${file} holds the _id '${orgPrivileges._id}' but the organization privileges configuration is '${id}'.`
-    );
-  }
-  await importConfigEntities({ idm: { [id]: orgPrivileges } });
+  return succeeded;
 }
 
 /**
  * Import privilege assignments and all per-realm organization privileges configurations in fr-config manager format,
- * or the one file that is named. Only the files of the privilege assignments and of the realms of the tenant are
- * imported, and a file has to hold the id that its name says. Every file is imported even when another one failed,
- * and one summary names the failed ones.
- * A realm of the tenant without a file has nothing to import; so has a folder without the privilege assignments, which is said.
- * @param name Optional name of the organization privileges file to import (without `.json`). All files when omitted.
- * @param allowFailures True to succeed although some configurations could not be imported (the failures are still summarised)
- * @returns False if the org-privileges folder or the named file is missing, the realms cannot be listed or a file cannot be imported (unless failures are allowed), true otherwise
+ * or the one configuration that is named. A file has to hold the id of a configuration of the type (`privilegeAssignments`,
+ * or one that ends in `OrgPrivileges`), and the name that is given is found by the `_id` that a file holds. Every file is
+ * imported even when another one failed, and one summary names the failed ones.
+ * @param {string} name Optional id of the organization privileges configuration to import. All files when omitted.
+ * @param {boolean} allowFailures True to succeed although some configurations could not be imported (the failures are still summarised)
+ * @return {Promise<boolean>} False if the org-privileges folder is missing, the named configuration has no file, or a file cannot be imported (unless failures are allowed), true otherwise
  */
 export async function configManagerImportOrgPrivileges(
   name?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
   try {
-    const run = new OperationRun({ unit: 'configuration', allowFailures });
-    if (name !== undefined) {
-      const file = objectFilePath(getFilePath('org-privileges'), name);
-      if (!fs.existsSync(file)) {
-        printMessage(
-          `Organization privileges file not found: ${file}`,
-          'error'
-        );
-        return false;
-      }
-      await run.run(name, () => importOrgPrivilegesFromFile(file, name));
-      return run.finish();
-    }
-    const folder = getFilePath('org-privileges');
-    if (!fs.existsSync(folder)) {
-      printMessage(
-        `No org-privileges folder found to import from: ${folder}`,
-        'error'
-      );
-      return false;
-    }
-    for (const id of await orgPrivilegesIds()) {
-      // the file has the name that a pull gave it, which is a shortened name for a realm with a very long name
-      const file = getFilePath(objectFilePath('org-privileges', id));
-      if (!fs.existsSync(file)) {
-        if (id === PRIVILEGE_ASSIGNMENTS) {
-          printMessage(
-            `Skipping privilegeAssignments: no privilegeAssignments.json in '${folder}'.`,
-            'warn'
-          );
-        } else {
-          // a pull writes no file for a realm that has no configuration
-          verboseMessage(
-            `No organization privileges file for "${id}", nothing to import.`
-          );
-        }
-        continue;
-      }
-      await run.run(id, () => importOrgPrivilegesFromFile(file, id));
-    }
-    return run.finish();
+    // `.` and `..` name no configuration: the words of a pull
+    if (name) nameInFolder(name);
   } catch (error) {
     printError(error, 'Error pushing org privileges');
     return false;
   }
+  const run = new OperationRun({ unit: 'configuration', allowFailures });
+  const seen = nothingSeenOfFiles();
+  const folder = `${frodo.utils.getWorkingDirectory()}/${ORG_PRIVILEGES_FOLDER}`;
+  const succeeded = await pushIntoFolder(
+    (reader) =>
+      frodo.idm.config.pushOrgPrivilegesConfig(
+        readerOfFiles(
+          reader,
+          ORG_PRIVILEGES_FOLDER,
+          name !== undefined
+            ? (configuration) => {
+                const named = configuration._id === name;
+                return { keep: named, found: named };
+              }
+            : undefined,
+          seen,
+          frodo.state,
+          { named: name !== undefined }
+        )
+      ),
+    'organization privileges',
+    run
+  );
+  if (succeeded === undefined) return false;
+  for (const left of seen.leftOut) {
+    printMessage(
+      leftAloneWords(printable(left), 'privileges configuration'),
+      'warn'
+    );
+  }
+  if (seen.folderMissing) {
+    printMessage(
+      `No org-privileges folder found to import from: ${folder}`,
+      'error'
+    );
+    return false;
+  }
+  // a file that could not be read may have been the named one: its failure says so
+  if (name !== undefined && !seen.found && !run.hasFailures) {
+    printMessage(
+      `Organization privileges configuration '${printable(name)}' not found: no file in ${folder} holds the _id '${printable(name)}'.`,
+      'error'
+    );
+    return false;
+  }
+  return run.finish();
 }

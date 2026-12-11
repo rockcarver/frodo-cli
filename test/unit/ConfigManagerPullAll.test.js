@@ -4,47 +4,21 @@ import path from 'path';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 /**
- * Two rules of `frodo config-manager pull all` and `pull all-static`:
- *
- * - Org privileges are static configuration (the privileges under /openidm/config),
- *   so a pull exports the global assignments and the file of every realm, or of the
- *   one realm that was asked for. The export is awaited, so a failure is seen.
- * - A step that reads a file from the config folder (authz policy sets, OAuth2
- *   clients, SAML, service objects, raw, CSP) never aborts the other steps. A
- *   conventional file that is not in the folder is skipped with a warning (there
- *   is nothing to export, decision record 0040); a file that exists and cannot be
- *   processed is a failed step.
+ * A rule of `frodo config-manager pull all` and `pull all-static`: a step that reads a file from the config folder (authz
+ * policy sets, OAuth2 clients, SAML, service objects, raw, CSP) never aborts the other steps. A conventional file that is not in
+ * the folder is skipped with a warning (there is nothing to export, decision record 0040); a file that exists and cannot be
+ * processed is a failed step. The organization privileges are the library's file-set functions now: their rows are in
+ * ConfigManagerStaticTypesFakeTenant.test.js.
  */
 
 const printError = jest.fn();
 const printMessage = jest.fn();
 const verboseMessage = jest.fn();
-const readConfigEntity = jest.fn();
-const saveJsonToFile = jest.fn();
-const readRealms = jest.fn();
-const setRealm = jest.fn();
-let deploymentType = 'cloud';
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},
-  frodo: {
-    idm: {
-      config: { readConfigEntity, importConfigEntities: jest.fn() },
-    },
-    realm: { readRealms },
-    utils: {
-      getFilePath: (p) => `out/${p}`,
-      saveJsonToFile,
-      constants: {
-        CLOUD_DEPLOYMENT_TYPE_KEY: 'cloud',
-        DEFAULT_REALM_KEY: '__default__realm__',
-      },
-    },
-  },
-  state: {
-    getDeploymentType: () => deploymentType,
-    setRealm,
-  },
+  frodo: {},
+  state: {},
 }));
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printError,
@@ -52,179 +26,8 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   verboseMessage,
 }));
 
-const { configManagerExportOrgPrivileges } =
-  await import('../../src/configManagerOps/FrConfigOrgPrivilegesOps');
 const { configFileStep, existingConfigFile } =
   await import('../../src/configManagerOps/ConfigFileStep');
-
-const saved = () => saveJsonToFile.mock.calls.map(([, file]) => file);
-
-describe('configManagerExportOrgPrivileges', () => {
-  beforeEach(() => {
-    jest.resetAllMocks();
-    deploymentType = 'cloud';
-    readRealms.mockResolvedValue([
-      { name: '/' },
-      { name: 'alpha' },
-      { name: 'bravo' },
-    ]);
-    readConfigEntity.mockImplementation(async (id) => ({ _id: id }));
-  });
-
-  it('exports the global assignments and every realm, except the root realm on cloud', async () => {
-    expect(await configManagerExportOrgPrivileges()).toBe(true);
-    expect(saved()).toEqual([
-      'out/org-privileges/privilegeAssignments.json',
-      'out/org-privileges/alphaOrgPrivileges.json',
-      'out/org-privileges/bravoOrgPrivileges.json',
-    ]);
-    // the files of the realms keep the revision of the entity, the assignments do not
-    expect(saveJsonToFile.mock.calls.map(([, , , keepRev]) => keepRev)).toEqual(
-      [false, true, true]
-    );
-  });
-
-  it('exports the root realm too when the deployment is not cloud, from the configuration called privileges', async () => {
-    deploymentType = 'forgeops';
-    await configManagerExportOrgPrivileges();
-    expect(saved()).toEqual([
-      'out/org-privileges/privilegeAssignments.json',
-      'out/org-privileges/privileges.json',
-      'out/org-privileges/alphaOrgPrivileges.json',
-      'out/org-privileges/bravoOrgPrivileges.json',
-    ]);
-    expect(readConfigEntity).toHaveBeenCalledWith('privileges');
-  });
-
-  it('exports only the given realm, plus the global assignments, without listing the realms', async () => {
-    expect(
-      await configManagerExportOrgPrivileges(undefined, false, 'bravo')
-    ).toBe(true);
-    expect(saved()).toEqual([
-      'out/org-privileges/privilegeAssignments.json',
-      'out/org-privileges/bravoOrgPrivileges.json',
-    ]);
-    expect(readRealms).not.toHaveBeenCalled();
-  });
-
-  it('treats the default realm key as no realm', async () => {
-    await configManagerExportOrgPrivileges(
-      undefined,
-      false,
-      '__default__realm__'
-    );
-    expect(saved()).toHaveLength(3);
-  });
-
-  it('reports a failure of the global assignments, and still exports the realms', async () => {
-    readConfigEntity.mockImplementation(async (id) => {
-      if (id === 'privilegeAssignments') throw new Error('boom');
-      return { _id: id };
-    });
-    expect(await configManagerExportOrgPrivileges()).toBe(false);
-    expect(saved()).toEqual([
-      'out/org-privileges/alphaOrgPrivileges.json',
-      'out/org-privileges/bravoOrgPrivileges.json',
-    ]);
-  });
-
-  it('waits for the global assignments before it exports the realms', async () => {
-    readConfigEntity.mockImplementation(async (id) => {
-      if (id === 'privilegeAssignments') {
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      }
-      return { _id: id };
-    });
-    await configManagerExportOrgPrivileges();
-    expect(saved()[0]).toBe('out/org-privileges/privilegeAssignments.json');
-    expect(saved()).toHaveLength(3);
-  });
-
-  it('treats a realm without org privileges config as nothing to export (ForgeOps has none for its root realm)', async () => {
-    deploymentType = 'forgeops';
-    readRealms.mockResolvedValue([{ name: '/' }]);
-    readConfigEntity.mockImplementation(async (id) => {
-      if (id === 'privileges') {
-        const error = new Error('Not Found');
-        error.httpStatus = 404;
-        throw error;
-      }
-      return { _id: id };
-    });
-    expect(await configManagerExportOrgPrivileges()).toBe(true);
-    expect(saved()).toEqual(['out/org-privileges/privilegeAssignments.json']);
-    expect(printError).not.toHaveBeenCalled();
-  });
-
-  it('still fails a realm export that was asked for by name when its config is missing', async () => {
-    readConfigEntity.mockImplementation(async () => {
-      const error = new Error('Not Found');
-      error.httpStatus = 404;
-      throw error;
-    });
-    expect(
-      await configManagerExportOrgPrivileges(undefined, false, 'alpha')
-    ).toBe(false);
-    expect(printError).toHaveBeenCalled();
-  });
-
-  it('exports only the configuration that is named', async () => {
-    expect(await configManagerExportOrgPrivileges('bravoOrgPrivileges')).toBe(
-      true
-    );
-    expect(saved()).toEqual(['out/org-privileges/bravoOrgPrivileges.json']);
-    expect(readConfigEntity.mock.calls).toEqual([['bravoOrgPrivileges']]);
-  });
-
-  it('fails a named configuration that is missing, where a realm that the tenant lists may have none', async () => {
-    readConfigEntity.mockImplementation(async () => {
-      const error = new Error('Not Found');
-      error.httpStatus = 404;
-      throw error;
-    });
-    expect(await configManagerExportOrgPrivileges('alphaOrgPrivileges')).toBe(
-      false
-    );
-  });
-
-  it('fails an export when an unknown org privilege config is requested from a cloud deployment', async () => {
-    expect(await configManagerExportOrgPrivileges('unknown')).toBe(false);
-    expect(printMessage).toHaveBeenCalledTimes(1);
-    expect(printMessage).toHaveBeenCalledWith(
-      "Error: Unrecognized org config 'unknown'. Recognized org config includes: privilegeAssignments, alphaOrgPrivileges, bravoOrgPrivileges",
-      'error'
-    );
-    expect(readConfigEntity).not.toHaveBeenCalled();
-  });
-
-  it('fails an export when an unknown org privilege config is requested from a forgeops deployment', async () => {
-    deploymentType = 'forgeops';
-    expect(await configManagerExportOrgPrivileges('unknown')).toBe(false);
-    expect(printMessage).toHaveBeenCalledWith(
-      "Error: Unrecognized org config 'unknown'. Recognized org config includes: privilegeAssignments, privileges, alphaOrgPrivileges, bravoOrgPrivileges",
-      'error'
-    );
-  });
-
-  it('only knows the configurations of the realm that is given', async () => {
-    expect(
-      await configManagerExportOrgPrivileges(
-        'alphaOrgPrivileges',
-        false,
-        'bravo'
-      )
-    ).toBe(false);
-    expect(readConfigEntity).not.toHaveBeenCalled();
-  });
-
-  it('reports a failure of a realm', async () => {
-    readConfigEntity.mockImplementation(async (id) => {
-      if (id === 'alphaOrgPrivileges') throw new Error('boom');
-      return { _id: id };
-    });
-    expect(await configManagerExportOrgPrivileges()).toBe(false);
-  });
-});
 
 describe('configFileStep', () => {
   let folder;

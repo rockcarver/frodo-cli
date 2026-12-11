@@ -8979,7 +8979,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a configuration of another realm than the one that is given (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error: Unrecognized org config 'alphaOrgPrivileges'. Recognized org config includes: privilegeAssignments, bravoOrgPrivileges",
+Organization privileges configuration 'alphaOrgPrivileges' not found.",
   "stdout": "",
 }
 `;
@@ -8989,7 +8989,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/bravoOrgPrivileges",
+  ],
   "untouched": [],
   "written": {},
 }
@@ -8998,7 +9001,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a configuration that does not exist (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error: Unrecognized org config 'zionOrgPrivileges'. Recognized org config includes: privilegeAssignments, alphaOrgPrivileges, bravoOrgPrivileges",
+Organization privileges configuration 'zionOrgPrivileges' not found.",
   "stdout": "",
 }
 `;
@@ -9010,6 +9013,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
   ],
   "untouched": [],
   "written": {},
@@ -9030,7 +9036,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
   ],
   "untouched": [],
   "written": {
@@ -9062,7 +9070,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a name that is only the end of the id of a configuration (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error: Unrecognized org config 'OrgPrivileges'. Recognized org config includes: privilegeAssignments, alphaOrgPrivileges, bravoOrgPrivileges",
+Organization privileges configuration 'OrgPrivileges' not found.",
   "stdout": "",
 }
 `;
@@ -9074,6 +9082,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
   ],
   "untouched": [],
   "written": {},
@@ -9083,7 +9094,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a name that is only the start of the id of a configuration (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error: Unrecognized org config 'alpha'. Recognized org config includes: privilegeAssignments, alphaOrgPrivileges, bravoOrgPrivileges",
+Organization privileges configuration 'alpha' not found.",
   "stdout": "",
 }
 `;
@@ -9095,6 +9106,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
   ],
   "untouched": [],
   "written": {},
@@ -9103,7 +9117,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a realm that holds no configuration (the tenant answers 404): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
+organization privileges 'bravoOrgPrivileges': it does not exist",
   "stdout": "",
 }
 `;
@@ -9158,15 +9173,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a realm that is named and holds no configuration: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity bravoOrgPrivileges
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/bravoOrgPrivileges
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+organization privileges 'bravoOrgPrivileges': it could not be read (HTTP 404)
 1 of 2 configurations failed:
-  - bravoOrgPrivileges: Error reading config entity bravoOrgPrivileges",
+  - bravoOrgPrivileges: it could not be read (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -9199,15 +9208,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a realm that the tenant does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity nosuchOrgPrivileges
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/nosuchOrgPrivileges
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+organization privileges 'nosuchOrgPrivileges': it could not be read (HTTP 404)
 1 of 2 configurations failed:
-  - nosuchOrgPrivileges: Error reading config entity nosuchOrgPrivileges",
+  - nosuchOrgPrivileges: it could not be read (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -9239,7 +9242,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a realm whose name holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
+organization privileges 'a/bOrgPrivileges': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+1 of 3 configurations failed:
+  - a/bOrgPrivileges: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -9247,36 +9253,15 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a realm whose name holds a slash: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
-    "GET /openidm/config/a/bOrgPrivileges",
   ],
   "untouched": [],
   "written": {
-    "org-privileges/a%2FbOrgPrivileges.json": "{
-  "_id": "a/bOrgPrivileges",
-  "_rev": "2",
-  "privilegeAssignments": [
-    {
-      "name": "org-admin",
-      "privileges": [
-        {
-          "accessFlags": [],
-          "actions": [],
-          "path": "managed/a/bOrgPrivileges",
-          "permissions": [
-            "VIEW"
-          ]
-        }
-      ]
-    }
-  ]
-}
-",
     "org-privileges/alphaOrgPrivileges.json": "{
   "_id": "alphaOrgPrivileges",
   "_rev": "2",
@@ -9313,7 +9298,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a realm with a very long name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
+organization privileges 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': it is not the name of a realm: a request is never sent for it
+1 of 3 configurations failed:
+  - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -9321,13 +9309,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a realm with a very long name: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
-    "GET /openidm/config/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxOrgPrivileges",
   ],
   "untouched": [],
   "written": {
@@ -9361,26 +9348,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   ]
 }
 ",
-    "org-privileges/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx~a2c55389.json": "{
-  "_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxOrgPrivileges",
-  "_rev": "2",
-  "privilegeAssignments": [
-    {
-      "name": "org-admin",
-      "privileges": [
-        {
-          "accessFlags": [],
-          "actions": [],
-          "path": "managed/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxOrgPrivileges",
-          "permissions": [
-            "VIEW"
-          ]
-        }
-      ]
-    }
-  ]
-}
-",
   },
 }
 `;
@@ -9388,15 +9355,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: a tenant that holds no privilege assignments: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity privilegeAssignments
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/privilegeAssignments
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
+organization privileges 'privilegeAssignments': it could not be read (HTTP 404)
 1 of 3 configurations failed:
-  - privilegeAssignments: Error reading config entity privilegeAssignments",
+  - privilegeAssignments: it could not be read (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -9460,7 +9421,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: an answer that holds the id of another configuration: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
+organization privileges 'alphaOrgPrivileges': the tenant answered with another configuration than the one that was asked for
+1 of 2 configurations failed:
+  - alphaOrgPrivileges: the tenant answered with another configuration than the one that was asked for",
   "stdout": "",
 }
 `;
@@ -9468,7 +9432,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: an answer that holds the id of another configuration: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/privilegeAssignments",
@@ -9476,26 +9440,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   ],
   "untouched": [],
   "written": {
-    "org-privileges/alphaOrgPrivileges.json": "{
-  "_id": "bravoOrgPrivileges",
-  "_rev": "2",
-  "privilegeAssignments": [
-    {
-      "name": "org-admin",
-      "privileges": [
-        {
-          "accessFlags": [],
-          "actions": [],
-          "path": "managed/alphaOrgPrivileges",
-          "permissions": [
-            "VIEW"
-          ]
-        }
-      ]
-    }
-  ]
-}
-",
     "org-privileges/privilegeAssignments.json": "{
   "_id": "privilegeAssignments",
   "privileges": [
@@ -9672,7 +9616,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
   ],
   "untouched": [],
   "written": {
@@ -9714,7 +9660,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
   ],
   "untouched": [],
   "written": {
@@ -9745,15 +9693,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: one configuration cannot be read and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity alphaOrgPrivileges
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/alphaOrgPrivileges
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+organization privileges 'alphaOrgPrivileges': it could not be read (HTTP 500)
 1 of 3 configurations failed:
-  - alphaOrgPrivileges: Error reading config entity alphaOrgPrivileges
+  - alphaOrgPrivileges: it could not be read (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -9809,15 +9751,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: one configuration cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity alphaOrgPrivileges
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/alphaOrgPrivileges
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+organization privileges 'alphaOrgPrivileges': it could not be read (HTTP 500)
 1 of 3 configurations failed:
-  - alphaOrgPrivileges: Error reading config entity alphaOrgPrivileges",
+  - alphaOrgPrivileges: it could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -9935,14 +9871,16 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
   ],
   "untouched": [],
   "written": {
     "org-privileges/alphaOrgPrivileges.json": "{
   "_id": "alphaOrgPrivileges",
   "_rev": "2",
-  "description": "uses \${ZION_A} and \\\\\${ZION_B}",
+  "description": "uses \\\\\${ZION_A} and \\\\\\\\\${ZION_B}",
   "privilegeAssignments": [
     {
       "name": "org-admin",
@@ -9977,6 +9915,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
   ],
   "untouched": [],
@@ -10008,10 +9947,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the file of a configuration is a folder and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error saving org-privileges/bravoOrgPrivileges.json
-  EISDIR: illegal operation on a directory, open 'org-privileges/bravoOrgPrivileges.json'
+Error exporting organization privileges
+Error writing org-privileges/bravoOrgPrivileges.json
+  The path 'org-privileges/bravoOrgPrivileges.json' is a folder, not a file.
 1 of 3 configurations failed:
-  - bravoOrgPrivileges: Error saving org-privileges/bravoOrgPrivileges.json
+  - org-privileges/bravoOrgPrivileges.json: The path 'org-privileges/bravoOrgPrivileges.json' is a folder, not a file.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -10067,10 +10007,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the file of a configuration is a folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error saving org-privileges/bravoOrgPrivileges.json
-  EISDIR: illegal operation on a directory, open 'org-privileges/bravoOrgPrivileges.json'
+Error exporting organization privileges
+Error writing org-privileges/bravoOrgPrivileges.json
+  The path 'org-privileges/bravoOrgPrivileges.json' is a folder, not a file.
 1 of 3 configurations failed:
-  - bravoOrgPrivileges: Error saving org-privileges/bravoOrgPrivileges.json",
+  - org-privileges/bravoOrgPrivileges.json: The path 'org-privileges/bravoOrgPrivileges.json' is a folder, not a file.",
   "stdout": "",
 }
 `;
@@ -10136,7 +10077,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
   ],
   "untouched": [
     "org-privileges/bravoOrgPrivileges.json",
@@ -10257,6 +10200,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/config/privilegeAssignments",
+    "GET /openidm/config/alphaOrgPrivileges",
+    "GET /openidm/config/bravoOrgPrivileges",
   ],
   "untouched": [],
   "written": {
@@ -10277,15 +10222,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the privilege assignments cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity privilegeAssignments
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/privilegeAssignments
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
+organization privileges 'privilegeAssignments': it could not be read (HTTP 500)
 1 of 3 configurations failed:
-  - privilegeAssignments: Error reading config entity privilegeAssignments",
+  - privilegeAssignments: it could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -10349,7 +10288,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "%2e%2e": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
+organization privileges '%2e%2e': it is not the name of a realm: a request is never sent for it
+1 of 3 configurations failed:
+  - %2e%2e: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -10357,13 +10299,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "%2e%2e": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
-    "GET /openidm/config/..OrgPrivileges",
   ],
   "untouched": [],
   "written": {
@@ -10403,7 +10344,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm ".": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
+organization privileges '.': it is not the name of a realm: a request is never sent for it
+1 of 3 configurations failed:
+  - .: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -10411,36 +10355,15 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm ".": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
-    "GET /openidm/config/.OrgPrivileges",
   ],
   "untouched": [],
   "written": {
-    "org-privileges/.OrgPrivileges.json": "{
-  "_id": ".OrgPrivileges",
-  "_rev": "2",
-  "privilegeAssignments": [
-    {
-      "name": "org-admin",
-      "privileges": [
-        {
-          "accessFlags": [],
-          "actions": [],
-          "path": "managed/.OrgPrivileges",
-          "permissions": [
-            "VIEW"
-          ]
-        }
-      ]
-    }
-  ]
-}
-",
     "org-privileges/alphaOrgPrivileges.json": "{
   "_id": "alphaOrgPrivileges",
   "_rev": "2",
@@ -10477,7 +10400,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "..": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
+organization privileges '..': it is not the name of a realm: a request is never sent for it
+1 of 3 configurations failed:
+  - ..: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -10485,36 +10411,15 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "..": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
-    "GET /openidm/config/..OrgPrivileges",
   ],
   "untouched": [],
   "written": {
-    "org-privileges/..OrgPrivileges.json": "{
-  "_id": "..OrgPrivileges",
-  "_rev": "2",
-  "privilegeAssignments": [
-    {
-      "name": "org-admin",
-      "privileges": [
-        {
-          "accessFlags": [],
-          "actions": [],
-          "path": "managed/..OrgPrivileges",
-          "permissions": [
-            "VIEW"
-          ]
-        }
-      ]
-    }
-  ]
-}
-",
     "org-privileges/alphaOrgPrivileges.json": "{
   "_id": "alphaOrgPrivileges",
   "_rev": "2",
@@ -10552,10 +10457,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "../x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity ../xOrgPrivileges
-  The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
+organization privileges '../x': it is not the name of a realm: a request is never sent for it
 1 of 3 configurations failed:
-  - ../xOrgPrivileges: Error reading config entity ../xOrgPrivileges",
+  - ../x: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -10609,10 +10513,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "/etc/x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity /etc/xOrgPrivileges
-  The request was not sent: the path of an IDM configuration entity has more than two names or an empty name.
+organization privileges '/etc/xOrgPrivileges': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
 1 of 3 configurations failed:
-  - /etc/xOrgPrivileges: Error reading config entity /etc/xOrgPrivileges",
+  - /etc/xOrgPrivileges: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -10666,10 +10569,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "C:\\\\x": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity C:\\xOrgPrivileges
-  The request was not sent: its path holds a backslash (also written as %5c).
+organization privileges 'C:\\x': it is not the name of a realm: a request is never sent for it
 1 of 3 configurations failed:
-  - C:\\xOrgPrivileges: Error reading config entity C:\\xOrgPrivileges",
+  - C:\\x: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -10796,7 +10698,10 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "a ": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
+organization privileges 'a ': it is not the name of a realm: a request is never sent for it
+1 of 3 configurations failed:
+  - a : it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -10804,36 +10709,15 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "a ": what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
     "GET /openidm/config/privilegeAssignments",
     "GET /openidm/config/alphaOrgPrivileges",
-    "GET /openidm/config/a OrgPrivileges",
   ],
   "untouched": [],
   "written": {
-    "org-privileges/a OrgPrivileges.json": "{
-  "_id": "a OrgPrivileges",
-  "_rev": "2",
-  "privilegeAssignments": [
-    {
-      "name": "org-admin",
-      "privileges": [
-        {
-          "accessFlags": [],
-          "actions": [],
-          "path": "managed/a OrgPrivileges",
-          "permissions": [
-            "VIEW"
-          ]
-        }
-      ]
-    }
-  ]
-}
-",
     "org-privileges/alphaOrgPrivileges.json": "{
   "_id": "alphaOrgPrivileges",
   "_rev": "2",
@@ -10945,10 +10829,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "a\\\\b": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity a\\bOrgPrivileges
-  The request was not sent: its path holds a backslash (also written as %5c).
+organization privileges 'a\\b': it is not the name of a realm: a request is never sent for it
 1 of 3 configurations failed:
-  - a\\bOrgPrivileges: Error reading config entity a\\bOrgPrivileges",
+  - a\\b: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -11002,12 +10885,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realm "a\\nb": what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error reading config entity a
-bOrgPrivileges
-  The request was not sent: its path holds a control character (also written as %00 or %0a).
+organization privileges 'a\\u000ab': it is not the name of a realm: a request is never sent for it
 1 of 3 configurations failed:
-  - a
-bOrgPrivileges: Error reading config entity a",
+  - a\\u000ab: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
 }
 `;
@@ -11209,11 +11089,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: the realms cannot be listed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-Error pulling org privileges
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed",
+organization privileges 'realms': the list of realms could not be read (HTTP 500)
+1 of 1 configuration failed:
+  - realms: the list of realms could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -11234,9 +11112,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges pull: two realms whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull org-privileges'. This feature may change without notice.
-The path "org-privileges/collideOrgPrivileges.json" is the same as "org-privileges/CollideOrgPrivileges.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+organization privileges 'collideOrgPrivileges': another object has the same file name (the name is kept by 'CollideOrgPrivileges')
 1 of 4 configurations failed:
-  - collideOrgPrivileges: The path "org-privileges/collideOrgPrivileges.json" is the same as "org-privileges/CollideOrgPrivileges.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - collideOrgPrivileges: another object has the same file name",
   "stdout": "",
 }
 `;
@@ -11312,7 +11190,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a configuration that is not in the folder (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/zionOrgPrivileges.json",
+Organization privileges configuration 'zionOrgPrivileges' not found: no file in ./org-privileges holds the _id 'zionOrgPrivileges'.",
   "stdout": "",
 }
 `;
@@ -11420,13 +11298,34 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
         ],
       },
     },
+    {
+      "PUT /openidm/config/zionOrgPrivileges #8e630a97af": {
+        "_id": "zionOrgPrivileges",
+        "_rev": "2",
+        "privilegeAssignments": [
+          {
+            "name": "org-admin",
+            "privileges": [
+              {
+                "accessFlags": [],
+                "actions": [],
+                "path": "managed/zionOrgPrivileges",
+                "permissions": [
+                  "VIEW",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    },
   ],
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436",
     "PUT /openidm/config/privilegeAssignments #500548535d",
+    "PUT /openidm/config/zionOrgPrivileges #8e630a97af",
   ],
   "untouched": [
     "org-privileges/alphaOrgPrivileges.json",
@@ -11530,9 +11429,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that holds a placeholder that nothing fills: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-No value found for placeholder "ZION_NOT_SET"
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  No value found for placeholder "ZION_NOT_SET"
 1 of 1 configuration failed:
-  - alphaOrgPrivileges: No value found for placeholder "ZION_NOT_SET"",
+  - org-privileges/alphaOrgPrivileges.json: No value found for placeholder "ZION_NOT_SET"",
   "stdout": "",
 }
 `;
@@ -11598,9 +11499,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that holds no id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-The file org-privileges/alphaOrgPrivileges.json holds the _id 'undefined' but the organization privileges configuration is 'alphaOrgPrivileges'.
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  The file org-privileges/alphaOrgPrivileges.json holds no _id.
 1 of 3 configurations failed:
-  - alphaOrgPrivileges: The file org-privileges/alphaOrgPrivileges.json holds the _id 'undefined' but the organization privileges configuration is 'alphaOrgPrivileges'.",
+  - org-privileges/alphaOrgPrivileges.json: The file org-privileges/alphaOrgPrivileges.json holds no _id.",
   "stdout": "",
 }
 `;
@@ -11644,7 +11547,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
     "PUT /openidm/config/privilegeAssignments #500548535d",
   ],
@@ -11660,9 +11562,17 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that holds the id of another configuration than the one of its name: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-The file org-privileges/alphaOrgPrivileges.json holds the _id 'bravoOrgPrivileges' but the organization privileges configuration is 'alphaOrgPrivileges'.
-1 of 3 configurations failed:
-  - alphaOrgPrivileges: The file org-privileges/alphaOrgPrivileges.json holds the _id 'bravoOrgPrivileges' but the organization privileges configuration is 'alphaOrgPrivileges'.",
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  Error reading file org-privileges/alphaOrgPrivileges.json
+    The file org-privileges/alphaOrgPrivileges.json holds the same _id as the file org-privileges/bravoOrgPrivileges.json.
+Error importing organization privileges
+Error processing org-privileges/bravoOrgPrivileges.json
+  Error reading file org-privileges/bravoOrgPrivileges.json
+    The file org-privileges/bravoOrgPrivileges.json holds the same _id as the file org-privileges/alphaOrgPrivileges.json.
+2 of 3 configurations failed:
+  - org-privileges/alphaOrgPrivileges.json: The file org-privileges/alphaOrgPrivileges.json holds the same _id as the file org-privileges/bravoOrgPrivileges.json.
+  - org-privileges/bravoOrgPrivileges.json: The file org-privileges/bravoOrgPrivileges.json holds the same _id as the file org-privileges/alphaOrgPrivileges.json.",
   "stdout": "",
 }
 `;
@@ -11670,27 +11580,6 @@ The file org-privileges/alphaOrgPrivileges.json holds the _id 'bravoOrgPrivilege
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that holds the id of another configuration than the one of its name: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe": {
-        "_id": "bravoOrgPrivileges",
-        "_rev": "2",
-        "privilegeAssignments": [
-          {
-            "name": "org-admin",
-            "privileges": [
-              {
-                "accessFlags": [],
-                "actions": [],
-                "path": "managed/bravoOrgPrivileges",
-                "permissions": [
-                  "VIEW",
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    },
     {
       "PUT /openidm/config/privilegeAssignments #500548535d": {
         "_id": "privilegeAssignments",
@@ -11706,8 +11595,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-    "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
     "PUT /openidm/config/privilegeAssignments #500548535d",
   ],
   "untouched": [
@@ -11722,9 +11609,11 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that holds the id of another entity: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-The file org-privileges/alphaOrgPrivileges.json holds the _id 'sync' but the organization privileges configuration is 'alphaOrgPrivileges'.
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  The file org-privileges/alphaOrgPrivileges.json does not hold the id of an organization privileges configuration: it is not privilegeAssignments, privileges or a name that ends in OrgPrivileges.
 1 of 3 configurations failed:
-  - alphaOrgPrivileges: The file org-privileges/alphaOrgPrivileges.json holds the _id 'sync' but the organization privileges configuration is 'alphaOrgPrivileges'.",
+  - org-privileges/alphaOrgPrivileges.json: The file org-privileges/alphaOrgPrivileges.json does not hold the id of an organization privileges configuration: it is not privilegeAssignments, privileges or a name that ends in OrgPrivileges.",
   "stdout": "",
 }
 `;
@@ -11768,7 +11657,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
     "PUT /openidm/config/privilegeAssignments #500548535d",
   ],
@@ -11784,10 +11672,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that is not JSON next to good ones and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Error parsing JSON from org-privileges/alphaOrgPrivileges.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  Error parsing JSON from org-privileges/alphaOrgPrivileges.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 configurations failed:
-  - alphaOrgPrivileges: Error parsing JSON from org-privileges/alphaOrgPrivileges.json
+  - org-privileges/alphaOrgPrivileges.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -11832,7 +11722,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
     "PUT /openidm/config/privilegeAssignments #500548535d",
   ],
@@ -11848,10 +11737,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that is not JSON next to good ones: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Error parsing JSON from org-privileges/alphaOrgPrivileges.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  Error parsing JSON from org-privileges/alphaOrgPrivileges.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 3 configurations failed:
-  - alphaOrgPrivileges: Error parsing JSON from org-privileges/alphaOrgPrivileges.json",
+  - org-privileges/alphaOrgPrivileges.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -11895,7 +11786,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
     "PUT /openidm/config/privilegeAssignments #500548535d",
   ],
@@ -11910,7 +11800,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that is not JSON, one other configuration named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
+The file org-privileges/alphaOrgPrivileges.json cannot be read as the JSON of a privileges configuration, and the privileges configuration that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
@@ -11945,63 +11836,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that names an ESV and --allow-unresolved-esv is given: what the command printed 1`] = `
 {
-  "stderr": "error: unknown option '--allow-unresolved-esv'
-Usage: frodo config push org-privileges [options] [host] [realm] [username] [password]
-[Experimental] Import organization privileges config.
-Arguments:
-  host                          AM base URL, e.g.:
-                                https://cdk.iam.example.com/am. To use a
-                                connection profile, just specify a unique
-                                substring or alias.
-  realm                         Realm. Specify realm as '/' for the root realm
-                                or 'realm' or '/parent/child' otherwise.
-                                (default: "alpha" for Identity Cloud tenants,
-                                "/" otherwise.)
-  username                      Username to login with. Must be an admin user
-                                with appropriate rights to manage authentication
-                                journeys/trees. If given without a password, and
-                                it matches the username already stored in the
-                                connection profile for the target host, frodo
-                                uses that profile's stored password instead of
-                                requiring it on the command line.
-  password                      Password.
-Options:
-  --allow-failures              Report operations that fail, but still exit with
-                                code 0. Without this option the command runs
-                                every operation, prints a summary of what failed
-                                and exits with code 1.
-  -i, --org-privileges-id <id>  Organization privileges id; only imports the
-                                privileges with the specified id. (alias: -n,
-                                --name)
-  -h, --help                    Help
-  -hh, --help-more              Help with all options.
-  -hhh, --help-all              Help with all options, environment variables,
-                                and usage examples.",
-  "stdout": "",
-}
-`;
-
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that names an ESV and --allow-unresolved-esv is given: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 1,
-  "emptyFolders": [],
-  "requests": [],
-  "untouched": [
-    "org-privileges/alphaOrgPrivileges.json",
-  ],
-  "written": {},
-}
-`;
-
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
-{
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
-exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that names an ESV and --allow-unresolved-esv is given: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
     {
@@ -12031,6 +11871,35 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "emptyFolders": [],
   "requests": [
     "PUT /openidm/config/alphaOrgPrivileges #56ca0c200f",
+  ],
+  "untouched": [
+    "org-privileges/alphaOrgPrivileges.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that names an ESV that the tenant does not hold: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
+Error importing organization privileges
+Error processing alphaOrgPrivileges
+  Configuration names an ESV that does not exist in this tenant: &{esv.zion.description} (id esv-zion-description).
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 configuration failed:
+  - alphaOrgPrivileges: Configuration names an ESV that does not exist in this tenant: &{esv.zion.description} (id esv-zion-description).",
+  "stdout": "",
+}
+`;
+
+exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a file that names an ESV that the tenant does not hold: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "org-privileges/alphaOrgPrivileges.json",
@@ -12075,6 +11944,8 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
     "PUT /openidm/config/alphaOrgPrivileges #56ca0c200f",
   ],
   "untouched": [
@@ -12087,7 +11958,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a name that holds a slash (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/..%2Fother.json",
+Organization privileges configuration '../other' not found: no file in ./org-privileges holds the _id '../other'.",
   "stdout": "",
 }
 `;
@@ -12110,7 +11981,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a name that is only the end of the id of a configuration (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/OrgPrivileges.json",
+Organization privileges configuration 'OrgPrivileges' not found: no file in ./org-privileges holds the _id 'OrgPrivileges'.",
   "stdout": "",
 }
 `;
@@ -12133,7 +12004,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: a name that is only the start of the id of a configuration (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/alpha.json",
+Organization privileges configuration 'alpha' not found: no file in ./org-privileges holds the _id 'alpha'.",
   "stdout": "",
 }
 `;
@@ -12178,7 +12049,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/privilegeAssignments #500548535d",
   ],
   "untouched": [
@@ -12256,7 +12126,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436",
     "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
     "PUT /openidm/config/privilegeAssignments #500548535d",
@@ -12365,10 +12234,12 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the file of the configuration that is named is not JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Error parsing JSON from org-privileges/alphaOrgPrivileges.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  Error parsing JSON from org-privileges/alphaOrgPrivileges.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 1 of 1 configuration failed:
-  - alphaOrgPrivileges: Error parsing JSON from org-privileges/alphaOrgPrivileges.json",
+  - org-privileges/alphaOrgPrivileges.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -12389,8 +12260,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the folder holds nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Skipping privilegeAssignments: no privilegeAssignments.json in 'org-privileges'.",
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -12400,9 +12270,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "bodies": [],
   "code": 0,
   "emptyFolders": [],
-  "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-  ],
+  "requests": [],
   "untouched": [],
   "written": {},
 }
@@ -12410,8 +12278,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the folder holds the configurations of the realms and no privilege assignments: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Skipping privilegeAssignments: no privilegeAssignments.json in 'org-privileges'.",
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -12465,7 +12332,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436",
     "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
   ],
@@ -12480,7 +12346,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the folder is missing, one configuration named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/alphaOrgPrivileges.json",
+No org-privileges folder found to import from: ./org-privileges",
   "stdout": "",
 }
 `;
@@ -12499,7 +12365,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the folder is missing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-No org-privileges folder found to import from: org-privileges",
+No org-privileges folder found to import from: ./org-privileges",
   "stdout": "",
 }
 `;
@@ -12518,7 +12384,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "%2e%2e" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/%2e%2e.json",
+Organization privileges configuration '%2e%2e' not found: no file in ./org-privileges holds the _id '%2e%2e'.",
   "stdout": "",
 }
 `;
@@ -12589,7 +12455,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "../x" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/..%2Fx.json",
+Organization privileges configuration '../x' not found: no file in ./org-privileges holds the _id '../x'.",
   "stdout": "",
 }
 `;
@@ -12612,7 +12478,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "/etc/x" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/%2Fetc%2Fx.json",
+Organization privileges configuration '/etc/x' not found: no file in ./org-privileges holds the _id '/etc/x'.",
   "stdout": "",
 }
 `;
@@ -12635,7 +12501,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "C:\\\\x" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/C%3A%5Cx.json",
+Organization privileges configuration 'C:\\x' not found: no file in ./org-privileges holds the _id 'C:\\x'.",
   "stdout": "",
 }
 `;
@@ -12658,7 +12524,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "CON" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/CON.json",
+Organization privileges configuration 'CON' not found: no file in ./org-privileges holds the _id 'CON'.",
   "stdout": "",
 }
 `;
@@ -12681,7 +12547,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "a " (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/a .json",
+Organization privileges configuration 'a ' not found: no file in ./org-privileges holds the _id 'a '.",
   "stdout": "",
 }
 `;
@@ -12704,7 +12570,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "a." (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/a..json",
+Organization privileges configuration 'a.' not found: no file in ./org-privileges holds the _id 'a.'.",
   "stdout": "",
 }
 `;
@@ -12727,7 +12593,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "a\\\\b" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/a%5Cb.json",
+Organization privileges configuration 'a\\b' not found: no file in ./org-privileges holds the _id 'a\\b'.",
   "stdout": "",
 }
 `;
@@ -12750,7 +12616,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "a\\nb" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/a%0Ab.json",
+Organization privileges configuration 'a\\u000ab' not found: no file in ./org-privileges holds the _id 'a\\u000ab'.",
   "stdout": "",
 }
 `;
@@ -12773,7 +12639,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "nul.txt" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/nul.txt.json",
+Organization privileges configuration 'nul.txt' not found: no file in ./org-privileges holds the _id 'nul.txt'.",
   "stdout": "",
 }
 `;
@@ -12796,7 +12662,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name "éé" (-i): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Organization privileges file not found: org-privileges/éé.json",
+Organization privileges configuration 'éé' not found: no file in ./org-privileges holds the _id 'éé'.",
   "stdout": "",
 }
 `;
@@ -12819,9 +12685,7 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the name given is the name of a file and not the id that the file holds: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-The file org-privileges/bravoOrgPrivileges.json holds the _id 'alphaOrgPrivileges' but the organization privileges configuration is 'bravoOrgPrivileges'.
-1 of 1 configuration failed:
-  - bravoOrgPrivileges: The file org-privileges/bravoOrgPrivileges.json holds the _id 'alphaOrgPrivileges' but the organization privileges configuration is 'bravoOrgPrivileges'.",
+Organization privileges configuration 'bravoOrgPrivileges' not found: no file in ./org-privileges holds the _id 'bravoOrgPrivileges'.",
   "stdout": "",
 }
 `;
@@ -12841,23 +12705,74 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the realms cannot be listed: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Error pushing org privileges
-HTTP client error
-  Code: ERR_BAD_RESPONSE
-  Status: 500
-  Message: fake tenant operation failed",
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the realms cannot be listed: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
-  "code": 1,
+  "bodies": [
+    {
+      "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436": {
+        "_id": "alphaOrgPrivileges",
+        "_rev": "2",
+        "privilegeAssignments": [
+          {
+            "name": "org-admin",
+            "privileges": [
+              {
+                "accessFlags": [],
+                "actions": [],
+                "path": "managed/alphaOrgPrivileges",
+                "permissions": [
+                  "VIEW",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe": {
+        "_id": "bravoOrgPrivileges",
+        "_rev": "2",
+        "privilegeAssignments": [
+          {
+            "name": "org-admin",
+            "privileges": [
+              {
+                "accessFlags": [],
+                "actions": [],
+                "path": "managed/bravoOrgPrivileges",
+                "permissions": [
+                  "VIEW",
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "PUT /openidm/config/privilegeAssignments #500548535d": {
+        "_id": "privilegeAssignments",
+        "privileges": [
+          {
+            "name": "manage",
+            "path": "managed/alpha_user",
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
+    "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436",
+    "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
+    "PUT /openidm/config/privilegeAssignments #500548535d",
   ],
   "untouched": [
     "org-privileges/alphaOrgPrivileges.json",
@@ -12871,17 +12786,19 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the tenant refuses the write of one configuration and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Error importing idm config entities
-  Error importing idm config entity alphaOrgPrivileges
-    Error updating config entity alphaOrgPrivileges
-      Network error:
-        URL: http://127.0.0.1:<port>/openidm/config/alphaOrgPrivileges
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
+Error importing organization privileges
+Error processing alphaOrgPrivileges
+  Error importing idm config entities
+    Error importing idm config entity alphaOrgPrivileges
+      Error updating config entity alphaOrgPrivileges
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/alphaOrgPrivileges
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
 1 of 3 configurations failed:
-  - alphaOrgPrivileges: Error importing idm config entities
+  - alphaOrgPrivileges: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -12947,7 +12864,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436",
     "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
     "PUT /openidm/config/privilegeAssignments #500548535d",
@@ -12964,17 +12880,19 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: the tenant refuses the write of one configuration: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
-Error importing idm config entities
-  Error importing idm config entity alphaOrgPrivileges
-    Error updating config entity alphaOrgPrivileges
-      Network error:
-        URL: http://127.0.0.1:<port>/openidm/config/alphaOrgPrivileges
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
+Error importing organization privileges
+Error processing alphaOrgPrivileges
+  Error importing idm config entities
+    Error importing idm config entity alphaOrgPrivileges
+      Error updating config entity alphaOrgPrivileges
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/alphaOrgPrivileges
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed
 1 of 3 configurations failed:
-  - alphaOrgPrivileges: Error importing idm config entities",
+  - alphaOrgPrivileges: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -13039,7 +12957,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
     "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436",
     "PUT /openidm/config/bravoOrgPrivileges #356b9de2fe",
     "PUT /openidm/config/privilegeAssignments #500548535d",
@@ -13055,41 +12972,28 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: two files that hold one id and the id is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
+Error importing organization privileges
+Error processing org-privileges/alpha-old.json
+  Error reading file org-privileges/alpha-old.json
+    The file org-privileges/alpha-old.json holds the same _id as the file org-privileges/alphaOrgPrivileges.json.
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  Error reading file org-privileges/alphaOrgPrivileges.json
+    The file org-privileges/alphaOrgPrivileges.json holds the same _id as the file org-privileges/alpha-old.json.
+2 of 2 configurations failed:
+  - org-privileges/alpha-old.json: The file org-privileges/alpha-old.json holds the same _id as the file org-privileges/alphaOrgPrivileges.json.
+  - org-privileges/alphaOrgPrivileges.json: The file org-privileges/alphaOrgPrivileges.json holds the same _id as the file org-privileges/alpha-old.json.",
   "stdout": "",
 }
 `;
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: two files that hold one id and the id is named: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436": {
-        "_id": "alphaOrgPrivileges",
-        "_rev": "2",
-        "privilegeAssignments": [
-          {
-            "name": "org-admin",
-            "privileges": [
-              {
-                "accessFlags": [],
-                "actions": [],
-                "path": "managed/alphaOrgPrivileges",
-                "permissions": [
-                  "VIEW",
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436",
-  ],
+  "requests": [],
   "untouched": [
     "org-privileges/alpha-old.json",
     "org-privileges/alphaOrgPrivileges.json",
@@ -13101,7 +13005,18 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: two files that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push org-privileges'. This feature may change without notice.
+Error importing organization privileges
+Error processing org-privileges/alpha-old.json
+  Error reading file org-privileges/alpha-old.json
+    The file org-privileges/alpha-old.json holds the same _id as the file org-privileges/alphaOrgPrivileges.json.
+Error importing organization privileges
+Error processing org-privileges/alphaOrgPrivileges.json
+  Error reading file org-privileges/alphaOrgPrivileges.json
+    The file org-privileges/alphaOrgPrivileges.json holds the same _id as the file org-privileges/alpha-old.json.
+2 of 3 configurations failed:
+  - org-privileges/alpha-old.json: The file org-privileges/alpha-old.json holds the same _id as the file org-privileges/alphaOrgPrivileges.json.
+  - org-privileges/alphaOrgPrivileges.json: The file org-privileges/alphaOrgPrivileges.json holds the same _id as the file org-privileges/alpha-old.json.",
   "stdout": "",
 }
 `;
@@ -13109,27 +13024,6 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
 exports[`the config types authn, password-policy, org-privileges, secretstore-mappings and email-templates against a fake tenant org-privileges push: two files that hold one id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436": {
-        "_id": "alphaOrgPrivileges",
-        "_rev": "2",
-        "privilegeAssignments": [
-          {
-            "name": "org-admin",
-            "privileges": [
-              {
-                "accessFlags": [],
-                "actions": [],
-                "path": "managed/alphaOrgPrivileges",
-                "permissions": [
-                  "VIEW",
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    },
     {
       "PUT /openidm/config/privilegeAssignments #500548535d": {
         "_id": "privilegeAssignments",
@@ -13142,11 +13036,9 @@ exports[`the config types authn, password-policy, org-privileges, secretstore-ma
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /json/global-config/realms/?_queryFilter=true",
-    "PUT /openidm/config/alphaOrgPrivileges #28a4bc1436",
     "PUT /openidm/config/privilegeAssignments #500548535d",
   ],
   "untouched": [

@@ -23,9 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings and the password policy: the section `hostile spellings`) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy and the organization privileges: the section `hostile spellings`) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -107,7 +107,6 @@ const emailTemplates = await ops('FrConfigEmailTemplatesOps');
 const raw = await ops('FrConfigRawOps');
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
-const orgPrivileges = await ops('FrConfigOrgPrivilegesOps');
 const secretMappings = await ops('FrConfigSecretMappingsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
@@ -891,30 +890,6 @@ const FAMILIES = [
         ctx.serviceObjects
       ),
     files: (n) => [`service-objects/alpha_user/${n}.json`],
-  },
-  {
-    family: 'org privileges (a realm, part of an id)',
-    under: 'org-privileges',
-    arrange: (values) => {
-      facade.realm.readRealms.mockResolvedValue(
-        values.map((name) => ({ name }))
-      );
-      facade.idm.config.readConfigEntity.mockImplementation(async (id) => ({
-        _id: id,
-      }));
-    },
-    run: () => orgPrivileges.configManagerExportOrgPrivileges(),
-    files: (n) => [`org-privileges/${n}OrgPrivileges.json`],
-    // the id of the privileges is the realm and `OrgPrivileges`: the id is shortened as a whole
-    fixedEnd: 'OrgPrivileges',
-    shortenedFiles: (name) => [`org-privileges/${name}.json`],
-    others: ['org-privileges/privilegeAssignments.json'],
-    // the realm is only a part of an id there, so a name that leaves no name is a name with the suffix
-    override: {
-      'dot dot': { how: 'raw', as: '..' },
-      dot: { how: 'raw', as: '.' },
-      empty: { how: 'raw', as: '' },
-    },
   },
   {
     family: 'applications (an owned mapping)',
