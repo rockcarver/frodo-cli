@@ -289,6 +289,7 @@ describe('the options that answer a confirmation in advance, in the command tree
         new Option('--ignore-warnings', 'Ignore warnings'),
         new Option('--yes-to-all', 'All of them'),
         new Option('--no-ask', 'Do not ask'),
+        new Option('--no-checks', 'Do not run the checks'),
       ]) {
         fake.addOption(option);
       }
@@ -311,6 +312,7 @@ describe('the options that answer a confirmation in advance, in the command tree
         '--ignore-warnings',
         '--yes-to-all',
         '--no-ask',
+        '--no-checks',
       ]);
     });
   });
