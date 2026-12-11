@@ -158,7 +158,7 @@
     "tinyrainbow": "^3.0.3",
     "tmp": "^0.2.3",
     "ts-jest": "^29.1.4",
-    "tsdown": "0.23.7",
+    "tsdown": "0.23.8",
     "typescript": "^5.9.3",
     "typescript-eslint": "8.74.0",
     "winston": "^3.19.0",
