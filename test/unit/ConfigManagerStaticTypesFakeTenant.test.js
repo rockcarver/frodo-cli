@@ -2968,6 +2968,231 @@ const add = (...scenarios) => SCENARIOS.push(...scenarios);
   );
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// rows that the third review of the pull request asked for: what `--allow-failures` does with the folder of a realm that is a
+// link out of the tree, the link at a realm that is not the first of the listing, the realm named `root` on the pushes and the
+// pulls that read it as a realm of that name, and a folder (`realms`, or the folder of a type) that is a link out of the tree, in
+// a push and in a pull. They pin what the commands do today, so that a later change of it is deliberate.
+// ---------------------------------------------------------------------------------------------------------------------------
+{
+  const authn = SPECS.authn;
+  const policy = SPECS['password-policy'];
+  const privileges = SPECS['org-privileges'];
+  const mappings = SPECS['secretstore-mappings'];
+  const templates = SPECS['email-templates'];
+  const [, alphaPrivileges] = privileges.names;
+  const [zion, matrix] = mappings.names;
+
+  /** The folder of a realm that is a link out of the tree, with the files that a push finds behind it, for each type. */
+  const LINKED_REALM = {
+    authn: {
+      link: (realm) => ({ [`realms/${realm}`]: `outside-${realm}` }),
+      outside: (realm) => ({
+        [`outside-${realm}/realm-config/authentication.json`]: json(
+          authn.disk(realm)
+        ),
+      }),
+      others: (realm) => authn.files([realm]),
+    },
+    'password-policy': {
+      link: (realm) => ({ [`realms/${realm}`]: `outside-${realm}` }),
+      outside: (realm) => ({
+        [`outside-${realm}/password-policy/${realm}_user-password-policy.json`]:
+          json(policy.disk(realm)),
+      }),
+      others: (realm) => policy.files([realm]),
+    },
+    'secretstore-mappings': {
+      link: (realm) => ({ [`realms/${realm}`]: `outside-${realm}` }),
+      outside: (realm) => ({
+        [`outside-${realm}/secret-mappings/esv-zion.json`]: json(
+          mappings.disk(zion)
+        ),
+      }),
+      others: (realm) => mappings.files([matrix], { realms: [realm] }),
+    },
+  };
+  const never = {
+    authn: (realm) => [`/realms/root/realms/${realm}/`],
+    'password-policy': (realm) => [`${realm}_user`],
+    'secretstore-mappings': (realm) => [`/realms/root/realms/${realm}/`],
+  };
+
+  for (const k of Object.keys(LINKED_REALM)) {
+    const linked = LINKED_REALM[k];
+    add(
+      // the whole folder: the realm that is a link fails, the other is pushed; `--allow-failures` forgives the failure
+      {
+        id: `${k} push: the folder of a realm is a link out of the tree, and failures are allowed`,
+        args: ['push', k, '--allow-failures'],
+        files: linked.others('bravo'),
+        links: linked.link('alpha'),
+        outside: linked.outside('alpha'),
+        never: never[k]('alpha'),
+      },
+      // the realm is named: nothing is sent for it; `--allow-failures` forgives the failure of authn and password-policy, and not
+      // that of the secret mappings (the folder of the realm is listed before the run starts there)
+      {
+        id: `${k} push: the realm is named and its folder is a link out of the tree`,
+        args: ['push', k, 'alpha'],
+        files: linked.others('bravo'),
+        links: linked.link('alpha'),
+        outside: linked.outside('alpha'),
+        never: never[k]('alpha'),
+      },
+      {
+        id: `${k} push: the realm is named and its folder is a link out of the tree, and failures are allowed`,
+        args: ['push', k, 'alpha', '--allow-failures'],
+        files: linked.others('bravo'),
+        links: linked.link('alpha'),
+        outside: linked.outside('alpha'),
+        never: never[k]('alpha'),
+      },
+      // the link is at a realm that is not the first of the listing: it fails all the same, and the first is pushed
+      {
+        id: `${k} push: the folder of a realm that is not the first is a link out of the tree`,
+        args: ['push', k],
+        files: linked.others('alpha'),
+        links: linked.link('bravo'),
+        outside: linked.outside('bravo'),
+        never: never[k]('bravo'),
+      }
+    );
+  }
+
+  add(
+    // the realm named `root` is a realm of that name for the push of the secret mappings, as it is for the password policy
+    {
+      id: `secretstore-mappings push: the realm is named root and the tree holds its folder`,
+      args: ['push', 'secretstore-mappings', 'root'],
+      files: {
+        ...mappings.files([zion]),
+        ...mappings.files([zion], { realms: ['root'] }),
+      },
+    },
+    {
+      id: `secretstore-mappings push: the realm is named root and the tree holds no folder for it`,
+      args: ['push', 'secretstore-mappings', 'root'],
+      files: mappings.files([zion]),
+    },
+    {
+      id: `password-policy push: the realm is named root and the tree holds its file`,
+      args: ['push', 'password-policy', 'root'],
+      files: {
+        ...policy.files(['alpha']),
+        ...policy.files(['root']),
+      },
+    },
+    {
+      id: `password-policy push: the realm is named root and the tree holds no file for it`,
+      args: ['push', 'password-policy', 'root'],
+      files: policy.files(['alpha']),
+    }
+  );
+  // and the pulls read it as a realm of that name too
+  for (const k of [
+    'authn',
+    'password-policy',
+    'org-privileges',
+    'secretstore-mappings',
+  ]) {
+    add({
+      id: `${k} pull: the realm is named root`,
+      args: ['pull', k, 'root'],
+    });
+  }
+
+  // a FOLDER that is a link out of the tree is refused wherever it stands, where the old commands followed it: in a push the
+  // folder `realms` or the folder of a type (a hard failure, also with `--allow-failures`), in a pull the realm folder or the
+  // folder of a type (that realm, or that type, is not written, and the command fails)
+  for (const [k, folder, outside] of [
+    [
+      'authn',
+      'realms',
+      {
+        'outside-realms/alpha/realm-config/authentication.json': json(
+          authn.disk('alpha')
+        ),
+      },
+    ],
+    [
+      'password-policy',
+      'realms',
+      {
+        'outside-realms/alpha/password-policy/alpha_user-password-policy.json':
+          json(policy.disk('alpha')),
+      },
+    ],
+    [
+      'secretstore-mappings',
+      'realms',
+      {
+        'outside-realms/alpha/secret-mappings/esv-matrix.json': json(
+          mappings.disk(matrix)
+        ),
+      },
+    ],
+    [
+      'org-privileges',
+      'org-privileges',
+      {
+        'outside-org-privileges/alphaOrgPrivileges.json': json(
+          privileges.disk(alphaPrivileges)
+        ),
+      },
+    ],
+    [
+      'email-templates',
+      'email-templates',
+      Object.fromEntries(
+        Object.entries(templates.files(['welcome'])).map(([file, text]) => [
+          file.replace('email-templates/', 'outside-email-templates/'),
+          text,
+        ])
+      ),
+    ],
+  ]) {
+    add({
+      id: `${k} push: the folder ${folder} is a link out of the tree, and failures are allowed`,
+      args: ['push', k, '--allow-failures'],
+      links: { [folder]: `outside-${folder}` },
+      outside,
+      never: ['^PUT '],
+    });
+  }
+  // the file that the old pull wrote through the link is there with its text, and is still what it was after the run
+  for (const [k, folder, behind] of [
+    ['authn', 'realms/alpha', 'outside-realm/realm-config/authentication.json'],
+    [
+      'password-policy',
+      'realms/alpha',
+      'outside-realm/password-policy/alpha_user-password-policy.json',
+    ],
+    [
+      'secretstore-mappings',
+      'realms/alpha',
+      'outside-realm/secret-mappings/esv-zion.json',
+    ],
+    [
+      'org-privileges',
+      'org-privileges',
+      'outside-org-privileges/alphaOrgPrivileges.json',
+    ],
+    [
+      'email-templates',
+      'email-templates',
+      'outside-email-templates/welcome/welcome.json',
+    ],
+  ]) {
+    add({
+      id: `${k} pull: the folder ${folder} is a link out of the tree`,
+      args: ['pull', k],
+      links: { [folder]: behind.split('/')[0] },
+      outside: { [behind]: 'keep\n' },
+    });
+  }
+}
+
 /** Every file under a folder, relative to it, with its content. */
 function treeOf(root) {
   const result = {};
