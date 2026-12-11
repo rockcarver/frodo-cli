@@ -36,6 +36,12 @@ let mockNeedsReauthentication = false;
 let mockStateDeploymentType;
 // Overridable per-test; the tests of the text of a tool result set these.
 let mockStateSecrets = {};
+// Overridable per-test; the tests of what frodo_discover says about the credential set these. A mode of the
+// context of a request is chosen by what the state holds: a service account, else a user name and password,
+// else an interactive login, else the state itself.
+let mockStateAuth = {};
+// Overridable per-test; the version that the library reports.
+let mockLibVersion = () => '5.0.0-72';
 // Overridable per-test; external-IDP verifier/resolver tests reassign these.
 let mockVerifyJwtAgainstJwks = async () => {
   throw new Error('verifyJwtAgainstJwks mock not configured');
@@ -91,6 +97,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
         mockGetAdditionalServiceAccount(...args),
     },
     utils: {
+      version: { getVersion: () => mockLibVersion() },
       constants: { DEPLOYMENT_TYPES: [] },
       jose: {
         verifyJwtAgainstJwks: (...args) => mockVerifyJwtAgainstJwks(...args),
@@ -102,10 +109,10 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     // existing test in this file relies on the undefined default.
     getHost: () => mockStateHost,
     getRealm: () => undefined,
-    getServiceAccountId: () => undefined,
-    getServiceAccountJwk: () => undefined,
-    getUsername: () => undefined,
-    getPassword: () => mockStateSecrets.password,
+    getServiceAccountId: () => mockStateAuth.serviceAccountId,
+    getServiceAccountJwk: () => mockStateAuth.serviceAccountJwk,
+    getUsername: () => mockStateAuth.username,
+    getPassword: () => mockStateAuth.password ?? mockStateSecrets.password,
     getCookieName: () => mockStateSecrets.cookieName,
     getAuthenticationHeaderOverrides: () =>
       mockStateSecrets.authenticationOverrides,
@@ -119,7 +126,8 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getDebug: () => false,
     getCurlirize: () => false,
     getState: () => ({}),
-    getAuthMode: () => 'noninteractive',
+    getAuthMode: () => mockStateAuth.authMode ?? 'noninteractive',
+    getAdminClientRedirectUri: () => undefined,
     getBrowserLoginClientId: () => undefined,
     getBrowserLoginScope: () => undefined,
     getBrowserLoginRedirectPort: () => undefined,
@@ -5872,6 +5880,203 @@ describe('buildSuccessResult: the inline limit of the transport and what a repla
   });
 });
 
+describe('frodo_discover: what it says about the server that answers it', () => {
+  const MARKERS = {
+    token: 'MARKER-TOKEN-0000001',
+    session: 'MARKER-SESSION-00001',
+    jwkKey: 'MARKER-JWKKEY-000001',
+    serviceAccount: 'MARKER-SERVICEACCOUNT-1',
+    user: 'MARKER-USER-00000001',
+    password: 'MARKER-PASSWORD-00001',
+  };
+  const HOST = 'https://openam-matrix.example.com/am';
+  const CREDENTIAL_WORDS = [
+    'service-account',
+    'admin-account',
+    'browser',
+    'bearer-token',
+    'state-config',
+  ];
+  const cliVersion = JSON.parse(
+    fsPromise.readFileSync('package.json', 'utf8')
+  ).version;
+  /** What the library answers: the active target first, as the summary of the discovery does. */
+  const libraryResult = () => ({
+    toolName: 'frodo_discover',
+    data: {
+      activeTarget: { host: HOST, profile: 'all' },
+      activeDeploymentType: 'cloud',
+      skillCount: 12,
+    },
+  });
+  const authInfo = {
+    token: MARKERS.token,
+    clientId: 'client',
+    scopes: [],
+    extra: { sessionToken: MARKERS.session },
+  };
+
+  afterEach(() => {
+    mockStateHost = undefined;
+    mockStateAuth = {};
+    mockLibVersion = () => '5.0.0-72';
+  });
+
+  /** The server of the CLI over a service with this policy that answers with `answer`, and its tools. */
+  const toolsOf = (answer, policy = { name: 'read-only' }) =>
+    buildMcpServer({
+      policy,
+      listTools: () =>
+        [
+          'frodo_discover',
+          'frodo_find_skills',
+          'frodo_describe_skill',
+          'frodo_dispatch_read_only',
+          'frodo_dispatch',
+        ].map((name) => ({ name, description: name })),
+      executeTool: async () => answer(),
+    })._registeredTools;
+  const discover = async (tools, extra = {}) => {
+    const result = await tools.frodo_discover.handler({}, extra);
+    expect(result.isError).toBeUndefined();
+    return JSON.parse(result.content[0].text);
+  };
+
+  test.each([
+    ['state-config', {}, undefined],
+    [
+      'service-account',
+      {
+        host: HOST,
+        auth: {
+          serviceAccountId: MARKERS.serviceAccount,
+          serviceAccountJwk: { kty: 'RSA', d: MARKERS.jwkKey },
+        },
+      },
+      undefined,
+    ],
+    [
+      'admin-account',
+      {
+        host: HOST,
+        auth: { username: MARKERS.user, password: MARKERS.password },
+      },
+      undefined,
+    ],
+    ['browser', { host: HOST, auth: { authMode: 'interactive' } }, undefined],
+    ['bearer-token', { host: HOST }, authInfo],
+  ])(
+    'says the type of the credential of the request (%s), the policy and both versions, and no value of the credential',
+    async (mode, setup, requestAuthInfo) => {
+      mockStateHost = setup.host;
+      mockStateAuth = setup.auth ?? {};
+      const tools = toolsOf(libraryResult);
+
+      const parsed = await discover(
+        tools,
+        requestAuthInfo && { http: { authInfo: requestAuthInfo } }
+      );
+
+      expect(CREDENTIAL_WORDS).toContain(parsed.data.authMode);
+      expect(parsed.data.authMode).toBe(mode);
+      expect(parsed.data.server).toEqual({
+        cli: { version: cliVersion },
+        lib: { version: '5.0.0-72' },
+      });
+      expect(parsed.data.service).toEqual({ policy: 'read-only' });
+      // nothing else was added, and what the library said is still there, after what was added
+      expect(Object.keys(parsed.data)).toEqual([
+        'server',
+        'service',
+        'authMode',
+        'activeTarget',
+        'activeDeploymentType',
+        'skillCount',
+      ]);
+      expect(parsed.data.activeTarget).toEqual({
+        host: HOST,
+        profile: 'all',
+      });
+      expect(Object.keys(parsed)).toEqual(['toolName', 'data']);
+      const text = JSON.stringify(parsed);
+      for (const marker of Object.values(MARKERS)) {
+        expect(text).not.toContain(marker);
+      }
+    }
+  );
+
+  test('says the policy that the server runs with, whichever it is', async () => {
+    const parsed = await discover(toolsOf(libraryResult, { name: 'admin' }));
+
+    expect(parsed.data.service).toEqual({ policy: 'admin' });
+  });
+
+  test('says the version of the library that is loaded, not a fixed one', async () => {
+    mockLibVersion = () => '5.0.0-99';
+
+    const parsed = await discover(toolsOf(libraryResult));
+
+    expect(parsed.data.server.lib).toEqual({ version: '5.0.0-99' });
+  });
+
+  describe('when it cannot say it', () => {
+    test('a version that cannot be read leaves the result as the library made it, and no error', async () => {
+      mockLibVersion = () => {
+        throw new Error('no version');
+      };
+
+      const parsed = await discover(toolsOf(libraryResult));
+
+      expect(parsed).toEqual(libraryResult());
+    });
+
+    test('a service without a policy leaves the result as the library made it, and no error', async () => {
+      const parsed = await discover(toolsOf(libraryResult, null));
+
+      expect(parsed).toEqual(libraryResult());
+    });
+
+    test.each([
+      ['a text', { toolName: 'frodo_discover', data: 'text' }],
+      ['a list', { toolName: 'frodo_discover', data: ['a'] }],
+      ['no data', { toolName: 'frodo_discover' }],
+      ['null', null],
+    ])('a result whose data is %s is sent as it is', async (_name, answer) => {
+      const parsed = await discover(toolsOf(() => answer));
+
+      expect(parsed).toEqual(answer);
+    });
+
+    test('an error of the library is still an error of the tool', async () => {
+      const tools = buildMcpServer({
+        policy: { name: 'read-only' },
+        listTools: () => [{ name: 'frodo_discover', description: 'x' }],
+        executeTool: async () => {
+          throw new Error('the library failed');
+        },
+      })._registeredTools;
+
+      const result = await tools.frodo_discover.handler({}, {});
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toBe('Error: the library failed');
+    });
+  });
+
+  test.each([
+    'frodo_find_skills',
+    'frodo_describe_skill',
+    'frodo_dispatch_read_only',
+    'frodo_dispatch',
+  ])('says nothing of the sort in the result of %s', async (name) => {
+    const tools = toolsOf(libraryResult);
+
+    const result = await tools[name].handler({}, {});
+
+    expect(JSON.parse(result.content[0].text)).toEqual(libraryResult());
+  });
+});
+
 describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told to do with a result that was cut', () => {
   test('no longer tells a client to answer from the executed recommendation whatever it holds', () => {
     expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).not.toContain(
@@ -5901,6 +6106,14 @@ describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told to do with a 
   test('says in general that a list or search result is complete only when truncated is not true', () => {
     expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
       'A list or search result says whether it is complete (truncated, returned, total): when truncated is true, read on with pageOffset or pageToken or use a count capability'
+    );
+  });
+});
+
+describe('MCP_SERVER_DISCOVERY_INSTRUCTIONS: what a client is told about the credential of this server', () => {
+  test('says that the credential of the profile is the only one that these tools use, and that a local frodo command runs under the login of the operator, which can be wider', () => {
+    expect(MCP_SERVER_DISCOVERY_INSTRUCTIONS).toContain(
+      'The credential of this profile is the only one that these tools use: a local `frodo` command in a shell runs under the login of the operator, which can be wider than this profile, so do not run one in a read-only task unless asked to.'
     );
   });
 });

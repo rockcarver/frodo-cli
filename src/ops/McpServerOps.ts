@@ -59,6 +59,7 @@ import {
   type McpToolRuntimeTraceHandler,
 } from '@rockcarver/frodo-lib';
 import { z } from 'zod';
+import packageJson from '../../package.json' with { type: 'json' };
 import { printMessage } from '../utils/Console.js';
 import { errorHintFor } from '../utils/ErrorCodeHints.js';
 import {
@@ -572,15 +573,21 @@ export function buildMcpServer(
         { description: tool.description, inputSchema: DISCOVERY_SHAPE },
         async (args, ctx) => {
           return replyToTool(async () => {
-            return service.executeTool({
+            const context = buildRequestContext(
+              undefined,
+              buildTraceHandler(ctx, startupInfo?.logger),
+              ctx.http?.authInfo
+            );
+            const result = await service.executeTool({
               toolName: tool.name,
               arguments: args,
-              context: buildRequestContext(
-                undefined,
-                buildTraceHandler(ctx, startupInfo?.logger),
-                ctx.http?.authInfo
-              ),
+              context,
             });
+            return describeServerInDiscovery(
+              result,
+              service,
+              context.auth.mode
+            );
           }, ctx.http?.authInfo);
         }
       );
@@ -680,6 +687,50 @@ export function buildMcpServer(
   }
 
   return server;
+}
+
+/**
+ * Adds to the result of `frodo_discover` what an agent needs to know about the server that answers it, in front of
+ * the fields of the library: the versions of the CLI and of the library (`server`), the policy that the server runs
+ * with (`service`), and the type of credential that this request is served with (`authMode`: one of
+ * `service-account`, `admin-account`, `browser`, `bearer-token` and `state-config`). All of it is a name or a
+ * version, never a value of the credential.
+ *
+ * The result has been produced already, so a failure to read any of it leaves the result as the library made it
+ * and never turns it into an error. A result without a `data` object is not a discovery result and stays as it is.
+ * @param {unknown} result the result of the library
+ * @param {McpService} service the service that produced it
+ * @param {string} authMode the `auth.mode` of the context of the request
+ * @returns {unknown} the result to send
+ */
+function describeServerInDiscovery(
+  result: unknown,
+  service: McpService,
+  authMode: string
+): unknown {
+  if (!result || typeof result !== 'object') {
+    return result;
+  }
+  const { data } = result as { data?: unknown };
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return result;
+  }
+  try {
+    return {
+      ...result,
+      data: {
+        server: {
+          cli: { version: packageJson.version },
+          lib: { version: frodo.utils.version.getVersion() },
+        },
+        service: { policy: service.policy.name },
+        authMode,
+        ...data,
+      },
+    };
+  } catch {
+    return result;
+  }
 }
 
 // ---------------------------------------------------------------------------
