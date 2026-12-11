@@ -44,12 +44,39 @@ let mockGetAdditionalServiceAccount = async () => {
   throw new Error('getAdditionalServiceAccount mock not configured');
 };
 
+// The part of the capability inventory of the library that the text of a replaced result reads: whether a
+// capability pages, and the sentence of its descriptor on how to narrow a result that is large. The inventory
+// is read once per process, so this list is fixed.
+const LARGE_RESULT_HINT =
+  'Read one part of a large entity with `idm.config.readSubConfigEntity`, giving `entityId` and `name`.';
+const PAGE_HINT =
+  'Pass a smaller `pageSize`, or `fields` that name only the properties that you need.';
+const mockCapabilityInventory = [
+  { id: 'authn.journey.readJourneys', supportsPaging: true },
+  { id: 'agent.readAIAgent', supportsPaging: false },
+  {
+    id: 'idm.config.readConfigEntity',
+    supportsPaging: false,
+    largeResultHint: LARGE_RESULT_HINT,
+  },
+  {
+    id: 'idm.managed.queryManagedObjects',
+    supportsPaging: true,
+    largeResultHint: PAGE_HINT,
+  },
+  // a search that does not page: it has no pageSize to ask for fewer items with
+  { id: 'cloud.log.searchEvents', supportsPaging: false },
+];
+
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   // Pulled in transitively via ./AuthenticateOps.js's getUseDeviceFlow
   // import (frodo-cli's own AuthenticateOps.ts destructures frodo.login/
   // frodo.utils.constants at module top level) — only needs to exist, this
   // test never exercises browser-login auth mode.
   frodo: {
+    mcp: {
+      buildCapabilityInventory: () => mockCapabilityInventory,
+    },
     login: {
       getTokens: async () => ({}),
       getTokensInteractive: async () => ({}),
@@ -5190,9 +5217,9 @@ describe('every tool of the MCP server writes its result through the scrub, with
 describe('buildSuccessResult: the inline limit of the transport and what a replaced result says', () => {
   const INLINE_LIMIT_BYTES = 256 * 1024;
   const DISCOVERY_LIMIT_BYTES = 2 * 1024 * 1024;
-  /** The text of `data.message` and `metadata.result.warning` of a replaced result, which did not change. */
+  /** What the replaced result of a list or search that pages says in `data.message` and, with no hint, in `metadata.result.warning`. */
   const REPLACEMENT_NOTE =
-    'Result exceeded the inline response limit. Narrow the request using scope, deps=false, paging, or a more specific read/export.';
+    'Result exceeded the inline response limit. Repeat the same request with a smaller pageSize; if a single item is too large, read it with a more specific read that names it by id; otherwise narrow the request.';
   /** What the library puts in front of `data` when a list was cut at its own size budget. */
   const LIBRARY_FIELDS = {
     truncated: true,
@@ -5670,6 +5697,106 @@ describe('buildSuccessResult: the inline limit of the transport and what a repla
         'metadata',
       ]);
       expect(parsed.data._truncated).toBe(true);
+    });
+
+    describe('says what to read instead, in the words of the capability and of nothing that it lacks', () => {
+      const NOTE_START = 'Result exceeded the inline response limit. ';
+      /** What the library writes into `metadata.result.warning` of a large result of a capability without a hint. */
+      const LIBRARY_GENERIC_WARNING =
+        'Result is large for inline agent use; narrow the request using scope, deps=false, or paging controls.';
+      const LIST_ADVICE =
+        'Repeat the same request with a smaller pageSize; if a single item is too large, read it with a more specific read that names it by id; otherwise narrow the request.';
+      const READ_METADATA = { scope: { appliedRealm: '/' } };
+      const SEARCH_METADATA = {
+        pagination: { isPartial: false, returnedCount: 3 },
+      };
+      const replacedResult = (descriptorId, metadata) =>
+        JSON.parse(
+          textOf(
+            resultOfSize(INLINE_LIMIT_BYTES + 1, {
+              fields: { descriptorId },
+              metadata,
+            })
+          )
+        );
+
+      test('uses the hint of the descriptor for a result that is not a list, in the warning, in the note of the data and in metadata.result.warning', () => {
+        const parsed = replacedResult('idm.config.readConfigEntity', {
+          ...READ_METADATA,
+          result: { isLarge: true, warning: LARGE_RESULT_HINT },
+        });
+
+        expect(parsed.warning).toMatch(
+          /holds none of the result\. Read one part of a large entity with `idm\.config\.readSubConfigEntity`, giving `entityId` and `name`\.$/
+        );
+        expect(parsed.data).toEqual({
+          _truncated: true,
+          message: `${NOTE_START}${LARGE_RESULT_HINT}`,
+        });
+        expect(parsed.metadata.result.warning).toBe(LARGE_RESULT_HINT);
+        expect(JSON.stringify(parsed)).not.toContain('scope, deps=false');
+        expect(JSON.stringify(parsed)).not.toContain('Narrow the request');
+      });
+
+      test('does not pass on the generic text of the library for a capability without a hint, and names nothing that the capability may lack', () => {
+        const parsed = replacedResult('agent.readAIAgent', {
+          ...READ_METADATA,
+          result: { isLarge: true, warning: LIBRARY_GENERIC_WARNING },
+        });
+
+        expect(parsed.metadata.result.warning).toBe(
+          `${NOTE_START}Narrow the request.`
+        );
+        expect(parsed.data.message).toBe(`${NOTE_START}Narrow the request.`);
+        expect(parsed.warning).toMatch(
+          /holds none of the result\. Narrow the request\.$/
+        );
+        const text = [
+          parsed.warning,
+          parsed.data.message,
+          parsed.metadata.result.warning,
+        ].join(' ');
+        for (const word of ['scope', 'deps', 'paging', 'pageSize']) {
+          expect(text).not.toContain(word);
+        }
+      });
+
+      test('says pageSize for a list or search of a capability that pages, and keeps the hint of the library in metadata.result.warning', () => {
+        const parsed = replacedResult(
+          'idm.managed.queryManagedObjects',
+          SEARCH_METADATA
+        );
+
+        expect(parsed.warning).toMatch(
+          new RegExp(`holds none of the result\\. ${LIST_ADVICE}$`)
+        );
+        expect(parsed.data.message).toBe(`${NOTE_START}${LIST_ADVICE}`);
+        expect(parsed.metadata.result.warning).toBe(PAGE_HINT);
+      });
+
+      test('does not tell a search that does not page to ask for a smaller pageSize, although the library reports pagination for it', () => {
+        const parsed = replacedResult(
+          'cloud.log.searchEvents',
+          SEARCH_METADATA
+        );
+
+        expect(parsed.warning).toMatch(
+          /holds none of the result\. Narrow the request\.$/
+        );
+        expect(JSON.stringify(parsed)).not.toContain('pageSize');
+      });
+
+      test('judges a result of a capability that the inventory does not list by its metadata alone', () => {
+        const search = replacedResult('zz.unlisted.search', SEARCH_METADATA);
+        const read = replacedResult('zz.unlisted.read', READ_METADATA);
+
+        expect(search.warning).toMatch(
+          new RegExp(`holds none of the result\\. ${LIST_ADVICE}$`)
+        );
+        expect(read.warning).toMatch(
+          /holds none of the result\. Narrow the request\.$/
+        );
+      });
     });
 
     describe('that carries warnings about the request', () => {

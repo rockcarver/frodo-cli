@@ -33,6 +33,15 @@ let testDirectory;
 let fakeAm;
 let client;
 
+// 17 managed object definitions of 16 KiB each: more than the inline limit, as the managed entity of a Cloud tenant is
+const LARGE_MANAGED_CONFIGURATION = {
+  _id: 'managed',
+  objects: Array.from({ length: 17 }, (_, i) => ({
+    name: `alpha_object${i}`,
+    description: 'x'.repeat(16 * 1024),
+  })),
+};
+
 const agent = (id, padding) => ({
   _id: id,
   _type: { _id: 'AIAgent', name: 'AI Agent', collection: true },
@@ -44,13 +53,20 @@ const agent = (id, padding) => ({
  * @param {object[]} aiAgents the AI agents of the fake tenant
  * @param {(connected: Client) => Promise<void>} body what to do with the server
  * @param {string} [policy] the policy of the server (`--policy`)
+ * @param {object} [fakeAmOptions] more options of the fake tenant
  */
-async function withServer(aiAgents, body, policy = 'read-only') {
+async function withServer(
+  aiAgents,
+  body,
+  policy = 'read-only',
+  fakeAmOptions = {}
+) {
   fakeAm = await startFakeAm({
     recordPath: path.join(testDirectory, 'requests.jsonl'),
     journey: 'password',
     aiAgents,
     sessionTtlSeconds: 3600,
+    ...fakeAmOptions,
   });
   client = new Client(
     { name: 'frodo-cli-test', version: '1.0.0' },
@@ -180,6 +196,14 @@ test('the inline limit is exact on the real path: a result of 262144 bytes passe
         /holds none of the result\. Narrow the request\.$/
       );
       expect(overResult.warning).not.toContain('pageSize');
+      // and no capability has the scope or deps that the generic text of the library names, so none is named
+      const noted = [
+        overResult.warning,
+        overResult.data.message,
+        overResult.metadata.result.warning,
+      ].join(' ');
+      expect(noted).not.toContain('scope');
+      expect(noted).not.toContain('deps');
       expect(keys.slice(0, 5)).toEqual([
         'toolName',
         'descriptorId',
@@ -190,6 +214,44 @@ test('the inline limit is exact on the real path: a result of 262144 bytes passe
       expect(keys.indexOf('warning')).toBeLessThan(keys.indexOf('data'));
       expect(keys.at(-1)).toBe('metadata');
     }
+  );
+}, 180000);
+
+test('an oversized read of the managed configuration says to read one part of it with readSubConfigEntity, and with which arguments', async () => {
+  await withServer(
+    [agent(SMALL_ID, 10)],
+    async (c) => {
+      const text = await dispatch(c, 'idm.config.readConfigEntity', {
+        entityId: 'managed',
+      });
+
+      expect(Buffer.byteLength(text)).toBeLessThan(4096);
+      const result = JSON.parse(text);
+      expect(result).toMatchObject({
+        descriptorId: 'idm.config.readConfigEntity',
+        truncated: true,
+        returned: 0,
+        data: { _truncated: true },
+      });
+      // the same sentence in the three places where the result says what to do, and it names what exists
+      for (const said of [
+        result.warning,
+        result.data.message,
+        result.metadata.result.warning,
+      ]) {
+        expect(said).toContain('`idm.config.readSubConfigEntity`');
+        expect(said).toContain('`entityId`');
+        expect(said).toContain('`name`');
+        expect(said).not.toContain('scope');
+        expect(said).not.toContain('deps');
+        expect(said).not.toContain('Narrow the request');
+      }
+      expect(Object.keys(result).indexOf('warning')).toBeLessThan(
+        Object.keys(result).indexOf('data')
+      );
+    },
+    'read-only',
+    { idmConfig: { managed: LARGE_MANAGED_CONFIGURATION } }
   );
 }, 180000);
 
