@@ -2795,7 +2795,17 @@ server (256 KiB of indented JSON, 2 MiB for the catalog detail of
 `frodo_discover`) was already replaced by `data: { "_truncated": true, ... }`; the
 CLI now also says `truncated: true` and `returned: 0` at the top level, keeps the
 `total` when it is known, and leaves out any pointer to a next page, in front of
-`data` and in `metadata.pagination`, because that page was never delivered.
+`data` and in `metadata.pagination`, because that page was never delivered. What
+that result tells the caller to do now depends on the capability: the sentence
+that its descriptor carries on how to read less of its result (for the `managed`
+configuration entity, to read one part with `idm.config.readSubConfigEntity`), a
+smaller `pageSize` for a list or search that pages, a smaller `limit` for
+`frodo_find_skills`, and otherwise "Narrow the request." The fixed sentence that
+named `scope` and `deps=false` is gone from `data.message` and
+`metadata.result.warning`, so a client that matched that sentence no longer finds
+it. When the result of the library carries `warnings`, the fields that
+say the result was cut (`truncated`, `returned`, `total` and `warning`) now stand
+in front of it, then `data`.
 
 **`config-manager pull test`, `push test` and `delete test` are removed**: the
 three commands were `frodo conn test` mounted under each group, the same code
