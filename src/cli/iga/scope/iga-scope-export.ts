@@ -62,6 +62,12 @@ export default function setup() {
         'Do not include metadata in the export file.'
       )
     )
+    .addOption(
+      new Option(
+        '-M, --modified-properties',
+        'Include modified properties in export (e.g. lastModifiedDate, lastModifiedBy, createdBy, creationDate, etc.)'
+      ).default(false, 'false')
+    )
     .requireOneOf({
       options: ['scopeId', 'scopeName', 'all', 'allSeparate'],
       purpose: 'what to export',
@@ -129,7 +135,8 @@ export default function setup() {
             options.scopeId,
             options.scopeName,
             options.file,
-            options.metadata
+            options.metadata,
+            options.modifiedProperties
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -138,7 +145,8 @@ export default function setup() {
           verboseMessage('Exporting all scopes to a single file...');
           const outcome = await exportScopesToFile(
             options.file,
-            options.metadata
+            options.metadata,
+            options.modifiedProperties
           );
           if (!outcome) process.exitCode = 1;
         }
@@ -147,7 +155,8 @@ export default function setup() {
           verboseMessage('Exporting all scopes to separate files...');
           const outcome = await exportScopesToFiles(
             options.metadata,
-            options.allowFailures
+            options.allowFailures,
+            options.modifiedProperties
           );
           if (!outcome) process.exitCode = 1;
         }

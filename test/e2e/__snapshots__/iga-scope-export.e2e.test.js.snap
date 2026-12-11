@@ -270,17 +270,20 @@ exports[`frodo iga scope export "frodo iga scope export --all-separate --directo
 }
 `;
 
-exports[`frodo iga scope export "frodo iga scope export --no-metadata --all --file testScopeExportFile3.json": should export all scopes to specified file without metadata 1`] = `0`;
+exports[`frodo iga scope export "frodo iga scope export --modified-properties --no-metadata --all --file testScopeExportFile3.json": should export all scopes to specified file without metadata and with modified properties 1`] = `0`;
 
-exports[`frodo iga scope export "frodo iga scope export --no-metadata --all --file testScopeExportFile3.json": should export all scopes to specified file without metadata 2`] = `""`;
+exports[`frodo iga scope export "frodo iga scope export --modified-properties --no-metadata --all --file testScopeExportFile3.json": should export all scopes to specified file without metadata and with modified properties 2`] = `""`;
 
-exports[`frodo iga scope export "frodo iga scope export --no-metadata --all --file testScopeExportFile3.json": should export all scopes to specified file without metadata: testScopeExportFile3.scope.json 1`] = `
+exports[`frodo iga scope export "frodo iga scope export --modified-properties --no-metadata --all --file testScopeExportFile3.json": should export all scopes to specified file without metadata and with modified properties: testScopeExportFile3.scope.json 1`] = `
 {
   "scope": {
     "223dedf5-dc95-4017-9f8f-495c6d0bddbe": {
       "description": "",
       "id": "223dedf5-dc95-4017-9f8f-495c6d0bddbe",
-      "metadata": {},
+      "metadata": {
+        "createdDate": "2026-11-30T20:44:08.366744745Z",
+        "modifiedDate": "2026-11-30T20:44:08.366750536Z",
+      },
       "name": "Test Nothing",
       "sourceCondition": {
         "user": {
@@ -305,7 +308,10 @@ exports[`frodo iga scope export "frodo iga scope export --no-metadata --all --fi
     "94a84b27-3de7-4f15-93b3-713a15bce479": {
       "description": "",
       "id": "94a84b27-3de7-4f15-93b3-713a15bce479",
-      "metadata": {},
+      "metadata": {
+        "createdDate": "2026-09-28T19:42:30.475592965Z",
+        "modifiedDate": "2026-09-30T15:30:46.408Z",
+      },
       "name": "Test Empty",
       "sourceCondition": {
         "user": {
@@ -330,7 +336,10 @@ exports[`frodo iga scope export "frodo iga scope export --no-metadata --all --fi
     "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c": {
       "description": "Test Scope",
       "id": "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c",
-      "metadata": {},
+      "metadata": {
+        "createdDate": "2026-09-28T19:40:16.430594532Z",
+        "modifiedDate": "2026-12-01T18:28:41.715Z",
+      },
       "name": "Test",
       "permissions": {
         "createEntitlement": true,
@@ -931,17 +940,20 @@ exports[`frodo iga scope export "frodo iga scope export --scope-name Test": shou
 }
 `;
 
-exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata 1`] = `0`;
+exports[`frodo iga scope export "frodo iga scope export -MNAD testScopeExportDir2": should export all scopes to separate files without metadata and with modified properties 1`] = `0`;
 
-exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata 2`] = `""`;
+exports[`frodo iga scope export "frodo iga scope export -MNAD testScopeExportDir2": should export all scopes to separate files without metadata and with modified properties 2`] = `""`;
 
-exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata: testScopeExportDir2/Test.scope.json 1`] = `
+exports[`frodo iga scope export "frodo iga scope export -MNAD testScopeExportDir2": should export all scopes to separate files without metadata and with modified properties: testScopeExportDir2/Test.scope.json 1`] = `
 {
   "scope": {
     "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c": {
       "description": "Test Scope",
       "id": "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c",
-      "metadata": {},
+      "metadata": {
+        "createdDate": "2026-09-28T19:40:16.430594532Z",
+        "modifiedDate": "2026-12-01T18:28:41.715Z",
+      },
       "name": "Test",
       "permissions": {
         "createEntitlement": true,
@@ -1134,13 +1146,16 @@ exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2
 }
 `;
 
-exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata: testScopeExportDir2/Test-Empty.scope.json 1`] = `
+exports[`frodo iga scope export "frodo iga scope export -MNAD testScopeExportDir2": should export all scopes to separate files without metadata and with modified properties: testScopeExportDir2/Test-Empty.scope.json 1`] = `
 {
   "scope": {
     "94a84b27-3de7-4f15-93b3-713a15bce479": {
       "description": "",
       "id": "94a84b27-3de7-4f15-93b3-713a15bce479",
-      "metadata": {},
+      "metadata": {
+        "createdDate": "2026-09-28T19:42:30.475592965Z",
+        "modifiedDate": "2026-09-30T15:30:46.408Z",
+      },
       "name": "Test Empty",
       "sourceCondition": {
         "user": {
@@ -1166,13 +1181,16 @@ exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2
 }
 `;
 
-exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2": should export all scopes to separate files without metadata: testScopeExportDir2/Test-Nothing.scope.json 1`] = `
+exports[`frodo iga scope export "frodo iga scope export -MNAD testScopeExportDir2": should export all scopes to separate files without metadata and with modified properties: testScopeExportDir2/Test-Nothing.scope.json 1`] = `
 {
   "scope": {
     "223dedf5-dc95-4017-9f8f-495c6d0bddbe": {
       "description": "",
       "id": "223dedf5-dc95-4017-9f8f-495c6d0bddbe",
-      "metadata": {},
+      "metadata": {
+        "createdDate": "2026-11-30T20:44:08.366744745Z",
+        "modifiedDate": "2026-11-30T20:44:08.366750536Z",
+      },
       "name": "Test Nothing",
       "sourceCondition": {
         "user": {
@@ -1198,17 +1216,20 @@ exports[`frodo iga scope export "frodo iga scope export -NAD testScopeExportDir2
 }
 `;
 
-exports[`frodo iga scope export "frodo iga scope export -Ni e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c -f testScopeExportFile1.json": should export a scope by ID to specified file without metadata 1`] = `0`;
+exports[`frodo iga scope export "frodo iga scope export -MNi e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c -f testScopeExportFile1.json": should export a scope by ID to specified file without metadata and with modified properties 1`] = `0`;
 
-exports[`frodo iga scope export "frodo iga scope export -Ni e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c -f testScopeExportFile1.json": should export a scope by ID to specified file without metadata 2`] = `""`;
+exports[`frodo iga scope export "frodo iga scope export -MNi e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c -f testScopeExportFile1.json": should export a scope by ID to specified file without metadata and with modified properties 2`] = `""`;
 
-exports[`frodo iga scope export "frodo iga scope export -Ni e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c -f testScopeExportFile1.json": should export a scope by ID to specified file without metadata: testScopeExportFile1.json 1`] = `
+exports[`frodo iga scope export "frodo iga scope export -MNi e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c -f testScopeExportFile1.json": should export a scope by ID to specified file without metadata and with modified properties: testScopeExportFile1.json 1`] = `
 {
   "scope": {
     "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c": {
       "description": "Test Scope",
       "id": "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c",
-      "metadata": {},
+      "metadata": {
+        "createdDate": "2026-09-28T19:40:16.430594532Z",
+        "modifiedDate": "2026-12-01T18:28:41.715Z",
+      },
       "name": "Test",
       "permissions": {
         "createEntitlement": true,
@@ -1401,17 +1422,20 @@ exports[`frodo iga scope export "frodo iga scope export -Ni e1ebfb09-d0e3-459f-b
 }
 `;
 
-exports[`frodo iga scope export "frodo iga scope export -Nn Test -f testScopeExportFile2.json": should export a scope by name to specified file without metadata 1`] = `0`;
+exports[`frodo iga scope export "frodo iga scope export -MNn Test -f testScopeExportFile2.json": should export a scope by name to specified file without metadata and with modified properties 1`] = `0`;
 
-exports[`frodo iga scope export "frodo iga scope export -Nn Test -f testScopeExportFile2.json": should export a scope by name to specified file without metadata 2`] = `""`;
+exports[`frodo iga scope export "frodo iga scope export -MNn Test -f testScopeExportFile2.json": should export a scope by name to specified file without metadata and with modified properties 2`] = `""`;
 
-exports[`frodo iga scope export "frodo iga scope export -Nn Test -f testScopeExportFile2.json": should export a scope by name to specified file without metadata: testScopeExportFile2.json 1`] = `
+exports[`frodo iga scope export "frodo iga scope export -MNn Test -f testScopeExportFile2.json": should export a scope by name to specified file without metadata and with modified properties: testScopeExportFile2.json 1`] = `
 {
   "scope": {
     "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c": {
       "description": "Test Scope",
       "id": "e1ebfb09-d0e3-459f-bcc2-6555ef8adf2c",
-      "metadata": {},
+      "metadata": {
+        "createdDate": "2026-09-28T19:40:16.430594532Z",
+        "modifiedDate": "2026-12-01T18:28:41.715Z",
+      },
       "name": "Test",
       "permissions": {
         "createEntitlement": true,

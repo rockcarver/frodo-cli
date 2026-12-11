@@ -262,11 +262,12 @@ describe('frodo iga scope export', () => {
   });
 
   test.each([
-    [['-i', 'a1'], ['a1', undefined, undefined, true]],
-    [['-n', 'Zion Operators'], [undefined, 'Zion Operators', undefined, true]],
-    [['-i', 'a1', '-f', 'mine.json'], ['a1', undefined, 'mine.json', true]],
-    [['-i', 'a1', '-N'], ['a1', undefined, undefined, false]],
-    [['-n', 'Zion Operators', '-N', '-f', 'x.json'], [undefined, 'Zion Operators', 'x.json', false]],
+    [['-i', 'a1'], ['a1', undefined, undefined, true, false]],
+    [['-n', 'Zion Operators'], [undefined, 'Zion Operators', undefined, true, false]],
+    [['-i', 'a1', '-f', 'mine.json'], ['a1', undefined, 'mine.json', true, false]],
+    [['-i', 'a1', '-N'], ['a1', undefined, undefined, false, false]],
+    [['-i', 'a1', '-N', '-M'], ['a1', undefined, undefined, false, true]],
+    [['-n', 'Zion Operators', '-N', '-f', 'x.json'], [undefined, 'Zion Operators', 'x.json', false, false]],
   ])('%j exports one scope to a file', async (args, expected) => {
     await run(exportSetup, args);
 
@@ -277,10 +278,11 @@ describe('frodo iga scope export', () => {
   });
 
   test.each([
-    [['-a'], [undefined, true]],
-    [['-a', '-f', 'all.json'], ['all.json', true]],
-    [['-a', '-N'], [undefined, false]],
-    [['-a', '-N', '-f', 'all.json'], ['all.json', false]],
+    [['-a'], [undefined, true, false]],
+    [['-a', '-f', 'all.json'], ['all.json', true, false]],
+    [['-a', '-N'], [undefined, false, false]],
+    [['-a', '-N', '-M'], [undefined, false, true]],
+    [['-a', '-N', '-f', 'all.json'], ['all.json', false, false]],
   ])('%j exports all scopes to one file', async (args, expected) => {
     await run(exportSetup, args);
 
@@ -294,14 +296,15 @@ describe('frodo iga scope export', () => {
     // the host comes first: a value after -f would be taken as the file
     await run(exportSetup, ['-i', 'a1', '-f'], { hostFirst: true });
 
-    expect(exportScopeToFile).toHaveBeenCalledWith('a1', undefined, true, true);
+    expect(exportScopeToFile).toHaveBeenCalledWith('a1', undefined, true, true, false);
   });
 
   test.each([
-    [['-A'], [true, undefined]],
-    [['-A', '-N'], [false, undefined]],
-    [['-A', '--allow-failures'], [true, true]],
-    [['-A', '-N', '--allow-failures'], [false, true]],
+    [['-A'], [true, undefined, false]],
+    [['-A', '-N'], [false, undefined, false]],
+    [['-A', '-N', '-M'], [false, undefined, true]],
+    [['-A', '--allow-failures'], [true, true, false]],
+    [['-A', '-N', '--allow-failures'], [false, true, false]],
   ])(
     '%j exports all scopes to separate files, and hands --allow-failures on',
     async (args, expected) => {

@@ -859,20 +859,20 @@ describe('import of all scopes of the files of a directory (-A)', () => {
 describe('export to a file (-i, -n, -a)', () => {
   const exported = { scope: { [A.id]: A } };
 
-  test('a scope by id goes to <id>.scope.json, and -N leaves the metadata out', async () => {
+  test('a scope by id goes to <id>.scope.json, -N leaves the metadata out, and -M includes modified properties', async () => {
     scope.exportScope.mockResolvedValue(exported);
 
-    expect(await ops.exportScopeToFile(A.id, undefined, undefined, true)).toBe(
+    expect(await ops.exportScopeToFile(A.id, undefined, undefined, true, true)).toBe(
       true
     );
-    expect(await ops.exportScopeToFile(A.id, undefined, undefined, false)).toBe(
+    expect(await ops.exportScopeToFile(A.id, undefined, undefined, false, false)).toBe(
       true
     );
 
     expect(scope.exportScope).toHaveBeenCalledWith(A.id);
     expect(utils.saveJsonToFile.mock.calls).toEqual([
-      [exported, `${A.id}.scope.json`, true],
-      [exported, `${A.id}.scope.json`, false],
+      [exported, `${A.id}.scope.json`, true, false, true],
+      [exported, `${A.id}.scope.json`, false, false, false],
     ]);
   });
 
@@ -880,7 +880,7 @@ describe('export to a file (-i, -n, -a)', () => {
     scope.exportScopeByName.mockResolvedValue(exported);
 
     expect(
-      await ops.exportScopeToFile(undefined, A.name, 'mine.json', true)
+      await ops.exportScopeToFile(undefined, A.name, 'mine.json', true, true)
     ).toBe(true);
 
     expect(scope.exportScopeByName).toHaveBeenCalledWith(A.name);
@@ -888,6 +888,8 @@ describe('export to a file (-i, -n, -a)', () => {
     expect(utils.saveJsonToFile).toHaveBeenCalledWith(
       exported,
       'mine.json',
+      true,
+      false,
       true
     );
   });
@@ -947,15 +949,15 @@ describe('export to a file (-i, -n, -a)', () => {
     expect(stopped()[2]).toBe('fail');
   });
 
-  test('all scopes go to one file, allScopes.scope.json unless -f says otherwise, and -N leaves the metadata out', async () => {
+  test('all scopes go to one file, allScopes.scope.json unless -f says otherwise, -N leaves the metadata out, and -M includes modified properties', async () => {
     scope.exportScopes.mockResolvedValue(FILE);
 
-    expect(await ops.exportScopesToFile(undefined, true)).toBe(true);
-    expect(await ops.exportScopesToFile('all.json', false)).toBe(true);
+    expect(await ops.exportScopesToFile(undefined, true, true)).toBe(true);
+    expect(await ops.exportScopesToFile('all.json', false, false)).toBe(true);
 
     expect(utils.saveJsonToFile.mock.calls).toEqual([
-      [FILE, 'allScopes.scope.json', true],
-      [FILE, 'all.json', false],
+      [FILE, 'allScopes.scope.json', true, false, true],
+      [FILE, 'all.json', false, false, false],
     ]);
   });
 
