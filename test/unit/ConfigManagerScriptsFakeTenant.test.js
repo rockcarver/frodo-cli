@@ -363,6 +363,53 @@ add(
     },
   },
   {
+    id: `${k} pull: a script by name that two scripts have in two contexts`,
+    args: ['pull', k, ALPHA, '-n', 'Same'],
+    store: {
+      [ALPHA]: [
+        { ...ZION, name: 'Same' },
+        { ...DECIDE, name: 'Same', context: DECISION },
+        LIB,
+      ],
+    },
+  },
+  {
+    id: `${k} pull: a prefix that two scripts with one name in one context have`,
+    args: ['pull', k, ALPHA, '-p', 'Sam'],
+    store: {
+      [ALPHA]: [
+        { ...ZION, name: 'Same' },
+        { ...DECIDE, name: 'Same', context: SOCIAL },
+        LIB,
+      ],
+    },
+  },
+  {
+    id: `${k} pull: a script by name that is refused by the pull`,
+    args: ['pull', k, ALPHA, '-n', '..'],
+    store: { [ALPHA]: [ZION, { ...DECIDE, name: '..' }] },
+  },
+  {
+    id: `${k} pull: a script by name, and another script is refused by the pull`,
+    args: ['pull', k, ALPHA, '-n', ZION.name],
+    store: { [ALPHA]: [ZION, { ...DECIDE, name: '..' }] },
+  },
+  {
+    id: `${k} pull: a script by id that is refused by the pull`,
+    args: ['pull', k, ALPHA, '-i', 'a/b'],
+    store: { [ALPHA]: [ZION, { ...DECIDE, _id: 'a/b' }] },
+  },
+  {
+    id: `${k} pull: a script by id, and another script is refused by the pull`,
+    args: ['pull', k, ALPHA, '-i', ZION._id],
+    store: { [ALPHA]: [ZION, { ...DECIDE, _id: 'a/b' }] },
+  },
+  {
+    id: `${k} pull: a prefix, and another script is refused by the pull`,
+    args: ['pull', k, ALPHA, '-p', 'Zion'],
+    store: { [ALPHA]: [ZION, { ...DECIDE, name: '..' }] },
+  },
+  {
     id: `${k} pull: a script by name whose lookup fails`,
     args: ['pull', k, ALPHA, '-n', LIB.name],
     fake: {
