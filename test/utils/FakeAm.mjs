@@ -2414,14 +2414,21 @@ const server = http.createServer((req, res) => {
         remainingPagedResults: -1,
       });
     }
-    // the scripts of the realm of the path (`/json/realms/root/realms/<realm>/scripts`; the root realm has no `/realms/<realm>`)
+    // the scripts of the realm of the path (`/json/realms/root/realms/<realm>/scripts`; the root realm has no `/realms/<realm>`, and a
+    // sub-realm has one `/realms/<name>` for each part of its path: its scripts are under the key `path:<parent>/<child>`)
+    const realmParts = pathname
+      .match(/\/realms\/root\/((?:realms\/[^/]+\/)+)scripts/)?.[1]
+      ?.split('/')
+      .filter((_part, at) => at % 2 === 1)
+      .map(decodeURIComponent);
     const realmScripts = Array.isArray(scriptStore)
       ? scriptStore
       : scriptStore?.[
-          decodeURIComponent(
-            pathname.match(/\/realms\/root\/realms\/([^/]+)\/scripts/)?.[1] ??
-              '/'
-          )
+          realmParts === undefined
+            ? '/'
+            : realmParts.length === 1
+              ? realmParts[0]
+              : `path:${realmParts.join('/')}`
         ];
     if (realmScripts && /\/scripts(\/[^/]+)?$/.test(pathname)) {
       const one = pathname.match(/\/scripts\/([^/]+)$/)?.[1];

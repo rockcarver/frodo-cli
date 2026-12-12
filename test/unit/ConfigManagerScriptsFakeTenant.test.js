@@ -1927,6 +1927,233 @@ add(
   }
 );
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// what the first review of the pull request found: a realm that is a path (`a/b`, whose folder is `realms/a/b`), a pull by name that
+// finds nothing next to a script that the library refuses, a pull by prefix next to a script that the library refuses, a pull that
+// cannot read where it looks, and the selections that a narrowing must keep exact. The fake tenant keeps the scripts of a
+// sub-realm under the key `path:a/b`.
+// ---------------------------------------------------------------------------------------------------------------------------
+{
+  const SUB = 'a/b';
+  const SUB_ONE = script('Sub One', 'sub-1', LIBRARY, 'one();\n');
+  const SUB_TWO = script('Sub Two', 'sub-2', LIBRARY, 'two();\n');
+  const SUB_TREE = filesOf(SUB, [SUB_ONE, SUB_TWO]);
+  const SUB_PUSH = {
+    store: { ...OLDER_TENANT, 'path:a/b': [older(SUB_ONE), older(SUB_TWO)] },
+  };
+  const SUB_PULL = { store: { ...TENANT, 'path:a/b': [SUB_ONE, SUB_TWO] } };
+  const REFUSED_ID = { ...DECIDE, _id: 'a/b' };
+  const REFUSED_NAME = { ...DECIDE, name: '..' };
+  const PLACEHOLDER = { ...ZION, description: 'holds ${ESV} as it is' };
+  add(
+    // a push into a realm that is a path
+    {
+      id: `${k} push: a sub-realm`,
+      args: ['push', k, SUB],
+      files: SUB_TREE,
+      ...SUB_PUSH,
+    },
+    {
+      id: `${k} push: a script by name in a sub-realm`,
+      args: ['push', k, SUB, '-n', SUB_ONE.name],
+      files: SUB_TREE,
+      ...SUB_PUSH,
+    },
+    {
+      id: `${k} push: a script by id in a sub-realm`,
+      args: ['push', k, SUB, '-i', SUB_ONE._id],
+      files: SUB_TREE,
+      ...SUB_PUSH,
+    },
+    {
+      id: `${k} push: a filter of the files in a sub-realm`,
+      args: ['push', k, SUB, '--filenameFilter', referenceOf(SUB_ONE)],
+      files: SUB_TREE,
+      ...SUB_PUSH,
+    },
+    {
+      id: `${k} push: a script by name that a sub-realm does not have`,
+      args: ['push', k, SUB, '-n', 'Nothing There'],
+      files: SUB_TREE,
+      ...SUB_PUSH,
+    },
+    {
+      id: `${k} push: a sub-realm that has no folder`,
+      args: ['push', k, SUB],
+      files: filesOf(ALPHA, [ZION]),
+      ...SUB_PUSH,
+    },
+    {
+      id: `${k} push: a sub-realm that has no folder and failures are allowed`,
+      args: ['push', k, SUB, '--allow-failures'],
+      files: filesOf(ALPHA, [ZION]),
+      ...SUB_PUSH,
+    },
+    {
+      id: `${k} push: a script by name in a sub-realm that has no folder`,
+      args: ['push', k, SUB, '-n', SUB_ONE.name],
+      files: filesOf(ALPHA, [ZION]),
+      ...SUB_PUSH,
+    },
+    // a pull of a realm that is a path
+    { id: `${k} pull: a sub-realm`, args: ['pull', k, SUB], ...SUB_PULL },
+    {
+      id: `${k} pull: a script by name in a sub-realm`,
+      args: ['pull', k, SUB, '-n', SUB_ONE.name],
+      ...SUB_PULL,
+    },
+    {
+      id: `${k} pull: a script by id in a sub-realm`,
+      args: ['pull', k, SUB, '-i', SUB_ONE._id],
+      ...SUB_PULL,
+    },
+    {
+      id: `${k} pull: a prefix in a sub-realm`,
+      args: ['pull', k, SUB, '-p', 'Sub O'],
+      ...SUB_PULL,
+    },
+    {
+      id: `${k} pull: a script by name that a sub-realm does not have`,
+      args: ['pull', k, SUB, '-n', 'Nothing There'],
+      ...SUB_PULL,
+    },
+    {
+      id: `${k} pull: a prefix, and a sub-realm among the realms cannot be read`,
+      args: ['pull', k, '-p', LIB.name],
+      fake: {
+        realms: [ALPHA, BRAVO, SUB],
+        failRequests: [
+          {
+            method: 'GET',
+            path: '/am/json/realms/root/realms/a/realms/b/scripts',
+          },
+        ],
+      },
+      ...SUB_PULL,
+    },
+    // a pull by name that finds nothing, next to a script that the library refuses
+    {
+      id: `${k} pull: a script by name that the realm does not have, and another script is refused by the pull`,
+      args: ['pull', k, ALPHA, '-n', 'Nothing There'],
+      store: { [ALPHA]: [ZION, REFUSED_ID] },
+    },
+    {
+      id: `${k} pull: a script by name that the realm does not have, and another script is refused by the pull, and failures are allowed`,
+      args: ['pull', k, ALPHA, '-n', 'Nothing There', '--allow-failures'],
+      store: { [ALPHA]: [ZION, REFUSED_ID] },
+    },
+    {
+      id: `${k} pull: a script by name that is refused by the pull and failures are allowed`,
+      args: ['pull', k, ALPHA, '-n', '..', '--allow-failures'],
+      store: { [ALPHA]: [ZION, REFUSED_NAME] },
+    },
+    {
+      id: `${k} pull: a script by id that is refused by the pull and failures are allowed`,
+      args: ['pull', k, ALPHA, '-i', 'a/b', '--allow-failures'],
+      store: { [ALPHA]: [ZION, REFUSED_ID] },
+    },
+    // a pull that cannot read where it looks for what it was told to find
+    {
+      id: `${k} pull: a script by name whose list cannot be read and failures are allowed`,
+      args: ['pull', k, ALPHA, '-n', LIB.name, '--allow-failures'],
+      fake: { failRequests: [{ method: 'GET', path: scriptsPath(ALPHA) }] },
+    },
+    {
+      id: `${k} pull: a script by name in a realm that the tenant does not have and failures are allowed`,
+      args: ['pull', k, 'nosuch', '-n', LIB.name, '--allow-failures'],
+    },
+    {
+      id: `${k} pull: the scripts of the only realm cannot be read and failures are allowed`,
+      args: ['pull', k, ALPHA, '--allow-failures'],
+      fake: { failRequests: [{ method: 'GET', path: scriptsPath(ALPHA) }] },
+    },
+    // a pull by prefix reports a script that the library refuses: the finding has the id and not the name, so it cannot be told
+    // whether the prefix selects it
+    {
+      id: `${k} pull: a prefix that a script with a refused name has`,
+      args: ['pull', k, ALPHA, '-p', '..'],
+      store: { [ALPHA]: [ZION, REFUSED_NAME] },
+    },
+    {
+      id: `${k} pull: a prefix that a script with a refused id has`,
+      args: ['pull', k, ALPHA, '-p', DECIDE.name],
+      store: { [ALPHA]: [ZION, REFUSED_ID] },
+    },
+    {
+      id: `${k} pull: a prefix that a script with a refused id has, and failures are allowed`,
+      args: ['pull', k, ALPHA, '-p', DECIDE.name, '--allow-failures'],
+      store: { [ALPHA]: [ZION, REFUSED_ID] },
+    },
+    {
+      id: `${k} pull: a prefix, and two other scripts give one file`,
+      args: ['pull', k, ALPHA, '-p', ZION.name],
+      store: {
+        [ALPHA]: [
+          ZION,
+          { ...DECIDE, name: 'Same', context: SOCIAL },
+          { ...LIB, name: 'Same', context: SOCIAL },
+        ],
+      },
+    },
+    // what a selection takes exactly
+    {
+      id: `${k} pull: a script by name that is the start of the name of another script`,
+      args: ['pull', k, ALPHA, '-n', 'Library'],
+    },
+    {
+      id: `${k} pull: a script by id that is the start of the id of another script`,
+      args: ['pull', k, ALPHA, '-i', LIB._id.slice(0, -1)],
+    },
+    {
+      id: `${k} push: a script by name that is the start of the name of another script`,
+      args: ['push', k, ALPHA, '-n', 'Library'],
+      files: ALL_FILES,
+      ...PUSH,
+    },
+    {
+      id: `${k} pull: a script by name, and its configuration holds a placeholder`,
+      args: ['pull', k, ALPHA, '-n', PLACEHOLDER.name],
+      store: { [ALPHA]: [PLACEHOLDER, DECIDE] },
+    },
+    {
+      id: `${k} pull: a script by id, and its configuration holds a placeholder`,
+      args: ['pull', k, ALPHA, '-i', PLACEHOLDER._id],
+      store: { [ALPHA]: [PLACEHOLDER, DECIDE] },
+    },
+    {
+      id: `${k} pull: a prefix, and the configuration of a script holds a placeholder`,
+      args: ['pull', k, ALPHA, '-p', PLACEHOLDER.name],
+      store: { [ALPHA]: [PLACEHOLDER, DECIDE] },
+    },
+    // what a sentence prints of what it was given
+    {
+      id: `${k} push: a script by name, and a file that cannot be read has an escape character in its name`,
+      args: ['push', k, ALPHA, '-n', LIB.name],
+      files: {
+        ...filesOf(ALPHA, [LIB, ZION]),
+        'realms/alpha/scripts/scripts-config/bro\u001b[31mken.json':
+          '{ not json\n',
+      },
+      ...PUSH,
+    },
+    {
+      id: `${k} pull: a script by id that no script has, in a realm with a text direction control in its name`,
+      args: ['pull', k, 'no\u202erealm', '-i', 'no-id'],
+      fake: { realms: ['no\u202erealm'] },
+      store: { 'no\u202erealm': [] },
+    },
+    {
+      id: `${k} push: a folder of a realm has an escape character in its name and no folder of scripts, among others`,
+      args: ['push', k],
+      files: {
+        ...filesOf(ALPHA, [ZION]),
+        'realms/no\u001b[31mrealm/other/readme.txt': 'a file\n',
+      },
+      ...PUSH,
+    }
+  );
+}
+
 /** Every file under a folder, relative to it, with its content. */
 function treeOf(root) {
   const result = {};
@@ -1961,17 +2188,21 @@ function emptyFoldersOf(root) {
 }
 
 /**
- * The exit codes that decisions 0040 and 0041 bind, said apart from the snapshot, so that a snapshot that is recorded again cannot
- * bend them (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md:
- * every item is tried and the command fails if any failed, unless `--allow-failures` is given; and the cases that no option
- * forgives: a script that was named and is nowhere, a named realm without scripts, a tree without the folder of the realms, and a
- * named script without one realm to look in).
+ * The exit codes that two decisions bind, said apart from the snapshot, so that a snapshot that is recorded again cannot bend them:
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md
+ * (fail late: every item is tried and the command fails if any failed, unless `--allow-failures` is given), and
+ * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0041-the-config-manager-plain-form-is-what-an-unattended-pipeline-needs.md
+ * (what the command line names must exist: a script that was named and is nowhere, a named realm without scripts, a tree without
+ * the folder of the realms, and a named script without one realm to look in fail whatever the option says; so does a pull that
+ * cannot read the list of realms, or the realm that a named script is looked for in).
  */
 const EXIT_CODES = {
   // forgiven by --allow-failures
   [`${k} pull: the scripts of one realm cannot be read`]: 1,
   [`${k} pull: the scripts of one realm cannot be read and failures are allowed`]: 0,
   [`${k} pull: every realm and --allow-failures`]: 0,
+  [`${k} pull: the scripts of the only realm cannot be read and failures are allowed`]: 0,
+  [`${k} pull: a prefix that a script with a refused id has, and failures are allowed`]: 0,
   [`${k} push: the tenant refuses the write of one script`]: 1,
   [`${k} push: the tenant refuses the write of one script and failures are allowed`]: 0,
   [`${k} push: a file that is not JSON next to a good one`]: 1,
@@ -1988,6 +2219,24 @@ const EXIT_CODES = {
   [`${k} pull: a script by id without a realm that is named`]: 1,
   [`${k} pull: a script by name without a realm that is named, and the realms cannot be listed`]: 1,
   [`${k} pull: the working directory is a file`]: 1,
+  [`${k} pull: a script by id whose list cannot be read and failures are allowed`]: 1,
+  [`${k} pull: the realms cannot be listed and failures are allowed`]: 1,
+  [`${k} pull: a script by name whose list cannot be read and failures are allowed`]: 1,
+  [`${k} pull: a script by name in a realm that the tenant does not have and failures are allowed`]: 1,
+  [`${k} pull: a script by name that the realm does not have, and another script is refused by the pull`]: 1,
+  [`${k} pull: a script by name that the realm does not have, and another script is refused by the pull, and failures are allowed`]: 1,
+  [`${k} pull: a script by name that is refused by the pull and failures are allowed`]: 1,
+  [`${k} pull: a script by id that is refused by the pull and failures are allowed`]: 1,
+  [`${k} pull: a script by name that a sub-realm does not have`]: 1,
+  [`${k} pull: a script by name that is the start of the name of another script`]: 1,
+  [`${k} pull: a script by id that is the start of the id of another script`]: 1,
+  [`${k} pull: a prefix that a script with a refused name has`]: 1,
+  [`${k} pull: a prefix that a script with a refused id has`]: 1,
+  [`${k} push: a script by name that a sub-realm does not have`]: 1,
+  [`${k} push: a sub-realm that has no folder`]: 1,
+  [`${k} push: a sub-realm that has no folder and failures are allowed`]: 1,
+  [`${k} push: a script by name in a sub-realm that has no folder`]: 1,
+  [`${k} push: a script by name that is the start of the name of another script`]: 1,
   [`${k} push: a script by name that the realm does not have`]: 1,
   [`${k} push: a script by name that the realm does not have and failures are allowed`]: 1,
   [`${k} push: a script by id that the realm does not have`]: 1,

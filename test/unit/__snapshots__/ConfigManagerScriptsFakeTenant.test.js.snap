@@ -352,6 +352,120 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix in a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix in a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/a/b/scripts/scripts-config/sub-1.json": "{
+  "_id": "sub-1",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Sub One script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Sub One",
+  "script": {
+    "file": "scripts-content/LIBRARY/Sub One.js"
+  }
+}
+",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js": "one();
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that a script with a refused id has, and failures are allowed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that a script with a refused id has, and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that a script with a refused id has: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that a script with a refused id has: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that a script with a refused name has: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that a script with a refused name has: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that is inside the name of another script and not at its start: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -501,10 +615,79 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and a sub-realm among the realms cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'a/b': the realm could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
+1 of 5 files failed:
+  - a/b: the realm could not be read (HTTP 500)",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and a sub-realm among the realms cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/bravo/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/a/realms/b/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000003",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Library Script script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Library Script",
+  "script": {
+    "file": "scripts-content/LIBRARY/Library Script.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/LIBRARY/Library Script.js": "exports.hello = 'zion';
+",
+    "realms/bravo/scripts/scripts-config/bbbbbbbb-0000-4000-8000-000000000001.json": "{
+  "_id": "bbbbbbbb-0000-4000-8000-000000000001",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Library Script script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Library Script",
+  "script": {
+    "file": "scripts-content/LIBRARY/Library Script.js"
+  }
+}
+",
+    "realms/bravo/scripts/scripts-content/LIBRARY/Library Script.js": "exports.hello = 'bravo';
+",
+  },
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and another script is refused by the pull: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-✔ Finished exporting scripts.",
+scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
+1 of 3 files failed:
+  - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
 }
 `;
@@ -512,7 +695,94 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and another script is refused by the pull: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and the configuration of a script holds a placeholder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and the configuration of a script holds a placeholder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
   "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "holds \\\\\${ESV} as it is",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and two other scripts give one file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000003': one of its files has the same name as a file of another object (the name is kept by 'alpha/aaaaaaaa-0000-4000-8000-000000000002')
+✖ Finished exporting scripts with errors.
+1 of 3 files failed:
+  - alpha/aaaaaaaa-0000-4000-8000-000000000003: one of its files has the same name as a file of another object",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and two other scripts give one file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
@@ -811,6 +1081,47 @@ var zion = 1;
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id in a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id in a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/a/b/scripts/scripts-config/sub-1.json": "{
+  "_id": "sub-1",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Sub One script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Sub One",
+  "script": {
+    "file": "scripts-content/LIBRARY/Sub One.js"
+  }
+}
+",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js": "one();
+",
+  },
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id in the root realm of a Cloud tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -875,6 +1186,31 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that is refused by the pull and failures are allowed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that is refused by the pull and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that is refused by the pull: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -887,6 +1223,28 @@ scripts 'alpha/a/b': its id is not an id of this type: it is not one name (not e
 `;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that is refused by the pull: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that is the start of the id of another script: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Script with id 'aaaaaaaa-0000-4000-8000-00000000000' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that is the start of the id of another script: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -915,6 +1273,28 @@ exports[`the scripts of config pull and config push against a fake tenant script
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that no script has, in a realm with a text direction control in its name: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Script with id 'no-id' not found in realm 'no\\u202erealm'.
+✖ Finished exporting scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that no script has, in a realm with a text direction control in its name: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/no‮realm/scripts?_queryFilter=true",
   ],
   "untouched": [],
   "written": {},
@@ -980,7 +1360,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id whose list cannot be read and failures are allowed: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
@@ -1060,6 +1440,48 @@ exports[`the scripts of config pull and config push against a fake tenant script
   "creationDate": 1700000000000,
   "default": false,
   "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id, and its configuration holds a placeholder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id, and its configuration holds a placeholder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "holds \\\\\${ESV} as it is",
   "evaluatorVersion": "1.0",
   "language": "JAVASCRIPT",
   "lastModifiedBy": "zion-admin",
@@ -1242,6 +1664,72 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name in a realm that the tenant does not have and failures are allowed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'nosuch': the realm could not be read (HTTP 404)
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - nosuch: the realm could not be read (HTTP 404)
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name in a realm that the tenant does not have and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/nosuch/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name in a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name in a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/a/b/scripts/scripts-config/sub-1.json": "{
+  "_id": "sub-1",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Sub One script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Sub One",
+  "script": {
+    "file": "scripts-content/LIBRARY/Sub One.js"
+  }
+}
+",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js": "one();
+",
+  },
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name in the root realm of ForgeOps: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -1304,6 +1792,28 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that a sub-realm does not have: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Script 'Nothing There' not found in realm 'a/b'.
+✖ Finished exporting scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that a sub-realm does not have: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that is not JavaScript and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -1348,6 +1858,31 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that is refused by the pull and failures are allowed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that is refused by the pull and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that is refused by the pull: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -1360,6 +1895,28 @@ scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is
 `;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that is refused by the pull: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that is the start of the name of another script: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Script 'Library' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that is the start of the name of another script: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -1404,6 +1961,50 @@ Script 'Nothing There' not found in realm 'alpha'.
 `;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that the realm does not have and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that the realm does not have, and another script is refused by the pull, and failures are allowed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Script 'Nothing There' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that the realm does not have, and another script is refused by the pull, and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that the realm does not have, and another script is refused by the pull: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Script 'Nothing There' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that the realm does not have, and another script is refused by the pull: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -1544,6 +2145,31 @@ var zion = 1;
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name whose list cannot be read and failures are allowed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'alpha': the realm could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - alpha: the realm could not be read (HTTP 500)
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name whose list cannot be read and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name whose lookup fails: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -1657,6 +2283,48 @@ exports[`the scripts of config pull and config push against a fake tenant script
   "creationDate": 1700000000000,
   "default": false,
   "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name, and its configuration holds a placeholder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name, and its configuration holds a placeholder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "holds \\\\\${ESV} as it is",
   "evaluatorVersion": "1.0",
   "language": "JAVASCRIPT",
   "lastModifiedBy": "zion-admin",
@@ -4594,6 +5262,66 @@ var zion = 1;
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/a/b/scripts/scripts-config/sub-1.json": "{
+  "_id": "sub-1",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Sub One script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Sub One",
+  "script": {
+    "file": "scripts-content/LIBRARY/Sub One.js"
+  }
+}
+",
+    "realms/a/b/scripts/scripts-config/sub-2.json": "{
+  "_id": "sub-2",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Sub Two script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Sub Two",
+  "script": {
+    "file": "scripts-content/LIBRARY/Sub Two.js"
+  }
+}
+",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js": "one();
+",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub Two.js": "two();
+",
+  },
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: every realm and --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -6858,7 +7586,7 @@ The exit code stays 0 because --allow-failures was given.",
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realms cannot be listed and failures are allowed: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /json/global-config/realms/?_queryFilter=true",
@@ -7060,6 +7788,31 @@ exports[`the scripts of config pull and config push against a fake tenant script
     "realms/bravo/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Scripted Bravo.js": "var bravo = 2;
 ",
   },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the scripts of the only realm cannot be read and failures are allowed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+scripts 'alpha': the realm could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
+1 of 1 file failed:
+  - alpha: the realm could not be read (HTTP 500)
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the scripts of the only realm cannot be read and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
 }
 `;
 
@@ -8949,6 +9702,50 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files in a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files in a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/a/realms/b/scripts/sub-1 #dc5cbb7519": {
+        "_id": "sub-1",
+        "context": "LIBRARY",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Sub One script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Sub One",
+        "script": "b25lKCk7Cg==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts/sub-1",
+    "PUT /json/realms/root/realms/a/realms/b/scripts/sub-1 #dc5cbb7519",
+  ],
+  "untouched": [
+    "realms/a/b/scripts/scripts-config/sub-1.json",
+    "realms/a/b/scripts/scripts-config/sub-2.json",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub Two.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files that is empty: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
@@ -9386,6 +10183,53 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a folder of a realm has an escape character in its name and no folder of scripts, among others: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing scripts
+It is not the name of a realm: a request is never sent for it.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - no\\u001b[31mrealm: It is not the name of a realm: a request is never sent for it.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a folder of a realm has an escape character in its name and no folder of scripts, among others: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+    "realms/no[31mrealm/other/readme.txt",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a folder of the configurations that holds no file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
@@ -9558,6 +10402,50 @@ exports[`the scripts of config pull and config push against a fake tenant script
     "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
     "realms/nosuch/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
     "realms/nosuch/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id in a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id in a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/a/realms/b/scripts/sub-1 #dc5cbb7519": {
+        "_id": "sub-1",
+        "context": "LIBRARY",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Sub One script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Sub One",
+        "script": "b25lKCk7Cg==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts/sub-1",
+    "PUT /json/realms/root/realms/a/realms/b/scripts/sub-1 #dc5cbb7519",
+  ],
+  "untouched": [
+    "realms/a/b/scripts/scripts-config/sub-1.json",
+    "realms/a/b/scripts/scripts-config/sub-2.json",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub Two.js",
   ],
   "written": {},
 }
@@ -10330,6 +11218,73 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name in a sub-realm that has no folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+No script config defined in realm a/b. Expecting directory ./realms/a/b/scripts/scripts-config
+✖ Finished importing scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name in a sub-realm that has no folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name in a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name in a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/a/realms/b/scripts/sub-1 #dc5cbb7519": {
+        "_id": "sub-1",
+        "context": "LIBRARY",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Sub One script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Sub One",
+        "script": "b25lKCk7Cg==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts/sub-1",
+    "PUT /json/realms/root/realms/a/realms/b/scripts/sub-1 #dc5cbb7519",
+  ],
+  "untouched": [
+    "realms/a/b/scripts/scripts-config/sub-1.json",
+    "realms/a/b/scripts/scripts-config/sub-2.json",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub Two.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name in the root realm of ForgeOps: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
@@ -10420,6 +11375,31 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that a sub-realm does not have: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Script "Nothing There" not found in the script config of realm a/b.
+✖ Finished importing scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that a sub-realm does not have: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/a/b/scripts/scripts-config/sub-1.json",
+    "realms/a/b/scripts/scripts-config/sub-2.json",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub Two.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that is in no file, and a file cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
@@ -10444,6 +11424,41 @@ exports[`the scripts of config pull and config push against a fake tenant script
     "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
     "realms/alpha/scripts/scripts-config/broken.json",
     "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that is the start of the name of another script: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Script "Library" not found in the script config of realm alpha.
+✖ Finished importing scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that is the start of the name of another script: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000004.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/LIBRARY/Library Script.js",
+    "realms/alpha/scripts/scripts-content/OAUTH2_ACCESS_TOKEN_MODIFICATION/OAUTH2 Access.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+    "realms/bravo/scripts/scripts-config/bbbbbbbb-0000-4000-8000-000000000001.json",
+    "realms/bravo/scripts/scripts-config/bbbbbbbb-0000-4000-8000-000000000002.json",
+    "realms/bravo/scripts/scripts-content/LIBRARY/Library Script.js",
+    "realms/bravo/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Scripted Bravo.js",
+    "realms/root/scripts/scripts-config/cccccccc-0000-4000-8000-000000000001.json",
+    "realms/root/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Root Script.js",
   ],
   "written": {},
 }
@@ -10666,6 +11681,52 @@ exports[`the scripts of config pull and config push against a fake tenant script
     "realms/bravo/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Scripted Bravo.js",
     "realms/root/scripts/scripts-config/cccccccc-0000-4000-8000-000000000001.json",
     "realms/root/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Root Script.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name, and a file that cannot be read has an escape character in its name: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+The file realms/alpha/scripts/scripts-config/bro\\u001b[31mken.json cannot be read as the JSON of a script, and the script that was named is in another file, so it was left alone.
+✔ Finished importing scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name, and a file that cannot be read has an escape character in its name: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000003 #304ad5b633": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000003",
+        "context": "LIBRARY",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Library Script script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Library Script",
+        "script": "ZXhwb3J0cy5oZWxsbyA9ICd6aW9uJzs=",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000003",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000003 #304ad5b633",
+  ],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json",
+    "realms/alpha/scripts/scripts-config/bro[31mken.json",
+    "realms/alpha/scripts/scripts-content/LIBRARY/Library Script.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
   ],
   "written": {},
 }
@@ -11211,6 +12272,114 @@ exports[`the scripts of config pull and config push against a fake tenant script
     "realms/alpha/scripts/scripts-config/folder.d/x.json",
     "realms/alpha/scripts/scripts-config/stray.txt",
     "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a sub-realm that has no folder and failures are allowed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+No script config defined in realm a/b. Expecting directory ./realms/a/b/scripts/scripts-config
+✖ Finished importing scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a sub-realm that has no folder and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a sub-realm that has no folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+No script config defined in realm a/b. Expecting directory ./realms/a/b/scripts/scripts-config
+✖ Finished importing scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a sub-realm that has no folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a sub-realm: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: a sub-realm: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/a/realms/b/scripts/sub-1 #dc5cbb7519": {
+        "_id": "sub-1",
+        "context": "LIBRARY",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Sub One script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Sub One",
+        "script": "b25lKCk7Cg==",
+      },
+    },
+    {
+      "PUT /json/realms/root/realms/a/realms/b/scripts/sub-2 #3e131bc1ec": {
+        "_id": "sub-2",
+        "context": "LIBRARY",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Sub Two script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Sub Two",
+        "script": "dHdvKCk7Cg==",
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts/sub-1",
+    "PUT /json/realms/root/realms/a/realms/b/scripts/sub-1 #dc5cbb7519",
+    "GET /json/realms/root/realms/a/realms/b/scripts/sub-2",
+    "PUT /json/realms/root/realms/a/realms/b/scripts/sub-2 #3e131bc1ec",
+  ],
+  "untouched": [
+    "realms/a/b/scripts/scripts-config/sub-1.json",
+    "realms/a/b/scripts/scripts-config/sub-2.json",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub Two.js",
   ],
   "written": {},
 }

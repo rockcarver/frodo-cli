@@ -117,19 +117,44 @@ const namedRealm = (realm?: string): string | undefined =>
 const rootRealmNamedRoot = (realm: string | undefined): string | undefined =>
   realm === 'root' ? '/' : realm;
 
+// The narrowing of a pull and of a push reads two things of the library as text: the layout of the file set
+// (`realms/<realm folder>/scripts/scripts-config/<name>.json`, and the reference `script.file` that the file holds), and the id of
+// a finding about a script (`<realm folder>/<id>`). A finding has an id and a first id only, no realm and no name, and neither
+// format is a promise of the library, so a change of either would turn `-n`, `-i` and `-p` into "not found" without a failure
+// here: a known coupling, and a finding with a realm and an id of their own would remove it. The realm folder is a path of names
+// for a sub-realm (`realms/a/b/scripts/scripts-config`), so it is whatever lies between `realms/` and the last `/scripts/`.
+
 /** The configuration file of a script in a file set of a pull: `realms/<realm folder>/scripts/scripts-config/<name>.json`. */
 const CONFIG_OF_A_SCRIPT =
-  /^(realms\/([^/]+)\/scripts)\/scripts-config\/[^/]+\.json$/;
+  /^(realms\/(.+)\/scripts)\/scripts-config\/[^/]+\.json$/;
 
 /** The folder of the configuration files of the scripts of one realm in the file set of the library. */
-const CONFIGS_OF_A_REALM = /^realms\/([^/]+)\/scripts\/scripts-config$/;
+const CONFIGS_OF_A_REALM = /^realms\/(.+)\/scripts\/scripts-config$/;
+
+/**
+ * Whether a finding is about a script, and not about a realm or the list of realms: its id is `<realm folder>/<id>` for a realm
+ * that was read (the folder of its configurations is a folder that the set owns). The id of a realm that could not be read, or is
+ * no name of a realm, is the realm itself, and a sub-realm is a path (`a/b`) that is not the script `b` of the realm `a`: such a
+ * realm is not read, so it has no owned folder to start the id.
+ * @param {PullFinding} finding the finding
+ * @param {PullResult} pulled what the library gave, with the folders that it owns
+ * @returns {boolean} true if the finding is about one script
+ */
+function isAboutAScript(finding: PullFinding, pulled: PullResult): boolean {
+  if (finding.kind === 'unreadable' || finding.id === undefined) return false;
+  const id = finding.id;
+  return pulled.fileSet.ownedFolders.some((folder) => {
+    const realm = CONFIGS_OF_A_REALM.exec(folder)?.[1];
+    return realm !== undefined && id.startsWith(`${realm}/`);
+  });
+}
 
 /**
  * What a pull gave, cut down to the scripts that `wanted` keeps: the configuration file of each, the text that it refers to, the
  * findings about a realm or the list of realms, the findings about a script that was kept (a script whose files are the files of
  * a kept script is refused with a finding that names it), and the findings that `wantedFinding` keeps. The library names the id
- * of a script in a finding and not its name, so a run that selects by name or by prefix cannot tell whose any other finding is,
- * and leaves it out. The folders that the set owns are kept as they are.
+ * of a script in a finding and not its name, so a run that selects by name or by prefix cannot tell whose any other finding is:
+ * `wantedFinding` says which of them the run keeps, and the others are left out. The folders that the set owns are kept as they are.
  * @param {PullResult} pulled what the library gave for every script
  * @param {(configuration: JsonObject) => boolean} wanted says for the configuration of a script whether the pull keeps it
  * @param {(finding: PullFinding, anyKept: boolean) => boolean} wantedFinding says for another finding about a script whether the pull keeps it, and whether any script is kept
@@ -164,7 +189,7 @@ function narrowedScriptsPull(
     },
     findings: pulled.findings.filter(
       (finding) =>
-        !finding.id.includes('/') ||
+        !isAboutAScript(finding, pulled) ||
         (finding.kind === 'collision' &&
           finding.firstId !== undefined &&
           keptIds.has(finding.firstId)) ||
@@ -192,6 +217,22 @@ function withoutFoldersWithoutFiles(pulled: PullResult): PullResult {
 }
 
 /**
+ * Whether a name is one that the library refuses for a script: it leaves no name of a file (`..`, a device name of Windows). A
+ * finding that the library makes for a script that has such a name carries the id of the script and not its name, so a pull by
+ * name can tie a refusal to the name that it was given only when the name itself is refused.
+ * @param {string} name the name of a script
+ * @returns {boolean} true if a script with this name cannot be written
+ */
+function isRefusedName(name: string): boolean {
+  try {
+    encodedName(name, '.js');
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Export scripts in config-manager format: one file for each script, `realms/<realm>/scripts/scripts-config/<id>.json`, and one
  * for its text, `realms/<realm>/scripts/scripts-content/<context>/<name>.js`.
  *
@@ -209,7 +250,7 @@ function withoutFoldersWithoutFiles(pulled: PullResult): PullResult {
  * @param {string} name only exports specifically named script
  * @param {boolean} allowFailures True to succeed although some files could not be written or some realms could not be read (the failures are still summarised)
  * @param {string} id only exports the script with this id (`_id`); an empty id selects nothing, so it is not found (the command refuses an empty value before it connects). Needs a single realm, like a name; the id is looked for in the list that an export of all scripts reads, so no other request is made.
- * @returns {Promise<boolean>} True if export was successful. A file or a realm that cannot be exported does not stop the others; the result is false if any failed, unless failures are allowed. A named script (by name or by id) that does not exist, or that is not a JavaScript script, fails the command whatever the option says.
+ * @returns {Promise<boolean>} True if export was successful. A file or a realm that cannot be exported does not stop the others; the result is false if any failed, unless failures are allowed. These fail the command whatever the option says: a named script (by name or by id) that no file of the pull holds (nobody has it, it is not a JavaScript script, the library refuses it, or the realm that it is looked for in cannot be read), and a list of realms that cannot be read.
  */
 export async function configManagerExportScripts(
   prefixes: string[] = [],
@@ -267,6 +308,8 @@ export async function configManagerExportScripts(
     }
     let addressed = true;
     let notJavaScript = false;
+    let notPulled = false;
+    let unlistable = false;
     const run = new OperationRun({ unit: 'file', allowFailures });
     const pulled = await pullIntoFolder(
       async () => {
@@ -278,6 +321,13 @@ export async function configManagerExportScripts(
             (finding) =>
               finding.kind === 'not-of-type' && finding.id === `${folder}/${id}`
           );
+        // the list of realms cannot be read: nothing can be pulled, whatever the option says
+        unlistable =
+          realmToPull === undefined &&
+          result.findings.some(
+            (finding) =>
+              finding.kind === 'unreadable' && finding.id === 'realms'
+          );
         let wanted = withoutNotOfType(result);
         if (asked) {
           wanted = narrowedScriptsPull(
@@ -288,16 +338,19 @@ export async function configManagerExportScripts(
             (finding, anyKept) =>
               id !== undefined
                 ? finding.id === `${folder}/${id}`
-                : // nothing has the name, so the script that was named may be one that the library refused
+                : // the finding has the id of a script and not its name: it is the named script's only when that name is refused
                   !anyKept &&
-                  (finding.kind === 'refused' || finding.kind === 'collision')
+                  isRefusedName(name ?? '') &&
+                  finding.kind === 'refused'
           );
-          // a realm that cannot be read is a finding for the library: what was named has to exist
+          notPulled = wanted.fileSet.files.length === 0;
+          // what a finding says (a realm that cannot be read, a script that is refused) is said by the run: nothing else was found
           addressed =
             notJavaScript ||
-            wanted.fileSet.files.length > 0 ||
+            !notPulled ||
             wanted.findings.some((finding) => finding.kind !== 'notice');
         } else if (prefixes.length > 0) {
+          // a refused script may be one that the prefix selects, and the finding has no name to tell: the run reports it
           wanted = narrowedScriptsPull(
             wanted,
             (configuration) =>
@@ -305,7 +358,8 @@ export async function configManagerExportScripts(
               prefixes.some((prefix) =>
                 (configuration.name as string).startsWith(prefix)
               ),
-            () => false
+            (finding) =>
+              finding.kind === 'refused' || finding.kind === 'collision'
           );
         }
         return withoutFoldersWithoutFiles(wanted);
@@ -313,15 +367,13 @@ export async function configManagerExportScripts(
       'scripts',
       run
     );
-    // the named script, when it is of another language or is nowhere, is not an operation that failed among others: it fails
-    // the command whatever --allow-failures says
-    let cannotExportNamed = false;
+    // what no option forgives: a named script that no file holds (it is of another language, nobody has it, the library refused
+    // it, or the realm that it is looked for in cannot be read), and a list of realms that cannot be read
     if (notJavaScript) {
       printMessage(
         `Script '${shown}' is not a JavaScript script and cannot be exported.`,
         'error'
       );
-      cannotExportNamed = true;
     } else if (!addressed) {
       printMessage(
         id !== undefined
@@ -329,9 +381,9 @@ export async function configManagerExportScripts(
           : `Script '${shown}' not found in realm '${printable(realmToPull ?? '')}'.`,
         'error'
       );
-      cannotExportNamed = true;
     }
-    const failed = pulled === undefined || run.hasFailures || cannotExportNamed;
+    const unforgiven = notPulled || unlistable;
+    const failed = pulled === undefined || run.hasFailures || unforgiven;
     stopProgressIndicator(
       indicatorId,
       failed
@@ -341,7 +393,7 @@ export async function configManagerExportScripts(
     );
     // a pull that threw is printed by the runner and fails whatever --allow-failures says
     if (pulled === undefined) return false;
-    return run.finish() && !cannotExportNamed;
+    return run.finish() && !unforgiven;
   } catch (error) {
     stopProgressIndicator(indicatorId, 'Error exporting scripts.', 'fail');
     printError(error, 'Error exporting scripts.');
