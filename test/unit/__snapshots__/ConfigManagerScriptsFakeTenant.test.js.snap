@@ -939,6 +939,35 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id whose list cannot be read and failures are allowed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error reading script 'aaaaaaaa-0000-4000-8000-000000000003' in realm 'alpha'
+Error reading alpha realm scripts
+  Network error:
+    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/scripts?_queryFilter=true
+    Status: 500
+    Code: ERR_BAD_RESPONSE
+    Reason: Internal Server Error
+    Message: fake tenant operation failed
+✖ Finished exporting scripts with errors.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id whose list cannot be read and failures are allowed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id whose list cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -1597,6 +1626,1502 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "%2e%2e": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "%2e%2e": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "%2e%2e",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/%2e%2e.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/%2e%2e.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named ".": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error exporting script '.' of realm 'alpha'
+'.' does not name an object: an id or a name is not a path
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - . in realm alpha: '.' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named ".": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "..": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error exporting script '..' of realm 'alpha'
+'..' does not name an object: an id or a name is not a path
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - .. in realm alpha: '..' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "..": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "../x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "../x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "../x",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/..%2Fx.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/..%2Fx.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "/etc/x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "/etc/x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "/etc/x",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/%2Fetc%2Fx.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/%2Fetc%2Fx.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "C:\\\\x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "C:\\\\x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "C:\\\\x",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/C%3A%5Cx.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/C%3A%5Cx.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "CON": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error exporting script 'CON' of realm 'alpha'
+'CON' does not name an object: an id or a name is not a path
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - CON in realm alpha: 'CON' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "CON": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a ": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a ": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "a ",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/a%20.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/a%20.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a.": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a.": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "a.",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/a.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/a.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a\\\\b": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a\\\\b": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "a\\\\b",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/a%5Cb.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/a%5Cb.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a\\nb": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a\\nb": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "a\\nb",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/a%0Ab.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/a%0Ab.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "nul.txt": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error exporting script 'nul.txt' of realm 'alpha'
+'nul.txt' does not name an object: an id or a name is not a path
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - nul.txt in realm alpha: 'nul.txt' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "nul.txt": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "éé": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "éé": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "éé",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/éé.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/éé.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "%2e%2e": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "%2e%2e": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "%2e%2e",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/%2e%2e/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/%2e%2e/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context ".": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error exporting script 'Scripted Decision' of realm 'alpha'
+'.' does not name an object: an id or a name is not a path
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: '.' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context ".": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "..": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error exporting script 'Scripted Decision' of realm 'alpha'
+'..' does not name an object: an id or a name is not a path
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: '..' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "..": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "../x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "../x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "../x",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/..%2Fx/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/..%2Fx/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "/etc/x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "/etc/x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "/etc/x",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/%2Fetc%2Fx/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/%2Fetc%2Fx/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "C:\\\\x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "C:\\\\x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "C:\\\\x",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/C%3A%5Cx/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/C%3A%5Cx/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "CON": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "CON": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "CON",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/CON/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/CON/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a ": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a ": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "a ",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/a /Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+    "realms/alpha/scripts/scripts-content/a /Scripted Decision.js": "outcome = "true";
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a.": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a.": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "a.",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/a./Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+    "realms/alpha/scripts/scripts-content/a./Scripted Decision.js": "outcome = "true";
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a\\\\b": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a\\\\b": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "a\\\\b",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/a%5Cb/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+    "realms/alpha/scripts/scripts-content/a%5Cb/Scripted Decision.js": "outcome = "true";
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a\\nb": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a\\nb": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "a\\nb",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/a%0Ab/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+    "realms/alpha/scripts/scripts-content/a%0Ab/Scripted Decision.js": "outcome = "true";
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "nul.txt": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "nul.txt": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "nul.txt",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/nul.txt/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+    "realms/alpha/scripts/scripts-content/nul.txt/Scripted Decision.js": "outcome = "true";
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "éé": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "éé": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "context": "éé",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/éé/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+    "realms/alpha/scripts/scripts-content/éé/Scripted Decision.js": "outcome = "true";
+",
+  },
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose context holds a slash: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -1768,6 +3293,769 @@ exports[`the scripts of config pull and config push against a fake tenant script
   "name": "Zion Profile",
   "script": {
     "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "%2e%2e": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "%2e%2e": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/%2e%2e.json": "{
+  "_id": "%2e%2e",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is ".": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error exporting script 'Scripted Decision' of realm 'alpha'
+'.' does not name an object: an id or a name is not a path
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: '.' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is ".": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "..": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error exporting script 'Scripted Decision' of realm 'alpha'
+'..' does not name an object: an id or a name is not a path
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: '..' does not name an object: an id or a name is not a path",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "..": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "../x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "../x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/..%2Fx.json": "{
+  "_id": "../x",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "/etc/x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "/etc/x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/%2Fetc%2Fx.json": "{
+  "_id": "/etc/x",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "C:\\\\x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "C:\\\\x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/C%3A%5Cx.json": "{
+  "_id": "C:\\\\x",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "CON": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "CON": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/CON.json": "{
+  "_id": "CON",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "a ": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "a ": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/a .json": "{
+  "_id": "a ",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "a.": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "a.": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/a..json": "{
+  "_id": "a.",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "a\\\\b": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "a\\\\b": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/a%5Cb.json": "{
+  "_id": "a\\\\b",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "a\\nb": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "a\\nb": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/a%0Ab.json": "{
+  "_id": "a\\nb",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "nul.txt": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "nul.txt": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/nul.txt.json": "{
+  "_id": "nul.txt",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js": "outcome = "true";
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "éé": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "éé": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-config/éé.json": "{
+  "_id": "éé",
+  "context": "AUTHENTICATION_TREE_DECISION_NODE",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Scripted Decision script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Scripted Decision",
+  "script": {
+    "file": "scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js"
   }
 }
 ",
@@ -3610,6 +5898,695 @@ exports[`the scripts of config pull and config push against a fake tenant script
     "realms/bravo/scripts/scripts-content/LIBRARY/Library Script.js": "exports.hello = 'bravo';
 ",
     "realms/bravo/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Scripted Bravo.js": "var bravo = 2;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "%2e%2e": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+The realm '%2e%2e' is not '/', a name or a path of names. Its scripts are not pulled.
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - realm %2e%2e: The realm '%2e%2e' is not '/', a name or a path of names.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "%2e%2e": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm ".": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+The realm '.' is not '/', a name or a path of names. Its scripts are not pulled.
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - realm .: The realm '.' is not '/', a name or a path of names.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm ".": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "..": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+The realm '..' is not '/', a name or a path of names. Its scripts are not pulled.
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - realm ..: The realm '..' is not '/', a name or a path of names.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "..": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "../x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+The realm '../x' is not '/', a name or a path of names. Its scripts are not pulled.
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - realm ../x: The realm '../x' is not '/', a name or a path of names.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "../x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "/etc/x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+Error reading the scripts of realm '/etc/x'
+Error reading x realm scripts
+  Network error:
+    URL: http://127.0.0.1:<port>/am/json/realms/root/realms/etc/realms/x/scripts?_queryFilter=true
+    Status: 404
+    Code: ERR_BAD_REQUEST
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - realm /etc/x: Request failed with status code 404",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "/etc/x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/etc/realms/x/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "C:\\\\x": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+The realm 'C:\\x' is not '/', a name or a path of names. Its scripts are not pulled.
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - realm C:\\x: The realm 'C:\\x' is not '/', a name or a path of names.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "C:\\\\x": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "CON": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "CON": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/CON/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/CON/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000003",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Library Script script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Library Script",
+  "script": {
+    "file": "scripts-content/LIBRARY/Library Script.js"
+  }
+}
+",
+    "realms/CON/scripts/scripts-content/LIBRARY/Library Script.js": "exports.hello = 'zion';
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "a ": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "a ": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/a /scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/a /scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000003",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Library Script script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Library Script",
+  "script": {
+    "file": "scripts-content/LIBRARY/Library Script.js"
+  }
+}
+",
+    "realms/a /scripts/scripts-content/LIBRARY/Library Script.js": "exports.hello = 'zion';
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "a.": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "a.": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/a./scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/a./scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000003",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Library Script script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Library Script",
+  "script": {
+    "file": "scripts-content/LIBRARY/Library Script.js"
+  }
+}
+",
+    "realms/a./scripts/scripts-content/LIBRARY/Library Script.js": "exports.hello = 'zion';
+",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "a\\\\b": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+The realm 'a\\b' is not '/', a name or a path of names. Its scripts are not pulled.
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - realm a\\b: The realm 'a\\b' is not '/', a name or a path of names.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "a\\\\b": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "a\\nb": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+The realm 'a\\u000ab' is not '/', a name or a path of names. Its scripts are not pulled.
+✖ Finished exporting scripts with errors.
+1 of 2 scripts failed:
+  - realm a\\u000ab: The realm 'a\\u000ab' is not '/', a name or a path of names.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "a\\nb": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "nul.txt": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "nul.txt": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/nul.txt/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+    "realms/nul.txt/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000003",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Library Script script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Library Script",
+  "script": {
+    "file": "scripts-content/LIBRARY/Library Script.js"
+  }
+}
+",
+    "realms/nul.txt/scripts/scripts-content/LIBRARY/Library Script.js": "exports.hello = 'zion';
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "éé": what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "éé": what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/realms/?_queryFilter=true",
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+    "GET /json/realms/root/realms/éé/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Zion Profile",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+var zion = 1;
+",
+    "realms/éé/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000003",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Library Script script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Library Script",
+  "script": {
+    "file": "scripts-content/LIBRARY/Library Script.js"
+  }
+}
+",
+    "realms/éé/scripts/scripts-content/LIBRARY/Library Script.js": "exports.hello = 'zion';
 ",
   },
 }
@@ -9096,6 +12073,496 @@ exports[`the scripts of config pull and config push against a fake tenant script
   "emptyFolders": [],
   "requests": [],
   "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "../../decoy-2.txt" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference '../../decoy-2.txt' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference '../../decoy-2.txt' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "../../decoy-2.txt" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+    "realms/decoy-2.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "../decoy-1.txt" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference '../decoy-1.txt' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference '../decoy-1.txt' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "../decoy-1.txt" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/decoy-1.txt",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "..\\\\..\\\\decoy-b2.txt" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference '..\\..\\decoy-b2.txt' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference '..\\..\\decoy-b2.txt' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "..\\\\..\\\\decoy-b2.txt" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+    "realms/decoy-b2.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "..C:/decoy-c1.txt" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference '..C:/decoy-c1.txt' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference '..C:/decoy-c1.txt' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "..C:/decoy-c1.txt" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/decoy-c1.txt",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "..C:\\\\decoy-e1.txt" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference '..C:\\decoy-e1.txt' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference '..C:\\decoy-e1.txt' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "..C:\\\\decoy-e1.txt" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/decoy-e1.txt",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference ".C:./decoy-d1.txt" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference '.C:./decoy-d1.txt' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference '.C:./decoy-d1.txt' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference ".C:./decoy-d1.txt" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/decoy-d1.txt",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "ABC:x1.js" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference 'ABC:x1.js' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference 'ABC:x1.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "ABC:x1.js" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/scripts/ABx1.js",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "C:..\\\\decoy-f1.txt" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference 'C:..\\decoy-f1.txt' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference 'C:..\\decoy-f1.txt' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "C:..\\\\decoy-f1.txt" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/decoy-f1.txt",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "a:b.js" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference 'a:b.js' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference 'a:b.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "a:b.js" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/scripts/a:b.js",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "c:..\\\\decoy-g1.txt" to a text: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+Error importing script 'Scripted Decision' of realm 'alpha'
+The file reference 'c:..\\decoy-g1.txt' must stay inside the config folder.
+✖ Finished importing scripts with errors.
+1 of 2 scripts failed:
+  - Scripted Decision in realm alpha: The file reference 'c:..\\decoy-g1.txt' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts push: the reference "c:..\\\\decoy-g1.txt" to a text: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907": {
+        "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+        "createdBy": "zion-admin",
+        "creationDate": 1700000000000,
+        "default": false,
+        "description": "The Zion Profile script",
+        "evaluatorVersion": "1.0",
+        "language": "JAVASCRIPT",
+        "lastModifiedBy": "zion-admin",
+        "lastModifiedDate": 1700000001000,
+        "name": "Zion Profile",
+        "script": "Ly8gdGhlIHByb2ZpbGUgb2Ygemlvbgp2YXIgemlvbiA9IDE7Cg==",
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001",
+    "PUT /json/realms/root/realms/alpha/scripts/aaaaaaaa-0000-4000-8000-000000000001 #ed71d70907",
+  ],
+  "untouched": [
+    "realms/alpha/scripts/c:../decoy-g1.txt",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json",
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json",
+    "realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js",
+  ],
   "written": {},
 }
 `;

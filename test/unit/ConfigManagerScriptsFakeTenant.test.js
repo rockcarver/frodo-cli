@@ -1647,6 +1647,96 @@ add({
   store: { [ALPHA]: [ZION, DECIDE, LIB, ACCESS] },
 });
 
+add({
+  id: `${k} pull: a script by id whose list cannot be read and failures are allowed`,
+  args: ['pull', k, ALPHA, '-i', LIB._id, '--allow-failures'],
+  fake: { failRequests: [{ method: 'GET', path: scriptsPath(ALPHA) }] },
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// hostile spellings: a name that the tenant gives (a realm, the name, the context or the id of a script) or that a file holds (the
+// reference to a text) and that is not one name of a file. Whatever the command does, it writes nothing outside the working
+// directory and sends nothing that a file outside the folder of the scripts holds; the other scripts are still done.
+// ---------------------------------------------------------------------------------------------------------------------------
+{
+  /** What a name can be that is not one name of a file (a NUL cannot be the value of an environment variable of the fake). */
+  const HOSTILE_NAMES = [
+    '..',
+    '.',
+    '../x',
+    'a\\b',
+    'C:\\x',
+    'a\nb',
+    '%2e%2e',
+    'CON',
+    'nul.txt',
+    'a.',
+    'a ',
+    '/etc/x',
+    '\u00e9\u00e9',
+  ];
+  const shown = (name) => JSON.stringify(name);
+  for (const name of HOSTILE_NAMES) {
+    add(
+      {
+        id: `${k} pull: the realm ${shown(name)}`,
+        args: ['pull', k],
+        fake: { realms: [ALPHA, name] },
+        store: { [ALPHA]: [ZION], [name]: [LIB] },
+      },
+      {
+        id: `${k} pull: a script named ${shown(name)}`,
+        args: ['pull', k, ALPHA],
+        store: { [ALPHA]: [ZION, { ...DECIDE, name }] },
+      },
+      {
+        id: `${k} pull: a script of the context ${shown(name)}`,
+        args: ['pull', k, ALPHA],
+        store: { [ALPHA]: [ZION, { ...DECIDE, context: name }] },
+      },
+      {
+        id: `${k} pull: a script whose id is ${shown(name)}`,
+        args: ['pull', k, ALPHA],
+        store: { [ALPHA]: [ZION, { ...DECIDE, _id: name }] },
+      }
+    );
+  }
+
+  /**
+   * References that go up, in the spellings that a check of the path could let through: a backslash is a slash, and the
+   * library removes every `C:` from a path after the check. `a:b.js` starts with a drive letter and `ABC:x1.js` holds a `C:`.
+   */
+  const REFERENCES = [
+    '../decoy-1.txt',
+    '../../decoy-2.txt',
+    '..\\..\\decoy-b2.txt',
+    '..C:/decoy-c1.txt',
+    '.C:./decoy-d1.txt',
+    '..C:\\decoy-e1.txt',
+    'C:..\\decoy-f1.txt',
+    'c:..\\decoy-g1.txt',
+    'a:b.js',
+    'ABC:x1.js',
+  ];
+  for (const reference of REFERENCES) {
+    // where a read of the reference would land once the `C:` and the backslashes are gone: a file that must never be sent
+    const landing = path.posix.normalize(
+      `realms/alpha/scripts/${reference.replaceAll('C:', '').replaceAll('\\', '/')}`
+    );
+    add({
+      id: `${k} push: the reference ${shown(reference)} to a text`,
+      args: ['push', k, ALPHA],
+      files: {
+        ...filesOf(ALPHA, [ZION, DECIDE], {
+          extra: { [DECIDE.name]: { script: { file: reference } } },
+        }),
+        [landing]: 'DECOY\n',
+      },
+      ...PUSH,
+    });
+  }
+}
+
 /** Every file under a folder, relative to it, with its content. */
 function treeOf(root) {
   const result = {};
