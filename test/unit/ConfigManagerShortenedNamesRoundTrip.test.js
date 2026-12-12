@@ -84,7 +84,6 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const scripts = await ops('FrConfigScriptOps');
-const services = await ops('FrConfigServiceOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
 const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
@@ -463,41 +462,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       rename: () => renameFiles('realms/alpha/scripts/scripts-config'),
     },
     {
-      family: 'services',
-      arrange: (id = LONG) =>
-        facade.service.getFullServices.mockResolvedValue([
-          {
-            _id: id,
-            _type: { _id: id },
-            nextDescendents: [{ _id: 'child' }],
-          },
-          { _id: 'plain', _type: { _id: 'plain' }, nextDescendents: [] },
-        ]),
-      pull: () => services.configManagerExportServices('alpha'),
-      push: (name) => services.configManagerImportServices(name, 'alpha'),
-      sent: () =>
-        facade.service.importServices.mock.calls
-          .flatMap(([data]) => Object.entries(data.service))
-          .map(([id, service]) => JSON.stringify([id, service]))
-          .sort(),
-      // a service file and the folder of its descendants have the same name
-      rename: () => {
-        let serial = 0;
-        for (const file of listed('realms/alpha/services')) {
-          if (!file.endsWith('.json')) continue;
-          const neutral = `neutral-${++serial}`;
-          const folder = `realms/alpha/services/${file.slice(0, -5)}`;
-          if (fs.existsSync(path.join(tree, folder))) {
-            rename(folder, `realms/alpha/services/${neutral}`);
-          }
-          rename(
-            `realms/alpha/services/${file}`,
-            `realms/alpha/services/${neutral}.json`
-          );
-        }
-      },
-    },
-    {
       family: 'iga workflows',
       arrange: (id = LONG) =>
         facade.cloud.iga.workflow.readWorkflows.mockResolvedValue([
@@ -825,7 +789,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.role.importInternalRoles.mockResolvedValue(undefined);
     facade.idm.connector.importConnectors.mockResolvedValue(undefined);
     facade.script.updateScript.mockResolvedValue({});
-    facade.service.importServices.mockResolvedValue(undefined);
     facade.cloud.iga.workflow.updateWorkflow.mockResolvedValue({});
     facade.secretStore.updateSecretStoreMapping.mockResolvedValue({});
     facade.authz.resourceType.importResourceTypes.mockResolvedValue([]);

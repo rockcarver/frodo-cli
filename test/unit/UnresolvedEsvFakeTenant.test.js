@@ -23,10 +23,10 @@ const {
  * For each command that reaches the library functions that write script text: a script that names a missing ESV is not
  * written, the run goes on with the others and exits with 1 (record 0040), `--allow-failures` alone does not write it
  * and the override does; an ESV that exists needs no override; ESVs that cannot be read refuse as well. The table of
- * the 31 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
+ * the 32 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
  * each; the ten imports and `config push` apps, journeys and scripts are not in it, because the library checks their
  * script text only. A second table shows the paths of `config push all-static` and `config push oauth2-agents` that the
- * library does not check yet (three steps, and the OAuth2 clients): their files are written, which their help says.
+ * library does not check yet (two steps, and the OAuth2 clients): their files are written, which their help says.
  *
  * A placeholder is built from parts here and written to the files of a temporary folder: it is never a literal of this
  * source, which could be imported by accident. No tenant, no secrets, no master key, no terminal; a temporary HOME and
@@ -882,6 +882,17 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       writes: [['PUT', '/openidm/config/schedule/sch1']],
     },
     {
+      command: 'services',
+      files: {
+        'realms/alpha/services/svc.json': {
+          _id: 'svc',
+          _type: { _id: 'svc' },
+          description: MISSING_IN('uses'),
+        },
+      },
+      writes: [['PUT', `${ALPHA}/realm-config/services/svc`]],
+    },
+    {
       command: 'terms-and-conditions',
       files: {
         'terms-conditions/terms-conditions.json': {
@@ -1003,10 +1014,10 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         )
         .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
 
-    it('the table names 31 commands, each of them once, and all of them are commands of config push that have the option', async () => {
-      expect(FILE_SET_COMMANDS).toHaveLength(31);
+    it('the table names 32 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(32);
       const names = FILE_SET_COMMANDS.map(({ command }) => command);
-      expect(new Set(names).size).toBe(31);
+      expect(new Set(names).size).toBe(32);
     });
 
     describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
@@ -1142,18 +1153,6 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         writes: [['PUT', '/openidm/config/managed']],
       },
       {
-        command: 'all-static',
-        step: 'services',
-        files: {
-          'realms/alpha/services/svc.json': {
-            _id: 'svc',
-            _type: { _id: 'svc' },
-            description: uses,
-          },
-        },
-        writes: [['PUT', `${ALPHA}/realm-config/services/svc`]],
-      },
-      {
         command: 'oauth2-agents',
         step: 'OAuth2 clients',
         files: agentFiles('OAuth2Client', 'zion-client', {
@@ -1171,15 +1170,15 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         JSON.stringify(body ?? '').includes(MISSING)
       );
 
-    it('the table names three steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
+    it('the table names two steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
       const names = UNCHECKED_PATHS.map(
         ({ command, step }) => `${command}: ${step}`
       );
-      expect(names).toHaveLength(4);
-      expect(new Set(names).size).toBe(4);
+      expect(names).toHaveLength(3);
+      expect(new Set(names).size).toBe(3);
       expect(
         UNCHECKED_PATHS.filter((row) => row.command === 'all-static')
-      ).toHaveLength(3);
+      ).toHaveLength(2);
     });
 
     describe.each(UNCHECKED_PATHS)('config push $command: $step', (row) => {

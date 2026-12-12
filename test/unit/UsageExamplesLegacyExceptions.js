@@ -113,7 +113,6 @@ export const LEGACY_COMMANDS_WITHOUT_EXAMPLES = [
   'frodo config push restart',
   'frodo config push saml',
   'frodo config push service-objects',
-  'frodo config push services',
   'frodo config push telemetry',
   'frodo config push variables',
   'frodo conn alias add',

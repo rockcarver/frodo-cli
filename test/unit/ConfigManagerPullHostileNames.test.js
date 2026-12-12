@@ -23,9 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The themes, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The themes, the services, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes: the section `hostile spellings`), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes), of ConfigManagerServicesFakeTenant.test.js (the services), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -98,7 +98,6 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const scripts = await ops('FrConfigScriptOps');
-const services = await ops('FrConfigServiceOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
 const saml = await ops('FrConfigSamlOps');
 const agents = await ops('FrConfigOauth2AgentOps');
@@ -494,23 +493,6 @@ const FAMILIES = [
       ),
     run: () => scripts.configManagerExportScripts([], 'alpha'),
     files: (n) => [`realms/alpha/scripts/scripts-config/${n}.json`],
-  },
-  {
-    family: 'services',
-    under: 'realms/alpha/services',
-    arrange: (values) =>
-      facade.service.getFullServices.mockResolvedValue(
-        values.map((id) => ({
-          _id: id,
-          _type: { _id: id },
-          nextDescendents: [{ _id: 'child' }],
-        }))
-      ),
-    run: () => services.configManagerExportServices('alpha'),
-    files: (n) => [
-      `realms/alpha/services/${n}.json`,
-      `realms/alpha/services/${n}/child.json`,
-    ],
   },
   {
     family: 'authz policy sets',
@@ -948,16 +930,6 @@ const REALM_FAMILIES = [
       ]),
     run: () => scripts.configManagerExportScripts([]),
     files: (realm) => [`realms/${realm}/scripts/scripts-config/s.json`],
-  },
-  {
-    family: 'services',
-    derives: true,
-    arrange: () =>
-      facade.service.getFullServices.mockResolvedValue([
-        { _id: 'x', _type: { _id: 'x' } },
-      ]),
-    run: () => services.configManagerExportServices(),
-    files: (realm) => [`realms/${realm}/services/x.json`],
   },
   {
     family: 'authz policy sets',

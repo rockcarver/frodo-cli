@@ -40,7 +40,13 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 const REALMS = ['../escape', '../../escape', '..\\escape', '..', '..C:/escape'];
 
 const COMMANDS = [
-  { command: 'services', fakeOptions: { services: [] }, left: 'services' },
+  {
+    command: 'services',
+    fakeOptions: { services: [] },
+    left: 'services',
+    // the library's finding names the realm: the services are not pulled because no request is sent for it
+    words: 'it is not the name of a realm: a request is never sent for it',
+  },
   { command: 'journeys', fakeOptions: { trees: [] }, left: 'journeys' },
   {
     command: 'scripts',
@@ -168,7 +174,7 @@ suite(
 
     describe.each(COMMANDS)(
       'pull $command',
-      ({ command, fakeOptions, left, written }) => {
+      ({ command, fakeOptions, left, written, words }) => {
         it.each(REALMS.map((realm) => [realm]))(
           'the realm %j is a failure of that realm: exit 1, nothing outside the config folder is touched',
           async (realm) => {
@@ -179,7 +185,8 @@ suite(
 
             expect(code).toBe(1);
             expect(output).toContain(
-              `is not '/', a name or a path of names. Its ${left} are not pulled.`
+              words ??
+                `is not '/', a name or a path of names. Its ${left} are not pulled.`
             );
             expect(snapshot(outer, work)).toEqual(before);
             // the realm of the tenant that is a name is pulled; the other is never asked for anything

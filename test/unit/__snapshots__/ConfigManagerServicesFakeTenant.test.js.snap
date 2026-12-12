@@ -2,7 +2,8 @@
 
 exports[`config pull and push of services against a fake tenant services pull: ForgeOps, DataStoreService in a realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+services 'alpha/DataStoreService': this service is never written to a file set",
   "stdout": "",
 }
 `;
@@ -267,7 +268,7 @@ exports[`config pull and push of services against a fake tenant services pull: a
     "collection": true,
     "name": "T"
   },
-  "host": "\${DS_HOST}"
+  "host": "\\\\\${DS_HOST}"
 }
 ",
   },
@@ -277,10 +278,11 @@ exports[`config pull and push of services against a fake tenant services pull: a
 exports[`config pull and push of services against a fake tenant services pull: a next descendent whose id is a path: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error exporting service alpha/id-repositories
-'..' does not name an object: an id or a name is not a path
-1 of 1 service failed:
-  - alpha/id-repositories: '..' does not name an object: an id or a name is not a path",
+services 'alpha/id-repositories/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+services 'alpha/id-repositories/..': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+2 of 4 services failed:
+  - alpha/id-repositories/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+  - alpha/id-repositories/..: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -297,8 +299,18 @@ exports[`config pull and push of services against a fake tenant services pull: a
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/services/id-repositories/a%2Fb.json": "{
-  "_id": "a/b",
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/ok.json": "{
+  "_id": "ok",
   "_type": {
     "_id": "T",
     "collection": true,
@@ -334,17 +346,9 @@ exports[`config pull and push of services against a fake tenant services pull: a
 exports[`config pull and push of services against a fake tenant services pull: a realm that the tenant does not list: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm charlie
-Error getting charlie realm full service configs
-  Error getting list of charlie realm services
-    Network error:
-      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/charlie/realm-config/services?_action=nextdescendents
-      Status: 404
-      Code: ERR_BAD_REQUEST
-      Reason: Not Found
-      Message: Not Found
+services 'charlie': the realm could not be read (HTTP 404)
 1 of 1 service failed:
-  - realm charlie: Not Found",
+  - charlie: the realm could not be read (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -807,8 +811,8 @@ exports[`config pull and push of services against a fake tenant services pull: a
     "collection": true,
     "name": "placeholder"
   },
-  "escaped": "\\\\\${HOST}",
-  "url": "https://\${HOST}/am"
+  "escaped": "\\\\\\\\\${HOST}",
+  "url": "https://\\\\\${HOST}/am"
 }
 ",
   },
@@ -877,7 +881,6 @@ exports[`config pull and push of services against a fake tenant services pull: a
     "name": "extras"
   },
   "alpha": 2,
-  "location": "realm",
   "zeta": 1
 }
 ",
@@ -888,14 +891,9 @@ exports[`config pull and push of services against a fake tenant services pull: a
 exports[`config pull and push of services against a fake tenant services pull: a service whose id holds a percent sign and a colon: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs: Unable to retrieve data for service 'a%2Fb'
-  Unable to retrieve data for service 'a%2Fb'
-    Error reading service 'a%2Fb'
-      The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.
-      The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.
-1 of 1 service failed:
-  - alpha/a%2Fb: The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.",
+services 'alpha/a%2Fb': the service could not be read
+1 of 3 services failed:
+  - alpha/a%2Fb: the service could not be read",
   "stdout": "",
 }
 `;
@@ -913,21 +911,39 @@ exports[`config pull and push of services against a fake tenant services pull: a
     "POST /json/realms/root/realms/alpha/realm-config/services/a b?_action=nextdescendents",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/services/a b.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "a b",
+    "collection": true,
+    "name": "a b"
+  }
+}
+",
+    "realms/alpha/services/a:b.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "a:b",
+    "collection": true,
+    "name": "a:b"
+  }
+}
+",
+  },
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services pull: a service whose id is a path: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs: Unable to retrieve data for service '..'
-  Unable to retrieve data for service '..'
-    Error reading service '..'
-      The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
-      The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
-1 of 1 service failed:
-  - alpha/..: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).",
+services 'alpha/..': the service could not be read
+services 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+2 of 3 services failed:
+  - alpha/..: the service could not be read
+  - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
 }
 `;
@@ -945,7 +961,18 @@ exports[`config pull and push of services against a fake tenant services pull: a
     "POST /json/realms/root/realms/alpha/realm-config/services/ok?_action=nextdescendents",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/services/ok.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "ok",
+    "collection": true,
+    "name": "ok"
+  }
+}
+",
+  },
 }
 `;
 
@@ -1057,7 +1084,8 @@ exports[`config pull and push of services against a fake tenant services pull: e
 
 exports[`config pull and push of services against a fake tenant services pull: every realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+services 'alpha/DataStoreService': this service is never written to a file set",
   "stdout": "",
 }
 `;
@@ -1172,7 +1200,8 @@ exports[`config pull and push of services against a fake tenant services pull: e
 
 exports[`config pull and push of services against a fake tenant services pull: one realm, files of an earlier pull and a file that is not a service are there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+services 'alpha/DataStoreService': this service is never written to a file set",
   "stdout": "",
 }
 `;
@@ -1261,7 +1290,8 @@ exports[`config pull and push of services against a fake tenant services pull: o
 
 exports[`config pull and push of services against a fake tenant services pull: one realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+services 'alpha/DataStoreService': this service is never written to a file set",
   "stdout": "",
 }
 `;
@@ -1347,19 +1377,7 @@ exports[`config pull and push of services against a fake tenant services pull: o
 
 exports[`config pull and push of services against a fake tenant services pull: one service cannot be read, another one is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs: Unable to retrieve data for service 'oauth-oidc'
-  Unable to retrieve data for service 'oauth-oidc'
-    Error reading service 'oauth-oidc'
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
-1 of 1 service failed:
-  - alpha/oauth-oidc: fake tenant operation failed",
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
   "stdout": "",
 }
 `;
@@ -1367,7 +1385,7 @@ Error getting alpha realm full service configs: Unable to retrieve data for serv
 exports[`config pull and push of services against a fake tenant services pull: one service cannot be read, another one is named: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
@@ -1381,25 +1399,29 @@ exports[`config pull and push of services against a fake tenant services pull: o
     "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+  },
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services pull: one service cannot be read, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs: Unable to retrieve data for service 'oauth-oidc'
-  Unable to retrieve data for service 'oauth-oidc'
-    Error reading service 'oauth-oidc'
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
-1 of 1 service failed:
-  - alpha/oauth-oidc: fake tenant operation failed
+services 'alpha/oauth-oidc': the service could not be read (HTTP 500)
+services 'alpha/DataStoreService': this service is never written to a file set
+1 of 5 services failed:
+  - alpha/oauth-oidc: the service could not be read (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -1422,25 +1444,62 @@ exports[`config pull and push of services against a fake tenant services pull: o
     "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+  },
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services pull: one service cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs: Unable to retrieve data for service 'oauth-oidc'
-  Unable to retrieve data for service 'oauth-oidc'
-    Error reading service 'oauth-oidc'
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
-1 of 1 service failed:
-  - alpha/oauth-oidc: fake tenant operation failed",
+services 'alpha/oauth-oidc': the service could not be read (HTTP 500)
+services 'alpha/DataStoreService': this service is never written to a file set
+1 of 5 services failed:
+  - alpha/oauth-oidc: the service could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -1462,13 +1521,59 @@ exports[`config pull and push of services against a fake tenant services pull: o
     "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+  },
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services pull: the ForgeOps root realm, named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+services 'root/DataStoreService': this service is never written to a file set",
   "stdout": "",
 }
 `;
@@ -1504,7 +1609,8 @@ exports[`config pull and push of services against a fake tenant services pull: t
 
 exports[`config pull and push of services against a fake tenant services pull: the ForgeOps root realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+services 'alpha/DataStoreService': this service is never written to a file set",
   "stdout": "",
 }
 `;
@@ -1659,17 +1765,9 @@ exports[`config pull and push of services against a fake tenant services pull: t
 exports[`config pull and push of services against a fake tenant services pull: the list of the services of a realm cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs
-  Error getting list of alpha realm services
-    Network error:
-      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+services 'alpha': the realm could not be read (HTTP 500)
 1 of 3 services failed:
-  - realm alpha: fake tenant operation failed",
+  - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -1720,17 +1818,9 @@ exports[`config pull and push of services against a fake tenant services pull: t
 exports[`config pull and push of services against a fake tenant services pull: the list of the services of the first realm cannot be read, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs
-  Error getting list of alpha realm services
-    Network error:
-      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents
-      Status: 500
-      Code: ERR_BAD_RESPONSE
-      Reason: Internal Server Error
-      Message: fake tenant operation failed
+services 'alpha': the realm could not be read (HTTP 500)
 1 of 3 services failed:
-  - realm alpha: fake tenant operation failed
+  - alpha: the realm could not be read (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -1782,18 +1872,10 @@ exports[`config pull and push of services against a fake tenant services pull: t
 exports[`config pull and push of services against a fake tenant services pull: the next descendents of a service cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs: Unable to retrieve data for service 'id-repositories'
-  Unable to retrieve data for service 'id-repositories'
-    Error reading service 'id-repositories'
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
-1 of 1 service failed:
-  - alpha/id-repositories: fake tenant operation failed",
+services 'alpha/id-repositories': the service could not be read (HTTP 500)
+services 'alpha/DataStoreService': this service is never written to a file set
+1 of 3 services failed:
+  - alpha/id-repositories: the service could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -1815,7 +1897,32 @@ exports[`config pull and push of services against a fake tenant services pull: t
     "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/services/email.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "email",
+    "collection": true,
+    "name": "email"
+  },
+  "port": 25
+}
+",
+    "realms/alpha/services/oauth-oidc.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "oauth-oidc",
+    "collection": true,
+    "name": "oauth-oidc"
+  },
+  "defaults": {
+    "issueRefreshToken": true
+  }
+}
+",
+  },
 }
 `;
 
@@ -1841,6 +1948,7 @@ exports[`config pull and push of services against a fake tenant services pull: t
 exports[`config pull and push of services against a fake tenant services pull: the service that is named is DataStoreService: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+services 'alpha/DataStoreService': this service is never written to a file set
 Service 'DataStoreService' not found.",
   "stdout": "",
 }
@@ -1870,17 +1978,9 @@ exports[`config pull and push of services against a fake tenant services pull: t
 exports[`config pull and push of services against a fake tenant services pull: the services of a realm that the fake does not know: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs
-  Error getting list of alpha realm services
-    Network error:
-      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents
-      Status: 404
-      Code: ERR_BAD_REQUEST
-      Reason: Not Found
-      Message: Not Found
+services 'alpha': the realm could not be read (HTTP 404)
 1 of 1 service failed:
-  - realm alpha: Not Found",
+  - alpha: the realm could not be read (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -1901,10 +2001,9 @@ exports[`config pull and push of services against a fake tenant services pull: t
 exports[`config pull and push of services against a fake tenant services pull: two next descendents whose ids differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error exporting service alpha/id-repositories
-The path "realms/alpha/services/id-repositories/ONE.json" is the same as "realms/alpha/services/id-repositories/one.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
-1 of 1 service failed:
-  - alpha/id-repositories: The path "realms/alpha/services/id-repositories/ONE.json" is the same as "realms/alpha/services/id-repositories/one.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+services 'alpha/id-repositories/one': another next descendent of the service has the same file name (the name is kept by 'alpha/id-repositories/ONE')
+1 of 3 services failed:
+  - alpha/id-repositories/one: another next descendent of the service has the same file name",
   "stdout": "",
 }
 `;
@@ -1913,38 +2012,6 @@ exports[`config pull and push of services against a fake tenant services pull: t
 {
   "bodies": [],
   "code": 1,
-  "emptyFolders": [],
-  "requests": [
-    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
-    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
-    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
-  ],
-  "untouched": [],
-  "written": {
-    "realms/alpha/services/id-repositories/one.json": "{
-  "_id": "one",
-  "_type": {
-    "_id": "T",
-    "collection": true,
-    "name": "T"
-  }
-}
-",
-  },
-}
-`;
-
-exports[`config pull and push of services against a fake tenant services pull: two next descendents with one id and two types: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.",
-  "stdout": "",
-}
-`;
-
-exports[`config pull and push of services against a fake tenant services pull: two next descendents with one id and two types: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 0,
   "emptyFolders": [],
   "requests": [
     "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
@@ -1963,12 +2030,12 @@ exports[`config pull and push of services against a fake tenant services pull: t
   }
 }
 ",
-    "realms/alpha/services/id-repositories/one.json": "{
-  "_id": "one",
+    "realms/alpha/services/id-repositories/ONE.json": "{
+  "_id": "ONE",
   "_type": {
-    "_id": "T2",
+    "_id": "T",
     "collection": true,
-    "name": "T2"
+    "name": "T"
   }
 }
 ",
@@ -1976,30 +2043,39 @@ exports[`config pull and push of services against a fake tenant services pull: t
 }
 `;
 
+exports[`config pull and push of services against a fake tenant services pull: two next descendents with one id and two types: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
+Error exporting services
+The file set holds the path 'realms/alpha/services/id-repositories/one.json' twice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of services against a fake tenant services pull: two next descendents with one id and two types: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "POST /json/realms/root/realms/alpha/realm-config/services?_action=nextdescendents",
+    "GET /json/realms/root/realms/alpha/realm-config/services/id-repositories",
+    "POST /json/realms/root/realms/alpha/realm-config/services/id-repositories?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of services against a fake tenant services pull: two services cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error reading the services of realm alpha
-Error getting alpha realm full service configs: Unable to retrieve data for service 'oauth-oidc'; Unable to retrieve data for service 'email'
-  Unable to retrieve data for service 'oauth-oidc'
-    Error reading service 'oauth-oidc'
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
-  Unable to retrieve data for service 'email'
-    Error reading service 'email'
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/email
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
-2 of 2 services failed:
-  - alpha/oauth-oidc: fake tenant operation failed
-  - alpha/email: fake tenant operation failed",
+services 'alpha/oauth-oidc': the service could not be read (HTTP 500)
+services 'alpha/email': the service could not be read (HTTP 500)
+services 'alpha/DataStoreService': this service is never written to a file set
+2 of 5 services failed:
+  - alpha/oauth-oidc: the service could not be read (HTTP 500)
+  - alpha/email: the service could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -2021,17 +2097,50 @@ exports[`config pull and push of services against a fake tenant services pull: t
     "POST /json/realms/root/realms/alpha/realm-config/services/DataStoreService?_action=nextdescendents",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/services/id-repositories.json": "{
+  "_id": "",
+  "_rev": "1",
+  "_type": {
+    "_id": "id-repositories",
+    "collection": true,
+    "name": "id-repositories"
+  },
+  "enabled": true,
+  "sessionTimeout": 30
+}
+",
+    "realms/alpha/services/id-repositories/Embedded.json": "{
+  "_id": "Embedded",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  }
+}
+",
+    "realms/alpha/services/id-repositories/OpenDJ.json": "{
+  "_id": "OpenDJ",
+  "_type": {
+    "_id": "LDAPv3ForOpenDS",
+    "collection": true,
+    "name": "LDAPv3ForOpenDS"
+  },
+  "ldapsettings": {
+    "host": "ds.example.com"
+  }
+}
+",
+  },
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services pull: two services whose ids differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull services'. This feature may change without notice.
-Error exporting service alpha/SAME
-The path "realms/alpha/services/SAME.json" is the same as "realms/alpha/services/same.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
+services 'alpha/same': another service has the same file name (the name is kept by 'alpha/SAME')
 1 of 2 services failed:
-  - alpha/SAME: The path "realms/alpha/services/SAME.json" is the same as "realms/alpha/services/same.json" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+  - alpha/same: another service has the same file name",
   "stdout": "",
 }
 `;
@@ -2050,13 +2159,13 @@ exports[`config pull and push of services against a fake tenant services pull: t
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/services/same.json": "{
+    "realms/alpha/services/SAME.json": "{
   "_id": "",
   "_rev": "1",
   "_type": {
-    "_id": "same",
+    "_id": "SAME",
     "collection": true,
-    "name": "same"
+    "name": "SAME"
   }
 }
 ",
@@ -2067,19 +2176,38 @@ exports[`config pull and push of services against a fake tenant services pull: t
 exports[`config pull and push of services against a fake tenant services push: a file that holds a list: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✖ Service import failed.
 Error importing services
-Cannot read properties of undefined (reading '_id')",
+Error processing realms/alpha/services/list.json
+  The file realms/alpha/services/list.json does not hold a JSON object.
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - realms/alpha/services/list.json: The file realms/alpha/services/list.json does not hold a JSON object.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: a file that holds a list: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
   "untouched": [
     "realms/alpha/services/list.json",
     "realms/alpha/services/oauth-oidc.json",
@@ -2091,19 +2219,38 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a file that holds no type: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✖ Service import failed.
 Error importing services
-Cannot read properties of undefined (reading '_id')",
+Error processing realms/alpha/services/typeless.json
+  The file realms/alpha/services/typeless.json holds no _type._id that is a text.
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - realms/alpha/services/typeless.json: The file realms/alpha/services/typeless.json holds no _type._id that is a text.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: a file that holds no type: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
+        "_id": "",
+        "_type": {
+          "_id": "oauth-oidc",
+          "collection": true,
+          "name": "oauth-oidc",
+        },
+        "defaults": {
+          "issueRefreshToken": true,
+        },
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
+  ],
   "untouched": [
     "realms/alpha/services/oauth-oidc.json",
     "realms/alpha/services/typeless.json",
@@ -2115,12 +2262,13 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a file that is not JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-Error reading service alpha/broken
-Error parsing JSON from ./realms/alpha/services/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing services
+Error processing realms/alpha/services/broken.json
+  Error parsing JSON from realms/alpha/services/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 ✖ Service import completed with failures.
 1 of 2 services failed:
-  - alpha/broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - realms/alpha/services/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -2234,7 +2382,12 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a folder of next descendents has no file of its service: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/orphans
+  The folder realms/alpha/services/orphans holds next descendents and there is no file of their service: orphans.json.
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - realms/alpha/services/orphans: The folder realms/alpha/services/orphans holds next descendents and there is no file of their service: orphans.json.",
   "stdout": "",
 }
 `;
@@ -2256,7 +2409,7 @@ exports[`config pull and push of services against a fake tenant services push: a
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
@@ -2329,7 +2482,12 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a link in the folder of a realm leads out of the tree: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error reading the files of the realm bravo
+  The link 'realms/bravo' leads out of the folder of the file set.
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - bravo: The link 'realms/bravo' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
@@ -2351,7 +2509,7 @@ exports[`config pull and push of services against a fake tenant services push: a
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside-services/email.json": "{
@@ -2378,26 +2536,20 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a link in the folder of the services of a realm leads out of the tree: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error reading the files of the realm alpha
+  The link 'realms/alpha/services' leads out of the folder of the file set.
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - alpha: The link 'realms/alpha/services' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: a link in the folder of the services of a realm leads out of the tree: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/email #541a33d796": {
-        "_id": "",
-        "_type": {
-          "_id": "email",
-          "collection": true,
-          "name": "email",
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside-services/email.json": "{
@@ -2410,9 +2562,7 @@ exports[`config pull and push of services against a fake tenant services push: a
 }
 ",
   },
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/email #541a33d796",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services",
   ],
@@ -2423,41 +2573,35 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a next descendent holds an ESV placeholder that the tenant does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing alpha/id-repositories
+  Configuration names an ESV placeholder (&{esv.service.host}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
+    Error reading ESV variables
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/variables
+        Status: 404
+        Code: ERR_BAD_REQUEST
+    Error reading ESV secrets
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/secrets
+        Status: 404
+        Code: ERR_BAD_REQUEST
+The script text or configuration object was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV it names exists, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - alpha/id-repositories: Configuration names an ESV placeholder (&{esv.service.host}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: a next descendent holds an ESV placeholder that the tenant does not have: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
-        "_id": "",
-        "_type": {
-          "_id": "id-repositories",
-          "collection": true,
-          "name": "id-repositories",
-        },
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ab1192b394": {
-        "_id": "one",
-        "_type": {
-          "_id": "T",
-          "collection": true,
-          "name": "T",
-        },
-        "host": "&{esv.service.host}",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ab1192b394",
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "realms/alpha/services/id-repositories.json",
@@ -2471,15 +2615,15 @@ exports[`config pull and push of services against a fake tenant services push: a
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
 Error importing services
-  Error putting alpha realm full service configs
-    Error putting alpha realm full service config id-repositories
-      Error putting descendent 'OpenDJ' of service 'id-repositories'
-        Network error:
-          URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ
-          Status: 500
-          Code: ERR_BAD_RESPONSE
-          Reason: Internal Server Error
-          Message: fake tenant operation failed
+Error processing alpha/id-repositories
+  Error putting alpha realm full service config id-repositories
+    Error putting descendent 'OpenDJ' of service 'id-repositories'
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/id-repositories/LDAPv3ForOpenDS/OpenDJ
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed
 ✖ Service import completed with failures.
 1 of 4 services failed:
   - alpha/id-repositories: fake tenant operation failed",
@@ -2586,7 +2730,12 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a next descendent that holds no id: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/id-repositories.json
+  The file realms/alpha/services/id-repositories/noid.json holds no _id and _type._id that are texts.
+✖ Service import completed with failures.
+1 of 2 services failed:
+  - realms/alpha/services/id-repositories.json: The file realms/alpha/services/id-repositories/noid.json holds no _id and _type._id that are texts.",
   "stdout": "",
 }
 `;
@@ -2594,23 +2743,6 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a next descendent that holds no id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
-        "_id": "",
-        "_type": {
-          "_id": "id-repositories",
-          "collection": true,
-          "name": "id-repositories",
-        },
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/undefined #7db16454b7": {
-        "_type": {
-          "_id": "T",
-        },
-      },
-    },
     {
       "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
         "_id": "",
@@ -2625,11 +2757,9 @@ exports[`config pull and push of services against a fake tenant services push: a
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/undefined #7db16454b7",
     "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
   ],
   "untouched": [
@@ -2645,35 +2775,21 @@ exports[`config pull and push of services against a fake tenant services push: a
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
 Error importing services
-  Error putting alpha realm full service configs
-    Error putting alpha realm full service config id-repositories
-      Cannot read properties of undefined (reading '_id')
+Error processing realms/alpha/services/id-repositories.json
+  The file realms/alpha/services/id-repositories/notype.json holds no _id and _type._id that are texts.
 ✖ Service import completed with failures.
 1 of 1 service failed:
-  - alpha/id-repositories: Cannot read properties of undefined (reading '_id')",
+  - realms/alpha/services/id-repositories.json: The file realms/alpha/services/id-repositories/notype.json holds no _id and _type._id that are texts.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: a next descendent that holds no type: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
-        "_id": "",
-        "_type": {
-          "_id": "id-repositories",
-          "collection": true,
-          "name": "id-repositories",
-        },
-      },
-    },
-  ],
+  "bodies": [],
   "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services/id-repositories.json",
     "realms/alpha/services/id-repositories/notype.json",
@@ -2685,12 +2801,13 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a next descendent that is not JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-Error reading service alpha/id-repositories
-Error parsing JSON from ./realms/alpha/services/id-repositories/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing services
+Error processing realms/alpha/services/id-repositories.json
+  Error parsing JSON from realms/alpha/services/id-repositories/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 ✖ Service import completed with failures.
 1 of 2 services failed:
-  - alpha/id-repositories: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - realms/alpha/services/id-repositories.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -2731,52 +2848,22 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a next descendent whose id is a path: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/id-repositories.json
+  The file realms/alpha/services/id-repositories/slash.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - realms/alpha/services/id-repositories.json: The file realms/alpha/services/id-repositories/slash.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: a next descendent whose id is a path: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
-        "_id": "",
-        "_type": {
-          "_id": "id-repositories",
-          "collection": true,
-          "name": "id-repositories",
-        },
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/ok #18e47bd291": {
-        "_id": "ok",
-        "_type": {
-          "_id": "T",
-          "collection": true,
-          "name": "T",
-        },
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/a/b #852338329d": {
-        "_id": "a/b",
-        "_type": {
-          "_id": "T",
-          "collection": true,
-          "name": "T",
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/ok #18e47bd291",
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/a/b #852338329d",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services/id-repositories.json",
     "realms/alpha/services/id-repositories/ok.json",
@@ -2879,14 +2966,14 @@ exports[`config pull and push of services against a fake tenant services push: a
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
 Error importing services
-  Error putting charlie realm full service configs
-    Error putting charlie realm full service config email
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/charlie/realm-config/services/email
-        Status: 404
-        Code: ERR_BAD_REQUEST
-        Reason: Not Found
-        Message: Not Found
+Error processing charlie/email
+  Error putting charlie realm full service config email
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/charlie/realm-config/services/email
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found
 ✖ Service import completed with failures.
 1 of 2 services failed:
   - charlie/email: Not Found",
@@ -2938,12 +3025,13 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a service by its id that no file holds, a file cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-Error reading service alpha/broken
-Error parsing JSON from ./realms/alpha/services/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+Error importing services
+Error processing realms/alpha/services/broken.json
+  Error parsing JSON from realms/alpha/services/broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 ✖ Service import completed with failures.
 1 of 1 service failed:
-  - alpha/broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  - realms/alpha/services/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -3056,12 +3144,8 @@ exports[`config pull and push of services against a fake tenant services push: a
 exports[`config pull and push of services against a fake tenant services push: a service by its id, a file next to it cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-Error reading service alpha/broken
-Error parsing JSON from ./realms/alpha/services/broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-✖ Service import completed with failures.
-1 of 2 services failed:
-  - alpha/broken: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+The file realms/alpha/services/broken.json cannot be read as the JSON of a service, and the service that was named is in another file, so it was left alone.
+✔ Service import completed.",
   "stdout": "",
 }
 `;
@@ -3083,7 +3167,7 @@ exports[`config pull and push of services against a fake tenant services push: a
       },
     },
   ],
-  "code": 1,
+  "code": 0,
   "emptyFolders": [],
   "requests": [
     "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
@@ -3274,14 +3358,14 @@ exports[`config pull and push of services against a fake tenant services push: a
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
 Error importing services
-  Error putting alpha realm full service configs
-    Error putting alpha realm full service config oauth-oidc
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
+Error processing alpha/oauth-oidc
+  Error putting alpha realm full service config oauth-oidc
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 ✖ Service import completed with failures.
 1 of 6 services failed:
   - alpha/oauth-oidc: fake tenant operation failed",
@@ -3416,14 +3500,14 @@ exports[`config pull and push of services against a fake tenant services push: a
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
 Error importing services
-  Error putting alpha realm full service configs
-    Error putting alpha realm full service config oauth-oidc
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
+Error processing alpha/oauth-oidc
+  Error putting alpha realm full service config oauth-oidc
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 ✖ Service import completed with failures.
 1 of 4 services failed:
   - alpha/oauth-oidc: fake tenant operation failed
@@ -3532,14 +3616,14 @@ exports[`config pull and push of services against a fake tenant services push: a
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
 Error importing services
-  Error putting alpha realm full service configs
-    Error putting alpha realm full service config oauth-oidc
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
+Error processing alpha/oauth-oidc
+  Error putting alpha realm full service config oauth-oidc
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 ✖ Service import completed with failures.
 1 of 4 services failed:
   - alpha/oauth-oidc: fake tenant operation failed",
@@ -3647,14 +3731,14 @@ exports[`config pull and push of services against a fake tenant services push: a
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
 Error importing services
-  Error putting alpha realm full service configs
-    Error putting alpha realm full service config CorsService
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/CorsService
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
+Error processing alpha/CorsService
+  Error putting alpha realm full service config CorsService
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/CorsService
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 ✖ Service import completed with failures.
 1 of 2 services failed:
   - alpha/CorsService: fake tenant operation failed",
@@ -3972,21 +4056,23 @@ exports[`config pull and push of services against a fake tenant services push: e
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
 Error importing services
-  Error putting alpha realm full service configs
-    Error putting alpha realm full service config email
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/email
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
-    Error putting alpha realm full service config oauth-oidc
-      Network error:
-        URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
-        Status: 500
-        Code: ERR_BAD_RESPONSE
-        Reason: Internal Server Error
-        Message: fake tenant operation failed
+Error processing alpha/email
+  Error putting alpha realm full service config email
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/email
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+Error importing services
+Error processing alpha/oauth-oidc
+  Error putting alpha realm full service config oauth-oidc
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/realms/root/realms/alpha/realm-config/services/oauth-oidc
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
 ✖ Service import completed with failures.
 2 of 2 services failed:
   - alpha/email: fake tenant operation failed
@@ -4359,30 +4445,22 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the file of a service holds a member that holds its next descendents: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/id-repositories.json
+  The file realms/alpha/services/id-repositories.json holds a nextDescendents member: the next descendents of a service are the files of its folder.
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - realms/alpha/services/id-repositories.json: The file realms/alpha/services/id-repositories.json holds a nextDescendents member: the next descendents of a service are the files of its folder.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: the file of a service holds a member that holds its next descendents: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
-        "_id": "",
-        "_type": {
-          "_id": "id-repositories",
-          "collection": true,
-          "name": "id-repositories",
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services/id-repositories.json",
   ],
@@ -4428,26 +4506,21 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the file of a service is a link that leads out of the tree: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/email.json
+  Error reading file realms/alpha/services/email.json
+    The link 'realms/alpha/services/email.json' leads out of the folder of the file set.
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - realms/alpha/services/email.json: The link 'realms/alpha/services/email.json' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: the file of a service is a link that leads out of the tree: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/email #541a33d796": {
-        "_id": "",
-        "_type": {
-          "_id": "email",
-          "collection": true,
-          "name": "email",
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside-email.json": "{
@@ -4460,9 +4533,7 @@ exports[`config pull and push of services against a fake tenant services push: t
 }
 ",
   },
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/email #541a33d796",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services/email.json",
   ],
@@ -4510,36 +4581,20 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the folder of the next descendents is a link that leads out of the tree: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/id-repositories.json
+  The link 'realms/alpha/services/id-repositories' leads out of the folder of the file set.
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - realms/alpha/services/id-repositories.json: The link 'realms/alpha/services/id-repositories' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: the folder of the next descendents is a link that leads out of the tree: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
-        "_id": "",
-        "_type": {
-          "_id": "id-repositories",
-          "collection": true,
-          "name": "id-repositories",
-        },
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903": {
-        "_id": "one",
-        "_type": {
-          "_id": "T",
-          "collection": true,
-          "name": "T",
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside-next/one.json": "{
@@ -4552,10 +4607,7 @@ exports[`config pull and push of services against a fake tenant services push: t
 }
 ",
   },
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services/id-repositories",
     "realms/alpha/services/id-repositories.json",
@@ -4614,15 +4666,23 @@ exports[`config pull and push of services against a fake tenant services push: t
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
 Error importing services
-  Error putting alpha realm full service configs
-    Error putting alpha realm full service config ..
-      The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
-    Error putting alpha realm full service config a%2Fb
-      The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.
+Error processing realms/alpha/services/dots.json
+  The file realms/alpha/services/dots.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+Error importing services
+Error processing realms/alpha/services/percent.json
+  The file realms/alpha/services/percent.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+Error importing services
+Error processing realms/alpha/services/query.json
+  The file realms/alpha/services/query.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+Error importing services
+Error processing realms/alpha/services/slash.json
+  The file realms/alpha/services/slash.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
 ✖ Service import completed with failures.
-2 of 5 services failed:
-  - alpha/..: The request was not sent: a segment of its path is "." or ".." (also written as %2e, ..;x, or with blanks around it).
-  - alpha/a%2Fb: The request was not sent: a segment of its path holds a slash that is written as %2f inside the segment.",
+4 of 5 services failed:
+  - realms/alpha/services/dots.json: The file realms/alpha/services/dots.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+  - realms/alpha/services/percent.json: The file realms/alpha/services/percent.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+  - realms/alpha/services/query.json: The file realms/alpha/services/query.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+  - realms/alpha/services/slash.json: The file realms/alpha/services/slash.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
   "stdout": "",
 }
 `;
@@ -4630,26 +4690,6 @@ Error importing services
 exports[`config pull and push of services against a fake tenant services push: the id of a service is a path: what the tenant and the tree saw 1`] = `
 {
   "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/a?b #aa2ae7da62": {
-        "_id": "",
-        "_type": {
-          "_id": "a?b",
-          "collection": true,
-          "name": "a?b",
-        },
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/a/b #87b21b2174": {
-        "_id": "",
-        "_type": {
-          "_id": "a/b",
-          "collection": true,
-          "name": "a/b",
-        },
-      },
-    },
     {
       "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
         "_id": "",
@@ -4667,8 +4707,6 @@ exports[`config pull and push of services against a fake tenant services push: t
   "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/a?b #aa2ae7da62",
-    "PUT /json/realms/root/realms/alpha/realm-config/services/a/b #87b21b2174",
     "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
   ],
   "untouched": [
@@ -4685,30 +4723,22 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the id of a service that is a path is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/slash.json
+  The file realms/alpha/services/slash.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - realms/alpha/services/slash.json: The file realms/alpha/services/slash.json: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: the id of a service that is a path is named: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/a/b #87b21b2174": {
-        "_id": "",
-        "_type": {
-          "_id": "a/b",
-          "collection": true,
-          "name": "a/b",
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/a/b #87b21b2174",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services/slash.json",
   ],
@@ -4783,11 +4813,12 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the settings of a service hold a placeholder that no value fills: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-Error reading service alpha/placeholder
-No value found for placeholder "HOST"
+Error importing services
+Error processing realms/alpha/services/placeholder.json
+  No value found for placeholder "HOST"
 ✖ Service import completed with failures.
 1 of 1 service failed:
-  - alpha/placeholder: No value found for placeholder "HOST"",
+  - realms/alpha/services/placeholder.json: No value found for placeholder "HOST"",
   "stdout": "",
 }
 `;
@@ -4808,30 +4839,35 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: the settings of a service hold an ESV placeholder that the tenant does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing alpha/esv
+  Configuration names an ESV placeholder (&{esv.service.url}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
+    Error reading ESV variables
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/variables
+        Status: 404
+        Code: ERR_BAD_REQUEST
+    Error reading ESV secrets
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/secrets
+        Status: 404
+        Code: ERR_BAD_REQUEST
+The script text or configuration object was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV it names exists, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - alpha/esv: Configuration names an ESV placeholder (&{esv.service.url}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: the settings of a service hold an ESV placeholder that the tenant does not have: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/esv #6f33228301": {
-        "_id": "",
-        "_type": {
-          "_id": "esv",
-          "collection": true,
-          "name": "esv",
-        },
-        "url": "&{esv.service.url}",
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/esv #6f33228301",
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "realms/alpha/services/esv.json",
@@ -4878,33 +4914,28 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: two files that hold one service, the service is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/oauth-copy.json
+  Error reading file realms/alpha/services/oauth-copy.json
+    The file realms/alpha/services/oauth-copy.json holds the same _type._id as the file realms/alpha/services/oauth-oidc.json.
+Error importing services
+Error processing realms/alpha/services/oauth-oidc.json
+  Error reading file realms/alpha/services/oauth-oidc.json
+    The file realms/alpha/services/oauth-oidc.json holds the same _type._id as the file realms/alpha/services/oauth-copy.json.
+✖ Service import completed with failures.
+2 of 2 services failed:
+  - realms/alpha/services/oauth-copy.json: The file realms/alpha/services/oauth-copy.json holds the same _type._id as the file realms/alpha/services/oauth-oidc.json.
+  - realms/alpha/services/oauth-oidc.json: The file realms/alpha/services/oauth-oidc.json holds the same _type._id as the file realms/alpha/services/oauth-copy.json.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: two files that hold one service, the service is named: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
-        "_id": "",
-        "_type": {
-          "_id": "oauth-oidc",
-          "collection": true,
-          "name": "oauth-oidc",
-        },
-        "defaults": {
-          "issueRefreshToken": true,
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services/oauth-copy.json",
     "realms/alpha/services/oauth-oidc.json",
@@ -4916,33 +4947,28 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: two files that hold one service: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/oauth-copy.json
+  Error reading file realms/alpha/services/oauth-copy.json
+    The file realms/alpha/services/oauth-copy.json holds the same _type._id as the file realms/alpha/services/oauth-oidc.json.
+Error importing services
+Error processing realms/alpha/services/oauth-oidc.json
+  Error reading file realms/alpha/services/oauth-oidc.json
+    The file realms/alpha/services/oauth-oidc.json holds the same _type._id as the file realms/alpha/services/oauth-copy.json.
+✖ Service import completed with failures.
+2 of 2 services failed:
+  - realms/alpha/services/oauth-copy.json: The file realms/alpha/services/oauth-copy.json holds the same _type._id as the file realms/alpha/services/oauth-oidc.json.
+  - realms/alpha/services/oauth-oidc.json: The file realms/alpha/services/oauth-oidc.json holds the same _type._id as the file realms/alpha/services/oauth-copy.json.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: two files that hold one service: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44": {
-        "_id": "",
-        "_type": {
-          "_id": "oauth-oidc",
-          "collection": true,
-          "name": "oauth-oidc",
-        },
-        "defaults": {
-          "issueRefreshToken": true,
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/oauth-oidc #f40a3a9b44",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services/oauth-copy.json",
     "realms/alpha/services/oauth-oidc.json",
@@ -4954,52 +4980,22 @@ exports[`config pull and push of services against a fake tenant services push: t
 exports[`config pull and push of services against a fake tenant services push: two next descendents that hold one id and one type: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push services'. This feature may change without notice.
-✔ Service import completed.",
+Error importing services
+Error processing realms/alpha/services/id-repositories.json
+  The file realms/alpha/services/id-repositories/two.json holds a next descendent that another file of the folder holds as well.
+✖ Service import completed with failures.
+1 of 1 service failed:
+  - realms/alpha/services/id-repositories.json: The file realms/alpha/services/id-repositories/two.json holds a next descendent that another file of the folder holds as well.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of services against a fake tenant services push: two next descendents that hold one id and one type: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df": {
-        "_id": "",
-        "_type": {
-          "_id": "id-repositories",
-          "collection": true,
-          "name": "id-repositories",
-        },
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903": {
-        "_id": "one",
-        "_type": {
-          "_id": "T",
-          "collection": true,
-          "name": "T",
-        },
-      },
-    },
-    {
-      "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903": {
-        "_id": "one",
-        "_type": {
-          "_id": "T",
-          "collection": true,
-          "name": "T",
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories #6410eff6df",
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903",
-    "PUT /json/realms/root/realms/alpha/realm-config/services/id-repositories/T/one #ad49233903",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/services/id-repositories.json",
     "realms/alpha/services/id-repositories/one.json",

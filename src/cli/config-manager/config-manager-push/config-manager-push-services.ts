@@ -1,6 +1,9 @@
 import { configManagerImportServices } from '../../../configManagerOps/FrConfigServiceOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
@@ -18,6 +21,21 @@ export default function setup() {
     )
     .multiOp()
     .usesRealm()
+    .writesEsvPlaceholders({ files: true })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the services of the folder ./config to every realm that has a folder of services there:\n` +
+        c.command(`  $ frodo config push services -D ./config ${s.connId}\n`) +
+        `  Push the services of the folder ./config to the realm ${s.realm} only:\n` +
+        c.command(
+          `  $ frodo config push services -D ./config ${s.connId} ${s.realm}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push services -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

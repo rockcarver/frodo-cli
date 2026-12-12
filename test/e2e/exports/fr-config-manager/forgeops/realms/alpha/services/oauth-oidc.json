@@ -388,7 +388,6 @@
     "deviceUserCodeLength": 8
   },
   "location": "/",
-  "nextDescendents": [],
   "pluginsConfig": {
     "accessTokenEnricherClass": "org.forgerock.openam.oauth2.OpenAMScopeValidator",
     "accessTokenModificationPluginType": "SCRIPTED",
