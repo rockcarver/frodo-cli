@@ -235,13 +235,36 @@ function cpuMilliseconds(run: () => void): number {
   return (used.user + used.system) / 1000;
 }
 
-/** The CPU milliseconds of the quickest of some runs (three, or as many as asked). */
-function quickest(run: () => void, runs = 3): number {
-  let best = Infinity;
-  for (let i = 0; i < runs; i++) {
-    best = Math.min(best, cpuMilliseconds(run));
+/**
+ * Whether the CPU time of `run` stays below `limit(baseline)`, where the
+ * baseline is something that takes about as long as a correct `run` and is
+ * timed in the same moments, so that a machine that is slow right now is slow
+ * for both. The two are timed in pairs, the quickest of each so far, and the
+ * first pair that passes ends the test (at most `attempts` pairs). A busy
+ * machine only ever adds time: it can spoil one run or one pair, it cannot make
+ * a `run` that is slow every time quick. So more pairs make a pass likely
+ * for a correct `run` and change nothing for a slow one, which fails after the
+ * last pair. A limit with no baseline (a fixed number of milliseconds) is
+ * what failed on a loaded runner: 106 ms against 100 ms, for a search that
+ * takes 4 to 10 ms on a quiet machine.
+ */
+function expectWithin(
+  baseline: () => void,
+  run: () => void,
+  limit: (baselineMilliseconds: number) => number,
+  attempts = 9
+): void {
+  let base = Infinity;
+  let took = Infinity;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    base = Math.min(base, cpuMilliseconds(baseline));
+    took = Math.min(took, cpuMilliseconds(run));
+    if (took < limit(base)) return;
+    // ten times over the limit after three pairs: not the machine, and every
+    // further run of a search that is that slow takes seconds
+    if (attempt >= 2 && took >= 10 * limit(base)) break;
   }
-  return best;
+  expect(took).toBeLessThan(limit(base));
 }
 
 /** The text of the page between the two marks around the search code. */
@@ -617,40 +640,53 @@ describe('the scorer that reads the query once', () => {
 
   describe('on input made to be slow', () => {
     /**
-     * Quick: under 100 ms of CPU time, or under 60 times what one pass over
-     * the line costs on this machine at this moment. The scorer's search for a
-     * long word takes about 10 such passes; what indexOf takes for the inputs
-     * below is hundreds of passes and more, however fast the machine is. The
-     * time is CPU time (the quickest of three runs), so that a pause of a
-     * loaded machine does not count.
+     * Linear: the search of the word takes time in proportion to the line, not
+     * the length of the word times the length of the line. The baseline is the
+     * same scorer, timed in the same moments, for the same word on a line of
+     * the same length that has none of its letters (`~`): one pass over the
+     * line and nothing else, in whatever state the engine has compiled the
+     * search to right now (without the compiler it takes ten times as long,
+     * which a fixed number of milliseconds cannot allow for). The search on the
+     * slow line takes 2.0 to 3.0 times that pass (the quickest of nine pairs,
+     * six inputs, quiet, loaded and without the compiler), and the limit is 5
+     * times. A search that goes back over the line after every mismatch takes
+     * the word times the line: 600 to 1500 times the pass. The engine's
+     * indexOf, where it is slow for these inputs, takes 110 to 260 times. One
+     * that is 3 times slower on the slow line only takes 7 times and fails too.
+     * The limit is at least 8 ms, for a pass too short to measure.
      */
-    function expectQuick(line: string, run: () => void) {
-      const pass = quickest(() => line.toLowerCase().indexOf('\u0000'));
-      expect(quickest(run)).toBeLessThan(Math.max(100, 60 * pass));
+    function expectLinear(word: string, line: string) {
+      const scorer = createHistoryScorer(word);
+      const control = '~'.repeat(line.length);
+      expectWithin(
+        () => scorer(control, true),
+        () => scorer(line, true),
+        (pass) => Math.max(8, 5 * pass)
+      );
     }
 
     it('says at once that a word of 5000 characters is not in a line of a million characters', () => {
       const line = 'a'.repeat(1_000_000);
       const word = `${'a'.repeat(2500)}b${'a'.repeat(2500)}`;
       expect(scoreHistoryMatch(word, line)).toBeNull();
-      expectQuick(line, () => scoreHistoryMatch(word, line));
+      expectLinear(word, line);
     });
 
     it('says at once that a word of 2000 characters is not in a line of 4 million characters', () => {
       const line = 'a'.repeat(4_000_000);
       const word = `${'a'.repeat(1000)}b${'a'.repeat(1000)}`;
       expect(scoreHistoryMatch(word, line)).toBeNull();
-      expectQuick(line, () => scoreHistoryMatch(word, line));
+      expectLinear(word, line);
     });
 
     it('says at once that a word of 1000 or 2000 characters is not in a line of a million characters', () => {
       const line = 'a'.repeat(1_000_000);
       const word = `${'a'.repeat(1000)}b${'a'.repeat(1000)}`;
       expect(scoreHistoryMatch(word, line)).toBeNull();
-      expectQuick(line, () => scoreHistoryMatch(word, line));
+      expectLinear(word, line);
       const other = `${'a'.repeat(500)}b${'a'.repeat(500)}`;
       expect(scoreHistoryMatch(other, line)).toBeNull();
-      expectQuick(line, () => scoreHistoryMatch(other, line));
+      expectLinear(other, line);
     });
 
     it('leaves a short word to indexOf, however long the lines are', () => {
@@ -666,20 +702,18 @@ describe('the scorer that reads the query once', () => {
         const scorer = createHistoryScorer(word);
         // (this first pass also makes the strings flat, which costs time once)
         expect(lines.every((line) => scorer(line) === null)).toBe(true);
-        const pass = quickest(
+        // the same work as the scorer's when nothing is found, timed in pairs
+        expectWithin(
           () =>
             lines.forEach((line) => {
               const t = line.toLowerCase();
               t.indexOf(word);
               t.indexOf(word[0]);
             }),
-          9
-        );
-        const scoring = quickest(
           () => lines.forEach((line) => scorer(line)),
-          9
+          (pass) => 2.5 * pass + 2,
+          15
         );
-        expect(scoring).toBeLessThan(2.5 * pass + 1);
       }
     });
 
@@ -690,7 +724,7 @@ describe('the scorer that reads the query once', () => {
       // the first a +1, 999 more +6; b after 499,001 skipped: +1 -499,001;
       // 1000 a side by side after it +6 each; no tail
       expect(scoreHistoryMatch(word, line)).toMatchObject({ score: -487005 });
-      expectQuick(line, () => scoreHistoryMatch(word, line));
+      expectLinear(word, line);
     });
 
     it('finds such a word as an exact match at the end of the line', () => {
@@ -702,7 +736,25 @@ describe('the scorer that reads the query once', () => {
       expect(match?.indexes).toHaveLength(1001);
       expect(match?.indexes[0]).toBe(998_999);
       expect(match?.indexes[1000]).toBe(999_999);
-      expectQuick(line, () => scoreHistoryMatch(word, line));
+      expectLinear(word, line);
+    });
+
+    it('builds what it needs for a long word in time in proportion to the word', () => {
+      // the first search of a scorer builds the table of the word (5000 steps
+      // for this word); later searches use it, so the search above leaves it
+      // out of what it times. The baseline is the same scorer with the table
+      // built, over a line as long as the word: the first search takes 2 to 3
+      // times that, a table that takes the square of the word takes 700 times
+      // that or more. The limit is 20 times that and 1 ms.
+      const word = `${'a'.repeat(2500)}b${'a'.repeat(2500)}`;
+      const line = '~'.repeat(word.length + 1);
+      const scorer = createHistoryScorer(word);
+      expect(scorer(line)).toBeNull();
+      expectWithin(
+        () => scorer(line),
+        () => createHistoryScorer(word)(line),
+        (pass) => 20 * pass + 1
+      );
     });
 
     it('scores a word repeated 2000 times as often as it is repeated, for the price of one', () => {
@@ -713,9 +765,10 @@ describe('the scorer that reads the query once', () => {
       const query = Array.from({ length: 2000 }, () => 'abc').join(' ');
       const many = scoreHistoryMatch(query, line);
       expect(many).toEqual({ score: 2000 * -999_998, indexes: once?.indexes });
-      const single = quickest(() => scoreHistoryMatch('abc', line));
-      expect(quickest(() => scoreHistoryMatch(query, line))).toBeLessThan(
-        Math.max(100, 50 * single)
+      expectWithin(
+        () => scoreHistoryMatch('abc', line),
+        () => scoreHistoryMatch(query, line),
+        (single) => Math.max(100, 50 * single)
       );
     });
   });
@@ -1244,9 +1297,10 @@ describe('the history search of the web console page', () => {
       // the same list as for one word: every score is 2000 times as large
       const repeated = Array.from({ length: 2000 }, () => 'frodo').join(' ');
       expect(page.list(repeated)).toEqual(page.list('frodo'));
-      const single = quickest(() => page.list('frodo'));
-      expect(quickest(() => page.list(repeated))).toBeLessThan(
-        Math.max(200, 20 * single)
+      expectWithin(
+        () => page.list('frodo'),
+        () => page.list(repeated),
+        (single) => Math.max(200, 20 * single)
       );
     });
 
