@@ -2,7 +2,9 @@
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: ForgeOps, every realm including the root realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+◜ Exporting scripts...
+[2K[1A[2K[G✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -161,7 +163,9 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: ForgeOps, the root realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+◜ Exporting scripts...
+[2K[1A[2K[G✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -201,7 +205,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a default script is pulled like any other: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -262,7 +267,8 @@ var zion = 1;
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix and --verbose: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Exporting scripts",
+Exporting scripts
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -304,6 +310,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha': the realm could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
@@ -347,7 +354,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that names a script that is not JavaScript: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -367,7 +375,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that names no script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -389,6 +398,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': one of its files has the same name as a file of another object (the name is kept by 'alpha/aaaaaaaa-0000-4000-8000-000000000001')
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: one of its files has the same name as a file of another object",
   "stdout": "",
@@ -431,7 +441,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix with a different case: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -451,7 +462,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and another script is refused by the pull: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -492,7 +504,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, one realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -555,6 +568,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts '..': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - ..: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -598,7 +612,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a realm that holds no script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -642,6 +657,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'nosuch': the realm could not be read (HTTP 404)
+✖ Finished exporting scripts with errors.
 1 of 1 file failed:
   - nosuch: the realm could not be read (HTTP 404)",
   "stdout": "",
@@ -665,6 +681,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'a/b': the realm could not be read (HTTP 404)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - a/b: the realm could not be read (HTTP 404)",
   "stdout": "",
@@ -711,6 +728,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -755,7 +773,8 @@ var zion = 1;
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id in the root realm of a Cloud tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-The root realm of a Cloud tenant has no scripts: nothing to pull for 'aaaaaaaa-0000-4000-8000-000000000003'.",
+The root realm of a Cloud tenant has no scripts: nothing to pull for 'aaaaaaaa-0000-4000-8000-000000000003'.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -774,7 +793,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id of another realm: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script with id 'bbbbbbbb-0000-4000-8000-000000000001' not found in realm 'alpha'.",
+Script with id 'bbbbbbbb-0000-4000-8000-000000000001' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
   "stdout": "",
 }
 `;
@@ -795,7 +815,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that is not JavaScript: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script 'aaaaaaaa-0000-4000-8000-000000000005' is not a JavaScript script and cannot be exported.",
+Script 'aaaaaaaa-0000-4000-8000-000000000005' is not a JavaScript script and cannot be exported.
+✖ Finished exporting scripts with errors.",
   "stdout": "",
 }
 `;
@@ -817,6 +838,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 1 file failed:
   - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -839,7 +861,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that the realm does not have and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script with id 'aaaaaaaa-0000-4000-8000-0000000000aa' not found in realm 'alpha'.",
+Script with id 'aaaaaaaa-0000-4000-8000-0000000000aa' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
   "stdout": "",
 }
 `;
@@ -860,7 +883,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id that the realm does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script with id 'aaaaaaaa-0000-4000-8000-0000000000aa' not found in realm 'alpha'.",
+Script with id 'aaaaaaaa-0000-4000-8000-0000000000aa' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
   "stdout": "",
 }
 `;
@@ -882,6 +906,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha': the realm could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
 1 of 1 file failed:
   - alpha: the realm could not be read (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
@@ -906,6 +931,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha': the realm could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
 1 of 1 file failed:
   - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
@@ -928,7 +954,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id without a realm that is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Error: for a named script, specify a single realm",
+✖ Error: for a named script, specify a single realm",
   "stdout": "",
 }
 `;
@@ -948,7 +974,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id, and another script is refused by the pull: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -989,7 +1016,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id, and the name of another script holds the same words: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1029,7 +1057,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id, the realm in the environment: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1069,7 +1098,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1110,7 +1140,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name and --verbose: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Exporting script "Library Script".",
+Exporting script "Library Script".
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1150,7 +1181,9 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name in the root realm of ForgeOps: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+◜ Exporting scripts...
+[2K[1A[2K[G✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1191,7 +1224,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name in the root realm of a Cloud tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-The root realm of a Cloud tenant has no scripts: nothing to pull for 'Library Script'.",
+The root realm of a Cloud tenant has no scripts: nothing to pull for 'Library Script'.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1210,7 +1244,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that is not JavaScript and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script 'Groovy Matrix' not found in realm 'alpha'.",
+Script 'Groovy Matrix' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
   "stdout": "",
 }
 `;
@@ -1231,7 +1266,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that is not JavaScript: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script 'Groovy Matrix' not found in realm 'alpha'.",
+Script 'Groovy Matrix' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
   "stdout": "",
 }
 `;
@@ -1253,6 +1289,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
 1 of 1 file failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
@@ -1275,7 +1312,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that the realm does not have and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script 'Nothing There' not found in realm 'alpha'.",
+Script 'Nothing There' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
   "stdout": "",
 }
 `;
@@ -1296,7 +1334,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that the realm does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Script 'Nothing There' not found in realm 'alpha'.",
+Script 'Nothing There' not found in realm 'alpha'.
+✖ Finished exporting scripts with errors.",
   "stdout": "",
 }
 `;
@@ -1316,7 +1355,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that two scripts have in two contexts: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1378,6 +1418,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-0000000000ff': one of its files has the same name as a file of another object (the name is kept by 'alpha/aaaaaaaa-0000-4000-8000-000000000001')
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-0000000000ff: one of its files has the same name as a file of another object",
   "stdout": "",
@@ -1420,7 +1461,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name whose lookup fails: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1461,7 +1503,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name without a realm that is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Error: for a named script, specify a single realm",
+✖ Error: for a named script, specify a single realm",
   "stdout": "",
 }
 `;
@@ -1481,7 +1523,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name, and another script is refused by the pull: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1522,7 +1565,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name, the realm in the environment: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1562,7 +1606,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1602,7 +1647,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "%2e%2e": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1664,6 +1710,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
@@ -1708,6 +1755,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
@@ -1750,7 +1798,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "../x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1810,7 +1859,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "/etc/x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1870,7 +1920,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "C:\\\\x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -1932,6 +1983,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
@@ -1974,7 +2026,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a ": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2034,7 +2087,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a.": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2094,7 +2148,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a\\\\b": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2154,7 +2209,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "a\\nb": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2216,6 +2272,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
@@ -2258,7 +2315,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script named "éé": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2318,7 +2376,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "%2e%2e": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2380,6 +2439,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
@@ -2424,6 +2484,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
@@ -2466,7 +2527,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "../x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2526,7 +2588,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "/etc/x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2586,7 +2649,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "C:\\\\x": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2646,7 +2710,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "CON": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2706,7 +2771,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a ": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2766,7 +2832,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a.": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2826,7 +2893,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a\\\\b": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2886,7 +2954,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "a\\nb": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -2946,7 +3015,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "nul.txt": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -3006,7 +3076,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script of the context "éé": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -3066,7 +3137,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose context holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -3128,6 +3200,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/x\${Y}z': its id holds a placeholder opener: an id is never filled from a placeholder
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/x\${Y}z: its id holds a placeholder opener: an id is never filled from a placeholder",
   "stdout": "",
@@ -3172,6 +3245,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/a/b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/a/b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3216,6 +3290,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/%2e%2e': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/%2e%2e: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3260,6 +3335,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/.': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/.: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3304,6 +3380,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/..': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/..: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3348,6 +3425,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/../x': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/../x: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3392,6 +3470,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha//etc/x': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha//etc/x: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3436,6 +3515,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/C:\\x': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/C:\\x: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3478,7 +3558,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "CON": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -3540,6 +3621,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/a ': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/a : its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3582,7 +3664,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "a.": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -3644,6 +3727,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/a\\b': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/a\\b: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3688,6 +3772,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/a\\u000ab': its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/a\\u000ab: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end)",
   "stdout": "",
@@ -3730,7 +3815,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "nul.txt": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -3790,7 +3876,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is "éé": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -3850,7 +3937,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose id is very long: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -3910,7 +3998,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose language is missing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -3970,7 +4059,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose name holds a backslash and a percent sign: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4030,7 +4120,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose name holds a slash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4092,6 +4183,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its name or its context is not a name that a file can have
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: its name or its context is not a name that a file can have",
   "stdout": "",
@@ -4134,7 +4226,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script whose name is very long: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4194,7 +4287,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script with members that a pull keeps and members that it drops: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4241,6 +4335,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': its script is not a text
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: its script is not a text",
   "stdout": "",
@@ -4283,7 +4378,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: every realm and --allow-failures: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4423,7 +4519,8 @@ var zion = 1;
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: every realm and --verbose: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-Exporting scripts",
+Exporting scripts
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4562,7 +4659,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: every realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4701,7 +4799,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: ids of 250 and 251 bytes (the configuration file is the id and \`.json\`): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4760,7 +4859,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: names of 252 and 253 bytes (the text file is the name and \`.js\`): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4819,7 +4919,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: no realm holds a script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4841,7 +4942,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: one realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -4940,7 +5042,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: prefixes, every realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -5039,7 +5142,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: texts that end differently: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -5138,7 +5242,8 @@ crlf
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the file of a configuration is a link out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -5182,7 +5287,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the file of a configuration is read-only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -5226,6 +5332,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error exporting scripts
 Error writing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json
   The path 'realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json' is a folder, not a file.
+✖ Finished exporting scripts with errors.
 1 of 8 files failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json: The path 'realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json' is a folder, not a file.
 The exit code stays 0 because --allow-failures was given.",
@@ -5314,6 +5421,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error exporting scripts
 Error writing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json
   The path 'realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json' is a folder, not a file.
+✖ Finished exporting scripts with errors.
 1 of 8 files failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json: The path 'realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json' is a folder, not a file.",
   "stdout": "",
@@ -5401,6 +5509,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error exporting scripts
 Error writing realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js
   The path 'realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js' is a folder, not a file.
+✖ Finished exporting scripts with errors.
 1 of 8 files failed:
   - realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js: The path 'realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js' is a folder, not a file.",
   "stdout": "",
@@ -5498,7 +5607,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the files of a script are replaced and the files of another are left as they are: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -5552,6 +5662,7 @@ Error writing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000
   The path 'realms/alpha/scripts/scripts-config' is a file, not a folder.
 Error creating the folder realms/alpha/scripts/scripts-config
   The path 'realms/alpha/scripts/scripts-config' is a file, not a folder.
+✖ Finished exporting scripts with errors.
 4 of 8 files failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json: The path 'realms/alpha/scripts/scripts-config' is a file, not a folder.
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The path 'realms/alpha/scripts/scripts-config' is a file, not a folder.
@@ -5601,6 +5712,7 @@ Error writing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000
   The link 'realms/alpha/scripts/scripts-config' leads out of the folder of the file set.
 Error creating the folder realms/alpha/scripts/scripts-config
   The link 'realms/alpha/scripts/scripts-config' leads out of the folder of the file set.
+✖ Finished exporting scripts with errors.
 4 of 8 files failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json: The link 'realms/alpha/scripts/scripts-config' leads out of the folder of the file set.
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The link 'realms/alpha/scripts/scripts-config' leads out of the folder of the file set.
@@ -5642,7 +5754,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the folders hold a stray file and a script that the tenant no longer has: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -5745,7 +5858,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the other realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -5806,6 +5920,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts '%2e%2e': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - %2e%2e: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -5851,6 +5966,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts '.': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - .: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -5896,6 +6012,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts '..': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - ..: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -5941,6 +6058,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts '../x': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - ../x: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -5986,6 +6104,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'etc/x': the realm could not be read (HTTP 404)
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - etc/x: the realm could not be read (HTTP 404)",
   "stdout": "",
@@ -6032,6 +6151,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'C:\\x': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - C:\\x: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -6075,7 +6195,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "CON": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -6139,6 +6260,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'a ': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - a : it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -6182,7 +6304,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "a.": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -6246,6 +6369,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'a\\b': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - a\\b: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -6291,6 +6415,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'a\\u000ab': it is not the name of a realm: a request is never sent for it
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - a\\u000ab: it is not the name of a realm: a request is never sent for it",
   "stdout": "",
@@ -6334,7 +6459,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "nul.txt": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -6396,7 +6522,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm "éé": what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -6458,7 +6585,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the realm is named root: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -6501,6 +6629,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'realms': the list of realms could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
 1 of 1 file failed:
   - realms: the list of realms could not be read (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
@@ -6525,6 +6654,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'realms': the list of realms could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
 1 of 1 file failed:
   - realms: the list of realms could not be read (HTTP 500)",
   "stdout": "",
@@ -6547,7 +6677,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the root realm is named (a Cloud tenant has no scripts there): what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-scripts 'root': the root realm of a Cloud deployment has no objects of this type",
+scripts 'root': the root realm of a Cloud deployment has no objects of this type
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -6566,7 +6697,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the root realm is named and the environment names another realm: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-scripts 'root': the root realm of a Cloud deployment has no objects of this type",
+scripts 'root': the root realm of a Cloud deployment has no objects of this type
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -6586,6 +6718,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha': the realm could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
 1 of 5 files failed:
   - alpha: the realm could not be read (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
@@ -6651,6 +6784,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha': the realm could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
 1 of 5 files failed:
   - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
@@ -6715,6 +6849,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha': the realm could not be read (HTTP 500)
+✖ Finished exporting scripts with errors.
 1 of 1 file failed:
   - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
@@ -6736,7 +6871,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: the text of a script holds a placeholder and an escaped one: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -6778,6 +6914,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'collide': another realm has the same file name (the name is kept by 'Collide')
+✖ Finished exporting scripts with errors.
 1 of 5 files failed:
   - collide: another realm has the same file name",
   "stdout": "",
@@ -6844,6 +6981,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': one of its files has the same name as a file of another object (the name is kept by 'alpha/aaaaaaaa-0000-4000-8000-000000000001')
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: one of its files has the same name as a file of another object",
   "stdout": "",
@@ -6888,6 +7026,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 scripts 'alpha/aaaaaaaa-0000-4000-8000-000000000002': one of its files has the same name as a file of another object (the name is kept by 'alpha/aaaaaaaa-0000-4000-8000-000000000001')
+✖ Finished exporting scripts with errors.
 1 of 3 files failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: one of its files has the same name as a file of another object",
   "stdout": "",
@@ -6930,7 +7069,8 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: two scripts with one name in two contexts: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
   "stdout": "",
 }
 `;
@@ -6990,7 +7130,9 @@ var zion = 1;
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: ForgeOps, every realm including the root realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+◜ Importing scripts...
+[2K[1A[2K[G✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -7151,7 +7293,9 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: ForgeOps, the root realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+◜ Importing scripts...
+[2K[1A[2K[G✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -7209,6 +7353,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/broken.json
   Error parsing JSON from realms/alpha/scripts/scripts-config/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Finished importing scripts with errors.
 1 of 3 scripts failed:
   - realms/alpha/scripts/scripts-config/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
@@ -7272,7 +7417,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a configuration with a placeholder that -E fills: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -7317,6 +7463,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json
   No value found for placeholder "ZION_NOT_SET"
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json: No value found for placeholder "ZION_NOT_SET"",
   "stdout": "",
@@ -7361,7 +7508,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a configuration with an escaped placeholder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -7402,7 +7550,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a default script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -7463,7 +7612,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a description that names an ESV: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -7508,6 +7658,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/list.json
   The file realms/alpha/scripts/scripts-config/list.json holds no _id.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/list.json: The file realms/alpha/scripts/scripts-config/list.json holds no _id.",
   "stdout": "",
@@ -7551,7 +7702,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a file that holds a revision and an export member: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -7601,6 +7753,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/broken.json
   Error parsing JSON from realms/alpha/scripts/scripts-config/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
 The exit code stays 0 because --allow-failures was given.",
@@ -7650,6 +7803,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/broken.json
   Error parsing JSON from realms/alpha/scripts/scripts-config/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
@@ -7697,6 +7851,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json does not hold an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
   "stdout": "",
@@ -7745,6 +7900,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json holds an _id that is empty or not a text.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json holds an _id that is empty or not a text.",
   "stdout": "",
@@ -7789,7 +7945,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a file whose name differs from the id that it holds: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -7834,6 +7991,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: the script has no name that is a text and not blank.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: the script has no name that is a text and not blank.",
   "stdout": "",
@@ -7882,6 +8040,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: its script is not a reference to a file.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: its script is not a reference to a file.",
   "stdout": "",
@@ -7930,6 +8089,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script cannot be read: it refers to a file by a name that holds a placeholder, and a reference never does: a pull writes every \`\${\` escaped.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script cannot be read: it refers to a file by a name that holds a placeholder, and a reference never does: a pull writes every \`\${\` escaped.",
   "stdout": "",
@@ -7978,6 +8138,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -8026,6 +8187,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -8075,6 +8237,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: its script is not a reference to a file.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: its script is not a reference to a file.",
   "stdout": "",
@@ -8124,6 +8287,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   Error reading the file of the script
     The path 'realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js' is a directory, not a file.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The path 'realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/Scripted Decision.js' is a directory, not a file.",
   "stdout": "",
@@ -8171,6 +8335,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file of the script does not exist.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file of the script does not exist.",
   "stdout": "",
@@ -8218,6 +8383,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: the script has no name that is a text and not blank.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: the script has no name that is a text and not blank.
 The exit code stays 0 because --allow-failures was given.",
@@ -8267,6 +8433,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: the script has no name that is a text and not blank.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: the script has no name that is a text and not blank.",
   "stdout": "",
@@ -8315,6 +8482,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: the script has no name that is a text and not blank.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: the script has no name that is a text and not blank.",
   "stdout": "",
@@ -8363,6 +8531,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json holds no _id.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json holds no _id.",
   "stdout": "",
@@ -8411,6 +8580,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: its script is not a reference to a file.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: its script is not a reference to a file.",
   "stdout": "",
@@ -8459,6 +8629,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: its script is not a reference to a file.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json cannot be used: its script is not a reference to a file.",
   "stdout": "",
@@ -8503,7 +8674,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files and --force-update: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -8536,7 +8708,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files that is empty: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -8569,7 +8742,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files that matches nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -8602,7 +8776,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files, a name and a broken file that the filter leaves out: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -8645,7 +8820,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files, a part of a path: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -8716,7 +8892,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files, an exact path: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -8770,7 +8947,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files, and a name that the filter leaves out: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-Script "Library Script" not found in the script config of realm alpha.",
+Script "Library Script" not found in the script config of realm alpha.
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -8803,7 +8981,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a filter of the files, two entries: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -8879,6 +9058,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/named.json
   Error reading file realms/alpha/scripts/scripts-config/named.json
     The path 'realms/alpha/scripts/scripts-config/named.json' is a directory, not a file.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/named.json: The path 'realms/alpha/scripts/scripts-config/named.json' is a directory, not a file.",
   "stdout": "",
@@ -8921,7 +9101,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a folder of the configurations that holds no file: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -8939,7 +9120,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a realm folder that holds a file and no folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -8982,7 +9164,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a realm that has a folder but no folder of scripts, among others: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-Warning: no script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config",
+Warning: no script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9032,6 +9215,7 @@ Error processing nosuch/aaaaaaaa-0000-4000-8000-000000000002
       URL: http://127.0.0.1:<port>/am/json/realms/root/realms/nosuch/scripts/aaaaaaaa-0000-4000-8000-000000000002
       Status: 404
       Code: ERR_BAD_REQUEST
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - nosuch/aaaaaaaa-0000-4000-8000-000000000002: Request failed with status code 404",
   "stdout": "",
@@ -9098,6 +9282,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json
   The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json cannot be used: the script has no name that is a text and not blank.
+✖ Finished importing scripts with errors.
 1 of 1 script failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000003.json cannot be used: the script has no name that is a text and not blank.",
   "stdout": "",
@@ -9122,7 +9307,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id that is in a file of another name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9170,6 +9356,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/broken.json
   Error parsing JSON from realms/alpha/scripts/scripts-config/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Finished importing scripts with errors.
 1 of 1 script failed:
   - realms/alpha/scripts/scripts-config/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
@@ -9193,7 +9380,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id that is not JavaScript: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9237,7 +9425,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id that the realm does not have and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-Script with id 'aaaaaaaa-0000-4000-8000-0000000000aa' not found in the script config of realm alpha.",
+Script with id 'aaaaaaaa-0000-4000-8000-0000000000aa' not found in the script config of realm alpha.
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -9271,7 +9460,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id that the realm does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-Script with id 'aaaaaaaa-0000-4000-8000-0000000000aa' not found in the script config of realm alpha.",
+Script with id 'aaaaaaaa-0000-4000-8000-0000000000aa' not found in the script config of realm alpha.
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -9304,7 +9494,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id whose id is very long and whose file has another name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9348,7 +9539,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id without a realm that is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-For a named script, specify a single realm",
+✖ For a named script, specify a single realm",
   "stdout": "",
 }
 `;
@@ -9382,7 +9573,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id, and another file cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-The file realms/alpha/scripts/scripts-config/broken.json cannot be read as the JSON of a script, and the script that was named is in another file, so it was left alone.",
+The file realms/alpha/scripts/scripts-config/broken.json cannot be read as the JSON of a script, and the script that was named is in another file, so it was left alone.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9426,7 +9618,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id, and the folder of the realms holds one realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9469,7 +9662,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id, and the id of another script starts with it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9512,7 +9706,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id, and the name of another script is that id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9555,7 +9750,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id, the realm in the environment: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9608,7 +9804,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9661,7 +9858,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name and --force-update: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9713,7 +9911,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name and its alias: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9767,7 +9966,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name in a realm that has no folder of scripts: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-No script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config",
+No script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -9788,7 +9988,9 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name in the root realm of ForgeOps: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+◜ Importing scripts...
+[2K[1A[2K[G✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -9842,7 +10044,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name in the root realm of a Cloud tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-Script "Root Script" not found in the script config of realm root.",
+Script "Root Script" not found in the script config of realm root.
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -9880,6 +10083,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/broken.json
   Error parsing JSON from realms/alpha/scripts/scripts-config/broken.json
     The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+✖ Finished importing scripts with errors.
 1 of 1 script failed:
   - realms/alpha/scripts/scripts-config/broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
@@ -9904,7 +10108,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that the realm does not have and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-Script "Nothing There" not found in the script config of realm alpha.",
+Script "Nothing There" not found in the script config of realm alpha.
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -9938,7 +10143,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that the realm does not have: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-Script "Nothing There" not found in the script config of realm alpha.",
+Script "Nothing There" not found in the script config of realm alpha.
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -9971,7 +10177,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name that two files hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10032,7 +10239,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name without a realm that is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-For a named script, specify a single realm",
+✖ For a named script, specify a single realm",
   "stdout": "",
 }
 `;
@@ -10066,7 +10273,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name, and another file cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-The file realms/alpha/scripts/scripts-config/broken.json cannot be read as the JSON of a script, and the script that was named is in another file, so it was left alone.",
+The file realms/alpha/scripts/scripts-config/broken.json cannot be read as the JSON of a script, and the script that was named is in another file, so it was left alone.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10110,7 +10318,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name, and another script has a blank name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10155,7 +10364,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
 Warning: no script config defined in realm alpha. Expecting directory ./realms/alpha/scripts/scripts-config
-Script "Library Script" not found in the script config of realm alpha.",
+Script "Library Script" not found in the script config of realm alpha.
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -10175,7 +10385,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name, and the folder of the realms holds one realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10218,7 +10429,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name, and the name of another script is the id of the first: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10261,7 +10473,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name, the realm in the environment: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10314,7 +10527,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script by name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10367,7 +10581,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script that is not JavaScript: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10428,7 +10643,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a script that the tenant does not hold: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10489,7 +10705,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a stray file and a folder in the folder of the configurations: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10532,7 +10749,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a text that names an ESV and --allow-unresolved-esv is given: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10573,7 +10791,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a text that names an ESV and the tenant holds it: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10622,6 +10841,7 @@ Error processing alpha/aaaaaaaa-0000-4000-8000-000000000002
   Error updating alpha realm script
     Script text names an ESV that does not exist in this tenant: &{esv.zion.secret} (id esv-zion-secret).
 The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: Script text names an ESV that does not exist in this tenant: &{esv.zion.secret} (id esv-zion-secret).",
   "stdout": "",
@@ -10685,6 +10905,7 @@ Error processing alpha/aaaaaaaa-0000-4000-8000-000000000002
           Status: 404
           Code: ERR_BAD_REQUEST
 The script text or configuration object was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV it names exists, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+✖ Finished importing scripts with errors.
 1 of 1 script failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: Script text names an ESV placeholder (&{esv.zion.secret}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.",
   "stdout": "",
@@ -10711,7 +10932,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: a text with a placeholder that is left as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10752,7 +10974,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: after a pull of the same tenant: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10784,7 +11007,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: every realm and --force-update: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -10934,7 +11158,8 @@ Different script exists in remote. Attempting update...
 Comparing script with remote...
 Different script exists in remote. Attempting update...
 Comparing script with remote...
-Different script exists in remote. Attempting update...",
+Different script exists in remote. Attempting update...
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -11077,7 +11302,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: every realm, a name clash on one script: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -11172,7 +11398,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: every realm, a script whose id is very long and whose file has another name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -11233,7 +11460,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: every realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -11377,7 +11605,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: one realm that has a folder but no folder of scripts: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-No script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config",
+No script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -11400,7 +11629,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: one realm that has no folder and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-No script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config",
+No script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -11422,7 +11652,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: one realm that has no folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-No script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config",
+No script config defined in realm bravo. Expecting directory ./realms/bravo/scripts/scripts-config
+✖ Finished importing scripts with errors.",
   "stdout": "",
 }
 `;
@@ -11443,7 +11674,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: one realm: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -11550,7 +11782,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: texts that end differently and a text that is valid base64: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -11656,6 +11889,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json
   Error reading file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json
     The link 'realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json' leads out of the folder of the file set.
+✖ Finished importing scripts with errors.
 1 of 1 script failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json: The link 'realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json' leads out of the folder of the file set.",
   "stdout": "",
@@ -11697,7 +11931,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the file of a configuration is read-only: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -11743,6 +11978,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json
   Error reading the file of the script
     The link 'realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js' leads out of the folder of the file set.
+✖ Finished importing scripts with errors.
 1 of 1 script failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json: The link 'realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js' leads out of the folder of the file set.",
   "stdout": "",
@@ -11775,6 +12011,7 @@ Error processing realms/bravo/scripts/scripts-config
   Error reading the folder realms/bravo/scripts/scripts-config
     Error listing the folder realms/bravo/scripts/scripts-config
       The link 'realms/bravo' leads out of the folder of the file set.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/bravo/scripts/scripts-config: The link 'realms/bravo' leads out of the folder of the file set.",
   "stdout": "",
@@ -11845,6 +12082,7 @@ Error processing realms/alpha/scripts/scripts-config
   Error reading the folder realms/alpha/scripts/scripts-config
     Error listing the folder realms/alpha/scripts/scripts-config
       The link 'realms/alpha/scripts/scripts-config' leads out of the folder of the file set.
+✖ Finished importing scripts with errors.
 1 of 1 script failed:
   - realms/alpha/scripts/scripts-config: The link 'realms/alpha/scripts/scripts-config' leads out of the folder of the file set.",
   "stdout": "",
@@ -11886,7 +12124,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the folder of the realms holds nothing: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -11906,7 +12145,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
 Error importing scripts
-The path 'realms' is a file, not a directory.",
+The path 'realms' is a file, not a directory.
+✖ Error importing scripts",
   "stdout": "",
 }
 `;
@@ -11927,7 +12167,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the folder of the realms is missing and failures are allowed: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-There is no 'realms' folder in '.', so there are no scripts to push.",
+✖ There is no 'realms' folder in '.', so there are no scripts to push.",
   "stdout": "",
 }
 `;
@@ -11946,7 +12186,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the folder of the realms is missing: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
-There is no 'realms' folder in '.', so there are no scripts to push.",
+✖ There is no 'realms' folder in '.', so there are no scripts to push.",
   "stdout": "",
 }
 `;
@@ -11968,6 +12208,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12017,6 +12258,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12066,6 +12308,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12115,6 +12358,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12164,6 +12408,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12213,6 +12458,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12262,6 +12508,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12311,6 +12558,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12360,6 +12608,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12409,6 +12658,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json
   the script refers to a file that is not inside the folder of the scripts.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: the script refers to a file that is not inside the folder of the scripts.",
   "stdout": "",
@@ -12454,7 +12704,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the root realm is named (a Cloud tenant has no scripts there): what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -12487,7 +12738,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the root realm is named root: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -12520,7 +12772,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the tenant already holds the scripts as they are and --force-update: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -12579,7 +12832,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the tenant already holds the scripts as they are: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -12605,7 +12859,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the tenant answers that the name is taken, twice: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -12662,7 +12917,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the tenant cannot be asked for the script that is there: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -12703,7 +12959,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the tenant cannot list the realms: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -12744,7 +13001,8 @@ exports[`the scripts of config pull and config push against a fake tenant script
 
 exports[`the scripts of config pull and config push against a fake tenant scripts push: the tenant holds the script that names the ESV as it is: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push scripts'. This feature may change without notice.
+✔ Finished importing scripts.",
   "stdout": "",
 }
 `;
@@ -12777,6 +13035,7 @@ Error processing alpha/aaaaaaaa-0000-4000-8000-000000000002
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
+✖ Finished importing scripts with errors.
 1 of 3 scripts failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
@@ -12879,6 +13138,7 @@ Error processing bravo/bbbbbbbb-0000-4000-8000-000000000001
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
+✖ Finished importing scripts with errors.
 2 of 6 scripts failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: fake tenant operation failed
   - bravo/bbbbbbbb-0000-4000-8000-000000000001: fake tenant operation failed",
@@ -13034,6 +13294,7 @@ Error processing alpha/aaaaaaaa-0000-4000-8000-000000000002
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
+✖ Finished importing scripts with errors.
 1 of 3 scripts failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000002: fake tenant operation failed",
   "stdout": "",
@@ -13126,6 +13387,7 @@ Error processing alpha/aaaaaaaa-0000-4000-8000-000000000003
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
+✖ Finished importing scripts with errors.
 1 of 1 script failed:
   - alpha/aaaaaaaa-0000-4000-8000-000000000003: fake tenant operation failed",
   "stdout": "",
@@ -13174,6 +13436,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/upper.json
   The file realms/alpha/scripts/scripts-config/upper.json holds an _id that differs from the _id of the file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json only in case, which the server takes for one object: the file is not pushed.
+✖ Finished importing scripts with errors.
 1 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/upper.json: The file realms/alpha/scripts/scripts-config/upper.json holds an _id that differs from the _id of the file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json only in case, which the server takes for one object: the file is not pushed.",
   "stdout": "",
@@ -13226,6 +13489,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/copy.json
   Error reading file realms/alpha/scripts/scripts-config/copy.json
     The file realms/alpha/scripts/scripts-config/copy.json holds the same _id as the file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json.
+✖ Finished importing scripts with errors.
 2 of 2 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json holds the same _id as the file realms/alpha/scripts/scripts-config/copy.json.
   - realms/alpha/scripts/scripts-config/copy.json: The file realms/alpha/scripts/scripts-config/copy.json holds the same _id as the file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json.",
@@ -13261,6 +13525,7 @@ Error importing scripts
 Error processing realms/alpha/scripts/scripts-config/copy.json
   Error reading file realms/alpha/scripts/scripts-config/copy.json
     The file realms/alpha/scripts/scripts-config/copy.json holds the same _id as the file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json.
+✖ Finished importing scripts with errors.
 2 of 3 scripts failed:
   - realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json: The file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json holds the same _id as the file realms/alpha/scripts/scripts-config/copy.json.
   - realms/alpha/scripts/scripts-config/copy.json: The file realms/alpha/scripts/scripts-config/copy.json holds the same _id as the file realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000002.json.",
