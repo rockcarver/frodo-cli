@@ -3,8 +3,8 @@
  * functions (the options and their parsing are in ConfigManagerSelectors.test.js,
  * the hand-over of the value in ConfigManagerPushSelectorWiring.test.js).
  * `-i, --<type>-id` names the one object to push by its identifier; for the
- * types that have a name that can change (scripts, custom nodes, IGA workflows,
- * themes) `-n, --<type>-name` names it by its name:
+ * types that have a name that can change (scripts, custom nodes, IGA workflows)
+ * `-n, --<type>-name` names it by its name:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md
  * (options of the configuration commands). What these tests guard, per ops
  * function:
@@ -75,7 +75,6 @@ const lib = {
   cloud: {
     iga: { workflow: { updateWorkflow: jest.fn(async () => undefined) } },
   },
-  theme: { importThemes: jest.fn(async () => undefined) },
 };
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
@@ -112,8 +111,6 @@ const { configManagerImportCustomNodes } =
   await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
 const { configManagerImportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
-const { configManagerImportThemes } =
-  await import('../../src/configManagerOps/FrConfigThemeOps.ts');
 
 /** Writes a file below the temporary config folder. */
 function put(relative, content) {
@@ -154,19 +151,11 @@ function writeWorkflow(id, name, mutable = true) {
   put(`iga/workflows/${name}/${name}.json`, { id, name, mutable });
 }
 
-function writeTheme(realm, id, name) {
-  put(`realms/${realm}/themes/${name}/${name}.json`, { _id: id, name });
-}
-
 const updatedScripts = () =>
   lib.script.updateScript.mock.calls.map(([id]) => id).sort();
 const importedNodes = () => pushedNodes.map((node) => node._id).sort();
 const updatedWorkflows = () =>
   lib.cloud.iga.workflow.updateWorkflow.mock.calls.map(([id]) => id).sort();
-const importedThemes = () =>
-  lib.theme.importThemes.mock.calls
-    .flatMap(([data]) => Object.keys(data.theme))
-    .sort();
 
 beforeEach(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-push-selectors-'));
@@ -418,123 +407,5 @@ describe('push iga-workflows -i', () => {
     lib.cloud.iga.workflow.updateWorkflow.mockClear();
     await configManagerImportIgaWorkflows();
     expect(updatedWorkflows()).toEqual(['wf-1', 'wf-2', 'wf-20', 'wf-9']);
-  });
-});
-
-describe('push themes -i and -n', () => {
-  beforeEach(() => {
-    writeTheme('alpha', 'theme-1', 'Zion');
-    writeTheme('alpha', 'theme-2', 'Matrix');
-    // its id starts with the id of Matrix
-    writeTheme('alpha', 'theme-20', 'Matrix2');
-    // named like the id of another theme: an id is not a name
-    writeTheme('alpha', 'theme-9', 'theme-2');
-  });
-
-  test('-i pushes the theme whose file has that id, and no other', async () => {
-    expect(await configManagerImportThemes('alpha', false, 'theme-1')).toBe(
-      true
-    );
-
-    expect(importedThemes()).toEqual(['theme-1']);
-  });
-
-  test('-i does not read the id as a name, and -n does not read the name as an id', async () => {
-    await configManagerImportThemes('alpha', false, 'theme-2');
-    expect(importedThemes()).toEqual(['theme-2']);
-
-    lib.theme.importThemes.mockClear();
-    await configManagerImportThemes('alpha', false, undefined, 'theme-2');
-    expect(importedThemes()).toEqual(['theme-9']);
-
-    lib.theme.importThemes.mockClear();
-    writeTheme('alpha', 'Zion', 'Decoy');
-    await configManagerImportThemes('alpha', false, undefined, 'Zion');
-    expect(importedThemes()).toEqual(['theme-1']);
-  });
-
-  test('without a selector every theme of the realm is pushed, in one import, as before', async () => {
-    expect(await configManagerImportThemes('alpha')).toBe(true);
-
-    expect(lib.theme.importThemes).toHaveBeenCalledTimes(1);
-    expect(importedThemes()).toEqual([
-      'theme-1',
-      'theme-2',
-      'theme-20',
-      'theme-9',
-    ]);
-  });
-
-  test('a theme that the config folder does not hold fails the command, naming it and the realm', async () => {
-    expect(await configManagerImportThemes('alpha', false, 'theme-3')).toBe(
-      false
-    );
-    expect(
-      await configManagerImportThemes('alpha', false, undefined, 'Nope')
-    ).toBe(false);
-
-    expect(lib.theme.importThemes).not.toHaveBeenCalled();
-    expect(everything()).toContain(
-      "Theme with id 'theme-3' not found in the themes of realm 'alpha'"
-    );
-    expect(everything()).toContain(
-      "Theme named 'Nope' not found in the themes of realm 'alpha'"
-    );
-  });
-
-  test('fails whatever --allow-failures says: the one theme that was asked for', async () => {
-    expect(await configManagerImportThemes('alpha', true, 'theme-3')).toBe(
-      false
-    );
-  });
-
-  test('needs a single realm, like a name', async () => {
-    writeTheme('bravo', 'theme-5', 'Other');
-
-    expect(await configManagerImportThemes(undefined, false, 'theme-1')).toBe(
-      false
-    );
-
-    expect(everything()).toContain('for a named theme, specify a single realm');
-    expect(lib.theme.importThemes).not.toHaveBeenCalled();
-  });
-
-  test('a single realm folder is enough without a realm argument', async () => {
-    expect(await configManagerImportThemes(undefined, false, 'theme-1')).toBe(
-      true
-    );
-
-    expect(importedThemes()).toEqual(['theme-1']);
-  });
-
-  test('an empty id or name selects nothing and is not found: it never means all themes', async () => {
-    expect(await configManagerImportThemes('alpha', false, '')).toBe(false);
-    expect(await configManagerImportThemes('alpha', false, undefined, '')).toBe(
-      false
-    );
-
-    expect(lib.theme.importThemes).not.toHaveBeenCalled();
-  });
-
-  test('a realm without a themes folder cannot hold the theme: not found, not a quiet skip', async () => {
-    fs.mkdirSync(path.join(tmp, 'realms/bravo'), { recursive: true });
-    fs.rmSync(path.join(tmp, 'realms/alpha'), { recursive: true });
-
-    expect(await configManagerImportThemes(undefined, false, 'theme-1')).toBe(
-      false
-    );
-
-    expect(lib.theme.importThemes).not.toHaveBeenCalled();
-    expect(messages('error').join('\n')).toContain("Theme with id 'theme-1'");
-  });
-
-  test('the root realm of a Cloud tenant has no themes: a selected theme is not found there', async () => {
-    deployment = 'cloud';
-    writeTheme('root', 'theme-7', 'Root');
-    fs.rmSync(path.join(tmp, 'realms/alpha'), { recursive: true });
-
-    expect(await configManagerImportThemes('/', false, 'theme-7')).toBe(false);
-
-    expect(lib.theme.importThemes).not.toHaveBeenCalled();
   });
 });

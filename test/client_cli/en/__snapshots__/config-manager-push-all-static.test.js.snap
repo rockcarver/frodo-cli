@@ -6,8 +6,8 @@ exports[`CLI help interface for 'config push all-static' should be expected engl
 [Experimental] Import all static configuration.
 
 The check described below is not made on every step: the files of the steps
-cors, managed-objects, themes and services are written without this check, and
-the journeys step checks only the script text in a journey.
+cors, managed-objects and services are written without this check, and the
+journeys step checks only the script text in a journey.
 
 A script text or a configuration file that names an ESV placeholder
 (\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM

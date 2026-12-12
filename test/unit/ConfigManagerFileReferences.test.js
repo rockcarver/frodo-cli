@@ -28,8 +28,9 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * The decision: a file reference must stay inside the config folder (the new record of this change).
  * The helper itself is in ConfigTreePath.test.js, that every read of a `file` goes through it is in
  * ConfigManagerFileReferenceSites.test.js, the real CLI against a fake tenant is in
- * ConfigManagerFileReferencesFakeTenant.test.js. The scripts of schedules and endpoints (S12 to S14) and the pages, messages and
- * style sheets of email templates (S6 to S8) are not rows here: `push schedules`, `push endpoints` and `push email-templates`
+ * ConfigManagerFileReferencesFakeTenant.test.js. The pages of themes (S4 and S5), the scripts of schedules and endpoints (S12 to S14) and the pages, messages and
+ * style sheets of email templates (S6 to S8) are not rows here: `push themes` runs through the file-set functions of the library, and the table of
+ * ConfigManagerThemesFakeTenant.test.js runs a reference that leaves the folder, and one to a file that is not there, against the real command; `push schedules`, `push endpoints` and `push email-templates`
  * run through the file-set functions of the library, and the table of ConfigManagerObjectFoldersFakeTenant.test.js (and, for the
  * email templates, ConfigManagerStaticTypesFakeTenant.test.js) runs a reference that leaves the folder, and one to a file that
  * is not there, against the real command. The scripts of the mappings (S1 and S2 of `push connector-mappings`) are rows here again: the
@@ -277,8 +278,6 @@ const { configManagerImportMappings, readMappingFromDirectory } =
   await import('../../src/configManagerOps/FrConfigConnectorMappingOps.ts');
 const { configManagerImportManagedObjects } =
   await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
-const { configManagerImportThemes } =
-  await import('../../src/configManagerOps/FrConfigThemeOps.ts');
 const { configManagerImportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
 const { configManagerImportScripts, importScriptFromFiles } =
@@ -509,46 +508,6 @@ const ROW_LIST = [
       files: ['managed-objects/o1/o1.onStore.js'],
     },
     missing: { ref: 'not-there.js', result: 'skipped' },
-  },
-  {
-    site: 'S4',
-    what: 'a field of a theme, `push themes`',
-    container: 'realms/alpha/themes/t1',
-    tree: (ref) => ({
-      'realms/alpha/themes/t1/t1.json': {
-        _id: 't1',
-        name: 't1',
-        accountFooter: { file: ref },
-      },
-    }),
-    run: (allowFailures) => configManagerImportThemes('alpha', allowFailures),
-    hostile: [up(1), up(2), upBackslash(2), ...colon(1)],
-    outcome: false,
-    control: {
-      ref: 'accountFooter.html',
-      files: ['realms/alpha/themes/t1/accountFooter.html'],
-    },
-    missing: { ref: 'not-there.html', result: 'unreadable' },
-  },
-  {
-    site: 'S5',
-    what: 'a locale of a theme field, `push themes`',
-    container: 'realms/alpha/themes/t1',
-    tree: (ref) => ({
-      'realms/alpha/themes/t1/t1.json': {
-        _id: 't1',
-        name: 't1',
-        accountFooter: { en: { file: ref } },
-      },
-    }),
-    run: (allowFailures) => configManagerImportThemes('alpha', allowFailures),
-    hostile: [up(1), up(2), upBackslash(2), ...colon(1)],
-    outcome: false,
-    control: {
-      ref: 'accountFooter/en.html',
-      files: ['realms/alpha/themes/t1/accountFooter/en.html'],
-    },
-    missing: { ref: 'not-there.html', result: 'unreadable' },
   },
   {
     site: 'S9',
@@ -967,8 +926,6 @@ const COLON_CONTROLS = {
 };
 
 const TAKE_ALLOW_FAILURES = new Set([
-  'S4',
-  'S5',
   'S9',
   'S10',
   'S15',

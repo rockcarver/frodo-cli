@@ -1,7 +1,10 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { configManagerImportThemes } from '../../../configManagerOps/FrConfigThemeOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
@@ -14,6 +17,13 @@ const deploymentTypes = [
   FORGEOPS_DEPLOYMENT_TYPE_KEY,
 ];
 
+/**
+ * The sentence in the description of `push themes` that says what the ESV check does not cover: the library checks the JSON of a
+ * theme with its pages put in, and the two script tags of a theme are sent as base64, which the check does not read.
+ */
+const THEME_SCRIPT_TAGS_ESV_UNCHECKED_SENTENCE =
+  'The check described below does not read the two script tags of a theme (journeyFooterScriptTag and accountFooterScriptTag): they are sent as base64, and a placeholder in them is not checked.';
+
 export default function setup() {
   const program = new FrodoCommand(
     'frodo config push themes',
@@ -22,7 +32,11 @@ export default function setup() {
   );
 
   program
-    .description('Import themes.')
+    // the list of the group shows the short text, not the sentence below it
+    .summary('Import themes.')
+    .description(
+      `Import themes.\n\n${THEME_SCRIPT_TAGS_ESV_UNCHECKED_SENTENCE}`
+    )
     .addOption(
       selectorOption(
         '-i, --theme-id <id>',
@@ -37,6 +51,21 @@ export default function setup() {
     )
     .multiOp()
     .usesRealm()
+    .writesEsvPlaceholders({ files: true })
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Push the themes of the folder ./config to every realm that has a folder of themes there:\n` +
+        c.command(`  $ frodo config push themes -D ./config ${s.connId}\n`) +
+        `  Push only the theme that is named Zion, to the realm ${s.realm}:\n` +
+        c.command(
+          `  $ frodo config push themes -D ./config -n Zion ${s.connId} ${s.realm}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push themes -D ./config --allow-unresolved-esv ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

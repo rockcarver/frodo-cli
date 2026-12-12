@@ -538,7 +538,7 @@ describe('every write of a pull passes the gate', () => {
     expect(MODULES).toContain(SHARED_WRITER);
     let writes = 0;
     for (const module of MODULES) writes += writesOf(sourceOf(module)).length;
-    expect(writes).toBeGreaterThan(85);
+    expect(writes).toBeGreaterThan(80);
   });
 
   test.each(MODULES)(
@@ -595,12 +595,6 @@ const BARE_PROPERTY_EXEMPT = [
     text: 'config.path',
     reason:
       'the path of a raw config is a path by design (`/openidm/config/cluster`), taken from the list that the person gave; it passes the gate, which keeps it inside the config folder',
-  },
-  {
-    module: 'src/configManagerOps/FrConfigThemeOps.ts',
-    text: 'field.name',
-    reason:
-      'the name of one of the fixed fields of a theme (`journeyHeader`, `accountFooter`, ...), a constant of the module',
   },
 ];
 
@@ -798,7 +792,6 @@ const GATE_CALLS = {
   'src/configManagerOps/FrConfigServiceObjectsOps.ts': 1,
   'src/configManagerOps/FrConfigServiceOps.ts': 2,
   'src/configManagerOps/FrConfigTelemetryOps.ts': 1,
-  'src/configManagerOps/FrConfigThemeOps.ts': 6,
   'src/configManagerOps/FrConfigVariableOps.ts': 1,
   'src/ops/ApplicationConfigOps.ts': 4,
   'src/ops/ApplicationMigrateOps.ts': 1,

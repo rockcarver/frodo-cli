@@ -85,7 +85,6 @@ const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const managedObjects = await ops('FrConfigManagedObjectsOps');
 const scripts = await ops('FrConfigScriptOps');
 const services = await ops('FrConfigServiceOps');
-const themes = await ops('FrConfigThemeOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
 const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
@@ -588,27 +587,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
           .sort(),
     },
     {
-      family: 'themes',
-      arrange: (id = LONG) =>
-        facade.theme.readThemes.mockResolvedValue([
-          {
-            _id: `id-${id}`,
-            name: id,
-            accountFooter: '<p>footer</p>',
-            journeyHeader: { en: '<p>header</p>' },
-          },
-        ]),
-      pull: () => themes.configManagerExportThemes('alpha'),
-      push: (name) =>
-        themes.configManagerImportThemes('alpha', false, undefined, name),
-      sent: () =>
-        facade.theme.importThemes.mock.calls
-          .flatMap(([data]) => Object.entries(data.theme))
-          .map(([key, theme]) => JSON.stringify([key, theme.name]))
-          .sort(),
-      rename: () => renameFolders('realms/alpha/themes'),
-    },
-    {
       family: 'authz policy sets',
       arrange: (id = LONG) => {
         facade.authz.policySet.readPolicySets.mockResolvedValue([
@@ -850,7 +828,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.service.importServices.mockResolvedValue(undefined);
     facade.cloud.iga.workflow.updateWorkflow.mockResolvedValue({});
     facade.secretStore.updateSecretStoreMapping.mockResolvedValue({});
-    facade.theme.importThemes.mockResolvedValue(undefined);
     facade.authz.resourceType.importResourceTypes.mockResolvedValue([]);
     facade.authz.policySet.importPolicySets.mockResolvedValue([]);
     facade.authz.policy.importPolicies.mockResolvedValue([]);

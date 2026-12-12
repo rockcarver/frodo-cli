@@ -3,10 +3,9 @@
 exports[`config pull and push of themes against a fake tenant themes pull: a locale that is named like a path: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting theme 'Locale' of realm 'alpha'
-'..' does not name an object: an id or a name is not a path
-1 of 1 realm failed:
-  - alpha: 1 of 1 themes not pulled, the first 'Locale': '..' does not name an object: an id or a name is not a path",
+themes 'alpha/loc-id': a locale is not a name that a file can have
+1 of 1 theme failed:
+  - alpha/loc-id: a locale is not a name that a file can have",
   "stdout": "",
 }
 `;
@@ -27,11 +26,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: a loc
 exports[`config pull and push of themes against a fake tenant themes pull: a page of one locale that is not text: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting themes of realm 'alpha'
-Error saving realms/alpha/themes/Bad/journeyFooter/en.html
-  text.endsWith is not a function
-1 of 1 realm failed:
-  - alpha: text.endsWith is not a function",
+themes 'alpha/bad-id': a page of the journeyFooter is not a text
+1 of 2 themes failed:
+  - alpha/bad-id: a page of the journeyFooter is not a text",
   "stdout": "",
 }
 `;
@@ -40,24 +37,31 @@ exports[`config pull and push of themes against a fake tenant themes pull: a pag
 {
   "bodies": [],
   "code": 1,
-  "emptyFolders": [
-    "realms/alpha/themes/Bad/journeyFooter",
-  ],
+  "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/themes/Ok/Ok.json": "{
+  "_id": "ok-id",
+  "backgroundColor": "#fff",
+  "isDefault": false,
+  "linkedTrees": [],
+  "name": "Ok",
+  "primaryColor": "#324054"
+}
+",
+  },
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes pull: a page that is not text: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting themes of realm 'alpha'
-Unexpected data type for journeyFooter: number
-1 of 1 realm failed:
-  - alpha: Unexpected data type for journeyFooter: number",
+themes 'alpha/bad-id': its journeyFooter is neither a text nor an object of texts
+1 of 2 themes failed:
+  - alpha/bad-id: its journeyFooter is neither a text nor an object of texts",
   "stdout": "",
 }
 `;
@@ -71,7 +75,17 @@ exports[`config pull and push of themes against a fake tenant themes pull: a pag
     "GET /openidm/config/ui/themerealm",
   ],
   "untouched": [],
-  "written": {},
+  "written": {
+    "realms/alpha/themes/Ok/Ok.json": "{
+  "_id": "ok-id",
+  "backgroundColor": "#fff",
+  "isDefault": false,
+  "linkedTrees": [],
+  "name": "Ok",
+  "primaryColor": "#324054"
+}
+",
+  },
 }
 `;
 
@@ -118,16 +132,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: a rea
 exports[`config pull and push of themes against a fake tenant themes pull: a tenant that does not serve the configuration of the themes: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting themes of realm 'alpha'
-Error reading alpha realm themes
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
-    Status: 404
-    Code: ERR_BAD_REQUEST
-    Reason: Not Found
-    Message: Not Found
-1 of 1 realm failed:
-  - alpha: Not Found",
+themes 'alpha': the realm could not be read (HTTP 404)
+1 of 1 theme failed:
+  - alpha: the realm could not be read (HTTP 404)",
   "stdout": "",
 }
 `;
@@ -433,10 +440,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 exports[`config pull and push of themes against a fake tenant themes pull: a theme named like a path: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting theme '..' of realm 'alpha'
-'..' does not name an object: an id or a name is not a path
-1 of 1 realm failed:
-  - alpha: 1 of 3 themes not pulled, the first '..': '..' does not name an object: an id or a name is not a path",
+themes 'alpha/dots-id': its name is not a name that a folder can have
+1 of 3 themes failed:
+  - alpha/dots-id: its name is not a name that a folder can have",
   "stdout": "",
 }
 `;
@@ -498,7 +504,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
     "file": "journeyFooter.html"
   },
   "linkedTrees": [],
-  "logo": "https://\${HOST}/logo.png",
+  "logo": "https://\\\\\${HOST}/logo.png",
   "name": "Placeholder",
   "primaryColor": "#324054"
 }
@@ -572,7 +578,10 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 
 exports[`config pull and push of themes against a fake tenant themes pull: a theme with a number for an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
+themes: the entry is not an object that holds an id that is a text (in the realm alpha)
+1 of 1 theme failed:
+  - (no id): the entry is not an object that holds an id that is a text (in the realm alpha)",
   "stdout": "",
 }
 `;
@@ -580,25 +589,22 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 exports[`config pull and push of themes against a fake tenant themes pull: a theme with a number for an id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
   ],
   "untouched": [],
-  "written": {
-    "realms/alpha/themes/Number/Number.json": "{
-  "_id": 5,
-  "name": "Number"
-}
-",
-  },
+  "written": {},
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes pull: a theme without a name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
+themes 'alpha/no-name-id': it has no name that is a text
+1 of 2 themes failed:
+  - alpha/no-name-id: it has no name that is a text",
   "stdout": "",
 }
 `;
@@ -606,7 +612,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 exports[`config pull and push of themes against a fake tenant themes pull: a theme without a name: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -622,17 +628,16 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
   "primaryColor": "#324054"
 }
 ",
-    "realms/alpha/themes/undefined/undefined.json": "{
-  "_id": "no-name-id"
-}
-",
   },
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes pull: a theme without an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
+themes: the entry is not an object that holds an id that is a text (in the realm alpha)
+1 of 2 themes failed:
+  - (no id): the entry is not an object that holds an id that is a text (in the realm alpha)",
   "stdout": "",
 }
 `;
@@ -640,18 +645,13 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 exports[`config pull and push of themes against a fake tenant themes pull: a theme without an id: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
   ],
   "untouched": [],
   "written": {
-    "realms/alpha/themes/NoId/NoId.json": "{
-  "isDefault": false,
-  "name": "NoId"
-}
-",
     "realms/alpha/themes/Ok/Ok.json": "{
   "_id": "ok-id",
   "backgroundColor": "#fff",
@@ -1197,16 +1197,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: the F
 exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read for the first realm only, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting themes of realm 'alpha'
-Error reading alpha realm themes
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-1 of 2 realms failed:
-  - alpha: fake tenant operation failed
+themes 'alpha': the realm could not be read (HTTP 500)
+1 of 2 themes failed:
+  - alpha: the realm could not be read (HTTP 500)
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -1245,16 +1238,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: the c
 exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read for the first realm only: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting themes of realm 'alpha'
-Error reading alpha realm themes
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-1 of 2 realms failed:
-  - alpha: fake tenant operation failed",
+themes 'alpha': the realm could not be read (HTTP 500)
+1 of 2 themes failed:
+  - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -1292,16 +1278,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: the c
 exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, a theme is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting themes of realm 'alpha'
-Error reading alpha realm themes
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-1 of 1 realm failed:
-  - alpha: fake tenant operation failed",
+themes 'alpha': the realm could not be read (HTTP 500)
+1 of 1 theme failed:
+  - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -1322,25 +1301,11 @@ exports[`config pull and push of themes against a fake tenant themes pull: the c
 exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, every realm: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting themes of realm 'alpha'
-Error reading alpha realm themes
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-Error exporting themes of realm 'bravo'
-Error reading bravo realm themes
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-2 of 2 realms failed:
-  - alpha: fake tenant operation failed
-  - bravo: fake tenant operation failed",
+themes 'alpha': the realm could not be read (HTTP 500)
+themes 'bravo': the realm could not be read (HTTP 500)
+2 of 2 themes failed:
+  - alpha: the realm could not be read (HTTP 500)
+  - bravo: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -1363,16 +1328,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: the c
 exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, one realm: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting themes of realm 'alpha'
-Error reading alpha realm themes
-  Network error:
-    URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
-    Status: 500
-    Code: ERR_BAD_RESPONSE
-    Reason: Internal Server Error
-    Message: fake tenant operation failed
-1 of 1 realm failed:
-  - alpha: fake tenant operation failed",
+themes 'alpha': the realm could not be read (HTTP 500)
+1 of 1 theme failed:
+  - alpha: the realm could not be read (HTTP 500)",
   "stdout": "",
 }
 `;
@@ -1606,10 +1564,9 @@ exports[`config pull and push of themes against a fake tenant themes pull: the r
 exports[`config pull and push of themes against a fake tenant themes pull: two themes whose names differ only in case: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
-Error exporting theme 'SAME' of realm 'alpha'
-The path "realms/alpha/themes/SAME" is the same as "realms/alpha/themes/same" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.
-1 of 1 realm failed:
-  - alpha: 1 of 2 themes not pulled, the first 'SAME': The path "realms/alpha/themes/SAME" is the same as "realms/alpha/themes/same" on a file system that ignores case or Unicode form (or reads a character that is not text as another one), and that one was pulled already.",
+themes 'alpha/two-id': another object has the same folder name (the name is kept by 'alpha/one-id')
+1 of 2 themes failed:
+  - alpha/two-id: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -1639,7 +1596,10 @@ exports[`config pull and push of themes against a fake tenant themes pull: two t
 
 exports[`config pull and push of themes against a fake tenant themes pull: two themes with one name: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
+themes 'alpha/two-id': another object has the same folder name (the name is kept by 'alpha/one-id')
+1 of 2 themes failed:
+  - alpha/two-id: another object has the same folder name",
   "stdout": "",
 }
 `;
@@ -1647,7 +1607,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: two t
 exports[`config pull and push of themes against a fake tenant themes pull: two themes with one name: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
@@ -1655,7 +1615,7 @@ exports[`config pull and push of themes against a fake tenant themes pull: two t
   "untouched": [],
   "written": {
     "realms/alpha/themes/Same/Same.json": "{
-  "_id": "two-id",
+  "_id": "one-id",
   "backgroundColor": "#fff",
   "isDefault": false,
   "linkedTrees": [],
@@ -1670,21 +1630,88 @@ exports[`config pull and push of themes against a fake tenant themes pull: two t
 exports[`config pull and push of themes against a fake tenant themes push: a file that is not JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-Error parsing JSON from ./realms/alpha/themes/Broken/Broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-1 of 1 realm failed:
-  - alpha: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+Error importing themes
+Error processing realms/alpha/themes/Broken/Broken.json
+  Error parsing JSON from realms/alpha/themes/Broken/Broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 2 themes failed:
+  - realms/alpha/themes/Broken/Broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: a file that is not JSON: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /openidm/config/ui/themerealm #e344ecbc6b": {
+        "_id": "ui/themerealm",
+        "realm": {
+          "alpha": [
+            {
+              "_id": "zion-id",
+              "accountFooter": "<p>Zion account footer</p>",
+              "accountFooterScriptTag": {
+                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
+                "fr": "not base64!",
+              },
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": {
+                "en": "<p>Zion footer</p>
+",
+                "fr": "<p>Pied de page</p>",
+              },
+              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
+              "journeyHeader": "",
+              "journeyJustifiedContent": {
+                "en": "<p>Zion justified</p>",
+              },
+              "linkedTrees": [
+                "Login",
+              ],
+              "name": "Zion",
+              "primaryColor": "#324054",
+            },
+            {
+              "_id": "matrix-id",
+              "backgroundColor": "#fff",
+              "isDefault": false,
+              "journeyHeader": "<h1>Matrix</h1>",
+              "linkedTrees": [],
+              "name": "Matrix",
+              "primaryColor": "#00ff00",
+            },
+            {
+              "_id": "oracle-id",
+              "backgroundColor": "#000",
+              "isDefault": false,
+              "linkedTrees": [],
+              "name": "Oracle",
+              "primaryColor": "#324054",
+            },
+          ],
+          "bravo": [
+            {
+              "_id": "neo-id",
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": "<p>Neo</p>",
+              "linkedTrees": [],
+              "name": "Neo",
+              "primaryColor": "#324054",
+            },
+          ],
+        },
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/ui/themerealm",
+    "PUT /openidm/config/ui/themerealm #e344ecbc6b",
+  ],
   "untouched": [
     "realms/alpha/themes/Broken/Broken.json",
     "realms/alpha/themes/Oracle/Oracle.json",
@@ -1783,21 +1810,87 @@ exports[`config pull and push of themes against a fake tenant themes push: a fil
 exports[`config pull and push of themes against a fake tenant themes push: a folder of a theme without its JSON: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-Error reading file ./realms/alpha/themes/Empty/Empty.json
-  ENOENT: no such file or directory, open './realms/alpha/themes/Empty/Empty.json'
-1 of 1 realm failed:
-  - alpha: ENOENT: no such file or directory, open './realms/alpha/themes/Empty/Empty.json'",
+Error importing themes
+Error processing realms/alpha/themes/Empty/Empty.json
+  The file realms/alpha/themes/Empty/Empty.json does not exist.
+1 of 2 themes failed:
+  - realms/alpha/themes/Empty/Empty.json: The file realms/alpha/themes/Empty/Empty.json does not exist.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: a folder of a theme without its JSON: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /openidm/config/ui/themerealm #e344ecbc6b": {
+        "_id": "ui/themerealm",
+        "realm": {
+          "alpha": [
+            {
+              "_id": "zion-id",
+              "accountFooter": "<p>Zion account footer</p>",
+              "accountFooterScriptTag": {
+                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
+                "fr": "not base64!",
+              },
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": {
+                "en": "<p>Zion footer</p>
+",
+                "fr": "<p>Pied de page</p>",
+              },
+              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
+              "journeyHeader": "",
+              "journeyJustifiedContent": {
+                "en": "<p>Zion justified</p>",
+              },
+              "linkedTrees": [
+                "Login",
+              ],
+              "name": "Zion",
+              "primaryColor": "#324054",
+            },
+            {
+              "_id": "matrix-id",
+              "backgroundColor": "#fff",
+              "isDefault": false,
+              "journeyHeader": "<h1>Matrix</h1>",
+              "linkedTrees": [],
+              "name": "Matrix",
+              "primaryColor": "#00ff00",
+            },
+            {
+              "_id": "oracle-id",
+              "backgroundColor": "#000",
+              "isDefault": false,
+              "linkedTrees": [],
+              "name": "Oracle",
+              "primaryColor": "#324054",
+            },
+          ],
+          "bravo": [
+            {
+              "_id": "neo-id",
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": "<p>Neo</p>",
+              "linkedTrees": [],
+              "name": "Neo",
+              "primaryColor": "#324054",
+            },
+          ],
+        },
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/ui/themerealm",
+    "PUT /openidm/config/ui/themerealm #e344ecbc6b",
+  ],
   "untouched": [
     "realms/alpha/themes/Empty/notes.txt",
     "realms/alpha/themes/Oracle/Oracle.json",
@@ -1989,76 +2082,10 @@ exports[`config pull and push of themes against a fake tenant themes push: a fol
 
 exports[`config pull and push of themes against a fake tenant themes push: a folder of themes that is empty: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/ui/themerealm #e344ecbc6b": {
-        "_id": "ui/themerealm",
-        "realm": {
-          "alpha": [
-            {
-              "_id": "zion-id",
-              "accountFooter": "<p>Zion account footer</p>",
-              "accountFooterScriptTag": {
-                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
-                "fr": "not base64!",
-              },
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": {
-                "en": "<p>Zion footer</p>
-",
-                "fr": "<p>Pied de page</p>",
-              },
-              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
-              "journeyHeader": "",
-              "journeyJustifiedContent": {
-                "en": "<p>Zion justified</p>",
-              },
-              "linkedTrees": [
-                "Login",
-              ],
-              "name": "Zion",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "matrix-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "journeyHeader": "<h1>Matrix</h1>",
-              "linkedTrees": [],
-              "name": "Matrix",
-              "primaryColor": "#00ff00",
-            },
-            {
-              "_id": "oracle-id",
-              "backgroundColor": "#000",
-              "isDefault": false,
-              "linkedTrees": [],
-              "name": "Oracle",
-              "primaryColor": "#324054",
-            },
-          ],
-          "bravo": [
-            {
-              "_id": "neo-id",
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": "<p>Neo</p>",
-              "linkedTrees": [],
-              "name": "Neo",
-              "primaryColor": "#324054",
-            },
-          ],
-        },
-      },
-    },
-  ],
+  "bodies": [],
   "code": 0,
   "emptyFolders": [],
-  "requests": [
-    "GET /openidm/config/ui/themerealm",
-    "PUT /openidm/config/ui/themerealm #e344ecbc6b",
-  ],
+  "requests": [],
   "untouched": [],
   "written": {},
 }
@@ -2066,7 +2093,13 @@ exports[`config pull and push of themes against a fake tenant themes push: a fol
 
 exports[`config pull and push of themes against a fake tenant themes push: a link in the folder of a realm leads out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error reading the files of the realm bravo
+  Error listing the folder realms/bravo/themes
+    The link 'realms/bravo' leads out of the folder of the file set.
+1 of 2 themes failed:
+  - bravo: The link 'realms/bravo' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
@@ -2137,7 +2170,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a lin
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside-themes/Out/Out.json": "{
@@ -2160,7 +2193,13 @@ exports[`config pull and push of themes against a fake tenant themes push: a lin
 
 exports[`config pull and push of themes against a fake tenant themes push: a link in the folder of a theme leads out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error processing realms/alpha/themes/Out/Out.json
+  Error reading file realms/alpha/themes/Out/Out.json
+    The link 'realms/alpha/themes/Out' leads out of the folder of the file set.
+1 of 2 themes failed:
+  - realms/alpha/themes/Out/Out.json: The link 'realms/alpha/themes/Out' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
@@ -2231,7 +2270,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a lin
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside-themes/Out.json": "{
@@ -2254,82 +2293,21 @@ exports[`config pull and push of themes against a fake tenant themes push: a lin
 
 exports[`config pull and push of themes against a fake tenant themes push: a link in the folder of the themes of a realm leads out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error reading the files of the realm alpha
+  Error listing the folder realms/alpha/themes
+    The link 'realms/alpha/themes' leads out of the folder of the file set.
+1 of 1 theme failed:
+  - alpha: The link 'realms/alpha/themes' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: a link in the folder of the themes of a realm leads out of the tree: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/ui/themerealm #80415e206a": {
-        "_id": "ui/themerealm",
-        "realm": {
-          "alpha": [
-            {
-              "_id": "zion-id",
-              "accountFooter": "<p>Zion account footer</p>",
-              "accountFooterScriptTag": {
-                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
-                "fr": "not base64!",
-              },
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": {
-                "en": "<p>Zion footer</p>
-",
-                "fr": "<p>Pied de page</p>",
-              },
-              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
-              "journeyHeader": "",
-              "journeyJustifiedContent": {
-                "en": "<p>Zion justified</p>",
-              },
-              "linkedTrees": [
-                "Login",
-              ],
-              "name": "Zion",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "matrix-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "journeyHeader": "<h1>Matrix</h1>",
-              "linkedTrees": [],
-              "name": "Matrix",
-              "primaryColor": "#00ff00",
-            },
-            {
-              "_id": "oracle-id",
-              "backgroundColor": "#000",
-              "isDefault": false,
-              "linkedTrees": [],
-              "name": "Oracle",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "out-id",
-              "name": "Out",
-            },
-          ],
-          "bravo": [
-            {
-              "_id": "neo-id",
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": "<p>Neo</p>",
-              "linkedTrees": [],
-              "name": "Neo",
-              "primaryColor": "#324054",
-            },
-          ],
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside-themes/Out/Out.json": "{
@@ -2338,10 +2316,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a lin
 }
 ",
   },
-  "requests": [
-    "GET /openidm/config/ui/themerealm",
-    "PUT /openidm/config/ui/themerealm #80415e206a",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/themes",
   ],
@@ -2351,92 +2326,35 @@ exports[`config pull and push of themes against a fake tenant themes push: a lin
 
 exports[`config pull and push of themes against a fake tenant themes push: a page holds an ESV placeholder that the tenant does not have: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error processing alpha/esv-id
+  Configuration names an ESV placeholder (&{esv.theme.page}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
+    Error reading ESV variables
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/variables
+        Status: 404
+        Code: ERR_BAD_REQUEST
+    Error reading ESV secrets
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/secrets
+        Status: 404
+        Code: ERR_BAD_REQUEST
+The script text or configuration object was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV it names exists, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 theme failed:
+  - alpha/esv-id: Configuration names an ESV placeholder (&{esv.theme.page}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: a page holds an ESV placeholder that the tenant does not have: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/ui/themerealm #cfbd462a41": {
-        "_id": "ui/themerealm",
-        "realm": {
-          "alpha": [
-            {
-              "_id": "zion-id",
-              "accountFooter": "<p>Zion account footer</p>",
-              "accountFooterScriptTag": {
-                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
-                "fr": "not base64!",
-              },
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": {
-                "en": "<p>Zion footer</p>
-",
-                "fr": "<p>Pied de page</p>",
-              },
-              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
-              "journeyHeader": "",
-              "journeyJustifiedContent": {
-                "en": "<p>Zion justified</p>",
-              },
-              "linkedTrees": [
-                "Login",
-              ],
-              "name": "Zion",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "matrix-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "journeyHeader": "<h1>Matrix</h1>",
-              "linkedTrees": [],
-              "name": "Matrix",
-              "primaryColor": "#00ff00",
-            },
-            {
-              "_id": "oracle-id",
-              "backgroundColor": "#000",
-              "isDefault": false,
-              "linkedTrees": [],
-              "name": "Oracle",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "esv-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "journeyFooter": "<p>&{esv.theme.page}</p>
-",
-              "linkedTrees": [],
-              "name": "Esv",
-              "primaryColor": "#324054",
-            },
-          ],
-          "bravo": [
-            {
-              "_id": "neo-id",
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": "<p>Neo</p>",
-              "linkedTrees": [],
-              "name": "Neo",
-              "primaryColor": "#324054",
-            },
-          ],
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/ui/themerealm",
-    "PUT /openidm/config/ui/themerealm #cfbd462a41",
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "realms/alpha/themes/Esv/Esv.json",
@@ -2449,20 +2367,87 @@ exports[`config pull and push of themes against a fake tenant themes push: a pag
 exports[`config pull and push of themes against a fake tenant themes push: a page that a file does not hold: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-ENOENT: no such file or directory, open 'realms/alpha/themes/Gone/journeyFooter.html'
-1 of 1 realm failed:
-  - alpha: ENOENT: no such file or directory, open 'realms/alpha/themes/Gone/journeyFooter.html'",
+Error importing themes
+Error processing realms/alpha/themes/Gone/Gone.json
+  The file of the journeyFooter does not exist.
+1 of 2 themes failed:
+  - realms/alpha/themes/Gone/Gone.json: The file of the journeyFooter does not exist.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: a page that a file does not hold: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /openidm/config/ui/themerealm #e344ecbc6b": {
+        "_id": "ui/themerealm",
+        "realm": {
+          "alpha": [
+            {
+              "_id": "zion-id",
+              "accountFooter": "<p>Zion account footer</p>",
+              "accountFooterScriptTag": {
+                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
+                "fr": "not base64!",
+              },
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": {
+                "en": "<p>Zion footer</p>
+",
+                "fr": "<p>Pied de page</p>",
+              },
+              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
+              "journeyHeader": "",
+              "journeyJustifiedContent": {
+                "en": "<p>Zion justified</p>",
+              },
+              "linkedTrees": [
+                "Login",
+              ],
+              "name": "Zion",
+              "primaryColor": "#324054",
+            },
+            {
+              "_id": "matrix-id",
+              "backgroundColor": "#fff",
+              "isDefault": false,
+              "journeyHeader": "<h1>Matrix</h1>",
+              "linkedTrees": [],
+              "name": "Matrix",
+              "primaryColor": "#00ff00",
+            },
+            {
+              "_id": "oracle-id",
+              "backgroundColor": "#000",
+              "isDefault": false,
+              "linkedTrees": [],
+              "name": "Oracle",
+              "primaryColor": "#324054",
+            },
+          ],
+          "bravo": [
+            {
+              "_id": "neo-id",
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": "<p>Neo</p>",
+              "linkedTrees": [],
+              "name": "Neo",
+              "primaryColor": "#324054",
+            },
+          ],
+        },
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/ui/themerealm",
+    "PUT /openidm/config/ui/themerealm #e344ecbc6b",
+  ],
   "untouched": [
     "realms/alpha/themes/Gone/Gone.json",
     "realms/alpha/themes/Oracle/Oracle.json",
@@ -2663,20 +2648,87 @@ exports[`config pull and push of themes against a fake tenant themes push: a pag
 exports[`config pull and push of themes against a fake tenant themes push: a page whose reference is a path that leaves the folder of the theme: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-The file reference '../../../../../etc/hostname' must stay inside the config folder.
-1 of 1 realm failed:
-  - alpha: The file reference '../../../../../etc/hostname' must stay inside the config folder.",
+Error importing themes
+Error processing realms/alpha/themes/Out/Out.json
+  the journeyFooter refers to a file that is not inside the folder of the object.
+1 of 2 themes failed:
+  - realms/alpha/themes/Out/Out.json: the journeyFooter refers to a file that is not inside the folder of the object.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: a page whose reference is a path that leaves the folder of the theme: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
+  "bodies": [
+    {
+      "PUT /openidm/config/ui/themerealm #e344ecbc6b": {
+        "_id": "ui/themerealm",
+        "realm": {
+          "alpha": [
+            {
+              "_id": "zion-id",
+              "accountFooter": "<p>Zion account footer</p>",
+              "accountFooterScriptTag": {
+                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
+                "fr": "not base64!",
+              },
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": {
+                "en": "<p>Zion footer</p>
+",
+                "fr": "<p>Pied de page</p>",
+              },
+              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
+              "journeyHeader": "",
+              "journeyJustifiedContent": {
+                "en": "<p>Zion justified</p>",
+              },
+              "linkedTrees": [
+                "Login",
+              ],
+              "name": "Zion",
+              "primaryColor": "#324054",
+            },
+            {
+              "_id": "matrix-id",
+              "backgroundColor": "#fff",
+              "isDefault": false,
+              "journeyHeader": "<h1>Matrix</h1>",
+              "linkedTrees": [],
+              "name": "Matrix",
+              "primaryColor": "#00ff00",
+            },
+            {
+              "_id": "oracle-id",
+              "backgroundColor": "#000",
+              "isDefault": false,
+              "linkedTrees": [],
+              "name": "Oracle",
+              "primaryColor": "#324054",
+            },
+          ],
+          "bravo": [
+            {
+              "_id": "neo-id",
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": "<p>Neo</p>",
+              "linkedTrees": [],
+              "name": "Neo",
+              "primaryColor": "#324054",
+            },
+          ],
+        },
+      },
+    },
+  ],
   "code": 1,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/ui/themerealm",
+    "PUT /openidm/config/ui/themerealm #e344ecbc6b",
+  ],
   "untouched": [
     "realms/alpha/themes/Oracle/Oracle.json",
     "realms/alpha/themes/Out/Out.json",
@@ -3177,8 +3229,8 @@ exports[`config pull and push of themes against a fake tenant themes push: a rea
 exports[`config pull and push of themes against a fake tenant themes push: a tenant that does not serve the configuration of the themes: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-Error importing alpha realm themes
+Error importing themes
+Error processing alpha/matrix-id
   Error updating alpha realm themes
     Network error:
       URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
@@ -3186,8 +3238,28 @@ Error importing alpha realm themes
       Code: ERR_BAD_REQUEST
       Reason: Not Found
       Message: Not Found
-1 of 1 realm failed:
-  - alpha: Not Found",
+Error importing themes
+Error processing alpha/oracle-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found
+Error importing themes
+Error processing alpha/zion-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found
+3 of 3 themes failed:
+  - alpha/matrix-id: Not Found
+  - alpha/oracle-id: Not Found
+  - alpha/zion-id: Not Found",
   "stdout": "",
 }
 `;
@@ -3253,21 +3325,84 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its id, a file next to it cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-Error parsing JSON from ./realms/alpha/themes/Broken/Broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-1 of 1 realm failed:
-  - alpha: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+The file realms/alpha/themes/Broken/Broken.json cannot be read as the JSON of a theme, and the theme that was named is in another file, so it was left alone.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its id, a file next to it cannot be read: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [],
-  "code": 1,
+  "bodies": [
+    {
+      "PUT /openidm/config/ui/themerealm #a1c06d0b0c": {
+        "_id": "ui/themerealm",
+        "realm": {
+          "alpha": [
+            {
+              "_id": "zion-id",
+              "accountFooter": "<p>Zion account footer</p>",
+              "accountFooterScriptTag": {
+                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
+                "fr": "not base64!",
+              },
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": {
+                "en": "<p>Zion footer</p>
+",
+                "fr": "<p>Pied de page</p>",
+              },
+              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
+              "journeyHeader": "",
+              "journeyJustifiedContent": {
+                "en": "<p>Zion justified</p>",
+              },
+              "linkedTrees": [
+                "Login",
+              ],
+              "name": "Zion",
+              "primaryColor": "#324054",
+            },
+            {
+              "_id": "matrix-id",
+              "backgroundColor": "#fff",
+              "isDefault": false,
+              "journeyHeader": "<h1>Matrix</h1>
+",
+              "linkedTrees": [],
+              "name": "Matrix",
+              "primaryColor": "#00ff00",
+            },
+            {
+              "_id": "oracle-id",
+              "backgroundColor": "#000",
+              "isDefault": false,
+              "linkedTrees": [],
+              "name": "Oracle",
+              "primaryColor": "#324054",
+            },
+          ],
+          "bravo": [
+            {
+              "_id": "neo-id",
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": "<p>Neo</p>",
+              "linkedTrees": [],
+              "name": "Neo",
+              "primaryColor": "#324054",
+            },
+          ],
+        },
+      },
+    },
+  ],
+  "code": 0,
   "emptyFolders": [],
-  "requests": [],
+  "requests": [
+    "GET /openidm/config/ui/themerealm",
+    "PUT /openidm/config/ui/themerealm #a1c06d0b0c",
+  ],
   "untouched": [
     "realms/alpha/themes/Broken/Broken.json",
     "realms/alpha/themes/Matrix/Matrix.json",
@@ -3423,11 +3558,12 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 exports[`config pull and push of themes against a fake tenant themes push: a theme by its name that no file holds, a file cannot be read: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-Error parsing JSON from ./realms/alpha/themes/Broken/Broken.json
-  The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
-1 of 1 realm failed:
-  - alpha: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+Error importing themes
+Error processing realms/alpha/themes/Broken/Broken.json
+  Error parsing JSON from realms/alpha/themes/Broken/Broken.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 1 theme failed:
+  - realms/alpha/themes/Broken/Broken.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
   "stdout": "",
 }
 `;
@@ -3798,10 +3934,11 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 exports[`config pull and push of themes against a fake tenant themes push: a theme that holds a nested object in a member that holds pages: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-The file reference 'undefined' must stay inside the config folder.
-1 of 1 realm failed:
-  - alpha: The file reference 'undefined' must stay inside the config folder.",
+Error importing themes
+Error processing realms/alpha/themes/Odd/Odd.json
+  The file realms/alpha/themes/Odd/Odd.json cannot be used: its journeyFooter is a list.
+1 of 1 theme failed:
+  - realms/alpha/themes/Odd/Odd.json: The file realms/alpha/themes/Odd/Odd.json cannot be used: its journeyFooter is a list.",
   "stdout": "",
 }
 `;
@@ -3821,7 +3958,12 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 
 exports[`config pull and push of themes against a fake tenant themes push: a theme with a number for an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error processing realms/alpha/themes/Number/Number.json
+  The file realms/alpha/themes/Number/Number.json holds no _id that is a text.
+1 of 2 themes failed:
+  - realms/alpha/themes/Number/Number.json: The file realms/alpha/themes/Number/Number.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
@@ -3830,7 +3972,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 {
   "bodies": [
     {
-      "PUT /openidm/config/ui/themerealm #986f8b1a64": {
+      "PUT /openidm/config/ui/themerealm #e344ecbc6b": {
         "_id": "ui/themerealm",
         "realm": {
           "alpha": [
@@ -3876,10 +4018,6 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
               "name": "Oracle",
               "primaryColor": "#324054",
             },
-            {
-              "_id": 5,
-              "name": "Number",
-            },
           ],
           "bravo": [
             {
@@ -3896,11 +4034,11 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
-    "PUT /openidm/config/ui/themerealm #986f8b1a64",
+    "PUT /openidm/config/ui/themerealm #e344ecbc6b",
   ],
   "untouched": [
     "realms/alpha/themes/Number/Number.json",
@@ -4002,7 +4140,12 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 
 exports[`config pull and push of themes against a fake tenant themes push: a theme without an id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error processing realms/alpha/themes/NoId/NoId.json
+  The file realms/alpha/themes/NoId/NoId.json holds no _id that is a text.
+1 of 2 themes failed:
+  - realms/alpha/themes/NoId/NoId.json: The file realms/alpha/themes/NoId/NoId.json holds no _id that is a text.",
   "stdout": "",
 }
 `;
@@ -4011,7 +4154,7 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 {
   "bodies": [
     {
-      "PUT /openidm/config/ui/themerealm #b3049f0e2a": {
+      "PUT /openidm/config/ui/themerealm #e344ecbc6b": {
         "_id": "ui/themerealm",
         "realm": {
           "alpha": [
@@ -4057,10 +4200,6 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
               "name": "Oracle",
               "primaryColor": "#324054",
             },
-            {
-              "isDefault": false,
-              "name": "NoId",
-            },
           ],
           "bravo": [
             {
@@ -4077,11 +4216,11 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
-    "PUT /openidm/config/ui/themerealm #b3049f0e2a",
+    "PUT /openidm/config/ui/themerealm #e344ecbc6b",
   ],
   "untouched": [
     "realms/alpha/themes/NoId/NoId.json",
@@ -5092,10 +5231,11 @@ exports[`config pull and push of themes against a fake tenant themes push: the J
 exports[`config pull and push of themes against a fake tenant themes push: the JSON of a theme holds a placeholder that no value fills: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-No value found for placeholder "HOST"
-1 of 1 realm failed:
-  - alpha: No value found for placeholder "HOST"",
+Error importing themes
+Error processing realms/alpha/themes/Placeholder/Placeholder.json
+  No value found for placeholder "HOST"
+1 of 1 theme failed:
+  - realms/alpha/themes/Placeholder/Placeholder.json: No value found for placeholder "HOST"",
   "stdout": "",
 }
 `;
@@ -5115,91 +5255,35 @@ exports[`config pull and push of themes against a fake tenant themes push: the J
 
 exports[`config pull and push of themes against a fake tenant themes push: the JSON of a theme holds an ESV placeholder that the tenant does not have: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error processing alpha/esv-id
+  Configuration names an ESV placeholder (&{esv.theme.logo}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.
+    Error reading ESV variables
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/variables
+        Status: 404
+        Code: ERR_BAD_REQUEST
+    Error reading ESV secrets
+      Network error:
+        URL: http://127.0.0.1:<port>/environment/secrets
+        Status: 404
+        Code: ERR_BAD_REQUEST
+The script text or configuration object was not written: the ESVs of this tenant could not be read, so the placeholder it names could not be checked. Check that the credential of this connection may read ESVs (the scope fr:idc:esv:read) and that the tenant can be reached, then run the command again. If you know that every ESV it names exists, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+1 of 1 theme failed:
+  - alpha/esv-id: Configuration names an ESV placeholder (&{esv.theme.logo}), but the ESVs of this tenant cannot be read (read failed), so it is not verified.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: the JSON of a theme holds an ESV placeholder that the tenant does not have: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/ui/themerealm #00097582c7": {
-        "_id": "ui/themerealm",
-        "realm": {
-          "alpha": [
-            {
-              "_id": "zion-id",
-              "accountFooter": "<p>Zion account footer</p>",
-              "accountFooterScriptTag": {
-                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
-                "fr": "not base64!",
-              },
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": {
-                "en": "<p>Zion footer</p>
-",
-                "fr": "<p>Pied de page</p>",
-              },
-              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
-              "journeyHeader": "",
-              "journeyJustifiedContent": {
-                "en": "<p>Zion justified</p>",
-              },
-              "linkedTrees": [
-                "Login",
-              ],
-              "name": "Zion",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "matrix-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "journeyHeader": "<h1>Matrix</h1>",
-              "linkedTrees": [],
-              "name": "Matrix",
-              "primaryColor": "#00ff00",
-            },
-            {
-              "_id": "oracle-id",
-              "backgroundColor": "#000",
-              "isDefault": false,
-              "linkedTrees": [],
-              "name": "Oracle",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "esv-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "linkedTrees": [],
-              "logo": "&{esv.theme.logo}",
-              "name": "Esv",
-              "primaryColor": "#324054",
-            },
-          ],
-          "bravo": [
-            {
-              "_id": "neo-id",
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": "<p>Neo</p>",
-              "linkedTrees": [],
-              "name": "Neo",
-              "primaryColor": "#324054",
-            },
-          ],
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "requests": [
-    "GET /openidm/config/ui/themerealm",
-    "PUT /openidm/config/ui/themerealm #00097582c7",
+    "GET /environment/variables",
+    "GET /environment/secrets",
   ],
   "untouched": [
     "realms/alpha/themes/Esv/Esv.json",
@@ -5301,93 +5385,27 @@ exports[`config pull and push of themes against a fake tenant themes push: the J
 
 exports[`config pull and push of themes against a fake tenant themes push: the file of a page is a link that leads out of the tree: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error processing realms/alpha/themes/Out/Out.json
+  Error reading the file of the journeyFooter
+    The link 'realms/alpha/themes/Out/journeyFooter.html' leads out of the folder of the file set.
+1 of 1 theme failed:
+  - realms/alpha/themes/Out/Out.json: The link 'realms/alpha/themes/Out/journeyFooter.html' leads out of the folder of the file set.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: the file of a page is a link that leads out of the tree: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/ui/themerealm #b5475a78fa": {
-        "_id": "ui/themerealm",
-        "realm": {
-          "alpha": [
-            {
-              "_id": "zion-id",
-              "accountFooter": "<p>Zion account footer</p>",
-              "accountFooterScriptTag": {
-                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
-                "fr": "not base64!",
-              },
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": {
-                "en": "<p>Zion footer</p>
-",
-                "fr": "<p>Pied de page</p>",
-              },
-              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
-              "journeyHeader": "",
-              "journeyJustifiedContent": {
-                "en": "<p>Zion justified</p>",
-              },
-              "linkedTrees": [
-                "Login",
-              ],
-              "name": "Zion",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "matrix-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "journeyHeader": "<h1>Matrix</h1>",
-              "linkedTrees": [],
-              "name": "Matrix",
-              "primaryColor": "#00ff00",
-            },
-            {
-              "_id": "oracle-id",
-              "backgroundColor": "#000",
-              "isDefault": false,
-              "linkedTrees": [],
-              "name": "Oracle",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "out-id",
-              "journeyFooter": "<p>outside</p>
-",
-              "name": "Out",
-            },
-          ],
-          "bravo": [
-            {
-              "_id": "neo-id",
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": "<p>Neo</p>",
-              "linkedTrees": [],
-              "name": "Neo",
-              "primaryColor": "#324054",
-            },
-          ],
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside-page.html": "<p>outside</p>
 ",
   },
-  "requests": [
-    "GET /openidm/config/ui/themerealm",
-    "PUT /openidm/config/ui/themerealm #b5475a78fa",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/themes/Out/Out.json",
     "realms/alpha/themes/Out/journeyFooter.html",
@@ -6008,8 +6026,8 @@ exports[`config pull and push of themes against a fake tenant themes push: the p
 exports[`config pull and push of themes against a fake tenant themes push: the read of the themes of a realm is refused by the tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-Error importing alpha realm themes
+Error importing themes
+Error processing alpha/matrix-id
   Error updating alpha realm themes
     Network error:
       URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
@@ -6017,8 +6035,28 @@ Error importing alpha realm themes
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
-1 of 2 realms failed:
-  - alpha: fake tenant operation failed",
+Error importing themes
+Error processing alpha/oracle-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+Error importing themes
+Error processing alpha/zion-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+3 of 4 themes failed:
+  - alpha/matrix-id: fake tenant operation failed
+  - alpha/oracle-id: fake tenant operation failed
+  - alpha/zion-id: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -6417,8 +6455,8 @@ exports[`config pull and push of themes against a fake tenant themes push: the t
 exports[`config pull and push of themes against a fake tenant themes push: the write of a realm is refused by the tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-Error importing alpha realm themes
+Error importing themes
+Error processing alpha/matrix-id
   Error updating alpha realm themes
     Network error:
       URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
@@ -6426,8 +6464,28 @@ Error importing alpha realm themes
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
-1 of 1 realm failed:
-  - alpha: fake tenant operation failed",
+Error importing themes
+Error processing alpha/oracle-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+Error importing themes
+Error processing alpha/zion-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+3 of 3 themes failed:
+  - alpha/matrix-id: fake tenant operation failed
+  - alpha/oracle-id: fake tenant operation failed
+  - alpha/zion-id: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -6529,8 +6587,8 @@ exports[`config pull and push of themes against a fake tenant themes push: the w
 exports[`config pull and push of themes against a fake tenant themes push: the write of the first realm is refused by the tenant, the other realm is written: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-Error importing alpha realm themes
+Error importing themes
+Error processing alpha/matrix-id
   Error updating alpha realm themes
     Network error:
       URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
@@ -6538,8 +6596,28 @@ Error importing alpha realm themes
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
-1 of 2 realms failed:
-  - alpha: fake tenant operation failed",
+Error importing themes
+Error processing alpha/oracle-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+Error importing themes
+Error processing alpha/zion-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+3 of 4 themes failed:
+  - alpha/matrix-id: fake tenant operation failed
+  - alpha/oracle-id: fake tenant operation failed
+  - alpha/zion-id: fake tenant operation failed",
   "stdout": "",
 }
 `;
@@ -6708,8 +6786,8 @@ exports[`config pull and push of themes against a fake tenant themes push: the w
 exports[`config pull and push of themes against a fake tenant themes push: the write of the first realm is refused by the tenant, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
-Error importing themes of realm 'alpha'
-Error importing alpha realm themes
+Error importing themes
+Error processing alpha/matrix-id
   Error updating alpha realm themes
     Network error:
       URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
@@ -6717,8 +6795,28 @@ Error importing alpha realm themes
       Code: ERR_BAD_RESPONSE
       Reason: Internal Server Error
       Message: fake tenant operation failed
-1 of 2 realms failed:
-  - alpha: fake tenant operation failed
+Error importing themes
+Error processing alpha/oracle-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+Error importing themes
+Error processing alpha/zion-id
+  Error updating alpha realm themes
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/ui/themerealm
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+3 of 4 themes failed:
+  - alpha/matrix-id: fake tenant operation failed
+  - alpha/oracle-id: fake tenant operation failed
+  - alpha/zion-id: fake tenant operation failed
 The exit code stays 0 because --allow-failures was given.",
   "stdout": "",
 }
@@ -6887,91 +6985,28 @@ exports[`config pull and push of themes against a fake tenant themes push: the w
 
 exports[`config pull and push of themes against a fake tenant themes push: two folders that hold one id, the id is named: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error processing realms/alpha/themes/One/One.json
+  Error reading file realms/alpha/themes/One/One.json
+    The file realms/alpha/themes/One/One.json holds the same _id as the file realms/alpha/themes/Two/Two.json.
+Error importing themes
+Error processing realms/alpha/themes/Two/Two.json
+  Error reading file realms/alpha/themes/Two/Two.json
+    The file realms/alpha/themes/Two/Two.json holds the same _id as the file realms/alpha/themes/One/One.json.
+2 of 2 themes failed:
+  - realms/alpha/themes/One/One.json: The file realms/alpha/themes/One/One.json holds the same _id as the file realms/alpha/themes/Two/Two.json.
+  - realms/alpha/themes/Two/Two.json: The file realms/alpha/themes/Two/Two.json holds the same _id as the file realms/alpha/themes/One/One.json.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of themes against a fake tenant themes push: two folders that hold one id, the id is named: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/ui/themerealm #45937aa532": {
-        "_id": "ui/themerealm",
-        "realm": {
-          "alpha": [
-            {
-              "_id": "zion-id",
-              "accountFooter": "<p>Zion account footer</p>",
-              "accountFooterScriptTag": {
-                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cg==",
-                "fr": "not base64!",
-              },
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": {
-                "en": "<p>Zion footer</p>
-",
-                "fr": "<p>Pied de page</p>",
-              },
-              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4=",
-              "journeyHeader": "",
-              "journeyJustifiedContent": {
-                "en": "<p>Zion justified</p>",
-              },
-              "linkedTrees": [
-                "Login",
-              ],
-              "name": "Zion",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "matrix-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "journeyHeader": "<h1>Matrix</h1>",
-              "linkedTrees": [],
-              "name": "Matrix",
-              "primaryColor": "#00ff00",
-            },
-            {
-              "_id": "oracle-id",
-              "backgroundColor": "#000",
-              "isDefault": false,
-              "linkedTrees": [],
-              "name": "Oracle",
-              "primaryColor": "#324054",
-            },
-            {
-              "_id": "same-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "linkedTrees": [],
-              "name": "Two",
-              "primaryColor": "#324054",
-            },
-          ],
-          "bravo": [
-            {
-              "_id": "neo-id",
-              "backgroundColor": "#fff",
-              "isDefault": true,
-              "journeyFooter": "<p>Neo</p>",
-              "linkedTrees": [],
-              "name": "Neo",
-              "primaryColor": "#324054",
-            },
-          ],
-        },
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
-  "requests": [
-    "GET /openidm/config/ui/themerealm",
-    "PUT /openidm/config/ui/themerealm #45937aa532",
-  ],
+  "requests": [],
   "untouched": [
     "realms/alpha/themes/One/One.json",
     "realms/alpha/themes/Two/Two.json",
@@ -6982,7 +7017,18 @@ exports[`config pull and push of themes against a fake tenant themes push: two f
 
 exports[`config pull and push of themes against a fake tenant themes push: two folders that hold one id: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Error importing themes
+Error processing realms/alpha/themes/One/One.json
+  Error reading file realms/alpha/themes/One/One.json
+    The file realms/alpha/themes/One/One.json holds the same _id as the file realms/alpha/themes/Two/Two.json.
+Error importing themes
+Error processing realms/alpha/themes/Two/Two.json
+  Error reading file realms/alpha/themes/Two/Two.json
+    The file realms/alpha/themes/Two/Two.json holds the same _id as the file realms/alpha/themes/One/One.json.
+2 of 3 themes failed:
+  - realms/alpha/themes/One/One.json: The file realms/alpha/themes/One/One.json holds the same _id as the file realms/alpha/themes/Two/Two.json.
+  - realms/alpha/themes/Two/Two.json: The file realms/alpha/themes/Two/Two.json holds the same _id as the file realms/alpha/themes/One/One.json.",
   "stdout": "",
 }
 `;
@@ -6991,7 +7037,7 @@ exports[`config pull and push of themes against a fake tenant themes push: two f
 {
   "bodies": [
     {
-      "PUT /openidm/config/ui/themerealm #45937aa532": {
+      "PUT /openidm/config/ui/themerealm #e344ecbc6b": {
         "_id": "ui/themerealm",
         "realm": {
           "alpha": [
@@ -7037,14 +7083,6 @@ exports[`config pull and push of themes against a fake tenant themes push: two f
               "name": "Oracle",
               "primaryColor": "#324054",
             },
-            {
-              "_id": "same-id",
-              "backgroundColor": "#fff",
-              "isDefault": false,
-              "linkedTrees": [],
-              "name": "Two",
-              "primaryColor": "#324054",
-            },
           ],
           "bravo": [
             {
@@ -7061,11 +7099,11 @@ exports[`config pull and push of themes against a fake tenant themes push: two f
       },
     },
   ],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/ui/themerealm",
-    "PUT /openidm/config/ui/themerealm #45937aa532",
+    "PUT /openidm/config/ui/themerealm #e344ecbc6b",
   ],
   "untouched": [
     "realms/alpha/themes/One/One.json",

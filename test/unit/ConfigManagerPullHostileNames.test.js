@@ -23,9 +23,9 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
- * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles and the terms and conditions (a version, a language) are not families of this
+ * The themes, the locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
- * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
+ * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerThemesFakeTenant.test.js (the themes: the section `hostile spellings`), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
  * ConfigManagerSmallTypesFakeTenant.test.js, the describe `names: the spellings ...` (the roles and the terms), which run the real command.
  *
  * The classes of a name:
@@ -97,7 +97,6 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 }));
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const themes = await ops('FrConfigThemeOps');
 const scripts = await ops('FrConfigScriptOps');
 const services = await ops('FrConfigServiceOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
@@ -441,48 +440,6 @@ const json = (file, content) => {
  * ending of the files of an object after its name (`.json` when none is longer).
  */
 const FAMILIES = [
-  {
-    family: 'themes',
-    under: 'realms/alpha/themes',
-    arrange: (values) =>
-      facade.theme.readThemes.mockResolvedValue(
-        values.map((name) => ({
-          _id: `id-${name}`,
-          name,
-          accountFooter: '<p>footer</p>',
-          journeyHeader: { en: '<p>header</p>' },
-        }))
-      ),
-    run: () => themes.configManagerExportThemes('alpha'),
-    files: (n) => [
-      `realms/alpha/themes/${n}/${n}.json`,
-      `realms/alpha/themes/${n}/accountFooter.html`,
-      `realms/alpha/themes/${n}/journeyHeader/en.html`,
-    ],
-    reference: (n) => [
-      `realms/alpha/themes/${n}/${n}.json`,
-      (content) => content.accountFooter.file === 'accountFooter.html',
-    ],
-  },
-  {
-    family: 'themes (a locale)',
-    under: 'realms/alpha/themes',
-    arrange: (values) =>
-      facade.theme.readThemes.mockResolvedValue([
-        {
-          _id: 'id-1',
-          name: 'T',
-          journeyHeader: Object.fromEntries(
-            values.map((locale) => [locale, '<p>header</p>'])
-          ),
-        },
-        { _id: 'id-2', name: 'U' },
-      ]),
-    run: () => themes.configManagerExportThemes('alpha'),
-    files: (n) => [`realms/alpha/themes/T/journeyHeader/${n}.html`],
-    objectsAreKeys: true,
-    others: ['realms/alpha/themes/U/U.json'],
-  },
   {
     family: 'scripts',
     // the name of a script is the start of the name of its content file, `<name>.js`
@@ -977,13 +934,6 @@ const FAMILIES = [
 /** The realm slot: the realms of the tenant, with an object that each family writes below the realm. */
 const REALM_FAMILIES = [
   {
-    family: 'themes',
-    arrange: () =>
-      facade.theme.readThemes.mockResolvedValue([{ _id: 't', name: 'T' }]),
-    run: () => themes.configManagerExportThemes(),
-    files: (realm) => [`realms/${realm}/themes/T/T.json`],
-  },
-  {
     family: 'scripts',
     derives: true,
     arrange: () =>
@@ -1371,17 +1321,4 @@ describe('two names that the file name function makes one', () => {
       ).toBe(true);
     }
   );
-});
-
-describe('a theme that is refused is named in the reason of its realm', () => {
-  test('the summary counts the realms, and the reason says how many themes were not pulled and names the first', async () => {
-    const row = FAMILIES.find((candidate) => candidate.family === 'themes');
-    row.arrange(['A', 'a', 'b']);
-
-    expect(await row.run()).toBe(false);
-
-    const said = printed.join('\n');
-    expect(said).toContain('1 of 1 realm failed');
-    expect(said).toMatch(/- alpha: 1 of 3 themes not pulled, the first 'a': /);
-  });
 });

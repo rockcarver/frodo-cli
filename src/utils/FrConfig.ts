@@ -5,7 +5,7 @@ import { objectFilePath } from './ConfigTreePath';
 
 const { readRealms } = frodo.realm;
 
-const { findFilesByName, getFilePath, isBase64Encoded } = frodo.utils;
+const { findFilesByName, getFilePath } = frodo.utils;
 
 export async function realmList(): Promise<string[]> {
   const realms = await readRealms();
@@ -26,16 +26,6 @@ export function escapePlaceholders<T>(content: T): T {
 
 export function esvToEnv(esv: string): string {
   return esv.toUpperCase().replace(/-/g, '_');
-}
-
-export function decodeOrNot(value: string, encoded: boolean): string {
-  return encoded && isBase64Encoded(value)
-    ? Buffer.from(value, 'base64').toString('utf8')
-    : value;
-}
-
-export function encodeOrNot(value: string, encoded: boolean): string {
-  return encoded ? Buffer.from(value).toString('base64') : value;
 }
 
 export function replaceAllInJson(
