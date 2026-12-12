@@ -1944,7 +1944,7 @@ add(
   const SUB_PULL = { store: { ...TENANT, 'path:a/b': [SUB_ONE, SUB_TWO] } };
   const REFUSED_ID = { ...DECIDE, _id: 'a/b' };
   const REFUSED_NAME = { ...DECIDE, name: '..' };
-  const PLACEHOLDER = { ...ZION, description: 'holds ${ESV} as it is' };
+  const PLACEHOLDER = { ...ZION, name: 'has ${X} name' };
   add(
     // a push into a realm that is a path
     {
@@ -2111,18 +2111,18 @@ add(
       ...PUSH,
     },
     {
-      id: `${k} pull: a script by name, and its configuration holds a placeholder`,
+      id: `${k} pull: a script by name that holds a placeholder opener`,
       args: ['pull', k, ALPHA, '-n', PLACEHOLDER.name],
       store: { [ALPHA]: [PLACEHOLDER, DECIDE] },
     },
     {
-      id: `${k} pull: a script by id, and its configuration holds a placeholder`,
+      id: `${k} pull: a script by id, and its name holds a placeholder opener`,
       args: ['pull', k, ALPHA, '-i', PLACEHOLDER._id],
       store: { [ALPHA]: [PLACEHOLDER, DECIDE] },
     },
     {
-      id: `${k} pull: a prefix, and the configuration of a script holds a placeholder`,
-      args: ['pull', k, ALPHA, '-p', PLACEHOLDER.name],
+      id: `${k} pull: a prefix that holds a placeholder opener`,
+      args: ['pull', k, ALPHA, '-p', 'has ${X}'],
       store: { [ALPHA]: [PLACEHOLDER, DECIDE] },
     },
     // what a sentence prints of what it was given

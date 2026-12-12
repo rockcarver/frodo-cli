@@ -466,6 +466,48 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that holds a placeholder opener: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that holds a placeholder opener: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "has \\\\\${X} name",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/has \\\\\${X} name.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/has \${X} name.js": "// the profile of zion
+var zion = 1;
+",
+  },
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix that is inside the name of another script and not at its start: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -709,48 +751,6 @@ exports[`the scripts of config pull and config push against a fake tenant script
   "creationDate": 1700000000000,
   "default": false,
   "description": "The Zion Profile script",
-  "evaluatorVersion": "1.0",
-  "language": "JAVASCRIPT",
-  "lastModifiedBy": "zion-admin",
-  "lastModifiedDate": 1700000001000,
-  "name": "Zion Profile",
-  "script": {
-    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
-  }
-}
-",
-    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
-var zion = 1;
-",
-  },
-}
-`;
-
-exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and the configuration of a script holds a placeholder: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-✔ Finished exporting scripts.",
-  "stdout": "",
-}
-`;
-
-exports[`the scripts of config pull and config push against a fake tenant scripts pull: a prefix, and the configuration of a script holds a placeholder: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
-  ],
-  "untouched": [],
-  "written": {
-    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
-  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
-  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
-  "createdBy": "zion-admin",
-  "creationDate": 1700000000000,
-  "default": false,
-  "description": "holds \\\\\${ESV} as it is",
   "evaluatorVersion": "1.0",
   "language": "JAVASCRIPT",
   "lastModifiedBy": "zion-admin",
@@ -1457,7 +1457,7 @@ var zion = 1;
 }
 `;
 
-exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id, and its configuration holds a placeholder: what the command printed 1`] = `
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id, and its name holds a placeholder opener: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
 ✔ Finished exporting scripts.",
@@ -1465,7 +1465,7 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
-exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id, and its configuration holds a placeholder: what the tenant and the tree saw 1`] = `
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id, and its name holds a placeholder opener: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 0,
@@ -1481,18 +1481,18 @@ exports[`the scripts of config pull and config push against a fake tenant script
   "createdBy": "zion-admin",
   "creationDate": 1700000000000,
   "default": false,
-  "description": "holds \\\\\${ESV} as it is",
+  "description": "The Zion Profile script",
   "evaluatorVersion": "1.0",
   "language": "JAVASCRIPT",
   "lastModifiedBy": "zion-admin",
   "lastModifiedDate": 1700000001000,
-  "name": "Zion Profile",
+  "name": "has \\\\\${X} name",
   "script": {
-    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/has \\\\\${X} name.js"
   }
 }
 ",
-    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/has \${X} name.js": "// the profile of zion
 var zion = 1;
 ",
   },
@@ -1811,6 +1811,48 @@ exports[`the scripts of config pull and config push against a fake tenant script
   ],
   "untouched": [],
   "written": {},
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that holds a placeholder opener: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name that holds a placeholder opener: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
+  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Zion Profile script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "has \\\\\${X} name",
+  "script": {
+    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/has \\\\\${X} name.js"
+  }
+}
+",
+    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/has \${X} name.js": "// the profile of zion
+var zion = 1;
+",
+  },
 }
 `;
 
@@ -2283,48 +2325,6 @@ exports[`the scripts of config pull and config push against a fake tenant script
   "creationDate": 1700000000000,
   "default": false,
   "description": "The Zion Profile script",
-  "evaluatorVersion": "1.0",
-  "language": "JAVASCRIPT",
-  "lastModifiedBy": "zion-admin",
-  "lastModifiedDate": 1700000001000,
-  "name": "Zion Profile",
-  "script": {
-    "file": "scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js"
-  }
-}
-",
-    "realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Zion Profile.js": "// the profile of zion
-var zion = 1;
-",
-  },
-}
-`;
-
-exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name, and its configuration holds a placeholder: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
-✔ Finished exporting scripts.",
-  "stdout": "",
-}
-`;
-
-exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name, and its configuration holds a placeholder: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 0,
-  "emptyFolders": [],
-  "requests": [
-    "GET /json/realms/root/realms/alpha/scripts?_queryFilter=true",
-  ],
-  "untouched": [],
-  "written": {
-    "realms/alpha/scripts/scripts-config/aaaaaaaa-0000-4000-8000-000000000001.json": "{
-  "_id": "aaaaaaaa-0000-4000-8000-000000000001",
-  "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
-  "createdBy": "zion-admin",
-  "creationDate": 1700000000000,
-  "default": false,
-  "description": "holds \\\\\${ESV} as it is",
   "evaluatorVersion": "1.0",
   "language": "JAVASCRIPT",
   "lastModifiedBy": "zion-admin",
