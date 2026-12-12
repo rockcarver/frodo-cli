@@ -1,5 +1,30 @@
 import fs from 'fs';
-import { frodo, state, type ScriptSkeleton } from '@rockcarver/frodo-lib';
+import {
+  frodo,
+  state,
+  type FileSetReader,
+  type PullFinding,
+  type PullResult,
+  type ScriptSkeleton,
+} from '@rockcarver/frodo-lib';
+import {
+  namingLinkedFolders,
+  pullToFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
+import {
+  nothingSeenOfFiles,
+  readerOfFiles,
+  type FilesSeen,
+} from '../ops/FlatFileNarrowing';
+import {
+  asObject,
+  leftAloneWords,
+  textOf,
+  unescapedText,
+  withoutNotOfType,
+  type JsonObject,
+} from '../ops/ObjectFolderNarrowing';
 import {
   encodedName,
   nameInFolder,
@@ -9,15 +34,11 @@ import {
   realmFolderOf,
   referencedFilePath,
 } from '../utils/ConfigTreePath';
-import {
-  createProgressIndicator,
-  printError,
-  printMessage,
-  stopProgressIndicator,
-} from '../utils/Console';
+import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { fileFilter, realmList } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const {
   getFilePath,
@@ -25,11 +46,9 @@ const {
   decodeBase64,
   saveTextToFile,
   readJsonFile,
-  getWorkingDirectory,
 } = frodo.utils;
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
-const { readScripts, readScriptByName, updateScript, deleteScript } =
-  frodo.script;
+const { readScripts, updateScript, deleteScript } = frodo.script;
 
 /**
  * Write one script in config-manager format: the configuration as
@@ -77,13 +96,115 @@ export function exportScriptToFiles(
 }
 
 /**
- * Export scripts in config-manager format
- * @param {string} prefixes optional prefixes array; if not empty, will look only for scripts that start with the prefixes
+ * The realm that a command names, or undefined for every realm (the default realm key is no name).
+ * @param {string} realm the realm that the command line gives
+ * @returns {string | undefined} the realm, or undefined for every realm
+ */
+const namedRealm = (realm?: string): string | undefined =>
+  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+
+/**
+ * The realm that a push of the scripts means by the name `root`: the root realm (`/`), as the push has always read it, because
+ * the folder of the root realm is `realms/root`. A pull takes `root` for a realm of that name.
+ * @param {string | undefined} realm the realm that the command names
+ * @returns {string | undefined} the realm, with `root` read as `/`
+ */
+const rootRealmNamedRoot = (realm: string | undefined): string | undefined =>
+  realm === 'root' ? '/' : realm;
+
+/** The configuration file of a script in a file set of a pull: `realms/<realm folder>/scripts/scripts-config/<name>.json`. */
+const CONFIG_OF_A_SCRIPT =
+  /^(realms\/([^/]+)\/scripts)\/scripts-config\/[^/]+\.json$/;
+
+/** The folder of the configuration files of the scripts of one realm in the file set of the library. */
+const CONFIGS_OF_A_REALM = /^realms\/([^/]+)\/scripts\/scripts-config$/;
+
+/**
+ * What a pull gave, cut down to the scripts that `wanted` keeps: the configuration file of each, the text that it refers to, the
+ * findings about a realm or the list of realms, the findings about a script that was kept (a script whose files are the files of
+ * a kept script is refused with a finding that names it), and the findings that `wantedFinding` keeps. The library names the id
+ * of a script in a finding and not its name, so a run that selects by name or by prefix cannot tell whose any other finding is,
+ * and leaves it out. The folders that the set owns are kept as they are.
+ * @param {PullResult} pulled what the library gave for every script
+ * @param {(configuration: JsonObject) => boolean} wanted says for the configuration of a script whether the pull keeps it
+ * @param {(finding: PullFinding, anyKept: boolean) => boolean} wantedFinding says for another finding about a script whether the pull keeps it, and whether any script is kept
+ * @returns {PullResult} the files and the findings that are left
+ */
+function narrowedScriptsPull(
+  pulled: PullResult,
+  wanted: (configuration: JsonObject) => boolean,
+  wantedFinding: (finding: PullFinding, anyKept: boolean) => boolean
+): PullResult {
+  const kept = new Set<string>();
+  const keptIds = new Set<string>();
+  for (const file of pulled.fileSet.files) {
+    const match = CONFIG_OF_A_SCRIPT.exec(file.path);
+    if (match === null) continue;
+    let configuration: JsonObject | undefined;
+    try {
+      configuration = asObject(JSON.parse(unescapedText(file.content)));
+    } catch {
+      configuration = undefined;
+    }
+    if (configuration === undefined || !wanted(configuration)) continue;
+    kept.add(file.path);
+    keptIds.add(`${match[2]}/${String(configuration._id)}`);
+    const reference = asObject(configuration.script)?.file;
+    if (typeof reference === 'string') kept.add(`${match[1]}/${reference}`);
+  }
+  return {
+    fileSet: {
+      files: pulled.fileSet.files.filter((file) => kept.has(file.path)),
+      ownedFolders: pulled.fileSet.ownedFolders,
+    },
+    findings: pulled.findings.filter(
+      (finding) =>
+        !finding.id.includes('/') ||
+        (finding.kind === 'collision' &&
+          finding.firstId !== undefined &&
+          keptIds.has(finding.firstId)) ||
+        wantedFinding(finding, kept.size > 0)
+    ),
+  };
+}
+
+/**
+ * What a pull gave, without the folders that have no file to hold: a realm without a script makes no folder, as the pull has
+ * always done (the library lists the folders of every realm that it read as owned, for a caller that cleans them).
+ * @param {PullResult} pulled what a pull gave
+ * @returns {PullResult} the same findings and files, and the folders that have a file below them
+ */
+function withoutFoldersWithoutFiles(pulled: PullResult): PullResult {
+  return {
+    fileSet: {
+      files: pulled.fileSet.files,
+      ownedFolders: pulled.fileSet.ownedFolders.filter((folder) =>
+        pulled.fileSet.files.some((file) => file.path.startsWith(`${folder}/`))
+      ),
+    },
+    findings: pulled.findings,
+  };
+}
+
+/**
+ * Export scripts in config-manager format: one file for each script, `realms/<realm>/scripts/scripts-config/<id>.json`, and one
+ * for its text, `realms/<realm>/scripts/scripts-content/<context>/<name>.js`.
+ *
+ * The pull is the library's file-set function (`pullScriptsConfig`), run through `pullToFolder` of `src/ops/FileSetRuns.ts` as the
+ * other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The library takes the realm and gives every JavaScript script of it, and has
+ * no way to name one, so the CLI narrows what the library gives: a pull of a script by name, by id or by prefix reads the list
+ * of the realm and keeps the files of the scripts that were asked for (`src/ops/FlatFileNarrowing.ts` does the same for the
+ * types with one file for each object). The id of a script is the `_id` that its file holds, never the name of the file.
+ * Every file is one operation of an {@link OperationRun}: one that cannot be written is printed and named in one summary, and the
+ * others are still written.
+ * @param {string[]} prefixes optional prefixes array; if not empty, will look only for scripts that start with the prefixes
  * @param {string} realm Designates the specific realm to pull from
  * @param {string} name only exports specifically named script
- * @param {boolean} allowFailures True to succeed although some scripts could not be exported (the failures are still summarised)
+ * @param {boolean} allowFailures True to succeed although some files could not be written or some realms could not be read (the failures are still summarised)
  * @param {string} id only exports the script with this id (`_id`); an empty id selects nothing, so it is not found (the command refuses an empty value before it connects). Needs a single realm, like a name; the id is looked for in the list that an export of all scripts reads, so no other request is made.
- * @returns {boolean} True if export was successful. A script or a realm that cannot be exported does not stop the others; the result is false if any failed, unless failures are allowed. A named script (by name or by id) that cannot be read, that does not exist, or that is not a JavaScript script, fails the command whatever the option says.
+ * @returns {Promise<boolean>} True if export was successful. A file or a realm that cannot be exported does not stop the others; the result is false if any failed, unless failures are allowed. A named script (by name or by id) that does not exist, or that is not a JavaScript script, fails the command whatever the option says.
  */
 export async function configManagerExportScripts(
   prefixes: string[] = [],
@@ -93,133 +214,108 @@ export async function configManagerExportScripts(
   id?: string
 ): Promise<boolean> {
   // what the command line names: an id, or a name (an empty name means all scripts)
-  const selected = id ?? name;
-  const indicatorId = createProgressIndicator(
-    'indeterminate',
-    0,
-    'Exporting scripts...'
-  );
-  try {
-    const realms =
-      realm && realm !== DEFAULT_REALM_KEY ? [realm] : await realmList();
-    if (selected && realms.length !== 1) {
-      stopProgressIndicator(
-        indicatorId,
-        'Error: for a named script, specify a single realm',
-        'fail'
-      );
+  const asked = id !== undefined || !!name;
+  let realmToPull = namedRealm(realm);
+  if (asked && realmToPull === undefined) {
+    try {
+      const realms = await realmList();
+      if (realms.length !== 1) {
+        printMessage(
+          'Error: for a named script, specify a single realm',
+          'error'
+        );
+        return false;
+      }
+      realmToPull = realms[0];
+    } catch (error) {
+      printError(error, 'Error exporting scripts.');
       return false;
     }
-    const run = new OperationRun({ unit: 'script', allowFailures });
-    let cannotExportNamed = false;
-    const pulledPaths = new PulledPaths();
-    for (const currentRealm of realms) {
-      if (
-        currentRealm === '/' &&
-        state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
-      ) {
-        if (selected) {
-          printMessage(
-            `The root realm of a Cloud tenant has no scripts: nothing to pull for '${selected}'.`,
-            'warn'
-          );
-        }
-        continue;
-      }
-      // the tenant names the realm: it is the name of a folder here, never a path
-      if (
-        run.deriveOrFail(
-          `realm ${currentRealm}`,
-          () => realmFolderOf(currentRealm),
-          'Its scripts are not pulled.'
-        ) === undefined
-      ) {
-        continue;
-      }
-      state.setRealm(currentRealm);
-      let scripts: ScriptSkeleton[];
-      try {
-        scripts =
-          id !== undefined
-            ? (await readScripts()).filter((script) => script._id === id)
-            : name
-              ? [await readScriptByName(name)]
-              : await readScripts();
-        if (id !== undefined && scripts.length === 0) {
-          printMessage(
-            `Script with id '${id}' not found in realm '${currentRealm}'.`,
-            'error'
-          );
-          cannotExportNamed = true;
-          continue;
-        }
-      } catch (error) {
-        if (selected) {
-          // the one script that was asked for: nothing for the flag to allow
-          printError(
-            error,
-            `Error reading script '${selected}' in realm '${currentRealm}'`
-          );
-          cannotExportNamed = true;
-        } else {
-          printError(
-            error,
-            `Error reading the scripts of realm '${currentRealm}'`
-          );
-          run.recordFailure(`realm ${currentRealm}`, causeOf(error));
-        }
-        continue;
-      }
-      for (const s of scripts) {
-        if (
-          !selected &&
-          prefixes.length &&
-          !prefixes.some((p) => s.name.startsWith(p))
-        )
-          continue;
-        if (s.language !== 'JAVASCRIPT') {
-          if (selected) {
-            printMessage(
-              `Script '${selected}' is not a JavaScript script and cannot be exported.`,
-              'error'
-            );
-            cannotExportNamed = true;
-          }
-          continue;
-        }
-
-        try {
-          exportScriptToFiles(s, currentRealm, pulledPaths);
-          run.recordSuccess();
-        } catch (error) {
-          printError(
-            error,
-            `Error exporting script '${s.name}' of realm '${currentRealm}'`
-          );
-          run.recordFailure(
-            `${s.name} in realm ${currentRealm}`,
-            causeOf(error)
-          );
-        }
-      }
-    }
-    const failed = run.hasFailures || cannotExportNamed;
-    stopProgressIndicator(
-      indicatorId,
-      failed
-        ? 'Finished exporting scripts with errors.'
-        : 'Finished exporting scripts.',
-      failed ? 'fail' : 'success'
+  }
+  const shown = printable(id ?? name ?? '');
+  if (
+    asked &&
+    realmToPull === '/' &&
+    state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
+  ) {
+    printMessage(
+      `The root realm of a Cloud tenant has no scripts: nothing to pull for '${shown}'.`,
+      'warn'
     );
-    // the named script, when it cannot be read or is of another language, is
-    // not an operation that failed among others: it fails the command whatever
-    // --allow-failures says
-    return run.finish() && !cannotExportNamed;
-  } catch (error) {
-    stopProgressIndicator(indicatorId, 'Error exporting scripts.', 'fail');
-    printError(error, 'Error exporting scripts.');
+    return true;
+  }
+  // the folder of the realm: a finding about a script has `<folder>/<id>` for its id
+  let folder: string | undefined;
+  try {
+    folder = realmToPull === undefined ? undefined : realmFolderOf(realmToPull);
+  } catch {
+    // the realm is no name of a folder: the library says so in a finding of its own
+    folder = undefined;
+  }
+  let addressed = true;
+  let notJavaScript = false;
+  const succeeded = await pullToFolder(
+    async () => {
+      const pulled = await frodo.script.pullScriptsConfig(realmToPull);
+      // a script that is not JavaScript is no file of the set: the id that was named says so in the words that it always had
+      notJavaScript =
+        id !== undefined &&
+        pulled.findings.some(
+          (finding) =>
+            finding.kind === 'not-of-type' && finding.id === `${folder}/${id}`
+        );
+      let result = withoutNotOfType(pulled);
+      if (asked) {
+        result = narrowedScriptsPull(
+          result,
+          id !== undefined
+            ? (configuration) => configuration._id === id
+            : (configuration) => configuration.name === name,
+          (finding, anyKept) =>
+            id !== undefined
+              ? finding.id === `${folder}/${id}`
+              : // nothing has the name, so the script that was named may be one that the library refused
+                !anyKept &&
+                (finding.kind === 'refused' || finding.kind === 'collision')
+        );
+        // a realm that cannot be read is a finding for the library: what was named has to exist
+        addressed =
+          notJavaScript ||
+          result.fileSet.files.length > 0 ||
+          result.findings.some((finding) => finding.kind !== 'notice');
+      } else if (prefixes.length > 0) {
+        result = narrowedScriptsPull(
+          result,
+          (configuration) =>
+            typeof configuration.name === 'string' &&
+            prefixes.some((prefix) =>
+              (configuration.name as string).startsWith(prefix)
+            ),
+          () => false
+        );
+      }
+      return withoutFoldersWithoutFiles(result);
+    },
+    'scripts',
+    { unit: 'file', allowFailures }
+  );
+  if (notJavaScript) {
+    printMessage(
+      `Script '${shown}' is not a JavaScript script and cannot be exported.`,
+      'error'
+    );
     return false;
   }
+  if (!addressed) {
+    printMessage(
+      id !== undefined
+        ? `Script with id '${shown}' not found in realm '${printable(realmToPull ?? '')}'.`
+        : `Script '${shown}' not found in realm '${printable(realmToPull ?? '')}'.`,
+      'error'
+    );
+    return false;
+  }
+  return succeeded;
 }
 
 /**
@@ -256,14 +352,74 @@ export async function importScriptFromFiles(
   }
 }
 
+/** What the reader of a push saw of the folder of the configurations of one realm. */
+interface FolderSeen {
+  /** The name of the folder of the realm below `realms`. */
+  realmFolder: string;
+  /** What the reader met in the folder. */
+  seen: FilesSeen;
+}
+
 /**
- * Import scripts in fr-config-manager format
- * @param {string} realm option to determine which realm to import
+ * The reader that a push of the scripts is given: for the folder of the configurations of each realm that the library lists, the
+ * reader of the working directory narrowed to the scripts that the push was asked for, with what it met kept in a record of its
+ * own, so that a file that cannot be read is left alone only when the script that was named is in the same folder. The text of a
+ * script is read through the reader of the working directory as it is.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {((configuration: JsonObject) => { keep: boolean; found: boolean }) | undefined} choose says for the configuration of a script whether the push reads it and whether it is the script that was named
+ * @param {boolean} asked true when the push names one script
+ * @param {FolderSeen[]} seen where a record of each folder that was listed is put
+ * @returns {FileSetReader} the reader for the library
+ */
+function readerOfScripts(
+  reader: FileSetReader,
+  choose:
+    | ((configuration: JsonObject) => { keep: boolean; found: boolean })
+    | undefined,
+  asked: boolean,
+  seen: FolderSeen[]
+): FileSetReader {
+  const folders = new Map<string, FileSetReader>();
+  return {
+    readFile: (filePath) =>
+      (
+        folders.get(filePath.slice(0, filePath.lastIndexOf('/'))) ?? reader
+      ).readFile(filePath),
+    listDirectory: async (listed) => {
+      const match = CONFIGS_OF_A_REALM.exec(listed);
+      if (match === null) return reader.listDirectory(listed);
+      const met = nothingSeenOfFiles();
+      seen.push({ realmFolder: match[1], seen: met });
+      const scoped = readerOfFiles(reader, listed, choose, met, frodo.state, {
+        named: asked,
+        directoryNamedLikeAFileFails: true,
+      });
+      folders.set(listed, scoped);
+      return scoped.listDirectory(listed);
+    },
+  };
+}
+
+/**
+ * Import scripts in fr-config-manager format.
+ *
+ * The push is the library's file-set function (`pushScriptsConfig`), run through `pushIntoFolder` of `src/ops/FileSetRuns.ts` as
+ * the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The library takes the realm and reads every file of the folder of the
+ * configurations of each realm, and has no way to name a script or to filter the files, so the CLI narrows what the library may
+ * read: a push lists the files of the script that was named (by name or by id) and the files that the filter of the files
+ * keeps, which goes when the library takes them itself (`src/ops/FlatFileNarrowing.ts`). The id of a script is the `_id` that its
+ * file holds, never the name of the file. Every script is one operation of an {@link OperationRun}, and one summary names the
+ * ones that failed. The words of four failures that the library does not report are the command's own, and none of them is
+ * forgiven by `--allow-failures`: a tree without the folder `realms`, a named realm without the folder of the configurations, a
+ * script that is named and in no file, and a named script without one realm to look in.
+ * @param {string} realm option to determine which realm to import (the name `root` is the root realm)
  * @param {string} name option to import a specific script by name
- * @param {string} filenameFilter option to filter imported scripts
+ * @param {string} filenameFilter option to filter imported scripts by the file that holds their text
  * @param {boolean} allowFailures True to succeed although some scripts could not be imported (the failures are still summarised)
  * @param {string} id option to import the script with this id (`_id` of its config file) instead of a name. Needs a single realm, like a name; an empty id selects nothing, so it is not found (the command refuses an empty value before it connects).
- * @returns True if Import was successful. A script that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named script (by name or by id) that is not in the config folder, a named realm without script config, and a config folder without a realms folder fail the command whatever the option says; a realm folder without script config is skipped with a warning.
+ * @returns {Promise<boolean>} True if Import was successful. A script that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named script (by name or by id) that is not in the config folder, a named realm without script config, and a config folder without a realms folder fail the command whatever the option says; a realm folder without script config is skipped with a warning.
  */
 export async function configManagerImportScripts(
   realm?: string,
@@ -274,162 +430,105 @@ export async function configManagerImportScripts(
 ): Promise<boolean> {
   // what the command line names: an id (an empty id selects nothing), or a name (an empty name means all scripts)
   const asked = id !== undefined || !!name;
-  const indicatorId = createProgressIndicator(
-    'indeterminate',
-    0,
-    'Importing scripts...'
+  const named = rootRealmNamedRoot(namedRealm(realm));
+  const workingDirectory = frodo.utils.getWorkingDirectory();
+  const run = new OperationRun({ unit: 'script', allowFailures });
+  const seen: FolderSeen[] = [];
+  // words of a failure that the library does not report and no option forgives, and the realm that a named script is looked for in
+  let stopped: string | undefined;
+  let realmOfTheName =
+    named === undefined ? '' : named === '/' ? 'root' : named;
+  const succeeded = await pushIntoFolder(
+    async (folderReader) => {
+      // the folder of a realm that is a link out of the tree is one failed realm, and the others are pushed
+      const reader = namingLinkedFolders(folderReader, 'realms');
+      if (named === undefined) {
+        const entries = await reader.listDirectory('realms');
+        if (entries === undefined) {
+          stopped = `There is no 'realms' folder in '${workingDirectory}', so there are no scripts to push.`;
+          return [];
+        }
+        const realmFolders = entries
+          .filter((entry) => entry.isDirectory)
+          .map((entry) => entry.name);
+        if (asked && realmFolders.length !== 1) {
+          stopped = 'For a named script, specify a single realm';
+          return [];
+        }
+        realmOfTheName = realmFolders[0] ?? '';
+      }
+      return frodo.script.pushScriptsConfig(
+        readerOfScripts(
+          reader,
+          asked || filenameFilter !== undefined
+            ? (configuration) => {
+                const listed = fileFilter(
+                  textOf(asObject(configuration.script)?.file),
+                  filenameFilter
+                );
+                const wanted =
+                  id !== undefined
+                    ? configuration._id === id
+                    : name
+                      ? configuration.name === name
+                      : true;
+                return {
+                  keep: listed && wanted,
+                  found: asked && listed && wanted,
+                };
+              }
+            : undefined,
+          asked,
+          seen
+        ),
+        named
+      );
+    },
+    'scripts',
+    run
   );
-
-  try {
-    const named = !!realm && realm !== DEFAULT_REALM_KEY;
-    const realmsDir = `${getWorkingDirectory()}/realms`;
-    let realms: string[];
-    if (named) {
-      realms = [realm === '/' ? 'root' : realm];
-    } else {
-      if (!fs.existsSync(realmsDir)) {
-        stopProgressIndicator(
-          indicatorId,
-          `There is no 'realms' folder in '${getWorkingDirectory()}', so there are no scripts to push.`,
-          'fail'
-        );
-        return false;
-      }
-      realms = fs
-        .readdirSync(realmsDir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name);
-    }
-
-    if (asked && realms.length !== 1) {
-      stopProgressIndicator(
-        indicatorId,
-        'For a named script, specify a single realm',
-        'fail'
-      );
-      return false;
-    }
-
-    const run = new OperationRun({ unit: 'script', allowFailures });
-    let scriptFound = false;
-    let missingNamedConfig = false;
-
-    for (const currentRealm of realms) {
-      const realmName = currentRealm === 'root' ? '/' : currentRealm;
-
-      if (
-        realmName === '/' &&
-        state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
-      )
-        continue;
-
-      state.setRealm(realmName);
-
-      const configDir = `${getWorkingDirectory()}/realms/${currentRealm}/scripts/scripts-config`;
-      if (!fs.existsSync(configDir)) {
-        if (named) {
-          printMessage(
-            `No script config defined in realm ${currentRealm}. Expecting directory ${configDir}`,
-            'error'
-          );
-          missingNamedConfig = true;
-        } else {
-          printMessage(
-            `Warning: no script config defined in realm ${currentRealm}. Expecting directory ${configDir}`,
-            'warn'
-          );
-        }
-        continue;
-      }
-      const configFiles = fs
-        .readdirSync(configDir)
-        .filter((file) => file.endsWith('.json'));
-
-      for (const file of configFiles) {
-        const configPath = `${configDir}/${file}`;
-        let label = file;
-        try {
-          const importData = readJsonFile(configPath) as any;
-          label = importData.name || importData._id || file;
-
-          if (!fileFilter(importData.script.file, filenameFilter)) {
-            continue;
-          }
-
-          if (!importData.name || importData.name.trim() === '') {
-            printMessage(
-              `Script ${importData._id} must have a valid (non-blank) name!`,
-              'error'
-            );
-            run.recordFailure(`${file} in realm ${currentRealm}`, 'blank name');
-            continue;
-          }
-
-          if (
-            id !== undefined
-              ? importData._id !== id
-              : name && importData.name !== name
-          )
-            continue;
-          scriptFound = true;
-
-          const fullScriptPath = getFilePath(
-            referencedFilePath(
-              `realms/${currentRealm}/scripts`,
-              importData.script.file
-            )
-          );
-          delete importData.script.file;
-          importData.script = fs.readFileSync(fullScriptPath, 'utf8');
-
-          const importedScript = await updateScript(importData._id, importData);
-          if (!importedScript)
-            printMessage(
-              `No change in script ${importData.name} - skipping update`
-            );
-          run.recordSuccess();
-        } catch (error) {
-          printError(
-            error,
-            `Error importing script '${label}' of realm '${currentRealm}'`
-          );
-          run.recordFailure(
-            `${label} in realm ${currentRealm}`,
-            causeOf(error)
-          );
-        }
-      }
-    }
-
-    const notFound =
-      asked && !scriptFound && !missingNamedConfig && !run.hasFailures;
-    if (notFound) {
-      printMessage(
-        id !== undefined
-          ? `Script with id '${id}' not found in the script config of realm ${realms[0]}.`
-          : `Script "${name}" not found in the script config of realm ${realms[0]}.`,
-        'error'
-      );
-    }
-
-    const failed = run.hasFailures || missingNamedConfig || notFound;
-    stopProgressIndicator(
-      indicatorId,
-      failed
-        ? 'Finished importing scripts with errors.'
-        : 'Finished importing scripts.',
-      failed ? 'fail' : 'success'
-    );
-
-    // a named realm without script config, or a named script that is in no file,
-    // is not an operation that failed among others: it fails the command
-    // whatever --allow-failures says
-    return run.finish() && !missingNamedConfig && !notFound;
-  } catch (error) {
-    stopProgressIndicator(indicatorId, 'Error importing scripts', 'fail');
-    printError(error, 'Error importing scripts.');
+  if (succeeded === undefined) return false;
+  if (stopped !== undefined) {
+    printMessage(stopped, 'error');
     return false;
   }
+  for (const left of seen.flatMap((folder) => folder.seen.leftOut)) {
+    printMessage(leftAloneWords(printable(left), 'script'), 'warn');
+  }
+  let missingNamedConfig = false;
+  for (const { realmFolder, seen: met } of seen) {
+    if (!met.folderMissing) continue;
+    const directory = `${workingDirectory}/realms/${printable(realmFolder)}/scripts/scripts-config`;
+    if (named !== undefined) {
+      printMessage(
+        `No script config defined in realm ${printable(realmFolder)}. Expecting directory ${directory}`,
+        'error'
+      );
+      missingNamedConfig = true;
+    } else {
+      printMessage(
+        `Warning: no script config defined in realm ${printable(realmFolder)}. Expecting directory ${directory}`,
+        'warn'
+      );
+    }
+  }
+  // a file that could not be read may have been the named one: its failure says so
+  const notFound =
+    asked &&
+    !seen.some((folder) => folder.seen.found) &&
+    !missingNamedConfig &&
+    !run.hasFailures;
+  if (notFound) {
+    printMessage(
+      id !== undefined
+        ? `Script with id '${printable(id)}' not found in the script config of realm ${printable(realmOfTheName)}.`
+        : `Script "${printable(name ?? '')}" not found in the script config of realm ${printable(realmOfTheName)}.`,
+      'error'
+    );
+  }
+  // a named realm without script config, or a named script that is in no file, is not an operation that failed among others:
+  // it fails the command whatever --allow-failures says
+  return run.finish() && !missingNamedConfig && !notFound;
 }
 
 /**
