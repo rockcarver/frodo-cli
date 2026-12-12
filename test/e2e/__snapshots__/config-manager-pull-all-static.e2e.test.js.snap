@@ -66815,10 +66815,10 @@ exports[`frodo config-manager pull all-static "frodo config-manager pull all-sta
     "name": "User Self-Service",
   },
   "advancedConfig": {
-    "forgottenPasswordConfirmationUrl": "http://am:80/am/XUI/?realm=\${realm}#passwordReset/",
+    "forgottenPasswordConfirmationUrl": "http://am:80/am/XUI/?realm=\\\${realm}#passwordReset/",
     "forgottenPasswordServiceConfigClass": "org.forgerock.openam.selfservice.config.flows.ForgottenPasswordConfigProvider",
     "forgottenUsernameServiceConfigClass": "org.forgerock.openam.selfservice.config.flows.ForgottenUsernameConfigProvider",
-    "userRegistrationConfirmationUrl": "http://am:80/am/XUI/?realm=\${realm}#register/",
+    "userRegistrationConfirmationUrl": "http://am:80/am/XUI/?realm=\\\${realm}#register/",
     "userRegistrationServiceConfigClass": "org.forgerock.openam.selfservice.config.flows.UserRegistrationConfigProvider",
   },
   "forgottenPassword": {
