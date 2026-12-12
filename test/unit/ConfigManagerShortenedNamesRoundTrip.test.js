@@ -83,7 +83,6 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const managedObjects = await ops('FrConfigManagedObjectsOps');
-const scripts = await ops('FrConfigScriptOps');
 const services = await ops('FrConfigServiceOps');
 const themes = await ops('FrConfigThemeOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
@@ -280,35 +279,6 @@ function vector(fn, id, ending) {
 }
 
 describe('the longest ending of the files of an object decides where its name is shortened', () => {
-  test('scripts: the content file of a script is `<name>.js`, so 252 bytes keep their name and 253 are shortened', async () => {
-    const fits = 'a'.repeat(252);
-    const over = 'a'.repeat(253);
-    facade.script.readScripts.mockResolvedValue(
-      [fits, over].map((name, index) => ({
-        _id: `s${index}`,
-        name,
-        context: 'AUTHENTICATION_TREE_DECISION_NODE',
-        language: 'JAVASCRIPT',
-        script: Buffer.from('x').toString('base64'),
-      }))
-    );
-
-    expect(await scripts.configManagerExportScripts([], 'alpha')).toBe(true);
-
-    expect(
-      listed(
-        'realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE'
-      )
-    ).toEqual(
-      [`${vector('encodedName', over, '.js')}.js`, `${fits}.js`].sort()
-    );
-    for (const file of filesBelow(tree)) {
-      for (const part of file.split('/')) {
-        expect(Buffer.byteLength(part)).toBeLessThanOrEqual(255);
-      }
-    }
-  });
-
   describe('managed objects: every ending of a script counts, by bytes', () => {
     // a name of 246 bytes fits with `.json`; the endings below are longer than 9 bytes, so the name is made for them
     const NAME = 'a'.repeat(246);
@@ -435,34 +405,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
   const pushedAgents = [];
 
   const FAMILIES = [
-    {
-      family: 'scripts',
-      arrange: (id = LONG) =>
-        facade.script.readScripts.mockResolvedValue([
-          {
-            _id: `id-${id}`,
-            name: id,
-            context: 'AUTHENTICATION_TREE_DECISION_NODE',
-            language: 'JAVASCRIPT',
-            script: Buffer.from('x();').toString('base64'),
-          },
-          {
-            _id: 'plain-id',
-            name: 'Plain',
-            context: 'AUTHENTICATION_TREE_DECISION_NODE',
-            language: 'JAVASCRIPT',
-            script: Buffer.from('y();').toString('base64'),
-          },
-        ]),
-      pull: () => scripts.configManagerExportScripts([], 'alpha'),
-      push: (name) => scripts.configManagerImportScripts('alpha', name),
-      sent: () =>
-        facade.script.updateScript.mock.calls
-          .map(([id, data]) => JSON.stringify([id, data.name, data.script]))
-          .sort(),
-      // the content of a script is a file that the file of the script refers to: it keeps its name
-      rename: () => renameFiles('realms/alpha/scripts/scripts-config'),
-    },
     {
       family: 'services',
       arrange: (id = LONG) =>

@@ -1608,6 +1608,7 @@ const FILE_SET_FILES = {
   'src/ops/CIMDProfileConfigOps.ts': ['frodo config push oauth-cimd-profiles'],
   'src/ops/ConfigManagerAgentKind.ts': [],
   'src/ops/FileSetRuns.ts': [],
+  'src/configManagerOps/FrConfigScriptOps.ts': [],
   'src/ops/OAuth2TrustedJwtIssuerConfigOps.ts': [
     'frodo config push oauth-issuers',
   ],

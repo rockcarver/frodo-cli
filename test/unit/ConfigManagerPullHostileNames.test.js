@@ -23,6 +23,8 @@ import {
  * folder may have been created outside either. Inside the config folder every file is below the
  * folder of its type.
  *
+ * The scripts (the name, the context and the id of a script, and the realm) are not a family of this table either: they run through the file-set functions of the library, and the same names are rows of ConfigManagerScriptsFakeTenant.test.js, the section `hostile spellings`, which run the real command.
+ *
  * The locales, the custom nodes, the endpoints, the schedules, the connector definitions, the connector mappings, the authentication settings, the password policy, the organization privileges, the secret mappings, the email templates, the internal roles and the terms and conditions (a version, a language) are not families of this
  * table: they run through the file-set functions of the library, and the same names (and the ids that a pull has to refuse) are rows of
  * ConfigManagerLocalesFakeTenant.test.js (the locales), of ConfigManagerObjectFoldersFakeTenant.test.js (the custom nodes, the endpoints and the schedules), of ConfigManagerConnectorSideFakeTenant.test.js (the connector definitions and the connector mappings), of ConfigManagerStaticTypesFakeTenant.test.js (the authentication settings, the password policy, the organization privileges, the secret mappings and the email templates: the section `hostile spellings`) and of
@@ -98,7 +100,6 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
 const themes = await ops('FrConfigThemeOps');
-const scripts = await ops('FrConfigScriptOps');
 const services = await ops('FrConfigServiceOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
 const saml = await ops('FrConfigSamlOps');
@@ -482,61 +483,6 @@ const FAMILIES = [
     files: (n) => [`realms/alpha/themes/T/journeyHeader/${n}.html`],
     objectsAreKeys: true,
     others: ['realms/alpha/themes/U/U.json'],
-  },
-  {
-    family: 'scripts',
-    // the name of a script is the start of the name of its content file, `<name>.js`
-    suffix: '.js',
-    under: 'realms/alpha/scripts',
-    arrange: (values) =>
-      facade.script.readScripts.mockResolvedValue(
-        values.map((name) => ({
-          _id: `id-${name}`,
-          name,
-          context: CONTEXT,
-          language: 'JAVASCRIPT',
-          script: b64('x'),
-        }))
-      ),
-    run: () => scripts.configManagerExportScripts([], 'alpha'),
-    // a script name is always written in its encoded form (`:` too), as before; a name that a file system
-    // cannot have (a device name of Windows) leaves no name for a file
-    files: (n) => [`realms/alpha/scripts/scripts-content/${CONTEXT}/${n}.js`],
-    rawAs: (value) =>
-      ({ 'a.': 'a', 'a ': 'a%20' })[value] ?? value.replaceAll(':', '%3A'),
-    nonames: ['CON', 'nul.txt'],
-  },
-  {
-    family: 'scripts (a context)',
-    under: 'realms/alpha/scripts',
-    arrange: (values) =>
-      facade.script.readScripts.mockResolvedValue(
-        values.map((context, index) => ({
-          _id: `s${index}`,
-          name: 'S',
-          context,
-          language: 'JAVASCRIPT',
-          script: b64('x'),
-        }))
-      ),
-    run: () => scripts.configManagerExportScripts([], 'alpha'),
-    files: (n) => [`realms/alpha/scripts/scripts-content/${n}/S.js`],
-  },
-  {
-    family: 'scripts (an id)',
-    under: 'realms/alpha/scripts',
-    arrange: (values) =>
-      facade.script.readScripts.mockResolvedValue(
-        values.map((id, index) => ({
-          _id: id,
-          name: `S${index}`,
-          context: CONTEXT,
-          language: 'JAVASCRIPT',
-          script: b64('x'),
-        }))
-      ),
-    run: () => scripts.configManagerExportScripts([], 'alpha'),
-    files: (n) => [`realms/alpha/scripts/scripts-config/${n}.json`],
   },
   {
     family: 'services',
@@ -984,22 +930,6 @@ const REALM_FAMILIES = [
     files: (realm) => [`realms/${realm}/themes/T/T.json`],
   },
   {
-    family: 'scripts',
-    derives: true,
-    arrange: () =>
-      facade.script.readScripts.mockResolvedValue([
-        {
-          _id: 's',
-          name: 'S',
-          context: CONTEXT,
-          language: 'JAVASCRIPT',
-          script: b64('x'),
-        },
-      ]),
-    run: () => scripts.configManagerExportScripts([]),
-    files: (realm) => [`realms/${realm}/scripts/scripts-config/s.json`],
-  },
-  {
     family: 'services',
     derives: true,
     arrange: () =>
@@ -1353,7 +1283,7 @@ describe('a link of the file system inside the config folder', () => {
 });
 
 describe('two names that the file name function makes one', () => {
-  test.each(['scripts', 'iga workflows'])(
+  test.each(['iga workflows'])(
     'pull %s: `a*b` and `ab` are the file `ab`: the later fails, naming both',
     async (family) => {
       const row = FAMILIES.find((candidate) => candidate.family === family);

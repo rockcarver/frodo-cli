@@ -58,6 +58,12 @@ export const LABELS = [
     why: 'a named pull reads every configuration and keeps one, so it replays the recording of the pull of all of them; the recording 0_n_D of the read by name stays unused',
   },
   {
+    file: 'config-manager-pull-scripts.e2e.test.js',
+    cmd: "frodo config-manager pull scripts -D configManagerExportScriptsDir3 -n 'Library Script' -m forgeops",
+    pin: '0_D_m',
+    why: 'a named pull reads the list of the scripts of the realm and keeps one, so it replays the recording of the pull of all of them, which holds the list of the realm bravo; the recording 0_D_n_m of the read by name stays unused',
+  },
+  {
     file: 'config-manager-push-connector-mappings.e2e.test.js',
     cmd: 'frodo config-manager push connector-mappings -D test/e2e/exports/fr-config-manager/forgeops -m forgeops -y',
     pin: '0_D_m',
