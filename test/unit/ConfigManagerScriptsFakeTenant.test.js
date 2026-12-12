@@ -1815,6 +1815,118 @@ add(
   }
 );
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// rows that the mutants of this step pointed to, recorded on the old code too: a prefix that is inside a name, a name that is the
+// id of another script, a clash that is not about the script that was named, a realm that cannot be listed or is no name of a folder
+// for a named pull, a file next to the folder of a realm, and a name, an id or a realm that holds an escape character in the line
+// that names it
+// ---------------------------------------------------------------------------------------------------------------------------
+add(
+  {
+    id: `${k} pull: a prefix that is inside the name of another script and not at its start`,
+    args: ['pull', k, ALPHA, '-p', 'Script'],
+  },
+  {
+    id: `${k} pull: a script by name, and the id of another script holds the same words`,
+    args: ['pull', k, ALPHA, '-n', LIB.name],
+    store: {
+      [ALPHA]: [LIB, { ...ZION, _id: LIB.name }],
+    },
+  },
+  {
+    id: `${k} pull: a script by name, and two other scripts give one file`,
+    args: ['pull', k, ALPHA, '-n', ZION.name],
+    store: {
+      [ALPHA]: [
+        ZION,
+        { ...DECIDE, name: 'Same', context: SOCIAL },
+        { ...LIB, name: 'Same', context: SOCIAL },
+      ],
+    },
+  },
+  {
+    id: `${k} pull: a script by name that no script has, and the name holds an escape character`,
+    args: ['pull', k, ALPHA, '-n', 'No\u001b[31mThing'],
+  },
+  {
+    id: `${k} pull: a script by id that no script has, and the id holds an escape character`,
+    args: ['pull', k, ALPHA, '-i', 'no\u001b[31mid'],
+  },
+  {
+    id: `${k} pull: a script by name without a realm that is named, and the realms cannot be listed`,
+    args: ['pull', k, '-n', LIB.name],
+    fake: {
+      failRequests: [{ method: 'GET', path: '/global-config/realms/' }],
+    },
+  },
+  {
+    id: `${k} pull: the working directory is a file`,
+    args: ['pull', k, ALPHA, '-D', 'a-file'],
+    files: { 'a-file': 'a file\n' },
+  },
+  {
+    id: `${k} push: a script by name that no file has, and the name holds an escape character`,
+    args: ['push', k, ALPHA, '-n', 'No\u001b[31mThing'],
+    files: ALL_FILES,
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by id that no file has, and the id holds an escape character`,
+    args: ['push', k, ALPHA, '-i', 'no\u001b[31mid'],
+    files: ALL_FILES,
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name, and the folder of the realms holds a file next to the folder of the realm`,
+    args: ['push', k, '-n', LIB.name],
+    files: { ...filesOf(ALPHA, [ZION, LIB]), 'realms/stray.txt': 'stray\n' },
+    ...PUSH,
+  },
+  {
+    id: `${k} pull: a script by name, and the only realm of the tenant is named ..`,
+    args: ['pull', k, '-n', LIB.name],
+    fake: { realms: ['..'] },
+    store: { '..': [LIB] },
+  },
+  {
+    id: `${k} push: a script by name, and the only folder of a realm has a text direction control in its name and no folder of scripts`,
+    args: ['push', k, '-n', LIB.name],
+    files: { 'realms/no\u202erealm/password-policy/p.json': '{}\n' },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a folder of a realm has a text direction control in its name and no folder of scripts, among others`,
+    args: ['push', k],
+    files: {
+      ...filesOf(ALPHA, [ZION]),
+      'realms/no\u202erealm/password-policy/p.json': '{}\n',
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name that no file has, and the only folder of a realm has a text direction control in its name`,
+    args: ['push', k, '-n', 'Nothing There'],
+    files: {
+      'realms/no\u202erealm/scripts/scripts-config/stray.txt': 'stray\n',
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by id that no file has, and the only folder of a realm has a text direction control in its name`,
+    args: ['push', k, '-i', 'no-id'],
+    files: {
+      'realms/no\u202erealm/scripts/scripts-config/stray.txt': 'stray\n',
+    },
+    ...PUSH,
+  },
+  {
+    id: `${k} push: one realm that has no folder, and its name holds a text direction control`,
+    args: ['push', k, 'no\u202erealm'],
+    files: filesOf(ALPHA, [ZION]),
+    ...PUSH,
+  }
+);
+
 /** Every file under a folder, relative to it, with its content. */
 function treeOf(root) {
   const result = {};
@@ -1874,6 +1986,8 @@ const EXIT_CODES = {
   [`${k} pull: a script by name that is not JavaScript and failures are allowed`]: 1,
   [`${k} pull: a script by name without a realm that is named`]: 1,
   [`${k} pull: a script by id without a realm that is named`]: 1,
+  [`${k} pull: a script by name without a realm that is named, and the realms cannot be listed`]: 1,
+  [`${k} pull: the working directory is a file`]: 1,
   [`${k} push: a script by name that the realm does not have`]: 1,
   [`${k} push: a script by name that the realm does not have and failures are allowed`]: 1,
   [`${k} push: a script by id that the realm does not have`]: 1,
@@ -1884,6 +1998,8 @@ const EXIT_CODES = {
   [`${k} push: one realm that has no folder and failures are allowed`]: 1,
   [`${k} push: the folder of the realms is missing`]: 1,
   [`${k} push: the folder of the realms is missing and failures are allowed`]: 1,
+  // a file next to the folder of a realm is no realm
+  [`${k} push: a script by name, and the folder of the realms holds a file next to the folder of the realm`]: 0,
   // a realm folder without scripts is a warning when no realm is named
   [`${k} push: a realm that has a folder but no folder of scripts, among others`]: 0,
 };
