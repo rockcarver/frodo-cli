@@ -153,6 +153,11 @@ add(
     args: ['pull', 'themes', 'alpha', '-i', 'matrix-id'],
   },
   {
+    id: 'themes pull: a theme by its id that cannot be pulled',
+    args: ['pull', 'themes', 'alpha', '-i', 'dots-id'],
+    world: { alpha: [theme('dots-id', '..'), theme('ok-id', 'Ok')] },
+  },
+  {
     id: 'themes pull: a theme by its name',
     args: ['pull', 'themes', 'alpha', '-n', 'Oracle'],
   },
@@ -475,6 +480,11 @@ add(
     id: 'themes push: the root realm of a Cloud tenant is named',
     args: ['push', 'themes', '/'],
     files: { ...everything, ...treeOf('root', [theme('root-id', 'Root')]) },
+  },
+  {
+    id: 'themes push: the root realm of a Cloud tenant is named, and has no folder',
+    args: ['push', 'themes', '/'],
+    files: treeOf('alpha', alpha),
   },
   {
     id: 'themes push: a folder of the root realm among the realms of a Cloud tenant',
@@ -864,6 +874,94 @@ add({
     }),
   ]),
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// names of every shape (the rows that follow have no old-code recording: the mock tests that held them went with the code that
+// they tested)
+// ---------------------------------------------------------------------------------------------------------------------------
+add(
+  {
+    id: 'themes pull: names that are device names, end with a dot or a blank, or start with dots',
+    args: ['pull', 'themes', 'alpha'],
+    world: {
+      alpha: [
+        theme('con-id', 'CON'),
+        theme('dot-id', 'a.'),
+        theme('blank-id', 'a '),
+        theme('dots-id', '..foo'),
+        theme('hidden-id', '.hidden'),
+      ],
+    },
+  },
+  {
+    id: 'themes pull: names that hold a backslash, a newline, a NUL or a drive letter',
+    args: ['pull', 'themes', 'alpha'],
+    world: {
+      alpha: [
+        theme('back-id', 'a\\b'),
+        theme('line-id', 'a\nb'),
+        theme('nul-id', 'a\u0000b'),
+        theme('drive-id', 'C:x'),
+        theme('ok-id', 'Ok'),
+      ],
+    },
+  },
+  {
+    id: 'themes pull: names that are one dot, empty, or dots that are percent-encoded',
+    args: ['pull', 'themes', 'alpha'],
+    world: {
+      alpha: [
+        theme('dot-id', '.'),
+        theme('empty-id', ''),
+        theme('pct-id', '%2e%2e'),
+        theme('ok-id', 'Ok'),
+      ],
+    },
+  },
+  {
+    id: 'themes pull: two names that differ only in Unicode form',
+    args: ['pull', 'themes', 'alpha'],
+    world: {
+      alpha: [theme('nfc-id', '\u00e9'), theme('nfd-id', 'e\u0301')],
+    },
+  },
+  {
+    id: 'themes pull: locales that are device names, dots, empty or the same in another case',
+    args: ['pull', 'themes', 'alpha'],
+    world: {
+      alpha: [
+        theme('loc-id', 'Locale', {
+          journeyFooter: {
+            CON: '<p>a</p>',
+            '.': '<p>b</p>',
+            '': '<p>c</p>',
+            en: '<p>d</p>',
+            EN: '<p>e</p>',
+          },
+        }),
+      ],
+    },
+  },
+  {
+    id: 'themes pull: realms whose names are paths',
+    args: ['pull', 'themes'],
+    fake: { realms: ['alpha', '..', 'a/b', 'CON'] },
+    world: { alpha: alphaThemes() },
+  },
+  {
+    id: 'themes push: the realm that is named is not a name',
+    args: ['push', 'themes', '..'],
+    files: treeOf('alpha', alphaThemes()),
+  },
+  {
+    id: 'themes push: a file among the realms',
+    args: ['push', 'themes'],
+    files: {
+      'realms/notes.txt': 'keep\n',
+      ...treeOf('alpha', alphaThemes()),
+    },
+  }
+);
 
 defineTypeTable(
   'config pull and push of themes against a fake tenant',

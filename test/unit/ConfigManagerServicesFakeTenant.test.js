@@ -231,6 +231,36 @@ add(
     fake: { failRequests: [{ method: 'GET', path: '/services/oauth-oidc' }] },
   },
   {
+    id: 'services pull: a service is named, the list of the services of the realm cannot be read',
+    args: ['pull', 'services', 'alpha', '-i', 'email'],
+    fake: {
+      failRequests: [
+        {
+          method: 'POST',
+          path: '/realm-config/services?_action=nextdescendents',
+          nth: 1,
+        },
+      ],
+    },
+  },
+  {
+    id: 'services pull: a service is named, an entry of the answer has no id',
+    args: ['pull', 'services', 'alpha', '-i', 'email'],
+    world: { alpha: [service(''), service('email', { body: { port: 25 } })] },
+  },
+  {
+    id: 'services pull: a service is named, a next descendent of another service has its type',
+    args: ['pull', 'services', 'alpha', '-i', 'email'],
+    world: {
+      alpha: [
+        service('id-repositories', {
+          nextDescendents: [descendent('Same', 'email')],
+        }),
+        service('email', { body: { port: 25 } }),
+      ],
+    },
+  },
+  {
     id: 'services pull: the next descendents of a service cannot be read',
     args: ['pull', 'services', 'alpha'],
     fake: {
@@ -478,6 +508,16 @@ add(
     id: 'services push: the root realm of a Cloud tenant is named',
     args: ['push', 'services', '/'],
     files: { ...everything, ...treeOf('root', [oneRoot()]) },
+  },
+  {
+    id: 'services push: the root realm of a Cloud tenant is named, and has no folder',
+    args: ['push', 'services', '/'],
+    files: treeOf('alpha', [oauth]),
+  },
+  {
+    id: 'services push: every realm, the requests in the order of the folders',
+    args: ['push', 'services'],
+    files: everything,
   },
   {
     id: 'services push: a folder of the root realm among the realms of a Cloud tenant',
@@ -913,6 +953,146 @@ add(
         _type: typeOf('id-repositories'),
       }),
     },
+    outside: { 'outside-next/one.json': json(descendent('one', 'T')) },
+    links: { 'realms/alpha/services/id-repositories': 'outside-next' },
+  }
+);
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// names of every shape, and the shapes of a tree that the library reads (the rows that follow have no old-code recording: the
+// mock tests that held them went with the code that they tested)
+// ---------------------------------------------------------------------------------------------------------------------------
+add(
+  {
+    id: 'services pull: ids that are device names, end with a dot or a blank, or start with dots',
+    args: ['pull', 'services', 'alpha'],
+    world: {
+      alpha: [
+        service('CON'),
+        service('a.'),
+        service('a '),
+        service('..foo'),
+        service('.hidden'),
+      ],
+    },
+  },
+  {
+    id: 'services pull: ids that hold a backslash, a newline, a NUL or a drive letter',
+    args: ['pull', 'services', 'alpha'],
+    world: {
+      alpha: [
+        service('a\\b'),
+        service('a\nb'),
+        service('a\u0000b'),
+        service('C:x'),
+        service('ok'),
+      ],
+    },
+  },
+  {
+    id: 'services pull: ids that are one dot, empty, or dots that are percent-encoded',
+    args: ['pull', 'services', 'alpha'],
+    world: {
+      alpha: [service('.'), service(''), service('%2e%2e'), service('ok')],
+    },
+  },
+  {
+    id: 'services pull: an id of 255 bytes',
+    args: ['pull', 'services', 'alpha'],
+    world: { alpha: [service('s'.repeat(255)), service('ok')] },
+  },
+  {
+    id: 'services pull: two ids that differ only in Unicode form',
+    args: ['pull', 'services', 'alpha'],
+    world: { alpha: [service('\u00e9'), service('e\u0301')] },
+  },
+  {
+    id: 'services pull: realms whose names are paths',
+    args: ['pull', 'services'],
+    fake: { realms: ['alpha', '..', 'a/b', 'CON'] },
+    world: { alpha: alphaServices() },
+  },
+  {
+    id: 'services pull: a service that is named has a next descendent whose id is a path',
+    args: ['pull', 'services', 'alpha', '-i', 'id-repositories'],
+    world: {
+      alpha: [
+        service('id-repositories', {
+          nextDescendents: [
+            descendent('a/b', 'T'),
+            descendent('..', 'T'),
+            descendent('ok', 'T'),
+          ],
+        }),
+        service('email'),
+      ],
+    },
+  },
+  {
+    id: 'services pull: the service that is named cannot be read',
+    args: ['pull', 'services', 'alpha', '-i', 'oauth-oidc'],
+    fake: { failRequests: [{ method: 'GET', path: '/services/oauth-oidc' }] },
+  },
+  {
+    id: 'services pull: the service that is named cannot be read, with --allow-failures',
+    args: ['pull', 'services', 'alpha', '-i', 'oauth-oidc', '--allow-failures'],
+    fake: { failRequests: [{ method: 'GET', path: '/services/oauth-oidc' }] },
+  },
+  {
+    id: 'services push: the file and the folder of a service are named otherwise than its id',
+    args: ['push', 'services', 'alpha'],
+    files: {
+      'realms/alpha/services/neutral-1.json': json({
+        _id: '',
+        _type: typeOf('id-repositories'),
+        enabled: true,
+        sessionTimeout: 30,
+      }),
+      'realms/alpha/services/neutral-1/neutral-a.json': json(
+        descendent('OpenDJ', 'LDAPv3ForOpenDS', {
+          ldapsettings: { host: 'ds.example.com' },
+        })
+      ),
+      'realms/alpha/services/neutral-1/neutral-b.json': json(
+        descendent('Embedded', 'LDAPv3ForOpenDS')
+      ),
+    },
+  },
+  {
+    id: 'services push: two files that hold one _id and two types',
+    args: ['push', 'services', 'alpha'],
+    files: {
+      'realms/alpha/services/a.json': json({
+        _id: 'same',
+        _type: typeOf('email'),
+        port: 1,
+      }),
+      'realms/alpha/services/b.json': json({
+        _id: 'same',
+        _type: typeOf('session'),
+      }),
+    },
+  },
+  {
+    id: 'services push: a file among the realms',
+    args: ['push', 'services'],
+    files: { 'realms/notes.txt': 'keep\n', ...treeOf('alpha', [oauth]) },
+  },
+  {
+    id: 'services push: the realm that is named is not a name',
+    args: ['push', 'services', '..'],
+    files: everything,
+  },
+  {
+    id: 'services push: a service by its id, a file of another realm cannot be read',
+    args: ['push', 'services', '-i', 'oauth-oidc'],
+    files: { ...everything, 'realms/bravo/services/broken.json': '{ not json' },
+    unordered: true,
+  },
+  {
+    id: 'services push: a service by its id, the folder of the next descendents of another service is a link that leads out of the tree',
+    args: ['push', 'services', 'alpha', '-i', 'oauth-oidc'],
+    files: treeOf('alpha', [oauth, service('id-repositories')]),
     outside: { 'outside-next/one.json': json(descendent('one', 'T')) },
     links: { 'realms/alpha/services/id-repositories': 'outside-next' },
   }
