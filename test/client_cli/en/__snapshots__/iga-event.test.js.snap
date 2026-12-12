@@ -1,0 +1,32 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CLI help interface for 'iga event' should be expected english 1`] = `
+"Usage: frodo iga event [options] [command]
+
+[Cloud-only] Manage events.
+
+Deployment: Cloud-only
+
+Options:
+  -h, --help        Help
+  -hh, --help-more  Help with all options.
+  -hhh, --help-all  Help with all options, environment variables, and usage
+                    examples.
+
+Runtime Options:
+  --no-prompt       Never prompt interactively (same as setting
+                    FRODO_NO_PROMPT).
+
+Commands:
+  delete            [Cloud-only] Delete event.
+  describe          [Cloud-only] Describe event.
+  export            [Cloud-only] Export event.
+  import            [Cloud-only] Import event.
+  list              [Cloud-only] List event.
+
+Utilities:
+  help              display help for command
+
+
+Run without a sub-command to enter interactive mode."
+`;

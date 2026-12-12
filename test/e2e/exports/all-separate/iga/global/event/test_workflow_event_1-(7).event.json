@@ -1,0 +1,67 @@
+{
+  "emailTemplate": {},
+  "event": {
+    "a55766e8-e7b1-4a45-89f9-1b84077dd5da": {
+      "action": {
+        "name": "BasicEntitlementRemove",
+        "parameters": {
+          "var1": "val1"
+        },
+        "type": "orchestration"
+      },
+      "condition": {
+        "filter": {
+          "or": [
+            {
+              "starts_with": {
+                "prefix": {
+                  "literal": "a"
+                },
+                "value": "user.after.city"
+              }
+            }
+          ]
+        },
+        "version": "v2"
+      },
+      "description": "dsfasdfafsd",
+      "entityType": "user",
+      "id": "a55766e8-e7b1-4a45-89f9-1b84077dd5da",
+      "metadata": {},
+      "mutationType": "create",
+      "name": "test_workflow_event_1",
+      "owners": [
+        {
+          "givenName": "Colton",
+          "id": "managed/user/645363b3-7cbb-47a3-bf93-d96c59c387d9",
+          "mail": "cparry@trivir.com",
+          "sn": "Parry",
+          "userName": "ColtonIGATestUser"
+        },
+        {
+          "givenName": "Colton",
+          "id": "managed/user/645363b3-7cbb-47a3-bf93-d96c59c387d9",
+          "mail": "cparry@trivir.com",
+          "sn": "Parry",
+          "userName": "ColtonIGATestUser"
+        },
+        {
+          "givenName": "Colton",
+          "id": "managed/user/645363b3-7cbb-47a3-bf93-d96c59c387d9",
+          "mail": "cparry@trivir.com",
+          "sn": "Parry",
+          "userName": "ColtonIGATestUser"
+        },
+        {
+          "givenName": "Colton",
+          "id": "managed/user/645363b3-7cbb-47a3-bf93-d96c59c387d9",
+          "mail": "cparry@trivir.com",
+          "sn": "Parry",
+          "userName": "ColtonIGATestUser"
+        }
+      ],
+      "status": "active"
+    }
+  },
+  "variable": {}
+}

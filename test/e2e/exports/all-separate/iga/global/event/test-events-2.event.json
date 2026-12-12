@@ -1,6 +1,7 @@
 {
+  "emailTemplate": {},
   "event": {
-    "46cb85f2-6ee3-4626-86cf-532f92b3a06f": {
+    "601cdac3-3a8a-4b36-8779-c00d05dfe87b": {
       "action": {
         "name": "BasicRoleDelete",
         "parameters": {},
@@ -31,7 +32,7 @@
       },
       "description": "dfsafasdfasfa",
       "entityType": "user",
-      "id": "46cb85f2-6ee3-4626-86cf-532f92b3a06f",
+      "id": "601cdac3-3a8a-4b36-8779-c00d05dfe87b",
       "metadata": {},
       "mutationType": "update",
       "name": "test-events-2",
@@ -47,11 +48,5 @@
       "status": "active"
     }
   },
-  "meta": {
-    "exportDate": "2026-07-16T21:05:07.500Z",
-    "exportTool": "frodo",
-    "exportToolVersion": "v4.0.1-6 [v24.13.0]",
-    "origin": "https://openam-trivir-fairfax.forgeblocks.com/am",
-    "originAmVersion": "9.0.0"
-  }
+  "variable": {}
 }

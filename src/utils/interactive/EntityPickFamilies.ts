@@ -17,6 +17,7 @@ import {
   state,
   type CIMDProfileSkeleton,
   type CustomNodeSkeleton,
+  type EventSkeleton,
   type OAuth2TrustedJwtIssuerSkeleton,
   type PolicySetSkeleton,
   type PolicySkeleton,
@@ -375,6 +376,39 @@ export function registerEntityPickFamilies(): void {
         label: (type) => type.name,
         value: (type) => type.uuid,
         description: (type) => type.uuid,
+      }),
+    ],
+  });
+
+  // IGA events: the event that `-i` or `-n` names. A tenant without IGA has no events to offer:
+  // the commands say so themselves once the pick is satisfied.
+  registerEntityPickFamily({
+    family: 'iga event',
+    picks: [
+      entityPick<EventSkeleton>({
+        name: 'eventId',
+        kind: 'event',
+        load: async () =>
+          state.getIsIGA()
+            ? (await frodo.cloud.iga.event.readEvents()).sort((a, b) =>
+                a.id.localeCompare(b.id)
+              )
+            : [],
+        label: (event) => event.name || event.id || '',
+        value: (event) => event.id ?? '',
+        description: (event) => event.description,
+      }),
+      entityPick<EventSkeleton>({
+        name: 'eventName',
+        kind: 'event',
+        load: async () =>
+          state.getIsIGA()
+            ? (await frodo.cloud.iga.event.readEvents()).sort((a, b) =>
+                a.name.localeCompare(b.name)
+              )
+            : [],
+        label: (event) => event.name ?? '',
+        description: (event) => event.description,
       }),
     ],
   });
