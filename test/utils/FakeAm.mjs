@@ -154,7 +154,8 @@
  * global?: [service, ...], unavailable?: [id, ...] }` the fake serves as the AM services of
  * each realm (`/` is the root realm) and the global ones, as a store that a delete changes
  * (it answers every request for the services of a realm or the global ones, so FAKE_AM_SERVICES
- * is not used with it). A service is `{ _id, singleton?, nextDescendents?: [{ _id, _type: { _id } }] }`. The list
+ * is not used with it). A service is `{ _id, singleton?, body?, nextDescendents?: [{ _id, _type: { _id } }] }` (`body` is
+ * what a read of the service answers with besides `_id: ""`, `_rev` and `_type`, which it may also replace). The list
  * (`POST .../services?_action=nextdescendents`), one service (`GET .../services/<id>`, which
  * answers `_id: ""` as AM does) and its next descendents (`POST .../services/<id>?_action=nextdescendents`)
  * are served; `DELETE .../services/<id>/<type>/<descendent id>` removes a next descendent and
@@ -792,10 +793,12 @@ function serveRealmServices(req, send) {
     if (!service) {
       notFound();
     } else {
+      // `body` is what the service holds besides its identity (the settings that a real tenant answers with)
       send(200, {
         _id: '',
         _rev: '1',
         _type: { _id: service._id, name: service._id, collection: true },
+        ...(service.body ?? {}),
       });
     }
     return true;

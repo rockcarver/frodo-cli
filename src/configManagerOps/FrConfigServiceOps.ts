@@ -2,17 +2,29 @@ import fs from 'fs';
 import {
   frodo,
   state,
+  type FileSetReader,
   type FrodoError,
   type FullService,
-  type ServiceNextDescendent,
+  type PullResult,
 } from '@rockcarver/frodo-lib';
-import { combinedServiceError, importedServiceNameOf } from '../ops/ServiceOps';
 import {
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-  realmFolderOf,
-} from '../utils/ConfigTreePath';
+  namingLinkedFolders,
+  pullIntoFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
+import {
+  nothingSeenOfFiles,
+  readerOfFiles,
+  withoutEmptyFolders,
+  type FilesSeen,
+} from '../ops/FlatFileNarrowing';
+import {
+  asObject,
+  leftAloneWords,
+  type JsonObject,
+} from '../ops/ObjectFolderNarrowing';
+import { realmFolderOf } from '../utils/ConfigTreePath';
 import {
   createProgressIndicator,
   printError,
@@ -21,6 +33,7 @@ import {
 } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { realmList } from '../utils/FrConfig';
+import { fsFileSetReader } from '../utils/FsFileSetReader';
 import { OperationRun } from '../utils/OperationRun';
 import {
   isPlainName,
@@ -30,9 +43,8 @@ import {
 } from '../utils/PlainName';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
-const { getFilePath, saveJsonToFile, getWorkingDirectory, readJsonFile } =
-  frodo.utils;
-const { deleteFullService, getFullServices, importServices } = frodo.service;
+const { getWorkingDirectory } = frodo.utils;
+const { deleteFullService, getFullServices } = frodo.service;
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 
 /** The services that `pull services` never exports and that a delete of all services leaves alone. */
@@ -48,9 +60,89 @@ function readServiceNameOf(error: unknown): string | undefined {
 }
 
 /**
- * Export all services to separate files in fr-config-manager format
- * The library reads the services of a realm in one call that throws one error naming each service it could not read
- * and returns none of the others: those services are reported and the other realms are still exported.
+ * The services of the realms: pull and push.
+ *
+ * The pull and the push are the library's file-set functions (`pullServicesConfig`, `pushServicesConfig`), run through
+ * `pullIntoFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two commands
+ * and the steps of `pull all`, `pull all-static` and `push all-static` call. A service is the file
+ * `realms/<realm folder>/services/<name>.json`, and its next descendents are the files of the folder of the same name,
+ * `realms/<realm folder>/services/<name>/<descendent>.json`. The id of a service is the `_type._id` that its JSON holds, never the
+ * name of its file (the `_id` of a service is empty in the answer of the tenant). The library has no way to name one service, so
+ * the CLI narrows what the library gives (a pull keeps the file of the named service and the folder of its descendents) and what
+ * the library may read (a push lists the file of the named service and the folder of its descendents only), which goes when the
+ * library takes the name itself.
+ */
+
+/** The folder of the services of one realm in the file set of the library: `realms/<realm folder>/services`. */
+const SERVICES_FOLDER = /^realms\/([^/]+)\/services$/;
+
+/** The file of a service in the file set of the library (a next descendent is in a folder below it). */
+const SERVICE_FILE = /^realms\/[^/]+\/services\/[^/]+\.json$/;
+
+/** The realm that a command names, or undefined for every realm (the default realm key is no name). */
+const namedRealm = (realm?: string): string | undefined =>
+  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+
+/**
+ * The id of the service that a JSON holds: the id of its type.
+ * @param {JsonObject | undefined} service what the JSON of a service holds
+ * @returns {string | undefined} the `_type._id`, or undefined when the JSON holds none that is a text
+ */
+function typeIdOf(service: JsonObject | undefined): string | undefined {
+  const id = asObject(service?._type)?._id;
+  return typeof id === 'string' ? id : undefined;
+}
+
+/**
+ * What a pull gave, cut down to the one service that was named: its file, the files of its next descendents, the findings about
+ * its id and the findings about the realm (a realm that cannot be read may have been the one that holds the service).
+ * @param {PullResult} pulled what the library gave for the realm
+ * @param {string} realmFolder the folder of the realm that was pulled
+ * @param {string} name the id of the service that was named (`_type._id`)
+ * @returns {PullResult} the files and the findings of that service
+ */
+function narrowedServicesPull(
+  pulled: PullResult,
+  realmFolder: string,
+  name: string
+): PullResult {
+  // the file of the service without its `.json`: the folder of its next descendents has this name
+  const bases = pulled.fileSet.files
+    .filter((file) => {
+      if (!SERVICE_FILE.test(file.path)) return false;
+      try {
+        return typeIdOf(asObject(JSON.parse(file.content))) === name;
+      } catch {
+        return false;
+      }
+    })
+    .map((file) => file.path.slice(0, -'.json'.length));
+  return {
+    fileSet: {
+      files: pulled.fileSet.files.filter((file) =>
+        bases.some(
+          (base) =>
+            file.path === `${base}.json` || file.path.startsWith(`${base}/`)
+        )
+      ),
+      ownedFolders: pulled.fileSet.ownedFolders,
+    },
+    findings: pulled.findings.filter(
+      (finding) =>
+        finding.id === undefined ||
+        finding.id === realmFolder ||
+        finding.id === `${realmFolder}/${name}` ||
+        finding.id.startsWith(`${realmFolder}/${name}/`)
+    ),
+  };
+}
+
+/**
+ * Export all services to separate files in fr-config-manager format. Every service (and every file of its next descendents) is
+ * one operation of the run: a service that cannot be pulled is a finding of the library, printed and named in the one summary,
+ * and the other services of the realm and the other realms are still written. `DataStoreService` is never written.
  * @param {string} realm The realm to export services from
  * @param {string} name The name of the service to export
  * @param {boolean} allowFailures true to succeed although some services could not be exported (the failures are still summarised)
@@ -62,98 +154,44 @@ export async function configManagerExportServices(
   allowFailures: boolean = false
 ): Promise<boolean> {
   try {
-    const realms =
-      realm && realm !== DEFAULT_REALM_KEY ? [realm] : await realmList();
+    const named = namedRealm(realm);
+    const realms = named !== undefined ? [named] : await realmList();
     const run = new OperationRun({ unit: 'service', allowFailures });
     let exported = 0;
-    const pulledPaths = new PulledPaths();
-    for (const realm of realms) {
+    // a pull that threw is printed already, and fails the command whatever `allowFailures` says
+    let pullThrew = false;
+    for (const current of realms) {
+      // the root realm of a Cloud tenant has no services: nothing is asked for it
       if (
-        realm === '/' &&
+        current === '/' &&
         state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
-      )
+      ) {
         continue;
-      // the tenant names the realm: it is the name of a folder here, never a path
-      const realmDir = run.deriveOrFail(
-        `realm ${realm}`,
-        () => realmFolderOf(realm),
-        'Its services are not pulled.'
-      );
-      if (realmDir === undefined) continue;
-      state.setRealm(realm);
-      let services: FullService[];
+      }
+      let realmFolder: string | undefined;
       try {
-        services = await getFullServices(false);
-      } catch (error) {
-        printError(error, `Error reading the services of realm ${realmDir}`);
-        const nested = (error as FrodoError)?.originalErrors;
-        if (
-          Array.isArray(nested) &&
-          nested.length > 0 &&
-          nested.every((item) => readServiceNameOf(item))
-        ) {
-          // one nested error per service that could not be read
-          run.recordCombinedError(error, {
-            total: 0,
-            fallbackName: `realm ${realmDir}`,
-            itemName: (item) => `${realmDir}/${readServiceNameOf(item)}`,
-          });
-        } else {
-          // the realm's services could not even be listed
-          run.recordFailure(`realm ${realmDir}`, causeOf(error));
-        }
-        continue;
+        realmFolder = realmFolderOf(current);
+      } catch {
+        // the realm is no name of a folder: the library refuses it, and nothing of it is written
+        realmFolder = undefined;
       }
-      const fileDir = `realms/${realmDir}/services`;
-      for (const service of services) {
-        if (
-          EXCLUDE_SERVICES.includes(service._type._id) ||
-          (name && name !== service._type._id)
-        ) {
-          continue;
-        }
-        const serviceName = `${realmDir}/${service._type._id}`;
-        exported++;
-        try {
-          if (service.nextDescendents?.length > 0) {
-            for (const descendent of service.nextDescendents) {
-              pulledPaths.owner = `${service._type._id}/${descendent._id}`;
-              saveJsonToFile(
-                descendent,
-                getFilePath(
-                  pulledFilePath(
-                    `${fileDir}/${nameInFolder(service._type._id)}/${nameInFolder(descendent._id)}.json`,
-                    pulledPaths
-                  ),
-                  true
-                ),
-                false,
-                true
-              );
-            }
+      const done = await pullIntoFolder(
+        async () => {
+          let pulled = await frodo.service.pullServicesConfig(current);
+          if (name && realmFolder !== undefined) {
+            pulled = narrowedServicesPull(pulled, realmFolder, name);
           }
-          delete service.nextDescendents;
-          pulledPaths.owner = service._type._id;
-          saveJsonToFile(
-            service,
-            getFilePath(
-              pulledFilePath(
-                `${fileDir}/${nameInFolder(service._type._id)}.json`,
-                pulledPaths
-              ),
-              true
-            ),
-            false,
-            true
-          );
-          run.recordSuccess();
-        } catch (error) {
-          printError(error, `Error exporting service ${serviceName}`);
-          run.recordFailure(serviceName, causeOf(error));
-        }
-      }
+          exported += pulled.fileSet.files.filter((file) =>
+            SERVICE_FILE.test(file.path)
+          ).length;
+          return withoutEmptyFolders(pulled);
+        },
+        'services',
+        run
+      );
+      if (done === undefined) pullThrew = true;
     }
-    if (exported === 0 && !run.hasFailures) {
+    if (exported === 0 && !run.hasFailures && !pullThrew) {
       if (name) {
         printMessage(`Service '${name}' not found.`, 'error');
         return false;
@@ -161,7 +199,7 @@ export async function configManagerExportServices(
       printMessage('No services found to export.');
       return true;
     }
-    return run.finish();
+    return run.finish() && !pullThrew;
   } catch (error) {
     printError(error, 'Service export failed');
   }
@@ -169,67 +207,83 @@ export async function configManagerExportServices(
 }
 
 /**
- * Process services for a realm in fr-config-manager format.
- * A service file that cannot be read or parsed is recorded as a failed service in the run and left out.
- * @param {string} realmDir realm directory name
- * @param {OperationRun} run the run that tracks the services of the command
- * @returns {Promise<FullService[]>} services with descendants attached, or [] if the directory doesn't exist
+ * The reader that a push of the services is given: for the folder of the services of each realm that is listed, the reader of
+ * the working directory narrowed to the service that was named (when one was), with what it met kept in a record of its own. With
+ * a service named, the folders of the next descendents of the other services are not listed either: the library would fail
+ * each of them as the folder of a service that has no file.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {string | undefined} name the id (`_type._id`) of the service that was named
+ * @param {FilesSeen[]} seen where a record of each folder that was listed is put
+ * @returns {FileSetReader} the reader for the library
  */
-async function processImportServices(
-  realmDir: string,
-  run: OperationRun
-): Promise<FullService[]> {
-  const realmsDir = `${getWorkingDirectory()}/realms/${realmDir}/services`;
-  if (!fs.existsSync(realmsDir)) {
-    return [];
-  }
-
-  const results: FullService[] = [];
-  const entries = fs.readdirSync(realmsDir, { withFileTypes: true });
-
-  for (const entry of entries) {
-    if (!entry.name.endsWith('.json')) {
-      continue;
-    }
-
-    const baseName = entry.name.replace('.json', '');
-    try {
-      const service = readJsonFile(`${realmsDir}/${entry.name}`) as FullService;
-
-      const subDirPath = `${realmsDir}/${baseName}`;
-
-      const descendants: ServiceNextDescendent[] = [];
-      if (fs.existsSync(subDirPath) && fs.statSync(subDirPath).isDirectory()) {
-        for (const subEntry of fs.readdirSync(subDirPath, {
-          withFileTypes: true,
-        })) {
-          if (!subEntry.name.endsWith('.json')) {
-            continue;
+function readerOfServices(
+  reader: FileSetReader,
+  name: string | undefined,
+  seen: FilesSeen[]
+): FileSetReader {
+  const { isLinkThatCannotBeFollowed } = pushSurroundings();
+  const folders = new Map<string, FileSetReader>();
+  const choose =
+    name === undefined
+      ? undefined
+      : (service: JsonObject) => {
+          const found = typeIdOf(service) === name;
+          return { keep: found, found };
+        };
+  return {
+    readFile: (filePath) => {
+      const folder = /^(realms\/[^/]+\/services)\//.exec(filePath)?.[1];
+      return (
+        folder === undefined ? reader : (folders.get(folder) ?? reader)
+      ).readFile(filePath);
+    },
+    listDirectory: async (listed) => {
+      if (!SERVICES_FOLDER.test(listed)) return reader.listDirectory(listed);
+      const met = nothingSeenOfFiles();
+      seen.push(met);
+      const scoped = readerOfFiles(reader, listed, choose, met, frodo.state, {
+        named: name !== undefined,
+        // the `_id` of a service is empty: a service is the id of its type, and two files that hold one are both refused
+        idProperty: '_type._id',
+      });
+      folders.set(listed, scoped);
+      const listing = await scoped.listDirectory(listed);
+      if (listing === undefined) return listing;
+      // a link that cannot be followed is listed as a folder, so that the library lists it and the reader fails it with the words of
+      // the link: listed as a name that is not a folder, the folder of the next descendents of a service would be skipped, with
+      // exit code 0 and nothing said
+      const entries = await Promise.all(
+        listing.map(async (entry) => {
+          if (entry.isDirectory || entry.name.endsWith('.json')) return entry;
+          try {
+            return (await isLinkThatCannotBeFollowed(`${listed}/${entry.name}`))
+              ? { ...entry, isDirectory: true }
+              : entry;
+          } catch {
+            return entry;
           }
-          descendants.push(
-            readJsonFile(
-              `${subDirPath}/${subEntry.name}`
-            ) as ServiceNextDescendent
-          );
-        }
-      }
-      service.nextDescendents = descendants;
-
-      results.push(service);
-    } catch (error) {
-      printError(error, `Error reading service ${realmDir}/${baseName}`);
-      run.recordFailure(`${realmDir}/${baseName}`, causeOf(error));
-    }
-  }
-
-  return results;
+        })
+      );
+      if (choose === undefined) return entries;
+      const files = new Set(
+        entries
+          .filter((entry) => !entry.isDirectory && entry.name.endsWith('.json'))
+          .map((entry) => entry.name.slice(0, -'.json'.length))
+      );
+      return entries.filter(
+        (entry) => !entry.isDirectory || files.has(entry.name)
+      );
+    },
+  };
 }
+
 /**
  * Import all services from disk in fr-config-manager format. Iterates every realm
  * directory under realms/, mapping the 'root' directory to the '/' realm, and skips
  * the root realm on cloud deployments.
- * The library imports the services of a realm in one call that tries every service and throws one error naming each
- * service it could not import: those are reported and the other services and realms are still imported.
+ * Every service is one operation of the run: a service that cannot be imported is reported and does not stop the others, and one
+ * summary names the services that failed (the library writes each service with its own request, and then each of its next
+ * descendents). The realms are pushed one after the other, in the order of their folders.
  * @param {string} name optional service name to import, imports all services if omitted
  * @param {string} realm option realm to import services to
  * @param {boolean} allowFailures true to succeed although some services could not be imported (the failures are still summarised)
@@ -256,58 +310,52 @@ export async function configManagerImportServices(
       return false;
     }
 
-    const realmsToProcess =
-      realm && realm !== DEFAULT_REALM_KEY
-        ? [realm === '/' ? 'root' : realm]
-        : fs
-            .readdirSync(realmsDir, { withFileTypes: true })
-            .filter((entry) => entry.isDirectory())
-            .map((entry) => entry.name);
-
+    const named = namedRealm(realm);
+    const selected = name || undefined;
+    // the realms are pushed one after the other, in the order of their folders, which is the order in which a push of every
+    // realm has always written them (the library, asked for every realm, takes the root realm first): it is asked for one realm at
+    // a time
+    const targets =
+      named !== undefined
+        ? [named]
+        : (
+            (await namingLinkedFolders(
+              fsFileSetReader(getWorkingDirectory()),
+              'realms'
+            ).listDirectory('realms')) ?? []
+          )
+            .filter((entry) => entry.isDirectory)
+            .map((entry) => (entry.name === 'root' ? '/' : entry.name));
     const run = new OperationRun({ unit: 'service', allowFailures });
-    let selectedCount = 0;
-    for (const realmDir of realmsToProcess) {
-      if (
-        realmDir === 'root' &&
-        state.getDeploymentType() ===
-          frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY
-      ) {
-        continue;
-      }
-      state.setRealm(realmDir === 'root' ? '/' : realmDir);
-
-      const services = (await processImportServices(realmDir, run)).filter(
-        (s) => !name || name === s._type._id
+    const seen: FilesSeen[] = [];
+    for (const target of targets) {
+      // the root realm of a Cloud tenant is never pushed: the library leaves it out, with a folder for it or without
+      const succeeded = await pushIntoFolder(
+        (folderReader) =>
+          frodo.service.pushServicesConfig(
+            readerOfServices(folderReader, selected, seen),
+            target
+          ),
+        'services',
+        run
       );
-      if (services.length === 0) continue;
-      selectedCount += services.length;
-      const importData = {
-        service: Object.fromEntries(services.map((s) => [s._type._id, s])),
-      };
-      try {
-        await importServices(importData, {
-          clean: false,
-          global: false,
-          realm: true,
-        });
-        for (let i = 0; i < services.length; i++) run.recordSuccess();
-      } catch (error) {
-        printError(error);
-        run.recordCombinedError(combinedServiceError(error), {
-          total: services.length,
-          fallbackName: `realm ${realmDir}`,
-          itemName: (nested) => {
-            const serviceName = importedServiceNameOf(nested);
-            return serviceName ? `${realmDir}/${serviceName}` : undefined;
-          },
-        });
+      if (succeeded === undefined) {
+        stopProgressIndicator(indicatorId, 'Service import failed.', 'fail');
+        return false;
       }
     }
+    for (const left of seen.flatMap((met) => met.leftOut)) {
+      printMessage(leftAloneWords(printable(left), 'service'), 'warn');
+    }
+    // the files that hold a service (or the service that was named, found in a file of some realm)
+    const selectedCount = seen.filter((met) =>
+      selected === undefined ? met.files > 0 : met.found
+    ).length;
     if (selectedCount === 0 && !run.hasFailures) {
-      if (name) {
+      if (selected) {
         stopProgressIndicator(
           indicatorId,
-          `Service '${name}' not found in ${realmsDir}`,
+          `Service '${selected}' not found in ${realmsDir}`,
           'fail'
         );
         return false;

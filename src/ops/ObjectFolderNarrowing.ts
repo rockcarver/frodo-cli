@@ -234,7 +234,10 @@ export type PushScan = {
    * named object is written and the run does not fail for a neighbour), and `seen.leftOut` tells the caller, who says it.
    */
   named?: boolean;
-  /** The member that holds the id of an object (`_id`, or `name` for a mapping). Default: `_id`. */
+  /**
+   * The member that holds the id of an object (`_id`, or `name` for a mapping), or the path of members that holds it, with a dot
+   * between them (`_type._id` for a service, whose `_id` is empty). Default: `_id`.
+   */
   idProperty?: string;
   /**
    * Whether an object cannot be pushed for a reason that the library does not see, decided on the JSON of the object and the
@@ -321,10 +324,14 @@ export function listedAfterScan(
   seen: { found: boolean; leftOut: string[] }
 ): { kept: FileSetEntry[]; refused: Map<string, string> } {
   const idProperty = scan?.idProperty ?? '_id';
+  const idOf = (object: JsonObject): unknown =>
+    idProperty
+      .split('.')
+      .reduce<unknown>((value, member) => asObject(value)?.[member], object);
   const holders = new Map<string, string[]>();
   // a caller that gives no `scan` (the types of folders of the earlier steps) keeps its own rules: no refusal of two files
   for (const { object, path } of scan === undefined ? [] : scanned) {
-    const id = object?.[idProperty];
+    const id = object ? idOf(object) : undefined;
     if (typeof id !== 'string' || id === '') continue;
     holders.set(id, [...(holders.get(id) ?? []), path]);
   }
@@ -342,7 +349,7 @@ export function listedAfterScan(
     if (choice.found) seen.found = true;
     if (!choice.keep) continue;
     kept.push(entry.entry);
-    const id = object[idProperty];
+    const id = idOf(object);
     const others =
       typeof id === 'string'
         ? (holders.get(id) ?? []).filter((held) => held !== path)

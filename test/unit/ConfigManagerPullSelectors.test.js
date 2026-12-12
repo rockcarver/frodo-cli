@@ -3,7 +3,7 @@
  * functions (the options and their parsing are in ConfigManagerSelectors.test.js).
  * `-i, --<type>-id` names the one object to pull by its identifier; for the
  * types that have a name that can change (scripts, custom nodes, IGA
- * workflows, themes, applications) `-n, --<type>-name` names it by
+ * workflows, applications) `-n, --<type>-name` names it by
  * its name:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md
  * (options of the configuration commands). What these tests guard, per ops
@@ -116,11 +116,6 @@ const lib = {
       ),
     },
   },
-  theme: {
-    readThemes: jest.fn(async () =>
-      (world.themes[currentRealm] ?? []).map((t) => ({ ...t }))
-    ),
-  },
 };
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
@@ -163,8 +158,6 @@ const { configManagerExportCustomNodes } =
   await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
 const { configManagerExportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
-const { configManagerExportThemes } =
-  await import('../../src/configManagerOps/FrConfigThemeOps.ts');
 const { configManagerExportSecrets } =
   await import('../../src/configManagerOps/FrConfigSecretOps.ts');
 const { configManagerExportVariables } =
@@ -223,17 +216,6 @@ beforeEach(() => {
       { id: 'wf-20', name: 'Revoke2', mutable: true, steps: [] },
       { id: 'wf-3', name: 'Builtin', mutable: false, steps: [] },
     ],
-    themes: {
-      alpha: [
-        { _id: 'theme-1', name: 'Zion' },
-        { _id: 'theme-2', name: 'Matrix' },
-        { _id: 'theme-20', name: 'Matrix2' },
-      ],
-      bravo: [
-        { _id: 'theme-3', name: 'Zion' },
-        { _id: 'theme-30', name: 'Zion2' },
-      ],
-    },
     secrets: [
       {
         _id: 'esv-a',
@@ -483,77 +465,6 @@ describe('pull iga-workflows -i', () => {
   });
 });
 
-describe('pull themes -i and -n', () => {
-  test('-i pulls the theme with that id of the realm', async () => {
-    expect(await configManagerExportThemes('alpha', false, 'theme-2')).toBe(
-      true
-    );
-
-    expect(writtenFiles()).toEqual(['realms/alpha/themes/Matrix/Matrix.json']);
-  });
-
-  test('-n pulls the theme with that name of the realm', async () => {
-    expect(
-      await configManagerExportThemes('bravo', false, undefined, 'Zion')
-    ).toBe(true);
-
-    expect(writtenFiles()).toEqual(['realms/bravo/themes/Zion/Zion.json']);
-  });
-
-  test('without a selector every theme of every realm is pulled, as before', async () => {
-    expect(await configManagerExportThemes(undefined, false)).toBe(true);
-
-    expect(writtenFiles()).toEqual([
-      'realms/alpha/themes/Matrix/Matrix.json',
-      'realms/alpha/themes/Matrix2/Matrix2.json',
-      'realms/alpha/themes/Zion/Zion.json',
-      'realms/bravo/themes/Zion/Zion.json',
-      'realms/bravo/themes/Zion2/Zion2.json',
-    ]);
-  });
-
-  test('a theme that the realm does not have fails the command, naming it and the realm', async () => {
-    expect(await configManagerExportThemes('alpha', false, 'theme-3')).toBe(
-      false
-    );
-    expect(
-      await configManagerExportThemes('alpha', false, undefined, 'Nope')
-    ).toBe(false);
-
-    expect(written).toEqual([]);
-    expect(everything()).toContain(
-      "Theme with id 'theme-3' not found in realm 'alpha'"
-    );
-    expect(everything()).toContain(
-      "Theme named 'Nope' not found in realm 'alpha'"
-    );
-  });
-
-  test('fails whatever --allow-failures says: the one theme that was asked for', async () => {
-    expect(await configManagerExportThemes('alpha', true, 'theme-3')).toBe(
-      false
-    );
-  });
-
-  test('needs a single realm, like a name', async () => {
-    expect(await configManagerExportThemes(undefined, false, 'theme-1')).toBe(
-      false
-    );
-
-    expect(everything()).toContain('for a named theme, specify a single realm');
-    expect(lib.theme.readThemes).not.toHaveBeenCalled();
-  });
-
-  test('an empty id or name selects nothing and is not found: it never means all themes', async () => {
-    expect(await configManagerExportThemes('alpha', false, '')).toBe(false);
-    expect(await configManagerExportThemes('alpha', false, undefined, '')).toBe(
-      false
-    );
-
-    expect(written).toEqual([]);
-  });
-});
-
 describe('pull secrets -i', () => {
   test('pulls the secret with that id, and no other', async () => {
     expect(await configManagerExportSecrets(true, false, false, 'esv-b')).toBe(
@@ -666,24 +577,10 @@ describe('a selector in the root realm of a Cloud tenant', () => {
     expect(written).toEqual([]);
   });
 
-  test('pull themes says it too, for an id and for a name', async () => {
-    expect(await configManagerExportThemes('/', false, 'theme-1')).toBe(true);
-    expect(await configManagerExportThemes('/', false, undefined, 'Zion')).toBe(
-      true
-    );
-
-    expect(messages('warn')).toEqual([
-      "The root realm of a Cloud tenant has no themes: nothing to pull for 'theme-1'.",
-      "The root realm of a Cloud tenant has no themes: nothing to pull for 'Zion'.",
-    ]);
-    expect(lib.theme.readThemes).not.toHaveBeenCalled();
-  });
-
   test('without a selector the root realm is skipped quietly, as before', async () => {
     expect(await configManagerExportScripts([], '/', undefined, false)).toBe(
       true
     );
-    expect(await configManagerExportThemes('/', false)).toBe(true);
 
     expect(messages('warn')).toEqual([]);
   });
@@ -725,25 +622,5 @@ describe('an id is not a name: the name of one object equals the id of another',
       'custom-nodes/nodes/SendMail/SendMail.js',
       'custom-nodes/nodes/SendMail/SendMail.json',
     ]);
-  });
-
-  test('pull themes -i pulls the theme that has the id, not the one that is named so', async () => {
-    world.themes.alpha.push({ _id: 'theme-9', name: 'theme-2' });
-
-    expect(await configManagerExportThemes('alpha', false, 'theme-2')).toBe(
-      true
-    );
-
-    expect(writtenFiles()).toEqual(['realms/alpha/themes/Matrix/Matrix.json']);
-  });
-
-  test('pull themes -n pulls the theme that is named so, not the one that has the id', async () => {
-    world.themes.alpha.push({ _id: 'Matrix', name: 'Decoy' });
-
-    expect(
-      await configManagerExportThemes('alpha', false, undefined, 'Matrix')
-    ).toBe(true);
-
-    expect(writtenFiles()).toEqual(['realms/alpha/themes/Matrix/Matrix.json']);
   });
 });

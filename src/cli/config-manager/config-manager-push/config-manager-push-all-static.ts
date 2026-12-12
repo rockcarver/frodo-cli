@@ -9,8 +9,8 @@ import { FrodoCommand, ObjectOption } from '../../FrodoCommand';
 
 /**
  * The steps of `push all-static` that write a configuration file without the ESV check: the library calls they make
- * (`importSubConfigEntity`, `importConfigEntities`, `importThemes`, `importServices` and the remote proxies of the
- * deployment) do not reach the guard of frodo-lib. The steps of the other files (the 20 that push a file set and
+ * (`importSubConfigEntity`, `importConfigEntities` and the remote proxies of the
+ * deployment) do not reach the guard of frodo-lib. The steps of the other files (the 22 that push a file set and
  * `nodes`) reach it, and `scripts` and `journeys` check script text only. `test/unit/UnresolvedEsvOption.test.js`
  * lists every step of the table in `FrConfigAllOps.ts` with its class and fails for a step that it does not know,
  * so a new step has to be classified before this sentence can be true again.
@@ -18,8 +18,6 @@ import { FrodoCommand, ObjectOption } from '../../FrodoCommand';
 export const ALL_STATIC_STEPS_WITHOUT_ESV_CHECK = [
   'cors',
   'managed-objects',
-  'themes',
-  'services',
 ] as const;
 
 /** The sentence in the description of `push all-static` that says which steps the ESV check does not cover. */

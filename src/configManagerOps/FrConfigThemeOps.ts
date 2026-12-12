@@ -2,183 +2,122 @@ import fs from 'fs';
 import {
   frodo,
   state,
+  type FileSetReader,
   type FrodoError,
-  type ThemeExportInterface,
-  type ThemeSkeleton,
+  type PullResult,
 } from '@rockcarver/frodo-lib';
 import {
-  nameInFolder,
-  pulledFilePath,
-  PulledPaths,
-  realmFolderOf,
-  referencedFilePath,
-} from '../utils/ConfigTreePath';
+  namingLinkedFolders,
+  pullIntoFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
+import { withoutEmptyFolders } from '../ops/FlatFileNarrowing';
+import {
+  leftAloneWords,
+  narrowedObjectPull,
+  nothingSeen,
+  readerOfObjectFolders,
+  type JsonObject,
+  type ObjectFolderSeen,
+} from '../ops/ObjectFolderNarrowing';
+import { realmFolderOf } from '../utils/ConfigTreePath';
 import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
-import { decodeOrNot, encodeOrNot, realmList } from '../utils/FrConfig';
+import { realmList } from '../utils/FrConfig';
+import { fsFileSetReader } from '../utils/FsFileSetReader';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
-const {
-  saveJsonToFile,
-  getFilePath,
-  readJsonFile,
-  saveTextToFile,
-  getWorkingDirectory,
-} = frodo.utils;
+const { getWorkingDirectory } = frodo.utils;
 const {
   readThemes,
   readTheme,
   readThemeByName,
   deleteTheme,
   deleteThemeByName,
-  importThemes,
   deleteThemes,
 } = frodo.theme;
 
-const THEME_HTML_FIELDS = [
-  { name: 'accountFooter', encoded: false },
-  { name: 'journeyFooter', encoded: false },
-  { name: 'journeyHeader', encoded: false },
-  { name: 'journeyJustifiedContent', encoded: false },
-  { name: 'journeyFooterScriptTag', encoded: true },
-  { name: 'accountFooterScriptTag', encoded: true },
-];
+/**
+ * The themes of the realms: pull and push.
+ *
+ * The pull and the push are the library's file-set functions (`pullThemesConfig`, `pushThemesConfig`), run through
+ * `pullIntoFolder` and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two commands
+ * and the steps of `pull all`, `pull all-static` and `push all-static` call. A theme has a folder of its own,
+ * `realms/<realm folder>/themes/<name>/`, with its JSON and its pages. The library has no way to name one theme, so the CLI
+ * narrows what the library gives (a pull keeps the folder of the named theme) and what the library may read (a push lists the
+ * folder of the named theme only), which goes when the library takes the name itself (`src/ops/ObjectFolderNarrowing.ts`). The id
+ * of a theme is the `_id` that its JSON holds, never the name of its folder. A theme that is named needs a single realm.
+ */
+
+/** The folder of the themes of one realm in the file set of the library: `realms/<realm folder>/themes`. */
+const THEMES_FOLDER = /^realms\/([^/]+)\/themes$/;
+
+/** The realm that a command names, or undefined for every realm (the default realm key is no name). */
+const namedRealm = (realm?: string): string | undefined =>
+  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+
+/** The words of a theme that was asked for by its id or by its name. */
+const themeWords = (id: string | undefined): string =>
+  id !== undefined ? 'with id' : 'named';
 
 /**
- * Exports the themes of one realm to the config folder. The tenant names the realm, the theme and the
- * locales of a field: each is one name here, never a path. A theme that has no name that a file can
- * have (or whose file would replace another one on a file system that ignores case) is not written
- * at all, one failure of that theme is recorded in the run, and the other themes of the realm are still
- * written. Any other error stops the realm, as it did before.
- * @param {string} realm The realm to export from
- * @param {string[]} refused Filled with a line for each theme that was refused (its name and the reason)
- * @param {PulledPaths} pulledPaths The files of this pull, to refuse a file that another one replaces on a file system that ignores case
- * @param {string} id Optional id (`_id`) of the one theme to export
- * @param {string} name Optional name of the one theme to export
- * @returns {Promise<{ exported: number; failed: number }>} how many themes were exported, and how many of them could not be written
+ * What a pull gave, cut down to the one theme that was named: its folder in the folder of the realm that was pulled, the
+ * findings about its id and the findings about the realm (a realm that cannot be read may have been the one that holds the
+ * theme).
+ * @param {PullResult} pulled what the library gave for the realm
+ * @param {string} realm the realm that was pulled
+ * @param {string | undefined} id the `_id` of the theme that was named, or undefined when it was named by its name
+ * @param {string | undefined} name the name of the theme that was named
+ * @returns {PullResult} the folder and the findings of that theme
  */
-async function exportThemesOfRealm(
+function narrowedThemesPull(
+  pulled: PullResult,
   realm: string,
-  refused: string[],
-  pulledPaths: PulledPaths,
   id?: string,
   name?: string
-): Promise<{ exported: number; failed: number }> {
-  const realmDir = realmFolderOf(realm);
-  state.setRealm(realm);
-  const themes = (await readThemes()).filter((theme) =>
-    id !== undefined
-      ? theme._id === id
-      : name !== undefined
-        ? theme.name === name
-        : true
-  );
-  let failed = 0;
-  for (const theme of themes) {
-    // the names of the theme and of its locales are worked out, and the files checked, before the first one is written
-    let themeName: string;
-    try {
-      pulledPaths.owner = theme.name;
-      themeName = nameInFolder(theme.name);
-      const themeDir = `realms/${realmDir}/themes/${themeName}`;
-      for (const field of THEME_HTML_FIELDS) {
-        const value = theme[field.name];
-        if (!value) continue;
-        if (typeof value === 'string') {
-          pulledPaths.owner = theme.name;
-          pulledFilePath(`${themeDir}/${field.name}.html`, pulledPaths);
-        } else if (typeof value === 'object') {
-          for (const locale of Object.keys(value)) {
-            pulledPaths.owner = `${theme.name}/${locale}`;
-            pulledFilePath(
-              `${themeDir}/${field.name}/${nameInFolder(locale)}.html`,
-              pulledPaths
-            );
-          }
-        }
-      }
-      pulledPaths.owner = theme.name;
-      pulledFilePath(`${themeDir}/${themeName}.json`, pulledPaths);
-    } catch (error) {
-      printError(
-        error,
-        `Error exporting theme '${theme.name}' of realm '${realm}'`
-      );
-      refused.push(`'${theme.name}': ${causeOf(error)}`);
-      failed++;
-      continue;
-    }
-    const themeDir = `realms/${realmDir}/themes/${themeName}`;
-    for (const field of THEME_HTML_FIELDS) {
-      if (!theme[field.name]) continue;
-
-      switch (typeof theme[field.name]) {
-        case 'string':
-          {
-            const fileName = `${field.name}.html`;
-            pulledPaths.owner = theme.name;
-            saveTextToFile(
-              decodeOrNot(theme[field.name] as string, field.encoded),
-              getFilePath(
-                pulledFilePath(`${themeDir}/${fileName}`, pulledPaths),
-                true
-              )
-            );
-            theme[field.name] = { file: fileName };
-          }
-          break;
-        case 'object': {
-          const fieldDir = `${themeDir}/${field.name}`;
-          for (const locale of Object.keys(theme[field.name])) {
-            pulledPaths.owner = `${theme.name}/${locale}`;
-            const localeFilename = `${nameInFolder(locale)}.html`;
-            saveTextToFile(
-              decodeOrNot(theme[field.name][locale], field.encoded),
-              getFilePath(
-                pulledFilePath(`${fieldDir}/${localeFilename}`, pulledPaths),
-                true
-              )
-            );
-            theme[field.name][locale] = {
-              file: `${field.name}/${localeFilename}`,
-            };
-          }
-          break;
-        }
-        default:
-          throw new Error(
-            `Unexpected data type for ${field.name}: ${typeof theme[field.name]}`
-          );
-      }
-    }
-    pulledPaths.owner = theme.name;
-    saveJsonToFile(
-      theme,
-      getFilePath(
-        pulledFilePath(`${themeDir}/${themeName}.json`, pulledPaths),
-        true
-      ),
-      false
-    );
+): PullResult {
+  let realmFolder: string;
+  try {
+    realmFolder = realmFolderOf(realm);
+  } catch {
+    // the realm is no name of a folder: the library has refused it, and there is no folder to keep
+    return pulled;
   }
-  return { exported: themes.length, failed };
+  const narrowed = narrowedObjectPull(pulled, `realms/${realmFolder}/themes`, {
+    matches: (theme: JsonObject) =>
+      id !== undefined ? theme._id === id : theme.name === name,
+    findingId: id === undefined ? undefined : `${realmFolder}/${id}`,
+  });
+  return {
+    fileSet: narrowed.fileSet,
+    findings: pulled.findings.filter(
+      (finding) =>
+        finding.id === undefined ||
+        finding.id === realmFolder ||
+        narrowed.findings.includes(finding)
+    ),
+  };
 }
 
 /**
- * Exports realms in fr-config-manager format. Every realm is its own operation:
- * a realm that cannot be exported is reported and does not stop the others, and
- * one summary names the realms that failed.
- * A theme can be selected by its id or by its name; the theme is looked for in
- * the list that an export of all themes reads, so no other request is made.
+ * Exports realms in fr-config-manager format. Every theme is one operation of the run: a theme that cannot be pulled is a
+ * finding of the library, printed and named in the one summary, and the other themes of the realm and the other realms are still
+ * written.
+ * A theme can be selected by its id or by its name; the realm is read as for all themes and the theme is kept, so
+ * no other request is made.
  * Like a named script, a theme that is selected (named: by id or by name) needs
  * a single realm, and a theme that the realm does not have fails the command
  * whatever `allowFailures` says.
  * @param {string} realm The realm to export from
- * @param {boolean} allowFailures True to succeed although some realms could not be exported (the failures are still summarised)
+ * @param {boolean} allowFailures True to succeed although some themes could not be exported (the failures are still summarised)
  * @param {string} id Optional id (`_id`) of the one theme to export
  * @param {string} name Optional name of the one theme to export
- * @returns {Promise<boolean>} a promise that evaluates to false if the realms cannot be listed or a realm could not be exported (unless failures are allowed), or a selected theme does not exist, true otherwise
+ * @returns {Promise<boolean>} a promise that evaluates to false if the realms cannot be listed or a theme could not be exported (unless failures are allowed), or a selected theme does not exist, true otherwise
  */
 export async function configManagerExportThemes(
   realm?: string,
@@ -188,18 +127,20 @@ export async function configManagerExportThemes(
 ): Promise<boolean> {
   const selected = id ?? name;
   try {
-    const realmNames =
-      realm && realm !== DEFAULT_REALM_KEY ? [realm] : await realmList();
-    if (selected !== undefined && realmNames.length !== 1) {
+    const named = namedRealm(realm);
+    const realms = named !== undefined ? [named] : await realmList();
+    if (selected !== undefined && realms.length !== 1) {
       printMessage('Error: for a named theme, specify a single realm', 'error');
       return false;
     }
-    const run = new OperationRun({ unit: 'realm', allowFailures });
+    const run = new OperationRun({ unit: 'theme', allowFailures });
+    // a pull that threw is printed already, and fails the command whatever `allowFailures` says
+    let pullThrew = false;
     let selectedNotFound = false;
-    const pulledPaths = new PulledPaths();
-    for (const currentRealm of realmNames) {
+    for (const current of realms) {
+      // the root realm of a Cloud tenant has no themes: nothing is asked for it
       if (
-        currentRealm === '/' &&
+        current === '/' &&
         state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
       ) {
         if (selected !== undefined) {
@@ -210,38 +151,41 @@ export async function configManagerExportThemes(
         }
         continue;
       }
+      let folder: string | undefined;
       try {
-        const refused: string[] = [];
-        const { exported, failed } = await exportThemesOfRealm(
-          currentRealm,
-          refused,
-          pulledPaths,
-          id,
-          name
+        folder = `realms/${realmFolderOf(current)}/themes`;
+      } catch {
+        // the realm is no name of a folder: the library refuses it, and nothing of it is written
+        folder = undefined;
+      }
+      let addressed = true;
+      const done = await pullIntoFolder(
+        async () => {
+          let pulled = await frodo.theme.pullThemesConfig(current);
+          if (selected !== undefined) {
+            pulled = narrowedThemesPull(pulled, current, id, name);
+            // the theme that was asked for has to be there, or something has to say why it is not
+            addressed =
+              pulled.fileSet.files.length > 0 ||
+              pulled.findings.some((finding) => finding.kind !== 'notice');
+          }
+          return withoutEmptyFolders(pulled);
+        },
+        'themes',
+        run,
+        folder
+      );
+      if (done === undefined) pullThrew = true;
+      if (!addressed) {
+        // the one theme that was asked for: nothing for the flag to allow
+        printMessage(
+          `Theme ${themeWords(id)} '${printable(selected ?? '')}' not found in realm '${printable(current)}'.`,
+          'error'
         );
-        if (selected !== undefined && exported === 0) {
-          // the one theme that was asked for: nothing for the flag to allow
-          printMessage(
-            `Theme ${id !== undefined ? 'with id' : 'named'} '${selected}' not found in realm '${currentRealm}'.`,
-            'error'
-          );
-          selectedNotFound = true;
-        }
-        // the realm is one operation: the themes that were refused are named in its reason
-        if (failed === 0) {
-          run.recordSuccess();
-        } else {
-          run.recordFailure(
-            currentRealm,
-            `${failed} of ${exported} themes not pulled, the first ${refused[0]}`
-          );
-        }
-      } catch (error) {
-        printError(error, `Error exporting themes of realm '${currentRealm}'`);
-        run.recordFailure(currentRealm, causeOf(error));
+        selectedNotFound = true;
       }
     }
-    return run.finish() && !selectedNotFound;
+    return run.finish() && !pullThrew && !selectedNotFound;
   } catch (error) {
     printError(error);
     return false;
@@ -249,70 +193,72 @@ export async function configManagerExportThemes(
 }
 
 /**
- * Reads the themes of one realm from the config folder.
- * @param {string} importDir The themes folder of the realm
- * @param {string} id Optional id (`_id`) of the one theme to read
- * @param {string} name Optional name of the one theme to read
- * @returns {ThemeExportInterface} the themes, ready to be imported: all of them, or only the one that was selected
+ * The reader that a push of the themes is given: for the folder of the themes of each realm that the library lists, the reader of
+ * the working directory narrowed to the theme that was named (when one was), with what it met kept in a record of its own, so
+ * that a folder that cannot be read is left alone only when the theme that was named is in the same realm. A realm of a push of
+ * every realm that has no folder of themes is skipped with a warning.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {string | undefined} id the `_id` of the theme that was named
+ * @param {string | undefined} name the name of the theme that was named
+ * @param {boolean} everyRealm true for a push of every realm
+ * @param {ObjectFolderSeen[]} seen where a record of each folder that was listed is put
+ * @returns {FileSetReader} the reader for the library
  */
-function readThemesOfRealm(
-  importDir: string,
-  id?: string,
-  name?: string
-): ThemeExportInterface {
-  const themesDir = fs
-    .readdirSync(importDir, { withFileTypes: true })
-    .filter((dirent) => dirent.isDirectory())
-    .map((dirent) => dirent.name);
-  const importData: ThemeExportInterface = { theme: {} };
-  for (const themeName of themesDir) {
-    const themeDir = `${importDir}/${themeName}`;
-    const theme = readJsonFile(
-      `${themeDir}/${themeName}.json`
-    ) as ThemeSkeleton;
-    if (
-      id !== undefined
-        ? theme._id !== id
-        : name !== undefined && theme.name !== name
-    ) {
-      continue;
-    }
-    for (const field of THEME_HTML_FIELDS) {
-      if (!theme[field.name] || typeof theme[field.name] !== 'object') continue;
-      if (typeof (theme[field.name] as any).file === 'string') {
-        theme[field.name] = encodeOrNot(
-          fs.readFileSync(
-            referencedFilePath(themeDir, (theme[field.name] as any).file),
-            'utf8'
-          ),
-          field.encoded
+function readerOfThemes(
+  reader: FileSetReader,
+  id: string | undefined,
+  name: string | undefined,
+  everyRealm: boolean,
+  seen: ObjectFolderSeen[]
+): FileSetReader {
+  const selected = id ?? name;
+  const folders = new Map<string, FileSetReader>();
+  const choose =
+    selected === undefined
+      ? undefined
+      : (theme: JsonObject) => {
+          const found =
+            id !== undefined ? theme._id === id : theme.name === name;
+          return { keep: found, found };
+        };
+  return {
+    readFile: (filePath) => {
+      const folder = /^(realms\/[^/]+\/themes)\//.exec(filePath)?.[1];
+      return (
+        folder === undefined ? reader : (folders.get(folder) ?? reader)
+      ).readFile(filePath);
+    },
+    listDirectory: async (listed) => {
+      const realmFolder = THEMES_FOLDER.exec(listed)?.[1];
+      if (realmFolder === undefined) return reader.listDirectory(listed);
+      const met = nothingSeen();
+      seen.push(met);
+      const scoped = readerOfObjectFolders(
+        reader,
+        listed,
+        choose,
+        met,
+        pushSurroundings(),
+        { named: selected !== undefined }
+      );
+      folders.set(listed, scoped);
+      const entries = await scoped.listDirectory(listed);
+      if (entries === undefined && everyRealm) {
+        printMessage(
+          `Skipping realm '${printable(realmFolder === 'root' ? '/' : realmFolder)}': it has no themes folder.`,
+          'warn'
         );
-        continue;
       }
-      Object.keys(theme[field.name]).forEach((locale) => {
-        theme[field.name][locale] = encodeOrNot(
-          fs.readFileSync(
-            referencedFilePath(
-              themeDir,
-              (theme[field.name][locale] as any).file
-            ),
-            'utf8'
-          ),
-          field.encoded
-        );
-      });
-    }
-    importData.theme[theme._id] = theme;
-  }
-  return importData;
+      return entries;
+    },
+  };
 }
 
 /**
- * Imports realms from fr-config-manager format. Every realm is its own
- * operation, because the library replaces the themes of a realm in one request:
- * a realm that cannot be imported is reported and does not stop the others, and
- * one summary names the realms that failed. A realm that was named but has no
- * themes folder fails the command; when all realms are imported, a realm
+ * Imports realms from fr-config-manager format. Every theme is its own operation: a theme that cannot be
+ * imported is reported and does not stop the others, and one summary names the themes that failed (the library replaces the
+ * themes of a realm in one request, so a request that fails fails every theme of the realm, and the summary names each).
+ * A realm that was named but has no themes folder fails the command; when all realms are imported, a realm
  * without a themes folder is skipped with a warning.
  * A theme can be selected by its id (`_id` of its file) or by its name, and then
  * only that theme is imported: the library merges it into the themes of the
@@ -320,10 +266,10 @@ function readThemesOfRealm(
  * theme needs a single realm, and a theme that the config folder does not hold
  * fails the command whatever `allowFailures` says.
  * @param {string} realm The realm to import to
- * @param {boolean} allowFailures True to succeed although some realms could not be imported (the failures are still summarised)
+ * @param {boolean} allowFailures True to succeed although some themes could not be imported (the failures are still summarised)
  * @param {string} id Optional id (`_id`) of the one theme to import
  * @param {string} name Optional name of the one theme to import
- * @returns {Promise<boolean>} a promise that evaluates to false if the themes cannot be found or a realm could not be imported (unless failures are allowed), or a selected theme is not in the config folder, true otherwise
+ * @returns {Promise<boolean>} a promise that evaluates to false if the themes cannot be found or a theme could not be imported (unless failures are allowed), or a selected theme is not in the config folder, true otherwise
  */
 export async function configManagerImportThemes(
   realm?: string,
@@ -334,70 +280,92 @@ export async function configManagerImportThemes(
   const selected = id ?? name;
   try {
     const realmsDir = `${getWorkingDirectory()}/realms`;
-    const named = !!realm && realm !== DEFAULT_REALM_KEY;
-    if (!named && !fs.existsSync(realmsDir)) {
+    const named = namedRealm(realm);
+    if (named === undefined && !fs.existsSync(realmsDir)) {
       printMessage(
         `No themes to import: the folder '${realmsDir}' does not exist.`,
         'error'
       );
       return false;
     }
-    const realms: string[] = named
-      ? [realm === '/' ? 'root' : realm]
-      : fs
-          .readdirSync(realmsDir, { withFileTypes: true })
-          .filter((entry) => entry.isDirectory())
-          .map((entry) => entry.name);
+    const realms: string[] =
+      named !== undefined
+        ? [named === '/' ? 'root' : named]
+        : fs
+            .readdirSync(realmsDir, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory())
+            .map((entry) => entry.name);
     if (selected !== undefined && realms.length !== 1) {
       printMessage('Error: for a named theme, specify a single realm', 'error');
       return false;
     }
-    const run = new OperationRun({ unit: 'realm', allowFailures });
-    let selectedFound = false;
-    for (const realmDir of realms) {
+    const run = new OperationRun({ unit: 'theme', allowFailures });
+    const seen: ObjectFolderSeen[] = [];
+    let missing: string | undefined;
+    // the realms are pushed one after the other, in the order of their folders, which is the order in which a push of every realm
+    // has always written them (the library, asked for every realm, takes the root realm first): it is asked for one realm at a time
+    const surroundings = namingLinkedFolders(
+      fsFileSetReader(getWorkingDirectory()),
+      'realms'
+    );
+    const targets =
+      named !== undefined
+        ? [named]
+        : ((await surroundings.listDirectory('realms')) ?? [])
+            .filter((entry) => entry.isDirectory)
+            .map((entry) => (entry.name === 'root' ? '/' : entry.name));
+    for (const target of targets) {
+      // the root realm of a Cloud tenant has no themes: nothing is pushed for it, with a folder for it or without
       if (
-        realmDir === 'root' &&
+        target === '/' &&
         state.getDeploymentType() === CLOUD_DEPLOYMENT_TYPE_KEY
-      )
-        continue;
-      const realmName = realmDir === 'root' ? '/' : realmDir;
-      const importDir = `${realmsDir}/${realmDir}/themes`;
-      if (!fs.existsSync(importDir)) {
-        if (named) {
-          printMessage(
-            `No themes to import: the folder '${importDir}' does not exist.`,
-            'error'
-          );
-          return false;
-        }
-        printMessage(
-          `Skipping realm '${realmName}': it has no themes folder.`,
-          'warn'
-        );
+      ) {
         continue;
       }
-      state.setRealm(realmName);
-      try {
-        const themes = readThemesOfRealm(importDir, id, name);
-        if (selected !== undefined) {
-          // the one theme that was asked for: the library is not asked at all without it
-          if (Object.keys(themes.theme).length === 0) continue;
-          selectedFound = true;
+      if (named !== undefined) {
+        let folder: string | undefined;
+        try {
+          folder = `realms/${realmFolderOf(named)}/themes`;
+        } catch {
+          // the realm is no name of a folder: the library refuses it, with its words
+          folder = undefined;
         }
-        await importThemes(themes);
-        run.recordSuccess();
-      } catch (error) {
-        printError(error, `Error importing themes of realm '${realmName}'`);
-        run.recordFailure(realmName, causeOf(error));
+        // a folder that cannot be listed (a link out of the tree) is the library's to fail, with the words of the reader
+        if (
+          folder !== undefined &&
+          (await surroundings.listDirectory(folder).catch(() => [])) ===
+            undefined
+        ) {
+          missing = `No themes to import: the folder '${realmsDir}/${realms[0]}/themes' does not exist.`;
+          break;
+        }
       }
+      const succeeded = await pushIntoFolder(
+        (folderReader) =>
+          frodo.theme.pushThemesConfig(
+            readerOfThemes(folderReader, id, name, named === undefined, seen),
+            target
+          ),
+        'themes',
+        run
+      );
+      if (succeeded === undefined) return false;
     }
-    // a realm that was skipped (no themes folder, the root realm of a Cloud
-    // tenant) cannot have held the theme, so it is not found either
+    for (const left of seen.flatMap((met) => met.leftOut)) {
+      printMessage(leftAloneWords(printable(left), 'theme'), 'warn');
+    }
+    if (missing !== undefined) {
+      printMessage(missing, 'error');
+      return false;
+    }
+    // a folder that could not be read may have been the named one: its failure says so
     const notFound =
-      selected !== undefined && !selectedFound && !run.hasFailures;
+      selected !== undefined &&
+      !seen.some((met) => met.found) &&
+      !run.hasFailures;
     if (notFound) {
       printMessage(
-        `Theme ${id !== undefined ? 'with id' : 'named'} '${selected}' not found in the themes of realm '${realms[0] === 'root' ? '/' : realms[0]}'.`,
+        `Theme ${themeWords(id)} '${printable(selected)}' not found in the themes of realm '${realms[0] === 'root' ? '/' : realms[0]}'.`,
         'error'
       );
     }

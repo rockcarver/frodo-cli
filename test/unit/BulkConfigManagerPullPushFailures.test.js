@@ -13,9 +13,10 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `config-manager
- * push` of `secrets`, `service-objects` and `themes` (the custom nodes, the endpoints and
+ * push` of `secrets` and `service-objects` (the custom nodes, the endpoints and
  * the schedules run through the file-set functions of the library, and
- * ConfigManagerObjectFoldersFakeTenant.test.js runs their failures against the real command). When one item fails, the others still run, one summary names the
+ * ConfigManagerObjectFoldersFakeTenant.test.js runs their failures against the real command; the themes do, and
+ * ConfigManagerThemesFakeTenant.test.js runs theirs). When one item fails, the others still run, one summary names the
  * failed one, and the command fails, unless --allow-failures was given. What
  * the command line names (the kind to push, a name, the file) must be there and
  * can be read, whatever the flag says. Nothing to do is a success.
@@ -284,116 +285,6 @@ const CASES = [
       },
     ],
   },
-  {
-    name: 'config-manager pull themes',
-    file: 'src/configManagerOps/FrConfigThemeOps.ts',
-    unit: 'realm',
-    summaryName: nameOf,
-    reason: (id) => `could not read the themes of ${id}`,
-    arrange({ failing, attempted, spy }) {
-      let current;
-      state.setRealm.mockReset().mockImplementation((realm) => {
-        current = realm;
-      });
-      spy('src/utils/FrConfig').realmList.mockReset().mockResolvedValue(IDS);
-      frodo.theme.readThemes.mockReset().mockImplementation(async () => {
-        attempted.push(current);
-        if (failing.has(current)) {
-          throw new Error(`could not read the themes of ${current}`);
-        }
-        return [{ _id: `t-${current}`, name: `theme-${current}` }];
-      });
-    },
-    outputs: (id) => `realms/${id}/themes/theme-${id}/theme-${id}.json`,
-    run: (m, allowFailures) =>
-      m.configManagerExportThemes(undefined, allowFailures),
-    readFailure: {
-      arrange: ({ spy }) =>
-        spy('src/utils/FrConfig')
-          .realmList.mockReset()
-          .mockRejectedValue(new Error('read failed')),
-      text: /read failed/,
-    },
-    empty: ({ spy }) =>
-      spy('src/utils/FrConfig').realmList.mockReset().mockResolvedValue([]),
-  },
-  {
-    name: 'config-manager push themes',
-    file: 'src/configManagerOps/FrConfigThemeOps.ts',
-    unit: 'realm',
-    summaryName: nameOf,
-    reason: (id) => `could not import the themes of ${id}`,
-    arrange({ failing, attempted }) {
-      let current;
-      for (const id of IDS) {
-        write(`realms/${id}/themes/theme-${id}/theme-${id}.json`, {
-          _id: `t-${id}`,
-          name: `theme-${id}`,
-        });
-      }
-      state.setRealm.mockReset().mockImplementation((realm) => {
-        current = realm;
-      });
-      frodo.theme.importThemes.mockReset().mockImplementation(async (data) => {
-        attempted.push(current);
-        if (failing.has(current)) {
-          throw new Error(`could not import the themes of ${current}`);
-        }
-        return Object.values(data.theme);
-      });
-    },
-    run: (m, allowFailures) =>
-      m.configManagerImportThemes(undefined, allowFailures),
-    readFailure: {
-      arrange: () => remove('realms'),
-      text: /No themes to import: the folder '.*realms' does not exist/,
-    },
-    empty: () => IDS.forEach((id) => remove(`realms/${id}`)),
-    extras: [
-      {
-        name: 'a realm without a themes folder is skipped with a warning when all realms are imported',
-        async test(m, { attempted }) {
-          remove('realms/b/themes');
-
-          expect(await m.configManagerImportThemes(undefined, false)).toBe(
-            true
-          );
-
-          expect(attempted).toEqual(['a', 'c']);
-          expect(printMessage).toHaveBeenCalledWith(
-            "Skipping realm 'b': it has no themes folder.",
-            'warn'
-          );
-          expect(summaries()).toHaveLength(0);
-        },
-      },
-      {
-        name: 'a named realm without a themes folder fails the command whatever --allow-failures says',
-        async test(m, { attempted }) {
-          expect(await m.configManagerImportThemes('zzz', true)).toBe(false);
-
-          expect(attempted).toEqual([]);
-          expect(consoleText()).toMatch(
-            /No themes to import: the folder '.*realms\/zzz\/themes' does not exist/
-          );
-          expect(summaries()).toHaveLength(0);
-        },
-      },
-      {
-        name: 'a theme file that cannot be parsed fails the realm of that theme, the other realms are imported',
-        async test(m, { attempted }) {
-          write('realms/b/themes/theme-b/theme-b.json', '{ not json');
-
-          expect(await m.configManagerImportThemes(undefined, false)).toBe(
-            false
-          );
-
-          expect(attempted).toEqual(['a', 'c']);
-          expect(summary()).toMatch(/^1 of 3 realms failed:\n {2}- b: /);
-        },
-      },
-    ],
-  },
 ];
 
 /** The arrange of the service objects export; `onFailing(id)` throws or answers for the failing id. */
@@ -556,7 +447,7 @@ describe.each(CASES)('$name', (c) => {
     frConfig.lodashMerge
       .mockReset()
       .mockImplementation((a, b) => ({ ...a, ...b }));
-    for (const identity of ['decodeOrNot', 'encodeOrNot', 'esvToEnv']) {
+    for (const identity of ['esvToEnv']) {
       frConfig[identity]?.mockReset().mockImplementation((value) => value);
     }
 
