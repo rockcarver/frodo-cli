@@ -647,13 +647,13 @@ describe('the scorer that reads the query once', () => {
      * line and nothing else, in whatever state the engine has compiled the
      * search to right now (without the compiler it takes ten times as long,
      * which a fixed number of milliseconds cannot allow for). The search on the
-     * slow line takes 2.0 to 3.0 times that pass (the quickest of nine pairs;
-     * 30 runs quiet, 30 under load, 8 without the compiler, six inputs each),
-     * and the limit is 5 times. A search that takes the word times the line, as
-     * the engine's indexOf does for some of these inputs, takes at least 500
-     * times the pass. One that is 3 times slower on the slow line only takes 7
-     * times and fails too. The limit is at least 8 ms, for a pass too short to
-     * measure.
+     * slow line takes 2.0 to 3.0 times that pass (the quickest of nine pairs,
+     * six inputs, quiet, loaded and without the compiler), and the limit is 5
+     * times. A search that goes back over the line after every mismatch takes
+     * the word times the line: 600 to 1500 times the pass. The engine's
+     * indexOf, where it is slow for these inputs, takes 110 to 260 times. One
+     * that is 3 times slower on the slow line only takes 7 times and fails too.
+     * The limit is at least 8 ms, for a pass too short to measure.
      */
     function expectLinear(word: string, line: string) {
       const scorer = createHistoryScorer(word);
@@ -737,6 +737,24 @@ describe('the scorer that reads the query once', () => {
       expect(match?.indexes[0]).toBe(998_999);
       expect(match?.indexes[1000]).toBe(999_999);
       expectLinear(word, line);
+    });
+
+    it('builds what it needs for a long word in time in proportion to the word', () => {
+      // the first search of a scorer builds the table of the word (5000 steps
+      // for this word); later searches use it, so the search above leaves it
+      // out of what it times. The baseline is the same scorer with the table
+      // built, over a line as long as the word: the first search takes 2 to 3
+      // times that, a table that takes the square of the word takes 700 times
+      // that or more. The limit is 20 times that and 1 ms.
+      const word = `${'a'.repeat(2500)}b${'a'.repeat(2500)}`;
+      const line = '~'.repeat(word.length + 1);
+      const scorer = createHistoryScorer(word);
+      expect(scorer(line)).toBeNull();
+      expectWithin(
+        () => scorer(line),
+        () => createHistoryScorer(word)(line),
+        (pass) => 20 * pass + 1
+      );
     });
 
     it('scores a word repeated 2000 times as often as it is repeated, for the price of one', () => {
