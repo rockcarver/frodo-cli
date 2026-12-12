@@ -32,6 +32,8 @@ const script = (name, overrides = {}) => ({
 });
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  // the runners of the file sets, which the module imports for the pull and the push, name the error of the library
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     utils: {
       getFilePath: (file) => file,

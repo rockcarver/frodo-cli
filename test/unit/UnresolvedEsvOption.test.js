@@ -1563,6 +1563,9 @@ const FILE_SET_FILES = {
   'src/configManagerOps/FrConfigPasswordPolicyOps.ts': ['frodo config push password-policy'],
   'src/configManagerOps/FrConfigAuthenticationOps.ts': ['frodo config push authn'],
   'src/ops/RemoteProxyOps.ts': ['frodo config push remote-proxies'],
+  // the scripts push through the library too, and its guard refuses the text of a script only: `frodo config push scripts` is a script-text command
+  // (SCRIPT_TEXT_COMMANDS), and no configuration file of it is checked, so the file is a route with no command of the file-set class
+  'src/configManagerOps/FrConfigScriptOps.ts': [],
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': ['frodo config push connector-mappings'],
   'src/configManagerOps/FrConfigConnectorDefinitionsOps.ts': ['frodo config push connectors'],
   'src/cli/config-manager/config-manager-push/config-manager-push-access-config.ts':

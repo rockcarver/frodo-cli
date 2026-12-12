@@ -1737,6 +1737,84 @@ add({
   }
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// the names that fit in a file name and the ones that do not, and an id that is never read from the name of a file. These rows were
+// written with the library's file-set functions in use (the tests of the old code that said the same are removed in the same
+// commit, and the old code passed them), so they have no old counterpart in the table.
+// ---------------------------------------------------------------------------------------------------------------------------
+add(
+  {
+    id: `${k} pull: names of 252 and 253 bytes (the text file is the name and \`.js\`)`,
+    args: ['pull', k, ALPHA],
+    store: {
+      [ALPHA]: [
+        script(
+          'a'.repeat(252),
+          'aaaaaaaa-0000-4000-8000-0000000000b1',
+          DECISION,
+          'one();\n'
+        ),
+        script(
+          'a'.repeat(253),
+          'aaaaaaaa-0000-4000-8000-0000000000b2',
+          DECISION,
+          'two();\n'
+        ),
+      ],
+    },
+  },
+  {
+    id: `${k} pull: ids of 250 and 251 bytes (the configuration file is the id and \`.json\`)`,
+    args: ['pull', k, ALPHA],
+    store: {
+      [ALPHA]: [
+        script('Fits', 'i'.repeat(250), DECISION, 'one();\n'),
+        script('Over', 'i'.repeat(251), DECISION, 'two();\n'),
+      ],
+    },
+  },
+  {
+    id: `${k} push: every realm, a script whose id is very long and whose file has another name`,
+    args: ['push', k, ALPHA],
+    files: filesOf(ALPHA, [ZION, DECIDE], {
+      extra: { [DECIDE.name]: { _id: 'i'.repeat(300) } },
+    }),
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by id whose id is very long and whose file has another name`,
+    args: ['push', k, ALPHA, '-i', 'i'.repeat(300)],
+    files: filesOf(ALPHA, [ZION, DECIDE], {
+      extra: { [DECIDE.name]: { _id: 'i'.repeat(300) } },
+    }),
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by id, and the id of another script starts with it`,
+    args: ['push', k, ALPHA, '-i', ZION._id],
+    files: filesOf(ALPHA, [ZION, DECIDE], {
+      extra: { [DECIDE.name]: { _id: `${ZION._id}-more` } },
+    }),
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by name, and the name of another script is the id of the first`,
+    args: ['push', k, ALPHA, '-n', ZION._id],
+    files: filesOf(ALPHA, [ZION, DECIDE], {
+      extra: { [DECIDE.name]: { name: ZION._id } },
+    }),
+    ...PUSH,
+  },
+  {
+    id: `${k} push: a script by id, and the name of another script is that id`,
+    args: ['push', k, ALPHA, '-i', ZION._id],
+    files: filesOf(ALPHA, [ZION, DECIDE], {
+      extra: { [DECIDE.name]: { name: ZION._id } },
+    }),
+    ...PUSH,
+  }
+);
+
 /** Every file under a folder, relative to it, with its content. */
 function treeOf(root) {
   const result = {};
@@ -1769,6 +1847,46 @@ function emptyFoldersOf(root) {
   walk(root);
   return result.sort();
 }
+
+/**
+ * The exit codes that decisions 0040 and 0041 bind, said apart from the snapshot, so that a snapshot that is recorded again cannot
+ * bend them (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md:
+ * every item is tried and the command fails if any failed, unless `--allow-failures` is given; and the cases that no option
+ * forgives: a script that was named and is nowhere, a named realm without scripts, a tree without the folder of the realms, and a
+ * named script without one realm to look in).
+ */
+const EXIT_CODES = {
+  // forgiven by --allow-failures
+  [`${k} pull: the scripts of one realm cannot be read`]: 1,
+  [`${k} pull: the scripts of one realm cannot be read and failures are allowed`]: 0,
+  [`${k} pull: every realm and --allow-failures`]: 0,
+  [`${k} push: the tenant refuses the write of one script`]: 1,
+  [`${k} push: the tenant refuses the write of one script and failures are allowed`]: 0,
+  [`${k} push: a file that is not JSON next to a good one`]: 1,
+  [`${k} push: a file that is not JSON next to a good one and failures are allowed`]: 0,
+  [`${k} push: a file with a blank name`]: 1,
+  [`${k} push: a file with a blank name and failures are allowed`]: 0,
+  // not forgiven
+  [`${k} pull: a script by name that the realm does not have`]: 1,
+  [`${k} pull: a script by name that the realm does not have and failures are allowed`]: 1,
+  [`${k} pull: a script by id that the realm does not have`]: 1,
+  [`${k} pull: a script by id that the realm does not have and failures are allowed`]: 1,
+  [`${k} pull: a script by name that is not JavaScript and failures are allowed`]: 1,
+  [`${k} pull: a script by name without a realm that is named`]: 1,
+  [`${k} pull: a script by id without a realm that is named`]: 1,
+  [`${k} push: a script by name that the realm does not have`]: 1,
+  [`${k} push: a script by name that the realm does not have and failures are allowed`]: 1,
+  [`${k} push: a script by id that the realm does not have`]: 1,
+  [`${k} push: a script by id that the realm does not have and failures are allowed`]: 1,
+  [`${k} push: a script by name without a realm that is named`]: 1,
+  [`${k} push: a script by id without a realm that is named`]: 1,
+  [`${k} push: one realm that has no folder`]: 1,
+  [`${k} push: one realm that has no folder and failures are allowed`]: 1,
+  [`${k} push: the folder of the realms is missing`]: 1,
+  [`${k} push: the folder of the realms is missing and failures are allowed`]: 1,
+  // a realm folder without scripts is a warning when no realm is named
+  [`${k} push: a realm that has a folder but no folder of scripts, among others`]: 0,
+};
 
 suite(
   'the scripts of config pull and config push against a fake tenant',
@@ -1937,6 +2055,13 @@ suite(
       expect(new Set(titles).size).toBe(titles.length);
     });
 
+    it('names only scenarios that exist in the table of the exit codes', () => {
+      const titles = new Set(SCENARIOS.map(({ id }) => id));
+      expect(Object.keys(EXIT_CODES).filter((id) => !titles.has(id))).toEqual(
+        []
+      );
+    });
+
     it.each(SCENARIOS.map((scenario) => [scenario.id, scenario]))(
       '%s',
       async (_title, scenario) => {
@@ -1953,6 +2078,8 @@ suite(
         expect({ stdout: done.stdout, stderr: done.stderr }).toMatchSnapshot(
           'what the command printed'
         );
+        // what the snapshot cannot be bent to say: the exit code of a rule that a decision binds
+        if (_title in EXIT_CODES) expect(done.code).toBe(EXIT_CODES[_title]);
         // what the snapshot cannot be bent to say: a request that is never sent
         for (const pattern of scenario.never ?? []) {
           expect(
