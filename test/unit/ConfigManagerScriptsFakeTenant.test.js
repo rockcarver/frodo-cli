@@ -1928,10 +1928,11 @@ add(
 );
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// what the first review of the pull request found: a realm that is a path (`a/b`, whose folder is `realms/a/b`), a pull by name that
-// finds nothing next to a script that the library refuses, a pull by prefix next to a script that the library refuses, a pull that
-// cannot read where it looks, and the selections that a narrowing must keep exact. The fake tenant keeps the scripts of a
-// sub-realm under the key `path:a/b`.
+// the narrowing of a pull and of a push in a realm that is a path (`a/b`, whose folder is `realms/a/b`), of three parts, or whose
+// name holds a line or a paragraph separator; a pull by name that finds nothing next to a script that the library refuses; a pull by
+// prefix next to a script that the library refuses; a pull that cannot read where it looks; the selections that a narrowing must
+// keep exact; and the folders of `realms` that are no name of a realm. The fake tenant keeps the scripts of a sub-realm under the
+// key `path:a/b`.
 // ---------------------------------------------------------------------------------------------------------------------------
 {
   const SUB = 'a/b';
@@ -1945,6 +1946,25 @@ add(
   const REFUSED_ID = { ...DECIDE, _id: 'a/b' };
   const REFUSED_NAME = { ...DECIDE, name: '..' };
   const PLACEHOLDER = { ...ZION, name: 'has ${X} name' };
+  // a realm of three parts, and realms whose names hold a line separator and a paragraph separator (a dot does not match them)
+  const SUB3 = 'a/b/c';
+  const DEEP_ONE = script('Deep One', 'deep-1', LIBRARY, 'deep();\n');
+  const DEEP_TWO = script('Deep Two', 'deep-2', LIBRARY, 'deeper();\n');
+  const DEEP_PULL = {
+    store: { ...TENANT, 'path:a/b/c': [DEEP_ONE, DEEP_TWO] },
+  };
+  const LINE = 'a\u2028b';
+  const PARAGRAPH = 'a\u2029b';
+  const SEPARATED_ONE = script('Sep One', 'sep-1', LIBRARY, 'one();\n');
+  const SEPARATED_TWO = script('Sep Two', 'sep-2', LIBRARY, 'two();\n');
+  const SEPARATED = [SEPARATED_ONE, SEPARATED_TWO];
+  const separatedPull = (realm) => ({
+    store: { ...TENANT, [realm]: SEPARATED },
+  });
+  const separatedPush = (realm) => ({
+    files: filesOf(realm, SEPARATED),
+    store: { ...OLDER_TENANT, [realm]: SEPARATED.map(older) },
+  });
   add(
     // a push into a realm that is a path
     {
@@ -1995,6 +2015,31 @@ add(
       files: filesOf(ALPHA, [ZION]),
       ...SUB_PUSH,
     },
+    // a push into a realm of three parts, and into realms whose names hold a line or a paragraph separator
+    {
+      id: `${k} push: a script by name in a realm of three parts`,
+      args: ['push', k, SUB3, '-n', DEEP_ONE.name],
+      files: filesOf(SUB3, [DEEP_ONE, DEEP_TWO]),
+      store: {
+        ...OLDER_TENANT,
+        'path:a/b/c': [older(DEEP_ONE), older(DEEP_TWO)],
+      },
+    },
+    {
+      id: `${k} push: a script by name in a realm with a line separator in its name`,
+      args: ['push', k, LINE, '-n', SEPARATED_ONE.name],
+      ...separatedPush(LINE),
+    },
+    {
+      id: `${k} push: a script by name in a realm with a paragraph separator in its name`,
+      args: ['push', k, PARAGRAPH, '-n', SEPARATED_ONE.name],
+      ...separatedPush(PARAGRAPH),
+    },
+    {
+      id: `${k} push: a script by id in a realm with a line separator in its name`,
+      args: ['push', k, LINE, '-i', SEPARATED_TWO._id],
+      ...separatedPush(LINE),
+    },
     // a pull of a realm that is a path
     { id: `${k} pull: a sub-realm`, args: ['pull', k, SUB], ...SUB_PULL },
     {
@@ -2016,6 +2061,70 @@ add(
       id: `${k} pull: a script by name that a sub-realm does not have`,
       args: ['pull', k, SUB, '-n', 'Nothing There'],
       ...SUB_PULL,
+    },
+    // a pull of a realm of three parts, and of realms whose names hold a line or a paragraph separator
+    {
+      id: `${k} pull: a script by name in a realm of three parts`,
+      args: ['pull', k, SUB3, '-n', DEEP_ONE.name],
+      ...DEEP_PULL,
+    },
+    {
+      id: `${k} pull: a script by id in a realm of three parts`,
+      args: ['pull', k, SUB3, '-i', DEEP_ONE._id],
+      ...DEEP_PULL,
+    },
+    {
+      id: `${k} pull: a prefix in a realm of three parts`,
+      args: ['pull', k, SUB3, '-p', 'Deep O'],
+      ...DEEP_PULL,
+    },
+    {
+      id: `${k} pull: a script by name in a realm with a line separator in its name`,
+      args: ['pull', k, LINE, '-n', SEPARATED_ONE.name],
+      ...separatedPull(LINE),
+    },
+    {
+      id: `${k} pull: a prefix in a realm with a line separator in its name`,
+      args: ['pull', k, LINE, '-p', 'Sep O'],
+      ...separatedPull(LINE),
+    },
+    {
+      id: `${k} pull: a script by name in a realm with a paragraph separator in its name`,
+      args: ['pull', k, PARAGRAPH, '-n', SEPARATED_ONE.name],
+      ...separatedPull(PARAGRAPH),
+    },
+    {
+      id: `${k} pull: a prefix, and a realm that cannot be read has a parent realm that is read`,
+      args: ['pull', k, '-p', 'Sub'],
+      fake: {
+        realms: ['a', SUB],
+        failRequests: [
+          {
+            method: 'GET',
+            path: '/am/json/realms/root/realms/a/realms/b/scripts',
+          },
+        ],
+      },
+      store: {
+        a: [script('Sub Parent', 'parent-1', LIBRARY, 'parent();\n')],
+        'path:a/b': [SUB_ONE, SUB_TWO],
+      },
+    },
+    {
+      id: `${k} pull: a script by id next to a script whose id ends with it`,
+      args: ['pull', k, ALPHA, '-i', 'x'],
+      store: {
+        [ALPHA]: [
+          script('Short Id', 'x', LIBRARY, 'short();\n'),
+          script('Slash Id', 'y/x', DECISION, 'slash();\n'),
+        ],
+      },
+    },
+    {
+      id: `${k} pull: a script by name that no script has, in a realm with a text direction control in its name`,
+      args: ['pull', k, 'no\u202erealm', '-n', 'Nothing There'],
+      fake: { realms: ['no\u202erealm'] },
+      store: { 'no\u202erealm': [] },
     },
     {
       id: `${k} pull: a prefix, and a sub-realm among the realms cannot be read`,
@@ -2148,6 +2257,32 @@ add(
       files: {
         ...filesOf(ALPHA, [ZION]),
         'realms/no\u001b[31mrealm/other/readme.txt': 'a file\n',
+      },
+      ...PUSH,
+    },
+    // the folders of `realms` that are no name of a realm (the library refuses each), and those that are
+    {
+      id: `${k} push: folders of realms that are no name of a realm and no folder of scripts, among others`,
+      args: ['push', k],
+      files: {
+        ...filesOf(ALPHA, [ZION]),
+        'realms/100%/other/readme.txt': 'a file\n',
+        'realms/a?b/other/readme.txt': 'a file\n',
+        'realms/a#b/other/readme.txt': 'a file\n',
+        'realms/trail /other/readme.txt': 'a file\n',
+        'realms/tab\there/other/readme.txt': 'a file\n',
+      },
+      ...PUSH,
+    },
+    {
+      id: `${k} push: folders of realms that are names of realms and no folder of scripts, among others`,
+      args: ['push', k],
+      files: {
+        ...filesOf(ALPHA, [ZION]),
+        'realms/inner blank/other/readme.txt': 'a file\n',
+        'realms/(copy)/other/readme.txt': 'a file\n',
+        'realms/a;b/other/readme.txt': 'a file\n',
+        'realms/_under/other/readme.txt': 'a file\n',
       },
       ...PUSH,
     }
@@ -2445,6 +2580,10 @@ suite(
         );
         // what the snapshot cannot be bent to say: the exit code of a rule that a decision binds
         if (_title in EXIT_CODES) expect(done.code).toBe(EXIT_CODES[_title]);
+        // what the snapshot cannot be bent to say: no sentence says the opposite of the exit code
+        if (done.stderr.includes('The exit code stays 0')) {
+          expect(done.code).toBe(0);
+        }
         // what the snapshot cannot be bent to say: a request that is never sent
         for (const pattern of scenario.never ?? []) {
           expect(

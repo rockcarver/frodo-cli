@@ -122,14 +122,15 @@ const rootRealmNamedRoot = (realm: string | undefined): string | undefined =>
 // a finding about a script (`<realm folder>/<id>`). A finding has an id and a first id only, no realm and no name, and neither
 // format is a promise of the library, so a change of either would turn `-n`, `-i` and `-p` into "not found" without a failure
 // here: a known coupling, and a finding with a realm and an id of their own would remove it. The realm folder is a path of names
-// for a sub-realm (`realms/a/b/scripts/scripts-config`), so it is whatever lies between `realms/` and the last `/scripts/`.
+// for a sub-realm (`realms/a/b/scripts/scripts-config`), so it is whatever lies between `realms/` and the last `/scripts/`, any
+// character included (a realm name may hold a line or a paragraph separator, which a dot does not match).
 
 /** The configuration file of a script in a file set of a pull: `realms/<realm folder>/scripts/scripts-config/<name>.json`. */
 const CONFIG_OF_A_SCRIPT =
-  /^(realms\/(.+)\/scripts)\/scripts-config\/[^/]+\.json$/;
+  /^(realms\/([\s\S]+)\/scripts)\/scripts-config\/[^/]+\.json$/;
 
 /** The folder of the configuration files of the scripts of one realm in the file set of the library. */
-const CONFIGS_OF_A_REALM = /^realms\/(.+)\/scripts\/scripts-config$/;
+const CONFIGS_OF_A_REALM = /^realms\/([\s\S]+)\/scripts\/scripts-config$/;
 
 /**
  * Whether a finding is about a script, and not about a realm or the list of realms: its id is `<realm folder>/<id>` for a realm
@@ -306,64 +307,76 @@ export async function configManagerExportScripts(
       // the realm is no name of a folder: the library says so in a finding of its own
       folder = undefined;
     }
+    // the library is asked first: the run that counts the failures must know which of them no option forgives, to say so
+    let result: PullResult;
+    try {
+      result = await frodo.script.pullScriptsConfig(realmToPull);
+    } catch (error) {
+      // a pull that threw is printed by the runner, as for every other type, and fails whatever --allow-failures says
+      await pullIntoFolder(() => Promise.reject(error as Error), 'scripts');
+      stopProgressIndicator(
+        indicatorId,
+        'Finished exporting scripts with errors.',
+        'fail'
+      );
+      return false;
+    }
+    // a script that is not JavaScript is no file of the set: the id that was named says so in the words that it always had
+    const notJavaScript =
+      id !== undefined &&
+      result.findings.some(
+        (finding) =>
+          finding.kind === 'not-of-type' && finding.id === `${folder}/${id}`
+      );
+    // the list of realms cannot be read: nothing can be pulled, whatever the option says
+    const unlistable =
+      realmToPull === undefined &&
+      result.findings.some(
+        (finding) => finding.kind === 'unreadable' && finding.id === 'realms'
+      );
+    let wanted = withoutNotOfType(result);
     let addressed = true;
-    let notJavaScript = false;
     let notPulled = false;
-    let unlistable = false;
-    const run = new OperationRun({ unit: 'file', allowFailures });
+    if (asked) {
+      wanted = narrowedScriptsPull(
+        wanted,
+        id !== undefined
+          ? (configuration) => configuration._id === id
+          : (configuration) => configuration.name === name,
+        (finding, anyKept) =>
+          id !== undefined
+            ? finding.id === `${folder}/${id}`
+            : // the finding has the id of a script and not its name: it is the named script's only when that name is refused
+              !anyKept &&
+              isRefusedName(name ?? '') &&
+              finding.kind === 'refused'
+      );
+      notPulled = wanted.fileSet.files.length === 0;
+      // what a finding says (a realm that cannot be read, a script that is refused) is said by the run: nothing else was found
+      addressed =
+        notJavaScript ||
+        !notPulled ||
+        wanted.findings.some((finding) => finding.kind !== 'notice');
+    } else if (prefixes.length > 0) {
+      // a refused script may be one that the prefix selects, and the finding has no name to tell: the run reports it
+      wanted = narrowedScriptsPull(
+        wanted,
+        (configuration) =>
+          typeof configuration.name === 'string' &&
+          prefixes.some((prefix) =>
+            (configuration.name as string).startsWith(prefix)
+          ),
+        (finding) => finding.kind === 'refused' || finding.kind === 'collision'
+      );
+    }
+    // what no option forgives is not forgiven by the run either: its summary does not say that the exit code stays 0
+    const unforgiven = notPulled || unlistable;
+    const run = new OperationRun({
+      unit: 'file',
+      allowFailures: allowFailures && !unforgiven,
+    });
     const pulled = await pullIntoFolder(
-      async () => {
-        const result = await frodo.script.pullScriptsConfig(realmToPull);
-        // a script that is not JavaScript is no file of the set: the id that was named says so in the words that it always had
-        notJavaScript =
-          id !== undefined &&
-          result.findings.some(
-            (finding) =>
-              finding.kind === 'not-of-type' && finding.id === `${folder}/${id}`
-          );
-        // the list of realms cannot be read: nothing can be pulled, whatever the option says
-        unlistable =
-          realmToPull === undefined &&
-          result.findings.some(
-            (finding) =>
-              finding.kind === 'unreadable' && finding.id === 'realms'
-          );
-        let wanted = withoutNotOfType(result);
-        if (asked) {
-          wanted = narrowedScriptsPull(
-            wanted,
-            id !== undefined
-              ? (configuration) => configuration._id === id
-              : (configuration) => configuration.name === name,
-            (finding, anyKept) =>
-              id !== undefined
-                ? finding.id === `${folder}/${id}`
-                : // the finding has the id of a script and not its name: it is the named script's only when that name is refused
-                  !anyKept &&
-                  isRefusedName(name ?? '') &&
-                  finding.kind === 'refused'
-          );
-          notPulled = wanted.fileSet.files.length === 0;
-          // what a finding says (a realm that cannot be read, a script that is refused) is said by the run: nothing else was found
-          addressed =
-            notJavaScript ||
-            !notPulled ||
-            wanted.findings.some((finding) => finding.kind !== 'notice');
-        } else if (prefixes.length > 0) {
-          // a refused script may be one that the prefix selects, and the finding has no name to tell: the run reports it
-          wanted = narrowedScriptsPull(
-            wanted,
-            (configuration) =>
-              typeof configuration.name === 'string' &&
-              prefixes.some((prefix) =>
-                (configuration.name as string).startsWith(prefix)
-              ),
-            (finding) =>
-              finding.kind === 'refused' || finding.kind === 'collision'
-          );
-        }
-        return withoutFoldersWithoutFiles(wanted);
-      },
+      async () => withoutFoldersWithoutFiles(wanted),
       'scripts',
       run
     );
@@ -382,7 +395,6 @@ export async function configManagerExportScripts(
         'error'
       );
     }
-    const unforgiven = notPulled || unlistable;
     const failed = pulled === undefined || run.hasFailures || unforgiven;
     stopProgressIndicator(
       indicatorId,
