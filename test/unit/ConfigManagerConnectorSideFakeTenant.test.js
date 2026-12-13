@@ -1386,6 +1386,37 @@ suite('the connector side of the IDM configuration against a fake tenant', () =>
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  it.each([
+    ['without a flag', []],
+    ['--dry-run', ['--dry-run']],
+    ['--yes', ['--yes']],
+  ])(
+    'issue #1671: push connector-mappings with sync/mappings as a file (%s)',
+    async (_mode, flags) => {
+      const done = await run({
+        args: ['push', 'connector-mappings', ...flags],
+        files: { 'sync/mappings': 'not a directory\n' },
+      });
+      expect(done.code).toBe(1);
+      const output = [done.stdout, done.stderr]
+        .filter(Boolean)
+        .join('\n')
+        .split('\n')
+        .filter((line) => !line.startsWith('Experimental feature in use:'))
+        .join('\n');
+      expect({ requests: done.requests, bodies: done.bodies, output }).toEqual({
+        requests: [],
+        bodies: [],
+        output: [
+          'Error importing connector mappings',
+          'Error listing the folder sync/mappings',
+          "  The path 'sync/mappings' is a file, not a directory.",
+        ].join('\n'),
+      });
+    },
+    TIMEOUT
+  );
+
   it.each(SCENARIOS.map((scenario) => [scenario.id, scenario]))(
     '%s',
     async (_title, scenario) => {

@@ -730,7 +730,21 @@ export async function configManagerImportMappings(
   // a dry run says what would be replaced and then checks the folder as the push does, and sends nothing: whatever the guard says
   const dryRun = guard?.dryRun === true && replaceAll;
   if (guard && replaceAll) {
-    if ((await guardOfReplacement(guard)) === 'refused') return false;
+    let folderHeld: { names: string[]; unusable: string[] } | undefined;
+    if (!guard.yes || guard.dryRun) {
+      // Check the local tree before reading the tenant or asking for confirmation.
+      try {
+        folderHeld = await mappingsInFolder();
+      } catch (error) {
+        printError(
+          new FrodoError(`Error listing the folder ${MAPPINGS_FOLDER}`, error),
+          'Error importing connector mappings'
+        );
+        return false;
+      }
+    }
+    if ((await guardOfReplacement(guard, folderHeld)) === 'refused')
+      return false;
   }
   const run = new OperationRun({ unit: 'mapping', allowFailures: false });
   const seen = nothingSeen();
