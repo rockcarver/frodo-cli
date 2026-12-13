@@ -307,20 +307,9 @@ export async function configManagerExportScripts(
       // the realm is no name of a folder: the library says so in a finding of its own
       folder = undefined;
     }
-    // the library is asked first: the run that counts the failures must know which of them no option forgives, to say so
-    let result: PullResult;
-    try {
-      result = await frodo.script.pullScriptsConfig(realmToPull);
-    } catch (error) {
-      // a pull that threw is printed by the runner, as for every other type, and fails whatever --allow-failures says
-      await pullIntoFolder(() => Promise.reject(error as Error), 'scripts');
-      stopProgressIndicator(
-        indicatorId,
-        'Finished exporting scripts with errors.',
-        'fail'
-      );
-      return false;
-    }
+    // the library is asked first: the run that counts the failures must know which of them no option forgives, to say so (a pull
+    // that throws is printed by the catch below and fails whatever --allow-failures says)
+    const result = await frodo.script.pullScriptsConfig(realmToPull);
     // a script that is not JavaScript is no file of the set: the id that was named says so in the words that it always had
     const notJavaScript =
       id !== undefined &&
