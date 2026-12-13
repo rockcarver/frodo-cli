@@ -112,6 +112,7 @@ function narrowedServicesPull(
   const bases = pulled.fileSet.files
     .filter((file) => {
       if (!SERVICE_FILE.test(file.path)) return false;
+      // the text of a pull is read as it is: the `\\${` that it holds for a `${` is a valid JSON string, and an id never holds one
       try {
         return typeIdOf(asObject(JSON.parse(file.content))) === name;
       } catch {

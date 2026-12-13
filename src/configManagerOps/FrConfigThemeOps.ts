@@ -283,7 +283,7 @@ export async function configManagerImportThemes(
     const named = namedRealm(realm);
     if (named === undefined && !fs.existsSync(realmsDir)) {
       printMessage(
-        `No themes to import: the folder '${realmsDir}' does not exist.`,
+        `No themes to import: the folder '${printable(realmsDir)}' does not exist.`,
         'error'
       );
       return false;
@@ -336,7 +336,7 @@ export async function configManagerImportThemes(
           (await surroundings.listDirectory(folder).catch(() => [])) ===
             undefined
         ) {
-          missing = `No themes to import: the folder '${realmsDir}/${realms[0]}/themes' does not exist.`;
+          missing = `No themes to import: the folder '${printable(realmsDir)}/${printable(realms[0])}/themes' does not exist.`;
           break;
         }
       }
@@ -365,7 +365,7 @@ export async function configManagerImportThemes(
       !run.hasFailures;
     if (notFound) {
       printMessage(
-        `Theme ${themeWords(id)} '${printable(selected)}' not found in the themes of realm '${realms[0] === 'root' ? '/' : realms[0]}'.`,
+        `Theme ${themeWords(id)} '${printable(selected)}' not found in the themes of realm '${printable(realms[0] === 'root' ? '/' : realms[0])}'.`,
         'error'
       );
     }
