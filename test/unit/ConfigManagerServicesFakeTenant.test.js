@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { defineTypeTable } from '../utils/ConfigTypeTable.js';
 
 /**
@@ -77,6 +80,29 @@ function serviceFiles(realm, serviceData, { id = serviceData._id } = {}) {
 /** The files of several services of one realm. */
 const treeOf = (realm, services) =>
   Object.assign({}, ...services.map((s) => serviceFiles(realm, s)));
+
+/**
+ * The files of one realm of the tree that the end-to-end tests of `push services` push (written by fr-config-manager), read as they
+ * are, so that a change of the fixtures is a change of the row. The file of `oauth-oidc` holds an empty `nextDescendents` member.
+ */
+const FIXTURE_REALMS = fileURLToPath(
+  new URL('../e2e/exports/fr-config-manager/forgeops/realms', import.meta.url)
+);
+function fixtureRealm(realm) {
+  const files = {};
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else
+        files[
+          path.posix.join('realms', path.relative(FIXTURE_REALMS, file))
+        ] = fs.readFileSync(file, 'utf8');
+    }
+  };
+  walk(path.join(FIXTURE_REALMS, realm));
+  return files;
+}
 
 const SCENARIOS = [];
 const add = (...scenarios) => SCENARIOS.push(...scenarios);
@@ -332,6 +358,18 @@ add(
     },
   },
   {
+    id: 'services pull: a service that holds a placeholder in its settings is named',
+    args: ['pull', 'services', 'alpha', '-i', 'placeholder'],
+    world: {
+      alpha: [
+        service('placeholder', {
+          body: { url: 'https://${HOST}/am', escaped: '\\${HOST}' },
+        }),
+        service('other', { body: { note: 'not named' } }),
+      ],
+    },
+  },
+  {
     id: 'services pull: a service that holds an ESV placeholder in its settings',
     args: ['pull', 'services', 'alpha'],
     world: { alpha: [service('esv', { body: { url: '&{esv.service.url}' } })] },
@@ -412,6 +450,30 @@ add(
         service('id-repositories', {
           nextDescendents: [descendent('one', 'T1'), descendent('one', 'T2')],
         }),
+      ],
+    },
+  },
+  {
+    id: 'services pull: two next descendents with one id and two types, another service of the realm is named',
+    args: ['pull', 'services', 'alpha', '-i', 'email'],
+    world: {
+      alpha: [
+        service('id-repositories', {
+          nextDescendents: [descendent('one', 'T1'), descendent('one', 'T2')],
+        }),
+        service('email', { body: { port: 25 } }),
+      ],
+    },
+  },
+  {
+    id: 'services pull: two next descendents with one id and two types, with --allow-failures',
+    args: ['pull', 'services', 'alpha', '--allow-failures'],
+    world: {
+      alpha: [
+        service('id-repositories', {
+          nextDescendents: [descendent('one', 'T1'), descendent('one', 'T2')],
+        }),
+        service('email', { body: { port: 25 } }),
       ],
     },
   },
@@ -769,6 +831,29 @@ add(
         nextDescendents: [descendent('inline', 'T')],
       }),
     },
+  },
+  {
+    id: 'services push: the file of a service holds an empty member that lists its next descendents',
+    args: ['push', 'services', 'alpha'],
+    files: {
+      'realms/alpha/services/id-repositories.json': json({
+        _id: '',
+        _type: typeOf('id-repositories'),
+        nextDescendents: [],
+      }),
+    },
+  },
+  {
+    id: 'services push: the files of the tree of the end-to-end tests, realm alpha (one holds an empty member)',
+    args: ['push', 'services', 'alpha'],
+    files: fixtureRealm('alpha'),
+    unordered: true,
+  },
+  {
+    id: 'services push: the files of the tree of the end-to-end tests, realm bravo (one holds an empty member)',
+    args: ['push', 'services', 'bravo'],
+    files: fixtureRealm('bravo'),
+    unordered: true,
   },
   {
     id: 'services push: a folder of next descendents has no file of its service',

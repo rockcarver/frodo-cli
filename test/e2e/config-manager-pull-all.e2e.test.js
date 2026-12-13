@@ -31,6 +31,10 @@ describe('frodo config-manager pull all', () => {
   // Robroy, Test No HTML, Test Single HTML and Zardoz). Before, the CLI's own export stopped at "Test" and wrote the
   // four themes before it only: the snapshots of the three that come after it are new (13 entries, and the others are
   // unchanged), and the snapshots of "Test" stay out until the test is recorded again (frodo-cli#1102).
+  // Two of these new entries look broken on purpose: allDir1/realms/alpha/themes/Test Single HTML/accountFooterScriptTag.html
+  // and .../journeyFooterScriptTag.html hold replacement characters (U+FFFD) and a raw control character, because the
+  // recorded value of those two members is not text once the library has decoded it. Do not let an editor or a merge
+  // tool rewrite them.
   // A new tree uses the application layout (decision record 0042), so the four standalone steps (oauth2-agents,
   // saml, connector-definitions, connector-mappings) first ask which of their objects an application owns, and the
   // recording predates that request (it is not in the recording, so it fails). A step that cannot tell leaves what
