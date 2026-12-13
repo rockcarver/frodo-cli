@@ -2530,11 +2530,16 @@ suite(
           .join('<tmp>')
           .split(os.tmpdir())
           .join('<tmp>');
+      // the spinner draws its first frame at once and the next one every 80 ms, so a slow machine prints more frames of the same
+      // line: only the frames that redraw a line (they start with the erase sequence) are left out, the first frame stays
+      const SPINNER_REDRAW =
+        /^\u001b\[2K\u001b\[1A\u001b\[2K\u001b\[G[\u25dc\u25e0\u25dd\u25de\u25e1\u25df] /;
       const lines = (text) =>
         scrub(text)
           .split('\n')
           .filter(
             (line) =>
+              !SPINNER_REDRAW.test(line) &&
               !/^$|ExperimentalWarning|trace-warnings|^Connected to|^Running frodo|^Logging in|^Warning:.*API version/.test(
                 line
               )
