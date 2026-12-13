@@ -496,14 +496,15 @@ function readerOfScripts(
  * keeps, which goes when the library takes them itself (`src/ops/FlatFileNarrowing.ts`). The id of a script is the `_id` that its
  * file holds, never the name of the file. Every script is one operation of an {@link OperationRun}, and one summary names the
  * ones that failed. The words of four failures that the library does not report are the command's own, and none of them is
- * forgiven by `--allow-failures`: a tree without the folder `realms`, a named realm without the folder of the configurations, a
- * script that is named and in no file, and a named script without one realm to look in.
+ * forgiven by `--allow-failures`: a tree without the folder `realms`, a named realm whose folder of the configurations is missing
+ * (a folder that is a link that leads nowhere is a failure of the realm among the others, which the option forgives), a script that
+ * is named and in no file, and a named script without one realm to look in.
  * @param {string} realm option to determine which realm to import (the name `root` is the root realm)
  * @param {string} name option to import a specific script by name
  * @param {string} filenameFilter option to filter imported scripts by the file that holds their text
  * @param {boolean} allowFailures True to succeed although some scripts could not be imported (the failures are still summarised)
  * @param {string} id option to import the script with this id (`_id` of its config file) instead of a name. Needs a single realm, like a name; an empty id selects nothing, so it is not found (the command refuses an empty value before it connects).
- * @returns {Promise<boolean>} True if Import was successful. A script that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named script (by name or by id) that is not in the config folder, a named realm without script config, and a config folder without a realms folder fail the command whatever the option says; a realm folder without script config is skipped with a warning.
+ * @returns {Promise<boolean>} True if Import was successful. A script that cannot be imported does not stop the others; the result is false if any failed, unless failures are allowed. A named script (by name or by id) that is not in the config folder, a named realm whose script config folder is missing (not one that is a link that leads nowhere), and a config folder without a realms folder fail the command whatever the option says; a realm folder without script config is skipped with a warning.
  */
 export async function configManagerImportScripts(
   realm?: string,
@@ -627,8 +628,8 @@ export async function configManagerImportScripts(
         : 'Finished importing scripts.',
       failed ? 'fail' : 'success'
     );
-    // a named realm without script config, or a named script that is in no file, is not an operation that failed among others:
-    // it fails the command whatever --allow-failures says
+    // a named realm whose script config folder is missing, or a named script that is in no file, is not an operation that failed
+    // among others: it fails the command whatever --allow-failures says
     return run.finish() && !missingNamedConfig && !notFound;
   } catch (error) {
     stopProgressIndicator(indicatorId, 'Error importing scripts', 'fail');

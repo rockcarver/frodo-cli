@@ -1943,6 +1943,13 @@ add(
     store: { ...OLDER_TENANT, 'path:a/b': [older(SUB_ONE), older(SUB_TWO)] },
   };
   const SUB_PULL = { store: { ...TENANT, 'path:a/b': [SUB_ONE, SUB_TWO] } };
+  // a sub-realm that also holds a script that the library refuses (an id with a slash)
+  const SUB_REFUSES = {
+    store: {
+      ...TENANT,
+      'path:a/b': [SUB_ONE, script('Sub Slash', 'x/y', LIBRARY, 'slash();\n')],
+    },
+  };
   const REFUSED_ID = { ...DECIDE, _id: 'a/b' };
   const REFUSED_NAME = { ...DECIDE, name: '..' };
   const PLACEHOLDER = { ...ZION, name: 'has ${X} name' };
@@ -2056,6 +2063,16 @@ add(
       id: `${k} pull: a prefix in a sub-realm`,
       args: ['pull', k, SUB, '-p', 'Sub O'],
       ...SUB_PULL,
+    },
+    {
+      id: `${k} pull: a script by name in a sub-realm that also holds a script with a refused id`,
+      args: ['pull', k, SUB, '-n', SUB_ONE.name],
+      ...SUB_REFUSES,
+    },
+    {
+      id: `${k} pull: a script by id in a sub-realm that also holds a script with a refused id`,
+      args: ['pull', k, SUB, '-i', SUB_ONE._id],
+      ...SUB_REFUSES,
     },
     {
       id: `${k} pull: a script by name that a sub-realm does not have`,

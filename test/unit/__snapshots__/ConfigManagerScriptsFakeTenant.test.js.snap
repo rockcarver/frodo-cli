@@ -1250,6 +1250,47 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 `;
 
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id in a sub-realm that also holds a script with a refused id: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id in a sub-realm that also holds a script with a refused id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/a/b/scripts/scripts-config/sub-1.json": "{
+  "_id": "sub-1",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Sub One script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Sub One",
+  "script": {
+    "file": "scripts-content/LIBRARY/Sub One.js"
+  }
+}
+",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js": "one();
+",
+  },
+}
+`;
+
 exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by id in a sub-realm: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
@@ -2014,6 +2055,47 @@ exports[`the scripts of config pull and config push against a fake tenant script
 }
 ",
     "realms/a b/scripts/scripts-content/LIBRARY/Sep One.js": "one();
+",
+  },
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name in a sub-realm that also holds a script with a refused id: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull scripts'. This feature may change without notice.
+✔ Finished exporting scripts.",
+  "stdout": "",
+}
+`;
+
+exports[`the scripts of config pull and config push against a fake tenant scripts pull: a script by name in a sub-realm that also holds a script with a refused id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/realms/root/realms/a/realms/b/scripts?_queryFilter=true",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/a/b/scripts/scripts-config/sub-1.json": "{
+  "_id": "sub-1",
+  "context": "LIBRARY",
+  "createdBy": "zion-admin",
+  "creationDate": 1700000000000,
+  "default": false,
+  "description": "The Sub One script",
+  "evaluatorVersion": "1.0",
+  "language": "JAVASCRIPT",
+  "lastModifiedBy": "zion-admin",
+  "lastModifiedDate": 1700000001000,
+  "name": "Sub One",
+  "script": {
+    "file": "scripts-content/LIBRARY/Sub One.js"
+  }
+}
+",
+    "realms/a/b/scripts/scripts-content/LIBRARY/Sub One.js": "one();
 ",
   },
 }
