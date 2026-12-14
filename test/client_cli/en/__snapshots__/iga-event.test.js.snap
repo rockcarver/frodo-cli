@@ -18,11 +18,11 @@ Runtime Options:
                     FRODO_NO_PROMPT).
 
 Commands:
-  delete            [Cloud-only] Delete event.
-  describe          [Cloud-only] Describe event.
-  export            [Cloud-only] Export event.
-  import            [Cloud-only] Import event.
-  list              [Cloud-only] List event.
+  delete            [Cloud-only] Delete events.
+  describe          [Cloud-only] Describe an event.
+  export            [Cloud-only] Export events.
+  import            [Cloud-only] Import events.
+  list              [Cloud-only] List events.
 
 Utilities:
   help              display help for command

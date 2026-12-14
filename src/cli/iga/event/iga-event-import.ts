@@ -47,13 +47,13 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Import all events from a single file. Ignored with -i, -n, or -A.'
+        'Import all events from a single file. Cannot be used with -i, -n, or -A.'
       ).conflicts(['eventId', 'eventName', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Import all events from separate files *.event.json. Cannot be used with -i, -n, -f or -a.'
+        'Import all events from separate files (*.event.json) in the current directory. Cannot be used with -i, -n, -f or -a.'
       ).conflicts(['eventId', 'eventName', 'file', 'all'])
     )
     .addOption(
@@ -65,24 +65,26 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Import event by id:\n` +
+        `  Import the event with the id '${s.eventId}' from a file and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo iga event import -i ${s.genericUuid} -f ${s.genericUuid}.event.json\n`
+          `  $ frodo iga event import -i ${s.eventId} -f ${s.eventFile} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
-        `  Import event by name:\n` +
+        `  Import the event named '${s.eventName}' from a file using a connection profile:\n` +
         c.command(
-          `  $ frodo iga event import -n ${s.genericName} -f ${s.genericName}.event.json\n`
+          `  $ frodo iga event import -n '${s.eventName}' -f ${s.allEventsFile} ${s.connId}\n`
         ) +
-        `  Import first event in file with no dependencies:\n` +
+        `  Import the first event of a file without its dependencies:\n` +
         c.command(
-          `  $ frodo iga event import --no-deps -f ${s.genericName}.event.json\n`
+          `  $ frodo iga event import -f ${s.eventFile} --no-deps ${s.connId}\n`
         ) +
-        `  Import all events in file:\n` +
+        `  Import all events from one file:\n` +
         c.command(
-          `  $ frodo iga event import -a -f ${s.genericName}.event.json\n`
+          `  $ frodo iga event import -a -f ${s.allEventsFile} ${s.connId}\n`
         ) +
-        `  Import all events from separate files in directory:\n` +
-        c.command(`  $ frodo iga event import -A -D eventsDirectory\n`)
+        `  Import all events from the separate files *.event.json of a directory:\n` +
+        c.command(
+          `  $ frodo iga event import -A -D ${s.eventsDirectory} ${s.connId}\n`
+        )
     )
     .requireOneOf({
       options: ['eventId', 'eventName', 'file', 'all', 'allSeparate'],

@@ -1,5 +1,6 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { listEvents } from '../../../ops/cloud/iga/IgaEventOps';
 import c from '../../../utils/ColorTheme';
@@ -21,10 +22,12 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  List events (just names):\n` +
-        c.command(`  $ frodo iga event list\n`) +
-        `  List events with details:\n` +
-        c.command(`  $ frodo iga event list -l\n`)
+        `  List the names of all events and log in with AM base URL, realm, username and password:\n` +
+        c.command(
+          `  $ frodo iga event list ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  List all events with all fields using a connection profile:\n` +
+        c.command(`  $ frodo iga event list -l ${s.connId}\n`)
     )
     .action(
       // implement command logic inside action handler

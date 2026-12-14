@@ -10,17 +10,17 @@ export default function setup() {
 
   program.description('Manage events.');
 
-  program.addCommand(DeleteCmd().name('delete').description('Delete event.'));
+  program.addCommand(DeleteCmd().name('delete').description('Delete events.'));
 
   program.addCommand(
-    DescribeCmd().name('describe').description('Describe event.')
+    DescribeCmd().name('describe').description('Describe an event.')
   );
 
-  program.addCommand(ExportCmd().name('export').description('Export event.'));
+  program.addCommand(ExportCmd().name('export').description('Export events.'));
 
-  program.addCommand(ImportCmd().name('import').description('Import event.'));
+  program.addCommand(ImportCmd().name('import').description('Import events.'));
 
-  program.addCommand(ListCmd().name('list').description('List event.'));
+  program.addCommand(ListCmd().name('list').description('List events.'));
 
   return program;
 }

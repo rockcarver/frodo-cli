@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'iga event describe' should be expected english 1`] = `
 "Usage: frodo iga event describe [options] [host] [realm] [username] [password]
 
-[Cloud-only] Describe event.
+[Cloud-only] Describe an event.
 
 Arguments:
   host                           AM base URL, e.g.:

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'iga event export' should be expected english 1`] = `
 "Usage: frodo iga event export [options] [host] [realm] [username] [password]
 
-[Cloud-only] Export event.
+[Cloud-only] Export events.
 
 Arguments:
   host                           AM base URL, e.g.:
@@ -26,27 +26,30 @@ Arguments:
 Deployment: Cloud-only
 
 Options:
-  -a, --all                      Export all events to a single file. Ignored
-                                 with -i, -n, or -A.
+  -a, --all                      Export all events to a single file. Cannot be
+                                 used with -i, -n, or -A.
   -A, --all-separate             Export all events as separate files
-                                 <event-name>.event.json (or
-                                 <event-id>.event.json if name is not unique).
-                                 Cannot be used with -i, -n, -f or -a.
+                                 <event-name>.event.json. Event names are not
+                                 unique: events that share a name get their id
+                                 in the file name,
+                                 <event-name>-(<event-id>).event.json. Cannot be
+                                 used with -i, -n, -f or -a.
   --allow-failures               Report operations that fail, but still exit
                                  with code 0. Without this option the command
                                  runs every operation, prints a summary of what
                                  failed and exits with code 1.
   -f, --file [file]              Name of the export file. Cannot be used with
-                                 -A. Defaults to
-                                 <event-id/event-name>.event.json.
+                                 -A. Defaults to <event-id>.event.json with -i,
+                                 <event-name>.event.json with -n, and
+                                 allEvents.event.json with -a.
   -i, --event-id <event-id>      Event id. Cannot be used with -n, -a, or -A.
                                  (pick from event)
   -M, --modified-properties      Include modified properties in export (e.g.
                                  lastModifiedDate, lastModifiedBy, createdBy,
                                  creationDate, etc.) (default: false)
   -n, --event-name <event-name>  Event name. Will fail if multiple events of the
-                                 same name. Cannot be used with -i, -a, or -A.
-                                 (pick from event)
+                                 same name (export them by id with -i). Cannot
+                                 be used with -i, -a, or -A. (pick from event)
   -N, --no-metadata              Do not include metadata in the export file.
   --no-deps                      Do not include any dependencies (email
                                  templates, etc.).

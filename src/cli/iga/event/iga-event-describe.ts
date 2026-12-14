@@ -17,7 +17,7 @@ export default function setup() {
     deploymentTypes
   );
   program
-    .description('Describe events.')
+    .description('Describe an event.')
     .addOption(
       selectorOption(
         '-i, --event-id <event-id>',
@@ -33,10 +33,14 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Describe event by id:\n` +
-        c.command(`  $ frodo iga event describe -i ${s.genericUuid}\n`) +
-        `  Describe event by name:\n` +
-        c.command(`  $ frodo iga event describe -n ${s.genericName}\n`)
+        `  Describe the event with the id '${s.eventId}' and log in with AM base URL, realm, username and password:\n` +
+        c.command(
+          `  $ frodo iga event describe -i ${s.eventId} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+        ) +
+        `  Describe the event named '${s.eventName}' using a connection profile:\n` +
+        c.command(
+          `  $ frodo iga event describe -n '${s.eventName}' ${s.connId}\n`
+        )
     )
     .requireOneOf({
       options: ['eventId', 'eventName'],

@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'iga event list' should be expected english 1`] = `
 "Usage: frodo iga event list [options] [host] [realm] [username] [password]
 
-[Cloud-only] List event.
+[Cloud-only] List events.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a

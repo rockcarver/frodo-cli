@@ -57,7 +57,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-a, --all',
-        'Delete all events. Ignored with -i or -n.'
+        'Delete all events. Cannot be used with -i or -n.'
       ).conflicts(['eventId', 'eventName'])
     )
     .requireOneOf({
@@ -67,17 +67,17 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Delete the event with the id '${s.genericUuid}' and log in with AM base URL, realm, username and password:\n` +
+        `  Delete the event with the id '${s.eventId}' and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo iga event delete -i ${s.genericUuid} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
+          `  $ frodo iga event delete -i ${s.eventId} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
-        `  Delete the event named '${s.genericName}' using a connection profile:\n` +
+        `  Delete the event named '${s.eventName}' using a connection profile:\n` +
         c.command(
-          `  $ frodo iga event delete -n '${s.genericName}' ${s.connId}\n`
+          `  $ frodo iga event delete -n '${s.eventName}' ${s.connId}\n`
         ) +
         `  Show which event would be deleted, and delete nothing:\n` +
         c.command(
-          `  $ frodo iga event delete -n '${s.genericName}' -d ${s.connId}\n`
+          `  $ frodo iga event delete -n '${s.eventName}' -d ${s.connId}\n`
         ) +
         `  Show which events a delete of all of them would remove, and delete nothing:\n` +
         c.command(`  $ frodo iga event delete -a -d ${s.connId}\n`) +
@@ -128,7 +128,7 @@ export default function setup() {
         let outcome = false;
         if (options.eventId || options.eventName) {
           if (options.dryRun) {
-            // a preview reads the event and deletes nothing; a event that is
+            // a preview reads the event and deletes nothing; an event that is
             // not there fails it, as it fails the delete
             outcome = await previewEventDelete(
               options.eventId,

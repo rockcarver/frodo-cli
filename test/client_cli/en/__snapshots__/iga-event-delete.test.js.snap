@@ -3,7 +3,7 @@
 exports[`CLI help interface for 'iga event delete' should be expected english 1`] = `
 "Usage: frodo iga event delete [options] [host] [realm] [username] [password]
 
-[Cloud-only] Delete event.
+[Cloud-only] Delete events.
 
 Arguments:
   host                           AM base URL, e.g.:
@@ -26,7 +26,8 @@ Arguments:
 Deployment: Cloud-only
 
 Options:
-  -a, --all                      Delete all events. Ignored with -i or -n.
+  -a, --all                      Delete all events. Cannot be used with -i or
+                                 -n.
   --allow-failures               Report operations that fail, but still exit
                                  with code 0. Without this option the command
                                  runs every operation, prints a summary of what

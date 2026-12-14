@@ -34,19 +34,19 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-n, --event-name <event-name>',
-        'Event name. Will fail if multiple events of the same name. Cannot be used with -i, -a, or -A.'
+        'Event name. Will fail if multiple events of the same name (export them by id with -i). Cannot be used with -i, -a, or -A.'
       ).conflicts(['eventId', 'all', 'allSeparate'])
     )
     .addOption(
       new Option(
         '-f, --file [file]',
-        'Name of the export file. Cannot be used with -A. Defaults to <event-id/event-name>.event.json.'
+        'Name of the export file. Cannot be used with -A. Defaults to <event-id>.event.json with -i, <event-name>.event.json with -n, and allEvents.event.json with -a.'
       ).conflicts(['allSeparate'])
     )
     .addOption(
       new Option(
         '-a, --all',
-        'Export all events to a single file. Ignored with -i, -n, or -A.'
+        'Export all events to a single file. Cannot be used with -i, -n, or -A.'
       ).conflicts(['eventId', 'eventName', 'allSeparate'])
     )
     .addOption(
@@ -76,16 +76,26 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Export event by id with no dependencies:\n` +
+        `  Export the event with the id '${s.eventId}' to a file and log in with AM base URL, realm, username and password:\n` +
         c.command(
-          `  $ frodo iga event export --no-deps -i ${s.genericUuid}\n`
+          `  $ frodo iga event export -i ${s.eventId} -f ${s.eventFile} ${s.amBaseUrl} ${s.realm} ${s.username} '${s.password}'\n`
         ) +
-        `  Export event by name with modified properties:\n` +
-        c.command(`  $ frodo iga event export -M -n ${s.genericName}\n`) +
-        `  Export all events to specified file:\n` +
-        c.command(`  $ frodo iga event export -a -f myEvents.event.json\n`) +
-        `  Export all events to separate files without metadata:\n` +
-        c.command(`  $ frodo iga event export -N -A -D eventsDirectory\n`)
+        `  Export the event named '${s.eventName}' to a file named after the event, using a connection profile:\n` +
+        c.command(
+          `  $ frodo iga event export -n '${s.eventName}' ${s.connId}\n`
+        ) +
+        `  Export the event named '${s.eventName}' with its modified properties and without its dependencies:\n` +
+        c.command(
+          `  $ frodo iga event export -n '${s.eventName}' -M --no-deps ${s.connId}\n`
+        ) +
+        `  Export all events to one file without metadata:\n` +
+        c.command(
+          `  $ frodo iga event export -a -f ${s.allEventsFile} -N ${s.connId}\n`
+        ) +
+        `  Export all events as separate files into a directory:\n` +
+        c.command(
+          `  $ frodo iga event export -A -D ${s.eventsDirectory} ${s.connId}\n`
+        )
     )
     .requireOneOf({
       options: ['eventId', 'eventName', 'all', 'allSeparate'],
