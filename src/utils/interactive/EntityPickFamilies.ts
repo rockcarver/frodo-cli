@@ -381,7 +381,10 @@ export function registerEntityPickFamilies(): void {
   });
 
   // IGA events: the event that `-i` or `-n` names. A tenant without IGA has no events to offer:
-  // the commands say so themselves once the pick is satisfied.
+  // the commands say so themselves once the pick is satisfied. Event names are not unique, so a row
+  // that shows the name says the id under it, and two events of one name can be told apart.
+  const eventRowDescription = (event: EventSkeleton) =>
+    [event.id, event.description].filter(Boolean).join('  ');
   registerEntityPickFamily({
     family: 'iga event',
     picks: [
@@ -396,7 +399,7 @@ export function registerEntityPickFamilies(): void {
             : [],
         label: (event) => event.name || event.id || '',
         value: (event) => event.id ?? '',
-        description: (event) => event.description,
+        description: eventRowDescription,
       }),
       entityPick<EventSkeleton>({
         name: 'eventName',
@@ -408,7 +411,7 @@ export function registerEntityPickFamilies(): void {
               )
             : [],
         label: (event) => event.name ?? '',
-        description: (event) => event.description,
+        description: eventRowDescription,
       }),
     ],
   });

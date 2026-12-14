@@ -1118,3 +1118,321 @@ describe('an import file that is not an export of events', () => {
     expect(printedErrors()).toEqual(['No events found in import data']);
   });
 });
+
+describe('export to a file (-i, -n, -a)', () => {
+  const exported = { event: { [A.id]: A } };
+
+  test('an event by id goes to <id>.event.json, with the options, and -N and -M reach the file', async () => {
+    event.exportEvent.mockResolvedValue(exported);
+
+    expect(
+      await ops.exportEventToFile(A.id, undefined, undefined, false, true, {
+        deps: false,
+      })
+    ).toBe(true);
+
+    expect(event.exportEvent).toHaveBeenCalledWith(A.id, { deps: false });
+    // includeMeta, keepRev, keepModifiedProperties
+    expect(utils.saveJsonToFile).toHaveBeenCalledWith(
+      exported,
+      `${A.id}.event.json`,
+      false,
+      false,
+      true
+    );
+    expect(stopped()[2]).toBe('success');
+  });
+
+  test('an event by name is exported by name, to the file that was named', async () => {
+    event.exportEventByName.mockResolvedValue(exported);
+
+    expect(await ops.exportEventToFile(undefined, B.name, 'mine.json')).toBe(
+      true
+    );
+
+    expect(event.exportEventByName).toHaveBeenCalledWith(B.name, {
+      deps: true,
+    });
+    expect(event.exportEvent).not.toHaveBeenCalled();
+    expect(utils.saveJsonToFile.mock.calls[0][1]).toBe('mine.json');
+  });
+
+  test.each([[true], [''], [undefined]])(
+    'a -f that has no file name (%j) gives the default file name',
+    async (file) => {
+      event.exportEvent.mockResolvedValue(exported);
+
+      expect(await ops.exportEventToFile(A.id, undefined, file)).toBe(true);
+
+      expect(utils.saveJsonToFile.mock.calls[0][1]).toBe(`${A.id}.event.json`);
+    }
+  );
+
+  test('an event that cannot be exported fails and says why', async () => {
+    event.exportEventByName.mockRejectedValue(
+      new FrodoError('Error exporting event')
+    );
+
+    expect(await ops.exportEventToFile(undefined, B.name)).toBe(false);
+
+    expect(printedErrors()).toEqual(['Error exporting event']);
+    expect(utils.saveJsonToFile).not.toHaveBeenCalled();
+    expect(stopped()[2]).toBe('fail');
+  });
+
+  test('all events go to one file, allEvents.event.json unless -f says otherwise, with the options', async () => {
+    event.exportEvents.mockResolvedValue(FILE);
+
+    expect(
+      await ops.exportEventsToFile(undefined, false, true, { deps: false })
+    ).toBe(true);
+    expect(await ops.exportEventsToFile('all.json')).toBe(true);
+    expect(await ops.exportEventsToFile(true)).toBe(true);
+
+    expect(event.exportEvents.mock.calls).toEqual([
+      [{ deps: false }],
+      [{ deps: true }],
+      [{ deps: true }],
+    ]);
+    expect(utils.saveJsonToFile.mock.calls.map(([, file]) => file)).toEqual([
+      'allEvents.event.json',
+      'all.json',
+      'allEvents.event.json',
+    ]);
+    expect(utils.saveJsonToFile.mock.calls[0]).toEqual([
+      FILE,
+      'allEvents.event.json',
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  test('fails when the events cannot be exported', async () => {
+    event.exportEvents.mockRejectedValue(new FrodoError('Cannot export'));
+
+    expect(await ops.exportEventsToFile('all.json')).toBe(false);
+
+    expect(printedErrors()).toEqual(['Cannot export']);
+    expect(utils.saveJsonToFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('list', () => {
+  const workflowEvent = {
+    id: 'w-1',
+    name: 'Zion Onboarding',
+    description: 'Welcome new hires',
+    status: 'active',
+    entityType: 'user',
+    mutationType: 'create',
+    action: { type: 'orchestration', name: 'BasicApplicationGrant' },
+  };
+  const certificationEvent = {
+    id: 'c-1',
+    name: 'Matrix Audit',
+    description: 'Audit logins',
+    status: 'inactive',
+    entityType: 'user',
+    mutationType: 'update',
+    action: {
+      type: 'certification',
+      template: { id: 't-1', name: 'Quarterly' },
+    },
+  };
+
+  test('prints the names, in the order of the tenant, and the id of an event without a name', async () => {
+    event.readEvents.mockResolvedValue([
+      workflowEvent,
+      { id: 'x-9' },
+      certificationEvent,
+    ]);
+
+    expect(await ops.listEvents()).toBe(true);
+
+    expect(printMessage.mock.calls.map(([text]) => text)).toEqual([
+      'Zion Onboarding',
+      'x-9',
+      'Matrix Audit',
+    ]);
+  });
+
+  test('fails when the events cannot be read', async () => {
+    event.readEvents.mockRejectedValue(new FrodoError('Cannot read'));
+
+    expect(await ops.listEvents()).toBe(false);
+
+    expect(printedErrors()).toEqual(['Cannot read']);
+  });
+
+  test('-l shows the trigger and the action of each event: the workflow it starts, the certification template it creates', async () => {
+    event.readEvents.mockResolvedValue([workflowEvent, certificationEvent]);
+
+    expect(await ops.listEvents(true)).toBe(true);
+
+    expect(tables[0].rows).toEqual([
+      [
+        'w-1',
+        'Zion Onboarding',
+        'active',
+        'user create',
+        'Workflow - BasicApplicationGrant',
+        'Welcome new hires',
+      ],
+      [
+        'c-1',
+        'Matrix Audit',
+        'inactive',
+        'user update',
+        'Certification - Quarterly',
+        'Audit logins',
+      ],
+    ]);
+  });
+
+  test('-l names a certification template by its id when the template was deleted and only the id remains', async () => {
+    event.readEvents.mockResolvedValue([
+      {
+        ...certificationEvent,
+        action: { type: 'certification', template: { id: 't-9' } },
+      },
+    ]);
+
+    expect(await ops.listEvents(true)).toBe(true);
+
+    expect(tables[0].rows[0][4]).toBe('Certification - t-9');
+  });
+
+  test('-l copes with an event that has no action, or an action without what it names: the others are still listed', async () => {
+    event.readEvents.mockResolvedValue([
+      { ...workflowEvent, action: undefined },
+      { ...certificationEvent, action: { type: 'certification' } },
+      workflowEvent,
+    ]);
+
+    expect(await ops.listEvents(true)).toBe(true);
+
+    expect(tables[0].rows.map((row) => row[4])).toEqual([
+      '',
+      'certification',
+      'Workflow - BasicApplicationGrant',
+    ]);
+    expect(printError).not.toHaveBeenCalled();
+  });
+});
+
+describe('describe', () => {
+  const full = {
+    id: 'w-1',
+    name: 'Zion Onboarding',
+    description: 'Welcome new hires',
+    status: 'active',
+    entityType: 'user',
+    mutationType: 'create',
+    action: {
+      type: 'orchestration',
+      name: 'BasicApplicationGrant',
+      parameters: { var1: 'val1', var2: 'val2' },
+    },
+    owners: [{ givenName: 'Thomas', sn: 'Anderson', userName: 'neo' }],
+    condition: { filter: { all: true } },
+  };
+  const rows = () => Object.fromEntries(tables[0].rows);
+
+  test('by id exports the event by id, by name by name', async () => {
+    event.exportEvent.mockResolvedValue({
+      event: { w: full },
+      emailTemplate: {},
+    });
+    event.exportEventByName.mockResolvedValue({
+      event: { w: full },
+      emailTemplate: {},
+    });
+
+    expect(await ops.describeEvent('w-1')).toBe(true);
+    expect(event.exportEvent).toHaveBeenCalledWith('w-1');
+    expect(event.exportEventByName).not.toHaveBeenCalled();
+
+    jest.clearAllMocks();
+    expect(await ops.describeEvent(undefined, 'Zion Onboarding')).toBe(true);
+    expect(event.exportEventByName).toHaveBeenCalledWith('Zion Onboarding');
+    expect(event.exportEvent).not.toHaveBeenCalled();
+  });
+
+  test('shows the fields of the event, the workflow variables, the owners and what it triggers for', async () => {
+    event.exportEvent.mockResolvedValue({
+      event: { w: full },
+      emailTemplate: { t1: { name: 'welcome' } },
+    });
+
+    expect(await ops.describeEvent('w-1')).toBe(true);
+
+    expect(rows()).toEqual({
+      Id: 'w-1',
+      Name: 'Zion Onboarding',
+      Description: 'Welcome new hires',
+      Status: 'active',
+      Trigger: 'user create',
+      Action: 'Workflow - BasicApplicationGrant',
+      'Workflow Variables (2)': 'var1=val1, var2=val2',
+      'Owners (1)': 'Thomas Anderson (neo)',
+      'Triggers For': 'a filter',
+    });
+    expect(printed()).toContain('Email Templates (1):');
+    expect(printed()).toContain('- template welcome');
+  });
+
+  test('shows a certification template, and says "all" for an event without a filter', async () => {
+    event.exportEvent.mockResolvedValue({
+      event: {
+        c: {
+          ...full,
+          action: {
+            type: 'certification',
+            template: { id: 't-1', name: 'Quarterly' },
+          },
+          condition: { filter: {} },
+        },
+      },
+      emailTemplate: {},
+    });
+
+    expect(await ops.describeEvent('w-1')).toBe(true);
+
+    expect(rows().Action).toBe('Certification - Quarterly');
+    expect(rows()['Triggers For']).toBe('all');
+    expect(
+      Object.keys(rows()).some((key) => key.startsWith('Workflow Variables'))
+    ).toBe(false);
+  });
+
+  test('copes with an event that has no owners, no condition, no action and no email templates', async () => {
+    event.exportEvent.mockResolvedValue({
+      event: { bare: { id: 'b-1', name: 'Bare', status: 'inactive' } },
+    });
+
+    expect(await ops.describeEvent('b-1')).toBe(true);
+
+    expect(rows()['Owners (0)']).toBe('');
+    expect(rows()['Triggers For']).toBe('all');
+    expect(rows().Action).toBe('');
+    expect(printError).not.toHaveBeenCalled();
+    expect(printed()).not.toContain('Email Templates');
+  });
+
+  test('fails and says why when the event cannot be read', async () => {
+    event.exportEventByName.mockRejectedValue(
+      new FrodoError('Error exporting event')
+    );
+
+    expect(await ops.describeEvent(undefined, 'Nope')).toBe(false);
+
+    expect(printedErrors()).toEqual(['Error exporting event']);
+  });
+});
+
+describe('what a one-line description of an event says', () => {
+  test('is the id in brackets and the name, as the workflow describe prints it', () => {
+    expect(ops.getOneLineDescription(A)).toBe(`[${A.id}] ${A.name}`);
+  });
+});

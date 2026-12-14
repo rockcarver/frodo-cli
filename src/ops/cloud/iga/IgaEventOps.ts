@@ -55,6 +55,21 @@ export function getOneLineDescription(eventObj: EventSkeleton): string {
 }
 
 /**
+ * What an event does, in one phrase: the workflow it starts or the certification template it
+ * creates. An event that has no action, or an action without what it names, gets what is there.
+ * @param {EventSkeleton['action']} action the action of the event
+ * @returns {string} the phrase, empty when there is no action
+ */
+function describeAction(action: EventSkeleton['action'] | undefined): string {
+  if (!action) return '';
+  if (action.type === 'orchestration') return `Workflow - ${action.name}`;
+  const template = action.template as CertificationTemplateSkeleton | undefined;
+  return template
+    ? `Certification - ${template.name || template.id}`
+    : String(action.type ?? '');
+}
+
+/**
  * List all the events
  * @param {boolean} long Long version, all the fields
  * @returns {Promise<boolean>} a promise resolving to true if successful, false otherwise
@@ -84,9 +99,7 @@ export async function listEvents(long: boolean = false): Promise<boolean> {
           ? c.positive(event.status)
           : c.negative(event.status),
         `${event.entityType} ${event.mutationType}`,
-        event.action.type === 'orchestration'
-          ? `Workflow - ${event.action.name}`
-          : `Certification - ${(event.action.template as CertificationTemplateSkeleton).name || event.action.template.id}`,
+        describeAction(event.action),
         event.description,
       ]);
     }
@@ -127,44 +140,41 @@ export async function describeEvent(
       c.heading('Trigger'),
       `${event.entityType} ${event.mutationType}`,
     ]);
-    propTable.push([
-      c.heading('Action'),
-      event.action.type === 'orchestration'
-        ? `Workflow - ${event.action.name}`
-        : `'Certification - ${(event.action.template as CertificationTemplateSkeleton).name || event.action.template.id}`,
-    ]);
-    if (event.action.type === 'orchestration') {
+    propTable.push([c.heading('Action'), describeAction(event.action)]);
+    if (event.action?.type === 'orchestration') {
       const variableMappings = Object.entries(
         event.action.parameters || {}
       ).map(([variable, value]) => `${variable}=${value}`);
       getTableRowsFromArray(
         propTable,
-        `Worflow Variables (${variableMappings.length})`,
+        `Workflow Variables (${variableMappings.length})`,
         variableMappings
       );
     }
+    // an event that has no owners, or no condition, is described by what it has
+    const owners = event.owners ?? [];
     getTableRowsFromArray(
       propTable,
-      `Owners (${event.owners.length})`,
-      event.owners.map((o) => `${o.givenName} ${o.sn} (${o.userName})`)
+      `Owners (${owners.length})`,
+      owners.map((o) => `${o.givenName} ${o.sn} (${o.userName})`)
     );
+    const filter = event.condition?.filter ?? {};
     getTableRowsFromArray(
       propTable,
       'Triggers For',
-      Object.keys(event.condition.filter).length
-        ? buildConditionFilterTreeOutput(event.condition.filter)
+      Object.keys(filter).length
+        ? buildConditionFilterTreeOutput(filter)
         : ['all']
     );
     printMessage(propTable.toString(), 'data');
     // Email Templates
-    if (Object.entries(eventExport.emailTemplate).length) {
+    const emailTemplates = eventExport.emailTemplate ?? {};
+    if (Object.entries(emailTemplates).length) {
       printMessage(
-        `\nEmail Templates (${
-          Object.entries(eventExport.emailTemplate).length
-        }):`,
+        `\nEmail Templates (${Object.entries(emailTemplates).length}):`,
         'data'
       );
-      for (const templateData of Object.values(eventExport.emailTemplate)) {
+      for (const templateData of Object.values(emailTemplates)) {
         printMessage(
           `- ${EmailTemplate.getOneLineDescription(templateData)}`,
           'data'
@@ -759,7 +769,7 @@ export async function printEventPlan(): Promise<boolean> {
 
 /**
  * Show which event a delete by id or by name would remove, and delete nothing.
- * The event is looked up the way the delete looks it up, so a event that is not
+ * The event is looked up the way the delete looks it up, so an event that is not
  * there is an error here too. If both eventId and eventName are provided, eventId wins.
  * @param {string} eventId The event ID
  * @param {string} eventName The event name
