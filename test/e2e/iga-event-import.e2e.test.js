@@ -12,7 +12,7 @@ FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgebloc
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga event import -AD test/e2e/exports/all-separate/iga/global/event
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga event import --no-deps --all-separate --directory test/e2e/exports/all-separate/iga/global/event
  */
-import { getEnv, testSuccess } from './utils/TestUtils';
+import { getEnv, testFail, testSuccess } from './utils/TestUtils';
 import { iga_connection as ic } from './utils/TestConfig';
 
 process.env['FRODO_MOCK'] ||= '1';
@@ -32,14 +32,15 @@ describe(`frodo iga event import`, () => {
     await testSuccess(CMD, igaEnv);
   });
 
-  test(`"frodo iga event import -n test_workflow_event_1 -f ${allEventsExport}": should import event(s) by name`, async () => {
+  // The file holds several events of this name: -n imports none of them and names their ids.
+  test(`"frodo iga event import -n test_workflow_event_1 -f ${allEventsExport}": should refuse to import event(s) by name when the file holds several of that name`, async () => {
     const CMD = `frodo iga event import -n test_workflow_event_1 -f ${allEventsExport}`;
-    await testSuccess(CMD, igaEnv);
+    await testFail(CMD, igaEnv);
   });
 
-  test(`"frodo iga event import --no-deps --event-name test_workflow_event_1 -f ${allEventsExport}": should import event by name with no dependencies`, async () => {
+  test(`"frodo iga event import --no-deps --event-name test_workflow_event_1 -f ${allEventsExport}": should refuse to import event by name with no dependencies when the file holds several of that name`, async () => {
     const CMD = `frodo iga event import --no-deps --event-name test_workflow_event_1 -f ${allEventsExport}`;
-    await testSuccess(CMD, igaEnv);
+    await testFail(CMD, igaEnv);
   });
 
   test(`"frodo iga event import -f ${allEventsExport}": should import first event in file`, async () => {

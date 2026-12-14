@@ -4,7 +4,7 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 
 exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files 2`] = `""`;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/PrestonTest.event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/PrestonTest-(635c6157-4b5f-414b-aded-6f6cba1508f2).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -33,7 +33,7 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/PrestonTest-(1).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/PrestonTest-(b4a57e6a-bdc3-41f5-8cc5-9c16720e5c18).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -1990,567 +1990,7 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1.event.json 1`] = `
-{
-  "emailTemplate": {},
-  "event": {
-    "508a0ac5-26cc-4084-a53a-a01b307fc50c": {
-      "action": {
-        "name": "testWorkflow1",
-        "parameters": {
-          "var1": "val1",
-          "var2": "val2",
-          "var3": "val3",
-        },
-        "type": "orchestration",
-      },
-      "condition": {
-        "filter": {
-          "or": [
-            {
-              "contains": {
-                "in_string": "user.before.city",
-                "search_string": {
-                  "literal": "a",
-                },
-              },
-            },
-            {
-              "not_contains": {
-                "in_string": "user.after.city",
-                "search_string": {
-                  "literal": "b",
-                },
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": {
-                  "literal": "c",
-                },
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.after.city",
-                "right": {
-                  "literal": "d",
-                },
-              },
-            },
-            {
-              "starts_with": {
-                "prefix": {
-                  "literal": "e",
-                },
-                "value": "user.before.city",
-              },
-            },
-            {
-              "ends_with": {
-                "suffix": {
-                  "literal": "f",
-                },
-                "value": "user.after.city",
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "and": [
-                {
-                  "gte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 1,
-                    },
-                  },
-                },
-                {
-                  "gt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 2,
-                    },
-                  },
-                },
-                {
-                  "lte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 3,
-                    },
-                  },
-                },
-                {
-                  "lt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 4,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        "version": "v2",
-      },
-      "description": "Test event description",
-      "entityType": "user",
-      "id": "508a0ac5-26cc-4084-a53a-a01b307fc50c",
-      "metadata": {},
-      "mutationType": "create",
-      "name": "test_workflow_event_1",
-      "owners": [
-        {
-          "givenName": "Preston",
-          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
-          "mail": "test@test.com",
-          "sn": "Test",
-          "userName": "PrestonIGATestUser",
-        },
-      ],
-      "status": "active",
-    },
-  },
-  "meta": Any<Object>,
-  "variable": {},
-}
-`;
-
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(1).event.json 1`] = `
-{
-  "emailTemplate": {},
-  "event": {
-    "779c1d07-e52f-4c2d-9721-306c3772bc84": {
-      "action": {
-        "name": "testWorkflow1",
-        "parameters": {
-          "var1": "val1",
-          "var2": "val2",
-          "var3": "val3",
-        },
-        "type": "orchestration",
-      },
-      "condition": {
-        "filter": {
-          "or": [
-            {
-              "contains": {
-                "in_string": "user.before.city",
-                "search_string": {
-                  "literal": "a",
-                },
-              },
-            },
-            {
-              "not_contains": {
-                "in_string": "user.after.city",
-                "search_string": {
-                  "literal": "b",
-                },
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": {
-                  "literal": "c",
-                },
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.after.city",
-                "right": {
-                  "literal": "d",
-                },
-              },
-            },
-            {
-              "starts_with": {
-                "prefix": {
-                  "literal": "e",
-                },
-                "value": "user.before.city",
-              },
-            },
-            {
-              "ends_with": {
-                "suffix": {
-                  "literal": "f",
-                },
-                "value": "user.after.city",
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "and": [
-                {
-                  "gte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 1,
-                    },
-                  },
-                },
-                {
-                  "gt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 2,
-                    },
-                  },
-                },
-                {
-                  "lte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 3,
-                    },
-                  },
-                },
-                {
-                  "lt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 4,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        "version": "v2",
-      },
-      "description": "Test event description",
-      "entityType": "user",
-      "id": "779c1d07-e52f-4c2d-9721-306c3772bc84",
-      "metadata": {},
-      "mutationType": "create",
-      "name": "test_workflow_event_1",
-      "owners": [
-        {
-          "givenName": "Preston",
-          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
-          "mail": "test@test.com",
-          "sn": "Test",
-          "userName": "PrestonIGATestUser",
-        },
-      ],
-      "status": "active",
-    },
-  },
-  "meta": Any<Object>,
-  "variable": {},
-}
-`;
-
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(2).event.json 1`] = `
-{
-  "emailTemplate": {},
-  "event": {
-    "840042f6-191f-4b03-b1e7-cac0b0d151b2": {
-      "action": {
-        "name": "testWorkflow1",
-        "parameters": {
-          "var1": "val1",
-          "var2": "val2",
-          "var3": "val3",
-        },
-        "type": "orchestration",
-      },
-      "condition": {
-        "filter": {
-          "or": [
-            {
-              "contains": {
-                "in_string": "user.before.city",
-                "search_string": {
-                  "literal": "a",
-                },
-              },
-            },
-            {
-              "not_contains": {
-                "in_string": "user.after.city",
-                "search_string": {
-                  "literal": "b",
-                },
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": {
-                  "literal": "c",
-                },
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.after.city",
-                "right": {
-                  "literal": "d",
-                },
-              },
-            },
-            {
-              "starts_with": {
-                "prefix": {
-                  "literal": "e",
-                },
-                "value": "user.before.city",
-              },
-            },
-            {
-              "ends_with": {
-                "suffix": {
-                  "literal": "f",
-                },
-                "value": "user.after.city",
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "and": [
-                {
-                  "gte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 1,
-                    },
-                  },
-                },
-                {
-                  "gt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 2,
-                    },
-                  },
-                },
-                {
-                  "lte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 3,
-                    },
-                  },
-                },
-                {
-                  "lt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 4,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        "version": "v2",
-      },
-      "description": "Test event description",
-      "entityType": "user",
-      "id": "840042f6-191f-4b03-b1e7-cac0b0d151b2",
-      "metadata": {},
-      "mutationType": "create",
-      "name": "test_workflow_event_1",
-      "owners": [
-        {
-          "givenName": "Preston",
-          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
-          "mail": "test@test.com",
-          "sn": "Test",
-          "userName": "PrestonIGATestUser",
-        },
-      ],
-      "status": "active",
-    },
-  },
-  "meta": Any<Object>,
-  "variable": {},
-}
-`;
-
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(3).event.json 1`] = `
-{
-  "emailTemplate": {},
-  "event": {
-    "89c12943-afd3-47f2-bbee-cdf86dbf1ff8": {
-      "action": {
-        "name": "testWorkflow1",
-        "parameters": {
-          "var1": "val1",
-          "var2": "val2",
-          "var3": "val3",
-        },
-        "type": "orchestration",
-      },
-      "condition": {
-        "filter": {
-          "or": [
-            {
-              "contains": {
-                "in_string": "user.before.city",
-                "search_string": {
-                  "literal": "a",
-                },
-              },
-            },
-            {
-              "not_contains": {
-                "in_string": "user.after.city",
-                "search_string": {
-                  "literal": "b",
-                },
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": {
-                  "literal": "c",
-                },
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.after.city",
-                "right": {
-                  "literal": "d",
-                },
-              },
-            },
-            {
-              "starts_with": {
-                "prefix": {
-                  "literal": "e",
-                },
-                "value": "user.before.city",
-              },
-            },
-            {
-              "ends_with": {
-                "suffix": {
-                  "literal": "f",
-                },
-                "value": "user.after.city",
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "and": [
-                {
-                  "gte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 1,
-                    },
-                  },
-                },
-                {
-                  "gt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 2,
-                    },
-                  },
-                },
-                {
-                  "lte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 3,
-                    },
-                  },
-                },
-                {
-                  "lt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 4,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        "version": "v2",
-      },
-      "description": "Test event description",
-      "entityType": "user",
-      "id": "89c12943-afd3-47f2-bbee-cdf86dbf1ff8",
-      "metadata": {},
-      "mutationType": "create",
-      "name": "test_workflow_event_1",
-      "owners": [
-        {
-          "givenName": "Preston",
-          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
-          "mail": "test@test.com",
-          "sn": "Test",
-          "userName": "PrestonIGATestUser",
-        },
-      ],
-      "status": "active",
-    },
-  },
-  "meta": Any<Object>,
-  "variable": {},
-}
-`;
-
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(4).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(9b144d77-cf42-478c-9f8a-1cfe136ea979).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -2690,7 +2130,567 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(5).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(89c12943-afd3-47f2-bbee-cdf86dbf1ff8).event.json 1`] = `
+{
+  "emailTemplate": {},
+  "event": {
+    "89c12943-afd3-47f2-bbee-cdf86dbf1ff8": {
+      "action": {
+        "name": "testWorkflow1",
+        "parameters": {
+          "var1": "val1",
+          "var2": "val2",
+          "var3": "val3",
+        },
+        "type": "orchestration",
+      },
+      "condition": {
+        "filter": {
+          "or": [
+            {
+              "contains": {
+                "in_string": "user.before.city",
+                "search_string": {
+                  "literal": "a",
+                },
+              },
+            },
+            {
+              "not_contains": {
+                "in_string": "user.after.city",
+                "search_string": {
+                  "literal": "b",
+                },
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": {
+                  "literal": "c",
+                },
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.after.city",
+                "right": {
+                  "literal": "d",
+                },
+              },
+            },
+            {
+              "starts_with": {
+                "prefix": {
+                  "literal": "e",
+                },
+                "value": "user.before.city",
+              },
+            },
+            {
+              "ends_with": {
+                "suffix": {
+                  "literal": "f",
+                },
+                "value": "user.after.city",
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "and": [
+                {
+                  "gte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 1,
+                    },
+                  },
+                },
+                {
+                  "gt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 2,
+                    },
+                  },
+                },
+                {
+                  "lte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 3,
+                    },
+                  },
+                },
+                {
+                  "lt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 4,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        "version": "v2",
+      },
+      "description": "Test event description",
+      "entityType": "user",
+      "id": "89c12943-afd3-47f2-bbee-cdf86dbf1ff8",
+      "metadata": {},
+      "mutationType": "create",
+      "name": "test_workflow_event_1",
+      "owners": [
+        {
+          "givenName": "Preston",
+          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
+          "mail": "test@test.com",
+          "sn": "Test",
+          "userName": "PrestonIGATestUser",
+        },
+      ],
+      "status": "active",
+    },
+  },
+  "meta": Any<Object>,
+  "variable": {},
+}
+`;
+
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(508a0ac5-26cc-4084-a53a-a01b307fc50c).event.json 1`] = `
+{
+  "emailTemplate": {},
+  "event": {
+    "508a0ac5-26cc-4084-a53a-a01b307fc50c": {
+      "action": {
+        "name": "testWorkflow1",
+        "parameters": {
+          "var1": "val1",
+          "var2": "val2",
+          "var3": "val3",
+        },
+        "type": "orchestration",
+      },
+      "condition": {
+        "filter": {
+          "or": [
+            {
+              "contains": {
+                "in_string": "user.before.city",
+                "search_string": {
+                  "literal": "a",
+                },
+              },
+            },
+            {
+              "not_contains": {
+                "in_string": "user.after.city",
+                "search_string": {
+                  "literal": "b",
+                },
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": {
+                  "literal": "c",
+                },
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.after.city",
+                "right": {
+                  "literal": "d",
+                },
+              },
+            },
+            {
+              "starts_with": {
+                "prefix": {
+                  "literal": "e",
+                },
+                "value": "user.before.city",
+              },
+            },
+            {
+              "ends_with": {
+                "suffix": {
+                  "literal": "f",
+                },
+                "value": "user.after.city",
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "and": [
+                {
+                  "gte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 1,
+                    },
+                  },
+                },
+                {
+                  "gt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 2,
+                    },
+                  },
+                },
+                {
+                  "lte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 3,
+                    },
+                  },
+                },
+                {
+                  "lt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 4,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        "version": "v2",
+      },
+      "description": "Test event description",
+      "entityType": "user",
+      "id": "508a0ac5-26cc-4084-a53a-a01b307fc50c",
+      "metadata": {},
+      "mutationType": "create",
+      "name": "test_workflow_event_1",
+      "owners": [
+        {
+          "givenName": "Preston",
+          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
+          "mail": "test@test.com",
+          "sn": "Test",
+          "userName": "PrestonIGATestUser",
+        },
+      ],
+      "status": "active",
+    },
+  },
+  "meta": Any<Object>,
+  "variable": {},
+}
+`;
+
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(779c1d07-e52f-4c2d-9721-306c3772bc84).event.json 1`] = `
+{
+  "emailTemplate": {},
+  "event": {
+    "779c1d07-e52f-4c2d-9721-306c3772bc84": {
+      "action": {
+        "name": "testWorkflow1",
+        "parameters": {
+          "var1": "val1",
+          "var2": "val2",
+          "var3": "val3",
+        },
+        "type": "orchestration",
+      },
+      "condition": {
+        "filter": {
+          "or": [
+            {
+              "contains": {
+                "in_string": "user.before.city",
+                "search_string": {
+                  "literal": "a",
+                },
+              },
+            },
+            {
+              "not_contains": {
+                "in_string": "user.after.city",
+                "search_string": {
+                  "literal": "b",
+                },
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": {
+                  "literal": "c",
+                },
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.after.city",
+                "right": {
+                  "literal": "d",
+                },
+              },
+            },
+            {
+              "starts_with": {
+                "prefix": {
+                  "literal": "e",
+                },
+                "value": "user.before.city",
+              },
+            },
+            {
+              "ends_with": {
+                "suffix": {
+                  "literal": "f",
+                },
+                "value": "user.after.city",
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "and": [
+                {
+                  "gte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 1,
+                    },
+                  },
+                },
+                {
+                  "gt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 2,
+                    },
+                  },
+                },
+                {
+                  "lte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 3,
+                    },
+                  },
+                },
+                {
+                  "lt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 4,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        "version": "v2",
+      },
+      "description": "Test event description",
+      "entityType": "user",
+      "id": "779c1d07-e52f-4c2d-9721-306c3772bc84",
+      "metadata": {},
+      "mutationType": "create",
+      "name": "test_workflow_event_1",
+      "owners": [
+        {
+          "givenName": "Preston",
+          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
+          "mail": "test@test.com",
+          "sn": "Test",
+          "userName": "PrestonIGATestUser",
+        },
+      ],
+      "status": "active",
+    },
+  },
+  "meta": Any<Object>,
+  "variable": {},
+}
+`;
+
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(840042f6-191f-4b03-b1e7-cac0b0d151b2).event.json 1`] = `
+{
+  "emailTemplate": {},
+  "event": {
+    "840042f6-191f-4b03-b1e7-cac0b0d151b2": {
+      "action": {
+        "name": "testWorkflow1",
+        "parameters": {
+          "var1": "val1",
+          "var2": "val2",
+          "var3": "val3",
+        },
+        "type": "orchestration",
+      },
+      "condition": {
+        "filter": {
+          "or": [
+            {
+              "contains": {
+                "in_string": "user.before.city",
+                "search_string": {
+                  "literal": "a",
+                },
+              },
+            },
+            {
+              "not_contains": {
+                "in_string": "user.after.city",
+                "search_string": {
+                  "literal": "b",
+                },
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": {
+                  "literal": "c",
+                },
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.after.city",
+                "right": {
+                  "literal": "d",
+                },
+              },
+            },
+            {
+              "starts_with": {
+                "prefix": {
+                  "literal": "e",
+                },
+                "value": "user.before.city",
+              },
+            },
+            {
+              "ends_with": {
+                "suffix": {
+                  "literal": "f",
+                },
+                "value": "user.after.city",
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "and": [
+                {
+                  "gte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 1,
+                    },
+                  },
+                },
+                {
+                  "gt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 2,
+                    },
+                  },
+                },
+                {
+                  "lte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 3,
+                    },
+                  },
+                },
+                {
+                  "lt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 4,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        "version": "v2",
+      },
+      "description": "Test event description",
+      "entityType": "user",
+      "id": "840042f6-191f-4b03-b1e7-cac0b0d151b2",
+      "metadata": {},
+      "mutationType": "create",
+      "name": "test_workflow_event_1",
+      "owners": [
+        {
+          "givenName": "Preston",
+          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
+          "mail": "test@test.com",
+          "sn": "Test",
+          "userName": "PrestonIGATestUser",
+        },
+      ],
+      "status": "active",
+    },
+  },
+  "meta": Any<Object>,
+  "variable": {},
+}
+`;
+
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(ab5c9ece-a018-4549-a82f-4341e69a3b90).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -2830,7 +2830,7 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(6).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(ae1bada3-0ae2-40b5-8e31-547a6191198e).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -2970,7 +2970,7 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(7).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(cae05df9-14a9-4b8f-b94d-0ecf6c0510c8).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -3041,7 +3041,7 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(8).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(cea15442-5573-40b3-8fbf-f458bd4a7e5f).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -3181,7 +3181,7 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(9).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(dda20d06-c29c-4478-abd8-b62d0a39adc7).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -3321,7 +3321,7 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(10).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(e58ffc1d-bc76-4790-b702-77270d9e9afb).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -3461,7 +3461,7 @@ exports[`frodo iga event export "frodo iga event export --all-separate --directo
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(11).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --all-separate --directory testEventExportDir1": should export all events to separate files: testEventExportDir1/test_workflow_event_1-(f305e8ff-f253-4448-bdf5-af1126851d63).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -8835,7 +8835,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 
 exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata 2`] = `""`;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/PrestonTest.event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/PrestonTest-(635c6157-4b5f-414b-aded-6f6cba1508f2).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -8866,7 +8866,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/PrestonTest-(1).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/PrestonTest-(b4a57e6a-bdc3-41f5-8cc5-9c16720e5c18).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -10760,575 +10760,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1.event.json 1`] = `
-{
-  "emailTemplate": {},
-  "event": {
-    "508a0ac5-26cc-4084-a53a-a01b307fc50c": {
-      "action": {
-        "name": "testWorkflow1",
-        "parameters": {
-          "var1": "val1",
-          "var2": "val2",
-          "var3": "val3",
-        },
-        "type": "orchestration",
-      },
-      "condition": {
-        "filter": {
-          "or": [
-            {
-              "contains": {
-                "in_string": "user.before.city",
-                "search_string": {
-                  "literal": "a",
-                },
-              },
-            },
-            {
-              "not_contains": {
-                "in_string": "user.after.city",
-                "search_string": {
-                  "literal": "b",
-                },
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": {
-                  "literal": "c",
-                },
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.after.city",
-                "right": {
-                  "literal": "d",
-                },
-              },
-            },
-            {
-              "starts_with": {
-                "prefix": {
-                  "literal": "e",
-                },
-                "value": "user.before.city",
-              },
-            },
-            {
-              "ends_with": {
-                "suffix": {
-                  "literal": "f",
-                },
-                "value": "user.after.city",
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "and": [
-                {
-                  "gte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 1,
-                    },
-                  },
-                },
-                {
-                  "gt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 2,
-                    },
-                  },
-                },
-                {
-                  "lte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 3,
-                    },
-                  },
-                },
-                {
-                  "lt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 4,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        "version": "v2",
-      },
-      "description": "Test event description",
-      "entityType": "user",
-      "id": "508a0ac5-26cc-4084-a53a-a01b307fc50c",
-      "metadata": {
-        "createdDate": "2026-07-15T18:53:15.187814528Z",
-        "modifiedDate": "2026-07-16T21:50:43.409Z",
-      },
-      "mutationType": "create",
-      "name": "test_workflow_event_1",
-      "owners": [
-        {
-          "givenName": "Preston",
-          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
-          "mail": "test@test.com",
-          "sn": "Test",
-          "userName": "PrestonIGATestUser",
-        },
-      ],
-      "status": "active",
-    },
-  },
-  "variable": {},
-}
-`;
-
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(1).event.json 1`] = `
-{
-  "emailTemplate": {},
-  "event": {
-    "779c1d07-e52f-4c2d-9721-306c3772bc84": {
-      "action": {
-        "name": "testWorkflow1",
-        "parameters": {
-          "var1": "val1",
-          "var2": "val2",
-          "var3": "val3",
-        },
-        "type": "orchestration",
-      },
-      "condition": {
-        "filter": {
-          "or": [
-            {
-              "contains": {
-                "in_string": "user.before.city",
-                "search_string": {
-                  "literal": "a",
-                },
-              },
-            },
-            {
-              "not_contains": {
-                "in_string": "user.after.city",
-                "search_string": {
-                  "literal": "b",
-                },
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": {
-                  "literal": "c",
-                },
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.after.city",
-                "right": {
-                  "literal": "d",
-                },
-              },
-            },
-            {
-              "starts_with": {
-                "prefix": {
-                  "literal": "e",
-                },
-                "value": "user.before.city",
-              },
-            },
-            {
-              "ends_with": {
-                "suffix": {
-                  "literal": "f",
-                },
-                "value": "user.after.city",
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "and": [
-                {
-                  "gte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 1,
-                    },
-                  },
-                },
-                {
-                  "gt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 2,
-                    },
-                  },
-                },
-                {
-                  "lte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 3,
-                    },
-                  },
-                },
-                {
-                  "lt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 4,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        "version": "v2",
-      },
-      "description": "Test event description",
-      "entityType": "user",
-      "id": "779c1d07-e52f-4c2d-9721-306c3772bc84",
-      "metadata": {
-        "createdDate": "2026-07-15T18:47:46.589495816Z",
-        "modifiedDate": "2026-07-16T21:51:07.387Z",
-      },
-      "mutationType": "create",
-      "name": "test_workflow_event_1",
-      "owners": [
-        {
-          "givenName": "Preston",
-          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
-          "mail": "test@test.com",
-          "sn": "Test",
-          "userName": "PrestonIGATestUser",
-        },
-      ],
-      "status": "active",
-    },
-  },
-  "variable": {},
-}
-`;
-
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(2).event.json 1`] = `
-{
-  "emailTemplate": {},
-  "event": {
-    "840042f6-191f-4b03-b1e7-cac0b0d151b2": {
-      "action": {
-        "name": "testWorkflow1",
-        "parameters": {
-          "var1": "val1",
-          "var2": "val2",
-          "var3": "val3",
-        },
-        "type": "orchestration",
-      },
-      "condition": {
-        "filter": {
-          "or": [
-            {
-              "contains": {
-                "in_string": "user.before.city",
-                "search_string": {
-                  "literal": "a",
-                },
-              },
-            },
-            {
-              "not_contains": {
-                "in_string": "user.after.city",
-                "search_string": {
-                  "literal": "b",
-                },
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": {
-                  "literal": "c",
-                },
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.after.city",
-                "right": {
-                  "literal": "d",
-                },
-              },
-            },
-            {
-              "starts_with": {
-                "prefix": {
-                  "literal": "e",
-                },
-                "value": "user.before.city",
-              },
-            },
-            {
-              "ends_with": {
-                "suffix": {
-                  "literal": "f",
-                },
-                "value": "user.after.city",
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "and": [
-                {
-                  "gte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 1,
-                    },
-                  },
-                },
-                {
-                  "gt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 2,
-                    },
-                  },
-                },
-                {
-                  "lte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 3,
-                    },
-                  },
-                },
-                {
-                  "lt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 4,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        "version": "v2",
-      },
-      "description": "Test event description",
-      "entityType": "user",
-      "id": "840042f6-191f-4b03-b1e7-cac0b0d151b2",
-      "metadata": {
-        "createdDate": "2026-12-01T19:59:29.316590014Z",
-        "modifiedDate": "2026-12-01T19:59:29.316592427Z",
-      },
-      "mutationType": "create",
-      "name": "test_workflow_event_1",
-      "owners": [
-        {
-          "givenName": "Preston",
-          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
-          "mail": "test@test.com",
-          "sn": "Test",
-          "userName": "PrestonIGATestUser",
-        },
-      ],
-      "status": "active",
-    },
-  },
-  "variable": {},
-}
-`;
-
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(3).event.json 1`] = `
-{
-  "emailTemplate": {},
-  "event": {
-    "89c12943-afd3-47f2-bbee-cdf86dbf1ff8": {
-      "action": {
-        "name": "testWorkflow1",
-        "parameters": {
-          "var1": "val1",
-          "var2": "val2",
-          "var3": "val3",
-        },
-        "type": "orchestration",
-      },
-      "condition": {
-        "filter": {
-          "or": [
-            {
-              "contains": {
-                "in_string": "user.before.city",
-                "search_string": {
-                  "literal": "a",
-                },
-              },
-            },
-            {
-              "not_contains": {
-                "in_string": "user.after.city",
-                "search_string": {
-                  "literal": "b",
-                },
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": {
-                  "literal": "c",
-                },
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.after.city",
-                "right": {
-                  "literal": "d",
-                },
-              },
-            },
-            {
-              "starts_with": {
-                "prefix": {
-                  "literal": "e",
-                },
-                "value": "user.before.city",
-              },
-            },
-            {
-              "ends_with": {
-                "suffix": {
-                  "literal": "f",
-                },
-                "value": "user.after.city",
-              },
-            },
-            {
-              "not_equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "equals": {
-                "left": "user.before.city",
-                "right": "user.after.city",
-              },
-            },
-            {
-              "and": [
-                {
-                  "gte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 1,
-                    },
-                  },
-                },
-                {
-                  "gt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 2,
-                    },
-                  },
-                },
-                {
-                  "lte": {
-                    "left": "user.before.frIndexedInteger1",
-                    "right": {
-                      "literal": 3,
-                    },
-                  },
-                },
-                {
-                  "lt": {
-                    "left": "user.after.frIndexedInteger1",
-                    "right": {
-                      "literal": 4,
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        "version": "v2",
-      },
-      "description": "Test event description",
-      "entityType": "user",
-      "id": "89c12943-afd3-47f2-bbee-cdf86dbf1ff8",
-      "metadata": {
-        "createdDate": "2026-07-15T19:49:32.334495512Z",
-        "modifiedDate": "2026-07-16T21:51:08.39Z",
-      },
-      "mutationType": "create",
-      "name": "test_workflow_event_1",
-      "owners": [
-        {
-          "givenName": "Preston",
-          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
-          "mail": "test@test.com",
-          "sn": "Test",
-          "userName": "PrestonIGATestUser",
-        },
-      ],
-      "status": "active",
-    },
-  },
-  "variable": {},
-}
-`;
-
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(4).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(9b144d77-cf42-478c-9f8a-1cfe136ea979).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -11470,7 +10902,575 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(5).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(89c12943-afd3-47f2-bbee-cdf86dbf1ff8).event.json 1`] = `
+{
+  "emailTemplate": {},
+  "event": {
+    "89c12943-afd3-47f2-bbee-cdf86dbf1ff8": {
+      "action": {
+        "name": "testWorkflow1",
+        "parameters": {
+          "var1": "val1",
+          "var2": "val2",
+          "var3": "val3",
+        },
+        "type": "orchestration",
+      },
+      "condition": {
+        "filter": {
+          "or": [
+            {
+              "contains": {
+                "in_string": "user.before.city",
+                "search_string": {
+                  "literal": "a",
+                },
+              },
+            },
+            {
+              "not_contains": {
+                "in_string": "user.after.city",
+                "search_string": {
+                  "literal": "b",
+                },
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": {
+                  "literal": "c",
+                },
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.after.city",
+                "right": {
+                  "literal": "d",
+                },
+              },
+            },
+            {
+              "starts_with": {
+                "prefix": {
+                  "literal": "e",
+                },
+                "value": "user.before.city",
+              },
+            },
+            {
+              "ends_with": {
+                "suffix": {
+                  "literal": "f",
+                },
+                "value": "user.after.city",
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "and": [
+                {
+                  "gte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 1,
+                    },
+                  },
+                },
+                {
+                  "gt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 2,
+                    },
+                  },
+                },
+                {
+                  "lte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 3,
+                    },
+                  },
+                },
+                {
+                  "lt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 4,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        "version": "v2",
+      },
+      "description": "Test event description",
+      "entityType": "user",
+      "id": "89c12943-afd3-47f2-bbee-cdf86dbf1ff8",
+      "metadata": {
+        "createdDate": "2026-07-15T19:49:32.334495512Z",
+        "modifiedDate": "2026-07-16T21:51:08.39Z",
+      },
+      "mutationType": "create",
+      "name": "test_workflow_event_1",
+      "owners": [
+        {
+          "givenName": "Preston",
+          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
+          "mail": "test@test.com",
+          "sn": "Test",
+          "userName": "PrestonIGATestUser",
+        },
+      ],
+      "status": "active",
+    },
+  },
+  "variable": {},
+}
+`;
+
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(508a0ac5-26cc-4084-a53a-a01b307fc50c).event.json 1`] = `
+{
+  "emailTemplate": {},
+  "event": {
+    "508a0ac5-26cc-4084-a53a-a01b307fc50c": {
+      "action": {
+        "name": "testWorkflow1",
+        "parameters": {
+          "var1": "val1",
+          "var2": "val2",
+          "var3": "val3",
+        },
+        "type": "orchestration",
+      },
+      "condition": {
+        "filter": {
+          "or": [
+            {
+              "contains": {
+                "in_string": "user.before.city",
+                "search_string": {
+                  "literal": "a",
+                },
+              },
+            },
+            {
+              "not_contains": {
+                "in_string": "user.after.city",
+                "search_string": {
+                  "literal": "b",
+                },
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": {
+                  "literal": "c",
+                },
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.after.city",
+                "right": {
+                  "literal": "d",
+                },
+              },
+            },
+            {
+              "starts_with": {
+                "prefix": {
+                  "literal": "e",
+                },
+                "value": "user.before.city",
+              },
+            },
+            {
+              "ends_with": {
+                "suffix": {
+                  "literal": "f",
+                },
+                "value": "user.after.city",
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "and": [
+                {
+                  "gte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 1,
+                    },
+                  },
+                },
+                {
+                  "gt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 2,
+                    },
+                  },
+                },
+                {
+                  "lte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 3,
+                    },
+                  },
+                },
+                {
+                  "lt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 4,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        "version": "v2",
+      },
+      "description": "Test event description",
+      "entityType": "user",
+      "id": "508a0ac5-26cc-4084-a53a-a01b307fc50c",
+      "metadata": {
+        "createdDate": "2026-07-15T18:53:15.187814528Z",
+        "modifiedDate": "2026-07-16T21:50:43.409Z",
+      },
+      "mutationType": "create",
+      "name": "test_workflow_event_1",
+      "owners": [
+        {
+          "givenName": "Preston",
+          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
+          "mail": "test@test.com",
+          "sn": "Test",
+          "userName": "PrestonIGATestUser",
+        },
+      ],
+      "status": "active",
+    },
+  },
+  "variable": {},
+}
+`;
+
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(779c1d07-e52f-4c2d-9721-306c3772bc84).event.json 1`] = `
+{
+  "emailTemplate": {},
+  "event": {
+    "779c1d07-e52f-4c2d-9721-306c3772bc84": {
+      "action": {
+        "name": "testWorkflow1",
+        "parameters": {
+          "var1": "val1",
+          "var2": "val2",
+          "var3": "val3",
+        },
+        "type": "orchestration",
+      },
+      "condition": {
+        "filter": {
+          "or": [
+            {
+              "contains": {
+                "in_string": "user.before.city",
+                "search_string": {
+                  "literal": "a",
+                },
+              },
+            },
+            {
+              "not_contains": {
+                "in_string": "user.after.city",
+                "search_string": {
+                  "literal": "b",
+                },
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": {
+                  "literal": "c",
+                },
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.after.city",
+                "right": {
+                  "literal": "d",
+                },
+              },
+            },
+            {
+              "starts_with": {
+                "prefix": {
+                  "literal": "e",
+                },
+                "value": "user.before.city",
+              },
+            },
+            {
+              "ends_with": {
+                "suffix": {
+                  "literal": "f",
+                },
+                "value": "user.after.city",
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "and": [
+                {
+                  "gte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 1,
+                    },
+                  },
+                },
+                {
+                  "gt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 2,
+                    },
+                  },
+                },
+                {
+                  "lte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 3,
+                    },
+                  },
+                },
+                {
+                  "lt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 4,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        "version": "v2",
+      },
+      "description": "Test event description",
+      "entityType": "user",
+      "id": "779c1d07-e52f-4c2d-9721-306c3772bc84",
+      "metadata": {
+        "createdDate": "2026-07-15T18:47:46.589495816Z",
+        "modifiedDate": "2026-07-16T21:51:07.387Z",
+      },
+      "mutationType": "create",
+      "name": "test_workflow_event_1",
+      "owners": [
+        {
+          "givenName": "Preston",
+          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
+          "mail": "test@test.com",
+          "sn": "Test",
+          "userName": "PrestonIGATestUser",
+        },
+      ],
+      "status": "active",
+    },
+  },
+  "variable": {},
+}
+`;
+
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(840042f6-191f-4b03-b1e7-cac0b0d151b2).event.json 1`] = `
+{
+  "emailTemplate": {},
+  "event": {
+    "840042f6-191f-4b03-b1e7-cac0b0d151b2": {
+      "action": {
+        "name": "testWorkflow1",
+        "parameters": {
+          "var1": "val1",
+          "var2": "val2",
+          "var3": "val3",
+        },
+        "type": "orchestration",
+      },
+      "condition": {
+        "filter": {
+          "or": [
+            {
+              "contains": {
+                "in_string": "user.before.city",
+                "search_string": {
+                  "literal": "a",
+                },
+              },
+            },
+            {
+              "not_contains": {
+                "in_string": "user.after.city",
+                "search_string": {
+                  "literal": "b",
+                },
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": {
+                  "literal": "c",
+                },
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.after.city",
+                "right": {
+                  "literal": "d",
+                },
+              },
+            },
+            {
+              "starts_with": {
+                "prefix": {
+                  "literal": "e",
+                },
+                "value": "user.before.city",
+              },
+            },
+            {
+              "ends_with": {
+                "suffix": {
+                  "literal": "f",
+                },
+                "value": "user.after.city",
+              },
+            },
+            {
+              "not_equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "equals": {
+                "left": "user.before.city",
+                "right": "user.after.city",
+              },
+            },
+            {
+              "and": [
+                {
+                  "gte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 1,
+                    },
+                  },
+                },
+                {
+                  "gt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 2,
+                    },
+                  },
+                },
+                {
+                  "lte": {
+                    "left": "user.before.frIndexedInteger1",
+                    "right": {
+                      "literal": 3,
+                    },
+                  },
+                },
+                {
+                  "lt": {
+                    "left": "user.after.frIndexedInteger1",
+                    "right": {
+                      "literal": 4,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        "version": "v2",
+      },
+      "description": "Test event description",
+      "entityType": "user",
+      "id": "840042f6-191f-4b03-b1e7-cac0b0d151b2",
+      "metadata": {
+        "createdDate": "2026-12-01T19:59:29.316590014Z",
+        "modifiedDate": "2026-12-01T19:59:29.316592427Z",
+      },
+      "mutationType": "create",
+      "name": "test_workflow_event_1",
+      "owners": [
+        {
+          "givenName": "Preston",
+          "id": "managed/user/0f325c99-6965-4f45-b1e4-f9db1fa4dcf6",
+          "mail": "test@test.com",
+          "sn": "Test",
+          "userName": "PrestonIGATestUser",
+        },
+      ],
+      "status": "active",
+    },
+  },
+  "variable": {},
+}
+`;
+
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(ab5c9ece-a018-4549-a82f-4341e69a3b90).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -11612,7 +11612,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(6).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(ae1bada3-0ae2-40b5-8e31-547a6191198e).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -11754,7 +11754,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(7).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(cae05df9-14a9-4b8f-b94d-0ecf6c0510c8).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -11827,7 +11827,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(8).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(cea15442-5573-40b3-8fbf-f458bd4a7e5f).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -11969,7 +11969,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(9).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(dda20d06-c29c-4478-abd8-b62d0a39adc7).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -12111,7 +12111,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(10).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(e58ffc1d-bc76-4790-b702-77270d9e9afb).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
@@ -12253,7 +12253,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEven
 }
 `;
 
-exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(11).event.json 1`] = `
+exports[`frodo iga event export "frodo iga event export --no-deps -MNAD testEventExportDir2": should export all events to separate files without metadata: testEventExportDir2/test_workflow_event_1-(f305e8ff-f253-4448-bdf5-af1126851d63).event.json 1`] = `
 {
   "emailTemplate": {},
   "event": {
