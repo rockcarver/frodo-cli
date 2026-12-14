@@ -314,3 +314,239 @@ describe('delete of all events (-a)', () => {
     expect(stopped()[2]).toBe('fail');
   });
 });
+
+describe('export of all events to separate files (-A)', () => {
+  /** The events as the tenant lists them: ids `id-1`, `id-2`, ... in the order of the names. */
+  const listed = (...names) =>
+    names.map((name, i) => ({ id: `id-${i + 1}`, name }));
+  /** What was written: the id of the event and the file it went to. */
+  const written = () =>
+    utils.saveJsonToFile.mock.calls.map(([data, file]) => [
+      Object.keys(data.event)[0],
+      file,
+    ]);
+
+  beforeEach(() => {
+    // the file name is what the library makes of the name (it drops `/` and `\`, turns a blank into `-`)
+    utils.getTypedFilename.mockImplementation(libTypedFilename);
+    event.exportEvent.mockImplementation(async (id) => ({
+      event: { [id]: { id } },
+    }));
+  });
+  afterEach(() => {
+    utils.getTypedFilename.mockImplementation(
+      (name, type) => `${name}.${type}.json`
+    );
+  });
+
+  test('names each file after its event when the names are unique, and exports each event with the options', async () => {
+    event.readEvents.mockResolvedValue([A, B]);
+
+    expect(
+      await ops.exportEventsToFiles(false, false, true, { deps: false })
+    ).toBe(true);
+
+    expect(written()).toEqual([
+      [A.id, 'Alpha-Event.event.json'],
+      [B.id, 'Beta-Event.event.json'],
+    ]);
+    expect(event.exportEvent.mock.calls).toEqual([
+      [A.id, { deps: false }],
+      [B.id, { deps: false }],
+    ]);
+    // includeMeta, keepRev, keepModifiedProperties
+    expect(utils.saveJsonToFile.mock.calls[0].slice(2)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(stopped()).toEqual([
+      'indicator',
+      'Successfully exported 2 events to files',
+      'success',
+    ]);
+    expect(printError).not.toHaveBeenCalled();
+    expect(printMessage).not.toHaveBeenCalled();
+  });
+
+  test('says "event" for one', async () => {
+    event.readEvents.mockResolvedValue([A]);
+
+    expect(await ops.exportEventsToFiles()).toBe(true);
+
+    expect(stopped()[1]).toBe('Successfully exported 1 event to files');
+  });
+
+  test('events that share a name all get their id in the file name, and the others keep the plain name', async () => {
+    event.readEvents.mockResolvedValue(
+      listed('Zion Onboarding', 'Matrix Audit', 'Zion Onboarding')
+    );
+
+    expect(await ops.exportEventsToFiles()).toBe(true);
+
+    expect(written()).toEqual([
+      ['id-1', 'Zion-Onboarding-(id-1).event.json'],
+      ['id-2', 'Matrix-Audit.event.json'],
+      ['id-3', 'Zion-Onboarding-(id-3).event.json'],
+    ]);
+  });
+
+  test('the file of an event does not depend on the order in which the tenant lists the events: they are taken by id', async () => {
+    const events = listed('Zion Onboarding', 'Zion Onboarding', 'Matrix Audit');
+    event.readEvents.mockResolvedValue(events);
+    await ops.exportEventsToFiles();
+    const forwards = written();
+
+    jest.clearAllMocks();
+    utils.getTypedFilename.mockImplementation(libTypedFilename);
+    event.readEvents.mockResolvedValue([...events].reverse());
+    event.exportEvent.mockImplementation(async (id) => ({
+      event: { [id]: { id } },
+    }));
+    await ops.exportEventsToFiles();
+
+    expect(written()).toEqual(forwards);
+    // the list that the library returned is not reordered under it
+    expect(events.map((e) => e.id)).toEqual(['id-1', 'id-2', 'id-3']);
+  });
+
+  test('two names that give one file name are told apart by the id, and none is left out', async () => {
+    event.readEvents.mockResolvedValue(
+      listed('Zion Onboarding', 'Zion-Onboarding', 'a/b', 'ab')
+    );
+
+    expect(await ops.exportEventsToFiles()).toBe(true);
+
+    expect(written()).toEqual([
+      ['id-1', 'Zion-Onboarding-(id-1).event.json'],
+      ['id-2', 'Zion-Onboarding-(id-2).event.json'],
+      ['id-3', 'ab-(id-3).event.json'],
+      ['id-4', 'ab-(id-4).event.json'],
+    ]);
+  });
+
+  test('two names that differ only in case are one file on a file system that ignores case: both get the id', async () => {
+    event.readEvents.mockResolvedValue(listed('Test', 'test'));
+
+    expect(await ops.exportEventsToFiles()).toBe(true);
+
+    expect(written()).toEqual([
+      ['id-1', 'Test-(id-1).event.json'],
+      ['id-2', 'test-(id-2).event.json'],
+    ]);
+  });
+
+  test('an event without a name, or with a name that leaves nothing for a file name, is written under its id', async () => {
+    event.readEvents.mockResolvedValue([
+      { id: 'id-1', name: '' },
+      { id: 'id-2' },
+      { id: 'id-3', name: '///' },
+      { id: 'id-4', name: 'Zion Onboarding' },
+    ]);
+
+    expect(await ops.exportEventsToFiles()).toBe(true);
+
+    expect(written()).toEqual([
+      ['id-1', 'id-1.event.json'],
+      ['id-2', 'id-2.event.json'],
+      ['id-3', 'id-3.event.json'],
+      ['id-4', 'Zion-Onboarding.event.json'],
+    ]);
+  });
+
+  test('an event that cannot be exported is named in one summary, the others are still saved, and the run fails and does not say it succeeded', async () => {
+    event.readEvents.mockResolvedValue([A, B]);
+    event.exportEvent.mockImplementation(async (id) => {
+      if (id === A.id) throw new FrodoError(`Error exporting event ${id}`);
+      return { event: { [id]: { id } } };
+    });
+
+    expect(await ops.exportEventsToFiles(true, false)).toBe(false);
+
+    // both events were attempted, the second one was saved
+    expect(event.exportEvent).toHaveBeenCalledTimes(2);
+    expect(written()).toEqual([[B.id, 'Beta-Event.event.json']]);
+    expect(printedErrors()).toEqual([`Error exporting event ${A.id}`]);
+    expect(printed()).toContain('1 of 2 events failed');
+    expect(printed()).toContain(A.name);
+    expect(stopped()).toEqual([
+      'indicator',
+      'Error(s) exporting events to files',
+      'fail',
+    ]);
+    expect(
+      stopProgressIndicator.mock.calls.filter(
+        ([, , status]) => status === 'success'
+      )
+    ).toEqual([]);
+  });
+
+  test('a file that cannot be written is named in the summary, the other files are still saved, and it fails', async () => {
+    event.readEvents.mockResolvedValue([A, B]);
+    utils.saveJsonToFile.mockImplementationOnce(() => {
+      throw new FrodoError('Cannot write the file');
+    });
+
+    expect(await ops.exportEventsToFiles(true, false)).toBe(false);
+
+    expect(utils.saveJsonToFile).toHaveBeenCalledTimes(2);
+    expect(printedErrors()).toEqual(['Cannot write the file']);
+    expect(printed()).toContain(
+      `1 of 2 events failed:\n  - ${A.name}: Cannot write the file`
+    );
+  });
+
+  test('--allow-failures keeps it successful and still names the event that failed', async () => {
+    event.readEvents.mockResolvedValue([A, B]);
+    event.exportEvent.mockImplementation(async (id) => {
+      if (id === B.id) throw new FrodoError(`Error exporting event ${id}`);
+      return { event: { [id]: { id } } };
+    });
+
+    expect(await ops.exportEventsToFiles(true, true)).toBe(true);
+
+    expect(written()).toEqual([[A.id, 'Alpha-Event.event.json']]);
+    expect(printed()).toContain('1 of 2 events failed');
+    expect(printed()).toContain('--allow-failures');
+    // the event that failed is still not a success
+    expect(stopped()[2]).toBe('fail');
+  });
+
+  test('fails whatever --allow-failures says when the events cannot be read', async () => {
+    event.readEvents.mockRejectedValue(new FrodoError('Cannot read'));
+
+    expect(await ops.exportEventsToFiles(true, true)).toBe(false);
+
+    expect(utils.saveJsonToFile).not.toHaveBeenCalled();
+    expect(printedErrors()).toEqual(['Cannot read']);
+  });
+
+  test('a file name that another event of the run holds already is not written over: the event fails and names the first', async () => {
+    // two ids that differ in case alone, with one name, are one file name on a file system that ignores case
+    event.readEvents.mockResolvedValue([
+      { id: 'AB', name: 'Zion Onboarding' },
+      { id: 'ab', name: 'Zion Onboarding' },
+    ]);
+
+    expect(await ops.exportEventsToFiles()).toBe(false);
+
+    expect(written()).toEqual([['AB', 'Zion-Onboarding-(AB).event.json']]);
+    expect(printed()).toContain(
+      'Event Zion Onboarding not exported: its file Zion-Onboarding-(ab).event.json is already taken by the event AB'
+    );
+    expect(printed()).toContain('1 of 2 events failed');
+  });
+
+  test('a control character or an ANSI escape in a name is written out in the messages, not sent to the terminal', async () => {
+    event.exportEvent.mockRejectedValue(new FrodoError('Error exporting'));
+    event.readEvents.mockResolvedValue([
+      { id: 'e\u001b1', name: 'x\u001b[31my' },
+    ]);
+
+    expect(await ops.exportEventsToFiles()).toBe(false);
+
+    expect(printed()).not.toContain('\u001b');
+    expect(printed()).toContain('x\\u001b[31my');
+    expect(printed()).toContain('1 of 1 event failed');
+  });
+});

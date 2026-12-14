@@ -9,6 +9,7 @@ import {
   type EventSkeleton,
 } from '@rockcarver/frodo-lib';
 import c from '../../../utils/ColorTheme';
+import { sameOnAnyFileSystem } from '../../../utils/ConfigTreePath';
 import {
   buildConditionFilterTreeOutput,
   createKeyValueTable,
@@ -21,6 +22,7 @@ import {
   updateProgressIndicator,
 } from '../../../utils/Console';
 import { OperationRun } from '../../../utils/OperationRun';
+import { printable } from '../../../utils/PlainName';
 import * as EmailTemplate from '../../EmailTemplateOps';
 import { errorHandler } from '../../utils/OpsUtils';
 
@@ -271,7 +273,32 @@ export async function exportEventsToFile(
 }
 
 /**
- * Export all event to separate files
+ * Orders two events by id, then by name, as text (code units, so that the order does not depend on the
+ * language of the machine).
+ * @param {EventSkeleton} a the first event
+ * @param {EventSkeleton} b the second event
+ * @returns {number} negative if a comes first, positive if b does, 0 if neither
+ */
+function byIdThenName(a: EventSkeleton, b: EventSkeleton): number {
+  const compare = (x: unknown, y: unknown) => {
+    const left = String(x ?? '');
+    const right = String(y ?? '');
+    return left < right ? -1 : left > right ? 1 : 0;
+  };
+  return compare(a.id, b.id) || compare(a.name, b.name);
+}
+
+/**
+ * Export all events to separate files named <event-name>.event.json. Event names are not unique, and two
+ * names can also give one file name (`Zion Onboarding` and `Zion-Onboarding`, `a/b` and `ab`, `Test` and
+ * `test` on a file system that ignores case, or a name that is made only of characters that a file name
+ * drops). The events whose names give one file name all get the id in the file name,
+ * <event-name>-(<event-id>).event.json (the library turns the blank into a dash), and so does an event
+ * without a usable name (<event-id>.event.json), so that no event is left out and no file depends on the
+ * order in which the tenant lists the events.
+ * The events are taken in the order of their ids (as text, then their names). An event that cannot be
+ * exported or saved is printed and counted, the others are still saved, and one summary names the ones
+ * that failed. A failure to read the events fails the command whatever `allowFailures` says.
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} allowFailures true to report events that could not be exported but still succeed. Default: false
  * @param {boolean} keepModifiedProperties true to keep modified properties, otherwise delete them. Default: false
@@ -284,50 +311,79 @@ export async function exportEventsToFiles(
   keepModifiedProperties: boolean = false,
   options: EventExportOptions = { deps: true }
 ): Promise<boolean> {
-  let indicatorId;
+  let indicatorId: string;
   const run = new OperationRun({ unit: 'event', allowFailures });
   try {
-    const events = await readEvents();
+    const events = [...(await readEvents())].sort(byIdThenName);
+    const nameless = getTypedFilename('', 'event');
+    const plainFile = (event: EventSkeleton) =>
+      getTypedFilename(String(event.name ?? ''), 'event');
+    // how many events want each file name, on any file system
+    const wanting = new Map<string, number>();
+    for (const event of events) {
+      const key = sameOnAnyFileSystem(plainFile(event));
+      wanting.set(key, (wanting.get(key) ?? 0) + 1);
+    }
     indicatorId = createProgressIndicator(
       'determinate',
       events.length,
       `Exporting events...`
     );
-    const eventNames = {};
+    // the event that each file of this run was written for, by the key of the file name on any file system
+    const written = new Map<string, string>();
     for (const event of events) {
-      const count = eventNames[event.name] ?? 0;
-      const filePath = getFilePath(
-        getTypedFilename(
-          count ? `${event.name} (${count})` : event.name,
-          'event'
-        ),
-        true
-      );
-      eventNames[event.name] = count + 1;
-      saveJsonToFile(
-        await exportEvent(event.id, options),
-        filePath,
-        includeMeta,
-        false,
-        keepModifiedProperties
-      );
-      updateProgressIndicator(
-        indicatorId,
-        `Exporting ${event.name} to ${filePath}...`
-      );
-      run.recordSuccess();
+      const label = printable(String(event.name || event.id));
+      // an event that cannot be exported or saved is recorded, and the others are still saved
+      try {
+        const plain = plainFile(event);
+        const file =
+          plain === nameless
+            ? getTypedFilename(String(event.id), 'event')
+            : wanting.get(sameOnAnyFileSystem(plain)) > 1
+              ? getTypedFilename(`${event.name} (${event.id})`, 'event')
+              : plain;
+        const key = sameOnAnyFileSystem(file);
+        const first = written.get(key);
+        if (first !== undefined) {
+          // only two ids that differ in case alone, or a name that is another event's id, get here: a file is never replaced
+          const reason = `not exported: its file ${file} is already taken by the event ${printable(first)}`;
+          printMessage(`Event ${label} ${reason}`, 'error');
+          run.recordFailure(label, new Error(reason));
+          continue;
+        }
+        const filePath = getFilePath(file, true);
+        updateProgressIndicator(
+          indicatorId,
+          `Exporting ${label} to ${filePath}...`
+        );
+        saveJsonToFile(
+          await exportEvent(event.id, options),
+          filePath,
+          includeMeta,
+          false,
+          keepModifiedProperties
+        );
+        written.set(key, String(event.id));
+        run.recordSuccess();
+      } catch (error) {
+        printError(error);
+        run.recordFailure(label, error);
+      }
     }
     stopProgressIndicator(
       indicatorId,
-      `Successfully exported ${events.length} events to files`,
-      'success'
+      run.hasFailures
+        ? `Error(s) exporting events to files`
+        : `Successfully exported ${events.length} ${events.length === 1 ? 'event' : 'events'} to files`,
+      run.hasFailures ? 'fail' : 'success'
     );
     return run.finish();
   } catch (error) {
+    // not an item failure: the events could not be read
     stopProgressIndicator(
       indicatorId,
       `Error exporting events to files`,
-      'success'
+      'fail'
     );
     printError(error, `Error exporting events to files`);
     if (run.hasFailures) run.finish();

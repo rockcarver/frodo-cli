@@ -52,7 +52,7 @@ export default function setup() {
     .addOption(
       new Option(
         '-A, --all-separate',
-        'Export all events as separate files <event-name>.event.json (or <event-id>.event.json if name is not unique). Cannot be used with -i, -n, -f or -a.'
+        'Export all events as separate files <event-name>.event.json. Event names are not unique: events that share a name get their id in the file name, <event-name>-(<event-id>).event.json. Cannot be used with -i, -n, -f or -a.'
       ).conflicts(['eventId', 'eventName', 'file', 'all'])
     )
     .addOption(
