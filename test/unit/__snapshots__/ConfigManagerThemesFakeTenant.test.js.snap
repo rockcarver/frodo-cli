@@ -1652,6 +1652,54 @@ exports[`config pull and push of themes against a fake tenant themes pull: the c
 }
 `;
 
+exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, a theme is named by its id, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
+themes 'alpha': the realm could not be read (HTTP 500)
+1 of 1 theme failed:
+  - alpha: the realm could not be read (HTTP 500)
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, a theme is named by its id, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/ui/themerealm",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, a theme is named, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
+themes 'alpha': the realm could not be read (HTTP 500)
+1 of 1 theme failed:
+  - alpha: the realm could not be read (HTTP 500)
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, a theme is named, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/ui/themerealm",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of themes against a fake tenant themes pull: the configuration of the themes cannot be read, a theme is named: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.

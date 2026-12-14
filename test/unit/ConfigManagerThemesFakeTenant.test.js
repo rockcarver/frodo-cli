@@ -252,6 +252,16 @@ add(
     fake: { failRequests: [{ method: 'GET', path: 'ui/themerealm' }] },
   },
   {
+    id: 'themes pull: the configuration of the themes cannot be read, a theme is named, with --allow-failures',
+    args: ['pull', 'themes', 'alpha', '-n', 'Zion', '--allow-failures'],
+    fake: { failRequests: [{ method: 'GET', path: 'ui/themerealm' }] },
+  },
+  {
+    id: 'themes pull: the configuration of the themes cannot be read, a theme is named by its id, with --allow-failures',
+    args: ['pull', 'themes', 'alpha', '-i', 'zion-id', '--allow-failures'],
+    fake: { failRequests: [{ method: 'GET', path: 'ui/themerealm' }] },
+  },
+  {
     id: 'themes pull: a tenant that does not serve the configuration of the themes',
     args: ['pull', 'themes', 'alpha'],
     fake: { idmEntities: {} },
