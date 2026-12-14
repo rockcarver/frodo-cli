@@ -35,13 +35,13 @@ export default function setup() {
     .addOption(
       selectorOption(
         '-n, --event-name <event-name>',
-        'Event name. Cannot be used with -i, -a, or -A.'
+        'Event name. The file must hold one event of that name: if it holds several, none is imported, and the message names their ids (import one with -i). Cannot be used with -i, -a, or -A.'
       ).conflicts(['eventId', 'all', 'allSeparate'])
     )
     .addOption(
       new Option(
-        '-f, --file [file]',
-        'Name of the import file. Cannot be used with -A.'
+        '-f, --file <file>',
+        'Name of the import file. Required with -i, -n and -a. Used alone, it imports the first event of the file. Cannot be used with -A.'
       ).conflicts(['allSeparate'])
     )
     .addOption(

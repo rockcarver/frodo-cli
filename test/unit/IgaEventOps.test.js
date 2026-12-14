@@ -92,9 +92,6 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 jest.unstable_mockModule('../../src/ops/EmailTemplateOps', () => ({
   getOneLineDescription: (template) => `template ${template.name}`,
 }));
-jest.unstable_mockModule('../../src/ops/utils/OpsUtils', () => ({
-  errorHandler: jest.fn(),
-}));
 
 const ops = await import('../../src/ops/cloud/iga/IgaEventOps.ts');
 
@@ -548,5 +545,576 @@ describe('export of all events to separate files (-A)', () => {
     expect(printed()).not.toContain('\u001b');
     expect(printed()).toContain('x\\u001b[31my');
     expect(printed()).toContain('1 of 1 event failed');
+  });
+});
+
+/** True if a run said it had imported something. */
+const succeeded = () =>
+  stopProgressIndicator.mock.calls.some(([, text]) =>
+    String(text).startsWith('Successfully imported')
+  );
+/** A library import that reports every event of the file that matches to the callback. */
+const importsEverything = async (data, id, name, options, callback) => {
+  const imported = Object.values(data.event).filter(
+    (one) => (!id || one.id === id) && (!name || one.name === name)
+  );
+  for (const one of imported) callback?.(undefined, one);
+  return imported;
+};
+
+describe('import of one event by id or name (-i, -n)', () => {
+  test('succeeds when the file holds the event, and hands the options on', async () => {
+    event.importEvents.mockImplementation(importsEverything);
+
+    expect(
+      await ops.importEventFromFile('events.json', A.id, undefined, false, {
+        deps: false,
+      })
+    ).toBe(true);
+
+    expect(event.importEvents).toHaveBeenCalledWith(
+      FILE,
+      A.id,
+      undefined,
+      { deps: false },
+      expect.any(Function)
+    );
+    expect(stopped()).toEqual([
+      'indicator',
+      `Successfully imported event ${A.id} from file events.json.`,
+      'success',
+    ]);
+    expect(printError).not.toHaveBeenCalled();
+    expect(printMessage).not.toHaveBeenCalled();
+  });
+
+  test('imports by name', async () => {
+    event.importEvents.mockImplementation(importsEverything);
+
+    expect(
+      await ops.importEventFromFile('events.json', undefined, B.name)
+    ).toBe(true);
+
+    expect(event.importEvents).toHaveBeenCalledWith(
+      FILE,
+      undefined,
+      B.name,
+      { deps: true },
+      expect.any(Function)
+    );
+  });
+
+  test('succeeds when the tenant has the event already and the library reports nothing: that is not "not found"', async () => {
+    event.importEvents.mockResolvedValue([]);
+
+    expect(await ops.importEventFromFile('events.json', A.id)).toBe(true);
+
+    expect(printError).not.toHaveBeenCalled();
+    expect(stopped()[2]).toBe('success');
+  });
+
+  test('a failed import says so, and neither says "not found" nor "Successfully imported"', async () => {
+    event.importEvents.mockImplementation(
+      async (data, id, name, options, callback) => {
+        callback(failure(`Error importing event '${A.name}'`, 'forbidden'));
+        return [];
+      }
+    );
+
+    expect(await ops.importEventFromFile('events.json', A.id)).toBe(false);
+
+    expect(stopped()).toEqual([
+      'indicator',
+      `Error importing event ${A.id} from file events.json.`,
+      'fail',
+    ]);
+    expect(succeeded()).toBe(false);
+    expect(printed()).not.toContain('not found');
+    expect(printed()).toContain('1 of 1 event failed');
+    expect(printed()).toContain('forbidden');
+  });
+
+  test('--allow-failures keeps a failed import successful and still says it failed', async () => {
+    event.importEvents.mockImplementation(
+      async (data, id, name, options, callback) => {
+        callback(failure(`Error importing event '${A.name}'`, 'forbidden'));
+        return [];
+      }
+    );
+
+    expect(
+      await ops.importEventFromFile('events.json', A.id, undefined, true)
+    ).toBe(true);
+
+    expect(stopped()[2]).toBe('fail');
+    expect(printed()).toContain('--allow-failures');
+  });
+
+  test('an error that the library reports for a dependency fails the import, whichever event it was for', async () => {
+    event.importEvents.mockImplementation(
+      async (data, id, name, options, callback) => {
+        callback(
+          failure('Error importing email template dependencies', 'denied')
+        );
+        callback(undefined, A);
+        return [A];
+      }
+    );
+
+    expect(await ops.importEventFromFile('events.json', A.id)).toBe(false);
+
+    expect(printed()).toContain('1 of 2 events failed');
+    expect(succeeded()).toBe(false);
+  });
+
+  test('fails and names the id when the file holds no such event, and imports nothing', async () => {
+    expect(await ops.importEventFromFile('events.json', 'nope')).toBe(false);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printedErrors()).toEqual([
+      'No event with the id nope found in the file events.json',
+    ]);
+    expect(stopped()[2]).toBe('fail');
+  });
+
+  test('fails and names the name when the file holds no such event, and imports nothing', async () => {
+    expect(
+      await ops.importEventFromFile('events.json', undefined, 'Nope')
+    ).toBe(false);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printedErrors()).toEqual([
+      'No event named Nope found in the file events.json',
+    ]);
+  });
+
+  test('refuses a name that the file holds more than once, names the count and the ids, and imports nothing', async () => {
+    const twin = { id: 'twin-id', name: A.name };
+    const third = { id: 'third-id', name: A.name };
+    utils.readJsonFile.mockReturnValue({
+      event: { [A.id]: A, [twin.id]: twin, [B.id]: B, [third.id]: third },
+    });
+
+    expect(
+      await ops.importEventFromFile('events.json', undefined, A.name)
+    ).toBe(false);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printedErrors()).toHaveLength(1);
+    expect(printedErrors()[0]).toBe(
+      `The file events.json holds 3 events named ${A.name} (ids: ${A.id}, ${twin.id}, ${third.id}): nothing was imported. Import them all with -a, or name the one to import by its id (-i)`
+    );
+    expect(stopped()[2]).toBe('fail');
+    expect(succeeded()).toBe(false);
+  });
+
+  test('imports the one of two events of the same name that the id names', async () => {
+    const twin = { id: 'twin-id', name: A.name };
+    const data = { event: { [A.id]: A, [twin.id]: twin } };
+    utils.readJsonFile.mockReturnValue(data);
+    event.importEvents.mockImplementation(importsEverything);
+
+    expect(
+      await ops.importEventFromFile('events.json', twin.id, twin.name)
+    ).toBe(true);
+
+    expect(event.importEvents).toHaveBeenCalledWith(
+      data,
+      twin.id,
+      twin.name,
+      { deps: true },
+      expect.any(Function)
+    );
+  });
+
+  test('refuses an id that the file holds twice, and says to fix the file', async () => {
+    utils.readJsonFile.mockReturnValue({
+      event: { one: { ...A }, two: { ...A } },
+    });
+
+    expect(await ops.importEventFromFile('events.json', A.id)).toBe(false);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printedErrors()[0]).toContain(`2 events with the id ${A.id}`);
+    expect(printedErrors()[0]).toContain('fix the file');
+    expect(printedErrors()[0]).not.toContain('with -a');
+  });
+
+  test('a name of another event than the id names is no match', async () => {
+    expect(await ops.importEventFromFile('events.json', A.id, B.name)).toBe(
+      false
+    );
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printedErrors()[0]).toContain(`with the id ${A.id}`);
+  });
+
+  test('fails when the library throws', async () => {
+    event.importEvents.mockRejectedValue(new FrodoError('Error importing'));
+
+    expect(await ops.importEventFromFile('events.json', A.id)).toBe(false);
+
+    expect(printedErrors()).toEqual(['Error importing']);
+    expect(stopped()[2]).toBe('fail');
+  });
+});
+
+describe('import of the first event of a file (-f alone)', () => {
+  test('imports the first event of the file, by its id, and hands the options on', async () => {
+    event.importEvents.mockImplementation(importsEverything);
+
+    expect(
+      await ops.importFirstEventFromFile('events.json', { deps: false })
+    ).toBe(true);
+
+    expect(event.importEvents).toHaveBeenCalledWith(
+      FILE,
+      A.id,
+      undefined,
+      { deps: false },
+      expect.any(Function)
+    );
+    expect(stopped()[2]).toBe('success');
+    expect(stopped()[1]).toContain(A.name);
+  });
+
+  test('imports the event by the id the entry holds when its key is another', async () => {
+    utils.readJsonFile.mockReturnValue({ event: { key: A } });
+    event.importEvents.mockImplementation(importsEverything);
+
+    expect(await ops.importFirstEventFromFile('events.json')).toBe(true);
+
+    expect(event.importEvents.mock.calls[0][1]).toBe(A.id);
+  });
+
+  test('fails, and imports nothing, when the first event has no id (the library would import all of them)', async () => {
+    utils.readJsonFile.mockReturnValue({ event: { key: { name: 'No id' } } });
+
+    expect(await ops.importFirstEventFromFile('events.json')).toBe(false);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printedErrors()).toEqual([
+      'The first event of the file events.json has no id',
+    ]);
+  });
+
+  test('fails for a file that holds no events, and imports nothing', async () => {
+    utils.readJsonFile.mockReturnValue({ event: {} });
+
+    expect(await ops.importFirstEventFromFile('events.json')).toBe(false);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printedErrors()).toEqual(['No events found in import data']);
+  });
+
+  test('a failed import says so and does not say "Successfully imported"', async () => {
+    event.importEvents.mockImplementation(
+      async (data, id, name, options, callback) => {
+        callback(failure(`Error importing event '${A.name}'`, 'forbidden'));
+        return [];
+      }
+    );
+
+    expect(await ops.importFirstEventFromFile('events.json')).toBe(false);
+
+    expect(succeeded()).toBe(false);
+    expect(stopped()).toEqual([
+      'indicator',
+      `Error importing first event ${A.name} from file events.json.`,
+      'fail',
+    ]);
+    expect(printed()).toContain('1 of 1 event failed');
+  });
+
+  test('fails when the library throws', async () => {
+    event.importEvents.mockRejectedValue(new FrodoError('Error importing'));
+
+    expect(await ops.importFirstEventFromFile('events.json')).toBe(false);
+
+    expect(printedErrors()).toEqual(['Error importing']);
+    expect(stopped()[2]).toBe('fail');
+  });
+});
+
+describe('import of all events of one file (-a)', () => {
+  test('reports every event to the run, succeeds when none failed and prints no summary', async () => {
+    event.importEvents.mockImplementation(importsEverything);
+
+    expect(
+      await ops.importEventsFromFile('events.json', false, { deps: false })
+    ).toBe(true);
+
+    expect(event.importEvents).toHaveBeenCalledWith(
+      FILE,
+      undefined,
+      undefined,
+      { deps: false },
+      expect.any(Function)
+    );
+    expect(stopped()).toEqual([
+      'indicator',
+      'Successfully imported events from file events.json.',
+      'success',
+    ]);
+    expect(printMessage).not.toHaveBeenCalled();
+  });
+
+  test('names the event that failed in one summary and fails, the others are still imported', async () => {
+    event.importEvents.mockImplementation(
+      async (data, id, name, options, callback) => {
+        callback(failure(`Error importing event '${A.name}'`, 'forbidden'));
+        callback(undefined, B);
+        return [B];
+      }
+    );
+
+    expect(await ops.importEventsFromFile('events.json')).toBe(false);
+
+    expect(printed()).toContain('1 of 2 events failed');
+    expect(printed()).toContain(A.name);
+    expect(stopped()).toEqual([
+      'indicator',
+      'Error(s) importing events from file events.json.',
+      'fail',
+    ]);
+  });
+
+  test('--allow-failures keeps it successful and still names the event that failed', async () => {
+    event.importEvents.mockImplementation(
+      async (data, id, name, options, callback) => {
+        callback(failure(`Error importing event '${A.name}'`, 'forbidden'));
+        return [];
+      }
+    );
+
+    expect(await ops.importEventsFromFile('events.json', true)).toBe(true);
+
+    expect(printed()).toContain(A.name);
+    expect(printed()).toContain('--allow-failures');
+  });
+
+  test('fails whatever --allow-failures says when the file cannot be read', async () => {
+    utils.readJsonFile.mockImplementation(() => {
+      throw new FrodoError('Cannot read the file');
+    });
+
+    expect(await ops.importEventsFromFile('events.json', true)).toBe(false);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printedErrors()).toEqual(['Cannot read the file']);
+  });
+
+  test('a file that is an export and holds no event says so, imports nothing and succeeds', async () => {
+    utils.readJsonFile.mockReturnValue({ event: {} });
+
+    expect(await ops.importEventsFromFile('events.json')).toBe(true);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printMessage).toHaveBeenCalledWith(
+      'The file events.json holds no events: nothing was imported.',
+      'info'
+    );
+  });
+});
+
+describe('import of all events of the files of a directory (-A)', () => {
+  let directory;
+  beforeEach(() => {
+    directory = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-event-ops-'));
+    for (const [name, content] of [
+      ['a.event.json', { event: { [A.id]: A } }],
+      ['b.event.json', { event: { [B.id]: B } }],
+      ['c.event.json', { event: { c: { id: 'c', name: 'Gamma' } } }],
+      ['notes.txt', 'not an event file'],
+      // an export of events that is not named *.event.json: only the files that the help names are read
+      ['notes.json', { event: { n: { id: 'n', name: 'Notes' } } }],
+      ['events.json', { event: { s: { id: 's', name: 'Events' } } }],
+    ]) {
+      fs.writeFileSync(
+        path.join(directory, name),
+        typeof content === 'string' ? content : JSON.stringify(content)
+      );
+    }
+    utils.getWorkingDirectory.mockReturnValue(directory);
+    utils.getFilePath.mockImplementation((file) => path.join(directory, file));
+    utils.readJsonFile.mockImplementation((file) =>
+      JSON.parse(fs.readFileSync(file, 'utf8'))
+    );
+  });
+  afterEach(() => {
+    fs.rmSync(directory, { recursive: true, force: true });
+    utils.getFilePath.mockImplementation((file) => file);
+  });
+
+  /** The id of the first event of each file that was handed to the library, in order. */
+  const importedFirstIds = () =>
+    event.importEvents.mock.calls.map(([data]) => Object.keys(data.event)[0]);
+
+  test('reads the files whose name ends in .event.json whatever the case', async () => {
+    fs.writeFileSync(
+      path.join(directory, 'd.EVENT.JSON'),
+      JSON.stringify({ event: { d: { id: 'd', name: 'Delta' } } })
+    );
+    event.importEvents.mockResolvedValue([]);
+
+    expect(await ops.importEventsFromFiles()).toBe(true);
+
+    expect(importedFirstIds().sort()).toEqual([A.id, B.id, 'c', 'd'].sort());
+  });
+
+  test('imports the *.event.json files and only those, with the options', async () => {
+    event.importEvents.mockImplementation(importsEverything);
+
+    expect(await ops.importEventsFromFiles(false, { deps: false })).toBe(true);
+
+    expect(event.importEvents).toHaveBeenCalledTimes(3);
+    expect(importedFirstIds()).toEqual([A.id, B.id, 'c']);
+    expect(event.importEvents.mock.calls[0][3]).toEqual({ deps: false });
+    expect(printMessage).not.toHaveBeenCalled();
+    expect(stopped()[2]).toBe('success');
+  });
+
+  test('a file that fails is named in one summary, the other files are still imported, and it fails', async () => {
+    event.importEvents.mockImplementation(
+      async (data, id, name, options, callback) => {
+        if (data.event[B.id]) throw new FrodoError('Error importing b');
+        for (const one of Object.values(data.event)) callback(undefined, one);
+        return [];
+      }
+    );
+
+    expect(await ops.importEventsFromFiles()).toBe(false);
+
+    expect(event.importEvents).toHaveBeenCalledTimes(3);
+    expect(printed()).toContain('b.event.json');
+    expect(printed()).toContain('1 of 3 events failed');
+    expect(stopped()[2]).toBe('fail');
+  });
+
+  test('an event that the library reports as failed in a file is counted, and the others are still imported', async () => {
+    event.importEvents.mockImplementation(
+      async (data, id, name, options, callback) => {
+        if (data.event[B.id]) {
+          callback(failure(`Error importing event '${B.name}'`, 'forbidden'));
+          return [];
+        }
+        for (const one of Object.values(data.event)) callback(undefined, one);
+        return Object.values(data.event);
+      }
+    );
+
+    expect(await ops.importEventsFromFiles()).toBe(false);
+
+    expect(event.importEvents).toHaveBeenCalledTimes(3);
+    expect(printed()).toContain(B.name);
+    expect(stopped()[2]).toBe('fail');
+  });
+
+  test('a file that is not an export of events is named in the summary, the others are still imported, and it fails', async () => {
+    fs.writeFileSync(path.join(directory, 'b.event.json'), '{}');
+    event.importEvents.mockImplementation(importsEverything);
+
+    expect(await ops.importEventsFromFiles()).toBe(false);
+
+    // a.event.json and c.event.json were imported, b.event.json was refused before any request
+    expect(event.importEvents).toHaveBeenCalledTimes(2);
+    expect(printed()).toContain('b.event.json');
+    expect(printed()).toContain('holds no events');
+    expect(printed()).toContain('1 of 3 events failed');
+  });
+
+  test('--allow-failures keeps it successful when a file failed', async () => {
+    event.importEvents.mockImplementation(async (data) => {
+      if (data.event[B.id]) throw new FrodoError('Error importing b');
+      return [];
+    });
+
+    expect(await ops.importEventsFromFiles(true)).toBe(true);
+
+    expect(printed()).toContain('b.event.json');
+    expect(printed()).toContain('--allow-failures');
+  });
+
+  test('fails when the directory cannot be read', async () => {
+    utils.getWorkingDirectory.mockReturnValue(path.join(directory, 'missing'));
+
+    expect(await ops.importEventsFromFiles(true)).toBe(false);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printError).toHaveBeenCalled();
+  });
+
+  test('a directory without *.event.json files says so, names the pattern, imports nothing and succeeds', async () => {
+    for (const name of fs.readdirSync(directory)) {
+      if (name.endsWith('.event.json')) fs.rmSync(path.join(directory, name));
+    }
+
+    expect(await ops.importEventsFromFiles()).toBe(true);
+
+    expect(event.importEvents).not.toHaveBeenCalled();
+    expect(printMessage).toHaveBeenCalledWith(
+      `No event files (*.event.json) found in ${directory}: nothing was imported.`,
+      'warn'
+    );
+  });
+
+  test('without -D the directory is the current one, and the message says so', async () => {
+    utils.getWorkingDirectory.mockReturnValue('.');
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-event-ops-'));
+    const here = process.cwd();
+    try {
+      process.chdir(empty);
+
+      expect(await ops.importEventsFromFiles()).toBe(true);
+    } finally {
+      process.chdir(here);
+      fs.rmSync(empty, { recursive: true, force: true });
+    }
+
+    expect(printMessage.mock.calls[0][0]).toContain(
+      'in the current directory: nothing was imported.'
+    );
+  });
+});
+
+describe('an import file that is not an export of events', () => {
+  const NOT_EXPORTS = [
+    ['{}', {}],
+    ['null', null],
+    ['a list', []],
+    ['a text', 'events'],
+    ['an event section that is null', { event: null }],
+    ['an event section that is a list', { event: [] }],
+    ['an event section that is a text', { event: 'x' }],
+  ];
+
+  test.each(NOT_EXPORTS)(
+    '%s: every import names the file, imports nothing and fails',
+    async (name, content) => {
+      utils.readJsonFile.mockReturnValue(content);
+
+      expect(await ops.importEventFromFile('f.json', A.id)).toBe(false);
+      expect(await ops.importEventFromFile('f.json', undefined, A.name)).toBe(
+        false
+      );
+      expect(await ops.importFirstEventFromFile('f.json')).toBe(false);
+      expect(await ops.importEventsFromFile('f.json')).toBe(false);
+
+      expect(event.importEvents).not.toHaveBeenCalled();
+      expect(printedErrors()).toHaveLength(4);
+      for (const message of printedErrors()) {
+        // a sentence about the file, not a message of the JavaScript engine
+        expect(message).toContain('The file f.json holds no events');
+        expect(message).not.toMatch(/Cannot (convert|read)|undefined/);
+      }
+    }
+  );
+
+  test('a valid export that holds no event is read as before', async () => {
+    utils.readJsonFile.mockReturnValue({ event: {} });
+
+    expect(await ops.importFirstEventFromFile('f.json')).toBe(false);
+
+    expect(printedErrors()).toEqual(['No events found in import data']);
   });
 });

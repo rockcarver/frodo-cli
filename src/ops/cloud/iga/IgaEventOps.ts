@@ -24,7 +24,6 @@ import {
 import { OperationRun } from '../../../utils/OperationRun';
 import { printable } from '../../../utils/PlainName';
 import * as EmailTemplate from '../../EmailTemplateOps';
-import { errorHandler } from '../../utils/OpsUtils';
 
 const {
   getTypedFilename,
@@ -392,11 +391,57 @@ export async function exportEventsToFiles(
 }
 
 /**
- * Import an event from file
+ * Reads an import file and checks that it is an export of events: valid JSON
+ * that holds an `event` object. Anything else (`{}`, `null`, a list, a text) is
+ * refused with a sentence that names the file, before anything is sent.
+ * @param {string} file import file name
+ * @returns {EventExportInterface} the content of the file
+ * @throws {FrodoError} if the file holds no `event` section
+ */
+function readImportFile(file: string): EventExportInterface {
+  const importData = readJsonFile(
+    getFilePath(file),
+    false
+  ) as EventExportInterface;
+  const events = importData?.event;
+  if (!events || typeof events !== 'object' || Array.isArray(events)) {
+    throw new FrodoError(
+      `The file ${file} holds no events: it is not an export of events (it has no "event" section)`
+    );
+  }
+  return importData;
+}
+
+/**
+ * The events of an import file that an import by id or by name selects: the
+ * event with the given id and the given name (each one only when it is given),
+ * which is the rule the library imports by.
+ * @param {EventExportInterface} importData the content of the import file
+ * @param {string} eventId The event ID
+ * @param {string} eventName The event name
+ * @returns {EventSkeleton[]} the selected events, none when the file holds no such event
+ */
+function selectedEvents(
+  importData: EventExportInterface,
+  eventId?: string,
+  eventName?: string
+): EventSkeleton[] {
+  return Object.values(importData.event).filter(
+    (event) =>
+      (!eventId || event.id === eventId) &&
+      (!eventName || event.name === eventName)
+  );
+}
+
+/**
+ * Import an event from file. The file must hold exactly one event with the
+ * id or the name: the library would import every event of that name, so a
+ * name that the file holds more than once is refused, with the count and the
+ * ids, before anything is sent.
  * @param {string} file import file name
  * @param {string} eventId The event ID
  * @param {string} eventName The event name
- * @param {boolean} allowFailures true to report events that could not be imported but still succeed. Default: false
+ * @param {boolean} allowFailures true to report an event that could not be imported but still succeed. Default: false
  * @param {EventImportOptions} options import options
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
@@ -409,53 +454,64 @@ export async function importEventFromFile(
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'event', allowFailures });
   const identifier = eventId || eventName;
-  let indicatorId;
+  let indicatorId: string;
   try {
-    const importData = readJsonFile(
-      getFilePath(file),
-      false
-    ) as EventExportInterface;
+    const importData = readImportFile(file);
+    // the library imports the events of the file that match and skips the others without a
+    // word, and its result cannot tell "the file holds no such event" from "the import failed".
+    // So the file is asked first.
+    const selected = selectedEvents(importData, eventId, eventName);
+    const which = eventId ? `with the id ${eventId}` : `named ${eventName}`;
+    if (selected.length === 0) {
+      throw new FrodoError(`No event ${which} found in the file ${file}`);
+    }
+    // one event is imported by -i or -n: a file that holds the id or the name more than once
+    // does not say which one is meant, and the library would import all of them
+    if (selected.length > 1) {
+      // a name is told apart by the id; an id that is held twice only by fixing the file
+      const remedy = eventId
+        ? 'An event id must be held once: fix the file'
+        : 'Import them all with -a, or name the one to import by its id (-i)';
+      throw new FrodoError(
+        `The file ${file} holds ${selected.length} events ${which} (ids: ${selected.map((e) => e.id).join(', ')}): nothing was imported. ${remedy}`
+      );
+    }
     indicatorId = createProgressIndicator(
       'determinate',
-      eventName
-        ? Object.values(importData.event).filter((e) => e.name === eventName)
-            .length
-        : 1,
-      `Importing event(s) ${identifier}...`
+      1,
+      `Importing event ${identifier}...`
     );
-    const imported = await importEvents(
+    const report = run.resultCallback<EventSkeleton>();
+    await importEvents(
       importData,
       eventId,
       eventName,
       options,
-      (error, event) => {
+      (error, imported) => {
         updateProgressIndicator(
           indicatorId,
           error
             ? `Error importing event ${identifier}`
             : `Imported event ${identifier}`
         );
-        run.resultCallback()(error, event);
+        report(error, imported);
       }
     );
-    if (imported.length === 0) {
-      throw new FrodoError(`Event ${identifier} not found.`);
-    }
     stopProgressIndicator(
       indicatorId,
       run.hasFailures
-        ? `Error(s) importing event(s) from file ${file}.`
-        : `Successfully imported event(s) from file ${file}.`,
+        ? `Error importing event ${identifier} from file ${file}.`
+        : `Successfully imported event ${identifier} from file ${file}.`,
       run.hasFailures ? 'fail' : 'success'
     );
     return run.finish();
   } catch (error) {
     stopProgressIndicator(
       indicatorId,
-      `Error importing event(s) from file ${file}`,
+      `Error importing event ${identifier} from file ${file}`,
       'fail'
     );
-    printError(error, `Error importing event(s) from file ${file}`);
+    printError(error, `Error importing event ${identifier} from file ${file}`);
     if (run.hasFailures) run.finish();
   }
   return false;
@@ -476,26 +532,33 @@ export async function importEventsFromFile(
   const run = new OperationRun({ unit: 'event', allowFailures });
   let indicatorId: string;
   try {
-    const importData = readJsonFile(
-      getFilePath(file),
-      false
-    ) as EventExportInterface;
+    const importData = readImportFile(file);
+    const count = Object.keys(importData.event).length;
+    if (count === 0) {
+      // a file that is an export and holds no event: there is nothing to import, and nothing is
+      printMessage(
+        `The file ${file} holds no events: nothing was imported.`,
+        'info'
+      );
+      return true;
+    }
     indicatorId = createProgressIndicator(
       'determinate',
-      Object.keys(importData.event).length,
+      count,
       `Importing events...`
     );
+    const report = run.resultCallback<EventSkeleton>();
     await importEvents(
       importData,
       undefined,
       undefined,
       options,
-      (error, event) => {
+      (error, imported) => {
         updateProgressIndicator(
           indicatorId,
-          error ? 'Error importing event' : `Imported event ${event.name}`
+          error ? 'Error importing event' : `Imported event ${imported.name}`
         );
-        run.resultCallback()(error, event);
+        report(error, imported);
       }
     );
     stopProgressIndicator(
@@ -533,8 +596,10 @@ export async function importEventsFromFiles(
       name.toLowerCase().endsWith('.event.json')
     );
     if (eventFiles.length === 0) {
+      // nothing to import is not a failure
+      // (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md)
       printMessage(
-        `No event files (*.evemt.json) found in ${directory === '.' ? 'the current directory' : directory}: nothing was imported.`,
+        `No event files (*.event.json) found in ${directory === '.' ? 'the current directory' : directory}: nothing was imported.`,
         'warn'
       );
       return true;
@@ -546,10 +611,7 @@ export async function importEventsFromFiles(
     );
     for (const file of eventFiles) {
       try {
-        const importData = readJsonFile(
-          getFilePath(file),
-          false
-        ) as EventExportInterface;
+        const importData = readImportFile(file);
         await importEvents(
           importData,
           undefined,
@@ -597,28 +659,35 @@ export async function importFirstEventFromFile(
   file: string,
   options: EventImportOptions = { deps: true }
 ): Promise<boolean> {
+  const run = new OperationRun({ unit: 'event' });
   const indicatorId = createProgressIndicator(
     'determinate',
     1,
     `Importing first event from file ${file}...`
   );
   try {
-    const importData = readJsonFile(
-      getFilePath(file),
-      false
-    ) as EventExportInterface;
+    const importData = readImportFile(file);
     const first = Object.values(importData.event)[0];
     if (!first) throw new FrodoError(`No events found in import data`);
+    // without an id the library would import every event of the file
     if (!first.id) {
       throw new FrodoError(`The first event of the file ${file} has no id`);
     }
-    await importEvents(importData, first.id, undefined, options, errorHandler);
+    await importEvents(
+      importData,
+      first.id,
+      undefined,
+      options,
+      run.resultCallback<EventSkeleton>()
+    );
     stopProgressIndicator(
       indicatorId,
-      `Successfully imported first event ${first.name} from file ${file}.`,
-      'success'
+      run.hasFailures
+        ? `Error importing first event ${first.name} from file ${file}.`
+        : `Successfully imported first event ${first.name} from file ${file}.`,
+      run.hasFailures ? 'fail' : 'success'
     );
-    return true;
+    return run.finish();
   } catch (error) {
     stopProgressIndicator(
       indicatorId,
@@ -626,6 +695,7 @@ export async function importFirstEventFromFile(
       'fail'
     );
     printError(error);
+    if (run.hasFailures) run.finish();
   }
   return false;
 }
