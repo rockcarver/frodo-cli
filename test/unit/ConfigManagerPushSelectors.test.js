@@ -3,7 +3,7 @@
  * functions (the options and their parsing are in ConfigManagerSelectors.test.js,
  * the hand-over of the value in ConfigManagerPushSelectorWiring.test.js).
  * `-i, --<type>-id` names the one object to push by its identifier; for the
- * types that have a name that can change (scripts, custom nodes, IGA workflows,
+ * types that have a name that can change (custom nodes, IGA workflows,
  * themes) `-n, --<type>-name` names it by its name:
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0057-options-of-the-configuration-commands.md
  * (options of the configuration commands). What these tests guard, per ops
@@ -64,7 +64,6 @@ const lib = {
     // the reader of the working directory asks the library whether a path is a path of a file set
     assertFileSetPath: () => {},
   },
-  script: { updateScript: jest.fn(async (id, data) => data) },
   authn: {
     node: {
       pushCustomNodesConfig: jest.fn(
@@ -106,8 +105,6 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractFrConfigDataToFile: jest.fn(),
 }));
 
-const { configManagerImportScripts } =
-  await import('../../src/configManagerOps/FrConfigScriptOps.ts');
 const { configManagerImportCustomNodes } =
   await import('../../src/configManagerOps/FrConfigCustomNodesOps.ts');
 const { configManagerImportIgaWorkflows } =
@@ -126,18 +123,6 @@ function put(relative, content) {
 }
 
 // ---- the files of the config folder ---------------------------------------
-
-/** A script of a realm: its config file and its text. The id is `id-<name>`. */
-function writeScript(realm, name, { id = `id-${name}` } = {}) {
-  put(`realms/${realm}/scripts/scripts-config/${id}.json`, {
-    _id: id,
-    name,
-    language: 'JAVASCRIPT',
-    context: 'AUTHENTICATION_TREE_DECISION_NODE',
-    script: { file: `scripts-content/CTX/${name}.js` },
-  });
-  put(`realms/${realm}/scripts/scripts-content/CTX/${name}.js`, `// ${name}`);
-}
 
 /** A custom node: its folder holds the file and the text. */
 function writeNode(id, displayName) {
@@ -158,8 +143,6 @@ function writeTheme(realm, id, name) {
   put(`realms/${realm}/themes/${name}/${name}.json`, { _id: id, name });
 }
 
-const updatedScripts = () =>
-  lib.script.updateScript.mock.calls.map(([id]) => id).sort();
 const importedNodes = () => pushedNodes.map((node) => node._id).sort();
 const updatedWorkflows = () =>
   lib.cloud.iga.workflow.updateWorkflow.mock.calls.map(([id]) => id).sort();
@@ -179,119 +162,6 @@ beforeEach(() => {
 
 afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
-});
-
-describe('push scripts -i', () => {
-  beforeEach(() => {
-    writeScript('alpha', 'One');
-    writeScript('alpha', 'Two');
-    // its id starts with the id of Two: an id selects by equality, not by prefix
-    writeScript('alpha', 'TwoMore');
-    // named like the id of One: an id is not a name
-    writeScript('alpha', 'id-One', { id: 'dec-1' });
-  });
-
-  test('pushes the script whose file has that id, and no other', async () => {
-    expect(
-      await configManagerImportScripts(
-        'alpha',
-        undefined,
-        undefined,
-        false,
-        'id-Two'
-      )
-    ).toBe(true);
-
-    expect(updatedScripts()).toEqual(['id-Two']);
-  });
-
-  test('does not read the id as a name: the script named like the id is not pushed by it', async () => {
-    expect(
-      await configManagerImportScripts(
-        'alpha',
-        undefined,
-        undefined,
-        false,
-        'id-One'
-      )
-    ).toBe(true);
-
-    expect(updatedScripts()).toEqual(['id-One']);
-  });
-
-  test('fails for an id that no file has, names the id and the realm, and pushes nothing', async () => {
-    expect(
-      await configManagerImportScripts(
-        'alpha',
-        undefined,
-        undefined,
-        false,
-        'id-Nope'
-      )
-    ).toBe(false);
-
-    expect(updatedScripts()).toEqual([]);
-    expect(everything()).toContain(
-      "Script with id 'id-Nope' not found in the script config of realm alpha"
-    );
-  });
-
-  test('fails whatever --allow-failures says: the one script that was asked for', async () => {
-    expect(
-      await configManagerImportScripts(
-        'alpha',
-        undefined,
-        undefined,
-        true,
-        'id-Nope'
-      )
-    ).toBe(false);
-  });
-
-  test('needs a single realm, like a name', async () => {
-    writeScript('bravo', 'Three');
-
-    expect(
-      await configManagerImportScripts(
-        undefined,
-        undefined,
-        undefined,
-        false,
-        'id-One'
-      )
-    ).toBe(false);
-
-    expect(everything()).toContain(
-      'For a named script, specify a single realm'
-    );
-    expect(updatedScripts()).toEqual([]);
-  });
-
-  test('an empty id selects nothing and is not found: it never means all scripts', async () => {
-    expect(
-      await configManagerImportScripts('alpha', undefined, undefined, false, '')
-    ).toBe(false);
-
-    expect(updatedScripts()).toEqual([]);
-  });
-
-  test('a name still selects by name (also the one that looks like an id), and no selector pushes every script', async () => {
-    await configManagerImportScripts('alpha', 'id-One');
-    expect(updatedScripts()).toEqual(['dec-1']);
-
-    lib.script.updateScript.mockClear();
-    await configManagerImportScripts('alpha', 'One');
-    expect(updatedScripts()).toEqual(['id-One']);
-
-    lib.script.updateScript.mockClear();
-    await configManagerImportScripts('alpha');
-    expect(updatedScripts()).toEqual([
-      'dec-1',
-      'id-One',
-      'id-Two',
-      'id-TwoMore',
-    ]);
-  });
 });
 
 describe('push custom-nodes -i', () => {
