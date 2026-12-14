@@ -5453,7 +5453,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps --modified-pro
         {
           "givenName": "Preston",
           "id": "managed/user/00acb2ec-2da1-45ed-9bbb-7e015b194031",
-          "mail": "PrestonTest@myfcpsk12.org",
+          "mail": "event.owner@example.com",
           "sn": "Hales",
           "userName": "PrestonTestHelpdesk",
         },
@@ -7198,7 +7198,7 @@ exports[`frodo iga event export "frodo iga event export --no-deps --modified-pro
         {
           "givenName": "Preston",
           "id": "managed/user/00acb2ec-2da1-45ed-9bbb-7e015b194031",
-          "mail": "PrestonTest@myfcpsk12.org",
+          "mail": "event.owner@example.com",
           "sn": "Hales",
           "userName": "PrestonTestHelpdesk",
         },
@@ -14313,7 +14313,7 @@ a {
         {
           "givenName": "Preston",
           "id": "managed/user/00acb2ec-2da1-45ed-9bbb-7e015b194031",
-          "mail": "PrestonTest@myfcpsk12.org",
+          "mail": "event.owner@example.com",
           "sn": "Hales",
           "userName": "PrestonTestHelpdesk",
         },
@@ -16022,7 +16022,7 @@ a {
         {
           "givenName": "Preston",
           "id": "managed/user/00acb2ec-2da1-45ed-9bbb-7e015b194031",
-          "mail": "PrestonTest@myfcpsk12.org",
+          "mail": "event.owner@example.com",
           "sn": "Hales",
           "userName": "PrestonTestHelpdesk",
         },
