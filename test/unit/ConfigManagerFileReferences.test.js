@@ -33,7 +33,7 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * ConfigManagerThemesFakeTenant.test.js runs a reference that leaves the folder, and one to a file that is not there, against the real command; `push schedules`, `push endpoints` and `push email-templates`
  * run through the file-set functions of the library, and the table of ConfigManagerObjectFoldersFakeTenant.test.js (and, for the
  * email templates, ConfigManagerStaticTypesFakeTenant.test.js) runs a reference that leaves the folder, and one to a file that
- * is not there, against the real command. The scripts of the mappings (S1 and S2 of `push connector-mappings`) are rows here again: the
+ * is not there, against the real command. The scripts of a folder of scripts (S10, `push scripts`) are not a row here either: `push scripts` runs through the file-set functions of the library, and the table of ConfigManagerScriptsFakeTenant.test.js runs a reference that leaves the folder, an absolute one, a placeholder, ten spellings of one that goes up (with a file planted where a read of each would land) and one to a file that is not there, against the real command. The scripts of the mappings (S1 and S2 of `push connector-mappings`) are rows here again: the
  * library reads them, and the CLI refuses a reference that leaves the folder before the library reads it, so the library's push
  * is a fake that reads the folders through the reader it is given, as the real one does (the real library is run in
  * ConfigManagerFileReferencesFakeTenant.test.js and ConfigManagerConnectorSideFakeTenant.test.js).
@@ -280,7 +280,7 @@ const { configManagerImportManagedObjects } =
   await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
 const { configManagerImportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
-const { configManagerImportScripts, importScriptFromFiles } =
+const { importScriptFromFiles } =
   await import('../../src/configManagerOps/FrConfigScriptOps.ts');
 const { configManagerImportJourneys } =
   await import('../../src/configManagerOps/FrConfigJourneysOps.ts');
@@ -536,40 +536,6 @@ const ROW_LIST = [
         'iga/workflows/w2/steps/s1/s1.js': 'OTHER-S9',
       },
       sent: 'OTHER-S9',
-    },
-  },
-  {
-    site: 'S10',
-    what: 'the script of a script, `push scripts`',
-    container: 'realms/alpha/scripts',
-    tree: (ref) => ({
-      'realms/alpha/scripts/scripts-config/s1.json': {
-        _id: 's1',
-        name: 's1',
-        script: { file: ref },
-      },
-    }),
-    run: (allowFailures) =>
-      configManagerImportScripts('alpha', undefined, undefined, allowFailures),
-    hostile: [up(1), up(2), upBackslash(2), ...colon(1)],
-    outcome: false,
-    control: {
-      ref: 'scripts-content/AUTHENTICATION_TREE_DECISION_NODE/s1.js',
-      files: [
-        'realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE/s1.js',
-      ],
-    },
-    missing: { ref: 'not-there.js', result: 'unreadable' },
-    others: {
-      tree: {
-        'realms/alpha/scripts/scripts-config/s2.json': {
-          _id: 's2',
-          name: 's2',
-          script: { file: 'scripts-content/OTHER/s2.js' },
-        },
-        'realms/alpha/scripts/scripts-content/OTHER/s2.js': 'OTHER-S10',
-      },
-      sent: 'OTHER-S10',
     },
   },
   {
@@ -927,7 +893,6 @@ const COLON_CONTROLS = {
 
 const TAKE_ALLOW_FAILURES = new Set([
   'S9',
-  'S10',
   'S15',
   'S16',
   'S17',
