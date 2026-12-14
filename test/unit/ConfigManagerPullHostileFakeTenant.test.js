@@ -40,7 +40,13 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 const REALMS = ['../escape', '../../escape', '..\\escape', '..', '..C:/escape'];
 
 const COMMANDS = [
-  { command: 'services', fakeOptions: { services: [] }, left: 'services' },
+  {
+    command: 'services',
+    fakeOptions: { services: [] },
+    left: 'services',
+    // the library's finding names the realm: the services are not pulled because no request is sent for it
+    refusal: 'it is not the name of a realm: a request is never sent for it',
+  },
   { command: 'journeys', fakeOptions: { trees: [] }, left: 'journeys' },
   {
     command: 'scripts',
