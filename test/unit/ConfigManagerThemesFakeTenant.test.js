@@ -186,12 +186,21 @@ add(
     args: ['pull', 'themes', 'alpha', '-n', 'Neo', '--allow-failures'],
   },
   {
+    id: 'themes pull: a theme is named, another theme of the realm has a number for an id',
+    args: ['pull', 'themes', 'alpha', '-n', 'Zion'],
+    world: { alpha: [theme('zion-id', 'Zion'), { _id: 5, name: 'Bad' }] },
+  },
+  {
     id: 'themes pull: the root realm of a Cloud tenant is named',
     args: ['pull', 'themes', '/'],
   },
   {
     id: 'themes pull: a theme is named in the root realm of a Cloud tenant',
     args: ['pull', 'themes', '/', '-n', 'Zion'],
+  },
+  {
+    id: 'themes pull: a theme is named by its id in the root realm of a Cloud tenant',
+    args: ['pull', 'themes', '/', '-i', 'zion-id'],
   },
   {
     id: 'themes pull: a realm that has no themes',
@@ -477,6 +486,15 @@ add(
     },
   },
   {
+    id: 'themes push: a theme is named, a folder next to it cannot be read and its name holds a control character',
+    args: ['push', 'themes', 'alpha', '-n', 'Zion'],
+    files: {
+      ...treeOf('alpha', [zion]),
+      'realms/alpha/themes/Bro\u001b[31mken/Bro\u001b[31mken.json':
+        '{ not json',
+    },
+  },
+  {
     id: 'themes push: the root realm of a Cloud tenant is named',
     args: ['push', 'themes', '/'],
     files: { ...everything, ...treeOf('root', [theme('root-id', 'Root')]) },
@@ -484,6 +502,17 @@ add(
   {
     id: 'themes push: the root realm of a Cloud tenant is named, and has no folder',
     args: ['push', 'themes', '/'],
+    files: treeOf('alpha', alpha),
+  },
+  {
+    id: 'themes push: a theme is named in the root realm of a Cloud tenant',
+    args: ['push', 'themes', '/', '-n', 'Zion'],
+    files: { ...everything, ...treeOf('root', [theme('root-id', 'Root')]) },
+  },
+  {
+    id: 'themes push: the ForgeOps root realm is named, and has no folder',
+    args: ['push', 'themes', '/'],
+    deploy: 'forgeops',
     files: treeOf('alpha', alpha),
   },
   {

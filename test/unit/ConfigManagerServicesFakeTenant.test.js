@@ -60,6 +60,22 @@ const bravoServices = () => [
 /** What the tenant holds, as `{ <realm>: [service] }`. */
 const defaultWorld = () => ({ alpha: alphaServices(), bravo: bravoServices() });
 
+/** The realm alpha with two services whose ids start alike (`email` and `email2`), each with a next descendent. */
+const alikeWorld = () => ({
+  alpha: [
+    service('email', {
+      body: { smtpPort: 1 },
+      nextDescendents: [descendent('one', 'T', { a: 1 })],
+    }),
+    service('email2', {
+      body: { smtpPort: 2 },
+      nextDescendents: [descendent('two', 'T', { b: 1 })],
+    }),
+    service('session', { body: { t: 1 } }),
+  ],
+  bravo: [],
+});
+
 /** The files of a service as a pull writes them: its JSON and the JSON of each next descendent. */
 function serviceFiles(realm, serviceData, { id = serviceData._id } = {}) {
   const base = `realms/${realm}/services`;
@@ -95,9 +111,8 @@ function fixtureRealm(realm) {
       const file = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(file);
       else
-        files[
-          path.posix.join('realms', path.relative(FIXTURE_REALMS, file))
-        ] = fs.readFileSync(file, 'utf8');
+        files[path.posix.join('realms', path.relative(FIXTURE_REALMS, file))] =
+          fs.readFileSync(file, 'utf8');
     }
   };
   walk(path.join(FIXTURE_REALMS, realm));
@@ -155,6 +170,17 @@ add(
   {
     id: 'services pull: a service by its id that the realm does not have',
     args: ['pull', 'services', 'alpha', '-i', 'session'],
+  },
+  {
+    id: 'services pull: a service is named, the id of another one of the realm starts with it',
+    args: ['pull', 'services', 'alpha', '-i', 'email'],
+    world: alikeWorld(),
+  },
+  {
+    id: 'services pull: a service is named, the id of another one of the realm starts with it and that one cannot be read',
+    args: ['pull', 'services', 'alpha', '-i', 'email'],
+    world: alikeWorld(),
+    fake: { failRequests: [{ method: 'GET', path: '/services/email2' }] },
   },
   {
     id: 'services pull: a service by its id that no realm has',
@@ -554,6 +580,40 @@ add(
     id: 'services push: a service by its id that no file holds, a file cannot be read',
     args: ['push', 'services', 'alpha', '-i', 'session'],
     files: { ...everything, 'realms/alpha/services/broken.json': '{ not json' },
+  },
+  {
+    id: 'services push: a service is named in other letters than the id of its file holds',
+    args: ['push', 'services', 'alpha', '-i', 'EMAIL'],
+    files: {
+      'realms/alpha/services/email.json': json({
+        _id: '',
+        _type: typeOf('email'),
+        smtpPort: 1,
+      }),
+    },
+  },
+  {
+    id: 'services push: a service is named, a file next to it cannot be read and its name holds a control character',
+    args: ['push', 'services', 'alpha', '-i', 'email'],
+    files: {
+      'realms/alpha/services/email.json': json({
+        _id: '',
+        _type: typeOf('email'),
+        smtpPort: 25,
+      }),
+      'realms/alpha/services/Bro\u001b[31mken.json': '{ not json',
+    },
+  },
+  {
+    id: 'services push: a service is named by a number, a file holds a number for the id of its type',
+    args: ['push', 'services', 'alpha', '-i', '5'],
+    files: {
+      'realms/alpha/services/five.json': json({
+        _id: '',
+        _type: { _id: 5 },
+        smtpPort: 1,
+      }),
+    },
   },
   {
     id: 'services push: the file of a service is named by its id, not like the id of its content',

@@ -441,6 +441,25 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
 }
 `;
 
+exports[`config pull and push of themes against a fake tenant themes pull: a theme is named by its id in the root realm of a Cloud tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
+The root realm of a Cloud tenant has no themes: nothing to pull for 'zion-id'.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes pull: a theme is named by its id in the root realm of a Cloud tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of themes against a fake tenant themes pull: a theme is named in the root realm of a Cloud tenant: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
@@ -457,6 +476,39 @@ exports[`config pull and push of themes against a fake tenant themes pull: a the
   "requests": [],
   "untouched": [],
   "written": {},
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes pull: a theme is named, another theme of the realm has a number for an id: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull themes'. This feature may change without notice.
+themes: the entry is not an object that holds an id that is a text (in the realm alpha)
+1 of 2 themes failed:
+  - (no id): the entry is not an object that holds an id that is a text (in the realm alpha)",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes pull: a theme is named, another theme of the realm has a number for an id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/ui/themerealm",
+  ],
+  "untouched": [],
+  "written": {
+    "realms/alpha/themes/Zion/Zion.json": "{
+  "_id": "zion-id",
+  "backgroundColor": "#fff",
+  "isDefault": false,
+  "linkedTrees": [],
+  "name": "Zion",
+  "primaryColor": "#324054"
+}
+",
+  },
 }
 `;
 
@@ -4306,6 +4358,139 @@ exports[`config pull and push of themes against a fake tenant themes push: a the
 }
 `;
 
+exports[`config pull and push of themes against a fake tenant themes push: a theme is named in the root realm of a Cloud tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+Theme named 'Zion' not found in the themes of realm '/'.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes push: a theme is named in the root realm of a Cloud tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/themes/Matrix/Matrix.json",
+    "realms/alpha/themes/Matrix/journeyHeader.html",
+    "realms/alpha/themes/Oracle/Oracle.json",
+    "realms/alpha/themes/Zion/Zion.json",
+    "realms/alpha/themes/Zion/accountFooter.html",
+    "realms/alpha/themes/Zion/accountFooterScriptTag/en.html",
+    "realms/alpha/themes/Zion/accountFooterScriptTag/fr.html",
+    "realms/alpha/themes/Zion/journeyFooter/en.html",
+    "realms/alpha/themes/Zion/journeyFooter/fr.html",
+    "realms/alpha/themes/Zion/journeyFooterScriptTag.html",
+    "realms/alpha/themes/Zion/journeyJustifiedContent/en.html",
+    "realms/bravo/themes/Neo/Neo.json",
+    "realms/bravo/themes/Neo/journeyFooter.html",
+    "realms/root/themes/Root/Root.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes push: a theme is named, a folder next to it cannot be read and its name holds a control character: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+The file realms/alpha/themes/Bro\\u001b[31mken/Bro\\u001b[31mken.json cannot be read as the JSON of a theme, and the theme that was named is in another file, so it was left alone.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes push: a theme is named, a folder next to it cannot be read and its name holds a control character: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/ui/themerealm #60420add14": {
+        "_id": "ui/themerealm",
+        "realm": {
+          "alpha": [
+            {
+              "_id": "zion-id",
+              "accountFooter": "<p>Zion account footer</p>
+",
+              "accountFooterScriptTag": {
+                "en": "PHNjcmlwdD56aW9uQWNjb3VudCgpPC9zY3JpcHQ+Cgo=",
+                "fr": "bm90IGJhc2U2NCEK",
+              },
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": {
+                "en": "<p>Zion footer</p>
+
+",
+                "fr": "<p>Pied de page</p>
+",
+              },
+              "journeyFooterScriptTag": "PHNjcmlwdD56aW9uKCk8L3NjcmlwdD4K",
+              "journeyHeader": "",
+              "journeyJustifiedContent": {
+                "en": "<p>Zion justified</p>
+",
+              },
+              "linkedTrees": [
+                "Login",
+              ],
+              "name": "Zion",
+              "primaryColor": "#324054",
+            },
+            {
+              "_id": "matrix-id",
+              "backgroundColor": "#fff",
+              "isDefault": false,
+              "journeyHeader": "<h1>Matrix</h1>",
+              "linkedTrees": [],
+              "name": "Matrix",
+              "primaryColor": "#00ff00",
+            },
+            {
+              "_id": "oracle-id",
+              "backgroundColor": "#000",
+              "isDefault": false,
+              "linkedTrees": [],
+              "name": "Oracle",
+              "primaryColor": "#324054",
+            },
+          ],
+          "bravo": [
+            {
+              "_id": "neo-id",
+              "backgroundColor": "#fff",
+              "isDefault": true,
+              "journeyFooter": "<p>Neo</p>",
+              "linkedTrees": [],
+              "name": "Neo",
+              "primaryColor": "#324054",
+            },
+          ],
+        },
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/ui/themerealm",
+    "PUT /openidm/config/ui/themerealm #60420add14",
+  ],
+  "untouched": [
+    "realms/alpha/themes/Bro[31mken/Bro[31mken.json",
+    "realms/alpha/themes/Zion/Zion.json",
+    "realms/alpha/themes/Zion/accountFooter.html",
+    "realms/alpha/themes/Zion/accountFooterScriptTag/en.html",
+    "realms/alpha/themes/Zion/accountFooterScriptTag/fr.html",
+    "realms/alpha/themes/Zion/journeyFooter/en.html",
+    "realms/alpha/themes/Zion/journeyFooter/fr.html",
+    "realms/alpha/themes/Zion/journeyFooterScriptTag.html",
+    "realms/alpha/themes/Zion/journeyJustifiedContent/en.html",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of themes against a fake tenant themes push: a theme of the tenant that has a file replaces the one of the tenant, the others stay: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.",
@@ -5114,6 +5299,37 @@ exports[`config pull and push of themes against a fake tenant themes push: one r
     "realms/alpha/themes/Zion/journeyJustifiedContent/en.html",
     "realms/bravo/themes/Neo/Neo.json",
     "realms/bravo/themes/Neo/journeyFooter.html",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes push: the ForgeOps root realm is named, and has no folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push themes'. This feature may change without notice.
+No themes to import: the folder './realms/root/themes' does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of themes against a fake tenant themes push: the ForgeOps root realm is named, and has no folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "realms/alpha/themes/Matrix/Matrix.json",
+    "realms/alpha/themes/Matrix/journeyHeader.html",
+    "realms/alpha/themes/Oracle/Oracle.json",
+    "realms/alpha/themes/Zion/Zion.json",
+    "realms/alpha/themes/Zion/accountFooter.html",
+    "realms/alpha/themes/Zion/accountFooterScriptTag/en.html",
+    "realms/alpha/themes/Zion/accountFooterScriptTag/fr.html",
+    "realms/alpha/themes/Zion/journeyFooter/en.html",
+    "realms/alpha/themes/Zion/journeyFooter/fr.html",
+    "realms/alpha/themes/Zion/journeyFooterScriptTag.html",
+    "realms/alpha/themes/Zion/journeyJustifiedContent/en.html",
   ],
   "written": {},
 }

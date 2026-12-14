@@ -283,7 +283,7 @@ describe('which commands have --allow-unresolved-esv', () => {
       .sort();
     const without = Object.keys(PUSH_COMMANDS_WITHOUT_THE_OPTION);
     const have = pushes.filter((name) => optionOf(byName.get(name)));
-    // 34 with the option: the 32 that push a file set, and apps, journeys and scripts, which write script text only
+    // 35 with the option: the 32 that push a file set, and apps, journeys and scripts, which write script text only
     expect(have).toHaveLength(35);
     expect(without).toHaveLength(13);
     expect(pushes).toHaveLength(48);
