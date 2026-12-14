@@ -659,9 +659,14 @@ export async function previewEventDelete(
 /**
  * Delete events.
  * @param {boolean} allowFailures true to report events that could not be deleted but still succeed. Default: false
+ * @param {boolean} dryRun true to show which events would be deleted and delete nothing. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
-export async function deleteEvents(allowFailures?: boolean): Promise<boolean> {
+export async function deleteEvents(
+  allowFailures?: boolean,
+  dryRun: boolean = false
+): Promise<boolean> {
+  if (dryRun) return printEventPlan();
   const spinnerId = createProgressIndicator(
     'indeterminate',
     undefined,

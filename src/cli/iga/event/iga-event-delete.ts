@@ -155,7 +155,7 @@ export default function setup() {
               ? 'Showing which events would be deleted...'
               : 'Deleting all events...'
           );
-          outcome = await deleteEvents(options.allowFailures);
+          outcome = await deleteEvents(options.allowFailures, options.dryRun);
         }
         if (!outcome) process.exitCode = 1;
       }
