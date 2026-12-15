@@ -118,6 +118,25 @@ describe('the five steps', () => {
     expect(SECURITY_WORKFLOW_HELP.endsWith(SECURITY_WORKFLOW_DOCS)).toBe(true);
   });
 
+  it('start after exactly one blank line, at every level that shows them', () => {
+    for (const [key, level] of [
+      ['security', '-h'],
+      ['security', '-hh'],
+      ['security', '-hhh'],
+      ['scan', '-hh'],
+      ['scan', '-hhh'],
+    ]) {
+      const text = helpAt(commands.get(key), level);
+      const before = text.slice(0, text.indexOf(SECURITY_WORKFLOW_HELP));
+      expect([key, level, before.endsWith('\n')]).toEqual([key, level, true]);
+      expect([key, level, /[^\n]\n\n$/.test(before)]).toEqual([
+        key,
+        level,
+        true,
+      ]);
+    }
+  });
+
   it('keep the commands of the group in their list, each with the line it had before', () => {
     const rows = helpAt(group, '-h').replace(/\s+/g, ' ');
     for (const row of [
@@ -182,6 +201,22 @@ describe('the notes of every command', () => {
       expect(helpAt(commands.get(key), '-h')).toContain(
         'Local: no tenant, writes nothing.'
       );
+  });
+
+  it('say that update and diff read the baseline file as well as the tenant', () => {
+    for (const key of ['baseline update', 'baseline diff'])
+      expect(helpAt(commands.get(key), '-h').replace(/\s+/g, ' ')).toContain(
+        'Reads the tenant and the baseline file'
+      );
+  });
+
+  it('say that accept needs a finding that the baseline holds, and that create comes first', () => {
+    const text = helpAt(commands.get('baseline accept'), '-h').replace(
+      /\s+/g,
+      ' '
+    );
+    expect(text).toContain('must already be in the baseline');
+    expect(text).toContain('frodo security baseline create comes first');
   });
 
   it('put the notes after the description that the command had, and in no list of commands', () => {
@@ -406,6 +441,55 @@ describe('the page of docs', () => {
       (span) => !resolveCommand([group], tokenize(span))
     );
     expect(wrong).toEqual([]);
+  });
+
+  /** The rows of the table of exit codes of a page: the code and what it says. */
+  function exitCodeRows(markdown) {
+    const section = markdown.split(/^## Exit codes$/m)[1] ?? '';
+    return new Map(
+      [...section.split(/^## /m)[0].matchAll(/^\| (\d) \| (.*) \|$/gm)].map(
+        (match) => [match[1], match[2]]
+      )
+    );
+  }
+
+  it('has the exit codes that the help names, and says about each what the help says', () => {
+    const rows = exitCodeRows(page());
+    expect([...rows.keys()]).toEqual(['0', '1', '2']);
+    const scan = commands.get('scan');
+    const helpText = [
+      SECURITY_WORKFLOW_HELP,
+      scan.description(),
+      ...scan.options.map((option) => option.description),
+    ].join('\n');
+    const named = [...helpText.matchAll(/(?:[Ee]xit(?: code)?|code) (\d)/g)];
+    expect(named.length).toBeGreaterThanOrEqual(3);
+    for (const [, code] of named) expect(rows.has(code)).toBe(true);
+    // the help says code 2 for a scan that looked at nothing, for a definition that is not loaded, and for
+    // incomplete coverage; code 1 is the finding at --fail-on
+    expect(rows.get('2')).toContain('no realm was scanned');
+    expect(rows.get('2')).toContain('--strict-catalogue');
+    expect(rows.get('2')).toContain('coverage was incomplete');
+    expect(rows.get('1')).toContain('--fail-on');
+    expect(rows.get('0')).toContain('--fail-on');
+    // every code that the prose of the page names is a row of its table
+    for (const [, code] of page().matchAll(/(?:exit(?: code)?|code) (\d)/gi))
+      expect(rows.has(code)).toBe(true);
+  });
+
+  it('says the same number of days as the help for how long an acceptance lasts', () => {
+    const daysIn = (text) =>
+      new Set(
+        [...text.replace(/\s+/g, ' ').matchAll(/\b(\d+)[ -]days?\b/g)].map(
+          (match) => match[1]
+        )
+      );
+    const helpText = [
+      SECURITY_WORKFLOW_HELP,
+      helpAt(commands.get('baseline accept'), '-hhh'),
+    ].join('\n');
+    expect([...daysIn(helpText)]).toEqual(['90']);
+    expect([...daysIn(page())]).toEqual(['90']);
   });
 
   it('says that the commands are experimental, and says what a first scan does', () => {
