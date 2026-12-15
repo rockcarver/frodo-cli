@@ -57,8 +57,8 @@ baseline update and baseline accept write it.
      frodo security baseline accept -i <finding-id> -b <file> --reason <text>
      --owner <who>. The acceptance ends after 90 days unless --expires gives
      a date.
-  4. Routine, for example in CI: scan again. Only a new or reopened finding
-     at or above --fail-on fails it.
+  4. Routine, for example in CI: scan again. Of the findings, only a new or
+     reopened one at or above --fail-on makes it exit 1.
   5. After a review: frodo security baseline diff shows what changed and
      writes nothing; frodo security baseline update writes the baseline (new
      findings become known; --prune drops the resolved ones). Do not run

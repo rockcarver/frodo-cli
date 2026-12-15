@@ -6,7 +6,7 @@ exports[`CLI help interface for 'security baseline update' should be expected en
 [Experimental] Update an existing baseline from a current security scan. Without
 a realm, every realm is scanned and updated; with a realm, only that one.
 
-Reads the tenant. Writes the baseline file.
+Reads the tenant and the baseline file. Writes the baseline file.
 
 Where this fits: run it only after frodo security baseline diff and a review,
 not blindly in CI. Every finding of the scan becomes known, also a reopened one,
