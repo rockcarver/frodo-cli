@@ -764,6 +764,27 @@ not observed on a platform. See
 and
 [a command that runs many operations runs them all, then fails if any failed](https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0040-a-command-that-runs-many-operations-runs-them-all-then-fails-if-any-failed.md).
 
+What `service delete` does when something fails, for the services of a realm
+(`-g` keeps its own delete): every service is one operation, named
+`<realm>/<service>` (`root/<service>` in the root realm), and one that cannot
+be read or deleted does not stop the others. The command prints one summary of
+what failed and exits with code 1 if any failed. A service whose id, or the type
+or id of one of its next descendents, is not a plain name (a slash, a `..`, a
+`?`, a `#`, a `%`, a `;`, a control character, a text direction control or an
+invisible separator in it, among others) is never deleted: no delete request is
+sent for it, and it counts as one failed service, however many of its next
+descendents are not plain. `--allow-failures` keeps the exit code at 0 for a
+service that could not be read or deleted, and for such an id in a delete of all
+services (`-a`); it never does for a service that is not in the realm, and
+never for such an id in a delete that names the service with `-i`. A dry run
+(`-d`) does not depend on `--allow-failures`: it exits with code 1 for a service
+that is not in the realm, that cannot be read or that has such an id, also with
+it. On a terminal, `-a` shows the plan before it asks; a plan that shows such an
+id stops before the question, says that nothing was asked and nothing was
+deleted, and exits with code 1. `-y` deletes the other services and counts
+these as failed, and `-i` deletes one of the others. With `-i` only the named
+service counts: another service of the realm that cannot be read is a warning.
+
 **New command: `frodo idm locale delete`** deletes one IDM UI locale, or all of
 them. Before, a locale was
 deleted with `frodo idm delete -i uilocale/en`, which stays as it is: it deletes
