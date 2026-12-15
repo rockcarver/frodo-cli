@@ -12,6 +12,12 @@ Deliberately covers only read-only verbs (list/describe/validate) against
 every IDM tenant -- never `install`, which is irreversible on a shared
 session tenant (per this session's own design decision when the command
 was first built).
+
+The commands as recorded, each with the recording identity it is pinned to:
+
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=<host> FRODO_TEST_NAME=0 frodo feature list
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=<host> FRODO_TEST_NAME=0_i frodo feature describe -i groups
+FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=<host> FRODO_TEST_NAME=0_i frodo feature validate -i groups
 */
 import {
   assertNoPollyReplayError,
@@ -24,6 +30,7 @@ import {
 import { connection as c } from './utils/TestConfig';
 
 process.env['FRODO_MOCK'] ||= '1';
+// Each FRODO_TEST_NAME below pins the recording identity to the id derived from the command as it was recorded; test/e2e/README.md ("The pin is checked") says what a pin is.
 const isRecording = isRecordingMode();
 
 const env = getEnv(c);
@@ -38,21 +45,21 @@ describe('frodo feature (list/describe/validate)', () => {
 
   test(`"frodo feature list": should list tenant-configuration features`, async () => {
     const CMD = `frodo feature list`;
-    const { stdout, stderr } = await execWithRecordingProgress(CMD, env, isRecording);
+    const { stdout, stderr } = await execWithRecordingProgress(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0' } }, isRecording);
     expect(assertNoPollyReplayError(stdout, CMD)).toMatchSnapshot();
     expect(assertNoPollyReplayError(stderr, CMD)).toMatchSnapshot();
   });
 
   test(`"frodo feature describe -i groups": should describe the groups feature`, async () => {
     const CMD = `frodo feature describe -i groups`;
-    const { stdout, stderr } = await execWithRecordingProgress(CMD, env, isRecording);
+    const { stdout, stderr } = await execWithRecordingProgress(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_i' } }, isRecording);
     expect(assertNoPollyReplayError(stdout, CMD)).toMatchSnapshot();
     expect(assertNoPollyReplayError(stderr, CMD)).toMatchSnapshot();
   });
 
   test(`"frodo feature validate -i groups": should report already-installed as invalid to (re-)install`, async () => {
     const CMD = `frodo feature validate -i groups`;
-    const { stdout, stderr } = await execWithRecordingProgress(CMD, env, isRecording);
+    const { stdout, stderr } = await execWithRecordingProgress(CMD, { ...env, env: { ...env.env, FRODO_TEST_NAME: '0_i' } }, isRecording);
     expect(assertNoPollyReplayError(stdout, CMD)).toMatchSnapshot();
     expect(assertNoPollyReplayError(stderr, CMD)).toMatchSnapshot();
   });
