@@ -93,6 +93,12 @@ const ENTITIES = withIds({
         schema: { type: 'object', properties: {} },
         onCreate: { type: 'text/javascript', source: 'object.created = true;' },
       },
+      // an object without a script is written to the managed folder itself, not to a folder of its own
+      {
+        ...STAMP,
+        name: 'alpha_role',
+        schema: { type: 'object', properties: {} },
+      },
     ],
   },
   [`mapping/${MAPPING_NAME}`]: {
@@ -279,6 +285,7 @@ suite('-M, --modified-properties of the exports of IDM configuration', () => {
       ['-i', 'managed'],
       [
         'managed/managed.idm.json',
+        'managed/alpha_role.managed.json',
         'managed/alpha_user/alpha_user.managed.json',
       ],
     ],
@@ -295,6 +302,7 @@ suite('-M, --modified-properties of the exports of IDM configuration', () => {
       ['-A', '-D', 'out'],
       [
         'out/managed/managed.idm.json',
+        'out/managed/alpha_role.managed.json',
         'out/managed/alpha_user/alpha_user.managed.json',
         `out/mapping/${MAPPING_FILE}.mapping.json`,
         'out/provisioner.openicf/zion.idm.json',
@@ -321,6 +329,7 @@ suite('-M, --modified-properties of the exports of IDM configuration', () => {
       ['-A', '--global-only', '-D', 'out'],
       [
         'out/global/idm/managed/managed.idm.json',
+        'out/global/idm/managed/alpha_role.managed.json',
         'out/global/idm/managed/alpha_user/alpha_user.managed.json',
         'out/global/idm/provisioner.openicf/zion.idm.json',
         'out/global/idm/script.idm.json',
