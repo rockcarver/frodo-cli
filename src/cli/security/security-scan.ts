@@ -4,11 +4,30 @@ import { getTokens } from '../../ops/AuthenticateOps';
 import { scanSecurity } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
-import { FrodoCommand } from '../FrodoCommand';
+import {
+  FrodoCommand,
+  isExpandedHelpRequested,
+  isFullHelpRequested,
+} from '../FrodoCommand';
+import {
+  SECURITY_WORKFLOW_HELP,
+  securityDescription,
+} from './SecurityWorkflowHelp.js';
 
 const BASELINE_HELP =
   'Baseline file to compare. Default: .frodo/security-scan/<connection alias or host>.baseline.json, which is refused when it was made for another host or deployment type; a file named here only gets a warning.';
 const risks = ['critical', 'high', 'medium', 'low', 'review', 'info'];
+
+/**
+ * The five steps, from `-hh` on. They come after the usage examples of `-hhh`, which end in a blank line;
+ * at `-hh` the options end the help and one blank line is added.
+ */
+function workflowHelp(): string {
+  if (!isExpandedHelpRequested()) return '';
+  return isFullHelpRequested()
+    ? SECURITY_WORKFLOW_HELP
+    : `\n${SECURITY_WORKFLOW_HELP}`;
+}
 
 export default function setup() {
   const program = new FrodoCommand('frodo security scan');
@@ -18,8 +37,11 @@ export default function setup() {
       'Scan security posture. Without a realm, every realm is scanned; with a realm, only that one.'
     )
     .description(
-      'Scan security posture. Without a realm, every realm is scanned; with a realm, only that one.\n\n' +
-        'A scan in which no realm could be scanned exits with code 2, also with --allow-failures: a run that looked at nothing says nothing about security. A realm that failed while another was scanned is forgiven by --allow-failures.'
+      securityDescription(
+        'Scan security posture. Without a realm, every realm is scanned; with a realm, only that one.\n\n' +
+          'A scan in which no realm could be scanned exits with code 2, also with --allow-failures: a run that looked at nothing says nothing about security. A realm that failed while another was scanned is forgiven by --allow-failures.',
+        'scan'
+      )
     )
     .usesRealm()
     .addOption(
@@ -86,6 +108,7 @@ export default function setup() {
           `  $ frodo security scan --json -b ${s.securityBaselineFile} ${s.connId}\n`
         )
     )
+    .addHelpText('after', workflowHelp)
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

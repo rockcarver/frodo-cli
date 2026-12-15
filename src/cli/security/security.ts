@@ -1,13 +1,29 @@
-import { FrodoStubCommand } from '../FrodoCommand';
+import { FrodoStubCommand, isFullHelpRequested } from '../FrodoCommand';
 import BaselineCmd from './security-baseline.js';
 import ChecksCmd from './security-checks.js';
 import DescribeCmd from './security-describe.js';
 import ScanCmd from './security-scan.js';
+import {
+  SECURITY_WORKFLOW_HELP,
+  securityDescription,
+} from './SecurityWorkflowHelp.js';
+
+const DESCRIPTION = 'Inspect security posture.';
+
+/**
+ * The five steps, at every level. A group's help ends without a line break, so two are needed to leave a blank
+ * line; at `-hhh` the environment variables end in one already.
+ */
+function workflowHelp(): string {
+  return `${isFullHelpRequested() ? '\n' : '\n\n'}${SECURITY_WORKFLOW_HELP}`;
+}
 
 export default function setup() {
   const program = new FrodoStubCommand('security')
-    .description('Inspect security posture.')
-    .withStability('experimental');
+    .summary(DESCRIPTION)
+    .description(securityDescription(DESCRIPTION, 'security'))
+    .withStability('experimental')
+    .addHelpText('after', workflowHelp);
   program.addCommand(ScanCmd().name('scan'));
   program.addCommand(DescribeCmd().name('describe'));
   program.addCommand(BaselineCmd().name('baseline'));
