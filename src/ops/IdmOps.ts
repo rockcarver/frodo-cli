@@ -299,8 +299,9 @@ function assertIdmExport(
 
 /**
  * Export an IDM configuration object as IDM serves it: only the configuration object, without the
- * `idm` wrapper, without metadata and with the scripts inline (nothing is extracted). Import it
- * with `importRawConfigEntityFromFile`.
+ * `idm` wrapper, without metadata, revision and modified properties (this export has no option to
+ * keep them) and with the scripts inline (nothing is extracted). Import it with
+ * `importRawConfigEntityFromFile`.
  * @param {string} id the desired configuration object
  * @param {string} file optional export file name. Default: `<id>.json`, see {@link getRawConfigEntityFilename}
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
@@ -319,9 +320,7 @@ export async function exportRawConfigEntityToFile(
     saveJsonToFile(
       entity,
       getFilePath(file || getRawConfigEntityFilename(id), true),
-      false,
-      true,
-      true
+      false
     );
     return true;
   } catch (error) {
@@ -544,6 +543,7 @@ export async function exportAllConfigEntitiesToFiles(
   }
   return false;
 }
+
 /**
  * Result callback for the imports of one config entity: the library reports the entity (or the
  * error that names it) to it. A failure is printed and remembered, so that the function can
