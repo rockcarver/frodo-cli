@@ -287,6 +287,18 @@ describe('frodo idm export -A', () => {
   });
 });
 
+describe('the options that cannot be combined', () => {
+  // https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0032-mutually-exclusive-options-are-declared-and-never-contradict-a-requirement.md
+  // (declared on both options; one side is enough for the parser, so only this test notices a missing side)
+  test('-M and --raw each name the other', () => {
+    const { options } = setup();
+    const named = (long) => options.find((o) => o.long === long).conflictsWith;
+
+    expect(named('--modified-properties')).toEqual(['raw']);
+    expect(named('--raw')).toContain('modifiedProperties');
+  });
+});
+
 describe('the login and the options that cannot be combined', () => {
   test.each([
     [['-i', 'sync', '-M']],
