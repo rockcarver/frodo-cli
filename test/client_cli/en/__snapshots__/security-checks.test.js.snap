@@ -5,6 +5,13 @@ exports[`CLI help interface for 'security checks' should be expected english 1`]
 
 [Experimental] Inspect and validate security catalogue definitions.
 
+Local: no tenant, writes nothing.
+
+Where this fits: the checks are what frodo security scan looks for. These
+commands need no connection: they list the checks, describe one, show the
+catalogue versions, and validate your own layer files. Use them before a scan,
+or to understand a finding.
+
 Options:
   -h, --help        Help
   -hh, --help-more  Help with all options.

@@ -7,6 +7,13 @@ exports[`CLI help interface for 'security describe' should be expected english 1
 Without a realm, every realm is searched for the finding; with a realm, only
 that one.
 
+Reads the tenant, because it scans again; writes nothing.
+
+Where this fits: run it after frodo security scan, for one finding at a time, to
+decide whether to fix the finding in the tenant or to accept the risk with frodo
+security baseline accept. Do not confuse it with frodo security checks describe,
+which describes a check.
+
 Arguments:
   host                       AM base URL, e.g.: https://cdk.iam.example.com/am.
                              To use a connection profile, just specify a unique

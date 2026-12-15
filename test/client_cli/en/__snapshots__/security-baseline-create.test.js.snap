@@ -6,6 +6,14 @@ exports[`CLI help interface for 'security baseline create' should be expected en
 [Experimental] Create a baseline from a current security scan. Without a realm,
 the baseline holds every realm; with a realm, only that one.
 
+Reads the tenant. Writes the baseline file, a new one: an existing file is never
+replaced.
+
+Where this fits: run it once, after frodo security scan and a first look at what
+it found: every finding of that scan becomes known. From then on frodo security
+scan compares with the file, and frodo security baseline accept records a
+decision about one finding.
+
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
                             To use a connection profile, just specify a unique

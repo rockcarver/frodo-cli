@@ -6,6 +6,14 @@ exports[`CLI help interface for 'security baseline update' should be expected en
 [Experimental] Update an existing baseline from a current security scan. Without
 a realm, every realm is scanned and updated; with a realm, only that one.
 
+Reads the tenant. Writes the baseline file.
+
+Where this fits: run it only after frodo security baseline diff and a review,
+not blindly in CI. Every finding of the scan becomes known, also a reopened one,
+and an acceptance that has expired is dropped. --prune also drops the resolved
+findings of the scanned realm. It needs a baseline: frodo security baseline
+create comes first.
+
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
                             To use a connection profile, just specify a unique

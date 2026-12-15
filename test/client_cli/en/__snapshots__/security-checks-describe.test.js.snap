@@ -5,6 +5,12 @@ exports[`CLI help interface for 'security checks describe' should be expected en
 
 [Experimental] Describe a security check and its inline tests.
 
+Local: no tenant, writes nothing.
+
+Where this fits: explains one check from frodo security checks list. It
+describes a check; frodo security describe describes a finding that a scan
+reported.
+
 Arguments:
   id                        Security check id.
 

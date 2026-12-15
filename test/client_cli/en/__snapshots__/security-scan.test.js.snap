@@ -10,6 +10,13 @@ A scan in which no realm could be scanned exits with code 2, also with
 --allow-failures: a run that looked at nothing says nothing about security. A
 realm that failed while another was scanned is forgiven by --allow-failures.
 
+Reads the tenant, and the baseline file if there is one; writes nothing.
+
+Where this fits: this is where you start, and what you repeat. Without a
+baseline, every finding is new. Decide about a finding with frodo security
+describe, and keep your decisions in a baseline: frodo security baseline create
+first, then frodo security baseline accept. Add -hh to see the whole workflow.
+
 Arguments:
   host                       AM base URL, e.g.: https://cdk.iam.example.com/am.
                              To use a connection profile, just specify a unique

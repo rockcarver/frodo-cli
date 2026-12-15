@@ -5,6 +5,12 @@ exports[`CLI help interface for 'security checks status' should be expected engl
 
 [Experimental] Show security catalogue versions, hashes, and coverage.
 
+Local: no tenant, writes nothing.
+
+Where this fits: shows the catalogue version, the tool versions, and what is
+loaded and covered: the state that frodo security scan runs with. For each
+check, see frodo security checks list.
+
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic
                             mitigation plans. (default: false)

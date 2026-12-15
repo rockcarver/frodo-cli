@@ -5,6 +5,11 @@ exports[`CLI help interface for 'security checks validate' should be expected en
 
 [Experimental] Validate customer layers and run inline mitigation simulations.
 
+Local: no tenant, writes nothing.
+
+Where this fits: run it on your own layer files before frodo security scan loads
+them with --catalogue; frodo security checks list shows what is loaded.
+
 Arguments:
   files             Customer check or layer JSON files.
 

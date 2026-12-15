@@ -5,6 +5,14 @@ exports[`CLI help interface for 'security baseline' should be expected english 1
 
 [Experimental] Create, compare, update, and accept security baselines.
 
+Only create, update and accept write the baseline file; diff reads the tenant
+and the file, and writes nothing.
+
+Where this fits: the baseline is the saved list of what you already know and
+decided about the findings. Start with frodo security baseline create, after a
+first frodo security scan, and keep it up to date with frodo security baseline
+update, after frodo security baseline diff.
+
 Options:
   -h, --help        Help
   -hh, --help-more  Help with all options.

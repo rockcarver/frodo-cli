@@ -5,6 +5,14 @@ exports[`CLI help interface for 'security' should be expected english 1`] = `
 
 [Experimental] Inspect security posture.
 
+Scan, describe and baseline diff read the tenant and write nothing; the checks
+commands are local. Only baseline create, update and accept write a file, the
+baseline.
+
+Where this fits: this is the start. Run frodo security scan first, then follow
+the workflow below. What a scan looks for is shown by frodo security checks
+list.
+
 Options:
   -h, --help        Help
   -hh, --help-more  Help with all options.
@@ -30,5 +38,33 @@ Utilities:
   help              display help for command
 
 
-Run without a sub-command to enter interactive mode."
+Run without a sub-command to enter interactive mode.
+
+Workflow:
+
+scan reads the tenant and compares it with the baseline. The baseline is the
+saved list of what you already know and decided; only baseline create,
+baseline update and baseline accept write it.
+
+  1. Scan: frodo security scan <connection> [realm]. Without a realm, every
+     realm is scanned. Without a baseline, every finding is new. Exit code 1
+     reports a new or reopened finding at or above --fail-on (default high),
+     exit code 2 reports incomplete coverage; the guide lists every case.
+  2. Decide, per finding: frodo security describe -i <finding-id> <connection>
+     shows it in full. Fix the finding in the tenant, or accept the risk.
+  3. Record what you know: frodo security baseline create makes every finding
+     of the scan known. For each finding that you accept, run
+     frodo security baseline accept -i <finding-id> -b <file> --reason <text>
+     --owner <who>. The acceptance ends after 90 days unless --expires gives
+     a date.
+  4. Routine, for example in CI: scan again. Only a new or reopened finding
+     at or above --fail-on fails it.
+  5. After a review: frodo security baseline diff shows what changed and
+     writes nothing; frodo security baseline update writes the baseline (new
+     findings become known; --prune drops the resolved ones). Do not run
+     update blindly in CI.
+
+Full guide:
+  https://github.com/rockcarver/frodo-cli/blob/main/docs/SECURITY_WORKFLOW.md
+"
 `;
