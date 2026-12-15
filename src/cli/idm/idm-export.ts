@@ -64,6 +64,14 @@ export default function setup() {
     )
     .addOption(
       new Option(
+        '-M, --modified-properties',
+        'Include modified properties in export (e.g. lastModifiedDate, lastModifiedBy, createdBy, creationDate, etc.)'
+      )
+        .default(false, 'false')
+        .conflicts(['raw'])
+    )
+    .addOption(
+      new Option(
         '-x, --no-extract',
         'Do not extract and save idm scripts and save to separate files. Cannot be used with -a.'
       ).default(true, 'true')
@@ -71,8 +79,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-r, --raw',
-        'Export the configuration object as IDM serves it, without the "idm" wrapper and without metadata, and with the scripts left inline, as with -x. The file is named <id>.json unless -f is given. Import it with "idm import --raw". Requires -i. Cannot be used with -a, -A or -e.'
-      ).conflicts(['all', 'allSeparate', 'entitiesFile'])
+        'Export the configuration object as IDM serves it, without the "idm" wrapper and without metadata, and with the scripts left inline, as with -x. The file is named <id>.json unless -f is given. Import it with "idm import --raw". Requires -i. Cannot be used with -a, -A, -e or -M.'
+      ).conflicts(['all', 'allSeparate', 'entitiesFile', 'modifiedProperties'])
     )
     .addHelpText(
       'after',
@@ -126,7 +134,8 @@ export default function setup() {
                 options.entityId,
                 options.file,
                 options.metadata,
-                options.extract
+                options.extract,
+                options.modifiedProperties
               );
           if (!outcome) process.exitCode = 1;
           // --all -a
@@ -141,7 +150,8 @@ export default function setup() {
             options.file,
             options.entitiesFile,
             options.metadata,
-            options.allowFailures
+            options.allowFailures,
+            options.modifiedProperties
           );
           if (!outcome) process.exitCode = 1;
           await warnAboutOfflineConnectorServers();
@@ -167,7 +177,8 @@ export default function setup() {
             options.entitiesFile,
             options.metadata,
             options.extract,
-            options.allowFailures
+            options.allowFailures,
+            options.modifiedProperties
           );
           if (!outcome) process.exitCode = 1;
           await warnAboutOfflineConnectorServers();

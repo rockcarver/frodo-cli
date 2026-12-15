@@ -197,13 +197,15 @@ export async function describeScope(
  * @param {string} scopeName The scope name
  * @param {string} file file name
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
+ * @param {boolean} keepModifiedProperties true to keep modified properties, otherwise delete them. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function exportScopeToFile(
   scopeId?: string,
   scopeName?: string,
   file?: string,
-  includeMeta: boolean = true
+  includeMeta: boolean = true,
+  keepModifiedProperties: boolean = false
 ): Promise<boolean> {
   const identifier = scopeId || scopeName;
   const indicatorId = createProgressIndicator(
@@ -224,7 +226,13 @@ export async function exportScopeToFile(
       indicatorId,
       `Saving ${identifier} to ${filePath}...`
     );
-    saveJsonToFile(exportData, filePath, includeMeta);
+    saveJsonToFile(
+      exportData,
+      filePath,
+      includeMeta,
+      false,
+      keepModifiedProperties
+    );
     stopProgressIndicator(
       indicatorId,
       `Exported scope ${identifier} to file`,
@@ -246,11 +254,13 @@ export async function exportScopeToFile(
  * Export all scopes to file
  * @param {string} file file name
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
+ * @param {boolean} keepModifiedProperties true to keep modified properties, otherwise delete them. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function exportScopesToFile(
   file: string,
-  includeMeta: boolean = true
+  includeMeta: boolean = true,
+  keepModifiedProperties: boolean = false
 ): Promise<boolean> {
   try {
     const exportData = await exportScopes();
@@ -258,7 +268,13 @@ export async function exportScopesToFile(
     if (typeof file !== 'string' || !file) {
       file = getTypedFilename(`allScopes`, 'scope');
     }
-    saveJsonToFile(exportData, getFilePath(file, true), includeMeta);
+    saveJsonToFile(
+      exportData,
+      getFilePath(file, true),
+      includeMeta,
+      false,
+      keepModifiedProperties
+    );
     return true;
   } catch (error) {
     printError(error, `Error exporting scopes to file`);
@@ -294,11 +310,13 @@ function byIdThenName(a: ScopeSkeleton, b: ScopeSkeleton): number {
  * `allowFailures` says.
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} allowFailures true to report scopes that could not be exported but still succeed. Default: false
+ * @param {boolean} keepModifiedProperties true to keep modified properties, otherwise delete them. Default: false
  * @returns {Promise<boolean>} true if successful, false otherwise
  */
 export async function exportScopesToFiles(
   includeMeta: boolean = true,
-  allowFailures: boolean = false
+  allowFailures: boolean = false,
+  keepModifiedProperties: boolean = false
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'scope', allowFailures });
   try {
@@ -322,7 +340,14 @@ export async function exportScopesToFiles(
           run.recordFailure(printable(scope.name), new Error(reason));
           continue;
         }
-        saveToFile('scope', scope, 'id', getFilePath(file, true), includeMeta);
+        saveToFile(
+          'scope',
+          scope,
+          'id',
+          getFilePath(file, true),
+          includeMeta,
+          keepModifiedProperties
+        );
         written.set(key, { name: scope.name, file });
         run.recordSuccess();
       } catch (error) {

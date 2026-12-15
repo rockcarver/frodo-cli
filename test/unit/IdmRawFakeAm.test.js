@@ -208,6 +208,50 @@ suite('idm export and import of raw configuration objects', () => {
     );
 
     it(
+      'leaves out the modified properties as well as the revision',
+      async () => {
+        const server = await tenant({
+          zion: {
+            _id: 'zion',
+            _rev: '9',
+            name: 'zion',
+            // IDM and the Identity Cloud console write these into a configuration object
+            lastModifiedBy: 'neo',
+            lastModifiedDate: '2026-12-01T10:00:00.000Z',
+            createdBy: 'morpheus',
+            creationDate: '2026-11-01T10:00:00.000Z',
+          },
+        });
+
+        const { code } = await idm('export', server, ['-i', 'zion', '--raw']);
+
+        expect(code).toBe(0);
+        expect(read('zion.json')).toEqual({ _id: 'zion', name: 'zion' });
+      },
+      TIMEOUT
+    );
+
+    it(
+      'refuses -M, which has nothing to keep the modified properties with, and writes nothing',
+      async () => {
+        const server = await tenant();
+
+        const { code, stderr } = await idm('export', server, [
+          '-i',
+          'sync',
+          '--raw',
+          '-M',
+        ]);
+
+        expect(stderr).toMatch(/cannot be used with option/);
+        expect(code).toBe(1);
+        expect(fs.readdirSync(work)).toEqual([]);
+        expect(written()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    it(
       'names the file of an id with a slash the way the IDM conf directory does',
       async () => {
         const server = await tenant();

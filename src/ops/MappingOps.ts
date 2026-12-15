@@ -643,13 +643,15 @@ export function extractMappingScriptsToDirectory(
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} extract true to extract idm scripts, false otherwise. Default: false
  * @param {OperationRun} run Optional. When given, every legacy mapping and the file that lists them are one operation of the run: a failure is printed and recorded and the others are still written. Without it the first failure is thrown.
+ * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  */
 export function writeSyncJsonToDirectory(
   sync: SyncSkeleton,
   directory: string = 'sync',
   includeMeta: boolean = true,
   extract: boolean = false,
-  run?: OperationRun
+  run?: OperationRun,
+  keepModifiedProperties: boolean = false
 ) {
   // one operation of the run, or just the operation when there is no run
   const attempt = (name: string, operation: () => void) => {
@@ -678,10 +680,22 @@ export function writeSyncJsonToDirectory(
         )
       ) {
         mappingPaths.push(
-          extractDataToFile(mapping, `${mapping.name}/${fileName}`, directory)
+          extractDataToFile(
+            mapping,
+            `${mapping.name}/${fileName}`,
+            directory,
+            keepModifiedProperties
+          )
         );
       } else {
-        mappingPaths.push(extractDataToFile(mapping, fileName, directory));
+        mappingPaths.push(
+          extractDataToFile(
+            mapping,
+            fileName,
+            directory,
+            keepModifiedProperties
+          )
+        );
       }
     });
   }
@@ -692,7 +706,8 @@ export function writeSyncJsonToDirectory(
       sync,
       '_id',
       getFilePath(`${directory}/sync.idm.json`, true),
-      includeMeta
+      includeMeta,
+      keepModifiedProperties
     )
   );
 }
@@ -703,12 +718,14 @@ export function writeSyncJsonToDirectory(
  * @param {string} directory The directory to save the entity to within the base directory
  * @param {boolean} includeMeta true to include metadata, false otherwise. Default: true
  * @param {boolean} extract true to extract idm scripts, false otherwise. Default: false
+ * @param {boolean} keepModifiedProperties true to keep modified properties in the export. Default: false
  */
 export function writeMappingJsonToDirectory(
   mapping: MappingSkeleton,
   directory: string = '.',
   includeMeta: boolean = true,
-  extract: boolean = false
+  extract: boolean = false,
+  keepModifiedProperties: boolean = false
 ) {
   const mappingType = getMappingTypeFromId(mapping._id);
   const fileName = getTypedFilename(mapping.name, mappingType);
@@ -721,7 +738,14 @@ export function writeMappingJsonToDirectory(
   } else {
     filePath = getFilePath(`${directory}/${fileName}`, true);
   }
-  saveToFile(mappingType, mapping, '_id', filePath, includeMeta);
+  saveToFile(
+    mappingType,
+    mapping,
+    '_id',
+    filePath,
+    includeMeta,
+    keepModifiedProperties
+  );
 }
 
 /**
