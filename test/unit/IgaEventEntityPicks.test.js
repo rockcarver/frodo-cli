@@ -126,6 +126,105 @@ describe('the list of events', () => {
     ]);
   });
 
+  it('by name copes with an event that has no name: it sorts first, as an empty name, and the others are still offered', async () => {
+    jest.spyOn(state, 'getIsIGA').mockReturnValue(true);
+    jest
+      .spyOn(frodo.cloud.iga.event, 'readEvents')
+      .mockResolvedValue([events[0], { id: 'x-9' }, events[2], events[1]]);
+
+    const entries = await pickOf('eventName').load();
+
+    expect(entries.map((entry) => pickOf('eventName').label(entry))).toEqual([
+      '',
+      'Matrix Audit',
+      'Zion Onboarding',
+      'Zion Onboarding',
+    ]);
+    expect(entries[0].id).toBe('x-9');
+  });
+
+  it('by name says on the row of a name that other events share how many they are, and to pick by id; the value stays the name', async () => {
+    jest.spyOn(state, 'getIsIGA').mockReturnValue(true);
+    jest
+      .spyOn(frodo.cloud.iga.event, 'readEvents')
+      .mockResolvedValue([
+        ...events,
+        { id: 'd-4', name: 'Zion Onboarding', description: 'Third of them' },
+      ]);
+    const pick = pickOf('eventName');
+
+    const rows = (await pick.load()).map((entry) => [
+      pick.label(entry),
+      pick.description(entry),
+    ]);
+
+    expect(rows).toEqual([
+      ['Matrix Audit', 'c-3  Audit logins'],
+      [
+        'Zion Onboarding',
+        'b-2  Welcome new hires  shares its name with 2 other events: pick it by id',
+      ],
+      [
+        'Zion Onboarding',
+        'a-1  shares its name with 2 other events: pick it by id',
+      ],
+      [
+        'Zion Onboarding',
+        'd-4  Third of them  shares its name with 2 other events: pick it by id',
+      ],
+    ]);
+    // the pick has no value of its own: the value is the name that the label shows
+    expect(pick.value).toBeUndefined();
+  });
+
+  it('by name says "1 other event" for a pair, and says nothing on a name that no other event has', async () => {
+    jest.spyOn(state, 'getIsIGA').mockReturnValue(true);
+    jest
+      .spyOn(frodo.cloud.iga.event, 'readEvents')
+      .mockResolvedValue([...events]);
+    const pick = pickOf('eventName');
+
+    const descriptions = (await pick.load()).map((entry) =>
+      pick.description(entry)
+    );
+
+    expect(descriptions).toEqual([
+      'c-3  Audit logins',
+      'b-2  Welcome new hires  shares its name with 1 other event: pick it by id',
+      'a-1  shares its name with 1 other event: pick it by id',
+    ]);
+  });
+
+  it('by name never calls two events without a name a shared name: they have none to share, and the id pick is the way', async () => {
+    jest.spyOn(state, 'getIsIGA').mockReturnValue(true);
+    jest
+      .spyOn(frodo.cloud.iga.event, 'readEvents')
+      .mockResolvedValue([{ id: 'x-1' }, { id: 'x-2', name: '' }]);
+    const pick = pickOf('eventName');
+
+    expect((await pick.load()).map((entry) => pick.description(entry))).toEqual(
+      ['x-1', 'x-2']
+    );
+  });
+
+  it('by id never says anything about a shared name: the id is the value, and it is unique', async () => {
+    jest.spyOn(state, 'getIsIGA').mockReturnValue(true);
+    jest
+      .spyOn(frodo.cloud.iga.event, 'readEvents')
+      .mockResolvedValue([...events]);
+    const pick = pickOf('eventId');
+
+    const descriptions = (await pick.load()).map((entry) =>
+      pick.description(entry)
+    );
+
+    expect(descriptions).toEqual([
+      'a-1',
+      'b-2  Welcome new hires',
+      'c-3  Audit logins',
+    ]);
+  });
+
   it('falls back to the id for an event without a name, as the label of the id pick', () => {
     expect(pickOf('eventId').label({ id: 'x-9' })).toBe('x-9');
     expect(pickOf('eventId').label({ id: 'x-9', name: '' })).toBe('x-9');
