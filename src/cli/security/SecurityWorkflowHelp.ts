@@ -44,8 +44,8 @@ export const SECURITY_WORKFLOW_HELP = [
   '     frodo security baseline accept -i <finding-id> -b <file> --reason <text>',
   '     --owner <who>. The acceptance ends after 90 days unless --expires gives',
   '     a date.',
-  '  4. Routine, for example in CI: scan again. Only a new or reopened finding',
-  '     at or above --fail-on fails it.',
+  '  4. Routine, for example in CI: scan again. Of the findings, only a new or',
+  '     reopened one at or above --fail-on makes it exit 1.',
   '  5. After a review: frodo security baseline diff shows what changed and',
   '     writes nothing; frodo security baseline update writes the baseline (new',
   '     findings become known; --prune drops the resolved ones). Do not run',
@@ -103,7 +103,7 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
     fits: 'run it once, after frodo security scan and a first look at what it found: every finding of that scan becomes known. From then on frodo security scan compares with the file, and frodo security baseline accept records a decision about one finding.',
   },
   'baseline update': {
-    effect: `Reads the tenant. ${SECURITY_WRITES_BASELINE}.`,
+    effect: `Reads the tenant and the baseline file. ${SECURITY_WRITES_BASELINE}.`,
     fits: 'run it only after frodo security baseline diff and a review, not blindly in CI. Every finding of the scan becomes known, also a reopened one, and an acceptance that has expired is dropped. --prune also drops the resolved findings of the scanned realm. It needs a baseline: frodo security baseline create comes first.',
   },
   'baseline diff': {

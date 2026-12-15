@@ -12,10 +12,10 @@ const DESCRIPTION = 'Inspect security posture.';
 
 /**
  * The five steps, at every level. A group's help ends without a line break, so two are needed to leave a blank
- * line; at `-hhh` the environment variables end in one already.
+ * line; at `-hhh` the environment variables end in a blank line already, and none is needed.
  */
 function workflowHelp(): string {
-  return `${isFullHelpRequested() ? '\n' : '\n\n'}${SECURITY_WORKFLOW_HELP}`;
+  return `${isFullHelpRequested() ? '' : '\n\n'}${SECURITY_WORKFLOW_HELP}`;
 }
 
 export default function setup() {
