@@ -66,7 +66,9 @@ export default function setup() {
       new Option(
         '-M, --modified-properties',
         'Include modified properties in export (e.g. lastModifiedDate, lastModifiedBy, createdBy, creationDate, etc.)'
-      ).default(false, 'false')
+      )
+        .default(false, 'false')
+        .conflicts(['raw'])
     )
     .addOption(
       new Option(
@@ -77,8 +79,8 @@ export default function setup() {
     .addOption(
       new Option(
         '-r, --raw',
-        'Export the configuration object as IDM serves it, without the "idm" wrapper and without metadata, and with the scripts left inline, as with -x. The file is named <id>.json unless -f is given. Import it with "idm import --raw". Requires -i. Cannot be used with -a, -A or -e.'
-      ).conflicts(['all', 'allSeparate', 'entitiesFile'])
+        'Export the configuration object as IDM serves it, without the "idm" wrapper and without metadata, and with the scripts left inline, as with -x. The file is named <id>.json unless -f is given. Import it with "idm import --raw". Requires -i. Cannot be used with -a, -A, -e or -M.'
+      ).conflicts(['all', 'allSeparate', 'entitiesFile', 'modifiedProperties'])
     )
     .addHelpText(
       'after',

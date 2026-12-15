@@ -232,6 +232,26 @@ suite('idm export and import of raw configuration objects', () => {
     );
 
     it(
+      'refuses -M, which has nothing to keep the modified properties with, and writes nothing',
+      async () => {
+        const server = await tenant();
+
+        const { code, stderr } = await idm('export', server, [
+          '-i',
+          'sync',
+          '--raw',
+          '-M',
+        ]);
+
+        expect(stderr).toMatch(/cannot be used with option/);
+        expect(code).toBe(1);
+        expect(fs.readdirSync(work)).toEqual([]);
+        expect(written()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    it(
       'names the file of an id with a slash the way the IDM conf directory does',
       async () => {
         const server = await tenant();
