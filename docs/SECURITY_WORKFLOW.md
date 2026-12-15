@@ -1,6 +1,6 @@
 # The security workflow: scan, decide, record, repeat
 
-`frodo security` scans a tenant against a catalogue of security checks, reports what it finds, and keeps a baseline of what you already know and decided, so that a repeated scan reports only what is new. This page teaches the order to use the commands in. `frodo security` is experimental: its output and exit codes can still change.
+`frodo security` scans a tenant against a catalogue of security checks, reports what it finds, and keeps a baseline of what you already know and decided, so that a repeated scan fails only on what is new or reopened, and only at or above `--fail-on`. This page teaches the order to use the commands in. `frodo security` is experimental: its output and exit codes can still change.
 
 The help of every `frodo security` command says what the command reads, what it writes, and where it fits in this workflow. `frodo security -h` shows the five steps below in short form, and so does `frodo security scan -hh`.
 
@@ -27,7 +27,7 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security baseline accept -i SEC-ATH-012ABCDE -b ./.frodo/security-scan/matrix.baseline.json --reason 'Reviewed application exception' --owner security-owner
    ```
 
-4. **Repeat the scan as a routine**, for example in a pipeline. A finding that is in the baseline is known or acknowledged and does not fail the scan; only a new or reopened finding at or above `--fail-on` does.
+4. **Repeat the scan as a routine**, for example in a pipeline. A finding that is in the baseline is `known` or `acknowledged` and does not make the scan exit 1; a `new` or `reopened` finding at or above `--fail-on` does.
 
    ```console
    $ frodo security scan matrix /alpha
@@ -57,13 +57,13 @@ The scan finds the baseline file by itself (see [The baseline file](#the-baselin
 | `reopened` | The finding is in the baseline, but its evidence has changed, or its acceptance ended. |
 | `resolved` | The baseline holds the finding, but the scan no longer finds it. |
 
-A scan fails (see [Exit codes](#exit-codes)) for a `new` or `reopened` finding at or above `--fail-on`, which is `high` unless you say otherwise. `known`, `acknowledged` and `resolved` findings never fail it.
+A scan exits 1 (see [Exit codes](#exit-codes)) for a `new` or `reopened` finding at or above `--fail-on`, which is `high` unless you say otherwise. `known`, `acknowledged` and `resolved` findings are still printed, with their status, but never make it exit 1.
 
 ## The first scan has no baseline
 
 A first scan works: without a baseline it reports every finding as `new`, and the exit code follows the same rule as any other scan.
 
-- Each realm prints a line `Outcome:` with the counts, one line per finding with its id, risk and status, and, when something is new or reopened, a line that says how to describe a finding. A scan of several realms ends with `Overall scan result`.
+- Each realm prints a line `Outcome:` with the counts, one line per finding with its id, risk and status, and, when something is new or reopened, a line that says how to describe a finding. A scan without a realm ends with `Overall scan result`, which adds up every realm.
 
   ```text
   Security scan: /alpha
@@ -72,15 +72,13 @@ A first scan works: without a baseline it reports every finding as `new`, and th
     SEC-ATH-012ABCDE [HIGH/new] <title of the finding>
     ...
     Describe: frodo security describe -i <finding-id> <connection> /alpha
-  Overall scan result
-    Realms scanned: 1/1; findings: 2 (2 new, 0 reopened, 0 resolved); incomplete coverage: 0 realm(s)
   ```
 
 - Nothing in the output says that no baseline was used. The default baseline file is looked up silently. If you name a file with `-b, --baseline` that does not exist, the scan says so once on standard error (`No baseline at <file>: every finding is new`) and goes on.
 - With `--json`, each finding carries `status: "new"`, and the report has `summary.byStatus`, `failOn` and `exitCode`. Standard output stays pure JSON.
-- The exit code is 1 only when a new finding is at or above `--fail-on`; otherwise it is 0, as for any scan.
+- The exit code is 1 when a new finding is at or above `--fail-on` (or, as for any scan, when a realm could not be scanned or the login failed), 2 when the coverage was incomplete (see [Exit codes](#exit-codes)), and 0 otherwise.
 
-So the first scan is the way to see what there is. Read it, fix what you want to fix, and create the baseline when you want later scans to report only what is new.
+So the first scan is the way to see what there is. Read it, fix what you want to fix, and create the baseline when you want later scans to fail only on what is new or reopened (at or above `--fail-on`), and not on what you already know.
 
 ## Exit codes
 
@@ -89,8 +87,8 @@ So the first scan is the way to see what there is. Read it, fix what you want to
 | Code | When |
 | ---- | ---- |
 | 0 | Every realm was scanned with complete coverage, and no new or reopened finding is at or above `--fail-on`. |
-| 1 | A new or reopened finding is at or above `--fail-on`; or a realm could not be scanned (`--allow-failures` ignores that, if another realm was scanned); or the login or an option was wrong; or the default baseline file was made for another host or deployment type, which is refused (a file named with `-b` only gets a warning). |
-| 2 | The coverage was incomplete: a source could not be read; `--strict-catalogue` was given and a definition was not loaded; no realm was scanned at all (also with `--allow-failures`, because a run that looked at nothing says nothing about security); or, for `scan` and `baseline diff`, the baseline file is damaged. |
+| 1 | A new or reopened finding is at or above `--fail-on`; or a realm could not be scanned (`--allow-failures` ignores that, if another realm was scanned); or the realms could not be listed; or the login or an option was wrong; or the baseline file is not a baseline at all (not JSON, another schema, or `findings` that is not an object); or the default baseline file was made for another host or deployment type, which is refused (a file named with `-b` only gets a warning). |
+| 2 | The coverage was incomplete: a source could not be read; `--strict-catalogue` was given and a definition was not loaded; no realm was scanned at all (also with `--allow-failures`, because a run that looked at nothing says nothing about security); or, for `scan` and `baseline diff`, the baseline file holds a record that the library refuses (an unknown status, a record without a check, an acknowledgement that lacks a field it needs, or an expiry that is not a day). |
 
 If one scan has both, code 2 is given in place of the 1 of a finding; the 1 of a realm that failed is given in place of 2. `baseline diff` follows the same rule with the risk fixed at `high`: it has no `--fail-on`. The other commands end with 0, or 1 when they failed.
 
@@ -109,7 +107,7 @@ An acceptance does not last for ever: the finding is `reopened` the day after `-
 
 ## The baseline file
 
-The default file is `.frodo/security-scan/<connection alias>.baseline.json`, relative to the working directory; `-D, --directory` moves it. A connection without an alias uses its host, with `/` and `:` replaced by `-`. For the connection `matrix` it is `./.frodo/security-scan/matrix.baseline.json`. `-b, --baseline <file>` names another file; `baseline accept` has no connection and so needs `-b`.
+The default file is `.frodo/security-scan/<connection alias>.baseline.json`, relative to the working directory; `-D, --directory` moves it. A connection without an alias uses its host and path, without the scheme, with `/` and `:` replaced by `-`: `https://openam-matrix.example.com/am` gives `openam-matrix.example.com-am.baseline.json`. For the connection `matrix` it is `./.frodo/security-scan/matrix.baseline.json`. `-b, --baseline <file>` names another file; `baseline accept` has no connection and so needs `-b`.
 
 The file lists, for each finding: its id, realm, check, subject, risk, evidence fingerprint, status, the days it was first and last seen, and the acknowledgement (reason, owner, expiry). It also records the host and the versions of the tool that made it. It holds no evidence, only the fingerprint. It is meant to be committed: it is the written record of what your team decided, and a change to it is a decision that can be reviewed.
 
@@ -119,7 +117,7 @@ The file lists, for each finding: its id, realm, check, subject, risk, evidence 
 
 `baseline update` makes every finding of the scan known (`open` in the file), also a finding that was `reopened` and one whose acceptance had ended: its acknowledgement is dropped. `--prune` also removes the resolved findings of the realms that were scanned. So an update can hide a new finding that nobody has looked at, and it should follow a review: run `scan` or `baseline diff` first, read the new and reopened findings, accept or fix what you decided about, and update after that. Do not run it blindly in a pipeline.
 
-`baseline diff` makes the same comparison as `scan` against an existing baseline (without one it ends with exit code 1) and prints the same report. It adds lines `Baseline metadata changed:` when a custom catalogue layer or the policy is not the one that made the baseline. It has no `--fail-on`, `--risk`, `--checks` or `--strict-catalogue`.
+`baseline diff` makes the same comparison as `scan` against an existing baseline (without one it ends with exit code 1) and prints the same report. It adds lines `Baseline metadata changed:` when a catalogue layer that the baseline recorded (the bundled catalogue or one of your own) has changed or is gone, or when the policy is not the one that made the baseline; after an upgrade of frodo with a newer bundled catalogue, expect such a line. It has no `--fail-on`, `--risk`, `--checks` or `--strict-catalogue`.
 
 ## In a pipeline
 
