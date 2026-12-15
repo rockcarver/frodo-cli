@@ -1,0 +1,99 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`frodo iga event list "frodo iga event list --long": should list the ids, names, descriptions, statuses, etc. of the events. 1`] = `
+"ID                                  │Name                                │Status  │Trigger    │Action                                                                                       │Description                                     
+05c65c61-0797-4b25-9800-a4a395f363c4│test_workflow_event_3               │active  │user create│Workflow - testWorkflow4                                                                     │Test event description                          
+1768f630-d07a-42e1-ba27-6e82ac7951f2│ServiceNow Incident Event           │active  │user create│Workflow - serviceNowTest                                                                    │                                                
+27c4b3e8-76b1-4e4b-b2e4-d7e27c2ee060│phh-teacher-birthright-role-approval│active  │user update│Workflow - phhBirthrightRolesRequiringApproval                                               │Teacher birthright role approval                
+46cb85f2-6ee3-4626-86cf-532f92b3a06f│test-events-2                       │inactive│user update│Workflow - BasicRoleDelete                                                                   │dfsafasdfasfa                                   
+508a0ac5-26cc-4084-a53a-a01b307fc50c│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+5f46b08d-d31a-4b36-b38a-2299674e1c3d│test_events_1                       │active  │user create│Workflow - testWorkflow4                                                                     │                                                
+635c6157-4b5f-414b-aded-6f6cba1508f2│PrestonTest                         │active  │user create│Workflow - BasicApplicationGrant                                                             │                                                
+6a4a2c98-3e21-417e-8df4-6cdb228c6a83│test_event_2                        │active  │user create│Certification - test_event_certification_2                                                   │Test event description                          
+734c942e-e324-4930-a59d-a1ea44a2b06f│test-events-3                       │active  │user create│Workflow - testWorkflow4                                                                     │sdafasfasdfasdfa                                
+779c1d07-e52f-4c2d-9721-306c3772bc84│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+840042f6-191f-4b03-b1e7-cac0b0d151b2│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+89c12943-afd3-47f2-bbee-cdf86dbf1ff8│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+8bee17e2-6e8f-47f4-97ed-fb32f3ebac79│test_event_7                        │active  │user create│Workflow - workflowId2                                                                       │Test event description                          
+8e6f4363-2666-4592-8518-767648e57aa5│test_event_5                        │active  │user create│Workflow - workflowId1                                                                       │Test event description                          
+9b144d77-cf42-478c-9f8a-1cfe136ea979│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+ab5c9ece-a018-4549-a82f-4341e69a3b90│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+ae1bada3-0ae2-40b5-8e31-547a6191198e│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+b4a57e6a-bdc3-41f5-8cc5-9c16720e5c18│PrestonTest                         │active  │user update│Workflow - BasicApplicationGrant                                                             │                                                
+bd1b1553-44af-4b07-9faf-4b8efb47c8c9│test_event_6                        │active  │user create│Certification - test_event_certification_5                                                   │Test event description                          
+c5b6e348-2c9d-4331-8247-b5d161e3095a│test-events-4                       │active  │user create│Workflow - phhBasicApplicationGrant                                                          │fasdfasfafsfa                                   
+cae05df9-14a9-4b8f-b94d-0ecf6c0510c8│test_workflow_event_1               │active  │user create│Workflow - BasicEntitlementRemove                                                            │dsfasdfafsd                                     
+cea15442-5573-40b3-8fbf-f458bd4a7e5f│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+d239636d-68b0-4fa8-936d-143ca4f82d39│phh-sunset-date-change              │active  │user update│Certification - Sunset date change {{YYYY-MM-DD}} for {{IGA_PARAM_userDisplayName_IGA_PARAM}}│Certify access when a user's sunset date changes
+dda20d06-c29c-4478-abd8-b62d0a39adc7│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+e58ffc1d-bc76-4790-b702-77270d9e9afb│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+f305e8ff-f253-4448-bdf5-af1126851d63│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+"
+`;
+
+exports[`frodo iga event list "frodo iga event list --long": should list the ids, names, descriptions, statuses, etc. of the events. 2`] = `""`;
+
+exports[`frodo iga event list "frodo iga event list -l": should list the ids, names, descriptions, statuses, etc. of the events. 1`] = `
+"ID                                  │Name                                │Status  │Trigger    │Action                                                                                       │Description                                     
+05c65c61-0797-4b25-9800-a4a395f363c4│test_workflow_event_3               │active  │user create│Workflow - testWorkflow4                                                                     │Test event description                          
+1768f630-d07a-42e1-ba27-6e82ac7951f2│ServiceNow Incident Event           │active  │user create│Workflow - serviceNowTest                                                                    │                                                
+27c4b3e8-76b1-4e4b-b2e4-d7e27c2ee060│phh-teacher-birthright-role-approval│active  │user update│Workflow - phhBirthrightRolesRequiringApproval                                               │Teacher birthright role approval                
+46cb85f2-6ee3-4626-86cf-532f92b3a06f│test-events-2                       │inactive│user update│Workflow - BasicRoleDelete                                                                   │dfsafasdfasfa                                   
+508a0ac5-26cc-4084-a53a-a01b307fc50c│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+5f46b08d-d31a-4b36-b38a-2299674e1c3d│test_events_1                       │active  │user create│Workflow - testWorkflow4                                                                     │                                                
+635c6157-4b5f-414b-aded-6f6cba1508f2│PrestonTest                         │active  │user create│Workflow - BasicApplicationGrant                                                             │                                                
+6a4a2c98-3e21-417e-8df4-6cdb228c6a83│test_event_2                        │active  │user create│Certification - test_event_certification_2                                                   │Test event description                          
+734c942e-e324-4930-a59d-a1ea44a2b06f│test-events-3                       │active  │user create│Workflow - testWorkflow4                                                                     │sdafasfasdfasdfa                                
+779c1d07-e52f-4c2d-9721-306c3772bc84│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+840042f6-191f-4b03-b1e7-cac0b0d151b2│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+89c12943-afd3-47f2-bbee-cdf86dbf1ff8│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+8bee17e2-6e8f-47f4-97ed-fb32f3ebac79│test_event_7                        │active  │user create│Workflow - workflowId2                                                                       │Test event description                          
+8e6f4363-2666-4592-8518-767648e57aa5│test_event_5                        │active  │user create│Workflow - workflowId1                                                                       │Test event description                          
+9b144d77-cf42-478c-9f8a-1cfe136ea979│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+ab5c9ece-a018-4549-a82f-4341e69a3b90│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+ae1bada3-0ae2-40b5-8e31-547a6191198e│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+b4a57e6a-bdc3-41f5-8cc5-9c16720e5c18│PrestonTest                         │active  │user update│Workflow - BasicApplicationGrant                                                             │                                                
+bd1b1553-44af-4b07-9faf-4b8efb47c8c9│test_event_6                        │active  │user create│Certification - test_event_certification_5                                                   │Test event description                          
+c5b6e348-2c9d-4331-8247-b5d161e3095a│test-events-4                       │active  │user create│Workflow - phhBasicApplicationGrant                                                          │fasdfasfafsfa                                   
+cae05df9-14a9-4b8f-b94d-0ecf6c0510c8│test_workflow_event_1               │active  │user create│Workflow - BasicEntitlementRemove                                                            │dsfasdfafsd                                     
+cea15442-5573-40b3-8fbf-f458bd4a7e5f│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+d239636d-68b0-4fa8-936d-143ca4f82d39│phh-sunset-date-change              │active  │user update│Certification - Sunset date change {{YYYY-MM-DD}} for {{IGA_PARAM_userDisplayName_IGA_PARAM}}│Certify access when a user's sunset date changes
+dda20d06-c29c-4478-abd8-b62d0a39adc7│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+e58ffc1d-bc76-4790-b702-77270d9e9afb│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+f305e8ff-f253-4448-bdf5-af1126851d63│test_workflow_event_1               │active  │user create│Workflow - testWorkflow1                                                                     │Test event description                          
+"
+`;
+
+exports[`frodo iga event list "frodo iga event list -l": should list the ids, names, descriptions, statuses, etc. of the events. 2`] = `""`;
+
+exports[`frodo iga event list "frodo iga event list": should list the names of the events 1`] = `
+"test_workflow_event_3
+ServiceNow Incident Event
+phh-teacher-birthright-role-approval
+test-events-2
+test_workflow_event_1
+test_events_1
+PrestonTest
+test_event_2
+test-events-3
+test_workflow_event_1
+test_workflow_event_1
+test_workflow_event_1
+test_event_7
+test_event_5
+test_workflow_event_1
+test_workflow_event_1
+test_workflow_event_1
+PrestonTest
+test_event_6
+test-events-4
+test_workflow_event_1
+test_workflow_event_1
+phh-sunset-date-change
+test_workflow_event_1
+test_workflow_event_1
+test_workflow_event_1
+"
+`;
+
+exports[`frodo iga event list "frodo iga event list": should list the names of the events 2`] = `""`;

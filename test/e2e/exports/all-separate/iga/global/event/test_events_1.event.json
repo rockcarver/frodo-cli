@@ -1,6 +1,7 @@
 {
+  "emailTemplate": {},
   "event": {
-    "5f46b08d-d31a-4b36-b38a-2299674e1c3d": {
+    "da2392c5-3033-4b18-a43f-4736c3f3390c": {
       "action": {
         "name": "testWorkflow4",
         "parameters": {
@@ -103,7 +104,7 @@
       },
       "description": "",
       "entityType": "user",
-      "id": "5f46b08d-d31a-4b36-b38a-2299674e1c3d",
+      "id": "da2392c5-3033-4b18-a43f-4736c3f3390c",
       "metadata": {},
       "mutationType": "create",
       "name": "test_events_1",
@@ -119,11 +120,5 @@
       "status": "active"
     }
   },
-  "meta": {
-    "exportDate": "2026-07-16T21:05:07.500Z",
-    "exportTool": "frodo",
-    "exportToolVersion": "v4.0.1-6 [v24.13.0]",
-    "origin": "https://openam-trivir-fairfax.forgeblocks.com/am",
-    "originAmVersion": "9.0.0"
-  }
+  "variable": {}
 }

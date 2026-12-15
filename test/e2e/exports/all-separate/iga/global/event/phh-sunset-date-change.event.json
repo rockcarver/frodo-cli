@@ -1,6 +1,42 @@
 {
+  "emailTemplate": {
+    "certificationAssigned": {
+      "_id": "emailTemplate/certificationAssigned",
+      "defaultLocale": "en",
+      "enabled": true,
+      "from": "",
+      "html": {
+        "en": "<html><div>Hello, {{object.user.givenName}} {{object.user.sn}}! <br> A certification task for the campaign {{object.campaign.name}} was assigned to you.</div><html>"
+      },
+      "message": {
+        "en": "<html><head></head><body>Hello, {{object.user.givenName}} {{object.user.sn}}! <br> A certification task for the campaign {{object.campaign.name}} was assigned to you.</body></html>"
+      },
+      "mimeType": "text/html",
+      "styles": "body {\n\tbackground-color: #324054;\n\tcolor: #455469;\n\tpadding: 60px;\n\ttext-align: center\n}\n\na {\n\ttext-decoration: none;\n\tcolor: #109cf1;\n}\n\n.content {\n\tbackground-color: #fff;\n\tborder-radius: 4px;\n\tmargin: 0 auto;\n\tpadding: 48px;\n\twidth: 235px\n}\n",
+      "subject": {
+        "en": "ATTENTION: Certification Task Assigned"
+      }
+    },
+    "certificationReassigned": {
+      "_id": "emailTemplate/certificationReassigned",
+      "defaultLocale": "en",
+      "enabled": true,
+      "from": "",
+      "html": {
+        "en": "<html><body>Hello, {{object.user.givenName}} {{object.user.sn}}! <br> A certification task for the campaign {{object.campaign.name}} was reassigned to you.</body></html>"
+      },
+      "message": {
+        "en": "<html><body>Hello, {{object.user.givenName}} {{object.user.sn}}! <br> A certification task for the campaign {{object.campaign.name}} was reassigned to you.</body></html>"
+      },
+      "mimeType": "text/html",
+      "styles": "body {\n\tbackground-color: #324054;\n\tcolor: #455469;\n\tpadding: 60px;\n\ttext-align: center\n}\n\na {\n\ttext-decoration: none;\n\tcolor: #109cf1;\n}\n\n.content {\n\tbackground-color: #fff;\n\tborder-radius: 4px;\n\tmargin: 0 auto;\n\tpadding: 48px;\n\twidth: 235px\n}\n",
+      "subject": {
+        "en": "ATTENTION: Certification Task Reassigned"
+      }
+    }
+  },
   "event": {
-    "d239636d-68b0-4fa8-936d-143ca4f82d39": {
+    "68dae4ed-db3b-4742-a785-d6124dd4f18f": {
       "action": {
         "template": {
           "allowBulkCertify": true,
@@ -39,7 +75,7 @@
           "expirationNotification": null,
           "expirationReassignee": null,
           "finalizeRule": "",
-          "id": "055dfbc9-367e-441e-8b12-199b9dd5ce19",
+          "id": "d9e5329c-7461-4bab-8f7d-7c63c236e35a",
           "initializeRule": "",
           "isEventBased": false,
           "metadata": {},
@@ -134,8 +170,7 @@
               "accountGrant",
               "entitlementGrant",
               "roleMembership",
-              "AccountGrant",
-              "ResourceGrant"
+              "AccountGrant"
             ],
             "user": {
               "operand": {
@@ -188,7 +223,7 @@
       },
       "description": "Certify access when a user's sunset date changes",
       "entityType": "user",
-      "id": "d239636d-68b0-4fa8-936d-143ca4f82d39",
+      "id": "68dae4ed-db3b-4742-a785-d6124dd4f18f",
       "metadata": {},
       "mutationType": "update",
       "name": "phh-sunset-date-change",
@@ -204,11 +239,5 @@
       "status": "active"
     }
   },
-  "meta": {
-    "exportDate": "2026-07-16T21:05:07.512Z",
-    "exportTool": "frodo",
-    "exportToolVersion": "v4.0.1-6 [v24.13.0]",
-    "origin": "https://openam-trivir-fairfax.forgeblocks.com/am",
-    "originAmVersion": "9.0.0"
-  }
+  "variable": {}
 }
