@@ -1,0 +1,417 @@
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import setupSecurity from '../../src/cli/security/security.ts';
+import {
+  SECURITY_COMMAND_KEYS,
+  SECURITY_FITS_LABEL,
+  SECURITY_WORKFLOW_DOCS,
+  SECURITY_WORKFLOW_HELP,
+  SECURITY_WRITES_BASELINE,
+  securityDescription,
+} from '../../src/cli/security/SecurityWorkflowHelp.ts';
+import {
+  exampleViolations,
+  extractExamples,
+  fullName,
+  hasUnbalancedQuote,
+  parseExample,
+  renderFullHelp,
+  resolveCommand,
+  splitSegments,
+  tokenize,
+} from '../utils/CommandExamples.js';
+
+/**
+ * The help of the thirteen `frodo security` commands teaches the workflow: each says whether it reads or writes,
+ * and where it fits; the group and the scan show the five steps; one page of docs tells it in full. These tests
+ * keep that text true: every command and option that it names exists, the five steps are shown at the levels
+ * that were agreed, and the text lives in one module.
+ */
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const originalArgv = process.argv;
+// eslint-disable-next-line no-control-regex -- strips colour codes from rendered help
+const ANSI = /\x1b\[[0-9;]*m/g;
+
+const LEVELS = { '-h': [], '-hh': ['--help-more'], '-hhh': ['--help-all'] };
+
+/** The help of a command at a level, as the terminal shows it (`-h`, `-hh` or `-hhh`). */
+function helpAt(command, level) {
+  process.argv = [...originalArgv, ...LEVELS[level]];
+  try {
+    return renderFullHelp(command).replace(ANSI, '');
+  } finally {
+    process.argv = originalArgv;
+  }
+}
+
+/** Every command of the group with its key (`scan`, `baseline create`, ...; `security` for the group itself). */
+function commandsOf(group) {
+  const found = new Map([['security', group]]);
+  const walk = (command, path) => {
+    for (const child of command.commands.filter((c) => c.name() !== 'help')) {
+      const key = [...path, child.name()].join(' ');
+      found.set(key, child);
+      walk(child, [...path, child.name()]);
+    }
+  };
+  walk(group, []);
+  return found;
+}
+
+/** The paragraphs of a help text, as single lines of words. */
+const paragraphsOf = (text) =>
+  text
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+/**
+ * The sentences of a text that name a `frodo security` command: from `frodo security` to the end of the sentence
+ * (a full stop that ends a word, or a semicolon), with the punctuation taken off every word.
+ */
+function mentionsOf(text) {
+  const flat = text.replace(/\s+/g, ' ');
+  return [...flat.matchAll(/frodo security(?:[^.;]|\.(?=\S))*/g)].map(
+    (match) => ({
+      sentence: match[0],
+      tokens: match[0]
+        .split(' ')
+        .map((word) => word.replace(/[,.;:)]+$/g, ''))
+        .filter(Boolean),
+    })
+  );
+}
+
+let group;
+let commands;
+
+beforeAll(() => {
+  group = setupSecurity();
+  commands = commandsOf(group);
+});
+
+afterAll(() => {
+  process.argv = originalArgv;
+});
+
+describe('the five steps', () => {
+  it('are shown by frodo security at every level of help', () => {
+    for (const level of Object.keys(LEVELS))
+      expect(helpAt(group, level)).toContain(SECURITY_WORKFLOW_HELP);
+  });
+
+  it('are shown by frodo security scan from -hh on, and not by -h', () => {
+    const scan = commands.get('scan');
+    expect(helpAt(scan, '-h')).not.toContain(SECURITY_WORKFLOW_HELP);
+    expect(helpAt(scan, '-h')).not.toContain('Workflow:');
+    expect(helpAt(scan, '-hh')).toContain(SECURITY_WORKFLOW_HELP);
+    expect(helpAt(scan, '-hhh')).toContain(SECURITY_WORKFLOW_HELP);
+  });
+
+  it('are shown by no other command, and end with the page that tells them in full', () => {
+    for (const [key, command] of commands) {
+      if (key === 'security' || key === 'scan') continue;
+      expect(helpAt(command, '-hhh')).not.toContain('Workflow:');
+    }
+    expect(SECURITY_WORKFLOW_HELP.endsWith(SECURITY_WORKFLOW_DOCS)).toBe(true);
+  });
+
+  it('keep the commands of the group in their list, each with the line it had before', () => {
+    const rows = helpAt(group, '-h').replace(/\s+/g, ' ');
+    for (const row of [
+      '[Experimental] Inspect security posture.',
+      'Scan security posture. Without a realm, every realm is scanned; with a realm, only that one.',
+      'Describe one current security finding and its mitigation plan. Without a realm, every realm is searched for the finding; with a realm, only that one.',
+      'Create, compare, update, and accept security baselines.',
+      'Inspect and validate security catalogue definitions.',
+    ])
+      expect(rows).toContain(row);
+    // a row holds the line of the command: the notes are on its own page
+    expect(rows.match(new RegExp(SECURITY_FITS_LABEL, 'g'))).toHaveLength(1);
+  });
+});
+
+describe('the notes of every command', () => {
+  it('cover exactly the commands of the group', () => {
+    expect([...commands.keys()].sort()).toEqual(
+      [...SECURITY_COMMAND_KEYS].sort()
+    );
+    expect(SECURITY_COMMAND_KEYS).toHaveLength(13);
+  });
+
+  it.each(SECURITY_COMMAND_KEYS)(
+    '%s has one paragraph that says where it fits, and it names a neighbour that exists',
+    (key) => {
+      const command = commands.get(key);
+      for (const level of Object.keys(LEVELS)) {
+        const fits = paragraphsOf(helpAt(command, level)).filter((paragraph) =>
+          paragraph.startsWith(SECURITY_FITS_LABEL)
+        );
+        expect(fits).toHaveLength(1);
+        const neighbours = mentionsOf(fits[0]).map((mention) =>
+          resolveCommand([group], mention.tokens)
+        );
+        expect(neighbours.length).toBeGreaterThan(0);
+        expect(neighbours.every(Boolean)).toBe(true);
+        expect(neighbours.some((n) => n.command !== command)).toBe(true);
+      }
+    }
+  );
+
+  it('say that they write the baseline file for create, update and accept, and for no other command', () => {
+    const writers = [...commands]
+      .filter(([, command]) =>
+        helpAt(command, '-h').includes(SECURITY_WRITES_BASELINE)
+      )
+      .map(([key]) => key);
+    expect(writers.sort()).toEqual([
+      'baseline accept',
+      'baseline create',
+      'baseline update',
+    ]);
+  });
+
+  it('say that the commands that only read write nothing', () => {
+    for (const key of ['scan', 'describe', 'baseline diff'])
+      expect(helpAt(commands.get(key), '-h')).toContain('Reads the tenant');
+    for (const key of SECURITY_COMMAND_KEYS.filter((k) =>
+      k.startsWith('checks ')
+    ))
+      expect(helpAt(commands.get(key), '-h')).toContain(
+        'Local: no tenant, writes nothing.'
+      );
+  });
+
+  it('put the notes after the description that the command had, and in no list of commands', () => {
+    const description = securityDescription('Before.', 'scan');
+    expect(description.startsWith('Before.\n\nReads the tenant')).toBe(true);
+    expect(
+      description.match(new RegExp(SECURITY_FITS_LABEL, 'g'))
+    ).toHaveLength(1);
+  });
+
+  it('never write "fails" for a scan without saying when, and never offer what no command does', () => {
+    const everything = [
+      SECURITY_WORKFLOW_HELP,
+      ...[...commands.values()].map((command) => command.description()),
+    ].join('\n');
+    expect(everything).not.toMatch(/mitigated|revert|mitigate\b/i);
+    for (const sentence of everything.split(/(?<=[.;])\s/))
+      if (/\bfails?\b/.test(sentence))
+        expect(sentence).toMatch(/--fail-on|exit code/i);
+  });
+});
+
+describe('what the text names exists', () => {
+  const optionsOfTheGroup = () =>
+    new Set(
+      [...commands.values()].flatMap((command) =>
+        command.options.map((option) => option.long)
+      )
+    );
+
+  /** Every command path and the options of its sentence in `text` must be real. */
+  function problemsOf(text) {
+    const problems = [];
+    for (const mention of mentionsOf(text)) {
+      const target = resolveCommand([group], mention.tokens);
+      if (!target) {
+        problems.push(`no command: ${mention.sentence}`);
+        continue;
+      }
+      for (const flag of parseExample(target.command, target.args).unknown)
+        problems.push(`no option ${flag} for: ${mention.sentence}`);
+    }
+    for (const flag of text.match(/--[a-z][a-z-]*/g) ?? [])
+      if (!optionsOfTheGroup().has(flag)) problems.push(`no option ${flag}`);
+    return problems;
+  }
+
+  it('is true of the five steps: every command and option in them exists', () => {
+    expect(mentionsOf(SECURITY_WORKFLOW_HELP).length).toBeGreaterThanOrEqual(6);
+    expect(problemsOf(SECURITY_WORKFLOW_HELP)).toEqual([]);
+  });
+
+  it('is true of the notes of every command', () => {
+    for (const [key, command] of commands)
+      expect([key, problemsOf(command.description())]).toEqual([key, []]);
+  });
+
+  it('would find a command or an option that does not exist', () => {
+    expect(problemsOf('frodo security scan --fail-at high.')).toHaveLength(2);
+    expect(problemsOf('frodo security baseline creat first.')).toHaveLength(1);
+    expect(problemsOf('frodo security baseline.')).toEqual([]);
+    expect(problemsOf('Run frodo security scan --fail-on high.')).toEqual([]);
+  });
+
+  it('shows no line that a usage example is read from', () => {
+    expect(
+      SECURITY_WORKFLOW_HELP.split('\n').filter((line) =>
+        /^\s+\$ frodo/.test(line)
+      )
+    ).toEqual([]);
+    expect(extractExamples(SECURITY_WORKFLOW_HELP)).toEqual([]);
+    // the examples of the scan are still its own three
+    expect(extractExamples(helpAt(commands.get('scan'), '-hhh'))).toHaveLength(
+      3
+    );
+  });
+});
+
+describe('the text is written once', () => {
+  const files = [
+    'security',
+    'security-scan',
+    'security-describe',
+    'security-baseline',
+    'security-baseline-create',
+    'security-baseline-update',
+    'security-baseline-diff',
+    'security-baseline-accept',
+    'security-checks',
+    'security-checks-list',
+    'security-checks-describe',
+    'security-checks-validate',
+    'security-checks-status',
+  ];
+  const read = (name) =>
+    fs.readFileSync(`${root}src/cli/security/${name}.ts`, 'utf8');
+
+  // the words of the notes and of the five steps: a command file that holds one has copied it
+  const COPIED_TEXT = [
+    SECURITY_FITS_LABEL,
+    SECURITY_WRITES_BASELINE,
+    'Local: no tenant',
+    'what you already know',
+    'Workflow:',
+    SECURITY_WORKFLOW_DOCS,
+  ];
+
+  it.each(files)(
+    '%s asks the module for its notes and holds none of its own',
+    (name) => {
+      const source = read(name);
+      expect(source).toContain('securityDescription(');
+      for (const text of COPIED_TEXT) expect(source).not.toContain(text);
+    }
+  );
+
+  it('is imported by the two commands that show the five steps', () => {
+    for (const name of ['security', 'security-scan'])
+      expect(read(name)).toContain('SECURITY_WORKFLOW_HELP');
+  });
+});
+
+describe('the page of docs', () => {
+  const docsPath = SECURITY_WORKFLOW_DOCS.replace(
+    'https://github.com/rockcarver/frodo-cli/blob/main/',
+    ''
+  );
+  const page = () => fs.readFileSync(`${root}${docsPath}`, 'utf8');
+
+  /** The lines of the fenced blocks of a page that name a `frodo security` command, from `frodo` on. */
+  function commandLinesOf(markdown) {
+    const lines = [];
+    let fenced = false;
+    for (const line of markdown.split('\n')) {
+      if (/^\s*```/.test(line)) {
+        fenced = !fenced;
+        continue;
+      }
+      const at = line.indexOf('frodo security');
+      if (fenced && at >= 0) lines.push(line.slice(at).trim());
+    }
+    return lines;
+  }
+
+  /** What is wrong with one command line of the page, as the usage examples are judged. */
+  function problemsOfLine(line) {
+    if (hasUnbalancedQuote(line)) return ['a quote is never closed'];
+    const problems = [];
+    for (const segment of splitSegments(tokenize(line))) {
+      const target = resolveCommand([group], segment);
+      if (!target) problems.push(`no command: ${line}`);
+      else
+        for (const violation of exampleViolations(target.command, target.args))
+          problems.push(`[${violation.rule}] ${line}`);
+    }
+    return problems;
+  }
+
+  it('is the file that the help links to', () => {
+    expect(SECURITY_WORKFLOW_DOCS).toMatch(
+      /^https:\/\/github\.com\/rockcarver\/frodo-cli\/blob\/main\/docs\/[A-Z_]+\.md$/
+    );
+    expect(fs.existsSync(`${root}${docsPath}`)).toBe(true);
+  });
+
+  it('shows the five steps with commands that run as written and open no picker', () => {
+    const lines = commandLinesOf(page());
+    const verbs = new Set(
+      lines.map((line) =>
+        fullName(resolveCommand([group], tokenize(line)).command)
+      )
+    );
+    for (const verb of [
+      'scan',
+      'describe',
+      'baseline create',
+      'baseline accept',
+      'baseline diff',
+      'baseline update',
+    ])
+      expect(verbs).toContain(`frodo security ${verb}`);
+    expect(lines.length).toBeGreaterThanOrEqual(8);
+    expect(lines.flatMap(problemsOfLine)).toEqual([]);
+  });
+
+  it('would find a command line that does not run as written', () => {
+    expect(
+      problemsOfLine('frodo security scan matrix /alpha --fail-at high')
+    ).toHaveLength(1);
+    expect(
+      problemsOfLine(
+        "frodo security baseline accept -b a.json --reason 'x --owner y"
+      )
+    ).toHaveLength(1);
+    expect(
+      problemsOfLine(
+        'frodo security baseline accept -b a.json --reason x --owner y'
+      )
+    ).toHaveLength(1);
+    expect(problemsOfLine('frodo security scan matrix /alpha')).toEqual([]);
+  });
+
+  it('names only commands and options that exist, in its text as well', () => {
+    const prose = page()
+      .split('\n')
+      .filter((line) => !/^\s*```/.test(line))
+      .join('\n');
+    const optionsOfTheGroup = new Set(
+      [...commands.values()].flatMap((command) =>
+        command.options.map((option) => option.long)
+      )
+    );
+    const missing = (prose.match(/--[a-z][a-z-]*/g) ?? []).filter(
+      (flag) => !optionsOfTheGroup.has(flag)
+    );
+    expect(missing).toEqual([]);
+    const spans = [...prose.matchAll(/`(frodo security[^`]*)`/g)].map(
+      (match) => match[1]
+    );
+    expect(spans.length).toBeGreaterThanOrEqual(8);
+    const wrong = spans.filter(
+      (span) => !resolveCommand([group], tokenize(span))
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it('says that the commands are experimental, and says what a first scan does', () => {
+    const text = page();
+    expect(text).toMatch(/experimental/);
+    expect(text).toContain('reports every finding as `new`');
+    expect(text).toContain('No baseline at <file>: every finding is new');
+  });
+});
