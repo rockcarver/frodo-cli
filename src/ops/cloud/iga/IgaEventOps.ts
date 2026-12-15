@@ -70,6 +70,27 @@ function describeAction(action: EventSkeleton['action'] | undefined): string {
 }
 
 /**
+ * The status of an event, in the colour of what it says. An event that has none gets an empty cell,
+ * as an event without an action does.
+ * @param {EventSkeleton['status']} status the status of the event
+ * @returns {string} the status, empty when there is none
+ */
+function describeStatus(status: EventSkeleton['status'] | undefined): string {
+  if (!status) return '';
+  return status === 'active' ? c.positive(status) : c.negative(status);
+}
+
+/**
+ * What triggers an event, in two words: the kind of object and what happens to it. An event that
+ * lacks one of them (or both) gets the one it has.
+ * @param {EventSkeleton} event the event
+ * @returns {string} the trigger, empty when there is none
+ */
+function describeTrigger(event: EventSkeleton): string {
+  return [event.entityType, event.mutationType].filter(Boolean).join(' ');
+}
+
+/**
  * List all the events
  * @param {boolean} long Long version, all the fields
  * @returns {Promise<boolean>} a promise resolving to true if successful, false otherwise
@@ -95,10 +116,8 @@ export async function listEvents(long: boolean = false): Promise<boolean> {
       table.push([
         event.id,
         event.name,
-        event.status === 'active'
-          ? c.positive(event.status)
-          : c.negative(event.status),
-        `${event.entityType} ${event.mutationType}`,
+        describeStatus(event.status),
+        describeTrigger(event),
         describeAction(event.action),
         event.description,
       ]);
@@ -130,16 +149,8 @@ export async function describeEvent(
     propTable.push([c.heading('Id'), event.id]);
     propTable.push([c.heading('Name'), event.name]);
     propTable.push([c.heading('Description'), event.description]);
-    propTable.push([
-      c.heading('Status'),
-      event.status === 'active'
-        ? c.positive(event.status)
-        : c.negative(event.status),
-    ]);
-    propTable.push([
-      c.heading('Trigger'),
-      `${event.entityType} ${event.mutationType}`,
-    ]);
+    propTable.push([c.heading('Status'), describeStatus(event.status)]);
+    propTable.push([c.heading('Trigger'), describeTrigger(event)]);
     propTable.push([c.heading('Action'), describeAction(event.action)]);
     if (event.action?.type === 'orchestration') {
       const variableMappings = Object.entries(

@@ -1303,6 +1303,30 @@ describe('list', () => {
     expect(tables[0].rows[0][4]).toBe('Certification - t-9');
   });
 
+  test('-l leaves the status and the trigger empty for an event that has none, and says the part of the trigger that is there', async () => {
+    event.readEvents.mockResolvedValue([
+      {
+        id: 'n-1',
+        name: 'Bare',
+        status: undefined,
+        entityType: undefined,
+        mutationType: undefined,
+      },
+      { ...workflowEvent, id: 'n-2', entityType: undefined },
+      { ...workflowEvent, id: 'n-3', mutationType: undefined },
+    ]);
+
+    expect(await ops.listEvents(true)).toBe(true);
+
+    expect(tables[0].rows.map((row) => [row[2], row[3]])).toEqual([
+      ['', ''],
+      ['active', 'create'],
+      ['active', 'user'],
+    ]);
+    expect(JSON.stringify(tables[0].rows)).not.toContain('undefined');
+    expect(printError).not.toHaveBeenCalled();
+  });
+
   test('-l copes with an event that has no action, or an action without what it names: the others are still listed', async () => {
     event.readEvents.mockResolvedValue([
       { ...workflowEvent, action: undefined },
@@ -1418,6 +1442,24 @@ describe('describe', () => {
     expect(rows().Action).toBe('');
     expect(printError).not.toHaveBeenCalled();
     expect(printed()).not.toContain('Email Templates');
+  });
+
+  test('prints nothing, not the word undefined, for the status and the trigger of an event that has none, and the part of the trigger that is there', async () => {
+    event.exportEvent.mockResolvedValue({
+      event: { bare: { id: 'b-1', name: 'Bare' } },
+    });
+    expect(await ops.describeEvent('b-1')).toBe(true);
+    expect(rows().Status).toBe('');
+    expect(rows().Trigger).toBe('');
+    expect(JSON.stringify(tables[0].rows)).not.toContain('undefined');
+
+    tables.length = 0;
+    event.exportEvent.mockResolvedValue({
+      event: { half: { id: 'h-1', name: 'Half', mutationType: 'delete' } },
+    });
+    expect(await ops.describeEvent('h-1')).toBe(true);
+    expect(rows().Status).toBe('');
+    expect(rows().Trigger).toBe('delete');
   });
 
   test('fails and says why when the event cannot be read', async () => {
