@@ -3,6 +3,7 @@
 /*
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga event import -i d239636d-68b0-4fa8-936d-143ca4f82d39 -f test/e2e/exports/all/allEvents.event.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga event import --no-deps --event-id d239636d-68b0-4fa8-936d-143ca4f82d39 -f test/e2e/exports/all/allEvents.event.json
+(the next two commands, with -n and --event-name, are refusals now (testFail below): the file holds several events of that name, so none is imported and nothing is sent after the login; the recordings of their first runs, which imported them all, are no longer used)
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga event import -n test_workflow_event_1 -f test/e2e/exports/all/allEvents.event.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga event import --no-deps --event-name test_workflow_event_1 -f test/e2e/exports/all/allEvents.event.json
 FRODO_MOCK=record FRODO_NO_CACHE=1 FRODO_HOST=https://openam-frodo-dev.forgeblocks.com/am frodo iga event import -f test/e2e/exports/all/allEvents.event.json

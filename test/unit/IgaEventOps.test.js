@@ -86,8 +86,18 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   stopProgressIndicator,
   updateProgressIndicator,
 }));
+// the colours are the identity, except where a test turns the tags on to see which colour a cell gets
+let tagColours = false;
 jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
-  default: new Proxy({}, { get: () => (text) => text }),
+  default: new Proxy(
+    {},
+    {
+      get: (_target, colour) => (text) =>
+        tagColours && ['positive', 'negative'].includes(colour)
+          ? `<${colour}>${text}</${colour}>`
+          : text,
+    }
+  ),
 }));
 jest.unstable_mockModule('../../src/ops/EmailTemplateOps', () => ({
   getOneLineDescription: (template) => `template ${template.name}`,
@@ -111,6 +121,7 @@ const failure = (message, cause) => new FrodoError(message, [new Error(cause)]);
 
 let exitCodeBefore;
 beforeEach(() => {
+  tagColours = false;
   jest.clearAllMocks();
   tables.length = 0;
   exitCodeBefore = process.exitCode;
@@ -1327,6 +1338,23 @@ describe('list', () => {
     expect(printError).not.toHaveBeenCalled();
   });
 
+  test('-l colours an active status as positive, any other as negative, and leaves a missing status uncoloured', async () => {
+    tagColours = true;
+    event.readEvents.mockResolvedValue([
+      workflowEvent,
+      certificationEvent,
+      { id: 'n-1', name: 'Bare' },
+    ]);
+
+    expect(await ops.listEvents(true)).toBe(true);
+
+    expect(tables[0].rows.map((row) => row[2])).toEqual([
+      '<positive>active</positive>',
+      '<negative>inactive</negative>',
+      '',
+    ]);
+  });
+
   test('-l copes with an event that has no action, or an action without what it names: the others are still listed', async () => {
     event.readEvents.mockResolvedValue([
       { ...workflowEvent, action: undefined },
@@ -1442,6 +1470,24 @@ describe('describe', () => {
     expect(rows().Action).toBe('');
     expect(printError).not.toHaveBeenCalled();
     expect(printed()).not.toContain('Email Templates');
+  });
+
+  test('colours an active status as positive, any other as negative, and leaves a missing status uncoloured', async () => {
+    tagColours = true;
+    for (const [status, shown] of [
+      ['active', '<positive>active</positive>'],
+      ['inactive', '<negative>inactive</negative>'],
+      [undefined, ''],
+    ]) {
+      tables.length = 0;
+      event.exportEvent.mockResolvedValue({
+        event: { e: { id: 'e-1', name: 'E', status } },
+      });
+
+      expect(await ops.describeEvent('e-1')).toBe(true);
+
+      expect(rows().Status).toBe(shown);
+    }
   });
 
   test('prints nothing, not the word undefined, for the status and the trigger of an event that has none, and the part of the trigger that is there', async () => {
