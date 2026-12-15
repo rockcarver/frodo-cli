@@ -23,7 +23,7 @@ const {
  *
  * The routes are the places that hand the option on to the library: one
  * object (`-i`, extracted or not), all objects in one file (`-a`), all
- * objects in separate files (`-A`, extracted or not, each kind of object on
+ * objects in separate files (`-A`, extracted or not, each type of object on
  * its own: sync mappings, managed objects, mappings, the others) and the same
  * objects when `config export` writes them. A route that drops the option
  * writes the stamps although -M was not given, or leaves them out although it
