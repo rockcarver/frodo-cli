@@ -288,7 +288,7 @@ gets its own row.
 | &emsp;`theme`       | 4.9.0  | Manage the CLI color theme (background, contrast, detection, preview).                                                                                             |
 | `frodo shell`       | 2.0.0  | [Experimental] Launch the frodo JS console (add `--web` to serve it as a local web page) — see [The frodo JS shell](../docs/SHELL.md).                              |
 | &emsp;`update-check`| 5.0.0  | Persist the switch for the automatic update check (show, enable, disable).                                                                                         |
-| `frodo security`    | 5.0.0  | [Experimental] Assess security posture across a tenant or one realm; inspect findings, catalogues, and baselines.                                                  |
+| `frodo security`    | 5.0.0  | [Experimental] Assess security posture across a tenant or one realm; inspect findings, catalogues, and baselines — see [The security workflow](../docs/SECURITY_WORKFLOW.md). |
 | &emsp;`scan`        | 5.0.0  | Scan every realm, or the one named, against the security checks and a baseline.                                                                                    |
 | &emsp;`describe`    | 5.0.0  | Describe one current finding and its mitigation plan.                                                                                                              |
 | &emsp;`checks`      | 5.0.0  | Inspect and validate security check definitions.                                                                                                                   |
