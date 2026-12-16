@@ -16,6 +16,7 @@ import {
   readerOfObjectFolders,
   whyReferenceLeavesFolder,
   type JsonObject,
+  type ObjectFolderSeen,
 } from '../ops/ObjectFolderNarrowing';
 import { objectFilePath, objectFolderPath } from '../utils/ConfigTreePath';
 import { debugMessage, printError, printMessage } from '../utils/Console';
@@ -237,6 +238,72 @@ function leavingFoldersWithoutTheirFile(
 }
 
 /**
+ * The reader that the library is given for a push: the reader of the working directory, narrowed to the type that was named (a
+ * folder that holds no file of its name is left alone then), with the refusal of a script file that leaves the folder of its type
+ * and of two folders that hold one name.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {string | undefined} objectName the name of the type that was asked for, or undefined for the whole folder
+ * @param {ObjectFolderSeen} seen where the narrowing tells what it met
+ * @param {string[]} withoutFile where the paths of the files that are not there are told
+ * @returns {FileSetReader} the reader for the library
+ */
+function readerOfPush(
+  reader: FileSetReader,
+  objectName: string | undefined,
+  seen: ObjectFolderSeen,
+  withoutFile: string[]
+): FileSetReader {
+  return sayingWhatSchemaFoldersIgnore(
+    readerOfObjectFolders(
+      objectName ? leavingFoldersWithoutTheirFile(reader, withoutFile) : reader,
+      MANAGED_FOLDER,
+      objectName
+        ? (type) => {
+            const found = isNamed(objectName)(type);
+            return { keep: found, found };
+          }
+        : undefined,
+      seen,
+      pushSurroundings(),
+      {
+        named: objectName !== undefined,
+        idProperty: 'name',
+        // a script file that leaves the folder of the type is no file of the type and no file of the server: refused, as it always was
+        refusal: (type, folderName) =>
+          whyReferenceLeavesFolder(
+            type,
+            `${MANAGED_FOLDER}/${folderName}`,
+            false
+          ),
+      }
+    )
+  );
+}
+
+/**
+ * The push of the library, and what the run needs to tell a schema file from a type in its outcomes.
+ * @param {FileSetReader} reader the reader for the library
+ * @param {boolean} replaceAll true to replace the whole configuration (a push of the whole folder), false to merge one type
+ * @param {ManagedObjectsPushRun} run the run of the push
+ * @returns {Promise<PushOutcome[]>} what the library gave
+ */
+async function pushedFolder(
+  reader: FileSetReader,
+  replaceAll: boolean,
+  run: ManagedObjectsPushRun
+): Promise<PushOutcome[]> {
+  let folders = 0;
+  const outcomes = await frodo.idm.managed.schema.pushManagedObjectsConfig(
+    countingFolders(reader, (listed) => {
+      folders = listed;
+    }),
+    replaceAll
+  );
+  run.noteSchemaFiles(outcomes, folders);
+  return outcomes;
+}
+
+/**
  * Import IDM managed objects from fr-config-manager format, and the custom relationship schemas in the `schema` folder of each of
  * them (the files that a pull with custom relationships writes).
  * Without a name the folder REPLACES the configuration of the tenant: a type that the folder lacks is deleted, as this command has
@@ -279,40 +346,11 @@ export async function configManagerImportManagedObjects(
       if (listing === undefined) folderIs = 'missing';
       else if (listing.length === 0 && !objectName) folderIs = 'empty';
       if (folderIs) return [];
-      const narrowed = readerOfObjectFolders(
-        objectName
-          ? leavingFoldersWithoutTheirFile(reader, withoutFile)
-          : reader,
-        MANAGED_FOLDER,
-        objectName
-          ? (type) => {
-              const found = isNamed(objectName)(type);
-              return { keep: found, found };
-            }
-          : undefined,
-        seen,
-        pushSurroundings(),
-        {
-          named: objectName !== undefined,
-          idProperty: 'name',
-          // a script file that leaves the folder of the type is no file of the type and no file of the server: refused, as it always was
-          refusal: (type, folderName) =>
-            whyReferenceLeavesFolder(
-              type,
-              `${MANAGED_FOLDER}/${folderName}`,
-              false
-            ),
-        }
+      return pushedFolder(
+        readerOfPush(reader, objectName, seen, withoutFile),
+        !objectName,
+        run
       );
-      let folders = 0;
-      const outcomes = await frodo.idm.managed.schema.pushManagedObjectsConfig(
-        countingFolders(sayingWhatSchemaFoldersIgnore(narrowed), (listed) => {
-          folders = listed;
-        }),
-        !objectName
-      );
-      run.noteSchemaFiles(outcomes, folders);
-      return outcomes;
     },
     'managed objects',
     run
@@ -332,13 +370,11 @@ export async function configManagerImportManagedObjects(
   for (const left of seen.leftOut) {
     printMessage(leftAloneWords(printable(left), 'managed object'), 'warn');
   }
-  if (seen.found) {
-    for (const file of withoutFile) {
-      printMessage(
-        `The file ${printable(file)} is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.`,
-        'warn'
-      );
-    }
+  for (const file of seen.found ? withoutFile : []) {
+    printMessage(
+      `The file ${printable(file)} is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.`,
+      'warn'
+    );
   }
   // a folder that could not be read may have been the named one: its failure says so
   if (objectName && (folderIs || (!seen.found && !run.hasFailures))) {
