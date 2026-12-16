@@ -3,6 +3,9 @@ import * as s from '../../help/SampleData';
 import { describeSecurityCheck } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import { securityDescription } from './SecurityWorkflowHelp.js';
+
+const DESCRIPTION = 'Describe a security check and its inline tests.';
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -12,7 +15,8 @@ export default function setup() {
     { local: true }
   );
   program
-    .description('Describe a security check and its inline tests.')
+    .summary(DESCRIPTION)
+    .description(securityDescription(DESCRIPTION, 'checks describe'))
     .argument('<id>', 'Security check id.')
     .addOption(new Option('--json', 'Output the complete definition as JSON.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))

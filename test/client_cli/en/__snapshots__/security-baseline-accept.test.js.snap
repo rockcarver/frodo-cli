@@ -5,6 +5,17 @@ exports[`CLI help interface for 'security baseline accept' should be expected en
 
 [Experimental] Accept one finding or a whole check in a local baseline.
 
+Writes the baseline file. Needs no connection: it works on the file alone.
+
+Where this fits: run it for a finding that you decided to accept, after frodo
+security describe. The finding must already be in the baseline: frodo security
+baseline create makes the baseline the first time, and frodo security baseline
+update adds a finding that appeared later. For a reopened finding, run update
+first: an accept given before it has no effect when the evidence changed, and
+the update drops it. An accepted finding is shown as acknowledged, and reopened
+the day after its expiry (--expires, default 90 days) or when its evidence
+changes.
+
 Options:
   -b, --baseline <file>  Baseline file to update. This command has no connection
                          to name a default file after. (prompts if missing)

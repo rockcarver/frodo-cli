@@ -6,6 +6,15 @@ exports[`CLI help interface for 'security baseline diff' should be expected engl
 [Experimental] Compare current security findings with a baseline. Without a
 realm, every realm is compared; with a realm, only that one.
 
+Reads the tenant and the baseline file; writes no result and no file in your
+project. Its exit code is that of frodo security scan with --fail-on fixed at
+high.
+
+Where this fits: run it before frodo security baseline update. It scans the
+tenant again and prints the same report as frodo security scan, so look at the
+new, reopened and resolved counts. It needs a baseline: frodo security baseline
+create makes one.
+
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
                             To use a connection profile, just specify a unique

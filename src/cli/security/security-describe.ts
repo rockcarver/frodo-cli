@@ -5,13 +5,16 @@ import { describeSecurityFinding } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../FrodoCommand';
+import { securityDescription } from './SecurityWorkflowHelp.js';
+
+const DESCRIPTION =
+  'Describe one current security finding and its mitigation plan. Without a realm, every realm is searched for the finding; with a realm, only that one.';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security describe');
   program
-    .description(
-      'Describe one current security finding and its mitigation plan. Without a realm, every realm is searched for the finding; with a realm, only that one.'
-    )
+    .summary(DESCRIPTION)
+    .description(securityDescription(DESCRIPTION, 'describe'))
     .usesRealm()
     .addOption(
       new Option(

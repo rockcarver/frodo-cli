@@ -3,6 +3,9 @@ import * as s from '../../help/SampleData';
 import { statusSecurityChecks } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import { securityDescription } from './SecurityWorkflowHelp.js';
+
+const DESCRIPTION = 'Show security catalogue versions, hashes, and coverage.';
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -12,7 +15,8 @@ export default function setup() {
     { local: true }
   );
   program
-    .description('Show security catalogue versions, hashes, and coverage.')
+    .summary(DESCRIPTION)
+    .description(securityDescription(DESCRIPTION, 'checks status'))
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(

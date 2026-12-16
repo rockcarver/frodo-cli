@@ -3,6 +3,10 @@ import * as s from '../../help/SampleData';
 import { validateSecurityChecks } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
+import { securityDescription } from './SecurityWorkflowHelp.js';
+
+const DESCRIPTION =
+  'Validate customer layers and run inline mitigation simulations.';
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -12,9 +16,8 @@ export default function setup() {
     { local: true }
   );
   program
-    .description(
-      'Validate customer layers and run inline mitigation simulations.'
-    )
+    .summary(DESCRIPTION)
+    .description(securityDescription(DESCRIPTION, 'checks validate'))
     .argument('<files...>', 'Customer check or layer JSON files.')
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(new Option('--json', 'Output in JSON format.'))

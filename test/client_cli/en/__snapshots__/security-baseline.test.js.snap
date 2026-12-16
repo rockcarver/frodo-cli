@@ -5,6 +5,17 @@ exports[`CLI help interface for 'security baseline' should be expected english 1
 
 [Experimental] Create, compare, update, and accept security baselines.
 
+Only create, update and accept write the baseline file; diff reads the tenant
+and the file, and writes no result and no file in your project.
+
+Where this fits: the baseline is the saved list of what you already know and
+decided about the findings. Start with frodo security baseline create, which
+scans the tenant itself; read a first frodo security scan before it. Keep it up
+to date with frodo security baseline update, after frodo security baseline diff,
+and record a decision about a finding that it holds with frodo security baseline
+accept. The default file belongs to the connection, not to a realm: a realm that
+is not in it yet is added by frodo security baseline update.
+
 Options:
   -h, --help        Help
   -hh, --help-more  Help with all options.
