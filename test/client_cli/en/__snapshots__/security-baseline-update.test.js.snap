@@ -6,14 +6,19 @@ exports[`CLI help interface for 'security baseline update' should be expected en
 [Experimental] Update an existing baseline from a current security scan. Without
 a realm, every realm is scanned and updated; with a realm, only that one.
 
-Reads the tenant and the baseline file. Writes the baseline file.
+Reads the tenant and the baseline file; it makes its own scan. Writes the
+baseline file.
 
 Where this fits: run it only after frodo security baseline diff and a review,
-not blindly in CI. A new finding becomes known; a reopened one becomes known and
-loses its acceptance; an acceptance that has not ended stays. --prune also drops
-the resolved findings of the scanned realm. It needs a baseline: frodo security
-baseline create comes first. To accept a finding that is new or reopened, run
-update first, then frodo security baseline accept.
+not blindly in CI. It scans the tenant itself and does not use a scan that you
+ran before; a scan alone never changes the baseline, so a new finding stays new
+until update adds it. A new finding becomes known; a reopened one becomes known
+and loses its acceptance; an acceptance that has not ended stays. Named with a
+realm, it works on that realm only: it adds the realm to the file if it is not
+in it yet, and leaves the records of the other realms as they are. --prune also
+drops the resolved findings of the scanned realm. It needs a baseline: frodo
+security baseline create comes first. To accept a finding that is new or
+reopened, run update first, then frodo security baseline accept.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.

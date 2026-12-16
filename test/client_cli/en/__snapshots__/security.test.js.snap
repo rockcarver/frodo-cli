@@ -9,9 +9,9 @@ Scan, describe and baseline diff read the tenant and write nothing; the checks
 commands are local. Only baseline create, update and accept write a file, the
 baseline.
 
-Where this fits: this is the start. Run frodo security scan first, then follow
-the workflow below. What a scan looks for is shown by frodo security checks
-list.
+Where this fits: this is the start. Run frodo security scan first, to see what
+there is, then follow the workflow below. What a scan looks for is shown by
+frodo security checks list.
 
 Options:
   -h, --help        Help
@@ -44,28 +44,34 @@ Workflow:
 
 scan reads the tenant and compares it with the baseline. The baseline is the
 saved list of what you already know and decided; only baseline create,
-baseline update and baseline accept write it.
+baseline update and baseline accept write it. A scan stores no result:
+create and update scan the tenant themselves.
 
-  1. Scan: frodo security scan <connection> [realm]. Without a realm, every
-     realm is scanned. Without a baseline, every finding is new. Exit code 1
-     reports a new or reopened finding at or above --fail-on (default high),
-     exit code 2 reports incomplete coverage; the guide lists every case.
+  1. Scan, to see what there is: frodo security scan <connection> [realm].
+     Without a realm, every realm is scanned. Without a baseline, every
+     finding is new. Exit code 1 reports a new or reopened finding at or
+     above --fail-on (default high), exit code 2 reports incomplete
+     coverage; the guide lists every case.
   2. Decide, per finding: frodo security describe -i <finding-id> <connection>
      shows it in full. Fix the finding in the tenant, or accept the risk.
-  3. Record what you know: frodo security baseline create makes every finding
-     of the scan known; it never replaces a file, so run it once. For each
-     finding that you accept, then run
+  3. Record what you know: frodo security baseline create scans the tenant
+     itself and makes every finding of that scan known, without asking. It
+     needs no scan before it, but read one first. It never replaces a file,
+     so run it once per file: the file belongs to the connection, and update
+     adds a realm later. Then, for each finding that you accept, run
      frodo security baseline accept -i <finding-id> -b <file> --reason <text>
      --owner <who>. It works only on a finding that the baseline holds. The
      acceptance ends after 90 days unless --expires gives a date.
   4. Routine, for example in CI: scan again. Of the findings, only a new or
      reopened one at or above --fail-on makes it exit 1.
-  5. After a review: frodo security baseline diff compares a scan with the
-     baseline and writes nothing. Then frodo security baseline update writes
-     the baseline: a new finding becomes known, a reopened one becomes known
-     and loses its acceptance, an acceptance that has not ended stays, and
-     --prune drops the resolved findings. Run update first, then accept what
-     you decided to accept. Do not run update blindly in CI.
+  5. After a review: frodo security baseline diff scans again, compares with
+     the baseline and writes nothing. frodo security baseline update scans the
+     tenant itself and writes the baseline: a new finding becomes known, a
+     reopened one becomes known and loses its acceptance, an acceptance that
+     has not ended stays, and --prune drops the resolved findings. A scan
+     alone never changes the baseline, so a new finding stays new until
+     update adds it. Run update first, then accept what you decided to accept.
+     Do not run update blindly in CI.
 
 Full guide:
   https://github.com/rockcarver/frodo-cli/blob/main/docs/SECURITY_WORKFLOW.md
