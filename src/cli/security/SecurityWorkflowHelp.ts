@@ -52,13 +52,14 @@ export const SECURITY_WORKFLOW_HELP = [
   '  4. Routine, for example in CI: scan again. Of the findings, only a new or',
   '     reopened one at or above --fail-on makes it exit 1.',
   '  5. After a review: frodo security baseline diff scans again, compares with',
-  '     the baseline and writes nothing. frodo security baseline update scans the',
-  '     tenant itself and writes the baseline: a new finding becomes known, a',
-  '     reopened one becomes known and loses its acceptance, an acceptance that',
-  '     has not ended stays, and --prune drops the resolved findings. A scan',
-  '     alone never changes the baseline, so a new finding stays new until',
-  '     update adds it. Run update first, then accept what you decided to accept.',
-  '     Do not run update blindly in CI.',
+  '     the baseline and writes no result and no file in your project.',
+  '     frodo security baseline update scans the tenant itself and writes the',
+  '     baseline: a new finding becomes known, a reopened one becomes known and',
+  '     loses its acceptance, an acceptance that has not ended stays, and',
+  '     --prune drops the resolved findings. A scan alone never changes the',
+  '     baseline, so a new finding stays new until update adds it. Run update',
+  '     first, then accept what you decided to accept. Do not run update',
+  '     blindly in CI.',
   '',
   'Full guide:',
   `  ${SECURITY_WORKFLOW_DOCS}`,
@@ -80,7 +81,7 @@ export type SecurityCommandKey =
   | 'checks validate'
   | 'checks status';
 
-const LOCAL = 'Local: no tenant, writes nothing.';
+const LOCAL = 'Local: no tenant, writes no file in your project.';
 
 /**
  * Per command: what it does to the tenant and to files (one sentence, or two),
@@ -90,22 +91,22 @@ const LOCAL = 'Local: no tenant, writes nothing.';
 const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   security: {
     effect:
-      'Scan, describe and baseline diff read the tenant and write nothing; the checks commands are local. Only baseline create, update and accept write a file, the baseline.',
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the checks commands are local. Only baseline create, update and accept write a file there, the baseline.',
     fits: 'this is the start. Run frodo security scan first, to see what there is, then follow the workflow below. What a scan looks for is shown by frodo security checks list.',
   },
   scan: {
     effect:
-      'Reads the tenant, and the baseline file if there is one; writes nothing.',
+      'Reads the tenant, and the baseline file if there is one; writes no result and no file in your project.',
     fits: 'this is where you start, and what you repeat. A scan is a look at the tenant: it stores no result, and no other command uses it. Without a baseline, every finding is new. Decide about a finding with frodo security describe, and keep your decisions in a baseline: frodo security baseline create the first time (frodo security baseline update later), then frodo security baseline accept. Add -hh to see the whole workflow.',
   },
   describe: {
     effect:
-      'Reads the tenant, and the baseline file if there is one, because it scans again; writes nothing.',
+      'Reads the tenant, and the baseline file if there is one, because it scans again; writes no result and no file in your project.',
     fits: 'run it after frodo security scan, for one finding at a time, to decide whether to fix the finding in the tenant or to accept the risk with frodo security baseline accept, once the baseline holds the finding (frodo security baseline create the first time, frodo security baseline update later). Do not confuse it with frodo security checks describe, which describes a check.',
   },
   baseline: {
     effect:
-      'Only create, update and accept write the baseline file; diff reads the tenant and the file, and writes nothing.',
+      'Only create, update and accept write the baseline file; diff reads the tenant and the file, and writes no result and no file in your project.',
     fits: 'the baseline is the saved list of what you already know and decided about the findings. Start with frodo security baseline create, which scans the tenant itself; read a first frodo security scan before it. Keep it up to date with frodo security baseline update, after frodo security baseline diff, and record a decision about a finding that it holds with frodo security baseline accept. The default file belongs to the connection, not to a realm: a realm that is not in it yet is added by frodo security baseline update.',
   },
   'baseline create': {
@@ -118,7 +119,7 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   },
   'baseline diff': {
     effect:
-      'Reads the tenant and the baseline file; writes nothing. Its exit code is that of frodo security scan with --fail-on fixed at high.',
+      'Reads the tenant and the baseline file; writes no result and no file in your project. Its exit code is that of frodo security scan with --fail-on fixed at high.',
     fits: 'run it before frodo security baseline update. It scans the tenant again and prints the same report as frodo security scan, so look at the new, reopened and resolved counts. It needs a baseline: frodo security baseline create makes one.',
   },
   'baseline accept': {

@@ -8,7 +8,7 @@ The help of every `frodo security` command says what the command reads, what it 
 
 The examples use the connection profile `matrix` and the realm `/alpha`.
 
-1. **Scan.** Without a realm every realm of the tenant is scanned, with a realm only that one. A scan is a look at the tenant: it writes nothing, and no later command uses its result (see [How the commands connect](#how-the-commands-connect)).
+1. **Scan.** Without a realm every realm of the tenant is scanned, with a realm only that one. A scan is a look at the tenant: it writes no result and no file in your project, and no later command uses its result (see [How the commands connect](#how-the-commands-connect)).
 
    ```console
    $ frodo security scan matrix /alpha
@@ -33,20 +33,20 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security scan matrix /alpha
    ```
 
-5. **Keep the baseline up to date, after a review.** `baseline diff` scans the tenant again, compares the scan with the baseline, prints the same report as `scan`, and writes nothing. `baseline update` scans the tenant itself and writes the baseline (see [Updating the baseline](#updating-the-baseline-and-previewing-the-update)); a scan alone never changes the baseline. A finding that appeared after the baseline was made gets into it only with `update`, and `baseline accept` works only on a finding that the baseline holds: run `update` first, then `accept`.
+5. **Keep the baseline up to date, after a review.** `baseline diff` scans the tenant again, compares the scan with the baseline, prints the same report as `scan`, and writes no result and no file in your project. `baseline update` scans the tenant itself and writes the baseline (see [Updating the baseline](#updating-the-baseline-and-previewing-the-update)); a scan alone never changes the baseline. A finding that appeared after the baseline was made gets into it only with `update`, and `baseline accept` works only on a finding that the baseline holds: run `update` first, then `accept`.
 
    ```console
    $ frodo security baseline diff matrix /alpha
    $ frodo security baseline update matrix /alpha
    ```
 
-The scan finds the baseline file by itself (see [The baseline file](#the-baseline-file)), and the checks that it runs come with frodo (see [The checks](#the-checks)).
+The scan finds the baseline file by itself (see [The baseline file](#the-baseline-file)). It runs the checks that come with frodo and the layers of your own that you give it with `--catalogue`, and it applies the policy that you give it with `--policy` (see [The checks](#the-checks)).
 
 ## How the commands connect
 
-Each command that needs the tenant looks at the tenant itself, when you run it. No command uses the result of an earlier command: a scan stores no result, so there is nothing for `baseline create` or `baseline update` to pick up. The only thing that one command leaves for another is the baseline file (see [The baseline file](#the-baseline-file)): `baseline create`, `baseline update` and `baseline accept` write it, and `scan`, `describe`, `baseline diff` and `baseline update` read it to compare with. What the runs that scan also have in common is the checks, the policy and the catalogue layers that they are given with `--catalogue` and `--policy`: give the same ones each time, and `baseline diff` tells you, with the lines `Baseline metadata changed:`, when they differ from the ones that made the baseline.
+Each command that needs the tenant looks at the tenant itself, when you run it. No command uses the scan of an earlier command: a scan stores no result, so there is nothing for `baseline create` or `baseline update` to pick up. The only thing that one command leaves for another is the baseline file (see [The baseline file](#the-baseline-file)): `baseline create`, `baseline update` and `baseline accept` write it, and `scan`, `describe`, `baseline diff` and `baseline update` read it to compare with. What the runs that scan also have in common is the checks that they run: those that come with frodo, and the layers and the policy that you give them with `--catalogue` and `--policy`. Give the same layers and the same policy each time. `baseline diff` adds the lines `Baseline metadata changed:` when a catalogue layer that the baseline recorded (the bundled catalogue or one of your own) has changed or is gone, or when the policy is not the one that made the baseline; a layer that you added since the baseline was made gets no such line.
 
-- **`scan` is a look, not a step that feeds the others.** It compares the tenant with the baseline file if there is one, prints the result, and writes nothing. It is a good first look because `baseline create` makes every finding that it finds known, without asking you; but `create` does not need a scan before it, and it records the tenant as it is when `create` runs, which can differ from what an earlier scan showed.
+- **`scan` is a look, not a step that feeds the others.** It compares the tenant with the baseline file if there is one, and prints the report. It writes no result and no file in your project. It is a good first look because `baseline create` makes every finding that it finds known, without asking you; but `create` does not need a scan before it, and it records the tenant as it is when `create` runs, which can differ from what an earlier scan showed.
 - **`baseline create` and `baseline update` make their own scan** and write the baseline file from it. `describe` and `baseline diff` also make their own scan; `baseline accept` needs no tenant, only the baseline file.
 - **Why `baseline update` is needed, and a scan is not enough.** A scan never changes the baseline. A finding that appeared after the baseline was made therefore stays `new` in every later scan, and makes the scan exit 1 when it is at or above `--fail-on`, until `baseline update` writes it into the baseline as known.
 
@@ -164,7 +164,7 @@ The baseline file belongs to the connection, or to the file that you name with `
 
 ## The checks
 
-`frodo security checks` is local: no connection and no tenant, and nothing is written.
+`frodo security checks` is local: no connection and no tenant, and no file is written in your project.
 
 - `checks list` shows the checks that a scan runs, bundled and your own.
 - `checks describe <id>` explains one check. It is not `describe`, which explains a finding of a scan.
@@ -175,15 +175,17 @@ The baseline file belongs to the connection, or to the file that you name with `
 
 | Command | Reads | Writes |
 | ------- | ----- | ------ |
-| `frodo security scan` | the tenant, and the baseline file if there is one | nothing |
-| `frodo security describe` | the tenant (it makes its own scan), and the baseline file if there is one | nothing |
+| `frodo security scan` | the tenant, and the baseline file if there is one | no result and no file in your project |
+| `frodo security describe` | the tenant (it makes its own scan), and the baseline file if there is one | no result and no file in your project |
 | `frodo security baseline create` | the tenant (it makes its own scan) | the baseline file (a new one: it never replaces a file that exists) |
 | `frodo security baseline update` | the tenant (it makes its own scan), and the baseline file | the baseline file (the records of the realm it scans; the other realms stay as they are) |
-| `frodo security baseline diff` | the tenant (it makes its own scan), and the baseline file | nothing |
+| `frodo security baseline diff` | the tenant (it makes its own scan), and the baseline file | no result and no file in your project |
 | `frodo security baseline accept` | the baseline file (no connection) | the baseline file |
-| `frodo security checks list` | local files | nothing |
-| `frodo security checks describe` | local files | nothing |
-| `frodo security checks validate` | the layer files you name | nothing |
-| `frodo security checks status` | local files | nothing |
+| `frodo security checks list` | local files | no file in your project |
+| `frodo security checks describe` | local files | no file in your project |
+| `frodo security checks validate` | the layer files you name | no file in your project |
+| `frodo security checks status` | local files | no file in your project |
+
+"In your project" leaves out the files that frodo keeps for itself under the `.frodo` folder of your home folder, such as the token cache and the master key: any frodo command may write them.
 
 The groups `frodo security`, `frodo security baseline` and `frodo security checks` list their commands. For every option of a command, run the command with `-hh`.
