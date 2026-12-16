@@ -195,6 +195,15 @@ const userSchemas = {
   reports: schemaOf('alpha_user', 'reports', 'alpha_user'),
 };
 
+/** A type whose name does not fit in a name of a file, and the folder that a pull gives it: the start of the name, `~` and a checksum. */
+const LONG_NAME = `alpha_${'x'.repeat(300)}`;
+const LONG_FOLDER = `alpha_${'x'.repeat(200)}~0123abcd`;
+const longType = () =>
+  managed(LONG_NAME, {
+    onCreate: script('1;\n'),
+    schema: { properties: { friend: { type: 'relationship' } } },
+  });
+
 const SCENARIOS = [];
 const add = (...scenarios) => SCENARIOS.push(...scenarios);
 
@@ -686,6 +695,11 @@ add(
     dirs: ['managed-objects'],
   },
   {
+    id: 'managed-objects push: one type, the folder of the types is empty',
+    args: ['push', 'managed-objects', '-i', 'alpha_user'],
+    dirs: ['managed-objects'],
+  },
+  {
     id: 'managed-objects push: the folder of the types holds a file only',
     args: ['push', 'managed-objects'],
     files: { 'managed-objects/notes.txt': 'keep\n' },
@@ -696,8 +710,21 @@ add(
     files: { ...everything, 'managed-objects/alpha_empty/notes.txt': 'x\n' },
   },
   {
+    id: 'managed-objects push: one type, another folder of the types holds no file of the type',
+    args: ['push', 'managed-objects', '-i', 'alpha_role'],
+    files: { ...everything, 'managed-objects/alpha_empty/notes.txt': 'x\n' },
+  },
+  {
     id: 'managed-objects push: a file of a type is not JSON, the whole folder',
     args: ['push', 'managed-objects'],
+    files: {
+      ...everything,
+      'managed-objects/alpha_group/alpha_group.json': '{ not json',
+    },
+  },
+  {
+    id: 'managed-objects push: a file of a type is not JSON, the whole folder, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
     files: {
       ...everything,
       'managed-objects/alpha_group/alpha_group.json': '{ not json',
@@ -764,6 +791,22 @@ add(
     },
   },
   {
+    id: 'managed-objects push: two folders hold one name, that name is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_role'],
+    files: {
+      ...everything,
+      'managed-objects/alpha_copy/alpha_copy.json': json(managed('alpha_role')),
+    },
+  },
+  {
+    id: 'managed-objects push: two folders hold one name, another name is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_user'],
+    files: {
+      ...everything,
+      'managed-objects/alpha_copy/alpha_copy.json': json(managed('alpha_role')),
+    },
+  },
+  {
     id: 'managed-objects push: a name that holds a slash',
     args: ['push', 'managed-objects'],
     files: {
@@ -792,6 +835,25 @@ add(
       'managed-objects/alpha\u001b[2Kx/alpha\u001b[2Kx.json': json(
         managed('alpha_esc')
       ),
+    },
+  },
+  {
+    id: 'managed-objects push: a type whose name is longer than a name of a file may be, in a folder of a shortened name, the whole folder',
+    args: ['push', 'managed-objects'],
+    files: {
+      ...everything,
+      ...filesOf(longType(), {
+        folder: LONG_FOLDER,
+        schemas: { friend: schemaOf('alpha_long', 'friend', 'x') },
+      }),
+    },
+  },
+  {
+    id: 'managed-objects push: a type whose name is longer than a name of a file may be, one type by its whole name',
+    args: ['push', 'managed-objects', '-i', LONG_NAME],
+    files: {
+      ...everything,
+      ...filesOf(longType(), { folder: LONG_FOLDER }),
     },
   },
   {
@@ -897,6 +959,24 @@ add(
     },
   },
   {
+    id: 'managed-objects push: a schema file is not JSON, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
+    files: {
+      ...withSchemas,
+      'managed-objects/alpha_user/schema/alpha_user.schema.manager.json':
+        '{ not json',
+    },
+  },
+  {
+    id: 'managed-objects push: a schema file is not JSON, one type, with --allow-failures',
+    args: ['push', 'managed-objects', '-i', 'alpha_user', '--allow-failures'],
+    files: {
+      ...withSchemas,
+      'managed-objects/alpha_user/schema/alpha_user.schema.manager.json':
+        '{ not json',
+    },
+  },
+  {
     id: 'managed-objects push: a schema file holds a list',
     args: ['push', 'managed-objects'],
     files: {
@@ -987,6 +1067,22 @@ add(
     },
   },
   {
+    id: 'managed-objects push: the write of the configuration cannot be done, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
+    files: withSchemas,
+    fake: {
+      failRequests: [{ method: 'PUT', path: '/openidm/config/managed' }],
+    },
+  },
+  {
+    id: 'managed-objects push: the write of the configuration cannot be done, one type, with --allow-failures',
+    args: ['push', 'managed-objects', '-i', 'alpha_user', '--allow-failures'],
+    files: withSchemas,
+    fake: {
+      failRequests: [{ method: 'PUT', path: '/openidm/config/managed' }],
+    },
+  },
+  {
     id: 'managed-objects push: the write of the configuration cannot be done, one type',
     args: ['push', 'managed-objects', '-i', 'alpha_user'],
     files: withSchemas,
@@ -1044,6 +1140,15 @@ add(
   {
     id: 'managed-objects push: an ESV placeholder that the tenant does not have',
     args: ['push', 'managed-objects'],
+    files: {
+      ...everything,
+      ...filesOf(managed('alpha_group', { note: '&{esv.group.note}' })),
+    },
+    fake: { variables: [], secrets: [] },
+  },
+  {
+    id: 'managed-objects push: an ESV placeholder that the tenant does not have, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
     files: {
       ...everything,
       ...filesOf(managed('alpha_group', { note: '&{esv.group.note}' })),

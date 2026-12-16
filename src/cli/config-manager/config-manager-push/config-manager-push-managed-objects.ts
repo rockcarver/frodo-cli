@@ -4,6 +4,7 @@ import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 
@@ -45,9 +46,14 @@ export default function setup() {
         `  Import all managed objects, and exit with code 0 although some relationship schemas could not be written:\n` +
         c.command(
           `  $ frodo config push managed-objects --allow-failures ${s.connId}\n`
+        ) +
+        `  ${ESV_OVERRIDE_EXAMPLE}\n` +
+        c.command(
+          `  $ frodo config push managed-objects --allow-unresolved-esv ${s.connId}\n`
         )
     )
     .multiOp()
+    .writesEsvPlaceholders({ files: true })
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

@@ -28,7 +28,7 @@ import { fileNameOf } from '../../src/utils/ConfigTreePath.ts';
  * The decision: a file reference must stay inside the config folder (the new record of this change).
  * The helper itself is in ConfigTreePath.test.js, that every read of a `file` goes through it is in
  * ConfigManagerFileReferenceSites.test.js, the real CLI against a fake tenant is in
- * ConfigManagerFileReferencesFakeTenant.test.js. The pages of themes (S4 and S5), the scripts of schedules and endpoints (S12 to S14) and the pages, messages and
+ * ConfigManagerFileReferencesFakeTenant.test.js. The scripts of a managed object (S3: `push managed-objects` runs through the file-set functions of the library, which reads a script file that has a plain name from the folder of the type through the reader of the folder, and sends any other reference as it is, a reference to a file of the server, with no read; the table of ConfigManagerManagedObjectsFakeTenant.test.js runs a reference that leaves the folder, an absolute one, one with a path and one to a file that is not there, against the real command), the pages of themes (S4 and S5), the scripts of schedules and endpoints (S12 to S14) and the pages, messages and
  * style sheets of email templates (S6 to S8) are not rows here: `push themes` runs through the file-set functions of the library, and the table of
  * ConfigManagerThemesFakeTenant.test.js runs a reference that leaves the folder, and one to a file that is not there, against the real command; `push schedules`, `push endpoints` and `push email-templates`
  * run through the file-set functions of the library, and the table of ConfigManagerObjectFoldersFakeTenant.test.js (and, for the
@@ -276,8 +276,6 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 
 const { configManagerImportMappings, readMappingFromDirectory } =
   await import('../../src/configManagerOps/FrConfigConnectorMappingOps.ts');
-const { configManagerImportManagedObjects } =
-  await import('../../src/configManagerOps/FrConfigManagedObjectsOps.ts');
 const { configManagerImportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps.ts');
 const { importScriptFromFiles } =
@@ -489,25 +487,6 @@ const ROW_LIST = [
     outcome: false,
     // the library reads no `file` of the mapping itself: a reference that stays inside the folder is sent as it is
     control: { ref: 'm2.js', files: [], text: 'm2.js' },
-  },
-  {
-    site: 'S3',
-    what: 'the script of a managed object, `push managed-objects -i`',
-    container: 'managed-objects/o1',
-    tree: (ref) => ({
-      'managed-objects/o1/o1.json': {
-        name: 'o1',
-        onStore: { type: 'text/javascript', file: ref },
-      },
-    }),
-    run: () => configManagerImportManagedObjects('o1'),
-    hostile: [up(1), up(2), upBackslash(2), ...colon(1)],
-    outcome: false,
-    control: {
-      ref: 'o1.onStore.js',
-      files: ['managed-objects/o1/o1.onStore.js'],
-    },
-    missing: { ref: 'not-there.js', result: 'skipped' },
   },
   {
     site: 'S9',

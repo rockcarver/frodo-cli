@@ -202,6 +202,20 @@ const lib = {
         },
         'frodo.idm.config'
       ),
+      managed: deep(
+        {
+          schema: deep(
+            {
+              pushManagedObjectsConfig: recorded(
+                'frodo.idm.managed.schema.pushManagedObjectsConfig',
+                listsTheFolders('managed-objects', 'frodo.idm.managed.schema')
+              ),
+            },
+            'frodo.idm.managed.schema'
+          ),
+        },
+        'frodo.idm.managed'
+      ),
       mapping: deep(
         {
           pushConnectorMappingsConfig: recorded(
@@ -326,6 +340,8 @@ const COMMANDS = [
     shape: 'folder',
     names: true,
     object: { name: 'a/b' },
+    // a type is found by the name that its file holds, as the library reads it
+    objectNamed: (name) => ({ name }),
     run: (name) => configManagerImportManagedObjects(name),
   },
   {

@@ -55,6 +55,7 @@ const cloudTree = (realms = ['alpha']) => ({
       _id: 'servletfilter/cors',
       classPathURLs: [],
       filterClass: 'x',
+      initParams: {},
       urlPatterns: ['/*'],
     },
     corsServiceGlobal: {

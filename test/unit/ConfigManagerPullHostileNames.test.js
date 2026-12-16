@@ -103,7 +103,6 @@ const authz = await ops('FrConfigAuthzPoliciesOps');
 const saml = await ops('FrConfigSamlOps');
 const agents = await ops('FrConfigOauth2AgentOps');
 const raw = await ops('FrConfigRawOps');
-const managedObjects = await ops('FrConfigManagedObjectsOps');
 const igaWorkflows = await ops('FrConfigIgaWorkflowsOps');
 const secrets = await ops('FrConfigSecretOps');
 const variables = await ops('FrConfigVariableOps');
@@ -580,54 +579,6 @@ const FAMILIES = [
     },
     run: () => raw.configManagerExportRaw(ctx.raw),
     files: (n) => [`raw/${n}.json`],
-  },
-  {
-    family: 'managed objects',
-    // the longest of the files of an object: `<name>.onCreate.js`
-    suffix: '.onCreate.js',
-    under: 'managed-objects',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntity.mockResolvedValue({
-        objects: values.map((name) => ({
-          name,
-          onCreate: { type: 'text/javascript', source: 'create();' },
-          schema: { properties: {} },
-        })),
-      }),
-    run: () => managedObjects.configManagerExportManagedObjects(),
-    files: (n) => [`managed-objects/${n}/${n}.json`],
-    stem: true,
-  },
-  {
-    family: 'managed objects (a property)',
-    // a name of this slot is part of the suffix of the other object: once it fills a whole name, nothing is left for the
-    // name of the object, and the object fails
-    override: {
-      '300 characters': { how: 'toolong' },
-      '255 bytes': { how: 'toolong' },
-    },
-    under: 'managed-objects',
-    arrange: (values) =>
-      facade.idm.config.readConfigEntity.mockResolvedValue({
-        objects: [
-          {
-            name: 'user',
-            schema: {
-              properties: Object.fromEntries(
-                values.map((key) => [
-                  key,
-                  { onStore: { type: 'text/javascript', source: 'store();' } },
-                ])
-              ),
-            },
-          },
-          { name: 'other', schema: { properties: {} } },
-        ],
-      }),
-    run: () => managedObjects.configManagerExportManagedObjects(),
-    files: (n) => [`managed-objects/user/user.${n}.onStore.js`],
-    objectsAreKeys: true,
-    others: ['managed-objects/other/other.json'],
   },
   {
     family: 'iga workflows',

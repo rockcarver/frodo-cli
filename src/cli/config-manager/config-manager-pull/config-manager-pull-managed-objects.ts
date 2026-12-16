@@ -1,7 +1,9 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { configManagerExportManagedObjects } from '../../../configManagerOps/FrConfigManagedObjectsOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
@@ -36,8 +38,23 @@ export default function setup() {
         'Export custom relationship schemas.'
       )
     )
-
     .multiOp()
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Export all managed objects to the folder ./config/managed-objects, one folder for each type:\n` +
+        c.command(
+          `  $ frodo config pull managed-objects -D ./config ${s.connId}\n`
+        ) +
+        `  Export one managed object:\n` +
+        c.command(
+          `  $ frodo config pull managed-objects -D ./config -i ${s.managedObjectType} ${s.connId}\n`
+        ) +
+        `  Export all managed objects and the custom relationship schemas of their properties:\n` +
+        c.command(
+          `  $ frodo config pull managed-objects -D ./config --custom-relationships ${s.connId}\n`
+        )
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,
