@@ -9,10 +9,11 @@ a realm, every realm is scanned and updated; with a realm, only that one.
 Reads the tenant and the baseline file. Writes the baseline file.
 
 Where this fits: run it only after frodo security baseline diff and a review,
-not blindly in CI. Every finding of the scan becomes known, also a reopened one,
-and an acceptance that has expired is dropped. --prune also drops the resolved
-findings of the scanned realm. It needs a baseline: frodo security baseline
-create comes first.
+not blindly in CI. A new finding becomes known; a reopened one becomes known and
+loses its acceptance; an acceptance that has not ended stays. --prune also drops
+the resolved findings of the scanned realm. It needs a baseline: frodo security
+baseline create comes first. To accept a finding that is new or reopened, run
+update first, then frodo security baseline accept.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.

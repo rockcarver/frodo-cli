@@ -9,9 +9,9 @@ realm, every realm is compared; with a realm, only that one.
 Reads the tenant and the baseline file; writes nothing. Its exit code is that of
 frodo security scan with --fail-on fixed at high.
 
-Where this fits: run it before frodo security baseline update, to see what
-changed since the baseline was written. It needs a baseline: frodo security
-baseline create makes one.
+Where this fits: run it before frodo security baseline update. It prints the
+same report as frodo security scan, so look at the new, reopened and resolved
+counts. It needs a baseline: frodo security baseline create makes one.
 
 Arguments:
   host                      AM base URL, e.g.: https://cdk.iam.example.com/am.
