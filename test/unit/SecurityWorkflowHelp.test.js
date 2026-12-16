@@ -195,15 +195,37 @@ describe('the notes of every command', () => {
     ]);
   });
 
-  it('say that the commands that only read write nothing', () => {
-    for (const key of ['scan', 'describe', 'baseline diff'])
-      expect(helpAt(commands.get(key), '-h')).toContain('Reads the tenant');
+  it('say that the commands that only read write no result and no file in your project', () => {
+    const flat = (text) => text.replace(/\s+/g, ' ');
+    for (const key of ['scan', 'describe', 'baseline diff']) {
+      const help = flat(helpAt(commands.get(key), '-h'));
+      expect(help).toContain('Reads the tenant');
+      expect(help).toContain('writes no result and no file in your project');
+    }
     for (const key of SECURITY_COMMAND_KEYS.filter((k) =>
       k.startsWith('checks ')
     ))
       expect(helpAt(commands.get(key), '-h')).toContain(
-        'Local: no tenant, writes nothing.'
+        'Local: no tenant, writes no file in your project.'
       );
+    // the groups say it too, and so do the five steps
+    expect(flat(helpAt(commands.get('security'), '-h'))).toContain(
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the checks commands are local. Only baseline create, update and accept write a file there, the baseline.'
+    );
+    expect(flat(helpAt(commands.get('baseline'), '-h'))).toContain(
+      'diff reads the tenant and the file, and writes no result and no file in your project.'
+    );
+    expect(flat(SECURITY_WORKFLOW_HELP)).toContain(
+      'frodo security baseline diff scans again, compares with the baseline and writes no result and no file in your project.'
+    );
+    // "writes nothing" was too wide: frodo keeps its own files under the home folder, whatever the command
+    for (const [key, command] of commands)
+      for (const level of ['-h', '-hh'])
+        expect([
+          key,
+          level,
+          /writes? nothing/.test(helpAt(command, level)),
+        ]).toEqual([key, level, false]);
   });
 
   it('say that update and diff read the baseline file as well as the tenant', () => {
@@ -252,8 +274,8 @@ describe('the notes of every command', () => {
         key,
         text(key).includes('frodo security baseline update'),
       ]).toEqual([key, true]);
-    expect(SECURITY_WORKFLOW_HELP).toContain(
-      'Run update first, then accept what'
+    expect(SECURITY_WORKFLOW_HELP.replace(/\s+/g, ' ')).toContain(
+      'Run update first, then accept what you decided to accept.'
     );
   });
 
@@ -795,13 +817,14 @@ describe('the page of docs', () => {
       .split(' ## ')[0];
     for (const sentence of [
       'Each command that needs the tenant looks at the tenant itself, when you run it.',
-      'No command uses the result of an earlier command: a scan stores no result, so there is nothing for `baseline create` or `baseline update` to pick up.',
+      'No command uses the scan of an earlier command: a scan stores no result, so there is nothing for `baseline create` or `baseline update` to pick up.',
       'The only thing that one command leaves for another is the baseline file',
       '`baseline create`, `baseline update` and `baseline accept` write it, and `scan`, `describe`, `baseline diff` and `baseline update` read it to compare with.',
-      'What the runs that scan also have in common is the checks, the policy and the catalogue layers that they are given with `--catalogue` and `--policy`: give the same ones each time, and `baseline diff` tells you, with the lines `Baseline metadata changed:`, when they differ from the ones that made the baseline.',
-      '**`scan` is a look, not a step that feeds the others.**',
+      'What the runs that scan also have in common is the checks that they run: those that come with frodo, and the layers and the policy that you give them with `--catalogue` and `--policy`. Give the same layers and the same policy each time.',
+      '`baseline diff` adds the lines `Baseline metadata changed:` when a catalogue layer that the baseline recorded (the bundled catalogue or one of your own) has changed or is gone, or when the policy is not the one that made the baseline; a layer that you added since the baseline was made gets no such line.',
+      '**`scan` is a look, not a step that feeds the others.** It compares the tenant with the baseline file if there is one, and prints the report. It writes no result and no file in your project.',
       'It is a good first look because `baseline create` makes every finding that it finds known, without asking you; but `create` does not need a scan before it, and it records the tenant as it is when `create` runs, which can differ from what an earlier scan showed.',
-      '**`baseline create` and `baseline update` make their own scan** and write the baseline file from it.',
+      '**`baseline create` and `baseline update` make their own scan** and write the baseline file from it. `describe` and `baseline diff` also make their own scan; `baseline accept` needs no tenant, only the baseline file.',
       '`baseline accept` needs no tenant, only the baseline file.',
       'A scan never changes the baseline. A finding that appeared after the baseline was made therefore stays `new` in every later scan, and makes the scan exit 1 when it is at or above `--fail-on`, until `baseline update` writes it into the baseline as known.',
     ])
@@ -811,10 +834,12 @@ describe('the page of docs', () => {
   it('does not say that create or update use a scan that was run before', () => {
     const text = page().replace(/\s+/g, ' ');
     for (const sentence of [
-      'A scan is a look at the tenant: it writes nothing, and no later command uses its result (see [How the commands connect](#how-the-commands-connect)).',
+      'A scan is a look at the tenant: it writes no result and no file in your project, and no later command uses its result (see [How the commands connect](#how-the-commands-connect)).',
       '`baseline create` scans the tenant itself and saves every finding of that scan as known, without asking you. It needs no scan before it, but read one first, so that you know what you record.',
-      '`baseline diff` scans the tenant again, compares the scan with the baseline',
+      '`baseline diff` scans the tenant again, compares the scan with the baseline, prints the same report as `scan`, and writes no result and no file in your project.',
       '`baseline update` scans the tenant itself and writes the baseline',
+      'A finding that appeared after the baseline was made gets into it only with `update`, and `baseline accept` works only on a finding that the baseline holds: run `update` first, then `accept`.',
+      'The scan finds the baseline file by itself (see [The baseline file](#the-baseline-file)). It runs the checks that come with frodo and the layers of your own that you give it with `--catalogue`, and it applies the policy that you give it with `--policy` (see [The checks](#the-checks)).',
       'a scan alone never changes the baseline',
       'run `baseline create`: it scans the tenant itself, so it records the tenant as it is then, and makes every finding of its own scan known.',
       '`baseline update` scans the tenant itself, compares its scan with the baseline, and writes the baseline. It does not use a scan that you ran before.',
@@ -904,5 +929,48 @@ describe('the page of docs', () => {
     expect(text).toContain(
       'or when the policy is not the one that made the baseline'
     );
+    // the same words as in the section on how the commands connect: a layer that was added gets no line
+    expect(text).toContain(
+      'a catalogue layer that the baseline recorded (the bundled catalogue or one of your own) has changed or is gone, or when the policy is not the one that made the baseline; after an upgrade of frodo with a newer bundled catalogue, expect such a line.'
+    );
+  });
+
+  it('says the facts of the exit codes, of --expires, of an accept before the update and of the realms that the code decides', () => {
+    const text = page().replace(/\s+/g, ' ');
+    for (const sentence of [
+      // the default file of another host is refused, a file named with -b only gets a warning
+      'or the baseline file is not a baseline at all (not JSON, another schema, or `findings` that is not an object); or the default baseline file was made for another host or deployment type, which is refused (a file named with `-b` only gets a warning).',
+      // --check, --realm and --expires
+      '`--check` accepts every finding of one check; when the baseline holds several realms, `--realm` says which one. `--expires` takes a day as `YYYY-MM-DD`, today or later, and ends the acceptance on that day instead of after 90 days.',
+      // an accept before the update
+      'To accept a `reopened` finding again, run `baseline update` first, which sets it back to known and drops the old acceptance, and then `baseline accept`. An accept before the update has no effect when the evidence changed, and the update drops it.',
+      // one realm or all
+      'Without one they work on every realm of the tenant: `describe` searches the realms in turn until one holds the finding, and a baseline of every realm holds the findings of each. With one, they work on that realm only; a baseline of several realms keeps the records of the others unchanged.',
+    ])
+      expect(text).toContain(sentence);
+  });
+
+  it('says what no result and no file in your project leaves out', () => {
+    const text = page().replace(/\s+/g, ' ');
+    expect(text).toContain(
+      '`frodo security checks` is local: no connection and no tenant, and no file is written in your project.'
+    );
+    expect(text).toContain(
+      '"In your project" leaves out the files that frodo keeps for itself under the `.frodo` folder of your home folder, such as the token cache and the master key: any frodo command may write them.'
+    );
+    // "nothing" was too wide for a command that logs in: the cells of the table say what is meant
+    const section = page().split(/^## What each command reads and writes$/m)[1];
+    for (const key of ['scan', 'describe', 'baseline diff'])
+      expect(section).toContain(
+        `| \`frodo security ${key}\` | ${key === 'scan' ? 'the tenant, and the baseline file if there is one' : key === 'describe' ? 'the tenant (it makes its own scan), and the baseline file if there is one' : 'the tenant (it makes its own scan), and the baseline file'} | no result and no file in your project |`
+      );
+    for (const key of ['list', 'describe', 'status', 'validate'])
+      expect(section).toMatch(
+        new RegExp(
+          `\\| \`frodo security checks ${key}\` \\| [^|]+ \\| no file in your project \\|`
+        )
+      );
+    expect(section).not.toMatch(/\| nothing \|/);
+    expect(text).not.toMatch(/writes nothing/);
   });
 });
