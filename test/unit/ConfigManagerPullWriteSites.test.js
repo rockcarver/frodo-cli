@@ -538,7 +538,7 @@ describe('every write of a pull passes the gate', () => {
     expect(MODULES).toContain(SHARED_WRITER);
     let writes = 0;
     for (const module of MODULES) writes += writesOf(sourceOf(module)).length;
-    expect(writes).toBeGreaterThan(75);
+    expect(writes).toBeGreaterThan(70);
   });
 
   test.each(MODULES)(
@@ -780,10 +780,8 @@ describe('the scan can fail: each form of a write that it knows is found', () =>
 const GATE_CALLS = {
   'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': 6,
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': 3,
-  'src/configManagerOps/FrConfigCorsOps.ts': 1,
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': 4,
   'src/configManagerOps/FrConfigJourneysOps.ts': 5,
-  'src/configManagerOps/FrConfigManagedObjectsOps.ts': 3,
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': 1,
   'src/configManagerOps/FrConfigRawOps.ts': 1,
   'src/configManagerOps/FrConfigSamlOps.ts': 2,

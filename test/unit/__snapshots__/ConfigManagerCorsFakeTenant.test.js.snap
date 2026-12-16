@@ -1,0 +1,4199 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a Classic tenant has no IDM part: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a Classic tenant has no IDM part: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {}
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a Cloud tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a Cloud tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a ForgeOps tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a ForgeOps tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a file next to the file stays: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a file next to the file stays: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [
+    "cors/notes.txt",
+  ],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a working directory is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: a working directory is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "out/tree/cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: another global service cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: another global service cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: no global service at all and no IDM filter: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.
+Error exporting CORS configuration
+Error reading the global service CorsService
+  Error reading service 'CorsService'
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/global-config/services/CorsService
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/global-config/services/CorsService?_action=nextdescendents
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: no global service at all and no IDM filter: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: no other global service is listed: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: no other global service is listed: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the IDM filter cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.
+Error exporting CORS configuration
+Error reading the IDM configuration servletfilter/cors
+  Error reading config entity servletfilter/cors
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/servletfilter/cors
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the IDM filter cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the IDM filter is not there: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.
+Error exporting CORS configuration
+Error reading the IDM configuration servletfilter/cors
+  Error reading config entity servletfilter/cors
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/config/servletfilter/cors
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the IDM filter is not there: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the configurations hold a placeholder and an escaped one: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the configurations hold a placeholder and an escaped one: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://\\\\\${HOST}/app",
+        "https://\\\\\\\\\${HOST}/app"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "note": "https://\\\\\${HOST}/idm",
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the configurations hold an ESV placeholder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the configurations hold an ESV placeholder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "&{esv.cors.origin}"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the configurations of the service cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.
+Error exporting CORS configuration
+Error reading the global service CorsService
+  Error reading service 'CorsService'
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/global-config/services/CorsService?_action=nextdescendents
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the configurations of the service cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the file exists already and is replaced: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the file exists already and is replaced: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the file is read-only: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the file is read-only: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the folder is a link that leads out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.
+Error exporting CORS configuration
+Error writing cors/cors-config.json
+  The link 'cors' leads out of the folder of the file set.
+Error creating the folder cors
+  The link 'cors' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the folder is a link that leads out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside-cors/keep.txt": "keep
+",
+  },
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [
+    "cors",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the global service is not available in Cloud: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.
+Error exporting CORS configuration
+The global service CorsService is not available in this deployment.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the global service is not available in Cloud: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the global service is not there: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.
+Error exporting CORS configuration
+Error reading the global service CorsService
+  Error reading service 'CorsService'
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/global-config/services/CorsService
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/global-config/services/CorsService?_action=nextdescendents
+      Status: 404
+      Code: ERR_BAD_REQUEST
+      Reason: Not Found
+      Message: Not Found",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the global service is not there: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the id of a configuration is not a name of a file: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.
+Error exporting CORS configuration
+The answer of the tenant: configuration 1 of the global service CorsService: _id: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the id of a configuration is not a name of a file: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the list of the global services cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the list of the global services cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the service cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.
+Error exporting CORS configuration
+Error reading the global service CorsService
+  Error reading service 'CorsService'
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/global-config/services/CorsService
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the service cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the service holds no configuration: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the service holds no configuration: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "enabled": true
+  },
+  "corsServices": [],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the service is disabled and holds members of its own: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors pull: the service is disabled and holds members of its own: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /json/global-config/services/CorsService",
+    "POST /json/global-config/services/CorsService?_action=nextdescendents",
+    "GET /openidm/config/servletfilter/cors",
+  ],
+  "untouched": [],
+  "written": {
+    "cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "collection": true,
+      "name": "CorsService"
+    },
+    "alpha": 2,
+    "enabled": false,
+    "zeta": 1
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "collection": true,
+        "name": "Cors Configuration"
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: --allow-failures is not an option of the command: what the command printed 1`] = `
+{
+  "stderr": "error: unknown option '--allow-failures'
+Usage: frodo config push cors [options] [host] [realm] [username] [password]
+[Experimental] Import CORS configuration.
+A script text or a configuration file that names an ESV placeholder
+(\`&{esv.<name>}\`) of an ESV that does not exist, comments included, can stop AM
+from starting. The command refuses it and exits with code 1;
+--allow-unresolved-esv writes it anyway. See
+https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+Arguments:
+  host                    AM base URL, e.g.: https://cdk.iam.example.com/am. To
+                          use a connection profile, just specify a unique
+                          substring or alias.
+  realm                   Realm. Specify realm as '/' for the root realm or
+                          'realm' or '/parent/child' otherwise. (default:
+                          "alpha" for Identity Cloud tenants, "/" otherwise.)
+  username                Username to login with. Must be an admin user with
+                          appropriate rights to manage authentication
+                          journeys/trees. If given without a password, and it
+                          matches the username already stored in the connection
+                          profile for the target host, frodo uses that profile's
+                          stored password instead of requiring it on the command
+                          line.
+  password                Password.
+Options:
+  --allow-unresolved-esv  Write a script text or a configuration file that names
+                          an ESV placeholder (\`&{esv.<name>}\`) for an ESV that
+                          the tenant does not hold, or that could not be checked
+                          when the ESVs of the tenant could not be read. Without
+                          it the command refuses it and exits with code 1. A
+                          placeholder like that can stop AM from starting, so
+                          use this option only if you know the ESV will exist.
+                          Never saved as a default.
+  -h, --help              Help
+  -hh, --help-more        Help with all options.
+  -hhh, --help-all        Help with all options, environment variables, and
+                          usage examples.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: --allow-failures is not an option of the command: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a Classic tenant, the file holds an IDM filter: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+CORS configuration 'servletfilter/cors': the deployment has no IDM, so the filter of the file was not sent",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a Classic tenant, the file holds an IDM filter: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a Classic tenant, the file holds no IDM part: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a Classic tenant, the file holds no IDM part: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a Cloud tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a Cloud tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a ForgeOps tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a ForgeOps tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a configuration cannot be written: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing CorsService
+  Error putting global full service config CorsService
+    Error putting descendent 'zion' of service 'CorsService'
+      Network error:
+        URL: http://127.0.0.1:<port>/am/json/global-config/services/CorsService/configuration/zion
+        Status: 500
+        Code: ERR_BAD_RESPONSE
+        Reason: Internal Server Error
+        Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a configuration cannot be written: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a configuration holds no id: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing CorsService
+  The file cors/cors-config.json: configuration 1 of the global service CorsService holds no _id that is a text.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a configuration holds no id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a placeholder that a value fills: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a placeholder that a value fills: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #bfb78f30e3": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "note": "https://zion.example.com/idm",
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #5b6e7367fc": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com/app",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #bfb78f30e3",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #5b6e7367fc",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a placeholder that no value fills: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing cors/cors-config.json
+  No value found for placeholder "HOST"",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a placeholder that no value fills: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a working directory is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: a working directory is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "in/tree/cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: an ESV placeholder that the tenant does not have, the override is given: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: an ESV placeholder that the tenant does not have, the override is given: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #ab775da1a3": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "&{esv.cors.origin}",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #ab775da1a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: an ESV placeholder that the tenant does not have: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing servletfilter/cors
+  Configuration names an ESV that does not exist in this tenant: &{esv.cors.note} (id esv-cors-note).
+The script text or configuration object was not written: it names an ESV placeholder that frodo could not match to an ESV of this tenant that a placeholder may name, and a placeholder like that can stop AM from starting. The message above says which placeholder and what was found. Create the ESV first if it does not exist, correct the name if it is spelled in a form that is not the documented one (each '-' of an ESV id is a '.' in the name), or take the placeholder out of the script text or the configuration, comments included. If you know the ESV will exist when AM next starts, a person can write it anyway with --allow-unresolved-esv. See https://github.com/rockcarver/frodo-cli/blob/main/docs/ESV_PLACEHOLDER_RECOVERY.md
+Error importing CORS configuration
+Error processing CorsService
+  Configuration names an ESV that does not exist in this tenant: &{esv.cors.origin} (id esv-cors-origin).",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: an ESV placeholder that the tenant does not have: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /environment/variables",
+    "GET /environment/secrets",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: an ESV placeholder that the tenant has: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: an ESV placeholder that the tenant has: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #ab775da1a3": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "&{esv.cors.origin}",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "GET /environment/variables",
+    "GET /environment/secrets",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #ab775da1a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: an escaped placeholder in both parts: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: an escaped placeholder in both parts: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #99d7c0f9e7": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "note": "https://\\\${HOST}/idm",
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #da1c25dd05": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://\\\${HOST}/app",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #99d7c0f9e7",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #da1c25dd05",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the IDM part cannot be written: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing servletfilter/cors
+  Error importing idm config entities
+    Error importing idm config entity servletfilter/cors
+      Error updating config entity servletfilter/cors
+        Network error:
+          URL: http://127.0.0.1:<port>/openidm/config/servletfilter/cors
+          Status: 500
+          Code: ERR_BAD_RESPONSE
+          Reason: Internal Server Error
+          Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the IDM part cannot be written: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the IDM part holds the id of another configuration: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing servletfilter/cors
+  The file cors/cors-config.json: idmCorsConfig does not hold the id of the IDM configuration, "servletfilter/cors": nothing was sent to IDM.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the IDM part holds the id of another configuration: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the IDM part is empty on a Cloud tenant: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing servletfilter/cors
+  The file cors/cors-config.json holds an empty idmCorsConfig, which is what a pull of a deployment without IDM writes: nothing was sent to IDM.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the IDM part is empty on a Cloud tenant: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the entry holds no enabled switch: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the entry holds no enabled switch: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d161ea557d": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d161ea557d",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the entry holds the next descendents itself: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing CorsService
+  The file cors/cors-config.json: the entry of the global service holds a nextDescendents member, but its configurations are the list corsServices.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the entry holds the next descendents itself: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the entry of the service cannot be written: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing CorsService
+  Error putting global full service config CorsService
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/global-config/services/CorsService
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the entry of the service cannot be written: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds a list: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing cors/cors-config.json
+  The file cors/cors-config.json does not hold a JSON object.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds a list: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds a member that no part names: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds a member that no part names: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds an empty object: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing servletfilter/cors
+  The file cors/cors-config.json holds no idmCorsConfig that is a JSON object: nothing was sent to IDM.
+Error importing CORS configuration
+Error processing CorsService
+  The file cors/cors-config.json holds no entry of the global service CorsService that is a JSON object.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds an empty object: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds no IDM part: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing servletfilter/cors
+  The file cors/cors-config.json holds no idmCorsConfig that is a JSON object: nothing was sent to IDM.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds no IDM part: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds no configuration of the service: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds no configuration of the service: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds no entry of the service: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing CorsService
+  The file cors/cors-config.json holds no entry of the global service CorsService that is a JSON object.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds no entry of the service: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds no list of configurations: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing CorsService
+  The file cors/cors-config.json holds no list of the configurations of the global service CorsService.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds no list of configurations: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds the names of Object.prototype: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing servletfilter/cors
+  The file cors/cors-config.json holds an empty idmCorsConfig, which is what a pull of a deployment without IDM writes: nothing was sent to IDM.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file holds the names of Object.prototype: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /json/global-config/services/CorsService #d6667ab24c": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": true,
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /json/global-config/services/CorsService #d6667ab24c",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file is a folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+The path 'cors/cors-config.json' is a directory, not a file.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file is a folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file is not JSON: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing cors/cors-config.json
+  Error parsing JSON from cors/cors-config.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file is not JSON: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file is not there, a folder next to it is: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+No CORS file found: cors/cors-config.json does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file is not there, a folder next to it is: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "cors/notes.txt",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file is not there: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+No CORS file found: cors/cors-config.json does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the file is not there: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the folder is a link that leads out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+The link 'cors' leads out of the folder of the file set.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the folder is a link that leads out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside-cors/cors-config.json": "{
+  "corsServiceGlobal": {
+    "_id": "",
+    "_rev": "1",
+    "_type": {
+      "_id": "CorsService",
+      "name": "CorsService",
+      "collection": true
+    },
+    "enabled": true
+  },
+  "corsServices": [
+    {
+      "_id": "cors",
+      "_type": {
+        "_id": "configuration",
+        "name": "Cors Configuration",
+        "collection": true
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://app.example.com",
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    },
+    {
+      "_id": "zion",
+      "_type": {
+        "_id": "configuration",
+        "name": "Cors Configuration",
+        "collection": true
+      },
+      "acceptedHeaders": [
+        "authorization",
+        "content-type",
+        "accept-api-version"
+      ],
+      "acceptedMethods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "acceptedOrigins": [
+        "https://zion.example.com"
+      ],
+      "allowCredentials": true,
+      "enabled": true,
+      "exposedHeaders": [
+        "WWW-Authenticate"
+      ],
+      "maxAge": 600
+    }
+  ],
+  "idmCorsConfig": {
+    "_id": "servletfilter/cors",
+    "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+    "initParams": {
+      "allowCredentials": false,
+      "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+      "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+      "allowedOrigins": "*",
+      "chainPreflight": false,
+      "exposedHeaders": "WWW-Authenticate"
+    },
+    "urlPatterns": [
+      "/*"
+    ]
+  }
+}
+",
+  },
+  "requests": [],
+  "untouched": [
+    "cors",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the id of a configuration is not a name: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing CorsService
+  The file cors/cors-config.json: configuration 1 of the global service CorsService: _id: its id is not an id of this type: it is not one name (not empty, not "." or "..", not starting with ";", ".;" or "..;", with or without blanks before the ";", no slash, backslash, "?", "#", "%" or control character, and no blank at either end).",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the id of a configuration is not a name: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the service is disabled and the tenant refuses it: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing CorsService
+  Error putting global full service config CorsService
+    Network error:
+      URL: http://127.0.0.1:<port>/am/json/global-config/services/CorsService
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the service is disabled and the tenant refuses it: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #f44e3ceac0": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": false,
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #f44e3ceac0",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the service is disabled: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: the service is disabled: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService #f44e3ceac0": {
+        "_id": "",
+        "_type": {
+          "_id": "CorsService",
+          "collection": true,
+          "name": "CorsService",
+        },
+        "enabled": false,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e": {
+        "_id": "cors",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://app.example.com",
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+    {
+      "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3": {
+        "_id": "zion",
+        "_type": {
+          "_id": "configuration",
+          "collection": true,
+          "name": "Cors Configuration",
+        },
+        "acceptedHeaders": [
+          "authorization",
+          "content-type",
+          "accept-api-version",
+        ],
+        "acceptedMethods": [
+          "GET",
+          "POST",
+          "PUT",
+        ],
+        "acceptedOrigins": [
+          "https://zion.example.com",
+        ],
+        "allowCredentials": true,
+        "enabled": true,
+        "exposedHeaders": [
+          "WWW-Authenticate",
+        ],
+        "maxAge": 600,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+    "PUT /json/global-config/services/CorsService #f44e3ceac0",
+    "PUT /json/global-config/services/CorsService/configuration/cors #767390e99e",
+    "PUT /json/global-config/services/CorsService/configuration/zion #8a62edc2a3",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: two configurations hold one id: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push cors'. This feature may change without notice.
+Error importing CORS configuration
+Error processing CorsService
+  The file cors/cors-config.json: configuration 2 of the global service CorsService holds an _id that configuration 1 holds as well.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the global CORS configuration against a fake tenant cors push: two configurations hold one id: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/servletfilter/cors #6b8396e176": {
+        "_id": "servletfilter/cors",
+        "filterClass": "org.eclipse.jetty.ee10.servlets.CrossOriginFilter",
+        "initParams": {
+          "allowCredentials": false,
+          "allowedHeaders": "authorization,accept,content-type,origin,x-requested-with,cache-control,accept-api-version,if-match,if-none-match",
+          "allowedMethods": "GET,POST,PUT,DELETE,PATCH",
+          "allowedOrigins": "*",
+          "chainPreflight": false,
+          "exposedHeaders": "WWW-Authenticate",
+        },
+        "urlPatterns": [
+          "/*",
+        ],
+      },
+    },
+  ],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/servletfilter/cors #6b8396e176",
+  ],
+  "untouched": [
+    "cors/cors-config.json",
+  ],
+  "written": {},
+}
+`;

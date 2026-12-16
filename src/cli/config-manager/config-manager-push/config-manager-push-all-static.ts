@@ -8,20 +8,14 @@ import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import { FrodoCommand, ObjectOption } from '../../FrodoCommand';
 
 /**
- * The steps of `push all-static` that write a configuration file without the ESV check: the library calls they make
- * (`importSubConfigEntity`, `importConfigEntities` and the remote proxies of the
- * deployment) do not reach the guard of frodo-lib. The steps of the other files (the 22 that push a file set and
- * `nodes`) reach it, and `scripts` and `journeys` check script text only. `test/unit/UnresolvedEsvOption.test.js`
- * lists every step of the table in `FrConfigAllOps.ts` with its class and fails for a step that it does not know,
- * so a new step has to be classified before this sentence can be true again.
+ * The sentence in the description of `push all-static` that says which step the ESV check does not cover in full: the library
+ * calls of every step but one reach the guard of frodo-lib for the configuration files that they write, and the journeys step
+ * checks script text only. `test/unit/UnresolvedEsvOption.test.js` lists every step of the table in `FrConfigAllOps.ts` with
+ * its class and fails for a step that it does not know, so a new step has to be classified before this sentence can be true
+ * again.
  */
-export const ALL_STATIC_STEPS_WITHOUT_ESV_CHECK = [
-  'cors',
-  'managed-objects',
-] as const;
-
-/** The sentence in the description of `push all-static` that says which steps the ESV check does not cover. */
-export const ALL_STATIC_ESV_UNCHECKED_SENTENCE = `The check described below is not made on every step: the files of the steps ${ALL_STATIC_STEPS_WITHOUT_ESV_CHECK.slice(0, -1).join(', ')} and ${ALL_STATIC_STEPS_WITHOUT_ESV_CHECK[ALL_STATIC_STEPS_WITHOUT_ESV_CHECK.length - 1]} are written without this check, and the journeys step checks only the script text in a journey.`;
+export const ALL_STATIC_ESV_UNCHECKED_SENTENCE =
+  'The check described below is not made in full on every step: the journeys step checks only the script text in a journey.';
 
 export default function setup() {
   const program = new FrodoCommand('frodo config push all-static');

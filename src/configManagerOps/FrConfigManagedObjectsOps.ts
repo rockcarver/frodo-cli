@@ -1,140 +1,108 @@
-import fs from 'fs';
-import path from 'path';
-import { frodo } from '@rockcarver/frodo-lib';
-import type { IdObjectSkeletonInterface } from '@rockcarver/frodo-lib';
-import { extractFrConfigDataToFile } from '../utils/Config';
 import {
-  isOneSafeSegment,
-  nameInFolder,
-  nameInStem,
-  objectFilePath,
-  objectFolderPath,
-  pulledFilePath,
-  PulledPaths,
-  referencedFilePath,
-} from '../utils/ConfigTreePath';
+  frodo,
+  type FileSetEntry,
+  type FileSetReader,
+  type PushOutcome,
+} from '@rockcarver/frodo-lib';
+import {
+  pullToFolder,
+  pushIntoFolder,
+  pushSurroundings,
+} from '../ops/FileSetRuns';
+import {
+  leftAloneWords,
+  narrowedObjectPull,
+  nothingSeen,
+  readerOfObjectFolders,
+  whyReferenceLeavesFolder,
+  type JsonObject,
+  type ObjectFolderSeen,
+} from '../ops/ObjectFolderNarrowing';
+import { objectFilePath, objectFolderPath } from '../utils/ConfigTreePath';
 import { debugMessage, printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { OperationRun } from '../utils/OperationRun';
+import { OperationRun, type RunSettings } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
 
-const { readConfigEntity, importConfigEntities, importSubConfigEntity } =
-  frodo.idm.config;
-const { readManagedObjectSchemaProperty, updateManagedObjectSchemaProperty } =
-  frodo.idm.managed.schema;
-const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
+const { getFilePath } = frodo.utils;
 
-const SCRIPT_HOOKS = ['onStore', 'onRetrieve', 'onValidate'];
+/**
+ * The managed objects: pull and push.
+ *
+ * Both are the library's file-set functions (`pullManagedObjectsConfig`, `pushManagedObjectsConfig`), run through `pullToFolder`
+ * and `pushIntoFolder` of `src/ops/FileSetRuns.ts`, as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). The two functions below keep the names and the arguments that the two commands
+ * and the steps of `pull all`, `pull all-static` and `push all-static` call. A type has a folder of its own,
+ * `managed-objects/<name>/`, with its JSON, the files of its scripts and, with `--custom-relationships`, the schema of its custom
+ * relationships. The library has no way to name one type, so the CLI narrows what the library gives (a pull keeps the folder of
+ * the named type) and what the library may read (a push lists the folder of the named type only), which goes when the library takes
+ * the name itself (`src/ops/ObjectFolderNarrowing.ts`). The name of a type is the `name` that its JSON holds, never the name of its
+ * folder.
+ */
 
-function getCustomRelationships(managedObject, repoMapping) {
-  const objectMapping =
-    repoMapping.resourceMapping?.genericMapping[
-      `managed/${managedObject.name}`
-    ];
+/** The folder of the managed objects in the file set of the library. */
+const MANAGED_FOLDER = 'managed-objects';
 
-  if (!objectMapping) {
-    return [];
+/** The folder of the schema of the custom relationships of one type: `managed-objects/<folder>/schema`. */
+const SCHEMA_FOLDER = new RegExp(`^${MANAGED_FOLDER}/([^/]+)/schema$`);
+
+/** What the library gives the CLI to say when it refuses an empty replacement: nothing was sent. */
+const NOTHING_TO_PUSH =
+  'The managed-objects folder holds no managed object: nothing was sent, because pushing it would write an empty list of managed objects to the tenant.';
+
+/**
+ * The run of a push. `--allow-failures` forgives a schema file that could not be written, as it did before the library did the
+ * push, and nothing else: a type that could not be written, or that was not sent because another folder or file cannot be used,
+ * ends the command with exit code 1 whatever the option says, as it did (a failure that the others depend on).
+ *
+ * Which outcomes are schema files is decided from the order of the outcomes of the library, never from the text of a name, which
+ * a type can spell too (a type in a folder named `schema` has the outcome `managed-objects/schema/schema.json`): the library gives
+ * one outcome for each folder of the types, in the order of the folders, and then one for each schema file, whose id is
+ * `<type>/schema/<file>`. An outcome is a schema file only when both are so; any other is a failure that the others depend on.
+ */
+class ManagedObjectsPushRun extends OperationRun {
+  private readonly schemaFiles = new Set<string>();
+
+  /**
+   * Remembers which outcomes of the library are the writes of schema files.
+   * @param {PushOutcome[]} outcomes what the library gave
+   * @param {number} folders how many folders of the types the library was given to read
+   */
+  noteSchemaFiles(outcomes: PushOutcome[], folders: number): void {
+    for (const { id } of outcomes.slice(folders)) {
+      if (id.includes('/schema/')) this.schemaFiles.add(printable(id));
+    }
   }
 
-  return Object.keys(managedObject.schema.properties).filter((propertyName) => {
-    const mapping = objectMapping.properties?.[propertyName];
-
-    return (
-      mapping?.type === 'reference' &&
-      mapping?.ldapAttribute?.startsWith('fr-idm-reference-')
-    );
-  });
-}
-
-function extractScripts(
-  obj: object,
-  objectPath: string,
-  getFileName: (key: string) => string,
-  hook?: string,
-  pulledPaths?: PulledPaths,
-  owner?: string
-) {
-  (Object.entries(obj) as [string, any][]).forEach(([key, value]) => {
-    if (hook && value[hook]) value = value[hook];
-    if (
-      value &&
-      typeof value === 'object' &&
-      value.type === 'text/javascript' &&
-      value.source
-    ) {
-      if (pulledPaths) pulledPaths.owner = `${owner}.${key}`;
-      const scriptFilename = getFileName(key);
-      value.file = scriptFilename;
-      extractFrConfigDataToFile(
-        value.source,
-        scriptFilename,
-        objectPath,
-        pulledPaths
-      );
-      delete value.source;
-    }
-  });
+  override recordFailure(
+    name: string,
+    error?: unknown,
+    settings: RunSettings = {}
+  ): void {
+    super.recordFailure(name, error, {
+      ...settings,
+      dependent: settings.dependent || !this.schemaFiles.has(name),
+    });
+  }
 }
 
 /**
- * The keys of the values that {@link extractScripts} writes to a file of their own: the script values of an object (or, with a hook,
- * of the hook of each property).
- * @param {object} obj the object, or the properties
- * @param {string} hook Optional. The hook of each property that holds the script
- * @returns {string[]} the keys
+ * Which type a command line names: the type whose JSON has this `name`.
+ * @param {string} name the name that was given
+ * @returns {(type: JsonObject) => boolean} the test for the JSON of a type
  */
-function scriptKeys(obj: object, hook?: string): string[] {
-  return (Object.entries(obj) as [string, any][])
-    .filter(([, value]) => {
-      const script = hook && value[hook] ? value[hook] : value;
-      return (
-        script &&
-        typeof script === 'object' &&
-        script.type === 'text/javascript' &&
-        script.source
-      );
-    })
-    .map(([key]) => key);
-}
-
-/**
- * The longest ending that a file of one managed object has after the name of the object: `.json` for the object file, and the
- * end of each script file and of each relationship schema file that the pull is going to write. The name of the object is made
- * once with it and is the name of every file of the object.
- * @param {any} managedObject the managed object, as the tenant has it
- * @param {string[]} customRelationships the properties whose schema files are written
- * @returns {string} the longest ending
- */
-function longestEnding(
-  managedObject: any,
-  customRelationships: string[]
-): string {
-  const endings = [
-    '.json',
-    ...scriptKeys(managedObject).map((k) => `.${nameInFolder(k)}.js`),
-    ...(managedObject.actions
-      ? scriptKeys(managedObject.actions).map(
-          (k) => `.actions.${nameInFolder(k)}.js`
-        )
-      : []),
-    ...SCRIPT_HOOKS.flatMap((hook) =>
-      scriptKeys(managedObject.schema.properties, hook).map(
-        (k) => `.${nameInFolder(k)}.${hook}.js`
-      )
-    ),
-    ...customRelationships.map((r) => `.schema.${nameInFolder(r)}.json`),
-  ];
-  return endings.reduce((longest, ending) =>
-    Buffer.byteLength(ending) > Buffer.byteLength(longest) ? ending : longest
-  );
-}
+const isNamed =
+  (name: string) =>
+  (type: JsonObject): boolean =>
+    Object.hasOwn(type, 'name') && type.name === name;
 
 /**
  * Export IDM managed objects in fr-config-manager format.
- * Every managed object is one operation of an {@link OperationRun}: an object whose files cannot be
- * written is printed and named in one summary, and the others are still written. A failure to read
- * the configuration, or a named object that does not exist, ends the command whatever
- * `--allow-failures` says.
+ * Every managed object is one operation of the run: an object whose files cannot be written, or whose custom relationship schema
+ * cannot be read, is a finding of the library, printed and named in one summary, and the others are still written. A failure to
+ * read the configuration, or a named object that does not exist, ends the command whatever `--allow-failures` says.
+ * With a name, the library reads every type (and, with the custom relationships, the schema of every type's relationships), and
+ * only the folder of the named type is written.
  * @param {string} name The managed object name to export
  * @param {boolean} pullCustomRelationships True to pull custom relationship schema
  * @param {boolean} allowFailures True to report objects that could not be exported but still succeed. Default: false
@@ -145,361 +113,273 @@ export async function configManagerExportManagedObjects(
   pullCustomRelationships = false,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'managed object', allowFailures });
-  try {
-    const repoMapping = pullCustomRelationships
-      ? await readConfigEntity('repo.ds')
-      : null;
-    const managedObjects = (await readConfigEntity('managed')).objects as any[];
-    const selected = managedObjects.filter(
-      (managedObject) => !name || name === managedObject.name
-    );
-    if (selected.length === 0) {
-      if (name) {
-        printMessage(`Managed object ${name} not found.`, 'error');
-        return false;
+  let named = true;
+  const succeeded = await pullToFolder(
+    async () => {
+      const pulled = await frodo.idm.managed.schema.pullManagedObjectsConfig(
+        pullCustomRelationships
+      );
+      if (!name) {
+        // the words of this command when the tenant holds no type: the library gives an empty file set and says nothing
+        if (pulled.fileSet.files.length + pulled.findings.length === 0) {
+          printMessage('No managed objects found to export.', 'info');
+        }
+        return pulled;
       }
-      printMessage('No managed objects found to export.', 'info');
-      return true;
-    }
-    const pulledPaths = new PulledPaths();
-    for (const managedObject of selected) {
-      await run.run(managedObject.name, async () => {
-        // the tenant names the object and its properties: each is one name here, never a path
-        const customRelationships = pullCustomRelationships
-          ? getCustomRelationships(managedObject, repoMapping)
-          : [];
-        // the name of the object is made once, with the longest ending of its files, and is the name of every one of them
-        const ending = longestEnding(managedObject, customRelationships);
-        const objectName = nameInFolder(managedObject.name, ending);
-        // a file reference starts with the name of the object, so it is the stem of the names of the scripts
-        const stem = nameInStem(managedObject.name, ending);
-        const objectPath = `managed-objects/${objectName}`;
-        pulledPaths.owner = managedObject.name;
-        pulledFilePath(`${objectPath}/${objectName}.json`, pulledPaths);
-        extractScripts(
-          managedObject,
-          objectPath,
-          (k) => `${stem}.${nameInFolder(k)}.js`,
-          undefined,
-          pulledPaths,
-          managedObject.name
-        );
-        if (managedObject.actions)
-          extractScripts(
-            managedObject.actions,
-            objectPath,
-            (k) => `${stem}.actions.${nameInFolder(k)}.js`,
-            undefined,
-            pulledPaths,
-            `${managedObject.name}.actions`
+      const narrowed = narrowedObjectPull(pulled, MANAGED_FOLDER, {
+        matches: isNamed(name),
+        findingId: name,
+      });
+      named = narrowed.fileSet.files.length + narrowed.findings.length > 0;
+      return narrowed;
+    },
+    'managed objects',
+    { unit: 'managed object', allowFailures, objectFolder: MANAGED_FOLDER }
+  );
+  if (!named) {
+    printMessage(`Managed object ${printable(name ?? '')} not found.`, 'error');
+    return false;
+  }
+  return succeeded;
+}
+
+/**
+ * The reader of a push with one addition for a person who looks for a file that a push ignores: it says at debug level which
+ * entries of the `schema` folder of a type are not files named `<name of the folder>.schema.<property>.json`. The library reads
+ * only those, and leaves any other file or folder there alone without a word.
+ * @param {FileSetReader} reader the reader that the library is given
+ * @returns {FileSetReader} the reader for the library
+ */
+function sayingWhatSchemaFoldersIgnore(reader: FileSetReader): FileSetReader {
+  return {
+    readFile: (setPath) => reader.readFile(setPath),
+    listDirectory: async (setPath) => {
+      const entries = await reader.listDirectory(setPath);
+      const folder = SCHEMA_FOLDER.exec(setPath)?.[1];
+      if (entries !== undefined && folder !== undefined) {
+        const prefix = `${folder}.schema.`;
+        const ignored = entries
+          .filter(
+            (entry) =>
+              entry.isDirectory ||
+              !entry.name.startsWith(prefix) ||
+              !entry.name.endsWith('.json') ||
+              entry.name.length < prefix.length + '.json'.length
+          )
+          .map((entry) => printable(entry.name))
+          .sort();
+        if (ignored.length > 0) {
+          debugMessage(
+            `Ignored in ${printable(folder)}/schema, which are not files named ${printable(prefix)}<property>.json: ${ignored.join(', ')}`
           );
-        SCRIPT_HOOKS.forEach((hook) => {
-          extractScripts(
-            managedObject.schema.properties,
-            objectPath,
-            (k) => `${stem}.${nameInFolder(k)}.${hook}.js`,
-            hook,
-            pulledPaths,
-            `${managedObject.name}.${hook}`
-          );
-        });
-        if (pullCustomRelationships) {
-          for (const customRelationship of customRelationships) {
-            const schemaData = await readManagedObjectSchemaProperty(
-              managedObject.name,
-              customRelationship
-            );
-            pulledPaths.owner = `${managedObject.name}.schema.${customRelationship}`;
-            const schemaFileName = `${objectPath}/schema/${objectName}.schema.${nameInFolder(customRelationship)}.json`;
-            saveJsonToFile(
-              schemaData,
-              getFilePath(pulledFilePath(schemaFileName, pulledPaths), true),
-              false
-            );
+        }
+      }
+      return entries;
+    },
+  };
+}
+
+/**
+ * The reader of a push with one addition for the library: it is told how many folders of the types it lists, so that the run
+ * can tell the outcomes of the folders from those of the schema files (see {@link ManagedObjectsPushRun}).
+ * @param {FileSetReader} reader the reader that the library is given
+ * @param {(folders: number) => void} listed called with the number of folders that the listing of the types holds
+ * @returns {FileSetReader} the reader for the library
+ */
+function countingFolders(
+  reader: FileSetReader,
+  listed: (folders: number) => void
+): FileSetReader {
+  return {
+    readFile: (setPath) => reader.readFile(setPath),
+    listDirectory: async (setPath) => {
+      const entries = await reader.listDirectory(setPath);
+      if (setPath === MANAGED_FOLDER && entries !== undefined) {
+        listed(entries.filter((entry) => entry.isDirectory).length);
+      }
+      return entries;
+    },
+  };
+}
+
+/**
+ * The reader of a push that names one type: a folder that holds no file of its name is not listed, and `left` tells which. The
+ * library lists every folder of the types and fails one without its file, which would end the push of one type with exit code 1
+ * for a folder that has nothing to do with it (the whole push still fails it, as it always did). A file that cannot be read is
+ * not "not there": that folder stays in the listing, and the library fails it.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {string[]} left where the paths of the files that are not there are told
+ * @returns {FileSetReader} the reader for the narrowing of the push
+ */
+function leavingFoldersWithoutTheirFile(
+  reader: FileSetReader,
+  left: string[]
+): FileSetReader {
+  return {
+    readFile: (setPath) => reader.readFile(setPath),
+    listDirectory: async (setPath) => {
+      const entries = await reader.listDirectory(setPath);
+      if (setPath !== MANAGED_FOLDER || entries === undefined) return entries;
+      const kept: FileSetEntry[] = [];
+      for (const entry of entries) {
+        if (entry.isDirectory) {
+          const file = `${MANAGED_FOLDER}/${entry.name}/${entry.name}.json`;
+          const text = await reader.readFile(file).catch(() => '');
+          if (text === undefined) {
+            left.push(file);
+            continue;
           }
         }
-        pulledPaths.owner = managedObject.name;
-        saveJsonToFile(
-          managedObject,
-          getFilePath(
-            pulledFilePath(`${objectPath}/${objectName}.json`, pulledPaths),
-            true
+        kept.push(entry);
+      }
+      return kept;
+    },
+  };
+}
+
+/**
+ * The reader that the library is given for a push: the reader of the working directory, narrowed to the type that was named (a
+ * folder that holds no file of its name is left alone then), with the refusal of a script file that leaves the folder of its type
+ * and of two folders that hold one name.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {string | undefined} objectName the name of the type that was asked for, or undefined for the whole folder
+ * @param {ObjectFolderSeen} seen where the narrowing tells what it met
+ * @param {string[]} withoutFile where the paths of the files that are not there are told
+ * @returns {FileSetReader} the reader for the library
+ */
+function readerOfPush(
+  reader: FileSetReader,
+  objectName: string | undefined,
+  seen: ObjectFolderSeen,
+  withoutFile: string[]
+): FileSetReader {
+  return sayingWhatSchemaFoldersIgnore(
+    readerOfObjectFolders(
+      objectName ? leavingFoldersWithoutTheirFile(reader, withoutFile) : reader,
+      MANAGED_FOLDER,
+      objectName
+        ? (type) => {
+            const found = isNamed(objectName)(type);
+            return { keep: found, found };
+          }
+        : undefined,
+      seen,
+      pushSurroundings(),
+      {
+        named: objectName !== undefined,
+        idProperty: 'name',
+        // a script file that leaves the folder of the type is no file of the type and no file of the server: refused, as it always was
+        refusal: (type, folderName) =>
+          whyReferenceLeavesFolder(
+            type,
+            `${MANAGED_FOLDER}/${folderName}`,
+            false
           ),
-          false
-        );
-      });
-    }
-    return run.finish();
-  } catch (error) {
-    printError(error, `Error exporting IDM managed objects`);
-    if (run.hasFailures) run.finish();
-  }
-  return false;
-}
-
-/**
- * Recursive helper that reads in extracted files and stores them back in the managed object
- * @param {any} obj The managed object configuration
- * @param {string} managedObjectDirectory The directory where the managed object resides
- */
-function getExtractedFiles(obj: any, managedObjectDirectory: string): void {
-  if (!obj || typeof obj !== 'object') return;
-  for (const key of Object.keys(obj)) {
-    const value = obj[key];
-    if (value?.type === 'text/javascript' && value.file) {
-      const scriptPath = referencedFilePath(managedObjectDirectory, value.file);
-      if (fs.existsSync(scriptPath)) {
-        value.source = fs.readFileSync(scriptPath, { encoding: 'utf-8' });
-        delete value.file;
       }
-    } else if (typeof value === 'object') {
-      getExtractedFiles(value, managedObjectDirectory);
-    }
-  }
+    )
+  );
 }
 
 /**
- * Helper that returns the import data for a managed object given the file where it is saved
- * @param {string} file The file where the managed object is saved
- * @returns {object} The managed object data from the file, including data from any extracted files
+ * The push of the library, and what the run needs to tell a schema file from a type in its outcomes.
+ * @param {FileSetReader} reader the reader for the library
+ * @param {boolean} replaceAll true to replace the whole configuration (a push of the whole folder), false to merge one type
+ * @param {ManagedObjectsPushRun} run the run of the push
+ * @returns {Promise<PushOutcome[]>} what the library gave
  */
-function getManagedObjectImportData(file: string): IdObjectSkeletonInterface {
-  const importData = readJsonFile(file) as IdObjectSkeletonInterface;
-  getExtractedFiles(importData, path.dirname(file));
-  return importData;
-}
-
-/** A custom relationship schema file of a managed object, read: the object, the file, the property it names and what it holds. */
-interface RelationshipSchemaFile {
-  object: string;
-  fileName: string;
-  property: string;
-  /** What the file holds: a JSON object for a schema, anything else is refused when it is written. */
-  body: unknown;
-}
-
-/**
- * Whether a name can be one segment of the path of a request. The library writes the name of an
- * object and of a property into the URL as it is given, so a name that holds a `/`, `?`, `#` or `%`
- * would reach another resource.
- * @param {string} name The name of the managed object or of the property
- * @returns {boolean} true if the name is one segment that a URL can carry as it is
- */
-function isRequestSegment(name: string): boolean {
-  return isOneSafeSegment(name) && !/[?#%]/.test(name);
+async function pushedFolder(
+  reader: FileSetReader,
+  replaceAll: boolean,
+  run: ManagedObjectsPushRun
+): Promise<PushOutcome[]> {
+  let folders = 0;
+  const outcomes = await frodo.idm.managed.schema.pushManagedObjectsConfig(
+    countingFolders(reader, (listed) => {
+      folders = listed;
+    }),
+    replaceAll
+  );
+  run.noteSchemaFiles(outcomes, folders);
+  return outcomes;
 }
 
 /**
- * The name that a pull gives a property in the name of its schema file, or nothing for a property that has none.
- * @param {string} property the property
- * @returns {string | undefined} the name, which is the property with its path characters written as `%XX`, and shortened when it does not fit
- */
-function schemaNameOf(property: string): string | undefined {
-  try {
-    return nameInFolder(property);
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * The files of the `schema` folder of a managed object that hold the custom relationship schema of
- * a property, as a pull writes them: `<name of the folder>.schema.<property>.json`, the property
- * with its path characters written as `%XX`. Any other file or folder in it is not one. The property
- * of a file is the property of the object whose name in a file name is the one of the file: a pull
- * writes a name that does not fit as a shortened name, and the object file holds the property. A file that
- * names no property of the object has the property of its name as it is written, decoded.
- * @param {string} objectFolder The folder of the managed object
- * @param {string[]} properties The properties that the object file holds
- * @returns {{ fileName: string, property: string }[]} The files in name order, with the property each names (not checked)
- */
-function schemaFilesOf(
-  objectFolder: string,
-  properties: string[]
-): { fileName: string; property: string }[] {
-  const schemaFolder = path.join(objectFolder, 'schema');
-  if (!fs.existsSync(schemaFolder)) return [];
-  const prefix = `${path.basename(objectFolder)}.schema.`;
-  const suffix = '.json';
-  const isSchemaFile = (entry: fs.Dirent): boolean =>
-    entry.isFile() &&
-    entry.name.startsWith(prefix) &&
-    entry.name.endsWith(suffix) &&
-    entry.name.length >= prefix.length + suffix.length;
-  const entries = fs.readdirSync(schemaFolder, { withFileTypes: true });
-  // what is not a relationship schema file is left alone: say so at debug level, which no run prints by default
-  const ignored = entries
-    .filter((entry) => !isSchemaFile(entry))
-    .map((entry) => printable(entry.name))
-    .sort();
-  if (ignored.length > 0) {
-    debugMessage(
-      `Ignored in ${printable(path.basename(objectFolder))}/schema, which are not files named ${printable(prefix)}<property>${suffix}: ${ignored.join(', ')}`
-    );
-  }
-  return entries
-    .filter(isSchemaFile)
-    .map((entry) => entry.name)
-    .sort()
-    .map((fileName) => {
-      const encoded = fileName.slice(
-        prefix.length,
-        fileName.length - suffix.length
-      );
-      const named = properties.find(
-        (property) => schemaNameOf(property) === encoded
-      );
-      if (named !== undefined) return { fileName, property: named };
-      try {
-        return { fileName, property: decodeURIComponent(encoded) };
-      } catch {
-        // not a percent encoding (`100%`): the name as the file has it
-        return { fileName, property: encoded };
-      }
-    });
-}
-
-/**
- * Writes the custom relationship schemas that were read, one write for each file, after the managed
- * configuration. Every file is one operation of the run: a write that fails, or a file whose name
- * is not one name that a request can carry, is recorded and the others are still written.
- * @param {OperationRun} run The run that records the outcome of every file
- * @param {RelationshipSchemaFile[]} schemas The files, in the order they are written
- */
-async function pushRelationshipSchemas(
-  run: OperationRun,
-  schemas: RelationshipSchemaFile[]
-): Promise<void> {
-  for (const { object, fileName, property, body } of schemas) {
-    // a file that holds JSON but no object (`null`, a list, a text) is no schema to write
-    if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-      printMessage(
-        `The file ${printable(fileName)} of the managed object ${printable(object)} is not pushed: it does not hold a JSON object.`,
-        'error'
-      );
-      run.recordFailure(
-        printable(`${object}/schema/${fileName}`),
-        'the file does not hold a JSON object'
-      );
-      continue;
-    }
-    if (!isRequestSegment(object) || !isRequestSegment(property)) {
-      printMessage(
-        `The file ${printable(fileName)} of the managed object ${printable(object)} is not pushed: the name of the object or of the property is empty, '.' or '..', or holds one of / \\ ? # % or a control character.`,
-        'error'
-      );
-      run.recordFailure(
-        printable(`${object}/schema/${fileName}`),
-        'the name is not one that a request can carry'
-      );
-      continue;
-    }
-    try {
-      await updateManagedObjectSchemaProperty(object, property, body as any);
-      run.recordSuccess();
-    } catch (error) {
-      printError(
-        error,
-        `Error pushing relationship schema ${object}.${property}`
-      );
-      run.recordFailure(`${object}.${property}`, causeOf(error));
-    }
-  }
-}
-
-/**
- * Import IDM managed objects from fr-config-manager format, and the custom relationship schemas in
- * the `schema` folder of each of them (the files that a pull with custom relationships writes).
- * Everything is read before anything is written. Then the managed configuration is written (one
- * object, or all of them in one write), and then every relationship schema file is one write of its
- * own and one operation of an {@link OperationRun}: a file that cannot be written is printed and
- * named in one summary, and the others are still written. A failure to read the files, to write the
- * managed configuration, or a named object that does not exist ends the command before any schema is
- * written, whatever `--allow-failures` says.
+ * Import IDM managed objects from fr-config-manager format, and the custom relationship schemas in the `schema` folder of each of
+ * them (the files that a pull with custom relationships writes).
+ * Without a name the folder REPLACES the configuration of the tenant: a type that the folder lacks is deleted, as this command has
+ * always done, and the library refuses the whole replacement, with nothing sent, when one folder cannot be used. With a name only
+ * that type is written, merged into the configuration, and the other types are left alone. Every type and every schema file is one
+ * operation of the run: a failure is printed and named in one summary. A missing folder, an empty one, or a named type that is not
+ * in the folder ends the command whatever `--allow-failures` says.
  * @param {string} objectName Optional managed object name. If not specified, imports all the managed objects.
- * @param {boolean} allowFailures True to report relationship schemas that could not be written but still succeed. Default: false
+ * @param {boolean} allowFailures True to report objects that could not be written but still succeed. Default: false
  * @return {Promise<boolean>} a promise that resolves to true if successful, false otherwise
  */
 export async function configManagerImportManagedObjects(
   objectName?: string,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'relationship schema', allowFailures });
-  try {
-    const managedObjectsPath = getFilePath('managed-objects');
-    if (!objectName && !fs.existsSync(managedObjectsPath)) {
-      printMessage(
-        `No managed objects to import: the folder '${managedObjectsPath}' does not exist.`,
-        'error'
-      );
-      return false;
-    }
-    const names = objectName
-      ? [objectName]
-      : fs.readdirSync(managedObjectsPath, 'utf-8');
-    if (names.length === 0) {
-      // writing the list of an empty folder would remove every managed object of the tenant
-      printMessage(
-        'The managed-objects folder holds no managed object: nothing was sent, because pushing it would write an empty list of managed objects to the tenant.',
-        'error'
-      );
-      return false;
-    }
-    const objects: IdObjectSkeletonInterface[] = [];
-    const schemas: RelationshipSchemaFile[] = [];
-    for (const name of names) {
-      const folder = objectFolderPath(managedObjectsPath, name);
-      const file = objectFilePath(folder, name);
-      // what the command line names must be there, and is said in plain words when it is not
-      if (objectName && !fs.existsSync(file)) {
-        printMessage(
-          `Managed object '${name}' not found: '${file}' does not exist.`,
-          'error'
-        );
-        return false;
-      }
-      const data = getManagedObjectImportData(file);
-      objects.push(data);
-      // the object and its properties are the ones that the object file holds: the name of a folder is the name that a pull gave it
-      const objectNamed = typeof data.name === 'string' ? data.name : '';
-      const properties = Object.keys(
-        (data as { schema?: { properties?: object } }).schema?.properties ?? {}
-      );
-      for (const { fileName, property } of schemaFilesOf(folder, properties)) {
-        const body = readJsonFile(path.join(folder, 'schema', fileName));
-        schemas.push({ object: objectNamed, fileName, property, body });
-      }
-    }
-
+  const run = new ManagedObjectsPushRun({
+    unit: 'managed object',
+    allowFailures,
+  });
+  const seen = nothingSeen();
+  const withoutFile: string[] = [];
+  let folderIs: 'missing' | 'empty' | undefined;
+  let notFoundWords = '';
+  if (objectName) {
     try {
-      if (objectName) {
-        await importSubConfigEntity('managed', objects[0] as any);
-      } else {
-        await importConfigEntities({
-          idm: { managed: { _id: 'managed', objects } },
-        });
-      }
+      const file = objectFilePath(
+        objectFolderPath(getFilePath(MANAGED_FOLDER), objectName),
+        objectName
+      );
+      notFoundWords = `Managed object '${printable(objectName)}' not found: '${printable(file)}' does not exist.`;
     } catch (error) {
-      printError(error, `Error importing IDM managed objects`);
-      // the files are not tried: say which, as a command that runs many operations does
-      if (schemas.length > 0) {
-        printMessage(
-          `The managed configuration was not written, so these relationship schema files were not attempted: ${schemas
-            .map(({ object, fileName }) =>
-              printable(`${object}/schema/${fileName}`)
-            )
-            .join(', ')}.`,
-          'error'
-        );
-      }
+      printError(error, 'Error importing managed objects');
       return false;
     }
-    // the properties belong to objects that exist now: the configuration is written first
-    await pushRelationshipSchemas(run, schemas);
-    return run.finish();
-  } catch (error) {
-    printError(error, `Error importing IDM managed objects`);
   }
-  return false;
+  const succeeded = await pushIntoFolder(
+    async (reader) => {
+      const listing = await reader.listDirectory(MANAGED_FOLDER);
+      // what the library would refuse with its words, said with the words of this command, before anything is asked of the tenant
+      if (listing === undefined) folderIs = 'missing';
+      else if (listing.length === 0 && !objectName) folderIs = 'empty';
+      if (folderIs) return [];
+      return pushedFolder(
+        readerOfPush(reader, objectName, seen, withoutFile),
+        !objectName,
+        run
+      );
+    },
+    'managed objects',
+    run
+  );
+  if (succeeded === undefined) return false;
+  if (folderIs === 'empty') {
+    printMessage(NOTHING_TO_PUSH, 'error');
+    return false;
+  }
+  if (folderIs === 'missing' && !objectName) {
+    printMessage(
+      `No managed objects to import: the folder '${printable(getFilePath(MANAGED_FOLDER))}' does not exist.`,
+      'error'
+    );
+    return false;
+  }
+  for (const left of seen.leftOut) {
+    printMessage(leftAloneWords(printable(left), 'managed object'), 'warn');
+  }
+  for (const file of seen.found ? withoutFile : []) {
+    printMessage(
+      `The file ${printable(file)} is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.`,
+      'warn'
+    );
+  }
+  // a folder that could not be read may have been the named one: its failure says so
+  if (objectName && (folderIs || (!seen.found && !run.hasFailures))) {
+    printMessage(notFoundWords, 'error');
+    return false;
+  }
+  return run.finish();
 }

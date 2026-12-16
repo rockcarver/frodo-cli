@@ -23,10 +23,10 @@ const {
  * For each command that reaches the library functions that write script text: a script that names a missing ESV is not
  * written, the run goes on with the others and exits with 1 (record 0040), `--allow-failures` alone does not write it
  * and the override does; an ESV that exists needs no override; ESVs that cannot be read refuse as well. The table of
- * the 32 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
+ * the 34 `config push` commands that push a file set does the same for a configuration file, on one guarded path of
  * each; the ten imports and `config push` apps, journeys and scripts are not in it, because the library checks their
- * script text only. A second table shows the paths of `config push all-static` and `config push oauth2-agents` that the
- * library does not check yet (two steps, and the OAuth2 clients): their files are written, which their help says.
+ * script text only. A second table shows the path of `config push oauth2-agents` that the library does not check yet (the
+ * OAuth2 clients): their files are written, which its help says.
  *
  * A placeholder is built from parts here and written to the files of a temporary folder: it is never a literal of this
  * source, which could be imported by accident. No tenant, no secrets, no master key, no terminal; a temporary HOME and
@@ -662,6 +662,28 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       writes: [['PUT', '/environment/cookie-domains']],
     },
     {
+      command: 'cors',
+      files: {
+        'cors/cors-config.json': {
+          idmCorsConfig: {
+            _id: 'servletfilter/cors',
+            initParams: {},
+            description: MISSING_IN('uses'),
+          },
+          corsServices: [],
+          corsServiceGlobal: {
+            _id: '',
+            _type: { _id: 'CorsService', name: 'CORS Service' },
+            description: MISSING_IN('uses'),
+          },
+        },
+      },
+      writes: [
+        ['PUT', '/openidm/config/servletfilter/cors'],
+        ['PUT', '/am/json/global-config/services/CorsService'],
+      ],
+    },
+    {
       command: 'csp',
       files: {
         'csp/csp.json': {
@@ -968,6 +990,16 @@ suite('the ESV placeholder guard against a fake tenant', () => {
       writes: agentWrite('AIAgent', 'ai-a'),
     },
     {
+      command: 'managed-objects',
+      files: {
+        'managed-objects/x/x.json': {
+          name: 'x',
+          description: MISSING_IN('uses'),
+        },
+      },
+      writes: [['PUT', '/openidm/config/managed']],
+    },
+    {
       command: 'oauth-cimd-profiles',
       files: agentFiles('CIMDProfile', 'zion-agents'),
       tenant: { agents: { alpha: { CIMDProfile: [] } } },
@@ -1014,10 +1046,10 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         )
         .map(({ url }) => url.split('?')[0].replace(/^.*\/environment\//, ''));
 
-    it('the table names 32 commands, each of them once, and all of them are commands of config push that have the option', async () => {
-      expect(FILE_SET_COMMANDS).toHaveLength(32);
+    it('the table names 34 commands, each of them once, and all of them are commands of config push that have the option', async () => {
+      expect(FILE_SET_COMMANDS).toHaveLength(34);
       const names = FILE_SET_COMMANDS.map(({ command }) => command);
-      expect(new Set(names).size).toBe(32);
+      expect(new Set(names).size).toBe(34);
     });
 
     describe.each(FILE_SET_COMMANDS)('config push $command', (row) => {
@@ -1112,46 +1144,19 @@ suite('the ESV placeholder guard against a fake tenant', () => {
   });
 
   /**
-   * The paths of two commands that push a file set which the library does NOT check yet (core 0030 lists them as a later
-   * step): `config push all-static` runs steps whose library calls do not reach the guard, and `config push
-   * oauth2-agents` pushes its OAuth2 clients with `importAgent`. Their help says so ("are written without this check"),
-   * and each row writes a file that names an ESV the tenant does not hold, with the ESV lists empty, and shows that the
-   * file is written, that the tenant is not asked for its ESVs, and that nothing is refused. THE DAY THE LIBRARY GUARDS
-   * ONE OF THESE PATHS ITS ROW FAILS: take the step out of ALL_STATIC_STEPS_WITHOUT_ESV_CHECK (or the sentence of
-   * oauth2-agents), classify it in test/unit/UnresolvedEsvOption.test.js, turn the row into a refused row of the table
-   * above, and let the help change with it. All of the steps without the check are driven here.
+   * The path of one command that pushes a file set which the library does NOT check yet (the core record on the ESV placeholder guard lists it as a later
+   * step): `config push oauth2-agents` pushes its OAuth2 clients with `importAgent`. Its help says so ("are written
+   * without this check"), and the row writes a file that names an ESV the tenant does not hold, with the ESV lists empty,
+   * and shows that the file is written, that the tenant is not asked for its ESVs, and that nothing is refused. THE DAY
+   * THE LIBRARY GUARDS THIS PATH ITS ROW FAILS: take the sentence out of oauth2-agents, classify the command in
+   * test/unit/UnresolvedEsvOption.test.js, turn the row into a refused row of the table above, and let the help change
+   * with it. (The steps `cors` and `managed-objects` of `config push all-static` were in this table until both ran
+   * through the file-set functions of the library: they are rows of the table above now, driven by their own commands.)
    */
   describe('config push of files that the library does not check yet', () => {
     const NONE = { esvs: { variables: [], secrets: [] } };
     const uses = `uses ${MISSING}`;
     const UNCHECKED_PATHS = [
-      {
-        command: 'all-static',
-        step: 'cors',
-        files: {
-          'cors/cors-config.json': {
-            idmCorsConfig: { _id: 'servletfilter/cors', description: uses },
-            corsServices: [],
-            corsServiceGlobal: {
-              _id: '',
-              _type: { _id: 'CorsService', name: 'CORS Service' },
-              description: uses,
-            },
-          },
-        },
-        writes: [
-          ['PUT', '/openidm/config/servletfilter/cors'],
-          ['PUT', '/am/json/global-config/services/CorsService'],
-        ],
-      },
-      {
-        command: 'all-static',
-        step: 'managed-objects',
-        files: {
-          'managed-objects/x/x.json': { _id: 'x', description: uses },
-        },
-        writes: [['PUT', '/openidm/config/managed']],
-      },
       {
         command: 'oauth2-agents',
         step: 'OAuth2 clients',
@@ -1170,15 +1175,11 @@ suite('the ESV placeholder guard against a fake tenant', () => {
         JSON.stringify(body ?? '').includes(MISSING)
       );
 
-    it('the table names two steps of all-static and the OAuth2 clients of oauth2-agents, each once', () => {
+    it('the table names the OAuth2 clients of oauth2-agents, once, and no step of all-static: every file that a step of it writes is checked', () => {
       const names = UNCHECKED_PATHS.map(
         ({ command, step }) => `${command}: ${step}`
       );
-      expect(names).toHaveLength(3);
-      expect(new Set(names).size).toBe(3);
-      expect(
-        UNCHECKED_PATHS.filter((row) => row.command === 'all-static')
-      ).toHaveLength(2);
+      expect(names).toEqual(['oauth2-agents: OAuth2 clients']);
     });
 
     describe.each(UNCHECKED_PATHS)('config push $command: $step', (row) => {
@@ -1212,7 +1213,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
     describe.each(['all-static', 'oauth2-agents'])(
       'the help of config push %s',
       (command) => {
-        it('says what the rows show: the steps or the clients that are written without this check', () => {
+        it('says what the rows show: the OAuth2 clients are written without this check, and the journeys step of all-static checks script text only', () => {
           const help = cp
             .spawnSync(binaryPath, ['config', 'push', command, '-h'], {
               env: {
@@ -1229,7 +1230,7 @@ suite('the ESV placeholder guard against a fake tenant', () => {
             })
             .stdout.replace(/\s+/g, ' ');
           const rows = UNCHECKED_PATHS.filter((row) => row.command === command);
-          expect(rows.length).toBeGreaterThan(0);
+          expect(rows).toHaveLength(command === 'all-static' ? 0 : 1);
           for (const { step } of rows) {
             expect({ command, step, named: help.includes(step) }).toEqual({
               command,
@@ -1237,10 +1238,16 @@ suite('the ESV placeholder guard against a fake tenant', () => {
               named: true,
             });
           }
+          // all-static has no step that is written without the check: it says which step checks less
           expect(help).toContain(
             command === 'all-static'
-              ? 'are written without this check'
+              ? 'the journeys step checks only the script text in a journey'
               : 'OAuth2 clients are written without this check'
+          );
+          expect(help).not.toContain(
+            command === 'all-static'
+              ? 'without this check'
+              : 'is not made in full'
           );
         });
       }

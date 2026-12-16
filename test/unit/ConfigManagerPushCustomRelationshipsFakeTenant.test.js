@@ -358,8 +358,9 @@ suite(
       it.each([
         ['..', `'..' does not name an object: an id or a name is not a path`],
         ['.', `'.' does not name an object: an id or a name is not a path`],
-        ['../managed-objects/alpha_user', 'managed-objects%2Falpha_user'],
-        ['a/b', 'a%2Fb'],
+        // the decoy folder `a` below holds no file `a.json`, so the push names that file as the one it cannot find
+        ['../managed-objects/alpha_user', 'does not exist'],
+        ['a/b', 'does not exist'],
       ])(
         'the selector %j is no path: exit 1, nothing is sent, and nothing outside the folder is read',
         async (selector, says) => {
@@ -458,11 +459,12 @@ suite(
             propertyPath('alpha_user', 'reports'),
           ]);
           expect(plain.output).toContain(
-            'Error pushing relationship schema alpha_user.manager'
+            'Error processing alpha_user/schema/alpha_user.schema.manager.json'
           );
-          expect(plain.output).toContain('1 of 2 relationship schemas failed:');
+          // the configuration and the two schema files are the operations of the run: one of the four failed
+          expect(plain.output).toContain('1 of 4 managed objects failed:');
           expect(plain.output).toContain(
-            '- alpha_user.manager: fake tenant operation failed'
+            '- alpha_user/schema/alpha_user.schema.manager.json: fake tenant operation failed'
           );
           expect(plain.output).not.toContain('--allow-failures was given');
           expect((await held()).reports).toEqual(REPORTS);
@@ -470,9 +472,7 @@ suite(
           const allowed = await push('--allow-failures');
 
           expect(allowed.code).toBe(0);
-          expect(allowed.output).toContain(
-            '1 of 2 relationship schemas failed:'
-          );
+          expect(allowed.output).toContain('1 of 4 managed objects failed:');
           expect(allowed.output).toContain(
             'The exit code stays 0 because --allow-failures was given.'
           );
@@ -491,9 +491,13 @@ suite(
           expect(code).toBe(1);
           expect(configWrites()).toHaveLength(1);
           expect(propertyWrites()).toHaveLength(2);
-          expect(output).toContain('2 of 2 relationship schemas failed:');
-          expect(output).toContain('- alpha_user.manager');
-          expect(output).toContain('- alpha_user.reports');
+          expect(output).toContain('2 of 4 managed objects failed:');
+          expect(output).toContain(
+            '- alpha_user/schema/alpha_user.schema.manager.json'
+          );
+          expect(output).toContain(
+            '- alpha_user/schema/alpha_user.schema.reports.json'
+          );
         },
         TIMEOUT
       );
@@ -510,7 +514,10 @@ suite(
 
           expect(code).toBe(1);
           expect(propertyWrites()).toEqual([]);
-          expect(output).not.toContain('relationship schemas failed');
+          expect(output).toContain(
+            'Not attempted: the managed object that the file belongs to was not written'
+          );
+          expect(output).toContain('--allow-failures does not apply to that');
         },
         TIMEOUT
       );
@@ -518,7 +525,7 @@ suite(
 
     describe('a file name that a request cannot carry', () => {
       it(
-        'is one failed operation that names the file; a name that decodes to a plain one is written decoded',
+        'stops the replacement: nothing is sent, the file is named, and the exit is 1 also with --allow-failures',
         async () => {
           write({
             ...TREE,
@@ -526,22 +533,39 @@ suite(
               MANAGER,
             'managed-objects/alpha_user/schema/alpha_user.schema.%2E%2E.json':
               MANAGER,
-            'managed-objects/alpha_user/schema/alpha_user.schema.a%20b.json':
-              MANAGER,
           });
           await startTenant();
 
           const { code, output } = await push();
+          const forgiven = await push('--allow-failures');
 
           expect(code).toBe(1);
-          expect(output).toContain('2 of 5 relationship schemas failed:');
+          expect(forgiven.code).toBe(1);
           expect(output).toContain(
             'alpha_user/schema/alpha_user.schema.custom%2Frel.json'
           );
           expect(output).toContain(
             'alpha_user/schema/alpha_user.schema.%2E%2E.json'
           );
-          // nothing was sent for the two names, and the other three were written
+          expect(configWrites()).toEqual([]);
+          expect(propertyWrites()).toEqual([]);
+        },
+        TIMEOUT
+      );
+
+      it(
+        'a name that decodes to a plain one is written decoded',
+        async () => {
+          write({
+            ...TREE,
+            'managed-objects/alpha_user/schema/alpha_user.schema.a%20b.json':
+              MANAGER,
+          });
+          await startTenant();
+
+          const { code } = await push();
+
+          expect(code).toBe(0);
           expect(
             propertyWrites().map(({ url }) => url.split('/properties/')[1])
           ).toEqual([
@@ -549,8 +573,6 @@ suite(
             'manager?waitForCompletion=true',
             'reports?waitForCompletion=true',
           ]);
-          expect(idmLines().join('\n')).not.toContain('custom');
-          expect(idmLines().join('\n')).not.toContain('..');
         },
         TIMEOUT
       );
@@ -558,7 +580,7 @@ suite(
 
     describe('a schema file that holds JSON that is not an object', () => {
       it(
-        'is one failed operation that names the file: no write carries it, the others are written, and the exit is 1 (0 with --allow-failures)',
+        'stops the replacement: nothing is sent, the files are named, and the exit is 1 also with --allow-failures',
         async () => {
           write({
             ...TREE,
@@ -570,29 +592,22 @@ suite(
           await startTenant();
 
           const { code, output } = await push();
-
-          expect(code).toBe(1);
-          expect(output).toContain('2 of 4 relationship schemas failed:');
-          expect(output).toContain(
-            'alpha_user/schema/alpha_user.schema.broken.json: the file does not hold a JSON object'
-          );
-          expect(output).toContain(
-            'alpha_user/schema/alpha_user.schema.list.json: the file does not hold a JSON object'
-          );
-          // the canary: nothing was sent for the two, the two others were written
-          expect(
-            propertyWrites().map(({ url }) => url.split('/properties/')[1])
-          ).toEqual([
-            'manager?waitForCompletion=true',
-            'reports?waitForCompletion=true',
-          ]);
-
+          // the canary: nothing was sent for the two or for the others
+          expect(configWrites()).toEqual([]);
+          expect(propertyWrites()).toEqual([]);
           fs.rmSync(record, { force: true });
           const forgiven = await push('--allow-failures');
-          expect(forgiven.code).toBe(0);
-          expect(forgiven.output).toContain(
-            'The exit code stays 0 because --allow-failures was given.'
+
+          expect(code).toBe(1);
+          expect(output).toContain(
+            'alpha_user/schema/alpha_user.schema.broken.json: The file managed-objects/alpha_user/schema/alpha_user.schema.broken.json does not hold a JSON object.'
           );
+          expect(output).toContain(
+            'alpha_user/schema/alpha_user.schema.list.json: The file managed-objects/alpha_user/schema/alpha_user.schema.list.json does not hold a JSON object.'
+          );
+          expect(configWrites()).toEqual([]);
+          expect(propertyWrites()).toEqual([]);
+          expect(forgiven.code).toBe(1);
         },
         TIMEOUT
       );

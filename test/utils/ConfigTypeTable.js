@@ -23,7 +23,8 @@ const {
  * commit is a change of behaviour, and the commit says why. The second part moves where the library says a thing in its own words.
  *
  * A scenario is `{ id, args: ['pull' | 'push', '<type word>', ...arguments], ... }` and may also say: `deploy: 'forgeops'` (a ForgeOps
- * login with a user and a password, and the root realm among the realms of the tenant), `world` (what the tenant holds, as the table
+ * login with a user and a password, and the root realm among the realms of the tenant), `deploy: 'classic'` (a Classic login with a
+ * user and a password), `world` (what the tenant holds, as the table
  * of the type understands it), `fake` (more options of the fake tenant), `files` (files put in the working directory before the run),
  * `dirs` (folders put there), `links` (a link made in the working directory to a file or a folder of `outside`), `outside` (files next
  * to the working directory, whose content after the run is in the snapshot), `chmod` (the mode of a file of the scenario), `env`
@@ -43,6 +44,33 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 /** The requests that are the login and not the command. */
 const LOGIN =
   /\/json\/serverinfo\/|\/oauth2\/access_token|\/oauth2\/authorize|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?/;
+
+/**
+ * A value with the characters that change how a text reads (a text direction control, a line separator, a paragraph separator)
+ * written as `\uXXXX`, in the names and the texts of an object or a list, so that a snapshot shows them and no viewer of a
+ * file hides them.
+ * @param {unknown} value what a snapshot is to hold
+ * @returns {unknown} the same, with those characters written out
+ */
+function visible(value) {
+  if (typeof value === 'string') {
+    return value.replace(
+      /[\u202a-\u202e\u2066-\u2069\u2028\u2029]/gu,
+      (character) =>
+        `\\u${character.codePointAt(0).toString(16).padStart(4, '0')}`
+    );
+  }
+  if (Array.isArray(value)) return value.map(visible);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, member]) => [
+        visible(key),
+        visible(member),
+      ])
+    );
+  }
+  return value;
+}
 
 /** Every file under a folder, relative to it, with its content. */
 function treeOf(root) {
@@ -110,8 +138,9 @@ export function defineTypeTable(title, scenarios, fakeOf) {
     async function run(scenario) {
       const record = path.join(home, 'requests.jsonl');
       const forgeops = scenario.deploy === 'forgeops';
+      const classic = scenario.deploy === 'classic';
       fakeAm = await startFakeAm({
-        journey: forgeops ? 'password' : 'service-account',
+        journey: forgeops || classic ? 'password' : 'service-account',
         ...(forgeops ? { logApiKeys: [] } : {}),
         recordPath: record,
         ...fakeOf(scenario, forgeops),
@@ -143,7 +172,11 @@ export function defineTypeTable(title, scenarios, fakeOf) {
         scenario.args[0],
         scenario.args[1],
         host,
-        ...(forgeops ? ['-m', 'forgeops'] : ['--type', 'cloud']),
+        ...(forgeops
+          ? ['-m', 'forgeops']
+          : classic
+            ? ['-m', 'classic']
+            : ['--type', 'cloud']),
         ...scenario.args.slice(2),
       ];
       const result = await new Promise((resolve, reject) => {
@@ -158,7 +191,7 @@ export function defineTypeTable(title, scenarios, fakeOf) {
             FRODO_NO_CACHE: 'true',
             FRODO_NO_PROMPT: '1',
             FRODO_NO_UPDATE_CHECK: '1',
-            ...(forgeops
+            ...(forgeops || classic
               ? { FRODO_USERNAME: 'admin', FRODO_PASSWORD: 'secret' }
               : {}),
             FRODO_SA_ID: 'test-account',
@@ -253,18 +286,20 @@ export function defineTypeTable(title, scenarios, fakeOf) {
       '%s',
       async (_title, scenario) => {
         const done = await run(scenario);
-        expect({
-          code: done.code,
-          requests: done.requests,
-          bodies: done.bodies,
-          written: done.files,
-          emptyFolders: done.emptyFolders,
-          untouched: done.untouched,
-          ...(done.outside ? { outside: done.outside } : {}),
-        }).toMatchSnapshot('what the tenant and the tree saw');
-        expect({ stdout: done.stdout, stderr: done.stderr }).toMatchSnapshot(
-          'what the command printed'
-        );
+        expect(
+          visible({
+            code: done.code,
+            requests: done.requests,
+            bodies: done.bodies,
+            written: done.files,
+            emptyFolders: done.emptyFolders,
+            untouched: done.untouched,
+            ...(done.outside ? { outside: done.outside } : {}),
+          })
+        ).toMatchSnapshot('what the tenant and the tree saw');
+        expect(
+          visible({ stdout: done.stdout, stderr: done.stderr })
+        ).toMatchSnapshot('what the command printed');
         // what the snapshot cannot be bent to say: a request that is never sent
         for (const pattern of scenario.never ?? []) {
           expect(

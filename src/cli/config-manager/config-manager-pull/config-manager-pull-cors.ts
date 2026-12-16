@@ -1,5 +1,7 @@
 import { configManagerExportCors } from '../../../configManagerOps/FrConfigCorsOps';
+import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
+import c from '../../../utils/ColorTheme';
 import { verboseMessage } from '../../../utils/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
@@ -8,6 +10,12 @@ export default function setup() {
 
   program
     .description('Export CORS configuration.')
+    .addHelpText(
+      'after',
+      `Usage Examples:\n` +
+        `  Export the global CORS configuration (the filter of IDM, the global service and its configurations) to the file ./config/cors/cors-config.json:\n` +
+        c.command(`  $ frodo config pull cors -D ./config ${s.connId}\n`)
+    )
     .action(async (host, realm, user, password, options, command) => {
       command.handleDefaultArgsAndOpts(
         host,

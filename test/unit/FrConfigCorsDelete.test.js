@@ -7,8 +7,8 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
  * global CORS service and the IDM CORS filter in memory. The run tracker, the
  * cause helper, the plain-name rule and the module under test are real.
  *
- * What it pins: the configurations are read the way `pull cors` reads them and
- * the LISTED id is what is deleted (the text that was typed never reaches a
+ * What it pins: the configurations are read with the library's `exportService` (nothing
+ * is written to a file) and the LISTED id is what is deleted (the text that was typed never reaches a
  * request, and neither does a listed id that is not a plain name); a named
  * configuration that is not listed fails the command whatever `--allow-failures`
  * says; one that fails does not stop the others, the summary names each failed
@@ -89,9 +89,6 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   printError,
   printMessage,
   stopProgressIndicator: jest.fn(),
-}));
-jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
-  pulledFilePath: jest.fn(),
 }));
 
 const { configManagerDeleteCors, IDM_CORS_FILTER_DEFAULTS } =

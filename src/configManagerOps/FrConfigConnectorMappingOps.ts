@@ -25,6 +25,7 @@ import {
   nothingSeen,
   readerOfObjectFolders,
   scannedEntry,
+  whyReferenceLeavesFolder,
   type JsonObject,
 } from '../ops/ObjectFolderNarrowing';
 import { confirmBulkDelete } from '../utils/BulkDeleteGuard';
@@ -337,52 +338,6 @@ function getConnectorMappingImportData(file: string): object {
   const importData = readJsonFile(file);
   getExtractedFiles(importData, path.dirname(file));
   return importData;
-}
-
-/**
- * Why a mapping cannot be pushed although the library would accept it: a file reference that leaves the folder of the mapping.
- * The library keeps a reference with a path as it is (a file of the IDM server, `script/x.js`) and never reads a file outside
- * the folder, but a path that goes up (`..`), is absolute, holds a backslash or starts with a drive letter is no file of the
- * folder and no file of the server either, so the push refuses the mapping, as it always did. A reference that stays inside
- * the folder is not refused. The walk covers every script (`type` `text/javascript` with a `file`) below the mapping, at any
- * depth, and, when a push of all the mappings asks for it (`ownFile`), the `file` of the mapping itself, as the push of all the
- * mappings always read it.
- * @param {JsonObject} mapping the mapping, as its file holds it
- * @param {string} folderName the name of the folder of the mapping
- * @param {boolean} ownFile whether the `file` of the mapping itself is a reference that the push refuses when it leaves the folder
- * @returns {string | undefined} the words of the refusal, or undefined when every reference stays inside the folder
- */
-function whyReferenceLeavesFolder(
-  mapping: JsonObject,
-  folderName: string,
-  ownFile: boolean
-): string | undefined {
-  const folder = `${MAPPINGS_FOLDER}/${folderName}`;
-  // the objects that hold a reference: the mapping itself, and every script below it
-  const holders: JsonObject[] = [];
-  if (ownFile && mapping.file) holders.push(mapping);
-  const left: unknown[] = Object.values(mapping);
-  while (left.length > 0) {
-    const value = left.pop();
-    if (Array.isArray(value)) {
-      left.push(...value);
-    } else if (typeof value === 'object' && value !== null) {
-      const node = value as JsonObject;
-      if (node.type === 'text/javascript' && node.file) {
-        holders.push(node);
-      } else {
-        left.push(...Object.values(node));
-      }
-    }
-  }
-  for (const holder of holders) {
-    try {
-      referencedFilePath(folder, holder.file as string);
-    } catch (error) {
-      return (error as Error).message;
-    }
-  }
-  return undefined;
 }
 
 /**
@@ -772,7 +727,11 @@ export async function configManagerImportMappings(
           named: name !== undefined,
           idProperty: 'name',
           refusal: (mapping, folderName) =>
-            whyReferenceLeavesFolder(mapping, folderName, !name),
+            whyReferenceLeavesFolder(
+              mapping,
+              `${MAPPINGS_FOLDER}/${folderName}`,
+              !name
+            ),
         }
       );
       if (!dryRun) {
