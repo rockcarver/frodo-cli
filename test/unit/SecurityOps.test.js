@@ -1544,9 +1544,37 @@ describe('a baseline is written only from a scan that looked at something', () =
     clear();
     await expect(createSecurityBaseline(options())).resolves.toBe(false);
     expect(stderr()).toContain(
-      `Baseline already exists: ${options().baseline}`
+      `Baseline already exists: ${options().baseline}. To add a realm to it, use baseline update.`
     );
     expect(readFileSync(options().baseline, 'utf8')).toBe(edited);
+  });
+
+  const baselineRealms = () =>
+    [
+      ...new Set(
+        Object.values(readBaselineFile().findings).map((f) => f.realm)
+      ),
+    ].sort();
+
+  test('create tells the user to use baseline update to add a realm, and that way works', async () => {
+    await expect(createSecurityBaseline(options())).resolves.toBe(true);
+    expect(baselineRealms()).toEqual(['/alpha']);
+    const before = readFileSync(options().baseline, 'utf8');
+    clear();
+    await expect(
+      createSecurityBaseline({ ...options(), realm: 'bravo' })
+    ).resolves.toBe(false);
+    // one error message, and its second sentence names the command that adds the realm
+    expect(errorSpy.mock.calls.map((call) => call[0])).toEqual([
+      `Baseline already exists: ${options().baseline}. To add a realm to it, use baseline update.`,
+    ]);
+    expect(readFileSync(options().baseline, 'utf8')).toBe(before);
+    // the way that the message points to adds the realm to the same file
+    clear();
+    await expect(
+      updateSecurityBaseline({ ...options(), realm: 'bravo' })
+    ).resolves.toBe(true);
+    expect(baselineRealms()).toEqual(['/alpha', '/bravo']);
   });
 });
 

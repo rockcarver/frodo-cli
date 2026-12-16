@@ -859,7 +859,7 @@ describe('the page of docs', () => {
       .split(' ## ')[0];
     for (const sentence of [
       'The baseline file belongs to the connection, or to the file that you name with `-b`; it does not belong to a realm. The default file name has no realm in it, so, by default, every realm of one connection uses the same file. Each record in the file carries its realm, and the file lists the realms that it covers.',
-      '`baseline create` makes the file once: for the realm that you name, or for every realm of the tenant when you name none. A second `baseline create` for another realm is refused (`Baseline already exists`, exit code 1), and nothing is written.',
+      '`baseline create` makes the file once: for the realm that you name, or for every realm of the tenant when you name none. A second `baseline create` for another realm is refused (`Baseline already exists: <file>. To add a realm to it, use baseline update.`, exit code 1), and nothing is written.',
       'To add a realm later, run `baseline update` with that realm. It adds the findings of that realm as known, leaves the records of the realms that are already in the file as they are, and adds the realm to the realms that the file covers, also when the realm has no finding.',
       'A `scan`, a `baseline diff` or a `baseline update` that names a realm works on that realm only. The records of the other realms are not counted as `resolved`, and an update leaves them as they are, also with `--prune`, which removes only the resolved findings of the realm that was scanned.',
       'A scan of every realm compares each realm with the records that the file holds for it. A finding for which the file holds no record is `new`, also when its realm is not one that the file covers.',
@@ -873,10 +873,16 @@ describe('the page of docs', () => {
     expect(text).toContain(
       'or for a realm that the file does not hold yet, run `baseline update` first'
     );
-    // the message that the page quotes is the one of the code
-    expect(fs.readFileSync(`${root}src/ops/SecurityOps.ts`, 'utf8')).toContain(
-      '`Baseline already exists: ${file}`'
+    // the message that the page quotes is the one of the code, word for word, with the sentence that names `baseline update`
+    const code = fs.readFileSync(`${root}src/ops/SecurityOps.ts`, 'utf8');
+    const message =
+      '`Baseline already exists: ${file}. To add a realm to it, use baseline update.`';
+    expect(code).toContain(message);
+    const quoted = section.match(
+      /\(`(Baseline already exists: [^`]*)`, exit code 1\)/
     );
+    expect(quoted).not.toBeNull();
+    expect(`\`${quoted[1].replace('<file>', '${file}')}\``).toBe(message);
   });
 
   it('has an anchor for every link inside the page', () => {
