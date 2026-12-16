@@ -3864,6 +3864,35 @@ describe('startHttpTransport serves many requests to one running server', () => 
       });
     }, 30000);
 
+    test('the log of the server is not attached to the server of a request, which ends with its request', async () => {
+      const { McpLogger } = await import('../../src/ops/McpLogger.ts');
+      const stderr = jest.spyOn(process.stderr, 'write').mockReturnValue(true);
+      try {
+        const logger = new McpLogger('info');
+        const attachSink = jest.spyOn(logger, 'attachSink');
+        const port = await startWith(
+          identityService(new Map()),
+          MODES['no token'],
+          {},
+          { logger }
+        );
+        const initialized = await rawRequest(
+          port,
+          'POST',
+          '/mcp',
+          JSON_HEADERS,
+          JSON.stringify({
+            jsonrpc: '2.0',
+            method: 'notifications/initialized',
+          })
+        );
+        expect(initialized.status).toBe(202);
+        expect(attachSink).not.toHaveBeenCalled();
+      } finally {
+        stderr.mockRestore();
+      }
+    }, 30000);
+
     test('a 2026-era subscriptions/listen is acknowledged and ends at once, so it never holds a slot or the shutdown', async () => {
       // A held stream would take the only slot for good, and keep the
       // listener from draining.
