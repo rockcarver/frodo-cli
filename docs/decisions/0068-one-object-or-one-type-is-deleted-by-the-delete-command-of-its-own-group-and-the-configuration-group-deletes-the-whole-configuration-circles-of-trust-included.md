@@ -62,7 +62,7 @@ seal: sha256-g1:8225b78760c3addff8ebda99cd83faff820d55e7abb400a079bd7432d0411876
 
 ### Deviation 2
 
-- date: 2026-12-17
+- date: 2026-12-16
 - case: issue 1264
 - reason: `config delete --reset` is not available yet and conflicts with `--force`, `--include` does not exist, and the default run still deletes ESV secrets, so the rules on `--reset`, `--include` and the ESV opt-in are not met. The slices that build them close the deviation.
 
