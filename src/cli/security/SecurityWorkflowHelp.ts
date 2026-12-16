@@ -40,16 +40,19 @@ export const SECURITY_WORKFLOW_HELP = [
   '  2. Decide, per finding: frodo security describe -i <finding-id> <connection>',
   '     shows it in full. Fix the finding in the tenant, or accept the risk.',
   '  3. Record what you know: frodo security baseline create makes every finding',
-  '     of the scan known. For each finding that you accept, run',
+  '     of the scan known; it never replaces a file, so run it once. For each',
+  '     finding that you accept, then run',
   '     frodo security baseline accept -i <finding-id> -b <file> --reason <text>',
-  '     --owner <who>. The acceptance ends after 90 days unless --expires gives',
-  '     a date.',
+  '     --owner <who>. It works only on a finding that the baseline holds. The',
+  '     acceptance ends after 90 days unless --expires gives a date.',
   '  4. Routine, for example in CI: scan again. Of the findings, only a new or',
   '     reopened one at or above --fail-on makes it exit 1.',
-  '  5. After a review: frodo security baseline diff shows what changed and',
-  '     writes nothing; frodo security baseline update writes the baseline (new',
-  '     findings become known; --prune drops the resolved ones). Do not run',
-  '     update blindly in CI.',
+  '  5. After a review: frodo security baseline diff compares a scan with the',
+  '     baseline and writes nothing. Then frodo security baseline update writes',
+  '     the baseline: a new finding becomes known, a reopened one becomes known',
+  '     and loses its acceptance, an acceptance that has not ended stays, and',
+  '     --prune drops the resolved findings. Run update first, then accept what',
+  '     you decided to accept. Do not run update blindly in CI.',
   '',
   'Full guide:',
   `  ${SECURITY_WORKFLOW_DOCS}`,
@@ -87,33 +90,34 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   scan: {
     effect:
       'Reads the tenant, and the baseline file if there is one; writes nothing.',
-    fits: 'this is where you start, and what you repeat. Without a baseline, every finding is new. Decide about a finding with frodo security describe, and keep your decisions in a baseline: frodo security baseline create first, then frodo security baseline accept. Add -hh to see the whole workflow.',
+    fits: 'this is where you start, and what you repeat. Without a baseline, every finding is new. Decide about a finding with frodo security describe, and keep your decisions in a baseline: frodo security baseline create the first time (frodo security baseline update later), then frodo security baseline accept. Add -hh to see the whole workflow.',
   },
   describe: {
-    effect: 'Reads the tenant, because it scans again; writes nothing.',
-    fits: 'run it after frodo security scan, for one finding at a time, to decide whether to fix the finding in the tenant or to accept the risk with frodo security baseline accept. Do not confuse it with frodo security checks describe, which describes a check.',
+    effect:
+      'Reads the tenant, and the baseline file if there is one, because it scans again; writes nothing.',
+    fits: 'run it after frodo security scan, for one finding at a time, to decide whether to fix the finding in the tenant or to accept the risk with frodo security baseline accept, once the baseline holds the finding (frodo security baseline create the first time, frodo security baseline update later). Do not confuse it with frodo security checks describe, which describes a check.',
   },
   baseline: {
     effect:
       'Only create, update and accept write the baseline file; diff reads the tenant and the file, and writes nothing.',
-    fits: 'the baseline is the saved list of what you already know and decided about the findings. Start with frodo security baseline create, after a first frodo security scan, and keep it up to date with frodo security baseline update, after frodo security baseline diff.',
+    fits: 'the baseline is the saved list of what you already know and decided about the findings. Start with frodo security baseline create, after a first frodo security scan. Keep it up to date with frodo security baseline update, after frodo security baseline diff, and record a decision about a finding that it holds with frodo security baseline accept.',
   },
   'baseline create': {
     effect: `Reads the tenant. ${SECURITY_WRITES_BASELINE}, a new one: an existing file is never replaced.`,
-    fits: 'run it once, after frodo security scan and a first look at what it found: every finding of that scan becomes known. From then on frodo security scan compares with the file, and frodo security baseline accept records a decision about one finding.',
+    fits: 'run it once, after frodo security scan and a first look at what it found: every finding of that scan becomes known. It refuses a file that exists: a finding that appears later is added by frodo security baseline update. From then on frodo security scan compares with the file (give it the same -b or -D if you gave them to create), and frodo security baseline accept records a decision about one finding.',
   },
   'baseline update': {
     effect: `Reads the tenant and the baseline file. ${SECURITY_WRITES_BASELINE}.`,
-    fits: 'run it only after frodo security baseline diff and a review, not blindly in CI. Every finding of the scan becomes known, also a reopened one, and an acceptance that has expired is dropped. --prune also drops the resolved findings of the scanned realm. It needs a baseline: frodo security baseline create comes first.',
+    fits: 'run it only after frodo security baseline diff and a review, not blindly in CI. A new finding becomes known; a reopened one becomes known and loses its acceptance; an acceptance that has not ended stays. --prune also drops the resolved findings of the scanned realm. It needs a baseline: frodo security baseline create comes first. To accept a finding that is new or reopened, run update first, then frodo security baseline accept.',
   },
   'baseline diff': {
     effect:
       'Reads the tenant and the baseline file; writes nothing. Its exit code is that of frodo security scan with --fail-on fixed at high.',
-    fits: 'run it before frodo security baseline update, to see what changed since the baseline was written. It needs a baseline: frodo security baseline create makes one.',
+    fits: 'run it before frodo security baseline update. It prints the same report as frodo security scan, so look at the new, reopened and resolved counts. It needs a baseline: frodo security baseline create makes one.',
   },
   'baseline accept': {
     effect: `${SECURITY_WRITES_BASELINE}. Needs no connection: it works on the file alone.`,
-    fits: 'run it for a finding that you decided to accept, after frodo security describe. The finding must already be in the baseline: frodo security baseline create comes first. An accepted finding is shown as acknowledged, and reopened the day after its expiry (--expires, default 90 days) or when its evidence changes.',
+    fits: 'run it for a finding that you decided to accept, after frodo security describe. The finding must already be in the baseline: frodo security baseline create makes the baseline the first time, and frodo security baseline update adds a finding that appeared later. For a reopened finding, run update first: an accept given before it has no effect when the evidence changed, and the update drops it. An accepted finding is shown as acknowledged, and reopened the day after its expiry (--expires, default 90 days) or when its evidence changes.',
   },
   checks: {
     effect: LOCAL,
