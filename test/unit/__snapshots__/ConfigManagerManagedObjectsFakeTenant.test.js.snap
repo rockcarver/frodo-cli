@@ -5614,6 +5614,94 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script in a list of the type names a file outside of the folder, that type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '../../outside.js' must stay inside the config folder.
+1 of 1 managed object failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script in a list of the type names a file outside of the folder, that type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside.js": "return "outside";
+",
+  },
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script in a list of the type names a file outside of the folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '../../outside.js' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script in a list of the type names a file outside of the folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside.js": "return "outside";
+",
+  },
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that holds its source and a file: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
@@ -10529,6 +10617,174 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, the file of another type cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+The file managed-objects/alpha_group/alpha_group.json cannot be read as the JSON of a managed object, and the managed object that was named is in another file, so it was left alone.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, the file of another type cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #e1ca30ddb4": {
+        "_id": "managed",
+        "objects": [
+          {
+            "actions": {
+              "plain": {
+                "flag": true,
+              },
+              "sendMail": {
+                "source": "logger.info("mail");
+",
+                "type": "text/javascript",
+              },
+            },
+            "name": "alpha_user",
+            "note": "a plain member",
+            "onCreate": {
+              "source": "logger.info("create");
+",
+              "type": "text/javascript",
+            },
+            "onUpdate": {
+              "source": "logger.info("update");
+",
+              "type": "text/javascript",
+            },
+            "postCreate": {
+              "source": "logger.info("post create");",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+                "userName",
+                "manager",
+                "reports",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+                "manager": {
+                  "title": "Manager",
+                  "type": "relationship",
+                },
+                "reports": {
+                  "title": "Reports",
+                  "type": "relationship",
+                },
+                "userName": {
+                  "onRetrieve": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onStore": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onValidate": {
+                    "source": "return true;
+",
+                    "type": "text/javascript",
+                  },
+                  "type": "string",
+                },
+              },
+              "required": [
+                "userName",
+              ],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_role",
+            "note": "a role",
+            "onDelete": {
+              "source": "// none
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_group",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "teammember",
+            "note": "a system type",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #e1ca30ddb4",
+  ],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: one type, the folder lacks it, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
@@ -12412,6 +12668,49 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the whole folder, the file of a type cannot be read: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The path 'managed-objects/alpha_group/alpha_group.json' is a directory, not a file.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The path 'managed-objects/alpha_group/alpha_group.json' is a directory, not a file.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the whole folder, the file of a type cannot be read: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the whole folder, the tenant holds a type that the folder lacks: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
@@ -12806,6 +13105,228 @@ exports[`config pull and push of the managed objects against a fake tenant manag
     "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
     "managed-objects/alpha_user/alpha_user.userName.onStore.js",
     "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the write of a schema cannot be done, with --allow-failures, a file lies next to the folders of the types: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing alpha_user/schema/alpha_user.schema.manager.json
+  Error updating managed alpha_user schema property manager
+    Network error:
+      URL: http://127.0.0.1:<port>/openidm/schema/managed/alpha_user/properties/manager?waitForCompletion=true
+      Status: 500
+      Code: ERR_BAD_RESPONSE
+      Reason: Internal Server Error
+      Message: fake tenant operation failed
+1 of 4 managed objects failed:
+  - alpha_user/schema/alpha_user.schema.manager.json: fake tenant operation failed
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the write of a schema cannot be done, with --allow-failures, a file lies next to the folders of the types: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #f90596d5e4": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_role",
+            "note": "a role",
+            "onDelete": {
+              "source": "// none
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "actions": {
+              "plain": {
+                "flag": true,
+              },
+              "sendMail": {
+                "source": "logger.info("mail");
+",
+                "type": "text/javascript",
+              },
+            },
+            "name": "alpha_user",
+            "note": "a plain member",
+            "onCreate": {
+              "source": "logger.info("create");
+",
+              "type": "text/javascript",
+            },
+            "onUpdate": {
+              "source": "logger.info("update");
+",
+              "type": "text/javascript",
+            },
+            "postCreate": {
+              "source": "logger.info("post create");",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+                "userName",
+                "manager",
+                "reports",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+                "manager": {
+                  "title": "Manager",
+                  "type": "relationship",
+                },
+                "reports": {
+                  "title": "Reports",
+                  "type": "relationship",
+                },
+                "userName": {
+                  "onRetrieve": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onStore": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onValidate": {
+                    "source": "return true;
+",
+                    "type": "text/javascript",
+                  },
+                  "type": "string",
+                },
+              },
+              "required": [
+                "userName",
+              ],
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+    {
+      "PUT /openidm/schema/managed/alpha_user/properties/manager?waitForCompletion=true #f91b317bd8": {
+        "_id": "manager",
+        "description": "The manager of alpha_user",
+        "id": "manager",
+        "notifySelf": true,
+        "properties": {
+          "_ref": {
+            "type": "string",
+          },
+        },
+        "required": false,
+        "resourceCollection": [
+          {
+            "label": "alpha_user",
+            "path": "managed/alpha_user",
+            "query": {
+              "fields": [
+                "userName",
+              ],
+              "queryFilter": "true",
+              "sortKeys": [],
+            },
+          },
+        ],
+        "returnByDefault": false,
+        "reversePropertyName": "managerOfalpha_user",
+        "reverseRelationship": true,
+        "searchable": false,
+        "title": "manager",
+        "type": "relationship",
+        "userEditable": false,
+        "validate": true,
+        "viewable": true,
+      },
+    },
+    {
+      "PUT /openidm/schema/managed/alpha_user/properties/reports?waitForCompletion=true #2dacd409d0": {
+        "_id": "reports",
+        "description": "The reports of alpha_user",
+        "id": "reports",
+        "notifySelf": true,
+        "properties": {
+          "_ref": {
+            "type": "string",
+          },
+        },
+        "required": false,
+        "resourceCollection": [
+          {
+            "label": "alpha_user",
+            "path": "managed/alpha_user",
+            "query": {
+              "fields": [
+                "userName",
+              ],
+              "queryFilter": "true",
+              "sortKeys": [],
+            },
+          },
+        ],
+        "returnByDefault": false,
+        "reversePropertyName": "reportsOfalpha_user",
+        "reverseRelationship": true,
+        "searchable": false,
+        "title": "reports",
+        "type": "relationship",
+        "userEditable": false,
+        "validate": true,
+        "viewable": true,
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/managed #f90596d5e4",
+    "PUT /openidm/schema/managed/alpha_user/properties/manager?waitForCompletion=true #f91b317bd8",
+    "PUT /openidm/schema/managed/alpha_user/properties/reports?waitForCompletion=true #2dacd409d0",
+  ],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/alpha_user/schema/alpha_user.schema.manager.json",
+    "managed-objects/alpha_user/schema/alpha_user.schema.reports.json",
+    "managed-objects/notes.txt",
   ],
   "written": {},
 }

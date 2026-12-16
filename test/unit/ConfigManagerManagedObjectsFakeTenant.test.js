@@ -871,6 +871,18 @@ add(
     files: { ...everything, 'managed-objects/alpha_empty/notes.txt': 'x\n' },
   },
   {
+    id: 'managed-objects push: one type, the file of another type cannot be read',
+    args: ['push', 'managed-objects', '-i', 'alpha_role'],
+    files: everything,
+    dirs: ['managed-objects/alpha_group/alpha_group.json'],
+  },
+  {
+    id: 'managed-objects push: the whole folder, the file of a type cannot be read',
+    args: ['push', 'managed-objects'],
+    files: everything,
+    dirs: ['managed-objects/alpha_group/alpha_group.json'],
+  },
+  {
     id: 'managed-objects push: one type that the folder lacks, another folder of the types holds no file of the type',
     args: ['push', 'managed-objects', '-i', 'alpha_nothing'],
     files: { ...everything, 'managed-objects/alpha_empty/notes.txt': 'x\n' },
@@ -1175,6 +1187,32 @@ add(
     outside: { 'outside.js': 'return "outside";\n' },
   },
   {
+    id: 'managed-objects push: a script in a list of the type names a file outside of the folder',
+    args: ['push', 'managed-objects'],
+    files: {
+      ...everything,
+      'managed-objects/alpha_group/alpha_group.json': json(
+        managed('alpha_group', {
+          onCreate: [{ type: 'text/javascript', file: '../../outside.js' }],
+        })
+      ),
+    },
+    outside: { 'outside.js': 'return "outside";\n' },
+  },
+  {
+    id: 'managed-objects push: a script in a list of the type names a file outside of the folder, that type is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_group'],
+    files: {
+      ...everything,
+      'managed-objects/alpha_group/alpha_group.json': json(
+        managed('alpha_group', {
+          onCreate: [{ type: 'text/javascript', file: '../../outside.js' }],
+        })
+      ),
+    },
+    outside: { 'outside.js': 'return "outside";\n' },
+  },
+  {
     id: 'managed-objects push: a script that names a file of its own folder, with a dot and a slash',
     args: ['push', 'managed-objects'],
     files: groupWithScript('./scripts/create.js', {
@@ -1406,6 +1444,20 @@ add(
         {
           method: 'PUT',
           path: '/openidm/schema/managed/alpha_user/properties/reports',
+        },
+      ],
+    },
+  },
+  {
+    // the first schema file in the order of the library is the one that fails: a count of the folders that is one too large misses it
+    id: 'managed-objects push: the write of a schema cannot be done, with --allow-failures, a file lies next to the folders of the types',
+    args: ['push', 'managed-objects', '--allow-failures'],
+    files: { ...withSchemas, 'managed-objects/notes.txt': 'keep\n' },
+    fake: {
+      failRequests: [
+        {
+          method: 'PUT',
+          path: '/openidm/schema/managed/alpha_user/properties/manager',
         },
       ],
     },
