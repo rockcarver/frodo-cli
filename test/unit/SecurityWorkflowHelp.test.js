@@ -183,7 +183,9 @@ describe('the notes of every command', () => {
   it('say that they write the baseline file for create, update and accept, and for no other command', () => {
     const writers = [...commands]
       .filter(([, command]) =>
-        helpAt(command, '-h').includes(SECURITY_WRITES_BASELINE)
+        helpAt(command, '-h')
+          .replace(/\s+/g, ' ')
+          .includes(SECURITY_WRITES_BASELINE)
       )
       .map(([key]) => key);
     expect(writers.sort()).toEqual([
@@ -266,6 +268,73 @@ describe('the notes of every command', () => {
     );
     expect(text).toContain('an acceptance that has not ended stays');
     expect(text).not.toContain('Every finding of the scan becomes known');
+  });
+
+  it('say that a scan stores no result, and that create and update make a scan of their own', () => {
+    const flat = (text) => text.replace(/\s+/g, ' ');
+    const text = (key) => flat(helpAt(commands.get(key), '-h'));
+    const steps = flat(SECURITY_WORKFLOW_HELP);
+    expect(steps).toContain(
+      'A scan stores no result: create and update scan the tenant themselves.'
+    );
+    expect(steps).toContain(
+      'frodo security baseline create scans the tenant itself and makes every finding of that scan known, without asking. It needs no scan before it, but read one first.'
+    );
+    expect(steps).toContain(
+      'frodo security baseline update scans the tenant itself and writes the baseline'
+    );
+    expect(steps).toContain(
+      'A scan alone never changes the baseline, so a new finding stays new until update adds it.'
+    );
+    expect(text('scan')).toContain(
+      'A scan is a look at the tenant: it stores no result, and no other command uses it.'
+    );
+    expect(text('baseline')).toContain(
+      'frodo security baseline create, which scans the tenant itself; read a first frodo security scan before it.'
+    );
+    expect(text('baseline create')).toContain('it makes its own scan');
+    expect(text('baseline create')).toContain(
+      'It scans the tenant itself, so it needs no scan before it, but read a frodo security scan first, so that you know what it records: every finding of its own scan becomes known, without asking.'
+    );
+    expect(text('baseline create')).toContain(
+      'It records the tenant as it is when it runs, which can differ from what an earlier scan showed.'
+    );
+    expect(text('baseline update')).toContain('it makes its own scan');
+    expect(text('baseline update')).toContain(
+      'It scans the tenant itself and does not use a scan that you ran before; a scan alone never changes the baseline, so a new finding stays new until update adds it.'
+    );
+    expect(text('baseline diff')).toContain('It scans the tenant again');
+    // the old words, as if create saved the scan that was run before it, are gone
+    expect(steps).not.toMatch(/of the scan known/);
+    for (const key of SECURITY_COMMAND_KEYS)
+      expect([key, /of the scan (as )?known/.test(text(key))]).toEqual([
+        key,
+        false,
+      ]);
+  });
+
+  it('say that one baseline file serves the realms of a connection, and update adds a realm', () => {
+    const flat = (text) => text.replace(/\s+/g, ' ');
+    const text = (key) => flat(helpAt(commands.get(key), '-h'));
+    expect(flat(SECURITY_WORKFLOW_HELP)).toContain(
+      'so run it once per file: the file belongs to the connection, and update adds a realm later.'
+    );
+    expect(text('baseline')).toContain(
+      'The default file belongs to the connection, not to a realm: a realm that is not in it yet is added by frodo security baseline update.'
+    );
+    expect(text('baseline create')).toContain(
+      'an existing file is never replaced, also when the realm is another one.'
+    );
+    expect(text('baseline create')).toContain(
+      'It refuses a file that exists, and the default file belongs to the connection, not to a realm: a finding that appears later, and a realm that is not in the file yet, are added by frodo security baseline update, with that realm.'
+    );
+    expect(text('baseline update')).toContain(
+      'Named with a realm, it works on that realm only: it adds the realm to the file if it is not in it yet, and leaves the records of the other realms as they are.'
+    );
+    expect(text('baseline update')).toContain(
+      '--prune also drops the resolved findings of the scanned realm.'
+    );
+    expect(flat(SECURITY_WORKFLOW_HELP)).not.toMatch(/so run it once\./);
   });
 
   it('put the notes after the description that the command had, and in no list of commands', () => {
@@ -571,7 +640,7 @@ describe('the page of docs', () => {
   it('says what update does with a finding of each status, as the library does', () => {
     const update = tableAfter(
       page(),
-      '`baseline update` writes the baseline from a new scan'
+      '`baseline update` scans the tenant itself, compares its scan with the baseline'
     );
     const words = new Map(
       [
@@ -689,6 +758,25 @@ describe('the page of docs', () => {
     expect(rows.get('describe').reads).toContain(
       'the baseline file if there is one'
     );
+    // a command that reads the tenant for a comparison or a baseline makes a scan of its own
+    for (const key of [
+      'describe',
+      'baseline create',
+      'baseline update',
+      'baseline diff',
+    ])
+      expect([
+        key,
+        rows.get(key).reads.includes('(it makes its own scan)'),
+      ]).toEqual([key, true]);
+    expect(rows.get('scan').reads).not.toContain('own scan');
+    // what the commands that write the file do to a file that exists, and to the realms in it
+    expect(rows.get('baseline create').writes).toContain(
+      'it never replaces a file that exists'
+    );
+    expect(rows.get('baseline update').writes).toContain(
+      'the other realms stay as they are'
+    );
   });
 
   it('says wherever it tells the order that accept works only on a finding that the baseline holds', () => {
@@ -698,6 +786,92 @@ describe('the page of docs', () => {
         /works only on a finding that the baseline (?:already )?holds/g
       ).length
     ).toBeGreaterThanOrEqual(4);
+  });
+
+  it('says how the commands connect: a scan is a look, and the baseline file is the only link', () => {
+    const text = page().replace(/\s+/g, ' ');
+    const section = text
+      .split('## How the commands connect ')[1]
+      .split(' ## ')[0];
+    for (const sentence of [
+      'Each command that needs the tenant looks at the tenant itself, when you run it.',
+      'No command uses the result of an earlier command: a scan stores no result, so there is nothing for `baseline create` or `baseline update` to pick up.',
+      'The only thing that one command leaves for another is the baseline file',
+      '`baseline create`, `baseline update` and `baseline accept` write it, and `scan`, `describe`, `baseline diff` and `baseline update` read it to compare with.',
+      'What the runs that scan also have in common is the checks, the policy and the catalogue layers that they are given with `--catalogue` and `--policy`: give the same ones each time, and `baseline diff` tells you, with the lines `Baseline metadata changed:`, when they differ from the ones that made the baseline.',
+      '**`scan` is a look, not a step that feeds the others.**',
+      'It is a good first look because `baseline create` makes every finding that it finds known, without asking you; but `create` does not need a scan before it, and it records the tenant as it is when `create` runs, which can differ from what an earlier scan showed.',
+      '**`baseline create` and `baseline update` make their own scan** and write the baseline file from it.',
+      '`baseline accept` needs no tenant, only the baseline file.',
+      'A scan never changes the baseline. A finding that appeared after the baseline was made therefore stays `new` in every later scan, and makes the scan exit 1 when it is at or above `--fail-on`, until `baseline update` writes it into the baseline as known.',
+    ])
+      expect(section).toContain(sentence);
+  });
+
+  it('does not say that create or update use a scan that was run before', () => {
+    const text = page().replace(/\s+/g, ' ');
+    for (const sentence of [
+      'A scan is a look at the tenant: it writes nothing, and no later command uses its result (see [How the commands connect](#how-the-commands-connect)).',
+      '`baseline create` scans the tenant itself and saves every finding of that scan as known, without asking you. It needs no scan before it, but read one first, so that you know what you record.',
+      '`baseline diff` scans the tenant again, compares the scan with the baseline',
+      '`baseline update` scans the tenant itself and writes the baseline',
+      'a scan alone never changes the baseline',
+      'run `baseline create`: it scans the tenant itself, so it records the tenant as it is then, and makes every finding of its own scan known.',
+      '`baseline update` scans the tenant itself, compares its scan with the baseline, and writes the baseline. It does not use a scan that you ran before.',
+      'it records the tenant as it is when it runs, not as the scan or the diff before it showed it',
+      'refuse to write when their own scan had a realm that failed',
+    ])
+      expect(text).toContain(sentence);
+    // the words that made the scan before create look like its input
+    expect(text).not.toMatch(/every finding of the scan as known/);
+    expect(text).not.toMatch(/create the baseline when you want/);
+  });
+
+  it('says what happens when a connection is used for different realms', () => {
+    const text = page().replace(/\s+/g, ' ');
+    const section = text
+      .split('## One baseline file, many realms ')[1]
+      .split(' ## ')[0];
+    for (const sentence of [
+      'The baseline file belongs to the connection, or to the file that you name with `-b`; it does not belong to a realm. The default file name has no realm in it, so, by default, every realm of one connection uses the same file. Each record in the file carries its realm, and the file lists the realms that it covers.',
+      '`baseline create` makes the file once: for the realm that you name, or for every realm of the tenant when you name none. A second `baseline create` for another realm is refused (`Baseline already exists`, exit code 1), and nothing is written.',
+      'To add a realm later, run `baseline update` with that realm. It adds the findings of that realm as known, leaves the records of the realms that are already in the file as they are, and adds the realm to the realms that the file covers, also when the realm has no finding.',
+      'A `scan`, a `baseline diff` or a `baseline update` that names a realm works on that realm only. The records of the other realms are not counted as `resolved`, and an update leaves them as they are, also with `--prune`, which removes only the resolved findings of the realm that was scanned.',
+      'A scan of every realm compares each realm with the records that the file holds for it. A finding for which the file holds no record is `new`, also when its realm is not one that the file covers.',
+      'To keep a separate file for each realm, give `-b` a different file for each realm, in every command that reads or writes it.',
+    ])
+      expect(section).toContain(sentence);
+    expect(text).toContain('The file name has no realm in it.');
+    expect(text).toContain(
+      'so you run it once per file (see [One baseline file, many realms](#one-baseline-file-many-realms))'
+    );
+    expect(text).toContain(
+      'or for a realm that the file does not hold yet, run `baseline update` first'
+    );
+    // the message that the page quotes is the one of the code
+    expect(fs.readFileSync(`${root}src/ops/SecurityOps.ts`, 'utf8')).toContain(
+      '`Baseline already exists: ${file}`'
+    );
+  });
+
+  it('has an anchor for every link inside the page', () => {
+    const markdown = page();
+    const slug = (heading) =>
+      heading
+        .toLowerCase()
+        .replace(/`/g, '')
+        .replace(/[^a-z0-9 -]/g, '')
+        .replace(/ /g, '-');
+    const anchors = new Set(
+      [...markdown.matchAll(/^#{1,6} (.*)$/gm)].map((match) => slug(match[1]))
+    );
+    const links = [...markdown.matchAll(/\]\(#([a-z0-9-]+)\)/g)].map(
+      (match) => match[1]
+    );
+    expect(links.length).toBeGreaterThanOrEqual(6);
+    expect(links.filter((link) => !anchors.has(link))).toEqual([]);
+    expect(links).toContain('how-the-commands-connect');
+    expect(links).toContain('one-baseline-file-many-realms');
   });
 
   it('is linked from the frodo security row of the README', () => {
