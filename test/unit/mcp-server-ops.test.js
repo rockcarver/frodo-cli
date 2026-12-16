@@ -1,14 +1,16 @@
 /**
  * Unit tests for the MCP HTTP transport layer (McpServerOps.ts): signal
  * handling, EADDRINUSE ergonomics, Host allow-list computation, the bearer
- * auth helper, and the era-conditional request-metadata gate.
+ * auth helper, the gates in front of the SDK request handler, and what a
+ * client sees of the SDK handler's answers.
  *
  * Mocking mirrors ThemeConfig.test.js: the real import graph pulls in all of
  * frodo-lib (whose bundled ESM cannot load under jest's ESM runtime), so a
  * minimal frodo-lib surface plus Console/Version are mocked BEFORE the
  * dynamic import of the module under test. The MCP SDK packages are NOT
  * mocked — the SDK is exactly what the transport wraps, so exercising the
- * real one keeps the era gate honest against real SDK semantics.
+ * real one keeps every cell about its answers honest against real SDK
+ * semantics (a cell that fails after an SDK update shows a real difference).
  */
 import childProcess from 'node:child_process';
 import fsPromise from 'node:fs';
@@ -172,7 +174,6 @@ const {
   resolveForwardedResourceValue,
   resolveResourceServerUrl,
   startHttpTransport,
-  validateHttpRequestMetadata,
   verifyMcpBearerAuthorization,
   verifyMcpOAuthBearerToken,
 } = await import('../../src/ops/McpServerOps.ts');
@@ -584,535 +585,6 @@ describe('resolveMcpAuthTokenValue', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Era-conditional request-metadata gate
-// ---------------------------------------------------------------------------
-
-describe('validateHttpRequestMetadata', () => {
-  const META_KEY = META;
-  const CAPS_KEY = CAPS;
-
-  function fakeReq(headers = {}) {
-    return { headers };
-  }
-
-  function legacyInitialize(version = '2025-06-18') {
-    return {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'initialize',
-      params: { protocolVersion: version, capabilities: {}, clientInfo: {} },
-    };
-  }
-
-  function legacyToolsList() {
-    return { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} };
-  }
-
-  function modernRequest() {
-    return {
-      jsonrpc: '2.0',
-      id: 3,
-      method: 'tools/call',
-      params: {
-        name: 'frodo_discover',
-        arguments: {},
-        _meta: {
-          [META_KEY]: '2026-07-28',
-          [CAPS_KEY]: {},
-        },
-      },
-    };
-  }
-
-  test('passes a 2025-era initialize with no modern headers (the gateway incident)', () => {
-    expect(
-      validateHttpRequestMetadata(fakeReq(), legacyInitialize())
-    ).toBeNull();
-  });
-
-  test('passes a 2025-era tools/list with no modern headers', () => {
-    expect(
-      validateHttpRequestMetadata(fakeReq(), legacyToolsList())
-    ).toBeNull();
-  });
-
-  test('passes a legacy request carrying a pre-2026 MCP-Protocol-Version header', () => {
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({ 'mcp-protocol-version': '2025-06-18' }),
-        legacyToolsList()
-      )
-    ).toBeNull();
-  });
-
-  test('ignores stray Mcp-Method/Mcp-Name headers on legacy requests', () => {
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({ 'mcp-method': 'tools/list', 'mcp-name': 'whatever' }),
-        legacyToolsList()
-      )
-    ).toBeNull();
-  });
-
-  test('rejects a modern header naming a different version than the initialize handshake', () => {
-    // initialize + modern header is a cross-check mismatch (SDK parity),
-    // regardless of the initialize version.
-    const err = validateHttpRequestMetadata(
-      fakeReq({ 'mcp-protocol-version': '2026-07-28' }),
-      legacyInitialize('2025-06-18')
-    );
-    expect(err.error.code).toBe(-32020);
-    expect(err.statusCode).toBe(400);
-  });
-
-  test('rejects a modern header on a claim-less request with -32602', () => {
-    const err = validateHttpRequestMetadata(
-      fakeReq({ 'mcp-protocol-version': '2026-07-28' }),
-      legacyToolsList()
-    );
-    expect(err.error.code).toBe(-32602);
-    expect(err.error.message).toContain(
-      'missing the required per-request envelope key'
-    );
-    expect(err.error.data).toEqual({ envelope: { missing: ['_meta'] } });
-  });
-
-  test('rejects a modern header with a _meta envelope missing the claim key', () => {
-    // SDK parity (verified live against classifyInboundRequest): a claim-less
-    // `_meta` under a modern header names EVERY absent required envelope key
-    // (claim key first, then capabilities) — not just the claim key.
-    const body = {
-      jsonrpc: '2.0',
-      id: 4,
-      method: 'tools/list',
-      params: { _meta: { traceparent: 'x' } },
-    };
-    const err = validateHttpRequestMetadata(
-      fakeReq({ 'mcp-protocol-version': '2026-07-28' }),
-      body
-    );
-    expect(err.error.code).toBe(-32602);
-    expect(err.error.data).toEqual({
-      envelope: {
-        missing: [
-          'io.modelcontextprotocol/protocolVersion',
-          'io.modelcontextprotocol/clientCapabilities',
-        ],
-      },
-    });
-  });
-
-  test('passes a fully-formed modern request', () => {
-    const err = validateHttpRequestMetadata(
-      fakeReq({
-        'mcp-protocol-version': '2026-07-28',
-        'mcp-method': 'tools/call',
-        'mcp-name': 'frodo_discover',
-      }),
-      modernRequest()
-    );
-    expect(err).toBeNull();
-  });
-
-  test('enforces the full modern check set on modern requests', () => {
-    const body = modernRequest();
-    // Missing protocol-version header
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({ 'mcp-method': 'tools/call', 'mcp-name': 'frodo_discover' }),
-        body
-      ).error.code
-    ).toBe(-32020);
-    // Missing method header
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({
-          'mcp-protocol-version': '2026-07-28',
-          'mcp-name': 'frodo_discover',
-        }),
-        body
-      ).error.code
-    ).toBe(-32020);
-    // Method header disagrees with body
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({
-          'mcp-protocol-version': '2026-07-28',
-          'mcp-method': 'tools/list',
-          'mcp-name': 'frodo_discover',
-        }),
-        body
-      ).error.code
-    ).toBe(-32020);
-    // Missing name header
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({
-          'mcp-protocol-version': '2026-07-28',
-          'mcp-method': 'tools/call',
-        }),
-        body
-      ).error.code
-    ).toBe(-32020);
-    // Name header disagrees with body
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({
-          'mcp-protocol-version': '2026-07-28',
-          'mcp-method': 'tools/call',
-          'mcp-name': 'other',
-        }),
-        body
-      ).error.code
-    ).toBe(-32020);
-  });
-
-  test('mirrors params.uri for resources/read under modern rules', () => {
-    const body = {
-      jsonrpc: '2.0',
-      id: 5,
-      method: 'resources/read',
-      params: {
-        uri: 'file:///x',
-        _meta: { [META_KEY]: '2026-07-28', [CAPS_KEY]: {} },
-      },
-    };
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({
-          'mcp-protocol-version': '2026-07-28',
-          'mcp-method': 'resources/read',
-          'mcp-name': 'file:///x',
-        }),
-        body
-      )
-    ).toBeNull();
-    // name-based value does not satisfy uri-mirroring
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({
-          'mcp-protocol-version': '2026-07-28',
-          'mcp-method': 'resources/read',
-          'mcp-name': 'file:///y',
-        }),
-        body
-      ).error.code
-    ).toBe(-32020);
-  });
-
-  test('passes a modern request without Mcp-Name for methods with no name source', () => {
-    const body = {
-      jsonrpc: '2.0',
-      id: 6,
-      method: 'tools/list',
-      params: {
-        _meta: { [META_KEY]: '2026-07-28', [CAPS_KEY]: {} },
-      },
-    };
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({
-          'mcp-protocol-version': '2026-07-28',
-          'mcp-method': 'tools/list',
-        }),
-        body
-      )
-    ).toBeNull();
-  });
-
-  test('accepts a claim-less notification POST with a modern header, cross-checking method', () => {
-    const body = { jsonrpc: '2.0', method: 'notifications/initialized' };
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({ 'mcp-protocol-version': '2026-07-28' }),
-        body
-      )
-    ).toBeNull();
-    expect(
-      validateHttpRequestMetadata(
-        fakeReq({
-          'mcp-protocol-version': '2026-07-28',
-          'mcp-method': 'tools/list',
-        }),
-        body
-      ).error.code
-    ).toBe(-32020);
-  });
-
-  test('rejects a legacy (pre-2026) envelope claim missing clientCapabilities (full-envelope parity)', () => {
-    // Option-(b) scope landed: the SDK's validateEnvelopeMeta requires the
-    // client-capabilities key on EVERY claimed request, whatever revision the
-    // claim names (verified live: a '2025-06-18' claim without caps answers
-    // envelope-invalid, not legacy acceptance).
-    const body = {
-      jsonrpc: '2.0',
-      id: 7,
-      method: 'tools/list',
-      params: { _meta: { [META_KEY]: '2025-06-18' } },
-    };
-    const err = validateHttpRequestMetadata(fakeReq(), body);
-    expect(err.error.code).toBe(-32602);
-    expect(err.error.message).toBe(
-      `Invalid _meta envelope for protocol revision 2026-07-28: ${CAPS_KEY}: missing`
-    );
-    expect(err.error.data).toEqual({
-      envelope: { key: CAPS_KEY, problem: 'missing' },
-    });
-  });
-
-  test('passes a string non-modern claim WITH clientCapabilities (the LiteLLM shape, SDK-verified)', () => {
-    // A claim naming a pre-2026 revision plus a present (object) capabilities
-    // key passes the SDK's full envelope validation and classifies
-    // legacy-era traffic — accepted without modern headers.
-    const body = {
-      jsonrpc: '2.0',
-      id: 8,
-      method: 'tools/call',
-      params: {
-        name: 'frodo_discover',
-        _meta: { [META_KEY]: '2025-11-25', [CAPS_KEY]: {} },
-      },
-    };
-    expect(validateHttpRequestMetadata(fakeReq(), body)).toBeNull();
-  });
-
-  test('reports clientCapabilities: missing FIRST for a compound shape (non-string claim, no caps) — SDK missing-keys-first order', () => {
-    // SDK parity (verified live against classifyInboundRequest +
-    // validateEnvelopeMeta): a claimed _meta carrying a number revision and
-    // no capabilities key answers `clientCapabilities: missing` — the
-    // missing-keys check runs before the present keys' schema validation —
-    // not the claim's type error. The comment above firstEnvelopeIssue
-    // always described this order; the check order now matches it.
-    const body = {
-      jsonrpc: '2.0',
-      id: 9,
-      method: 'tools/call',
-      params: { name: 'x', _meta: { [META_KEY]: 12345 } },
-    };
-    const err = validateHttpRequestMetadata(fakeReq(), body);
-    expect(err.error.code).toBe(-32602);
-    expect(err.error.message).toBe(
-      `Invalid _meta envelope for protocol revision 2026-07-28: ${CAPS_KEY}: missing`
-    );
-    expect(err.error.data).toEqual({
-      envelope: { key: CAPS_KEY, problem: 'missing' },
-    });
-    // And the same shape under a modern header stays the caps-missing cell.
-    const withHeader = validateHttpRequestMetadata(
-      fakeReq({ 'mcp-protocol-version': '2026-07-28' }),
-      body
-    );
-    expect(withHeader.error.code).toBe(-32602);
-    expect(withHeader.error.message).toBe(
-      `Invalid _meta envelope for protocol revision 2026-07-28: ${CAPS_KEY}: missing`
-    );
-  });
-
-  test.each([
-    [12345, 'number'],
-    [{ nested: true }, 'object'],
-    [null, 'null'],
-    [true, 'boolean'],
-    [['2026-07-28'], 'array'],
-  ])(
-    'rejects a present-but-non-string envelope claim (%p) with the SDK envelope-invalid shape (when the envelope is otherwise complete)',
-    (claimValue, receivedType) => {
-      // Before the malformed-claim fix, this body silently downgraded to
-      // legacy handling: hasClaim=true but version=undefined made
-      // isModernProtocolVersion(undefined) false, skipping every modern
-      // cross-check. SDK parity: envelope-invalid, 400 -32602. The type
-      // error only surfaces once the envelope is otherwise complete (the
-      // capabilities key present) — see the compound-shape cell above for
-      // the missing-caps-first ordering.
-      const body = {
-        jsonrpc: '2.0',
-        id: 10,
-        method: 'tools/call',
-        params: {
-          name: 'x',
-          _meta: { [META_KEY]: claimValue, [CAPS_KEY]: {} },
-        },
-      };
-      const err = validateHttpRequestMetadata(fakeReq(), body);
-      expect(err.error.code).toBe(-32602);
-      expect(err.statusCode).toBe(400);
-      expect(err.error.message).toBe(
-        `Invalid _meta envelope for protocol revision 2026-07-28: ${META_KEY}: Invalid input: expected string, received ${receivedType}`
-      );
-      expect(err.error.data).toEqual({
-        envelope: {
-          key: META_KEY,
-          problem: `Invalid input: expected string, received ${receivedType}`,
-        },
-      });
-    }
-  );
-
-  test('rejects a non-string claim on a notification (notification-envelope-invalid parity, the only notification envelope rejection)', () => {
-    // SDK classifyNotificationBody parity (verified live): a notification
-    // whose claim value is not a string is rejected -32602 with the CLAIM
-    // KEY's type error — the .find(key === PROTOCOL_VERSION_META_KEY)
-    // lookup means a missing capabilities key is never reported here.
-    const body = {
-      jsonrpc: '2.0',
-      method: 'notifications/initialized',
-      params: { _meta: { [META_KEY]: { nested: 1 } } },
-    };
-    const err = validateHttpRequestMetadata(fakeReq(), body);
-    expect(err.error.code).toBe(-32602);
-    expect(err.error.message).toBe(
-      `Invalid _meta envelope for protocol revision 2026-07-28: ${META_KEY}: Invalid input: expected string, received object`
-    );
-    expect(err.error.data).toEqual({
-      envelope: {
-        key: META_KEY,
-        problem: 'Invalid input: expected string, received object',
-      },
-    });
-  });
-
-  test.each([
-    ['a modern claim', '2026-07-28'],
-    ['a legacy-dated claim', '2025-06-18'],
-  ])(
-    'serves a notification carrying %s with NO clientCapabilities key (SDK classifyNotificationBody parity)',
-    (_label, claimValue) => {
-      // Verified live against classifyInboundRequest: claimed notifications
-      // require ONLY a string claim — no capabilities key (kind=modern,
-      // messageKind=notification, whatever the claim's revision). The old
-      // full-envelope check rejected these -32602; the SDK serves them.
-      const body = {
-        jsonrpc: '2.0',
-        method: 'notifications/initialized',
-        params: { _meta: { [META_KEY]: claimValue } },
-      };
-      expect(validateHttpRequestMetadata(fakeReq(), body)).toBeNull();
-    }
-  );
-
-  test('notification header/body version cross-check fires on a claim (SDK notification-header-body-version-mismatch parity)', () => {
-    // Verified live: a notification whose claim names a different revision
-    // than the header is a -32020 mismatch, whatever era the claim names.
-    const body = {
-      jsonrpc: '2.0',
-      method: 'notifications/initialized',
-      params: { _meta: { [META_KEY]: '2025-06-18' } },
-    };
-    const err = validateHttpRequestMetadata(
-      fakeReq({ 'mcp-protocol-version': '2026-07-28' }),
-      body
-    );
-    expect(err.error.code).toBe(-32020);
-  });
-
-  test('ignores a mismatched Mcp-Method header on a legacy-era notification (SDK parity)', () => {
-    // Verified live (classifyNotificationBody): the method cross-check
-    // fires only for modern-classified notifications — a legacy-dated
-    // claim, or a claim-less notification with no modern header, serves
-    // despite a stray Mcp-Method header.
-    const body = {
-      jsonrpc: '2.0',
-      method: 'notifications/initialized',
-      params: { _meta: { [META_KEY]: '2025-06-18' } },
-    };
-    expect(
-      validateHttpRequestMetadata(fakeReq({ 'mcp-method': 'tools/call' }), body)
-    ).toBeNull();
-  });
-
-  test('still legacy-accepts an initialize with a malformed claim and no modern header (SDK precedence)', () => {
-    // The SDK's initialize precedence rule checks a VALID modern envelope
-    // claim; a malformed claim keeps the legacy-handshake classification
-    // (verified against classifyInboundRequest) — frodo must not start
-    // rejecting legacy-era initialize traffic over a stray _meta key.
-    const body = {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'initialize',
-      params: { protocolVersion: '2025-06-18', _meta: { [META_KEY]: 12345 } },
-    };
-    expect(validateHttpRequestMetadata(fakeReq(), body)).toBeNull();
-  });
-
-  test('still rejects an initialize with a malformed claim and a modern header (-32020 precedence)', () => {
-    // initialize-with-modern-header is the first rejection on the SDK's
-    // ladder for this shape — the malformed claim never gets to win.
-    const body = {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'initialize',
-      params: { protocolVersion: '2025-06-18', _meta: { [META_KEY]: 12345 } },
-    };
-    const err = validateHttpRequestMetadata(
-      fakeReq({ 'mcp-protocol-version': '2026-07-28' }),
-      body
-    );
-    expect(err.error.code).toBe(-32020);
-  });
-
-  test('rejects a malformed claim even when a modern header would otherwise pair with it', () => {
-    // The regression cell from review: a modern header + non-string claim
-    // must not skip the modern checks, and the claim's own malformedness is
-    // the error that fires (with the capabilities key present, so the
-    // type error is the first issue — see the compound-shape cell).
-    const body = {
-      jsonrpc: '2.0',
-      id: 12,
-      method: 'tools/call',
-      params: {
-        name: 'x',
-        _meta: { [META_KEY]: 12345, [CAPS_KEY]: {} },
-      },
-    };
-    const err = validateHttpRequestMetadata(
-      fakeReq({ 'mcp-protocol-version': '2026-07-28' }),
-      body
-    );
-    expect(err.error.code).toBe(-32602);
-    expect(err.error.message).toContain(
-      'Invalid input: expected string, received number'
-    );
-  });
-
-  test.each([
-    ['a string _meta', 'not-an-object'],
-    ['a null _meta', null],
-    ['an array _meta', ['2026-07-28']],
-    ['a number _meta', 7],
-  ])(
-    'treats params._meta that is %s as claim-less (no false -32602, no false -32020)',
-    (_label, metaValue) => {
-      // getRequestParams guards _meta to a plain object; a non-object _meta
-      // carries no envelope claim at all, so with no modern header this is
-      // legacy traffic — never the malformed-claim rejection (the claim key
-      // is not even reachable inside a non-object _meta). (The SDK's own
-      // body schema rejects these shapes outright as invalid JSON-RPC; frodo
-      // forwards them to the transport per the P1 body-shape decision, so
-      // the metadata gate itself stays claim-less-silent here.)
-      const body = {
-        jsonrpc: '2.0',
-        id: 11,
-        method: 'tools/call',
-        params: { name: 'x', _meta: metaValue },
-      };
-      expect(validateHttpRequestMetadata(fakeReq(), body)).toBeNull();
-      // And with a modern header it is the modern-header-without-claim
-      // cell (-32602), not a malformed-claim error. A non-object _meta is
-      // not an envelope at all, so the missing list is ['_meta'] (SDK
-      // parity: meta === undefined => missing = ['_meta']).
-      const withHeader = validateHttpRequestMetadata(
-        fakeReq({ 'mcp-protocol-version': '2026-07-28' }),
-        body
-      );
-      expect(withHeader.error.code).toBe(-32602);
-      expect(withHeader.error.data).toEqual({
-        envelope: { missing: ['_meta'] },
-      });
-    }
-  );
-});
-
-// ---------------------------------------------------------------------------
 // Server-mode crash handlers (scoped to the MCP server start path)
 // ---------------------------------------------------------------------------
 
@@ -1477,7 +949,9 @@ describe('startHttpTransport', () => {
     expect(payload.result.serverInfo.name).toBe('frodo-mcp');
   }, 30000);
 
-  test('rejects an unknown initialize protocol version with -32022', async () => {
+  test('answers an initialize with an unknown protocol version with the newest 2025-era version it supports (as stdio does)', async () => {
+    // The SDK negotiates down, as the stdio server always did; this server
+    // used to refuse the call with -32022.
     const port = await getFreePort();
     currentDone = startServer('127.0.0.1', port);
     await waitForListening('127.0.0.1', port);
@@ -1488,8 +962,13 @@ describe('startHttpTransport', () => {
       JSON_HEADERS,
       legacyInitializeBody('1999-01-01')
     );
-    expect(res.status).toBe(400);
-    expect(res.text).toContain('-32022');
+    expect(res.status).toBe(200);
+    const dataLine = res.text.split('\n').find((l) => l.startsWith('data: '));
+    expect(
+      JSON.parse(dataLine.replace(/^data: /, '')).result.protocolVersion
+    ).toBe('2025-11-25');
+    // No session is ever issued: the server is stateless.
+    expect(res.headers['mcp-session-id']).toBeUndefined();
   }, 30000);
 
   test('rejects an empty JSON-RPC batch with 400 -32600 (SDK empty-batch parity)', async () => {
@@ -1930,49 +1409,48 @@ describe('startHttpTransport', () => {
     expect(payload.result.protocolVersion).toBe('2025-06-18');
   }, 30000);
 
-  test('the -32020 presence messages keep origin/main header capitalization', () => {
-    // The era gate rewrote the presence messages with wire-lowercased header
-    // names ("Missing required mcp-protocol-version header."); origin/main's
-    // text capitalized the well-known names. Existing log-greps and test
-    // snapshots match the capitalized forms, so the well-known headers
-    // restore them (the generic fallthrough keeps the wire spelling).
-    const fakeReq = (headers = {}) => ({ headers });
-    // Build the mismatch cells:
-    const pvHeader = {
-      jsonrpc: '2.0',
-      id: 4,
-      method: 'tools/call',
-      params: {
-        name: 'frodo_discover',
-        _meta: { [META]: PV, [CAPS]: {} },
-      },
-    };
-    const missingProtocolVersion = validateHttpRequestMetadata(
-      fakeReq({ 'mcp-method': 'tools/call', 'mcp-name': 'frodo_discover' }),
-      pvHeader
-    );
-    expect(missingProtocolVersion.error.message).toBe(
-      'Missing required MCP-Protocol-Version header.'
-    );
-    const missingMethod = validateHttpRequestMetadata(
-      fakeReq({
-        'mcp-protocol-version': '2026-07-28',
-        'mcp-name': 'frodo_discover',
-      }),
-      pvHeader
-    );
-    expect(missingMethod.error.message).toBe(
-      'Missing required Mcp-Method header.'
-    );
-    const missingName = validateHttpRequestMetadata(
-      fakeReq({
-        'mcp-protocol-version': '2026-07-28',
+  test.each([
+    ['MCP-Protocol-Version', ['mcp-method', 'mcp-name']],
+    ['Mcp-Method', ['mcp-protocol-version', 'mcp-name']],
+    ['Mcp-Name', ['mcp-protocol-version', 'mcp-method']],
+  ])(
+    'a 2026-era call without the %s header is rejected -32020 and the answer names it',
+    async (missing, present) => {
+      const port = await getFreePort();
+      currentDone = startServer('127.0.0.1', port);
+      await waitForListening('127.0.0.1', port);
+      const all = {
+        'mcp-protocol-version': PV,
         'mcp-method': 'tools/call',
-      }),
-      pvHeader
-    );
-    expect(missingName.error.message).toBe('Missing required Mcp-Name header.');
-  });
+        'mcp-name': 'frodo_discover',
+      };
+      const res = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        {
+          ...JSON_HEADERS,
+          ...Object.fromEntries(present.map((name) => [name, all[name]])),
+        },
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 4,
+          method: 'tools/call',
+          params: {
+            name: 'frodo_discover',
+            arguments: {},
+            _meta: { [META]: PV, [CAPS]: {} },
+          },
+        })
+      );
+      expect(res.status).toBe(400);
+      const payload = JSON.parse(res.text);
+      expect(payload.error.code).toBe(-32020);
+      expect(payload.error.message).toContain(missing);
+      expect(payload.id).toBe(4);
+    },
+    30000
+  );
 
   test('gate decisions are logged at debug level (unauthorized, host, acceptance)', async () => {
     // The per-request gate observability contract: an operator at
@@ -3534,7 +3012,7 @@ describe('transport limits (body size + concurrency)', () => {
     });
   }
 
-  test('413 on a Content-Length over the default limit, before any body byte is buffered', async () => {
+  test('413 on a Content-Length over the default limit, before any body byte is read', async () => {
     const port = await getFreePort();
     startServerWith(port, {});
     await waitForListening('127.0.0.1', port);
@@ -3553,12 +3031,49 @@ describe('transport limits (body size + concurrency)', () => {
       'x'.repeat(64)
     );
     expect(res.status).toBe(413);
+    expect(res.headers.connection).toBe('close');
     const payload = JSON.parse(res.text);
     expect(payload.error.code).toBe(-32000);
-    expect(payload.error.message).toContain('--max-body-size');
-    expect(payload.error.message).toContain('FRODO_MCP_MAX_BODY_SIZE');
-    expect(payload.error.data.limitBytes).toBe(1024 * 1024);
-    expect(payload.error.data.receivedBytes).toBe(overLimit);
+    expect(payload.error.message).toBe(
+      'Payload Too Large: Request body must not exceed 1048576 bytes'
+    );
+    // The SDK's sentence cannot say how this server raises the cap: the log does.
+    const hint = printed.find(
+      (p) => p.type === 'debug' && p.msg.includes('--max-body-size')
+    );
+    expect(hint.msg).toContain('1048576 bytes');
+    expect(hint.msg).toContain('FRODO_MCP_MAX_BODY_SIZE');
+  }, 30000);
+
+  test('a body of exactly the default limit is served, one byte more is a 413 (the cap is the 1 MiB of the server, not the 4 MiB of the SDK)', async () => {
+    const port = await getFreePort();
+    startServerWith(port, {});
+    await waitForListening('127.0.0.1', port);
+    const withPadding = (padding) =>
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: {
+          protocolVersion: '2025-06-18',
+          capabilities: {},
+          clientInfo: { name: 't', version: '1', padding },
+        },
+      });
+    const empty = Buffer.byteLength(withPadding(''));
+    const exact = withPadding('x'.repeat(1024 * 1024 - empty));
+    expect(Buffer.byteLength(exact)).toBe(1024 * 1024);
+
+    const ok = await rawRequest(port, 'POST', '/mcp', JSON_HEADERS, exact);
+    expect(ok.status).toBe(200);
+    const over = await rawRequest(
+      port,
+      'POST',
+      '/mcp',
+      JSON_HEADERS,
+      withPadding('x'.repeat(1024 * 1024 - empty + 1))
+    );
+    expect(over.status).toBe(413);
   }, 30000);
 
   test('413 arrives mid-stream while a chunked over-limit body is still being sent', async () => {
@@ -3669,7 +3184,9 @@ describe('transport limits (body size + concurrency)', () => {
       legacyInitializeBody()
     );
     expect(rejected.status).toBe(413);
-    expect(JSON.parse(rejected.text).error.data.limitBytes).toBe(16);
+    expect(JSON.parse(rejected.text).error.message).toBe(
+      'Payload Too Large: Request body must not exceed 16 bytes'
+    );
     await shutdownTransport();
 
     // A larger cap accepts a body over the default 1 MiB.
@@ -3690,7 +3207,7 @@ describe('transport limits (body size + concurrency)', () => {
     // so it cannot go through rawRequest (an initialize's SSE handler
     // finishes on its own once the response is written, and rawRequest also
     // destroys the socket). A request whose body is only PARTIALLY sent
-    // keeps its handler awaiting readJsonBody — the slot is genuinely in
+    // keeps its handler awaiting the body — the slot is genuinely in
     // flight. The second request then arrives while the first is stalled.
     const stalled = await connectRaw(port);
     // Declare 200 bytes, send only half: the handler awaits the rest.
@@ -3749,12 +3266,12 @@ describe('transport limits (body size + concurrency)', () => {
   }, 30000);
 
   test('the 429 counts handler executions and the slot frees after the response completes', async () => {
-    // Non-SSE rejection paths (metadata gate) also hold + release slots.
+    // Non-SSE rejection paths (a rejection by the SDK handler) also hold + release slots.
     const port = await getFreePort();
     startServerWith(port, { maxConcurrentRequests: 1 });
     await waitForListening('127.0.0.1', port);
-    // An empty batch is rejected 400 without touching the transport: the
-    // slot must be released by the time the next request runs.
+    // An empty batch is rejected 400 before any server is built: the slot
+    // must be released by the time the next request runs.
     const batch = await rawRequest(port, 'POST', '/mcp', JSON_HEADERS, '[]');
     expect(batch.status).toBe(400);
     const next = await rawRequest(
@@ -3898,9 +3415,9 @@ describe('startHttpTransport serves many requests to one running server', () => 
   };
   const OAUTH_MODES = Object.entries(MODES).filter(([, mode]) => mode.oauth);
 
-  async function startWith(service, mode, extraOptions = {}) {
+  async function startWith(service, mode, extraOptions = {}, startupInfo) {
     const port = await getFreePort();
-    currentDone = startHttpTransport(service, '127.0.0.1', port, undefined, {
+    currentDone = startHttpTransport(service, '127.0.0.1', port, startupInfo, {
       ...mode.options(port),
       ...extraOptions,
     });
@@ -3908,8 +3425,8 @@ describe('startHttpTransport serves many requests to one running server', () => 
     return port;
   }
 
-  /** One POST /mcp in the era given, with the headers that era needs. */
-  function post(port, era, method, id, params, headers) {
+  /** One POST /mcp in the era given: the headers that era needs, and the body. */
+  function buildPost(era, method, id, params, headers) {
     const requestHeaders = { ...JSON_HEADERS, ...headers };
     let body = { jsonrpc: '2.0', id, method, params };
     if (era === 'modern') {
@@ -3923,13 +3440,52 @@ describe('startHttpTransport serves many requests to one running server', () => 
         params: { ...params, _meta: { [META]: PV, [CAPS]: {} } },
       };
     }
-    return rawRequest(
-      port,
-      'POST',
-      '/mcp',
-      requestHeaders,
-      JSON.stringify(body)
+    return { requestHeaders, body: JSON.stringify(body) };
+  }
+
+  /** Sends it; the answer is complete at its first byte of an event stream. */
+  function post(port, era, method, id, params, headers) {
+    const { requestHeaders, body } = buildPost(
+      era,
+      method,
+      id,
+      params,
+      headers
     );
+    return rawRequest(port, 'POST', '/mcp', requestHeaders, body);
+  }
+
+  /** Sends it, and waits for the end of the answer, a whole event stream too. */
+  async function postToEnd(port, era, method, id, params, headers) {
+    const { requestHeaders, body } = buildPost(
+      era,
+      method,
+      id,
+      params,
+      headers
+    );
+    const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: 'POST',
+      headers: requestHeaders,
+      body,
+      signal: AbortSignal.timeout(10000),
+    });
+    return {
+      status: res.status,
+      headers: Object.fromEntries(res.headers),
+      text: await res.text(),
+    };
+  }
+
+  /** The JSON-RPC messages of an answer: the events of a stream, or the one body. */
+  function messagesOf(res) {
+    if (String(res.headers['content-type']).includes('text/event-stream')) {
+      return res.text
+        .split('\n')
+        .filter((line) => line.startsWith('data: '))
+        .map((line) => JSON.parse(line.slice('data: '.length)));
+    }
+    return [JSON.parse(res.text)];
   }
 
   const callWho = (call) => ({
@@ -3937,18 +3493,8 @@ describe('startHttpTransport serves many requests to one running server', () => 
     arguments: { namedArgs: { call } },
   });
 
-  /** The JSON-RPC message of an answer: one SSE event, or a JSON body. */
-  function messageOf(res) {
-    const text = String(res.headers['content-type']).includes(
-      'text/event-stream'
-    )
-      ? res.text
-          .split('\n')
-          .find((line) => line.startsWith('data: '))
-          .slice('data: '.length)
-      : res.text;
-    return JSON.parse(text);
-  }
+  /** The one message of an answer that is one event, or one body. */
+  const messageOf = (res) => messagesOf(res)[0];
 
   /** What the tool answered: its result is one text, that holds JSON. */
   function toolAnswerOf(res) {
@@ -4132,6 +3678,376 @@ describe('startHttpTransport serves many requests to one running server', () => 
       });
     }, 30000);
   });
+
+  // What a client sees of the answers of the SDK handler. The cells pin the
+  // words and codes of the SDK as the server wraps it: the server answers
+  // nothing of the protocol itself, so a cell that fails after an update of
+  // the SDK shows a real change for its clients to be told, not a test to bend.
+  describe('what a client sees of the answers of the SDK handler', () => {
+    const startPlain = (extra) =>
+      startWith(identityService(new Map()), MODES['no token'], extra);
+    const errorOf = (res) => {
+      const { error } = messageOf(res);
+      return { status: res.status, code: error.code, message: error.message };
+    };
+    const toolsList = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/list',
+      params: {},
+    });
+    const debugLines = () => printed.filter((p) => p.type === 'debug');
+
+    test('a 2025-era call whose Accept lacks one of the two types is answered 406, as a JSON-RPC error', async () => {
+      const port = await startPlain();
+      const res = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        { 'content-type': 'application/json', accept: 'application/json' },
+        toolsList
+      );
+      expect(errorOf(res)).toEqual({
+        status: 406,
+        code: -32000,
+        message:
+          'Not Acceptable: Client must accept both application/json and text/event-stream',
+      });
+    }, 30000);
+
+    test.each([
+      ['an Accept of application/json only', { accept: 'application/json' }],
+      ['no Accept header', { accept: undefined }],
+    ])(
+      'a 2026-era call with %s is served, and answered as one JSON body',
+      async (_label, accept) => {
+        const port = await startPlain();
+        const { requestHeaders, body } = buildPost(
+          'modern',
+          'tools/call',
+          1,
+          callWho('call-1')
+        );
+        const headers = { ...requestHeaders, ...accept };
+        for (const name of Object.keys(headers)) {
+          if (headers[name] === undefined) delete headers[name];
+        }
+        const res = await rawRequest(port, 'POST', '/mcp', headers, body);
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toBe('application/json');
+        expect(toolAnswerOf(res).call).toBe('call-1');
+      },
+      30000
+    );
+
+    test('a POST whose content type is not JSON is answered 415, and the rejection is one debug line', async () => {
+      const port = await startPlain();
+      const res = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        { 'content-type': 'text/plain', accept: JSON_HEADERS.accept },
+        toolsList
+      );
+      expect(errorOf(res)).toEqual({
+        status: 415,
+        code: -32000,
+        message:
+          'Unsupported Media Type: Content-Type must be application/json',
+      });
+      expect(
+        debugLines().filter((p) => p.msg.startsWith('sdk: Unsupported Media'))
+      ).toHaveLength(1);
+    }, 30000);
+
+    test.each([
+      ['a body that is not JSON', '{not json'],
+      ['an empty body', ''],
+    ])(
+      'a POST with %s is answered 400 with a parse error',
+      async (_label, body) => {
+        const port = await startPlain();
+        const res = await rawRequest(port, 'POST', '/mcp', JSON_HEADERS, body);
+        expect(errorOf(res)).toEqual({
+          status: 400,
+          code: -32700,
+          message: 'Parse error: Invalid JSON',
+        });
+      },
+      30000
+    );
+
+    test('a 2025-era call whose protocol version header names an unknown version is answered 400, naming the versions that are supported', async () => {
+      const port = await startPlain();
+      const res = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        { ...JSON_HEADERS, 'mcp-protocol-version': '1999-01-01' },
+        toolsList
+      );
+      const { status, code, message } = errorOf(res);
+      expect([status, code]).toEqual([400, -32000]);
+      expect(message).toContain('Unsupported protocol version: 1999-01-01');
+      expect(message).toContain(PV);
+    }, 30000);
+
+    test.each(['GET', 'DELETE', 'OPTIONS', 'PUT'])(
+      '%s on /mcp is answered 405 by the server itself, with no Allow header',
+      async (method) => {
+        const port = await startPlain();
+        const res = await rawRequest(port, method, '/mcp', JSON_HEADERS);
+        expect(res.status).toBe(405);
+        expect(res.text).toBe('Method not allowed');
+        expect(res.headers.allow).toBeUndefined();
+      },
+      30000
+    );
+
+    test('a 2026-era server/discover is served', async () => {
+      const port = await startPlain();
+      const res = await post(port, 'modern', 'server/discover', 1, {});
+      expect(res.status).toBe(200);
+      const { result } = messageOf(res);
+      expect(result.supportedVersions).toEqual([PV]);
+      // the server announces the capabilities of the servers it builds
+      expect(result.capabilities.tools).toEqual({ listChanged: false });
+    }, 30000);
+  });
+
+  // What the server asks of the SDK handler, and what it keeps for itself.
+  describe('the guards around the SDK handler', () => {
+    test('a server is built from the service for every request, and none is shared by two requests', async () => {
+      let listed = 0;
+      const service = identityService(new Map());
+      const listTools = service.listTools;
+      service.listTools = () => {
+        listed += 1;
+        return listTools();
+      };
+      const port = await startWith(service, MODES['no token']);
+      // one server is built at the start, so that a service that cannot be
+      // served fails the start; the requests build their own
+      expect(listed).toBe(1);
+
+      for (const [n, era] of [
+        [1, 'legacy'],
+        [2, 'modern'],
+        [3, 'legacy'],
+      ]) {
+        const res = await post(
+          port,
+          era,
+          'tools/call',
+          n,
+          callWho(`call-${n}`)
+        );
+        expect(res.status).toBe(200);
+        expect(listed).toBe(1 + n);
+      }
+    }, 30000);
+
+    test('the servers announce that their list of tools never changes', async () => {
+      const port = await startWith(
+        identityService(new Map()),
+        MODES['no token']
+      );
+      const res = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        JSON_HEADERS,
+        legacyInitializeBody()
+      );
+      expect(messageOf(res).result.capabilities.tools).toEqual({
+        listChanged: false,
+      });
+    }, 30000);
+
+    test('a 2026-era subscriptions/listen is acknowledged and ends at once, so it never holds a slot or the shutdown', async () => {
+      // A held stream would take the only slot for good, and keep the
+      // listener from draining.
+      const port = await startWith(
+        identityService(new Map()),
+        MODES['no token'],
+        {
+          maxConcurrentRequests: 1,
+        }
+      );
+      const listen = await postToEnd(
+        port,
+        'modern',
+        'subscriptions/listen',
+        1,
+        {
+          notifications: { toolsListChanged: true },
+        }
+      );
+      expect(listen.status).toBe(200);
+      const [acknowledged, result] = messagesOf(listen);
+      expect(acknowledged.method).toBe(
+        'notifications/subscriptions/acknowledged'
+      );
+      // nothing of what the client asked for is offered: the list never changes
+      expect(acknowledged.params.notifications).toEqual({});
+      expect(result.result).toBeDefined();
+
+      const next = await post(
+        port,
+        'modern',
+        'tools/call',
+        2,
+        callWho('call-2')
+      );
+      expect(next.status).toBe(200);
+    }, 30000);
+
+    test('a 2026-era call that is running when the server is told to stop is finished, and only then does the shutdown end', async () => {
+      let inside;
+      const entered = new Promise((resolve) => (inside = resolve));
+      let release;
+      const held = new Promise((resolve) => (release = resolve));
+      const gate = async () => {
+        inside();
+        await held;
+      };
+      const port = await startWith(
+        identityService(new Map(), gate),
+        MODES['no token']
+      );
+      const running = post(port, 'modern', 'tools/call', 1, callWho('call-1'));
+      await entered;
+
+      const done = currentDone;
+      currentDone = null;
+      let ended = false;
+      done.then(() => (ended = true));
+      process.emit('SIGTERM', 'SIGTERM');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(ended).toBe(false);
+
+      release();
+      const res = await running;
+      expect(res.status).toBe(200);
+      expect(toolAnswerOf(res).call).toBe('call-1');
+      await done;
+      expect(ended).toBe(true);
+    }, 30000);
+
+    test.each(['legacy', 'modern'])(
+      'a trace notice of a tool reaches the client as a log message in the %s era',
+      async (era) => {
+        const { McpLogger } = await import('../../src/ops/McpLogger.ts');
+        const stderr = jest
+          .spyOn(process.stderr, 'write')
+          .mockReturnValue(true);
+        try {
+          const service = identityService(new Map());
+          service.executeTool = async ({ context }) => {
+            context.trace?.({
+              event: 'tool.completed',
+              toolName: 'who_am_i',
+              elapsedMs: 3,
+            });
+            // the logger hands the record to the client a moment later
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            return { done: true };
+          };
+          const port = await startWith(
+            service,
+            MODES['no token'],
+            {},
+            {
+              logger: new McpLogger('info'),
+            }
+          );
+
+          const res = await postToEnd(
+            port,
+            era,
+            'tools/call',
+            1,
+            callWho('call-1')
+          );
+          expect(res.status).toBe(200);
+          const [notice, result] = messagesOf(res);
+          expect(notice.method).toBe('notifications/message');
+          expect(notice.params.logger).toBe('frodo-cli');
+          expect(notice.params.data).toContain('tool=who_am_i');
+          expect(result.result.content[0].text).toContain('done');
+        } finally {
+          stderr.mockRestore();
+        }
+      },
+      30000
+    );
+
+    test('a request that the server fails to answer is a 500, said at the default level, and the next request is served', async () => {
+      let broken = false;
+      const service = identityService(new Map());
+      const listTools = service.listTools;
+      service.listTools = () => {
+        if (broken) {
+          throw new Error('listing failed');
+        }
+        return listTools();
+      };
+      const port = await startWith(service, MODES['no token']);
+
+      broken = true;
+      const failed = await post(
+        port,
+        'legacy',
+        'tools/call',
+        1,
+        callWho('call-1')
+      );
+      expect(errorOf500(failed)).toEqual({ status: 500, code: -32603 });
+      expect(
+        printed.filter(
+          (p) => p.type === 'error' && p.msg.includes('answered 500')
+        )
+      ).toHaveLength(1);
+      // the cause is the debug line, and it never reaches the default level
+      expect(
+        printed.some(
+          (p) => p.type === 'debug' && p.msg.includes('listing failed')
+        )
+      ).toBe(true);
+
+      broken = false;
+      const next = await post(
+        port,
+        'legacy',
+        'tools/call',
+        2,
+        callWho('call-2')
+      );
+      expect(next.status).toBe(200);
+
+      function errorOf500(res) {
+        return { status: res.status, code: messageOf(res).error.code };
+      }
+    }, 30000);
+  });
+
+  test('a service that cannot be served fails the start, not every request', async () => {
+    const port = await getFreePort();
+    await expect(
+      startHttpTransport(
+        {
+          listTools: () => {
+            throw new Error('no tools today');
+          },
+        },
+        '127.0.0.1',
+        port
+      )
+    ).rejects.toThrow('no tools today');
+    await expect(waitForListening('127.0.0.1', port, 200)).rejects.toThrow(
+      'never accepted a connection'
+    );
+  }, 30000);
 });
 
 // ---------------------------------------------------------------------------
