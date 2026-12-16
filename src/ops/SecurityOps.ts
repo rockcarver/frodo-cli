@@ -1286,7 +1286,10 @@ export async function createSecurityBaseline(
   try {
     const file = baselineFile(options);
     if (pathExists(file)) {
-      printMessage(`Baseline already exists: ${file}`, 'error');
+      printMessage(
+        `Baseline already exists: ${file}. To add a realm to it, use baseline update.`,
+        'error'
+      );
       return false;
     }
     const local = localOptions(options);
