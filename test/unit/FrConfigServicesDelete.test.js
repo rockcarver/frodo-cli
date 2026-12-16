@@ -84,6 +84,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
   sameOnAnyFileSystem: jest.fn(),
   nameInFolder: jest.fn(),
   pulledFilePath: jest.fn(),
+  referencedFilePath: jest.fn(),
   PulledPaths: class {},
   // what the real one does for the realms of these tests: a part that is `..` is no realm name
   realmFolderOf: jest.fn((realm) => {
