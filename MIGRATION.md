@@ -768,35 +768,39 @@ What `service delete` does when something fails, for the services of a realm
 (`-g` keeps its own delete): every service is one operation, named
 `<realm>/<service>` (`root/<service>` in the root realm), and a realm whose
 services cannot be listed is one operation too, named `realm` and its name
-(`realm alpha`). One that fails does not stop the others: the command prints one
-summary of what failed and exits with code 1 if any failed.
+(`realm alpha`). One that fails does not stop the others: a delete that runs
+prints one summary of what failed and exits with code 1 if any failed.
 
-A service whose id, or the type or id of one of its next descendents, is not a
-plain name (a slash, a backslash, a `..`, a `?`, a `#`, a `%`, a `;`, a control
-character, a text direction control or an invisible separator in it, among
-others) is never deleted: no delete request is sent for it, and it counts as one
-failed service, however many of its next descendents are not plain.
+For the services of a realm, a service whose id, or the type or id of one of its
+next descendents, is not a plain name (a slash, a backslash, a `..`, a `?`, a
+`#`, a `%`, a `;`, a control character, a text direction control or an invisible
+separator in it, among others) is never deleted: no delete request is sent for
+it, and in a delete of all services it counts as one failed service, however
+many of its next descendents are not plain; a delete that names it with `-i` is
+refused with an error and exit code 1, and prints no summary.
 
-`--allow-failures` keeps the exit code at 0 in a delete that runs, that is `-a`
-with `-y` or `-i`, for a service that could not be read or deleted and for a
-realm that could not be listed. In a delete of all services (`-a` with `-y`) it
-forgives a service with such an id too; in a delete that names the service with
-`-i` it never does. It never forgives a service that is not in the realm: `-i`
-names one service, so one that the realm does not list exits with code 1, also
-with `-d` and with `--allow-failures`. A dry run (`-d`) does not depend on
+For the services of a realm, `--allow-failures` keeps the exit code at 0 in a
+delete that runs (`-i`, `-a` with `-y`, or `-a` after the question was answered
+yes), for a service that could not be read or deleted and for a realm that could
+not be listed. In a delete of all services with `-y` it forgives a service with
+such an id too; in a delete that names the service with `-i` it never does.
+`--allow-failures` never forgives a service that is not in the realm: `-i` names
+one service, so one that the realm does not list exits with code 1, also with
+`-d` and with `--allow-failures`. A dry run (`-d`) does not depend on
 `--allow-failures`: it exits with code 1 for a service that is not in the realm,
 that cannot be read or that has such an id, and for a realm that cannot be
 listed, also with it.
 
-On a terminal, `-a` without `-y` shows a plan before it asks. The plan is a dry
-run, so it ignores `--allow-failures`: it stops at any service that failed in
-it, one that cannot be read or one with such an id, and at a realm that cannot
-be listed, also with `--allow-failures`, with exit code 1, before the question
-and with nothing deleted. A plan that shows such an id says that nothing was
-asked and nothing was deleted. With `-y` there is no plan: the other services
-are deleted and the failed ones count as failed, and `-i` deletes one of the
-others. With `-i` only the named service counts: another service of the realm
-that cannot be read is a warning.
+For the services of a realm, on a terminal, `-a` without `-y` shows a plan
+before it asks. The plan is a dry run, so it ignores `--allow-failures`: it
+stops at any service that failed in it, one that cannot be read or one with such
+an id, and at a realm that cannot be listed, also with `--allow-failures`, with
+exit code 1, before the question and with nothing deleted. A plan that shows
+such an id says that nothing was asked and nothing was deleted. With `-y` and
+without `-d` there is no plan: the services that can be deleted are deleted, and
+each one that failed counts as a failed service. A delete that names one service
+with `-i` deletes only that one. With `-i` only the named service counts:
+another service of the realm that cannot be read is a warning.
 
 **New command: `frodo idm locale delete`** deletes one IDM UI locale, or all of
 them. Before, a locale was

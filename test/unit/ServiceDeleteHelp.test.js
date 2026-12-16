@@ -21,7 +21,8 @@ import {
  *   fails does not stop the others`, `a realm whose services cannot be listed is one failed operation`,
  *   `a delete that the tenant refuses exits 1`) and FrConfigServicesDelete.test.js (`the summary counts services`);
  * - a service that is not in the realm exits 1, also with `-d` and `--allow-failures`: FrConfigServicesDelete.test.js
- *   (`a named service that is not listed`) and ConfigManagerDeleteServicesFakeTenant.test.js;
+ *   (`is not an id of the realm: nothing is deleted, the command fails`) and ConfigManagerDeleteServicesFakeTenant.test.js
+ *   (`a service that is not there exits 1 in %s`);
  * - an id that is not a plain name is never deleted and counts once however many descendents are not plain, forgiven
  *   with `-a -y` and never with `-i`: FrConfigServicesDelete.test.js (`--allow-failures keeps the exit at 0 for it in a
  *   delete of all services, and never for a named one`) and ConfigManagerDeleteServicesFakeTenant.test.js
@@ -30,8 +31,10 @@ import {
  *   (`a plan with an id that is not a plain name stops before the question`);
  * - a dry run, and so the plan, that ignores `--allow-failures`: `previewServiceDelete` hands the delete `false`
  *   (src/ops/ServiceOps.ts). A plan on a terminal that stops at a service that cannot be read or at a realm that cannot
- *   be listed was run by hand against a fake tenant (a terminal, `-a` and `-a --allow-failures`: exit 1, no question, no
- *   delete; `-a -y --allow-failures`: exit 0).
+ *   be listed, a delete that runs after a clean plan was answered yes, and `-a -y -d` were run by hand against a fake
+ *   tenant (a terminal, `-a` and `-a --allow-failures`: exit 1, no question, no delete; `-a -y --allow-failures`: exit 0;
+ *   a plan with no failure, answered yes, with a refused delete: `-a` exit 1, `-a --allow-failures` exit 0; `-a -y -d`
+ *   shows the plan and deletes nothing).
  * The usage examples are only checked as runnable by UsageExamples.test.js, never as true, so the claims are pinned here.
  */
 
@@ -88,78 +91,126 @@ function leftover(text, sentences) {
   return rest.trim();
 }
 
+const REALM = 'For the services of a realm, ';
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+/** How a sentence stands in a text: as it is, after the words that scope it to the services of a realm, or as a sentence of its own. */
+const AS = {
+  plain: (body) => body,
+  realm: (body) => `${REALM}${body}`,
+  capital: (body) => capital(body),
+};
+
 const WHAT_IS_AN_OPERATION =
   'every service is one operation, named realm/service (root/service in the root realm), and a realm whose services cannot be listed is one operation too, named realm and its name (realm alpha).';
 const WHAT_IS_NEVER_DELETED =
-  'no delete request is sent for it, and it counts as one failed service, however many of its next descendents are not plain.';
+  'no delete request is sent for it, and in a delete of all services it counts as one failed service, however many of its next descendents are not plain; a delete that names it with -i is refused with an error and exit code 1, and prints no summary.';
 
-/** The sentences that help and entry say in the same words (the entry's backticks and angle brackets removed). */
+/**
+ * The sentences that help and entry say in the same words (the entry's backticks and angle brackets removed): the name, the
+ * words of the sentence, how it stands in the help (the help has a line for each of them, so it names the scope in each line
+ * that is about the services of a realm) and how it stands in the entry (which names the scope at the start of a paragraph).
+ */
 const SAID_ALIKE = [
   [
-    'a failed operation does not stop the others, and there is one summary and exit 1',
-    'One that fails does not stop the others: the command prints one summary of what failed and exits with code 1 if any failed.',
+    'a failed operation does not stop the others; a delete that runs prints one summary and exits 1 if any failed',
+    'One that fails does not stop the others: a delete that runs prints one summary of what failed and exits with code 1 if any failed.',
+    'plain',
+    'plain',
   ],
   [
-    '--allow-failures keeps exit 0 for a failed read or delete and a realm that cannot be listed, in a delete that runs: -a with -y, or -i',
-    '--allow-failures keeps the exit code at 0 in a delete that runs, that is -a with -y or -i, for a service that could not be read or deleted and for a realm that could not be listed.',
+    '--allow-failures keeps exit 0 in a delete that runs: -i, -a with -y, or -a after the question was answered yes, for a failed read or delete and a realm that cannot be listed',
+    '--allow-failures keeps the exit code at 0 in a delete that runs (-i, -a with -y, or -a after the question was answered yes), for a service that could not be read or deleted and for a realm that could not be listed.',
+    'realm',
+    'realm',
   ],
   [
     '--allow-failures forgives an id that is not a plain name in -a with -y, never with -i',
-    'In a delete of all services (-a with -y) it forgives a service with such an id too; in a delete that names the service with -i it never does.',
+    'In a delete of all services with -y it forgives a service with such an id too; in a delete that names the service with -i it never does.',
+    'plain',
+    'plain',
   ],
   [
     'a service that is not in the realm exits 1, also with -d and --allow-failures',
-    'It never forgives a service that is not in the realm: -i names one service, so one that the realm does not list exits with code 1, also with -d and with --allow-failures.',
+    '--allow-failures never forgives a service that is not in the realm: -i names one service, so one that the realm does not list exits with code 1, also with -d and with --allow-failures.',
+    'realm',
+    'plain',
   ],
   [
     'a dry run does not depend on --allow-failures',
-    'A dry run (-d) does not depend on --allow-failures: it exits with code 1 for a service that is not in the realm, that cannot be read or that has such an id, and for a realm that cannot be listed, also with it.',
+    'a dry run (-d) does not depend on --allow-failures: it exits with code 1 for a service that is not in the realm, that cannot be read or that has such an id, and for a realm that cannot be listed, also with it.',
+    'realm',
+    'capital',
   ],
   [
     'on a terminal -a without -y shows a plan before it asks',
-    'On a terminal, -a without -y shows a plan before it asks.',
+    'on a terminal, -a without -y shows a plan before it asks.',
+    'realm',
+    'realm',
   ],
   [
     'the plan ignores --allow-failures and stops at any failed service, with exit 1 and no question',
     'The plan is a dry run, so it ignores --allow-failures: it stops at any service that failed in it, one that cannot be read or one with such an id, and at a realm that cannot be listed, also with --allow-failures, with exit code 1, before the question and with nothing deleted.',
+    'plain',
+    'plain',
   ],
   [
     'a plan that shows an id that is not a plain name says that nothing was asked',
     'A plan that shows such an id says that nothing was asked and nothing was deleted.',
+    'plain',
+    'plain',
   ],
   [
-    'with -y there is no plan: the other services are deleted, the failed ones count',
-    'With -y there is no plan: the other services are deleted and the failed ones count as failed, and -i deletes one of the others.',
+    'with -y and without -d there is no plan, and a failed service counts',
+    'With -y and without -d there is no plan: the services that can be deleted are deleted, and each one that failed counts as a failed service.',
+    'plain',
+    'plain',
+  ],
+  [
+    'a delete that names one service with -i deletes only that one',
+    'A delete that names one service with -i deletes only that one.',
+    'plain',
+    'plain',
   ],
   [
     'with -i only the named service counts',
-    'With -i only the named service counts: another service of the realm that cannot be read is a warning.',
+    'with -i only the named service counts: another service of the realm that cannot be read is a warning.',
+    'realm',
+    'capital',
   ],
 ];
 
-const HELP_SENTENCES = [
+/** The pinned sentences of a text: the sentences said alike, and the two that differ, in the order that the text has them. */
+function sentencesOf(text, first, second) {
+  const alike = SAID_ALIKE.map(([name, body, inHelp, inEntry]) => [
+    name,
+    AS[text === 'help' ? inHelp : inEntry](body),
+  ]);
+  return [first, second, ...alike];
+}
+
+const HELP_SENTENCES = sentencesOf(
+  'help',
   [
     'a service, and a realm that cannot be listed, is one operation, said for the services of a realm and not for -g',
     `${HELP_START}, for the services of a realm (the global services of -g are not covered here): ${WHAT_IS_AN_OPERATION}`,
   ],
   [
-    'an id that is not a plain name is never deleted and counts once, with the rule of the messages',
-    `A service whose id, or the type or id of one of its next descendents, is not a plain name (${PLAIN_NAME_RULE}) is never deleted: ${WHAT_IS_NEVER_DELETED}`,
-  ],
-  ...SAID_ALIKE,
-];
+    'an id that is not a plain name is never deleted, with the rule of the messages, and counts once in a delete of all services',
+    `${REALM}a service whose id, or the type or id of one of its next descendents, is not a plain name (${PLAIN_NAME_RULE}) is never deleted: ${WHAT_IS_NEVER_DELETED}`,
+  ]
+);
 
-const MIGRATION_SENTENCES = [
+const MIGRATION_SENTENCES = sentencesOf(
+  'entry',
   [
     'a service, and a realm that cannot be listed, is one operation, said for the services of a realm and not for -g',
     `${MIGRATION_START}, for the services of a realm (-g keeps its own delete): ${WHAT_IS_AN_OPERATION}`,
   ],
   [
-    'an id that is not a plain name is never deleted and counts once, with the characters that make it so',
-    `A service whose id, or the type or id of one of its next descendents, is not a plain name (a slash, a backslash, a .., a ?, a #, a %, a ;, a control character, a text direction control or an invisible separator in it, among others) is never deleted: ${WHAT_IS_NEVER_DELETED}`,
-  ],
-  ...SAID_ALIKE,
-];
+    'an id that is not a plain name is never deleted, with the characters that make it so, and counts once in a delete of all services',
+    `${REALM}a service whose id, or the type or id of one of its next descendents, is not a plain name (a slash, a backslash, a .., a ?, a #, a %, a ;, a control character, a text direction control or an invisible separator in it, among others) is never deleted: ${WHAT_IS_NEVER_DELETED}`,
+  ]
+);
 
 const originalArgv = process.argv;
 let leaf;
@@ -215,9 +266,9 @@ describe('the -hhh text of frodo service delete says what its failures do', () =
     const first = lines.findIndex((line) => line.startsWith(HELP_START));
     const last = lines.findIndex((line) => line.startsWith('Usage Examples:'));
     const paragraphs = lines.slice(first, last);
-    expect(paragraphs.length).toBeGreaterThanOrEqual(6);
+    expect(paragraphs).toHaveLength(8);
     for (const line of paragraphs) {
-      expect(line.length).toBeLessThanOrEqual(500);
+      expect(line.length).toBeLessThanOrEqual(600);
     }
   });
 
