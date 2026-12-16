@@ -417,6 +417,100 @@ add(
     id: 'managed-objects pull: a working directory is named',
     args: ['pull', 'managed-objects', '-D', 'out/tree', '-i', 'alpha_role'],
   },
+  {
+    id: 'managed-objects pull: a name that is empty',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([managed(''), alphaRole()]),
+  },
+  {
+    id: 'managed-objects pull: a name that is one dot',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([managed('.'), alphaRole()]),
+  },
+  {
+    id: 'managed-objects pull: a name that holds a backslash',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([managed('alpha\\role'), alphaRole()]),
+  },
+  {
+    id: 'managed-objects pull: a name that holds a question mark',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([managed('alpha?role'), alphaRole()]),
+  },
+  {
+    id: 'managed-objects pull: a name that holds a hash',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([managed('alpha#role'), alphaRole()]),
+  },
+  {
+    id: 'managed-objects pull: a name that starts with a semicolon',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([managed(';alpha'), alphaRole()]),
+  },
+  {
+    id: 'managed-objects pull: a name that holds a semicolon after other characters',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([managed('alpha;role'), alphaRole()]),
+  },
+  {
+    id: 'managed-objects pull: a name that starts with a blank',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([managed(' alpha'), alphaRole()]),
+  },
+  {
+    id: 'managed-objects pull: the longest ending of the files of a type decides where its name is shortened, a hook of a property',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([
+      managed('a'.repeat(246), {
+        schema: { properties: { k: { onStore: script('x();') } } },
+      }),
+    ]),
+  },
+  {
+    id: 'managed-objects pull: the longest ending of the files of a type decides where its name is shortened, an action',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([
+      managed('a'.repeat(246), { actions: { k: script('x();') } }),
+    ]),
+  },
+  {
+    id: 'managed-objects pull: the longest ending of the files of a type decides where its name is shortened, the key with more bytes and fewer characters',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([
+      managed('a'.repeat(246), {
+        ééé: script('x();'),
+        aaaa: script('x();'),
+      }),
+    ]),
+  },
+  {
+    id: 'managed-objects pull: a script whose source is a list of lines',
+    args: ['pull', 'managed-objects'],
+    world: worldOf([
+      managed('alpha_role', {
+        onCreate: {
+          type: 'text/javascript',
+          source: ['logger.info("one");', 'logger.info("two");'],
+        },
+      }),
+    ]),
+  },
+  {
+    id: 'managed-objects pull: the file of a type is a link that leads out of the tree',
+    args: ['pull', 'managed-objects', '-i', 'alpha_role'],
+    outside: { 'outside-role.json': 'keep\n' },
+    links: {
+      'managed-objects/alpha_role/alpha_role.json': 'outside-role.json',
+    },
+  },
+  {
+    id: 'managed-objects pull: a name with an escape character is asked for',
+    args: ['pull', 'managed-objects', '-i', 'alpha\u001b[31mrole'],
+  },
+  {
+    id: 'managed-objects pull: a name with an escape character and a bell is asked for',
+    args: ['pull', 'managed-objects', '-i', 'alpha\u001b[2Krole\u0007'],
+  },
   // --custom-relationships
   {
     id: 'managed-objects pull: with custom relationships',
@@ -786,6 +880,16 @@ add(
     args: ['push', 'managed-objects', '-i', 'alpha_role'],
     files: { ...everything },
     dirs: ['managed-objects/alpha_empty'],
+  },
+  {
+    id: 'managed-objects push: a name with an escape character is named',
+    args: ['push', 'managed-objects', '-i', 'alpha\u001b[2Krole\u0007'],
+    files: everything,
+  },
+  {
+    id: 'managed-objects push: a name with a right-to-left override is named',
+    args: ['push', 'managed-objects', '-i', 'alpha\u202erole'],
+    files: everything,
   },
   {
     id: 'managed-objects push: a file of a type is not JSON, the whole folder',

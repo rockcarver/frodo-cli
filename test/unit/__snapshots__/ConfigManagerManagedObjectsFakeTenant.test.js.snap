@@ -1,16 +1,19 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a bidirectional control and a line separator: what the command printed 1`] = `
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a backslash: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+managed objects 'alpha\\role': its name is not one name that a request can carry
+1 of 2 managed objects failed:
+  - alpha\\role: its name is not one name that a request can carry",
   "stdout": "",
 }
 `;
 
-exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a bidirectional control and a line separator: what the tenant and the tree saw 1`] = `
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a backslash: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
-  "code": 0,
+  "code": 1,
   "emptyFolders": [],
   "requests": [
     "GET /openidm/config/managed",
@@ -41,8 +44,29 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 ",
     "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
 ",
-    "managed-objects/alpha‮role x/alpha‮role x.json": "{
-  "name": "alpha‮role x",
+  },
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a bidirectional control and a line separator: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a bidirectional control and a line separator: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha\\u202erole\\u2028x/alpha\\u202erole\\u2028x.json": "{
+  "name": "alpha\\u202erole\\u2028x",
   "schema": {
     "order": [
       "_id"
@@ -57,6 +81,30 @@ exports[`config pull and push of the managed objects against a fake tenant manag
     "type": "object"
   }
 }
+",
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "note": "a role",
+  "onDelete": {
+    "file": "alpha_role.onDelete.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
 ",
   },
 }
@@ -73,6 +121,54 @@ managed objects 'alpha\\u001b[2Krole': its id holds a control character or a cha
 `;
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a control character: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "note": "a role",
+  "onDelete": {
+    "file": "alpha_role.onDelete.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
+",
+  },
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a hash: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+managed objects 'alpha#role': its name is not one name that a request can carry
+1 of 2 managed objects failed:
+  - alpha#role: its name is not one name that a request can carry",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a hash: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -158,6 +254,116 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a question mark: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+managed objects 'alpha?role': its name is not one name that a request can carry
+1 of 2 managed objects failed:
+  - alpha?role: its name is not one name that a request can carry",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a question mark: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "note": "a role",
+  "onDelete": {
+    "file": "alpha_role.onDelete.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
+",
+  },
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a semicolon after other characters: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a semicolon after other characters: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha;role/alpha;role.json": "{
+  "name": "alpha;role",
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "note": "a role",
+  "onDelete": {
+    "file": "alpha_role.onDelete.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
+",
+  },
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a slash: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
@@ -169,6 +375,54 @@ managed objects 'alpha/role': its name is not one name that a request can carry
 `;
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that holds a slash: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "note": "a role",
+  "onDelete": {
+    "file": "alpha_role.onDelete.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
+",
+  },
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is empty: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+managed objects: the entry is not an object that holds an id that is a text
+1 of 2 managed objects failed:
+  - (no id): the entry is not an object that holds an id that is a text",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is empty: what the tenant and the tree saw 1`] = `
 {
   "bodies": [],
   "code": 1,
@@ -274,6 +528,54 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is one dot: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+managed objects '.': its name is not one name that a request can carry
+1 of 2 managed objects failed:
+  - .: its name is not one name that a request can carry",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is one dot: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "note": "a role",
+  "onDelete": {
+    "file": "alpha_role.onDelete.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
+",
+  },
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that is the start of the name of a type: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
@@ -343,6 +645,144 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that starts with a blank: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+managed objects ' alpha': its name is not one name that a request can carry
+1 of 2 managed objects failed:
+  -  alpha: its name is not one name that a request can carry",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that starts with a blank: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "note": "a role",
+  "onDelete": {
+    "file": "alpha_role.onDelete.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
+",
+  },
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that starts with a semicolon: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+managed objects ';alpha': its name is not one name that a request can carry
+1 of 2 managed objects failed:
+  - ;alpha: its name is not one name that a request can carry",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name that starts with a semicolon: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "note": "a role",
+  "onDelete": {
+    "file": "alpha_role.onDelete.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
+",
+  },
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name with an escape character and a bell is asked for: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+Managed object alpha\\u001b[2Krole\\u0007 not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name with an escape character and a bell is asked for: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name with an escape character is asked for: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.
+Managed object alpha\\u001b[31mrole not found.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a name with an escape character is asked for: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a property whose name is not a name of a file holds a hook: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
@@ -376,6 +816,51 @@ exports[`config pull and push of the managed objects against a fake tenant manag
     }
   }
 }
+",
+  },
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a script whose source is a list of lines: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: a script whose source is a list of lines: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "onCreate": {
+    "file": "alpha_role.onCreate.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onCreate.js": "logger.info("one");
+logger.info("two");
 ",
   },
 }
@@ -1304,6 +1789,55 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the file of a type is a link that leads out of the tree: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the file of a type is a link that leads out of the tree: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "outside": {
+    "outside-role.json": "keep
+",
+  },
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/alpha_role/alpha_role.json": "{
+  "name": "alpha_role",
+  "note": "a role",
+  "onDelete": {
+    "file": "alpha_role.onDelete.js",
+    "type": "text/javascript"
+  },
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+    "managed-objects/alpha_role/alpha_role.onDelete.js": "// none
+",
+  },
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the file of a type is read-only, with --allow-failures: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
@@ -1505,6 +2039,139 @@ exports[`config pull and push of the managed objects against a fake tenant manag
     "managed-objects/alpha_role",
   ],
   "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the longest ending of the files of a type decides where its name is shortened, a hook of a property: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the longest ending of the files of a type decides where its name is shortened, a hook of a property: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.json": "{
+  "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "schema": {
+    "properties": {
+      "k": {
+        "onStore": {
+          "file": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.k.onStore.js",
+          "type": "text/javascript"
+        }
+      }
+    }
+  }
+}
+",
+    "managed-objects/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.k.onStore.js": "x();
+",
+  },
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the longest ending of the files of a type decides where its name is shortened, an action: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the longest ending of the files of a type decides where its name is shortened, an action: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.actions.k.js": "x();
+",
+    "managed-objects/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.json": "{
+  "actions": {
+    "k": {
+      "file": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.actions.k.js",
+      "type": "text/javascript"
+    }
+  },
+  "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  }
+}
+",
+  },
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the longest ending of the files of a type decides where its name is shortened, the key with more bytes and fewer characters: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config pull managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects pull: the longest ending of the files of a type decides where its name is shortened, the key with more bytes and fewer characters: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+  ],
+  "untouched": [],
+  "written": {
+    "managed-objects/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.aaaa.js": "x();
+",
+    "managed-objects/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.json": "{
+  "aaaa": {
+    "file": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.aaaa.js",
+    "type": "text/javascript"
+  },
+  "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "schema": {
+    "order": [
+      "_id"
+    ],
+    "properties": {
+      "_id": {
+        "type": "string",
+        "viewable": false
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "ééé": {
+    "file": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.ééé.js",
+    "type": "text/javascript"
+  }
+}
+",
+    "managed-objects/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~06bf3523.ééé.js": "x();
+",
+  },
 }
 `;
 
@@ -3805,6 +4472,66 @@ exports[`config pull and push of the managed objects against a fake tenant manag
     "managed-objects/alpha_role/alpha_role.json",
     "managed-objects/alpha_role/alpha_role.onDelete.js",
     "managed-objects/alpha_slash/alpha_slash.json",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a name with a right-to-left override is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Managed object 'alpha\\u202erole' not found: 'managed-objects/alpha\\u202erole/alpha\\u202erole.json' does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a name with a right-to-left override is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a name with an escape character is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Managed object 'alpha\\u001b[2Krole\\u0007' not found: 'managed-objects/alpha%1B[2Krole%07/alpha%1B[2Krole%07.json' does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a name with an escape character is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
     "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
     "managed-objects/alpha_user/alpha_user.json",
     "managed-objects/alpha_user/alpha_user.onCreate.js",

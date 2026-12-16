@@ -45,6 +45,33 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 const LOGIN =
   /\/json\/serverinfo\/|\/oauth2\/access_token|\/oauth2\/authorize|\/environment\/scopes\/|\/openidm\/managed\/svcacct\/|\/authenticate|\/sessions|_action=logout|\/json\/realms\?/;
 
+/**
+ * A value with the characters that change how a text reads (a text direction control, a line separator, a paragraph separator)
+ * written as `\uXXXX`, in the names and the texts of an object or a list, so that a snapshot shows them and no viewer of a
+ * file hides them.
+ * @param {unknown} value what a snapshot is to hold
+ * @returns {unknown} the same, with those characters written out
+ */
+function visible(value) {
+  if (typeof value === 'string') {
+    return value.replace(
+      /[\u202a-\u202e\u2066-\u2069\u2028\u2029]/gu,
+      (character) =>
+        `\\u${character.codePointAt(0).toString(16).padStart(4, '0')}`
+    );
+  }
+  if (Array.isArray(value)) return value.map(visible);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, member]) => [
+        visible(key),
+        visible(member),
+      ])
+    );
+  }
+  return value;
+}
+
 /** Every file under a folder, relative to it, with its content. */
 function treeOf(root) {
   const result = {};
@@ -259,18 +286,20 @@ export function defineTypeTable(title, scenarios, fakeOf) {
       '%s',
       async (_title, scenario) => {
         const done = await run(scenario);
-        expect({
-          code: done.code,
-          requests: done.requests,
-          bodies: done.bodies,
-          written: done.files,
-          emptyFolders: done.emptyFolders,
-          untouched: done.untouched,
-          ...(done.outside ? { outside: done.outside } : {}),
-        }).toMatchSnapshot('what the tenant and the tree saw');
-        expect({ stdout: done.stdout, stderr: done.stderr }).toMatchSnapshot(
-          'what the command printed'
-        );
+        expect(
+          visible({
+            code: done.code,
+            requests: done.requests,
+            bodies: done.bodies,
+            written: done.files,
+            emptyFolders: done.emptyFolders,
+            untouched: done.untouched,
+            ...(done.outside ? { outside: done.outside } : {}),
+          })
+        ).toMatchSnapshot('what the tenant and the tree saw');
+        expect(
+          visible({ stdout: done.stdout, stderr: done.stderr })
+        ).toMatchSnapshot('what the command printed');
         // what the snapshot cannot be bent to say: a request that is never sent
         for (const pattern of scenario.never ?? []) {
           expect(
