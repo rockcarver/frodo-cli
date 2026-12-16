@@ -1390,6 +1390,7 @@ suite('the connector side of the IDM configuration against a fake tenant', () =>
     ['without a flag', []],
     ['--dry-run', ['--dry-run']],
     ['--yes', ['--yes']],
+    ['--dry-run --yes', ['--dry-run', '--yes']],
   ])(
     'issue #1671: push connector-mappings with sync/mappings as a file (%s)',
     async (_mode, flags) => {
