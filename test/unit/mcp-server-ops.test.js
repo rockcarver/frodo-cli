@@ -3769,6 +3769,372 @@ describe('transport limits (body size + concurrency)', () => {
 });
 
 // ---------------------------------------------------------------------------
+// One running server answers many requests, each with its own identity
+// ---------------------------------------------------------------------------
+
+describe('startHttpTransport serves many requests to one running server', () => {
+  // The transport writes a PID lockfile into the config directory: a private
+  // one, so that these tests never touch the real ~/.frodo.
+  let tmpConfigDir;
+  let savedConfigPath;
+  let currentDone = null;
+
+  beforeEach(() => {
+    printed.length = 0;
+    mockStateHost = 'https://openam-matrix.example.com/am';
+    savedConfigPath = process.env.FRODO_CONFIG_PATH;
+    tmpConfigDir = fsPromise.mkdtempSync(
+      pathPromise.join(osPromise.tmpdir(), 'frodo-mcp-many-')
+    );
+    process.env.FRODO_CONFIG_PATH = tmpConfigDir;
+  });
+
+  afterEach(async () => {
+    if (currentDone) {
+      const done = currentDone;
+      currentDone = null;
+      process.emit('SIGTERM', 'SIGTERM');
+      await done;
+    }
+    mockStateHost = undefined;
+    if (savedConfigPath === undefined) {
+      delete process.env.FRODO_CONFIG_PATH;
+    } else {
+      process.env.FRODO_CONFIG_PATH = savedConfigPath;
+    }
+    fsPromise.rmSync(tmpConfigDir, { recursive: true, force: true });
+  });
+
+  /**
+   * A service with one tool that records the identity its request carried, and
+   * answers with the call it was given. `gate` lets a test hold a call inside
+   * the tool, to have several requests in flight at the same time.
+   */
+  function identityService(seen, gate) {
+    return {
+      listTools: () => [
+        {
+          name: 'who_am_i',
+          description: 'Reports the identity that the request carried.',
+        },
+      ],
+      executeTool: async ({ arguments: args, context }) => {
+        const call = args?.namedArgs?.call;
+        seen.set(call, {
+          mode: context.auth.mode,
+          accessToken: context.auth.accessToken,
+          serviceAccountId: context.auth.serviceAccountId,
+        });
+        await gate?.(call);
+        return { call, mode: context.auth.mode };
+      },
+    };
+  }
+
+  function oauthServer(port, extra) {
+    return {
+      verifier: {
+        // The token is the identity: a fake tenant that accepts every token.
+        verifyAccessToken: async (token) => ({
+          token,
+          clientId: `client-of-${token}`,
+          scopes: ['fr:idm:*'],
+          expiresAt: Math.floor(Date.now() / 1000) + 600,
+        }),
+      },
+      oauthMetadata: {
+        issuer: 'https://openam-matrix.example.com/am/oauth2',
+        authorization_endpoint:
+          'https://openam-matrix.example.com/am/oauth2/authorize',
+        token_endpoint:
+          'https://openam-matrix.example.com/am/oauth2/access_token',
+      },
+      resourceServerUrl: new URL(`http://127.0.0.1:${port}/mcp`),
+      resourceServerUrlIsExplicit: true,
+      ...extra,
+    };
+  }
+
+  // The four ways a request can be authenticated. `headers(n)` is what call n
+  // presents (a token of its own in the two OAuth modes); `identity(n)` is what
+  // the tool must see for call n.
+  const MODES = {
+    'no token': {
+      options: () => ({}),
+      headers: () => ({}),
+      identity: () => ({ mode: 'state-config' }),
+    },
+    'a static token': {
+      options: () => ({ authToken: 'static-secret' }),
+      headers: () => ({ authorization: 'Bearer static-secret' }),
+      identity: () => ({ mode: 'state-config' }),
+    },
+    'AM as the identity provider (OAuth shim)': {
+      oauth: true,
+      options: (port) => ({ oauthResourceServer: oauthServer(port) }),
+      headers: (n) => ({ authorization: `Bearer am-token-${n}` }),
+      identity: (n) => ({ mode: 'bearer-token', accessToken: `am-token-${n}` }),
+    },
+    'an external identity provider': {
+      oauth: true,
+      options: (port) => ({
+        oauthResourceServer: oauthServer(port, {
+          // The claims of the verified token name a service account of its own.
+          resolveCredential: async (authInfo) => ({
+            ...authInfo,
+            extra: {
+              resolvedServiceAccountId: `sa-of-${authInfo.token}`,
+              resolvedServiceAccountJwk: { kty: 'oct', kid: 'k1' },
+            },
+          }),
+        }),
+      }),
+      headers: (n) => ({ authorization: `Bearer idp-token-${n}` }),
+      identity: (n) => ({
+        mode: 'service-account',
+        serviceAccountId: `sa-of-idp-token-${n}`,
+      }),
+    },
+  };
+  const OAUTH_MODES = Object.entries(MODES).filter(([, mode]) => mode.oauth);
+
+  async function startWith(service, mode, extraOptions = {}) {
+    const port = await getFreePort();
+    currentDone = startHttpTransport(service, '127.0.0.1', port, undefined, {
+      ...mode.options(port),
+      ...extraOptions,
+    });
+    await waitForListening('127.0.0.1', port);
+    return port;
+  }
+
+  /** One POST /mcp in the era given, with the headers that era needs. */
+  function post(port, era, method, id, params, headers) {
+    const requestHeaders = { ...JSON_HEADERS, ...headers };
+    let body = { jsonrpc: '2.0', id, method, params };
+    if (era === 'modern') {
+      requestHeaders['mcp-protocol-version'] = PV;
+      requestHeaders['mcp-method'] = method;
+      if (method === 'tools/call') {
+        requestHeaders['mcp-name'] = params.name;
+      }
+      body = {
+        ...body,
+        params: { ...params, _meta: { [META]: PV, [CAPS]: {} } },
+      };
+    }
+    return rawRequest(
+      port,
+      'POST',
+      '/mcp',
+      requestHeaders,
+      JSON.stringify(body)
+    );
+  }
+
+  const callWho = (call) => ({
+    name: 'who_am_i',
+    arguments: { namedArgs: { call } },
+  });
+
+  /** The JSON-RPC message of an answer: one SSE event, or a JSON body. */
+  function messageOf(res) {
+    const text = String(res.headers['content-type']).includes(
+      'text/event-stream'
+    )
+      ? res.text
+          .split('\n')
+          .find((line) => line.startsWith('data: '))
+          .slice('data: '.length)
+      : res.text;
+    return JSON.parse(text);
+  }
+
+  /** What the tool answered: its result is one text, that holds JSON. */
+  function toolAnswerOf(res) {
+    return JSON.parse(messageOf(res).result.content[0].text);
+  }
+
+  describe.each(Object.entries(MODES))('%s', (_label, mode) => {
+    test('a 2025-era client is served from initialize on, one request after the other', async () => {
+      const seen = new Map();
+      const port = await startWith(identityService(seen), mode);
+
+      const initialize = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        { ...JSON_HEADERS, ...mode.headers(1) },
+        legacyInitializeBody()
+      );
+      expect(initialize.status).toBe(200);
+      expect(messageOf(initialize).result.serverInfo.name).toBe('frodo-mcp');
+
+      const initialized = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        { ...JSON_HEADERS, ...mode.headers(2) },
+        JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })
+      );
+      expect(initialized.status).toBe(202);
+
+      const listed = await post(
+        port,
+        'legacy',
+        'tools/list',
+        3,
+        {},
+        mode.headers(3)
+      );
+      expect(listed.status).toBe(200);
+      expect(messageOf(listed).result.tools.map((t) => t.name)).toEqual([
+        'who_am_i',
+      ]);
+
+      for (const n of [4, 5, 6]) {
+        const res = await post(
+          port,
+          'legacy',
+          'tools/call',
+          n,
+          callWho(`call-${n}`),
+          mode.headers(n)
+        );
+        expect(res.status).toBe(200);
+        expect(toolAnswerOf(res).call).toBe(`call-${n}`);
+        expect(seen.get(`call-${n}`)).toMatchObject(mode.identity(n));
+      }
+    }, 30000);
+
+    test('a 2026-era client is served call after call, with no handshake', async () => {
+      const seen = new Map();
+      const port = await startWith(identityService(seen), mode);
+
+      for (const n of [1, 2, 3]) {
+        const res = await post(
+          port,
+          'modern',
+          'tools/call',
+          n,
+          callWho(`call-${n}`),
+          mode.headers(n)
+        );
+        expect(res.status).toBe(200);
+        expect(toolAnswerOf(res).call).toBe(`call-${n}`);
+        expect(seen.get(`call-${n}`)).toMatchObject(mode.identity(n));
+      }
+      const listed = await post(
+        port,
+        'modern',
+        'tools/list',
+        4,
+        {},
+        mode.headers(4)
+      );
+      expect(listed.status).toBe(200);
+      expect(messageOf(listed).result.tools.map((t) => t.name)).toEqual([
+        'who_am_i',
+      ]);
+    }, 30000);
+
+    test('both eras alternate on the same server', async () => {
+      const seen = new Map();
+      const port = await startWith(identityService(seen), mode);
+
+      for (const [n, era] of [
+        [1, 'legacy'],
+        [2, 'modern'],
+        [3, 'legacy'],
+        [4, 'modern'],
+      ]) {
+        const res = await post(
+          port,
+          era,
+          'tools/call',
+          n,
+          callWho(`call-${n}`),
+          mode.headers(n)
+        );
+        expect(res.status).toBe(200);
+        expect(toolAnswerOf(res).call).toBe(`call-${n}`);
+        expect(seen.get(`call-${n}`)).toMatchObject(mode.identity(n));
+      }
+    }, 30000);
+
+    test('with one slot, a request after another is never refused with 429', async () => {
+      const seen = new Map();
+      const port = await startWith(identityService(seen), mode, {
+        maxConcurrentRequests: 1,
+      });
+
+      for (const [n, era] of [
+        [1, 'legacy'],
+        [2, 'modern'],
+        [3, 'legacy'],
+      ]) {
+        const res = await post(
+          port,
+          era,
+          'tools/call',
+          n,
+          callWho(`call-${n}`),
+          mode.headers(n)
+        );
+        expect(res.status).toBe(200);
+      }
+    }, 30000);
+  });
+
+  describe.each(OAUTH_MODES)('%s', (_label, mode) => {
+    test('requests in flight together, of both eras, each see their own identity', async () => {
+      const seen = new Map();
+      // Every call waits in the tool until all three are inside it, so that the
+      // three requests are in flight at the same time.
+      let arrived = 0;
+      let open;
+      const allInside = new Promise((resolve) => (open = resolve));
+      const gate = async () => {
+        arrived += 1;
+        if (arrived === 3) {
+          open();
+        }
+        await Promise.race([
+          allInside,
+          new Promise((resolve) => setTimeout(resolve, 3000)),
+        ]);
+      };
+      const port = await startWith(identityService(seen, gate), mode);
+
+      const answers = await Promise.all(
+        [
+          [1, 'legacy'],
+          [2, 'modern'],
+          [3, 'legacy'],
+        ].map(([n, era]) =>
+          post(
+            port,
+            era,
+            'tools/call',
+            n,
+            callWho(`call-${n}`),
+            mode.headers(n)
+          )
+        )
+      );
+
+      expect(arrived).toBe(3);
+      answers.forEach((res, i) => {
+        const n = i + 1;
+        expect(res.status).toBe(200);
+        expect(toolAnswerOf(res).call).toBe(`call-${n}`);
+        expect(seen.get(`call-${n}`)).toMatchObject(mode.identity(n));
+      });
+    }, 30000);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Transport-limit option resolution (server-limits.ts: flag-over-env,
 // invalid-means-default)
 // ---------------------------------------------------------------------------
