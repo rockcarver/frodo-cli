@@ -5,7 +5,7 @@ exports[`CLI help interface for 'security checks status' should be expected engl
 
 [Experimental] Show security catalogue versions, hashes, and coverage.
 
-Local: no tenant, writes nothing.
+Local: no tenant, writes no file in your project.
 
 Where this fits: shows the catalogue version, the tool versions, and what is
 loaded and covered: the state that frodo security scan runs with. For each

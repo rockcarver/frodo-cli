@@ -6,7 +6,7 @@ exports[`CLI help interface for 'security baseline' should be expected english 1
 [Experimental] Create, compare, update, and accept security baselines.
 
 Only create, update and accept write the baseline file; diff reads the tenant
-and the file, and writes nothing.
+and the file, and writes no result and no file in your project.
 
 Where this fits: the baseline is the saved list of what you already know and
 decided about the findings. Start with frodo security baseline create, which

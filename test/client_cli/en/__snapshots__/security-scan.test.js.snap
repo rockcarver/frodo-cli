@@ -10,7 +10,8 @@ A scan in which no realm could be scanned exits with code 2, also with
 --allow-failures: a run that looked at nothing says nothing about security. A
 realm that failed while another was scanned is forgiven by --allow-failures.
 
-Reads the tenant, and the baseline file if there is one; writes nothing.
+Reads the tenant, and the baseline file if there is one; writes no result and no
+file in your project.
 
 Where this fits: this is where you start, and what you repeat. A scan is a look
 at the tenant: it stores no result, and no other command uses it. Without a
