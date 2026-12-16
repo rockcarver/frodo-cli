@@ -68,20 +68,21 @@ const paragraphsOf = (text) =>
     .filter(Boolean);
 
 /**
- * The sentences of a text that name a `frodo security` command: from `frodo security` to the end of the sentence
- * (a full stop that ends a word, or a semicolon), with the punctuation taken off every word.
+ * The mentions of a `frodo security` command in a text: from `frodo security` to the end of the sentence (a full
+ * stop that ends a word, or a semicolon) or to the next `frodo security`, with the punctuation taken off every
+ * word. A sentence that names two commands holds two mentions, and each one is judged on its own.
  */
 function mentionsOf(text) {
   const flat = text.replace(/\s+/g, ' ');
-  return [...flat.matchAll(/frodo security(?:[^.;]|\.(?=\S))*/g)].map(
-    (match) => ({
-      sentence: match[0],
-      tokens: match[0]
-        .split(' ')
-        .map((word) => word.replace(/[,.;:)]+$/g, ''))
-        .filter(Boolean),
-    })
-  );
+  return [
+    ...flat.matchAll(/frodo security(?:(?!frodo security)[^.;]|\.(?=\S))*/g),
+  ].map((match) => ({
+    sentence: match[0],
+    tokens: match[0]
+      .split(' ')
+      .map((word) => word.replace(/[,.;:)]+$/g, ''))
+      .filter(Boolean),
+  }));
 }
 
 let group;
@@ -210,13 +211,61 @@ describe('the notes of every command', () => {
       );
   });
 
-  it('say that accept needs a finding that the baseline holds, and that create comes first', () => {
+  it('say that scan and describe read the baseline file if there is one', () => {
+    for (const key of ['scan', 'describe'])
+      expect(helpAt(commands.get(key), '-h').replace(/\s+/g, ' ')).toContain(
+        'and the baseline file if there is one'
+      );
+  });
+
+  it('say that accept needs a finding that the baseline holds, from create or from update', () => {
     const text = helpAt(commands.get('baseline accept'), '-h').replace(
       /\s+/g,
       ' '
     );
     expect(text).toContain('must already be in the baseline');
-    expect(text).toContain('frodo security baseline create comes first');
+    expect(text).toContain(
+      'frodo security baseline create makes the baseline the first time'
+    );
+    expect(text).toContain(
+      'frodo security baseline update adds a finding that appeared later'
+    );
+    expect(text).toContain('For a reopened finding, run update first');
+    expect(text).not.toContain('create comes first');
+  });
+
+  it('say, wherever they send the reader to accept, that update comes before it', () => {
+    const text = (key) => helpAt(commands.get(key), '-h').replace(/\s+/g, ' ');
+    expect(text('baseline update')).toContain(
+      'run update first, then frodo security baseline accept'
+    );
+    for (const key of [
+      'scan',
+      'describe',
+      'baseline',
+      'baseline create',
+      'baseline accept',
+    ])
+      expect([
+        key,
+        text(key).includes('frodo security baseline update'),
+      ]).toEqual([key, true]);
+    expect(SECURITY_WORKFLOW_HELP).toContain(
+      'Run update first, then accept what'
+    );
+  });
+
+  it('say what update does to a new, a reopened and an acceptance that has not ended', () => {
+    const text = helpAt(commands.get('baseline update'), '-h').replace(
+      /\s+/g,
+      ' '
+    );
+    expect(text).toContain('A new finding becomes known');
+    expect(text).toContain(
+      'a reopened one becomes known and loses its acceptance'
+    );
+    expect(text).toContain('an acceptance that has not ended stays');
+    expect(text).not.toContain('Every finding of the scan becomes known');
   });
 
   it('put the notes after the description that the command had, and in no list of commands', () => {
@@ -462,7 +511,7 @@ describe('the page of docs', () => {
       scan.description(),
       ...scan.options.map((option) => option.description),
     ].join('\n');
-    const named = [...helpText.matchAll(/(?:[Ee]xit(?: code)?|code) (\d)/g)];
+    const named = [...helpText.matchAll(/(?:[Ee]xits?(?: code)?|code) (\d)/g)];
     expect(named.length).toBeGreaterThanOrEqual(3);
     for (const [, code] of named) expect(rows.has(code)).toBe(true);
     // the help says code 2 for a scan that looked at nothing, for a definition that is not loaded, and for
@@ -473,8 +522,25 @@ describe('the page of docs', () => {
     expect(rows.get('1')).toContain('--fail-on');
     expect(rows.get('0')).toContain('--fail-on');
     // every code that the prose of the page names is a row of its table
-    for (const [, code] of page().matchAll(/(?:exit(?: code)?|code) (\d)/gi))
-      expect(rows.has(code)).toBe(true);
+    const prose = page().replace(/^\| \d \|.*$/gm, '');
+    const codes = [...prose.matchAll(/(?:exits?(?: code)?|code) (\d)/gi)];
+    expect(codes.length).toBeGreaterThanOrEqual(5);
+    for (const [, code] of codes) expect(rows.has(code)).toBe(true);
+    // a code that the page names with the word "exits" is one that the help names: 1 for a finding
+    expect(prose).toContain(
+      'A scan exits 1 (see [Exit codes](#exit-codes)) for a'
+    );
+  });
+
+  it('says in the table of exit codes what --allow-failures does to each code', () => {
+    const rows = exitCodeRows(page());
+    for (const code of ['0', '1', '2'])
+      expect([code, rows.get(code).includes('--allow-failures')]).toEqual([
+        code,
+        true,
+      ]);
+    expect(rows.get('2')).toContain('no realm was scanned at all');
+    expect(rows.get('1')).toContain('the realms could not be listed');
   });
 
   it('says the same number of days as the help for how long an acceptance lasts', () => {
@@ -492,10 +558,177 @@ describe('the page of docs', () => {
     expect([...daysIn(page())]).toEqual(['90']);
   });
 
+  /** The rows of the table that follows the sentence that starts with `lead`, as status -> what it says. */
+  function tableAfter(markdown, lead) {
+    const rest = markdown.slice(markdown.indexOf(lead));
+    return new Map(
+      [
+        ...rest.split(/\n\n(?=\S)/)[1].matchAll(/^\| `(\w+)` \| (.*) \|$/gm),
+      ].map((match) => [match[1], match[2]])
+    );
+  }
+
+  it('says what update does with a finding of each status, as the library does', () => {
+    const update = tableAfter(
+      page(),
+      '`baseline update` writes the baseline from a new scan'
+    );
+    const words = new Map(
+      [
+        ...page().matchAll(
+          /^\| `(new|known|acknowledged|reopened|resolved)` \|/gm
+        ),
+      ].map((match) => [match[1], true])
+    );
+    expect([...update.keys()].sort()).toEqual([...words.keys()].sort());
+    expect(update.get('new')).toContain('adds it to the baseline');
+    expect(update.get('reopened')).toContain('drops its acknowledgement');
+    expect(update.get('known')).toContain('keeps it `known`');
+    expect(update.get('acknowledged')).toContain(
+      'keeps it `acknowledged`, with its acknowledgement'
+    );
+    expect(update.get('resolved')).toContain(
+      'unless you give `--prune`, which removes the resolved findings of the realms that were scanned'
+    );
+    // the old advice, that an update makes every finding known, is not on the page
+    expect(page()).not.toMatch(/makes every finding of the scan known/);
+  });
+
+  it('says that a resolved finding is counted and not printed, and a known one is printed', () => {
+    const text = page().replace(/\s+/g, ' ');
+    expect(text).toContain(
+      'A `resolved` finding is not printed: the scan only counts it'
+    );
+    expect(text).toContain(
+      '`known` and `acknowledged` findings are still printed, with their status'
+    );
+    for (const sentence of text.split(/(?<=[.;:])\s/))
+      if (/\bresolved\b/.test(sentence) && /\bprinted\b/.test(sentence))
+        expect(sentence).toMatch(/not printed|are still printed/);
+  });
+
+  it('puts update before accept, wherever the page tells the order', () => {
+    const text = page().replace(/\s+/g, ' ');
+    expect(text).toContain('run `update` first, then `accept`');
+    expect(text).toContain('run `baseline update` first');
+    expect(text).toContain('`create` refuses to replace a file');
+    expect(text).toContain(
+      'Then run `baseline update`, and after it `baseline accept`'
+    );
+    // the order that this page used to give, and that loses a decision
+    expect(text).not.toMatch(/update after that/i);
+    expect(text).not.toMatch(/accept or fix what you decided about/);
+    expect(text).not.toContain('so run `baseline create` first');
+  });
+
+  it('says only what holds for a repeated scan: only what is new or reopened makes it exit 1', () => {
+    const text = page().replace(/\s+/g, ' ');
+    expect(text).toContain(
+      'only a new or reopened one at or above `--fail-on` makes a repeated scan exit 1'
+    );
+    expect(text).not.toMatch(/fails? only on/);
+    expect(text).not.toContain('A finding that is in the baseline is `known`');
+  });
+
+  it('keeps the facts of the baseline file that the code decides', () => {
+    const text = page().replace(/\s+/g, ' ');
+    expect(text).toContain(
+      '`.frodo/security-scan/<connection alias>.baseline.json`'
+    );
+    expect(text).toContain(
+      '`baseline create` never replaces a file that exists'
+    );
+    expect(text).toContain(
+      'the finding is `reopened` the day after `--expires`'
+    );
+    expect(text).toContain('`Baseline metadata changed:`');
+    expect(text).toContain('without one it ends with exit code 1');
+    expect(text).toContain('`--expires` takes a day as `YYYY-MM-DD`');
+    // an example date goes stale: the page gives the form, not a day
+    expect(text).not.toMatch(/--expires 20\d\d-/);
+  });
+
+  it('says in its table what each command reads and writes, as the help of the command does', () => {
+    const section = page().split(/^## What each command reads and writes$/m)[1];
+    const rows = new Map(
+      [
+        ...section.matchAll(
+          /^\| `frodo security ([a-z ]+)` \| (.*) \| (.*) \|$/gm
+        ),
+      ].map((match) => [match[1], { reads: match[2], writes: match[3] }])
+    );
+    expect([...rows.keys()].sort()).toEqual(
+      SECURITY_COMMAND_KEYS.filter(
+        (key) => !['security', 'baseline', 'checks'].includes(key)
+      ).sort()
+    );
+    for (const [key, row] of rows) {
+      const help = helpAt(commands.get(key), '-h').replace(/\s+/g, ' ');
+      expect([key, row.writes.startsWith('the baseline file')]).toEqual([
+        key,
+        help.includes(SECURITY_WRITES_BASELINE),
+      ]);
+      expect([key, row.reads.includes('the tenant')]).toEqual([
+        key,
+        /Reads the tenant/.test(help),
+      ]);
+    }
+    // the baseline file is read by the commands that compare, update or accept, and by describe
+    for (const key of [
+      'scan',
+      'describe',
+      'baseline update',
+      'baseline diff',
+      'baseline accept',
+    ])
+      expect([key, rows.get(key).reads.includes('the baseline file')]).toEqual([
+        key,
+        true,
+      ]);
+    expect(rows.get('baseline create').reads).not.toContain('baseline file');
+    expect(rows.get('describe').reads).toContain(
+      'the baseline file if there is one'
+    );
+  });
+
+  it('says wherever it tells the order that accept works only on a finding that the baseline holds', () => {
+    const text = page().replace(/\s+/g, ' ');
+    expect(
+      text.match(
+        /works only on a finding that the baseline (?:already )?holds/g
+      ).length
+    ).toBeGreaterThanOrEqual(4);
+  });
+
+  it('is linked from the frodo security row of the README', () => {
+    const row = fs
+      .readFileSync(`${root}.github/README.md`, 'utf8')
+      .split('\n')
+      .find((line) => line.startsWith('| `frodo security`'));
+    expect(row).toContain(`](../${docsPath})`);
+  });
+
   it('says that the commands are experimental, and says what a first scan does', () => {
     const text = page();
     expect(text).toMatch(/experimental/);
     expect(text).toContain('reports every finding as `new`');
     expect(text).toContain('No baseline at <file>: every finding is new');
+    // the exit code of a first scan: the condition is named, for a failed realm and the login as well
+    const flat = text.replace(/\s+/g, ' ');
+    expect(flat).toContain(
+      'The exit code is 1 when a new finding is at or above `--fail-on` (or, as for any scan, when a realm could not be scanned or the login failed), 2 when the coverage was incomplete'
+    );
+    expect(flat).toContain('which is `high` unless you say otherwise');
+  });
+
+  it('says what baseline diff prints and what its metadata lines name', () => {
+    const text = page().replace(/\s+/g, ' ');
+    expect(text).toContain('prints the same report, not a list of changes');
+    expect(text).toContain(
+      'a catalogue layer that the baseline recorded (the bundled catalogue or one of your own)'
+    );
+    expect(text).toContain(
+      'or when the policy is not the one that made the baseline'
+    );
   });
 });
