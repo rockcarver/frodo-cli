@@ -1,4 +1,8 @@
-import { frodo, type FileSetReader } from '@rockcarver/frodo-lib';
+import {
+  frodo,
+  type FileSetReader,
+  type PushOutcome,
+} from '@rockcarver/frodo-lib';
 import {
   pullToFolder,
   pushIntoFolder,
@@ -44,15 +48,30 @@ const SCHEMA_FOLDER = new RegExp(`^${MANAGED_FOLDER}/([^/]+)/schema$`);
 const NOTHING_TO_PUSH =
   'The managed-objects folder holds no managed object: nothing was sent, because pushing it would write an empty list of managed objects to the tenant.';
 
-/** The name of an outcome of the library that is the write of one schema file: `<type>/schema/<file>`. */
-const SCHEMA_FILE_OUTCOME = /\/schema\/[^/]*$/;
-
 /**
  * The run of a push. `--allow-failures` forgives a schema file that could not be written, as it did before the library did the
  * push, and nothing else: a type that could not be written, or that was not sent because another folder or file cannot be used,
  * ends the command with exit code 1 whatever the option says, as it did (a failure that the others depend on).
+ *
+ * Which outcomes are schema files is decided from the order of the outcomes of the library, never from the text of a name, which
+ * a type can spell too (a type in a folder named `schema` has the outcome `managed-objects/schema/schema.json`): the library gives
+ * one outcome for each folder of the types, in the order of the folders, and then one for each schema file, whose id is
+ * `<type>/schema/<file>`. An outcome is a schema file only when both are so; any other is a failure that the others depend on.
  */
 class ManagedObjectsPushRun extends OperationRun {
+  private readonly schemaFiles = new Set<string>();
+
+  /**
+   * Remembers which outcomes of the library are the writes of schema files.
+   * @param {PushOutcome[]} outcomes what the library gave
+   * @param {number} folders how many folders of the types the library was given to read
+   */
+  noteSchemaFiles(outcomes: PushOutcome[], folders: number): void {
+    for (const { id } of outcomes.slice(folders)) {
+      if (id.includes('/schema/')) this.schemaFiles.add(printable(id));
+    }
+  }
+
   override recordFailure(
     name: string,
     error?: unknown,
@@ -60,7 +79,7 @@ class ManagedObjectsPushRun extends OperationRun {
   ): void {
     super.recordFailure(name, error, {
       ...settings,
-      dependent: settings.dependent || !SCHEMA_FILE_OUTCOME.test(name),
+      dependent: settings.dependent || !this.schemaFiles.has(name),
     });
   }
 }
@@ -159,6 +178,29 @@ function sayingWhatSchemaFoldersIgnore(reader: FileSetReader): FileSetReader {
 }
 
 /**
+ * The reader of a push with one addition for the library: it is told how many folders of the types it lists, so that the run
+ * can tell the outcomes of the folders from those of the schema files (see {@link ManagedObjectsPushRun}).
+ * @param {FileSetReader} reader the reader that the library is given
+ * @param {(folders: number) => void} listed called with the number of folders that the listing of the types holds
+ * @returns {FileSetReader} the reader for the library
+ */
+function countingFolders(
+  reader: FileSetReader,
+  listed: (folders: number) => void
+): FileSetReader {
+  return {
+    readFile: (setPath) => reader.readFile(setPath),
+    listDirectory: async (setPath) => {
+      const entries = await reader.listDirectory(setPath);
+      if (setPath === MANAGED_FOLDER && entries !== undefined) {
+        listed(entries.filter((entry) => entry.isDirectory).length);
+      }
+      return entries;
+    },
+  };
+}
+
+/**
  * Import IDM managed objects from fr-config-manager format, and the custom relationship schemas in the `schema` folder of each of
  * them (the files that a pull with custom relationships writes).
  * Without a name the folder REPLACES the configuration of the tenant: a type that the folder lacks is deleted, as this command has
@@ -223,10 +265,15 @@ export async function configManagerImportManagedObjects(
             ),
         }
       );
-      return frodo.idm.managed.schema.pushManagedObjectsConfig(
-        sayingWhatSchemaFoldersIgnore(narrowed),
+      let folders = 0;
+      const outcomes = await frodo.idm.managed.schema.pushManagedObjectsConfig(
+        countingFolders(sayingWhatSchemaFoldersIgnore(narrowed), (listed) => {
+          folders = listed;
+        }),
         !objectName
       );
+      run.noteSchemaFiles(outcomes, folders);
+      return outcomes;
     },
     'managed objects',
     run

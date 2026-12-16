@@ -6165,6 +6165,1176 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its file is not JSON, the whole folder, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  Error parsing JSON from managed-objects/schema/schema.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 1 managed object failed:
+  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its file is not JSON, the whole folder, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its file is not JSON, the whole folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  Error parsing JSON from managed-objects/schema/schema.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 1 managed object failed:
+  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its file is not JSON, the whole folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its script file is not there, the whole folder, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  The file of the script in "onCreate" does not exist.
+1 of 1 managed object failed:
+  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its script file is not there, the whole folder, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/schema/schema.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its script file is not there, the whole folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  The file of the script in "onCreate" does not exist.
+1 of 1 managed object failed:
+  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema is the only type, its script file is not there, the whole folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/schema/schema.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, a schema file of it is not JSON, that type is named, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing schema/schema/schema.schema.manager.json
+  Error parsing JSON from managed-objects/schema/schema/schema.schema.manager.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 2 managed objects failed:
+  - schema/schema/schema.schema.manager.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+The exit code stays 0 because --allow-failures was given.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, a schema file of it is not JSON, that type is named, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #72ef2bb973": {
+        "_id": "managed",
+        "objects": [
+          {
+            "actions": {
+              "plain": {
+                "flag": true,
+              },
+              "sendMail": {
+                "source": "logger.info("mail");
+",
+                "type": "text/javascript",
+              },
+            },
+            "name": "alpha_user",
+            "note": "a plain member",
+            "onCreate": {
+              "source": "logger.info("create");
+",
+              "type": "text/javascript",
+            },
+            "onUpdate": {
+              "source": "logger.info("update");
+",
+              "type": "text/javascript",
+            },
+            "postCreate": {
+              "source": "logger.info("post create");",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+                "userName",
+                "manager",
+                "reports",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+                "manager": {
+                  "title": "Manager",
+                  "type": "relationship",
+                },
+                "reports": {
+                  "title": "Reports",
+                  "type": "relationship",
+                },
+                "userName": {
+                  "onRetrieve": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onStore": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onValidate": {
+                    "source": "return true;
+",
+                    "type": "text/javascript",
+                  },
+                  "type": "string",
+                },
+              },
+              "required": [
+                "userName",
+              ],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_role",
+            "note": "a role",
+            "onDelete": {
+              "source": "// none
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_group",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "teammember",
+            "note": "a system type",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "schema",
+            "onCreate": {
+              "source": "logger.info("schema");
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #72ef2bb973",
+  ],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+    "managed-objects/schema/schema/schema.schema.manager.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, another type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+The file managed-objects/schema/schema.json cannot be read as the JSON of a managed object, and the managed object that was named is in another file, so it was left alone.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, another type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #e1ca30ddb4": {
+        "_id": "managed",
+        "objects": [
+          {
+            "actions": {
+              "plain": {
+                "flag": true,
+              },
+              "sendMail": {
+                "source": "logger.info("mail");
+",
+                "type": "text/javascript",
+              },
+            },
+            "name": "alpha_user",
+            "note": "a plain member",
+            "onCreate": {
+              "source": "logger.info("create");
+",
+              "type": "text/javascript",
+            },
+            "onUpdate": {
+              "source": "logger.info("update");
+",
+              "type": "text/javascript",
+            },
+            "postCreate": {
+              "source": "logger.info("post create");",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+                "userName",
+                "manager",
+                "reports",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+                "manager": {
+                  "title": "Manager",
+                  "type": "relationship",
+                },
+                "reports": {
+                  "title": "Reports",
+                  "type": "relationship",
+                },
+                "userName": {
+                  "onRetrieve": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onStore": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onValidate": {
+                    "source": "return true;
+",
+                    "type": "text/javascript",
+                  },
+                  "type": "string",
+                },
+              },
+              "required": [
+                "userName",
+              ],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_role",
+            "note": "a role",
+            "onDelete": {
+              "source": "// none
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_group",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "teammember",
+            "note": "a system type",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #e1ca30ddb4",
+  ],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, that type is named, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  Error parsing JSON from managed-objects/schema/schema.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 1 managed object failed:
+  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, that type is named, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, that type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  Error parsing JSON from managed-objects/schema/schema.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+1 of 1 managed object failed:
+  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, that type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, the whole folder, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  Error parsing JSON from managed-objects/schema/schema.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+3 of 3 managed objects failed:
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, the whole folder, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, the whole folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  Error parsing JSON from managed-objects/schema/schema.json
+    The text is not valid JSON at position 2, counted in the text after its placeholders are filled.
+3 of 3 managed objects failed:
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - managed-objects/schema/schema.json: The text is not valid JSON at position 2, counted in the text after its placeholders are filled.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its file is not JSON, the whole folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, that type is named, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  The file of the script in "onCreate" does not exist.
+1 of 1 managed object failed:
+  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, that type is named, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, that type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  The file of the script in "onCreate" does not exist.
+1 of 1 managed object failed:
+  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, that type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, the whole folder, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  The file of the script in "onCreate" does not exist.
+3 of 3 managed objects failed:
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, the whole folder, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, the whole folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing managed-objects/schema/schema.json
+  The file of the script in "onCreate" does not exist.
+3 of 3 managed objects failed:
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - managed-objects/schema/schema.json: The file of the script in "onCreate" does not exist.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, its script file is not there, the whole folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, that type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, that type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #72ef2bb973": {
+        "_id": "managed",
+        "objects": [
+          {
+            "actions": {
+              "plain": {
+                "flag": true,
+              },
+              "sendMail": {
+                "source": "logger.info("mail");
+",
+                "type": "text/javascript",
+              },
+            },
+            "name": "alpha_user",
+            "note": "a plain member",
+            "onCreate": {
+              "source": "logger.info("create");
+",
+              "type": "text/javascript",
+            },
+            "onUpdate": {
+              "source": "logger.info("update");
+",
+              "type": "text/javascript",
+            },
+            "postCreate": {
+              "source": "logger.info("post create");",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+                "userName",
+                "manager",
+                "reports",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+                "manager": {
+                  "title": "Manager",
+                  "type": "relationship",
+                },
+                "reports": {
+                  "title": "Reports",
+                  "type": "relationship",
+                },
+                "userName": {
+                  "onRetrieve": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onStore": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onValidate": {
+                    "source": "return true;
+",
+                    "type": "text/javascript",
+                  },
+                  "type": "string",
+                },
+              },
+              "required": [
+                "userName",
+              ],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_role",
+            "note": "a role",
+            "onDelete": {
+              "source": "// none
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_group",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "teammember",
+            "note": "a system type",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "schema",
+            "onCreate": {
+              "source": "logger.info("schema");
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #72ef2bb973",
+  ],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, the whole folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose folder is named schema, the whole folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #1d9a86bad3": {
+        "_id": "managed",
+        "objects": [
+          {
+            "name": "alpha_role",
+            "note": "a role",
+            "onDelete": {
+              "source": "// none
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "actions": {
+              "plain": {
+                "flag": true,
+              },
+              "sendMail": {
+                "source": "logger.info("mail");
+",
+                "type": "text/javascript",
+              },
+            },
+            "name": "alpha_user",
+            "note": "a plain member",
+            "onCreate": {
+              "source": "logger.info("create");
+",
+              "type": "text/javascript",
+            },
+            "onUpdate": {
+              "source": "logger.info("update");
+",
+              "type": "text/javascript",
+            },
+            "postCreate": {
+              "source": "logger.info("post create");",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+                "userName",
+                "manager",
+                "reports",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+                "manager": {
+                  "title": "Manager",
+                  "type": "relationship",
+                },
+                "reports": {
+                  "title": "Reports",
+                  "type": "relationship",
+                },
+                "userName": {
+                  "onRetrieve": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onStore": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onValidate": {
+                    "source": "return true;
+",
+                    "type": "text/javascript",
+                  },
+                  "type": "string",
+                },
+              },
+              "required": [
+                "userName",
+              ],
+              "type": "object",
+            },
+          },
+          {
+            "name": "schema",
+            "onCreate": {
+              "source": "logger.info("schema");
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "requests": [
+    "PUT /openidm/config/managed #1d9a86bad3",
+  ],
+  "untouched": [
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+    "managed-objects/schema/schema.json",
+    "managed-objects/schema/schema.onCreate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose name ends in schema is the only type, its script file is not there, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_schema/alpha_schema.json
+  The file of the script in "onCreate" does not exist.
+1 of 1 managed object failed:
+  - managed-objects/alpha_schema/alpha_schema.json: The file of the script in "onCreate" does not exist.
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose name ends in schema is the only type, its script file is not there, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_schema/alpha_schema.json",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a type whose name is longer than a name of a file may be, in a folder of a shortened name, the whole folder: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",

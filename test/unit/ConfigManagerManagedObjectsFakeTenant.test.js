@@ -630,6 +630,31 @@ const groupWithHook = (file) => ({
   ),
 });
 
+/** A type whose folder is named `schema`, as the folder of the custom relationship schemas of a type is. */
+const schemaType = () =>
+  managed('schema', { onCreate: script('logger.info("schema");\n') });
+const withSchemaType = { ...everything, ...filesOf(schemaType()) };
+const withoutItsScript = Object.fromEntries(
+  Object.entries(withSchemaType).filter(
+    ([file]) => !file.endsWith('schema.onCreate.js')
+  )
+);
+const withBrokenSchemaType = {
+  ...withSchemaType,
+  'managed-objects/schema/schema.json': '{ not json',
+};
+/** The folder of the types holds that one type and no other: nothing else fails with it when it fails. */
+const onlySchemaType = filesOf(schemaType());
+const onlySchemaTypeBroken = {
+  ...onlySchemaType,
+  'managed-objects/schema/schema.json': '{ not json',
+};
+const onlySchemaTypeWithoutItsScript = Object.fromEntries(
+  Object.entries(onlySchemaType).filter(
+    ([file]) => !file.endsWith('schema.onCreate.js')
+  )
+);
+
 add(
   {
     id: 'managed-objects push: the whole folder, the tenant holds a type that the folder lacks',
@@ -1052,6 +1077,100 @@ add(
       ),
       'managed-objects/alpha_group/create.js': 'fromfile();\n',
     },
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, the whole folder',
+    args: ['push', 'managed-objects'],
+    files: withSchemaType,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, that type is named',
+    args: ['push', 'managed-objects', '-i', 'schema'],
+    files: withSchemaType,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, its file is not JSON, the whole folder',
+    args: ['push', 'managed-objects'],
+    files: withBrokenSchemaType,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, its file is not JSON, the whole folder, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
+    files: withBrokenSchemaType,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, its file is not JSON, that type is named',
+    args: ['push', 'managed-objects', '-i', 'schema'],
+    files: withBrokenSchemaType,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, its file is not JSON, that type is named, with --allow-failures',
+    args: ['push', 'managed-objects', '-i', 'schema', '--allow-failures'],
+    files: withBrokenSchemaType,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, its file is not JSON, another type is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_role'],
+    files: withBrokenSchemaType,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema is the only type, its file is not JSON, the whole folder',
+    args: ['push', 'managed-objects'],
+    files: onlySchemaTypeBroken,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema is the only type, its file is not JSON, the whole folder, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
+    files: onlySchemaTypeBroken,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema is the only type, its script file is not there, the whole folder',
+    args: ['push', 'managed-objects'],
+    files: onlySchemaTypeWithoutItsScript,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema is the only type, its script file is not there, the whole folder, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
+    files: onlySchemaTypeWithoutItsScript,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, its script file is not there, the whole folder',
+    args: ['push', 'managed-objects'],
+    files: withoutItsScript,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, its script file is not there, the whole folder, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
+    files: withoutItsScript,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, its script file is not there, that type is named',
+    args: ['push', 'managed-objects', '-i', 'schema'],
+    files: withoutItsScript,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, its script file is not there, that type is named, with --allow-failures',
+    args: ['push', 'managed-objects', '-i', 'schema', '--allow-failures'],
+    files: withoutItsScript,
+  },
+  {
+    id: 'managed-objects push: a type whose folder is named schema, a schema file of it is not JSON, that type is named, with --allow-failures',
+    args: ['push', 'managed-objects', '-i', 'schema', '--allow-failures'],
+    files: {
+      ...withSchemaType,
+      'managed-objects/schema/schema/schema.schema.manager.json': '{ not json',
+    },
+  },
+  {
+    id: 'managed-objects push: a type whose name ends in schema is the only type, its script file is not there, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
+    files: Object.fromEntries(
+      Object.entries(
+        filesOf(
+          managed('alpha_schema', { onCreate: script('logger.info("x");\n') })
+        )
+      ).filter(([file]) => !file.endsWith('alpha_schema.onCreate.js'))
+    ),
   },
   {
     id: 'managed-objects push: the custom relationship schemas of every type',
