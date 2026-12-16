@@ -772,6 +772,22 @@ add(
     files: { ...everything, 'managed-objects/alpha_empty/notes.txt': 'x\n' },
   },
   {
+    id: 'managed-objects push: one type, another folder of the types holds no file of the type, with --allow-failures',
+    args: ['push', 'managed-objects', '-i', 'alpha_role', '--allow-failures'],
+    files: { ...everything, 'managed-objects/alpha_empty/notes.txt': 'x\n' },
+  },
+  {
+    id: 'managed-objects push: one type that the folder lacks, another folder of the types holds no file of the type',
+    args: ['push', 'managed-objects', '-i', 'alpha_nothing'],
+    files: { ...everything, 'managed-objects/alpha_empty/notes.txt': 'x\n' },
+  },
+  {
+    id: 'managed-objects push: one type, a folder of the types is empty',
+    args: ['push', 'managed-objects', '-i', 'alpha_role'],
+    files: { ...everything },
+    dirs: ['managed-objects/alpha_empty'],
+  },
+  {
     id: 'managed-objects push: a file of a type is not JSON, the whole folder',
     args: ['push', 'managed-objects'],
     files: {

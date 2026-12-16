@@ -1,5 +1,6 @@
 import {
   frodo,
+  type FileSetEntry,
   type FileSetReader,
   type PushOutcome,
 } from '@rockcarver/frodo-lib';
@@ -201,6 +202,41 @@ function countingFolders(
 }
 
 /**
+ * The reader of a push that names one type: a folder that holds no file of its name is not listed, and `left` tells which. The
+ * library lists every folder of the types and fails one without its file, which would end the push of one type with exit code 1
+ * for a folder that has nothing to do with it (the whole push still fails it, as it always did). A file that cannot be read is
+ * not "not there": that folder stays in the listing, and the library fails it.
+ * @param {FileSetReader} reader the reader of the working directory
+ * @param {string[]} left where the paths of the files that are not there are told
+ * @returns {FileSetReader} the reader for the narrowing of the push
+ */
+function leavingFoldersWithoutTheirFile(
+  reader: FileSetReader,
+  left: string[]
+): FileSetReader {
+  return {
+    readFile: (setPath) => reader.readFile(setPath),
+    listDirectory: async (setPath) => {
+      const entries = await reader.listDirectory(setPath);
+      if (setPath !== MANAGED_FOLDER || entries === undefined) return entries;
+      const kept: FileSetEntry[] = [];
+      for (const entry of entries) {
+        if (entry.isDirectory) {
+          const file = `${MANAGED_FOLDER}/${entry.name}/${entry.name}.json`;
+          const text = await reader.readFile(file).catch(() => '');
+          if (text === undefined) {
+            left.push(file);
+            continue;
+          }
+        }
+        kept.push(entry);
+      }
+      return kept;
+    },
+  };
+}
+
+/**
  * Import IDM managed objects from fr-config-manager format, and the custom relationship schemas in the `schema` folder of each of
  * them (the files that a pull with custom relationships writes).
  * Without a name the folder REPLACES the configuration of the tenant: a type that the folder lacks is deleted, as this command has
@@ -221,6 +257,7 @@ export async function configManagerImportManagedObjects(
     allowFailures,
   });
   const seen = nothingSeen();
+  const withoutFile: string[] = [];
   let folderIs: 'missing' | 'empty' | undefined;
   let notFoundWords = '';
   if (objectName) {
@@ -243,7 +280,9 @@ export async function configManagerImportManagedObjects(
       else if (listing.length === 0 && !objectName) folderIs = 'empty';
       if (folderIs) return [];
       const narrowed = readerOfObjectFolders(
-        reader,
+        objectName
+          ? leavingFoldersWithoutTheirFile(reader, withoutFile)
+          : reader,
         MANAGED_FOLDER,
         objectName
           ? (type) => {
@@ -292,6 +331,14 @@ export async function configManagerImportManagedObjects(
   }
   for (const left of seen.leftOut) {
     printMessage(leftAloneWords(printable(left), 'managed object'), 'warn');
+  }
+  if (seen.found) {
+    for (const file of withoutFile) {
+      printMessage(
+        `The file ${printable(file)} is not there, so its folder was left alone: a push of one managed object does not read the folders of the others.`,
+        'warn'
+      );
+    }
   }
   // a folder that could not be read may have been the named one: its failure says so
   if (objectName && (folderIs || (!seen.found && !run.hasFailures))) {
