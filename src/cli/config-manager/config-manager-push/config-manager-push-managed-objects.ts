@@ -16,6 +16,13 @@ const deploymentTypes = [
   FORGEOPS_DEPLOYMENT_TYPE_KEY,
 ];
 
+/**
+ * What the push does that the shared help of `--allow-failures` and `--allow-unresolved-esv` ("the other items still run") does not say
+ * of it. A push without `-i` is one request for the whole folder, as the push of the connector mappings is for its folder.
+ */
+const WHAT_THE_PUSH_DOES =
+  'Without -i the whole folder is sent in one request that replaces the managed configuration of the tenant: the types that the folder lacks are deleted, and when one type or file cannot be used or is refused (for an ESV placeholder, for example) nothing is sent and the command exits with code 1, so the other items do not run and --allow-failures does not change that. With -i only that type is merged into the configuration, and --allow-failures keeps exit code 0 only when a custom relationship schema file fails after its type was written.';
+
 export default function setup() {
   const program = new FrodoCommand(
     'frodo config push managed-objects',
@@ -24,8 +31,10 @@ export default function setup() {
   );
 
   program
+    // the list of the group shows the short text, not the paragraph below it
+    .summary('Import managed objects and their custom relationship schemas.')
     .description(
-      'Import managed objects and their custom relationship schemas.'
+      `Import managed objects and their custom relationship schemas.\n\n${WHAT_THE_PUSH_DOES}`
     )
     .addOption(
       selectorOption(
