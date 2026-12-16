@@ -27,11 +27,14 @@ const root = path.resolve(
   '../..'
 );
 
-/** The modules that push what a tree holds: every module of the folder, and the application modules. */
+/** The modules that push what a tree holds: every module of the folder, the application modules, and the refusal of a reference that leaves a folder, which every push of a type with a folder for each object shares. */
 function modulesOfPush() {
   const folders = [
     ['src/configManagerOps', () => true],
-    ['src/ops', (name) => /^Application.*\.ts$/.test(name)],
+    [
+      'src/ops',
+      (name) => /^Application.*\.ts$|^ObjectFolderNarrowing\.ts$/.test(name),
+    ],
   ];
   return folders.flatMap(([folder, wanted]) =>
     fs
@@ -389,8 +392,11 @@ describe('the reads of a file reference in the push code of the config tree', ()
  */
 const PLACES = {
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': {
-    referencedFilePath: 2, // S1 (the script of a mapping that an application owns), and S1 and S2 of `push connector-mappings` (`whyReferenceLeavesFolder`: the scripts are the library's push now, the refusal of a reference that leaves the folder is the CLI's)
+    referencedFilePath: 1, // S1 (the script of a mapping that an application owns); S1 and S2 of `push connector-mappings` and S3 of `push managed-objects` are the library's push now, and the CLI refuses a reference that leaves the folder before the library reads it (`whyReferenceLeavesFolder`, below)
     objectFilePath: 1, // the file of a mapping that an application owns (S19); the selector (-i) of `push connector-mappings` is the `name` that a file holds
+  },
+  'src/ops/ObjectFolderNarrowing.ts': {
+    referencedFilePath: 1, // S1 and S2 of `push connector-mappings`, S3 of `push managed-objects`: the refusal of a reference that leaves the folder of the object (`whyReferenceLeavesFolder`)
   },
   'src/configManagerOps/FrConfigManagedObjectsOps.ts': {
     objectFilePath: 1, // the file that a named object is looked for in, for the words of `push managed-objects -i` when it is not there

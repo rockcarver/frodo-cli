@@ -313,7 +313,7 @@ add(
   {
     id: 'managed-objects pull: a name that holds a bidirectional control and a line separator',
     args: ['pull', 'managed-objects'],
-    world: worldOf([managed('alpha‮role x'), alphaRole()]),
+    world: worldOf([managed('alpha\u202erole\u2028x'), alphaRole()]),
   },
   {
     id: 'managed-objects pull: a name that holds a percent sign and a space',
@@ -597,6 +597,38 @@ const withSchemas = {
   ...filesOf(alphaUser(), { schemas: userSchemas }),
   ...filesOf(alphaRole()),
 };
+
+/** The files of `everything` and a type `alpha_group` whose script `onCreate` is the file `file`, and the other files given. */
+const groupWithScript = (file, more = {}) => ({
+  ...everything,
+  'managed-objects/alpha_group/alpha_group.json': json(
+    managed('alpha_group', {
+      onCreate: { type: 'text/javascript', file },
+    })
+  ),
+  ...more,
+});
+
+/** The same, with the file in the hook of a property and not in a member of the type. */
+const groupWithHook = (file) => ({
+  ...everything,
+  'managed-objects/alpha_group/alpha_group.json': json(
+    managed('alpha_group', {
+      schema: {
+        order: ['_id', 'userName'],
+        properties: {
+          _id: { type: 'string', viewable: false },
+          userName: {
+            type: 'string',
+            onStore: { type: 'text/javascript', file },
+          },
+        },
+        required: [],
+        type: 'object',
+      },
+    })
+  ),
+});
 
 add(
   {
@@ -916,6 +948,93 @@ add(
         })
       ),
     },
+  },
+  {
+    id: 'managed-objects push: a script that names a file outside of the folder, that type is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_group'],
+    files: groupWithScript('../../outside.js'),
+    outside: { 'outside.js': 'return "outside";\n' },
+  },
+  {
+    id: 'managed-objects push: a script that names a file outside of the folder, another type is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_role'],
+    files: groupWithScript('../../outside.js'),
+    outside: { 'outside.js': 'return "outside";\n' },
+  },
+  {
+    id: 'managed-objects push: a script that names a file outside of the folder, with --allow-failures',
+    args: ['push', 'managed-objects', '--allow-failures'],
+    files: groupWithScript('../../outside.js'),
+    outside: { 'outside.js': 'return "outside";\n' },
+  },
+  {
+    id: 'managed-objects push: a script that names the file of another type by a path that goes up',
+    args: ['push', 'managed-objects'],
+    files: groupWithScript('../alpha_role/alpha_role.onDelete.js'),
+  },
+  {
+    id: 'managed-objects push: a script that names a file outside of the folder by a backslash',
+    args: ['push', 'managed-objects'],
+    files: groupWithScript('..\\..\\outside.js'),
+    outside: { 'outside.js': 'return "outside";\n' },
+  },
+  {
+    id: 'managed-objects push: a script that names a file outside of the folder by a backslash, that type is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_group'],
+    files: groupWithScript('..\\..\\outside.js'),
+    outside: { 'outside.js': 'return "outside";\n' },
+  },
+  {
+    id: 'managed-objects push: a script that names a file by a drive letter',
+    args: ['push', 'managed-objects'],
+    files: groupWithScript('C:\\outside.js'),
+  },
+  {
+    id: 'managed-objects push: a script that names a file by a drive letter, that type is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_group'],
+    files: groupWithScript('C:\\outside.js'),
+  },
+  {
+    id: 'managed-objects push: a script that names a file by an absolute path, that type is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_group'],
+    files: groupWithScript('/etc/hosts'),
+  },
+  {
+    id: 'managed-objects push: a script that names a file that holds a control character',
+    args: ['push', 'managed-objects'],
+    files: groupWithScript('create\u001b[2K.js'),
+  },
+  {
+    id: 'managed-objects push: the hook of a property names a file outside of the folder',
+    args: ['push', 'managed-objects'],
+    files: groupWithHook('../../../etc/passwd'),
+  },
+  {
+    id: 'managed-objects push: the hook of a property names a file outside of the folder, that type is named',
+    args: ['push', 'managed-objects', '-i', 'alpha_group'],
+    files: groupWithHook('../../../etc/passwd'),
+  },
+  {
+    id: 'managed-objects push: the script of an action names a file outside of the folder',
+    args: ['push', 'managed-objects'],
+    files: {
+      ...everything,
+      'managed-objects/alpha_group/alpha_group.json': json(
+        managed('alpha_group', {
+          actions: {
+            sendMail: { type: 'text/javascript', file: '../../outside.js' },
+          },
+        })
+      ),
+    },
+    outside: { 'outside.js': 'return "outside";\n' },
+  },
+  {
+    id: 'managed-objects push: a script that names a file of its own folder, with a dot and a slash',
+    args: ['push', 'managed-objects'],
+    files: groupWithScript('./scripts/create.js', {
+      'managed-objects/alpha_group/scripts/create.js': 'return 1;\n',
+    }),
   },
   {
     id: 'managed-objects push: a script that holds its source and a file',

@@ -5210,24 +5210,184 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by a drive letter, that type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference 'C:\\outside.js' must stay inside the config folder.
+1 of 1 managed object failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference 'C:\\outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by a drive letter, that type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by a drive letter: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference 'C:\\outside.js' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference 'C:\\outside.js' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by a drive letter: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by an absolute path, that type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '/etc/hosts' must stay inside the config folder.
+1 of 1 managed object failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '/etc/hosts' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by an absolute path, that type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by an absolute path: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '/etc/hosts' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '/etc/hosts' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file by an absolute path: what the tenant and the tree saw 1`] = `
 {
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file of its own folder, with a dot and a slash: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file of its own folder, with a dot and a slash: what the tenant and the tree saw 1`] = `
+{
   "bodies": [
     {
-      "PUT /openidm/config/managed #227790a027": {
+      "PUT /openidm/config/managed #f62c666dfa": {
         "_id": "managed",
         "objects": [
           {
             "name": "alpha_group",
             "onCreate": {
-              "file": "/etc/hosts",
+              "file": "./scripts/create.js",
               "type": "text/javascript",
             },
             "schema": {
@@ -5345,8 +5505,358 @@ exports[`config pull and push of the managed objects against a fake tenant manag
   "code": 0,
   "emptyFolders": [],
   "requests": [
-    "PUT /openidm/config/managed #227790a027",
+    "PUT /openidm/config/managed #f62c666dfa",
   ],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_group/scripts/create.js",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder by a backslash, that type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '..\\..\\outside.js' must stay inside the config folder.
+1 of 1 managed object failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '..\\..\\outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder by a backslash, that type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside.js": "return "outside";
+",
+  },
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder by a backslash: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '..\\..\\outside.js' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '..\\..\\outside.js' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder by a backslash: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside.js": "return "outside";
+",
+  },
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder, another type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder, another type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [
+    {
+      "PUT /openidm/config/managed #e1ca30ddb4": {
+        "_id": "managed",
+        "objects": [
+          {
+            "actions": {
+              "plain": {
+                "flag": true,
+              },
+              "sendMail": {
+                "source": "logger.info("mail");
+",
+                "type": "text/javascript",
+              },
+            },
+            "name": "alpha_user",
+            "note": "a plain member",
+            "onCreate": {
+              "source": "logger.info("create");
+",
+              "type": "text/javascript",
+            },
+            "onUpdate": {
+              "source": "logger.info("update");
+",
+              "type": "text/javascript",
+            },
+            "postCreate": {
+              "source": "logger.info("post create");",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+                "userName",
+                "manager",
+                "reports",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+                "manager": {
+                  "title": "Manager",
+                  "type": "relationship",
+                },
+                "reports": {
+                  "title": "Reports",
+                  "type": "relationship",
+                },
+                "userName": {
+                  "onRetrieve": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onStore": {
+                    "source": "return value;
+",
+                    "type": "text/javascript",
+                  },
+                  "onValidate": {
+                    "source": "return true;
+",
+                    "type": "text/javascript",
+                  },
+                  "type": "string",
+                },
+              },
+              "required": [
+                "userName",
+              ],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_role",
+            "note": "a role",
+            "onDelete": {
+              "source": "// none
+",
+              "type": "text/javascript",
+            },
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "alpha_group",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+          {
+            "name": "teammember",
+            "note": "a system type",
+            "schema": {
+              "order": [
+                "_id",
+              ],
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "viewable": false,
+                },
+              },
+              "required": [],
+              "type": "object",
+            },
+          },
+        ],
+      },
+    },
+  ],
+  "code": 0,
+  "emptyFolders": [],
+  "outside": {
+    "outside.js": "return "outside";
+",
+  },
+  "requests": [
+    "GET /openidm/config/managed",
+    "PUT /openidm/config/managed #e1ca30ddb4",
+  ],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder, that type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '../../outside.js' must stay inside the config folder.
+1 of 1 managed object failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder, that type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside.js": "return "outside";
+",
+  },
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder, with --allow-failures: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '../../outside.js' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+The run stopped because a managed object that the others depend on failed; --allow-failures does not apply to that.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder, with --allow-failures: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside.js": "return "outside";
+",
+  },
+  "requests": [],
   "untouched": [
     "managed-objects/alpha_group/alpha_group.json",
     "managed-objects/alpha_role/alpha_role.json",
@@ -5366,145 +5876,79 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder: what the command printed 1`] = `
 {
-  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '../../outside.js' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
   "stdout": "",
 }
 `;
 
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file outside of the folder: what the tenant and the tree saw 1`] = `
 {
-  "bodies": [
-    {
-      "PUT /openidm/config/managed #7e644179a3": {
-        "_id": "managed",
-        "objects": [
-          {
-            "name": "alpha_group",
-            "onCreate": {
-              "file": "../../outside.js",
-              "type": "text/javascript",
-            },
-            "schema": {
-              "order": [
-                "_id",
-              ],
-              "properties": {
-                "_id": {
-                  "type": "string",
-                  "viewable": false,
-                },
-              },
-              "required": [],
-              "type": "object",
-            },
-          },
-          {
-            "name": "alpha_role",
-            "note": "a role",
-            "onDelete": {
-              "source": "// none
-",
-              "type": "text/javascript",
-            },
-            "schema": {
-              "order": [
-                "_id",
-              ],
-              "properties": {
-                "_id": {
-                  "type": "string",
-                  "viewable": false,
-                },
-              },
-              "required": [],
-              "type": "object",
-            },
-          },
-          {
-            "actions": {
-              "plain": {
-                "flag": true,
-              },
-              "sendMail": {
-                "source": "logger.info("mail");
-",
-                "type": "text/javascript",
-              },
-            },
-            "name": "alpha_user",
-            "note": "a plain member",
-            "onCreate": {
-              "source": "logger.info("create");
-",
-              "type": "text/javascript",
-            },
-            "onUpdate": {
-              "source": "logger.info("update");
-",
-              "type": "text/javascript",
-            },
-            "postCreate": {
-              "source": "logger.info("post create");",
-              "type": "text/javascript",
-            },
-            "schema": {
-              "order": [
-                "_id",
-                "userName",
-                "manager",
-                "reports",
-              ],
-              "properties": {
-                "_id": {
-                  "type": "string",
-                  "viewable": false,
-                },
-                "manager": {
-                  "title": "Manager",
-                  "type": "relationship",
-                },
-                "reports": {
-                  "title": "Reports",
-                  "type": "relationship",
-                },
-                "userName": {
-                  "onRetrieve": {
-                    "source": "return value;
-",
-                    "type": "text/javascript",
-                  },
-                  "onStore": {
-                    "source": "return value;
-",
-                    "type": "text/javascript",
-                  },
-                  "onValidate": {
-                    "source": "return true;
-",
-                    "type": "text/javascript",
-                  },
-                  "type": "string",
-                },
-              },
-              "required": [
-                "userName",
-              ],
-              "type": "object",
-            },
-          },
-        ],
-      },
-    },
-  ],
-  "code": 0,
+  "bodies": [],
+  "code": 1,
   "emptyFolders": [],
   "outside": {
     "outside.js": "return "outside";
 ",
   },
-  "requests": [
-    "PUT /openidm/config/managed #7e644179a3",
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
   ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file that holds a control character: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference 'create\\u001b[2K.js' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference 'create\\u001b[2K.js' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names a file that holds a control character: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
   "untouched": [
     "managed-objects/alpha_group/alpha_group.json",
     "managed-objects/alpha_role/alpha_role.json",
@@ -5662,6 +6106,50 @@ exports[`config pull and push of the managed objects against a fake tenant manag
   "untouched": [
     "managed-objects/alpha_group/alpha_group.json",
     "managed-objects/alpha_group/scripts/create.js",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names the file of another type by a path that goes up: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '../alpha_role/alpha_role.onDelete.js' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '../alpha_role/alpha_role.onDelete.js' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: a script that names the file of another type by a path that goes up: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
     "managed-objects/alpha_role/alpha_role.json",
     "managed-objects/alpha_role/alpha_role.onDelete.js",
     "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
@@ -9007,6 +9495,86 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 }
 `;
 
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the hook of a property names a file outside of the folder, that type is named: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '../../../etc/passwd' must stay inside the config folder.
+1 of 1 managed object failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '../../../etc/passwd' must stay inside the config folder.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the hook of a property names a file outside of the folder, that type is named: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the hook of a property names a file outside of the folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '../../../etc/passwd' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '../../../etc/passwd' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the hook of a property names a file outside of the folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
+  ],
+  "written": {},
+}
+`;
+
 exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the names of Object.prototype: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.",
@@ -9082,6 +9650,54 @@ exports[`config pull and push of the managed objects against a fake tenant manag
     "managed-objects/__proto__/__proto__.json",
     "managed-objects/constructor/constructor.json",
     "managed-objects/toString/toString.json",
+  ],
+  "written": {},
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the script of an action names a file outside of the folder: what the command printed 1`] = `
+{
+  "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
+Error importing managed objects
+Error processing managed-objects/alpha_group/alpha_group.json
+  Error reading file managed-objects/alpha_group/alpha_group.json
+    The file reference '../../outside.js' must stay inside the config folder.
+Error importing managed objects
+Error processing alpha_role
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error importing managed objects
+Error processing alpha_user
+  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+3 of 3 managed objects failed:
+  - managed-objects/alpha_group/alpha_group.json: The file reference '../../outside.js' must stay inside the config folder.
+  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
+  "stdout": "",
+}
+`;
+
+exports[`config pull and push of the managed objects against a fake tenant managed-objects push: the script of an action names a file outside of the folder: what the tenant and the tree saw 1`] = `
+{
+  "bodies": [],
+  "code": 1,
+  "emptyFolders": [],
+  "outside": {
+    "outside.js": "return "outside";
+",
+  },
+  "requests": [],
+  "untouched": [
+    "managed-objects/alpha_group/alpha_group.json",
+    "managed-objects/alpha_role/alpha_role.json",
+    "managed-objects/alpha_role/alpha_role.onDelete.js",
+    "managed-objects/alpha_user/alpha_user.actions.sendMail.js",
+    "managed-objects/alpha_user/alpha_user.json",
+    "managed-objects/alpha_user/alpha_user.onCreate.js",
+    "managed-objects/alpha_user/alpha_user.onUpdate.js",
+    "managed-objects/alpha_user/alpha_user.postCreate.js",
+    "managed-objects/alpha_user/alpha_user.userName.onRetrieve.js",
+    "managed-objects/alpha_user/alpha_user.userName.onStore.js",
+    "managed-objects/alpha_user/alpha_user.userName.onValidate.js",
   ],
   "written": {},
 }
@@ -11312,16 +11928,18 @@ exports[`config pull and push of the managed objects against a fake tenant manag
 {
   "stderr": "Experimental feature in use: 'frodo config push managed-objects'. This feature may change without notice.
 Error importing managed objects
-Error processing alpha_role
-  Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+Error processing managed-objects/alpha_copy/alpha_copy.json
+  Error reading file managed-objects/alpha_copy/alpha_copy.json
+    The file managed-objects/alpha_copy/alpha_copy.json holds the same name as the file managed-objects/alpha_role/alpha_role.json.
 Error importing managed objects
 Error processing managed-objects/alpha_role/alpha_role.json
-  The file managed-objects/alpha_role/alpha_role.json holds the same name as the file managed-objects/alpha_copy/alpha_copy.json.
+  Error reading file managed-objects/alpha_role/alpha_role.json
+    The file managed-objects/alpha_role/alpha_role.json holds the same name as the file managed-objects/alpha_copy/alpha_copy.json.
 Error importing managed objects
 Error processing alpha_user
   Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
 3 of 3 managed objects failed:
-  - alpha_role: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.
+  - managed-objects/alpha_copy/alpha_copy.json: The file managed-objects/alpha_copy/alpha_copy.json holds the same name as the file managed-objects/alpha_role/alpha_role.json.
   - managed-objects/alpha_role/alpha_role.json: The file managed-objects/alpha_role/alpha_role.json holds the same name as the file managed-objects/alpha_copy/alpha_copy.json.
   - alpha_user: Nothing was sent: the managed configuration is replaced only when every folder of the file set can be used, and another one cannot.",
   "stdout": "",

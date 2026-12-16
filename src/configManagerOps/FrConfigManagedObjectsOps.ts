@@ -9,6 +9,7 @@ import {
   narrowedObjectPull,
   nothingSeen,
   readerOfObjectFolders,
+  whyReferenceLeavesFolder,
   type JsonObject,
 } from '../ops/ObjectFolderNarrowing';
 import { objectFilePath, objectFolderPath } from '../utils/ConfigTreePath';
@@ -210,7 +211,17 @@ export async function configManagerImportManagedObjects(
           : undefined,
         seen,
         pushSurroundings(),
-        objectName ? { named: true, idProperty: 'name' } : undefined
+        {
+          named: objectName !== undefined,
+          idProperty: 'name',
+          // a script file that leaves the folder of the type is no file of the type and no file of the server: refused, as it always was
+          refusal: (type, folderName) =>
+            whyReferenceLeavesFolder(
+              type,
+              `${MANAGED_FOLDER}/${folderName}`,
+              false
+            ),
+        }
       );
       return frodo.idm.managed.schema.pushManagedObjectsConfig(
         sayingWhatSchemaFoldersIgnore(narrowed),
