@@ -23,7 +23,8 @@ const {
  * commit is a change of behaviour, and the commit says why. The second part moves where the library says a thing in its own words.
  *
  * A scenario is `{ id, args: ['pull' | 'push', '<type word>', ...arguments], ... }` and may also say: `deploy: 'forgeops'` (a ForgeOps
- * login with a user and a password, and the root realm among the realms of the tenant), `world` (what the tenant holds, as the table
+ * login with a user and a password, and the root realm among the realms of the tenant), `deploy: 'classic'` (a Classic login with a
+ * user and a password), `world` (what the tenant holds, as the table
  * of the type understands it), `fake` (more options of the fake tenant), `files` (files put in the working directory before the run),
  * `dirs` (folders put there), `links` (a link made in the working directory to a file or a folder of `outside`), `outside` (files next
  * to the working directory, whose content after the run is in the snapshot), `chmod` (the mode of a file of the scenario), `env`
@@ -110,8 +111,9 @@ export function defineTypeTable(title, scenarios, fakeOf) {
     async function run(scenario) {
       const record = path.join(home, 'requests.jsonl');
       const forgeops = scenario.deploy === 'forgeops';
+      const classic = scenario.deploy === 'classic';
       fakeAm = await startFakeAm({
-        journey: forgeops ? 'password' : 'service-account',
+        journey: forgeops || classic ? 'password' : 'service-account',
         ...(forgeops ? { logApiKeys: [] } : {}),
         recordPath: record,
         ...fakeOf(scenario, forgeops),
@@ -143,7 +145,11 @@ export function defineTypeTable(title, scenarios, fakeOf) {
         scenario.args[0],
         scenario.args[1],
         host,
-        ...(forgeops ? ['-m', 'forgeops'] : ['--type', 'cloud']),
+        ...(forgeops
+          ? ['-m', 'forgeops']
+          : classic
+            ? ['-m', 'classic']
+            : ['--type', 'cloud']),
         ...scenario.args.slice(2),
       ];
       const result = await new Promise((resolve, reject) => {
@@ -158,7 +164,7 @@ export function defineTypeTable(title, scenarios, fakeOf) {
             FRODO_NO_CACHE: 'true',
             FRODO_NO_PROMPT: '1',
             FRODO_NO_UPDATE_CHECK: '1',
-            ...(forgeops
+            ...(forgeops || classic
               ? { FRODO_USERNAME: 'admin', FRODO_PASSWORD: 'secret' }
               : {}),
             FRODO_SA_ID: 'test-account',
