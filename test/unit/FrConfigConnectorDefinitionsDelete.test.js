@@ -116,6 +116,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
   nameInFolder: jest.fn(),
   objectFilePath: jest.fn(),
   pulledFilePath: jest.fn(),
+  referencedFilePath: jest.fn(),
   PulledPaths: class {},
 }));
 jest.unstable_mockModule('../../src/utils/ImportItems', () => ({

@@ -538,7 +538,7 @@ describe('every write of a pull passes the gate', () => {
     expect(MODULES).toContain(SHARED_WRITER);
     let writes = 0;
     for (const module of MODULES) writes += writesOf(sourceOf(module)).length;
-    expect(writes).toBeGreaterThan(85);
+    expect(writes).toBeGreaterThan(70);
   });
 
   test.each(MODULES)(
@@ -595,12 +595,6 @@ const BARE_PROPERTY_EXEMPT = [
     text: 'config.path',
     reason:
       'the path of a raw config is a path by design (`/openidm/config/cluster`), taken from the list that the person gave; it passes the gate, which keeps it inside the config folder',
-  },
-  {
-    module: 'src/configManagerOps/FrConfigThemeOps.ts',
-    text: 'field.name',
-    reason:
-      'the name of one of the fixed fields of a theme (`journeyHeader`, `accountFooter`, ...), a constant of the module',
   },
 ];
 
@@ -786,19 +780,15 @@ describe('the scan can fail: each form of a write that it knows is found', () =>
 const GATE_CALLS = {
   'src/configManagerOps/FrConfigAuthzPoliciesOps.ts': 6,
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': 3,
-  'src/configManagerOps/FrConfigCorsOps.ts': 1,
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': 4,
   'src/configManagerOps/FrConfigJourneysOps.ts': 5,
-  'src/configManagerOps/FrConfigManagedObjectsOps.ts': 3,
   'src/configManagerOps/FrConfigOauth2AgentOps.ts': 1,
   'src/configManagerOps/FrConfigRawOps.ts': 1,
   'src/configManagerOps/FrConfigSamlOps.ts': 2,
   'src/configManagerOps/FrConfigScriptOps.ts': 2,
   'src/configManagerOps/FrConfigSecretOps.ts': 1,
   'src/configManagerOps/FrConfigServiceObjectsOps.ts': 1,
-  'src/configManagerOps/FrConfigServiceOps.ts': 2,
   'src/configManagerOps/FrConfigTelemetryOps.ts': 1,
-  'src/configManagerOps/FrConfigThemeOps.ts': 6,
   'src/configManagerOps/FrConfigVariableOps.ts': 1,
   'src/ops/ApplicationConfigOps.ts': 4,
   'src/ops/ApplicationMigrateOps.ts': 1,

@@ -41,6 +41,9 @@ Options:
                                  allScopes.scope.json with -a.
   -i, --scope-id <scope-id>      Scope id. Cannot be used with -n, -a, or -A.
                                  (pick from scope)
+  -M, --modified-properties      Include modified properties in export (e.g.
+                                 lastModifiedDate, lastModifiedBy, createdBy,
+                                 creationDate, etc.) (default: false)
   -n, --scope-name <scope-name>  Scope name. Cannot be used with -i, -a, or -A.
                                  (pick from scope)
   -N, --no-metadata              Do not include metadata in the export file.

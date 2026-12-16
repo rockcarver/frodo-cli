@@ -4,6 +4,7 @@ import {
   type PullResult,
   type VirtualFile,
 } from '@rockcarver/frodo-lib';
+import { referencedFilePath } from '../utils/ConfigTreePath';
 import type { PlaceholderEnvironment } from './AgentKeySets';
 
 /**
@@ -226,6 +227,51 @@ export const nothingSeen = (): ObjectFolderSeen => ({
   leftOut: [],
 });
 
+/**
+ * Why an object cannot be pushed although the library would accept it: a file reference that leaves the folder of the object.
+ * The library keeps a reference with a path as it is (a file of the IDM server, `script/x.js`) and never reads a file outside
+ * the folder, but a path that goes up (`..`), is absolute, holds a backslash or starts with a drive letter is no file of the
+ * folder and no file of the server either, so the push refuses the object, as it always did. A reference that stays inside
+ * the folder is not refused. The walk covers every script (`type` `text/javascript` with a `file`) below the object, at any
+ * depth, and, when a push of all the objects asks for it (`ownFile`), the `file` of the object itself, as that push always
+ * read it. It is the `refusal` of a {@link PushScan}.
+ * @param {JsonObject} object the object, as its file holds it
+ * @param {string} folder the folder of the object in the file set (`managed-objects/alpha_user`), which the references are relative to
+ * @param {boolean} ownFile whether the `file` of the object itself is a reference that the push refuses when it leaves the folder
+ * @returns {string | undefined} the words of the refusal, or undefined when every reference stays inside the folder
+ */
+export function whyReferenceLeavesFolder(
+  object: JsonObject,
+  folder: string,
+  ownFile: boolean
+): string | undefined {
+  // the objects that hold a reference: the object itself, and every script below it
+  const holders: JsonObject[] = [];
+  if (ownFile && object.file) holders.push(object);
+  const left: unknown[] = Object.values(object);
+  while (left.length > 0) {
+    const value = left.pop();
+    if (Array.isArray(value)) {
+      left.push(...value);
+    } else if (typeof value === 'object' && value !== null) {
+      const node = value as JsonObject;
+      if (node.type === 'text/javascript' && node.file) {
+        holders.push(node);
+      } else {
+        left.push(...Object.values(node));
+      }
+    }
+  }
+  for (const holder of holders) {
+    try {
+      referencedFilePath(folder, holder.file as string);
+    } catch (error) {
+      return (error as Error).message;
+    }
+  }
+  return undefined;
+}
+
 /** What the reader of a push says about the files of the folder of the type besides the choice of the object that was named. */
 export type PushScan = {
   /**
@@ -234,7 +280,10 @@ export type PushScan = {
    * named object is written and the run does not fail for a neighbour), and `seen.leftOut` tells the caller, who says it.
    */
   named?: boolean;
-  /** The member that holds the id of an object (`_id`, or `name` for a mapping). Default: `_id`. */
+  /**
+   * The member that holds the id of an object (`_id`, or `name` for a mapping), or the path of members that holds it, with a dot
+   * between them (`_type._id` for a service, whose `_id` is empty). Default: `_id`.
+   */
   idProperty?: string;
   /**
    * Whether an object cannot be pushed for a reason that the library does not see, decided on the JSON of the object and the
@@ -321,10 +370,14 @@ export function listedAfterScan(
   seen: { found: boolean; leftOut: string[] }
 ): { kept: FileSetEntry[]; refused: Map<string, string> } {
   const idProperty = scan?.idProperty ?? '_id';
+  const idOf = (object: JsonObject): unknown =>
+    idProperty
+      .split('.')
+      .reduce<unknown>((value, member) => asObject(value)?.[member], object);
   const holders = new Map<string, string[]>();
   // a caller that gives no `scan` (the types of folders of the earlier steps) keeps its own rules: no refusal of two files
   for (const { object, path } of scan === undefined ? [] : scanned) {
-    const id = object?.[idProperty];
+    const id = object ? idOf(object) : undefined;
     if (typeof id !== 'string' || id === '') continue;
     holders.set(id, [...(holders.get(id) ?? []), path]);
   }
@@ -342,7 +395,7 @@ export function listedAfterScan(
     if (choice.found) seen.found = true;
     if (!choice.keep) continue;
     kept.push(entry.entry);
-    const id = object[idProperty];
+    const id = idOf(object);
     const others =
       typeof id === 'string'
         ? (holders.get(id) ?? []).filter((held) => held !== path)

@@ -46,6 +46,8 @@ const readNotFound = (name, realm) =>
   );
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
+  // the module of the themes also holds the pull and the push, which reach the writer of the file sets: it needs the class
+  FrodoError: class FrodoError extends Error {},
   frodo: {
     utils: {
       saveJsonToFile: () => {},
@@ -144,8 +146,6 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 }));
 
 jest.unstable_mockModule('../../src/utils/FrConfig', () => ({
-  decodeOrNot: (value) => value,
-  encodeOrNot: (value) => value,
   realmList: async () => realms,
 }));
 

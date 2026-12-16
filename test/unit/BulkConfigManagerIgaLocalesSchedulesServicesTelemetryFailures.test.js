@@ -13,9 +13,9 @@ import {
 
 /**
  * Decision records 0040 and 0041 for `config-manager pull` and `push` of
- * `iga-workflows`, `services` and `telemetry` (the locales and the schedules run through
- * the file-set functions of the library, and ConfigManagerLocalesFakeTenant.test.js and
- * ConfigManagerObjectFoldersFakeTenant.test.js run their failures against the real command). When one
+ * `iga-workflows` and `telemetry` (the locales, the schedules and the services run through
+ * the file-set functions of the library, and ConfigManagerLocalesFakeTenant.test.js,
+ * ConfigManagerObjectFoldersFakeTenant.test.js and ConfigManagerServicesFakeTenant.test.js run their failures against the real command). When one
  * item fails, the others still run, one summary names the failed one, and the
  * command fails, unless --allow-failures was given. A failure to read what
  * there is to export or import fails the command whatever the flag says.
@@ -189,91 +189,6 @@ const CASES = [
       m.configManagerImportIgaWorkflows(undefined, false, allowFailures),
   },
   {
-    name: 'config-manager pull services',
-    file: 'src/configManagerOps/FrConfigServiceOps.ts',
-    summaryName: (id) => `alpha/${id}`,
-    unit: 'service',
-    reason: (id) => `could not save ${id}`,
-    arrange({ failing, attempted, spy }) {
-      spy('src/utils/FrConfig')
-        .realmList.mockReset()
-        .mockResolvedValue(['alpha']);
-      frodo.service.getFullServices
-        .mockReset()
-        .mockResolvedValue(
-          IDS.map((id) => ({ _type: { _id: id }, nextDescendents: [] }))
-        );
-      frodo.utils.saveJsonToFile.mockImplementation((data) => {
-        const id = data._type._id;
-        attempted.push(id);
-        if (failing.has(id)) throw new Error(`could not save ${id}`);
-      });
-    },
-    empty: () =>
-      frodo.service.getFullServices.mockReset().mockResolvedValue([]),
-    emptyMessage: /No services found to export\./,
-    failToRead: ({ spy }) =>
-      spy('src/utils/FrConfig')
-        .realmList.mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    notFound: (m) => m.configManagerExportServices(undefined, 'zzz', false),
-    runNamed: (m) => m.configManagerExportServices(undefined, 'b', false),
-    run: (m, allowFailures) =>
-      m.configManagerExportServices(undefined, undefined, allowFailures),
-  },
-  {
-    name: 'config-manager push services',
-    file: 'src/configManagerOps/FrConfigServiceOps.ts',
-    summaryName: (id) => `alpha/${id}`,
-    unit: 'service',
-    reason: (id) => `could not import ${id}`,
-    arrange({ failing, attempted }) {
-      for (const id of IDS) {
-        write(`realms/alpha/services/${id}.json`, { _type: { _id: id } });
-      }
-      // the library tries every service of the realm and throws one error
-      // that carries one nested error per service, wrapped twice
-      frodo.service.importServices
-        .mockReset()
-        .mockImplementation(async (data) => {
-          const errors = [];
-          for (const id of Object.keys(data.service)) {
-            attempted.push(id);
-            if (failing.has(id)) {
-              errors.push(
-                new FrodoError(
-                  `Error putting full service config ${id}`,
-                  new Error(`could not import ${id}`)
-                )
-              );
-            }
-          }
-          if (errors.length > 0) {
-            throw new FrodoError(
-              'Error importing services',
-              new FrodoError(
-                'Error putting alpha realm full service configs',
-                errors
-              )
-            );
-          }
-          return [];
-        });
-    },
-    folder: 'realms',
-    folderMessage: /Realms folder not found: .*realms/,
-    fileOf: (id) => `realms/alpha/services/${id}.json`,
-    unreadableName: (id) => `alpha/${id}`,
-    empty: () =>
-      fs.mkdirSync(path.join(tmp, 'realms/alpha'), { recursive: true }),
-    emptyMessage: /No services found to import in .*realms/,
-    failToRead: () => write('realms', 'not a folder'),
-    notFound: (m) => m.configManagerImportServices('zzz', undefined, false),
-    runNamed: (m) => m.configManagerImportServices('b', undefined, false),
-    run: (m, allowFailures) =>
-      m.configManagerImportServices(undefined, undefined, allowFailures),
-  },
-  {
     name: 'config-manager pull telemetry',
     file: 'src/configManagerOps/FrConfigTelemetryOps.ts',
     summaryName: (id) => `otlp/${id}`,
@@ -346,9 +261,8 @@ const CASES = [
 ];
 
 // every relative import of the modules under test becomes spies, except the
-// run tracker, the cause helper and the modules under test themselves (the
-// services module reuses the error helpers of the service ops)
-const FILES = [...new Set(CASES.map((c) => c.file)), 'src/ops/ServiceOps.ts'];
+// run tracker, the cause helper and the modules under test themselves
+const FILES = [...new Set(CASES.map((c) => c.file))];
 const modulesUnderTest = new Set(
   FILES.map((file) => path.resolve(root, file).replace(/\.ts$/, ''))
 );
@@ -566,92 +480,4 @@ describe.each(CASES)('$name', (c) => {
       expect(level()).toBe('error');
     });
   }
-});
-
-describe('config-manager pull services: a realm whose services cannot be read', () => {
-  const { configManagerExportServices } =
-    modules['src/configManagerOps/FrConfigServiceOps.ts'];
-  let saved;
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    saved = [];
-    frodo.utils.getFilePath.mockReset().mockImplementation((file) => file);
-    frodo.utils.saveJsonToFile.mockReset().mockImplementation((data) => {
-      saved.push(data._type._id);
-    });
-    spy('src/utils/FrConfig')
-      .realmList.mockReset()
-      .mockResolvedValue(['alpha', 'bravo']);
-  });
-
-  const unreadable = (...ids) =>
-    new FrodoError(
-      `Error getting alpha realm full service configs: ${ids.join('; ')}`,
-      ids.map(
-        (id) =>
-          new FrodoError(
-            `Unable to retrieve data for service '${id}'`,
-            new Error(`could not read ${id}`)
-          )
-      )
-    );
-
-  test('names each service the library could not read, with its realm, and still exports the other realm', async () => {
-    frodo.service.getFullServices
-      .mockReset()
-      .mockRejectedValueOnce(unreadable('x', 'y'))
-      .mockResolvedValueOnce([{ _type: { _id: 'z' }, nextDescendents: [] }]);
-
-    expect(await configManagerExportServices(undefined, undefined, false)).toBe(
-      false
-    );
-
-    expect(saved).toEqual(['z']);
-    expect(summaries()).toHaveLength(1);
-    expect(summary()).toMatch(
-      /^2 of 3 services failed:\n {2}- alpha\/x: could not read x\n {2}- alpha\/y: could not read y/
-    );
-  });
-
-  test('a realm whose services cannot even be listed is one failure named after the realm', async () => {
-    frodo.service.getFullServices
-      .mockReset()
-      .mockRejectedValueOnce(
-        new FrodoError(
-          'Error getting alpha realm full service configs',
-          new Error('list failed')
-        )
-      )
-      .mockResolvedValueOnce([{ _type: { _id: 'z' }, nextDescendents: [] }]);
-
-    expect(await configManagerExportServices(undefined, undefined, true)).toBe(
-      true
-    );
-
-    expect(saved).toEqual(['z']);
-    expect(summary()).toMatch(
-      /^1 of 2 services failed:\n {2}- realm alpha: list failed/
-    );
-    expect(level()).toBe('warn');
-  });
-
-  test('a run in which nothing could be read is a failure, not "no services"', async () => {
-    spy('src/utils/FrConfig')
-      .realmList.mockReset()
-      .mockResolvedValue(['alpha']);
-    frodo.service.getFullServices
-      .mockReset()
-      .mockRejectedValue(unreadable('x'));
-
-    expect(await configManagerExportServices(undefined, undefined, false)).toBe(
-      false
-    );
-
-    expect(saved).toEqual([]);
-    expect(summary()).toMatch(/^1 of 1 service failed:\n {2}- alpha\/x: /);
-    expect(printMessage).not.toHaveBeenCalledWith(
-      'No services found to export.'
-    );
-  });
 });

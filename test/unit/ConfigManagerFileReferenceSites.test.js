@@ -27,11 +27,14 @@ const root = path.resolve(
   '../..'
 );
 
-/** The modules that push what a tree holds: every module of the folder, and the application modules. */
+/** The modules that push what a tree holds: every module of the folder, the application modules, and the refusal of a reference that leaves a folder, which every push of a type with a folder for each object shares. */
 function modulesOfPush() {
   const folders = [
     ['src/configManagerOps', () => true],
-    ['src/ops', (name) => /^Application.*\.ts$/.test(name)],
+    [
+      'src/ops',
+      (name) => /^Application.*\.ts$|^ObjectFolderNarrowing\.ts$/.test(name),
+    ],
   ];
   return folders.flatMap(([folder, wanted]) =>
     fs
@@ -60,6 +63,12 @@ const EXEMPT = [
     text: '{ file, leftOut, redacted } = clientFile(',
     reason:
       'a pull: the name of the file that the pull is about to write, not a reference that was read',
+  },
+  {
+    module: 'src/configManagerOps/FrConfigScriptOps.ts',
+    text: 'reference = asObject(configuration.script)?.file',
+    reason:
+      'a pull: the reference that the library has just written into the configuration of a script, joined to the folder of the file set to keep the text of a script that was asked for; nothing is opened, and a push never reads it this way',
   },
   {
     module: 'src/configManagerOps/FrConfigAllOps.ts',
@@ -362,13 +371,13 @@ describe('the reads of a file reference in the push code of the config tree', ()
     }
   });
 
-  test('the places that read a file reference are found: at least 9 reads go through the helper', () => {
+  test('the places that read a file reference are found: at least 5 reads go through the helper', () => {
     const guarded = modules.flatMap((module) =>
       readsOfFile(sourceOf(module)).filter((read) => read.verdict === 'guarded')
     );
 
-    // S1 to S5, S9 to S11 and S15 read a `.file` (S6 to S8, the pages, messages and style sheets of email templates, and S12 to S14, the scripts of schedules and endpoints, are the library's push now; S1 and S2 of `push connector-mappings` are read by the library too, and the CLI refuses a reference that leaves the folder before the library reads it; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
-    expect(guarded.length).toBeGreaterThanOrEqual(9);
+    // S1, S2, S9, S11 and S15 read a `.file` (S3, the scripts of a managed object, S4 and S5, the pages of themes, S6 to S8, the pages, messages and style sheets of email templates, S10, the scripts of a folder, and S12 to S14, the scripts of schedules and endpoints, are the library's push now; S1 and S2 of `push connector-mappings` are read by the library too, and the CLI refuses a reference that leaves the folder before the library reads it; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
+    expect(guarded.length).toBeGreaterThanOrEqual(5);
   });
 });
 
@@ -383,22 +392,21 @@ describe('the reads of a file reference in the push code of the config tree', ()
  */
 const PLACES = {
   'src/configManagerOps/FrConfigConnectorMappingOps.ts': {
-    referencedFilePath: 2, // S1 (the script of a mapping that an application owns), and S1 and S2 of `push connector-mappings` (`whyReferenceLeavesFolder`: the scripts are the library's push now, the refusal of a reference that leaves the folder is the CLI's)
+    referencedFilePath: 1, // S1 (the script of a mapping that an application owns); S1 and S2 of `push connector-mappings` and S3 of `push managed-objects` are the library's push now, and the CLI refuses a reference that leaves the folder before the library reads it (`whyReferenceLeavesFolder`, below)
     objectFilePath: 1, // the file of a mapping that an application owns (S19); the selector (-i) of `push connector-mappings` is the `name` that a file holds
   },
-  'src/configManagerOps/FrConfigManagedObjectsOps.ts': {
-    referencedFilePath: 1, // S3
-    objectFilePath: 1,
-    objectFolderPath: 1,
+  'src/ops/ObjectFolderNarrowing.ts': {
+    referencedFilePath: 1, // S1 and S2 of `push connector-mappings`, S3 of `push managed-objects`: the refusal of a reference that leaves the folder of the object (`whyReferenceLeavesFolder`)
   },
-  'src/configManagerOps/FrConfigThemeOps.ts': {
-    referencedFilePath: 2, // S4, S5
+  'src/configManagerOps/FrConfigManagedObjectsOps.ts': {
+    objectFilePath: 1, // the file that a named object is looked for in, for the words of `push managed-objects -i` when it is not there
+    objectFolderPath: 1,
   },
   'src/configManagerOps/FrConfigIgaWorkflowsOps.ts': {
     referencedFilePath: 1, // S9
   },
   'src/configManagerOps/FrConfigScriptOps.ts': {
-    referencedFilePath: 2, // S10, S11
+    referencedFilePath: 1, // S11 (S10, the push of the scripts of a folder, is the library's push now, and the library refuses a reference that leaves the folder)
     objectFilePath: 1, // S20
   },
   'src/configManagerOps/FrConfigJourneysOps.ts': {

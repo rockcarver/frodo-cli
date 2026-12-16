@@ -1,0 +1,168 @@
+/**
+ * The words that teach the workflow of `frodo security` in the help of its
+ * commands: what each command does to the tenant and to the baseline file,
+ * where it fits among its neighbours, and the five steps that the group and
+ * the scan show.
+ *
+ * The text lives here once, so that the thirteen command files only name which
+ * command they are. It is plain text with no imports: the command files print
+ * it, and `test/unit/SecurityWorkflowHelp.test.js` checks that every command
+ * and option it names exists. The longer guide is docs/SECURITY_WORKFLOW.md.
+ */
+
+/** The guide that the help points to; the page is docs/SECURITY_WORKFLOW.md. */
+export const SECURITY_WORKFLOW_DOCS =
+  'https://github.com/rockcarver/frodo-cli/blob/main/docs/SECURITY_WORKFLOW.md';
+
+/** The words that open the paragraph that names the neighbours of a command. */
+export const SECURITY_FITS_LABEL = 'Where this fits:';
+
+/** What the commands that write the baseline file say, and no other command says. */
+export const SECURITY_WRITES_BASELINE = 'Writes the baseline file';
+
+/**
+ * The five steps, as the help of `frodo security` shows them at every level
+ * and the help of `frodo security scan` shows them from `-hh` on. Lines are
+ * wrapped for 80 columns, and none of them starts with `$ frodo`: the usage
+ * examples of a command are read from such lines.
+ */
+export const SECURITY_WORKFLOW_HELP = [
+  'Workflow:',
+  '',
+  'scan reads the tenant and compares it with the baseline. The baseline is the',
+  'saved list of what you already know and decided; only baseline create,',
+  'baseline update and baseline accept write it. A scan stores no result:',
+  'create and update scan the tenant themselves.',
+  '',
+  '  1. Scan, to see what there is: frodo security scan <connection> [realm].',
+  '     Without a realm, every realm is scanned. Without a baseline, every',
+  '     finding is new. Exit code 1 reports a new or reopened finding at or',
+  '     above --fail-on (default high), exit code 2 reports incomplete',
+  '     coverage; the guide lists every case.',
+  '  2. Decide, per finding: frodo security describe -i <finding-id> <connection>',
+  '     shows it in full. Fix the finding in the tenant, or accept the risk.',
+  '  3. Record what you know: frodo security baseline create scans the tenant',
+  '     itself and makes every finding of that scan known, without asking. It',
+  '     needs no scan before it, but read one first. It never replaces a file,',
+  '     so run it once per file: the file belongs to the connection, and update',
+  '     adds a realm later. Then, for each finding that you accept, run',
+  '     frodo security baseline accept -i <finding-id> -b <file> --reason <text>',
+  '     --owner <who>. It works only on a finding that the baseline holds. The',
+  '     acceptance ends after 90 days unless --expires gives a date.',
+  '  4. Routine, for example in CI: scan again. Of the findings, only a new or',
+  '     reopened one at or above --fail-on makes it exit 1.',
+  '  5. After a review: frodo security baseline diff scans again, compares with',
+  '     the baseline and writes no result and no file in your project.',
+  '     frodo security baseline update scans the tenant itself and writes the',
+  '     baseline: a new finding becomes known, a reopened one becomes known and',
+  '     loses its acceptance, an acceptance that has not ended stays, and',
+  '     --prune drops the resolved findings. A scan alone never changes the',
+  '     baseline, so a new finding stays new until update adds it. Run update',
+  '     first, then accept what you decided to accept. Do not run update',
+  '     blindly in CI.',
+  '',
+  'Full guide:',
+  `  ${SECURITY_WORKFLOW_DOCS}`,
+].join('\n');
+
+/** The commands that carry a note: the group, its three verbs and groups, and the verbs of each. */
+export type SecurityCommandKey =
+  | 'security'
+  | 'scan'
+  | 'describe'
+  | 'baseline'
+  | 'baseline create'
+  | 'baseline update'
+  | 'baseline diff'
+  | 'baseline accept'
+  | 'checks'
+  | 'checks list'
+  | 'checks describe'
+  | 'checks validate'
+  | 'checks status';
+
+const LOCAL = 'Local: no tenant, writes no file in your project.';
+
+/**
+ * Per command: what it does to the tenant and to files (one sentence, or two),
+ * and the paragraph that says where it fits. Every `frodo security` path named
+ * here must be a command of the tree.
+ */
+const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
+  security: {
+    effect:
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the checks commands are local. Only baseline create, update and accept write a file there, the baseline.',
+    fits: 'this is the start. Run frodo security scan first, to see what there is, then follow the workflow below. What a scan looks for is shown by frodo security checks list.',
+  },
+  scan: {
+    effect:
+      'Reads the tenant, and the baseline file if there is one; writes no result and no file in your project.',
+    fits: 'this is where you start, and what you repeat. A scan is a look at the tenant: it stores no result, and no other command uses it. Without a baseline, every finding is new. Decide about a finding with frodo security describe, and keep your decisions in a baseline: frodo security baseline create the first time (frodo security baseline update later), then frodo security baseline accept. Add -hh to see the whole workflow.',
+  },
+  describe: {
+    effect:
+      'Reads the tenant, and the baseline file if there is one, because it scans again; writes no result and no file in your project.',
+    fits: 'run it after frodo security scan, for one finding at a time, to decide whether to fix the finding in the tenant or to accept the risk with frodo security baseline accept, once the baseline holds the finding (frodo security baseline create the first time, frodo security baseline update later). Do not confuse it with frodo security checks describe, which describes a check.',
+  },
+  baseline: {
+    effect:
+      'Only create, update and accept write the baseline file; diff reads the tenant and the file, and writes no result and no file in your project.',
+    fits: 'the baseline is the saved list of what you already know and decided about the findings. Start with frodo security baseline create, which scans the tenant itself; read a first frodo security scan before it. Keep it up to date with frodo security baseline update, after frodo security baseline diff, and record a decision about a finding that it holds with frodo security baseline accept. The default file belongs to the connection, not to a realm: a realm that is not in it yet is added by frodo security baseline update.',
+  },
+  'baseline create': {
+    effect: `Reads the tenant; it makes its own scan. ${SECURITY_WRITES_BASELINE}, a new one: an existing file is never replaced, also when the realm is another one.`,
+    fits: 'run it once. It scans the tenant itself, so it needs no scan before it, but read a frodo security scan first, so that you know what it records: every finding of its own scan becomes known, without asking. It records the tenant as it is when it runs, which can differ from what an earlier scan showed. It refuses a file that exists, and the default file belongs to the connection, not to a realm: a finding that appears later, and a realm that is not in the file yet, are added by frodo security baseline update, with that realm. From then on frodo security scan compares with the file (give it the same -b or -D if you gave them to create), and frodo security baseline accept records a decision about one finding.',
+  },
+  'baseline update': {
+    effect: `Reads the tenant and the baseline file; it makes its own scan. ${SECURITY_WRITES_BASELINE}.`,
+    fits: 'run it only after frodo security baseline diff and a review, not blindly in CI. It scans the tenant itself and does not use a scan that you ran before; a scan alone never changes the baseline, so a new finding stays new until update adds it. A new finding becomes known; a reopened one becomes known and loses its acceptance; an acceptance that has not ended stays. Named with a realm, it works on that realm only: it adds the realm to the file if it is not in it yet, and leaves the records of the other realms as they are. --prune also drops the resolved findings of the scanned realm. It needs a baseline: frodo security baseline create comes first. To accept a finding that is new or reopened, run update first, then frodo security baseline accept.',
+  },
+  'baseline diff': {
+    effect:
+      'Reads the tenant and the baseline file; writes no result and no file in your project. Its exit code is that of frodo security scan with --fail-on fixed at high.',
+    fits: 'run it before frodo security baseline update. It scans the tenant again and prints the same report as frodo security scan, so look at the new, reopened and resolved counts. It needs a baseline: frodo security baseline create makes one.',
+  },
+  'baseline accept': {
+    effect: `${SECURITY_WRITES_BASELINE}. Needs no connection: it works on the file alone.`,
+    fits: 'run it for a finding that you decided to accept, after frodo security describe. The finding must already be in the baseline: frodo security baseline create makes the baseline the first time, and frodo security baseline update adds a finding that appeared later. For a reopened finding, run update first: an accept given before it has no effect when the evidence changed, and the update drops it. An accepted finding is shown as acknowledged, and reopened the day after its expiry (--expires, default 90 days) or when its evidence changes.',
+  },
+  checks: {
+    effect: LOCAL,
+    fits: 'the checks are what frodo security scan looks for. These commands need no connection: they list the checks, describe one, show the catalogue versions, and validate your own layer files. Use them before a scan, or to understand a finding.',
+  },
+  'checks list': {
+    effect: LOCAL,
+    fits: 'shows what frodo security scan looks for. Take a check id from it to read about one check with frodo security checks describe, or see frodo security checks status for the versions.',
+  },
+  'checks describe': {
+    effect: LOCAL,
+    fits: 'explains one check from frodo security checks list. It describes a check; frodo security describe describes a finding that a scan reported.',
+  },
+  'checks validate': {
+    effect: LOCAL,
+    fits: 'run it on your own layer files before frodo security scan loads them with --catalogue; frodo security checks list shows what is loaded.',
+  },
+  'checks status': {
+    effect: LOCAL,
+    fits: 'shows the catalogue version, the tool versions, and what is loaded and covered: the state that frodo security scan runs with. For each check, see frodo security checks list.',
+  },
+};
+
+/**
+ * The description of a security command: what it was described as before
+ * (which a list of commands still shows as its summary), what it does to the
+ * tenant and to files, and where it fits.
+ * @param description the description of the command without the notes
+ * @param key which command it is
+ * @returns the description with the two notes as paragraphs of their own
+ */
+export function securityDescription(
+  description: string,
+  key: SecurityCommandKey
+): string {
+  const { effect, fits } = NOTES[key];
+  return `${description}\n\n${effect}\n\n${SECURITY_FITS_LABEL} ${fits}`;
+}
+
+/** The keys of the commands that carry a note, in the order of the tree. */
+export const SECURITY_COMMAND_KEYS = Object.keys(NOTES) as SecurityCommandKey[];

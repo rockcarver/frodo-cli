@@ -127,12 +127,16 @@
  * (`.../scripts`) answer with scripts of those names, the way the script
  * picker of the script commands reads it.
  * FAKE_AM_SCRIPTS_FILE=<path> names a JSON array of scripts, each a name or an object `{ name,
- * language, context, default, _id }` (the defaults are `JAVASCRIPT`, a social IdP profile
- * transformation, not a default script, and a generated id), which the fake serves as a store
- * that a delete changes: the list of the realm (`.../scripts`), the lookup by name
+ * language, context, default, _id, text }` (the defaults are `JAVASCRIPT`, a social IdP profile
+ * transformation, not a default script, a generated id and the text `// nothing`; any other
+ * member is kept as it stands), which the fake serves as a store that a delete or a PUT changes:
+ * the list of the realm (`.../scripts`), the lookup by name
  * (`?_queryFilter=name eq "<name>"`, answered with every script whose name is that one in either
- * case, as a server that does not compare exactly) and `DELETE .../scripts/<id>` (`404` when the
- * id is not there, `200` with the script otherwise). Without it only FAKE_AM_SCRIPTS answers.
+ * case, as a server that does not compare exactly), `GET .../scripts/<id>` and `DELETE
+ * .../scripts/<id>` (`404` when the id is not there, `200` with the script otherwise) and `PUT
+ * .../scripts/<id>` (stores and answers the body). An object `{ <realm>: [scripts] }` (`/` is the
+ * root realm) holds the scripts of each realm; a realm that it does not name answers as without
+ * the store. Without the file only FAKE_AM_SCRIPTS answers.
  * FAKE_AM_SECRETS=<id,id,...> makes the list of environment secrets
  * (`/environment/secrets`, a cloud tenant) answer with secrets of those ids; an
  * empty value is a tenant without secrets. Without it the list answers 404. The
@@ -154,7 +158,8 @@
  * global?: [service, ...], unavailable?: [id, ...] }` the fake serves as the AM services of
  * each realm (`/` is the root realm) and the global ones, as a store that a delete changes
  * (it answers every request for the services of a realm or the global ones, so FAKE_AM_SERVICES
- * is not used with it). A service is `{ _id, singleton?, nextDescendents?: [{ _id, _type: { _id } }] }`. The list
+ * is not used with it). A service is `{ _id, singleton?, body?, nextDescendents?: [{ _id, _type: { _id } }] }` (`body` is
+ * what a read of the service answers with besides `_id: ""`, `_rev` and `_type`, which it may also replace). The list
  * (`POST .../services?_action=nextdescendents`), one service (`GET .../services/<id>`, which
  * answers `_id: ""` as AM does) and its next descendents (`POST .../services/<id>?_action=nextdescendents`)
  * are served; `DELETE .../services/<id>/<type>/<descendent id>` removes a next descendent and
@@ -526,21 +531,28 @@ const wrapJwtIssuer = (object) =>
     )
   );
 const scripts = (process.env.FAKE_AM_SCRIPTS ?? '').split(',').filter(Boolean);
-// the stateful store of the scripts (FAKE_AM_SCRIPTS_FILE): a delete changes it
-const scriptStore = readJson(process.env.FAKE_AM_SCRIPTS_FILE)?.map(
-  (entry, index) => {
-    const script = typeof entry === 'string' ? { name: entry } : entry;
-    return {
-      _id: script._id ?? `0000000${index + 1}-aaaa-bbbb-cccc-dddddddddddd`,
-      name: script.name,
-      description: '',
-      default: script.default ?? false,
-      language: script.language ?? 'JAVASCRIPT',
-      context: script.context ?? 'SOCIAL_IDP_PROFILE_TRANSFORMATION',
-      script: Buffer.from('// nothing').toString('base64'),
-    };
-  }
-);
+// the stateful store of the scripts (FAKE_AM_SCRIPTS_FILE): a delete or a PUT changes it. A list is the scripts of every realm, an object
+// holds the scripts of each realm under its name (`/` is the root realm). `text` is the plain text of a script; any other member is kept
+const scriptOf = (entry, index) => {
+  const { text, ...script } = typeof entry === 'string' ? { name: entry } : entry;
+  return {
+    _id: `0000000${index + 1}-aaaa-bbbb-cccc-dddddddddddd`,
+    name: script.name,
+    description: '',
+    default: false,
+    language: 'JAVASCRIPT',
+    context: 'SOCIAL_IDP_PROFILE_TRANSFORMATION',
+    script: Buffer.from(text ?? '// nothing').toString('base64'),
+    ...script,
+  };
+};
+const scriptFile = readJson(process.env.FAKE_AM_SCRIPTS_FILE);
+const scriptStore = Array.isArray(scriptFile)
+  ? scriptFile.map(scriptOf)
+  : scriptFile &&
+    Object.fromEntries(
+      Object.entries(scriptFile).map(([realm, list]) => [realm, list.map(scriptOf)])
+    );
 const idList = (value) =>
   value === undefined ? undefined : value.split(',').filter(Boolean);
 const secrets = idList(process.env.FAKE_AM_SECRETS);
@@ -792,10 +804,12 @@ function serveRealmServices(req, send) {
     if (!service) {
       notFound();
     } else {
+      // `body` is what the service holds besides its identity (the settings that a real tenant answers with)
       send(200, {
         _id: '',
         _rev: '1',
         _type: { _id: service._id, name: service._id, collection: true },
+        ...(service.body ?? {}),
       });
     }
     return true;
@@ -2403,12 +2417,39 @@ const server = http.createServer((req, res) => {
         remainingPagedResults: -1,
       });
     }
-    if (scriptStore && /\/scripts(\/[^/]+)?$/.test(pathname)) {
+    // the scripts of the realm of the path (`/json/realms/root/realms/<realm>/scripts`; the root realm has no `/realms/<realm>`, and a
+    // sub-realm has one `/realms/<name>` for each part of its path: its scripts are under the key `path:<parent>/<child>`)
+    const realmParts = pathname
+      .match(/\/realms\/root\/((?:realms\/[^/]+\/)+)scripts/)?.[1]
+      ?.split('/')
+      .filter((_part, at) => at % 2 === 1)
+      .map(decodeURIComponent);
+    const realmScripts = Array.isArray(scriptStore)
+      ? scriptStore
+      : scriptStore?.[
+          realmParts === undefined
+            ? '/'
+            : realmParts.length === 1
+              ? realmParts[0]
+              : `path:${realmParts.join('/')}`
+        ];
+    if (realmScripts && /\/scripts(\/[^/]+)?$/.test(pathname)) {
       const one = pathname.match(/\/scripts\/([^/]+)$/)?.[1];
+      const at = realmScripts.findIndex((script) => script._id === one);
       if (one && req.method === 'DELETE') {
-        const at = scriptStore.findIndex((script) => script._id === one);
         if (at < 0) return send(404, { code: 404, reason: 'Not Found' });
-        return send(200, scriptStore.splice(at, 1)[0]);
+        return send(200, realmScripts.splice(at, 1)[0]);
+      }
+      if (one && req.method === 'GET') {
+        return at < 0
+          ? send(404, { code: 404, reason: 'Not Found' })
+          : send(200, realmScripts[at]);
+      }
+      if (one && req.method === 'PUT') {
+        const stored = body ? JSON.parse(body) : {};
+        if (at < 0) realmScripts.push(stored);
+        else realmScripts[at] = stored;
+        return send(200, stored);
       }
       if (!one && req.method === 'GET') {
         const filter =
@@ -2416,10 +2457,10 @@ const server = http.createServer((req, res) => {
           'true';
         const byName = filter.match(/^name eq "(.*)"$/);
         const listed = byName
-          ? scriptStore.filter(
+          ? realmScripts.filter(
               (script) => script.name.toLowerCase() === byName[1].toLowerCase()
             )
-          : scriptStore;
+          : realmScripts;
         return send(200, {
           result: listed,
           resultCount: listed.length,

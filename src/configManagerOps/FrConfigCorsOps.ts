@@ -1,6 +1,5 @@
-import fs from 'fs';
-import { frodo, state, type FullService } from '@rockcarver/frodo-lib';
-import { pulledFilePath } from '../utils/ConfigTreePath';
+import { frodo, state } from '@rockcarver/frodo-lib';
+import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
 import { printError, printMessage } from '../utils/Console';
 import { causeOf, isNotFoundError } from '../utils/ErrorCause';
 import { OperationRun } from '../utils/OperationRun';
@@ -11,97 +10,51 @@ import {
   shownIdInSingleQuotes,
 } from '../utils/PlainName';
 
-const { getFilePath, saveJsonToFile, readJsonFile } = frodo.utils;
-const { readConfigEntity, importConfigEntities, updateConfigEntity } =
-  frodo.idm.config;
-const {
-  getFullServices,
-  importServices,
-  exportService,
-  deleteServiceNextDescendent,
-} = frodo.service;
+const { getFilePath } = frodo.utils;
+const { readConfigEntity, updateConfigEntity } = frodo.idm.config;
+const { exportService, deleteServiceNextDescendent } = frodo.service;
 const { CLASSIC_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
-type CorsObject = { idmCorsConfig; corsServices; corsServiceGlobal };
+/** The file of the global CORS configuration in the file set of the library. */
+const CORS_FILE = 'cors/cors-config.json';
 
 /**
- * Export the global CORS configuration json in fr-config manager format
- * @returns True if file was successfully saved
+ * Export the global CORS configuration json in fr-config manager format: the library's pull of the entry of the global service
+ * `CorsService`, its configurations and the IDM filter, written as the one file `cors/cors-config.json`. A part that cannot be
+ * read ends the export with nothing written: the library makes no file from half of the parts.
+ * @returns {Promise<boolean>} True if the file was successfully saved
  */
 export async function configManagerExportCors(): Promise<boolean> {
-  try {
-    const services: FullService[] = await getFullServices(true);
-    const corsServiceGlobal = services.find(
-      (fullService) => fullService._type._id === 'CorsService'
-    );
-    if (!corsServiceGlobal) {
-      printMessage('Global CORS service not found', 'error');
-      return false;
-    }
-    const corsServices = corsServiceGlobal.nextDescendents;
-    delete corsServiceGlobal.nextDescendents;
-    const newCorsObject: CorsObject = {
-      idmCorsConfig:
-        state.getDeploymentType() === CLASSIC_DEPLOYMENT_TYPE_KEY
-          ? {}
-          : await readConfigEntity('servletfilter/cors'),
-      corsServices,
-      corsServiceGlobal,
-    };
-
-    saveJsonToFile(
-      newCorsObject,
-      getFilePath(pulledFilePath('cors/cors-config.json'), true),
-      false,
-      true
-    );
-    return true;
-  } catch (error) {
-    printError(error);
-    return false;
-  }
+  return pullToFolder(
+    () => frodo.service.pullCorsConfig(),
+    'CORS configuration'
+  );
 }
 
 /**
- * Import the global CORS configuration into forgeops
- * @returns {Promise<boolean>} True if file was successfully saved
+ * Import the global CORS configuration from the file `cors/cors-config.json`: the library's push writes the IDM filter (unless
+ * the deployment is a classic one), then the entry of the global service and each of its configurations, one part after the
+ * other, and does not stop at a part that fails. Nothing is deleted.
+ * @returns {Promise<boolean>} True if every part was written
  */
 export async function configManagerImportCors(): Promise<boolean> {
-  try {
-    const corsFile = getFilePath('cors/cors-config.json');
-    if (!fs.existsSync(corsFile)) {
-      printMessage(`No CORS file found: ${corsFile} does not exist.`, 'error');
-      return false;
+  let missing = false;
+  const succeeded = await pushFromFolder(async (reader) => {
+    // the library words a missing file as the error of an outcome; this command has always said it in its own words
+    if ((await reader.readFile(CORS_FILE)) === undefined) {
+      missing = true;
+      return [];
     }
-    const importData = readJsonFile(corsFile) as CorsObject;
-
-    if (state.getDeploymentType() !== CLASSIC_DEPLOYMENT_TYPE_KEY) {
-      const corsImport = {
-        idm: {
-          [importData.idmCorsConfig._id]: importData.idmCorsConfig,
-        },
-      };
-      await importConfigEntities(corsImport);
-    }
-    const fullCorsService = {
-      ...importData.corsServiceGlobal,
-      nextDescendents: importData.corsServices,
-    };
-
-    const corsServiceImport = {
-      service: { [fullCorsService._type._id]: fullCorsService },
-    };
-    await importServices(corsServiceImport, {
-      global: true,
-      clean: false,
-      realm: false,
-    });
-
-    return true;
-  } catch (error) {
-    printError(error);
+    return frodo.service.pushCorsConfig(reader);
+  }, 'CORS configuration');
+  if (missing) {
+    printMessage(
+      `No CORS file found: ${getFilePath(CORS_FILE)} does not exist.`,
+      'error'
+    );
     return false;
   }
+  return succeeded;
 }
 
 /**

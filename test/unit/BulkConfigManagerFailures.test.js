@@ -13,13 +13,13 @@ import {
 
 /**
  * Decision records 0040 and 0041 for the config-manager pulls and pushes of
- * part 2c: `pull` and `push` of variables,
- * `pull managed-objects` (the remote proxies are covered by
+ * part 2c: `pull` and `push` of variables (the remote proxies are covered by
  * RemoteProxyOps.test.js). `push csp`, `pull internal-roles` and `push internal-roles`
  * are the library's file-set functions now: their rows are in
  * ConfigManagerSmallTypesFakeTenant.test.js. So are the connector definitions and the connector mappings: their rows are in
  * ConfigManagerConnectorSideFakeTenant.test.js. So are `pull email-templates` and `push email-templates`: their rows are in
- * ConfigManagerStaticTypesFakeTenant.test.js.
+ * ConfigManagerStaticTypesFakeTenant.test.js, and `pull managed-objects` and `push managed-objects`: their rows are in
+ * ConfigManagerManagedObjectsFakeTenant.test.js.
  *
  * A pull writes one file per item. When one item cannot be written the others
  * are still written, one summary names the failed one, and the command fails,
@@ -115,29 +115,6 @@ const PULLS = [
         .mockRejectedValue(new Error('read failed')),
     run: (m, allowFailures) =>
       m.configManagerExportVariables(false, false, allowFailures),
-  },
-  {
-    name: 'config-manager pull managed-objects',
-    file: 'src/configManagerOps/FrConfigManagedObjectsOps.ts',
-    unit: 'managed object',
-    arrange: () =>
-      frodo.idm.config.readConfigEntity.mockReset().mockResolvedValue({
-        objects: IDS.map((id) => ({ name: id, schema: { properties: {} } })),
-      }),
-    empty: () =>
-      frodo.idm.config.readConfigEntity
-        .mockReset()
-        .mockResolvedValue({ objects: [] }),
-    emptyMessage: /No managed objects found to export\./,
-    failToRead: () =>
-      frodo.idm.config.readConfigEntity
-        .mockReset()
-        .mockRejectedValue(new Error('read failed')),
-    run: (m, allowFailures) =>
-      m.configManagerExportManagedObjects(undefined, false, allowFailures),
-    named: (m, allowFailures) =>
-      m.configManagerExportManagedObjects('zzz', false, allowFailures),
-    namedMessage: /Managed object zzz not found\./,
   },
 ];
 

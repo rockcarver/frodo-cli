@@ -40,13 +40,21 @@ const serviceAccountJwk = JSON.stringify(privateKey.export({ format: 'jwk' }));
 const REALMS = ['../escape', '../../escape', '..\\escape', '..', '..C:/escape'];
 
 const COMMANDS = [
-  { command: 'services', fakeOptions: { services: [] }, left: 'services' },
+  {
+    command: 'services',
+    fakeOptions: { services: [] },
+    left: 'services',
+    // the library's finding names the realm: the services are not pulled because no request is sent for it
+    refusal: 'it is not the name of a realm: a request is never sent for it',
+  },
   { command: 'journeys', fakeOptions: { trees: [] }, left: 'journeys' },
   {
     command: 'scripts',
     // the fake serves the scripts of the realm that is a name: the file of one is the proof that it was pulled
     fakeOptions: { scripts: ['Fine'] },
     left: 'scripts',
+    // the pull of the scripts runs through the file-set functions of the library, which say it in their own words
+    refusal: 'it is not the name of a realm: a request is never sent for it',
     written:
       'realms/alpha/scripts/scripts-content/SOCIAL_IDP_PROFILE_TRANSFORMATION/Fine.js',
   },
@@ -168,7 +176,7 @@ suite(
 
     describe.each(COMMANDS)(
       'pull $command',
-      ({ command, fakeOptions, left, written }) => {
+      ({ command, fakeOptions, left, refusal, written }) => {
         it.each(REALMS.map((realm) => [realm]))(
           'the realm %j is a failure of that realm: exit 1, nothing outside the config folder is touched',
           async (realm) => {
@@ -179,7 +187,8 @@ suite(
 
             expect(code).toBe(1);
             expect(output).toContain(
-              `is not '/', a name or a path of names. Its ${left} are not pulled.`
+              refusal ??
+                `is not '/', a name or a path of names. Its ${left} are not pulled.`
             );
             expect(snapshot(outer, work)).toEqual(before);
             // the realm of the tenant that is a name is pulled; the other is never asked for anything
@@ -221,7 +230,9 @@ suite(
           if (file) {
             expect(fs.readdirSync(content)).toContain(`${file}.js`);
           } else {
-            expect(output).toContain('does not name an object');
+            expect(output).toContain(
+              'its name or its context is not a name that a file can have'
+            );
             expect(fs.readdirSync(content)).toEqual(['Fine.js']);
           }
         },

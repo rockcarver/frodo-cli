@@ -17,6 +17,7 @@ import {
   state,
   type CIMDProfileSkeleton,
   type CustomNodeSkeleton,
+  type EventSkeleton,
   type OAuth2TrustedJwtIssuerSkeleton,
   type PolicySetSkeleton,
   type PolicySkeleton,
@@ -375,6 +376,70 @@ export function registerEntityPickFamilies(): void {
         label: (type) => type.name,
         value: (type) => type.uuid,
         description: (type) => type.uuid,
+      }),
+    ],
+  });
+
+  // IGA events: the event that `-i` or `-n` names. A tenant without IGA has no events to offer:
+  // the commands say so themselves once the pick is satisfied. Event names are not unique, so a row
+  // that shows the name says the id under it, and two events of one name can be told apart.
+  const eventRowDescription = (event: EventSkeleton) =>
+    [event.id, event.description].filter(Boolean).join('  ');
+  // The `-n` pick has the name for its value, and a command that names an event by a name that two
+  // events share refuses (it cannot tell which one is meant). So a row whose name is shared says so,
+  // and says the way out: the pick by id.
+  type EventNameRow = EventSkeleton & { sharedWith?: number };
+  const eventNameRowDescription = (event: EventNameRow) =>
+    [
+      eventRowDescription(event),
+      event.sharedWith
+        ? `shares its name with ${event.sharedWith} other ${
+            event.sharedWith === 1 ? 'event' : 'events'
+          }: pick it by id`
+        : undefined,
+    ]
+      .filter(Boolean)
+      .join('  ');
+  registerEntityPickFamily({
+    family: 'iga event',
+    picks: [
+      entityPick<EventSkeleton>({
+        name: 'eventId',
+        kind: 'event',
+        load: async () =>
+          state.getIsIGA()
+            ? (await frodo.cloud.iga.event.readEvents()).sort((a, b) =>
+                a.id.localeCompare(b.id)
+              )
+            : [],
+        label: (event) => event.name || event.id || '',
+        value: (event) => event.id ?? '',
+        description: eventRowDescription,
+      }),
+      entityPick<EventNameRow>({
+        name: 'eventName',
+        kind: 'event',
+        load: async () => {
+          if (!state.getIsIGA()) return [];
+          const events = await frodo.cloud.iga.event.readEvents();
+          // an event without a name sorts first, as an empty name
+          const named = (event: EventSkeleton) => event.name ?? '';
+          const sharing = new Map<string, number>();
+          for (const event of events) {
+            sharing.set(named(event), (sharing.get(named(event)) ?? 0) + 1);
+          }
+          return events
+            .map((event) => ({
+              ...event,
+              // only a name that was given can be shared: nameless events are picked by id
+              sharedWith: named(event)
+                ? (sharing.get(named(event)) ?? 1) - 1
+                : 0,
+            }))
+            .sort((a, b) => named(a).localeCompare(named(b)));
+        },
+        label: (event) => event.name ?? '',
+        description: eventNameRowDescription,
       }),
     ],
   });

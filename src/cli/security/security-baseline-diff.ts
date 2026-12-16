@@ -5,13 +5,16 @@ import { diffSecurityBaseline } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../FrodoCommand';
+import { securityDescription } from './SecurityWorkflowHelp.js';
+
+const DESCRIPTION =
+  'Compare current security findings with a baseline. Without a realm, every realm is compared; with a realm, only that one.';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security baseline diff');
   program
-    .description(
-      'Compare current security findings with a baseline. Without a realm, every realm is compared; with a realm, only that one.'
-    )
+    .summary(DESCRIPTION)
+    .description(securityDescription(DESCRIPTION, 'baseline diff'))
     .usesRealm()
     .addOption(
       new Option(

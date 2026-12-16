@@ -945,4 +945,59 @@ describe('readerOfFiles (a type with one file for each object)', () => {
     );
     expect(await namesOf(reader)).toEqual(['b.json', 'x.txt']);
   });
+
+  describe('an id that is a path of members (a service holds it in `_type._id`, and its `_id` is empty)', () => {
+    const SERVICES = 'realms/alpha/services';
+    const serviceFile = (name, type, extra = {}) => ({
+      [`${SERVICES}/${name}.json`]: JSON.stringify({
+        _id: '',
+        _type: { _id: type },
+        ...extra,
+      }),
+    });
+    const readerOf = (files) =>
+      readerOfFiles(
+        memoryReader(files),
+        SERVICES,
+        undefined,
+        nothingSeenOfFiles(),
+        surroundings().values,
+        { idProperty: '_type._id' }
+      );
+
+    it('refuses two files that hold one id, with the words of the path, in both files', async () => {
+      const reader = readerOf({
+        ...serviceFile('a', 'email'),
+        ...serviceFile('b', 'email'),
+      });
+      expect(await namesOf2(reader, SERVICES)).toEqual(['a.json', 'b.json']);
+      await expect(reader.readFile(`${SERVICES}/a.json`)).rejects.toThrow(
+        `The file ${SERVICES}/a.json holds the same _type._id as the file ${SERVICES}/b.json.`
+      );
+      await expect(reader.readFile(`${SERVICES}/b.json`)).rejects.toThrow(
+        `The file ${SERVICES}/b.json holds the same _type._id as the file ${SERVICES}/a.json.`
+      );
+    });
+
+    it('does not refuse two files that hold one `_id` and two types, or a file that holds no type', async () => {
+      const reader = readerOf({
+        ...serviceFile('a', 'email', { _id: 'same' }),
+        ...serviceFile('b', 'session', { _id: 'same' }),
+        [`${SERVICES}/c.json`]: JSON.stringify({ _id: 'same' }),
+      });
+      expect(await namesOf2(reader, SERVICES)).toEqual([
+        'a.json',
+        'b.json',
+        'c.json',
+      ]);
+      for (const name of ['a', 'b', 'c']) {
+        await expect(
+          reader.readFile(`${SERVICES}/${name}.json`)
+        ).resolves.toContain('same');
+      }
+    });
+  });
 });
+
+const namesOf2 = async (reader, folder) =>
+  (await reader.listDirectory(folder)).map(({ name }) => name);

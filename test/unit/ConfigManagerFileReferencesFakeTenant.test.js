@@ -18,7 +18,7 @@ const {
  * (ConfigManagerFileReferences.test.js has the operations, one row for each place). Here the
  * push commands that follow such a reference (`push connector-mappings`, `push endpoints`, `push schedules` and others) are run as the REAL CLI of this checkout against a fake
  * AM (test/utils/FakeAm.mjs, in a separate process), through the real library, and the log of the
- * requests the tenant received says what would have reached it (the mappings, endpoints and schedules go through the library's
+ * requests the tenant received says what would have reached it (the mappings, endpoints, schedules and scripts go through the library's
  * file-set functions: the CLI refuses a reference of a mapping that leaves the folder before the library reads it, and the
  * library refuses the others itself; more rows of the mappings are in ConfigManagerConnectorSideFakeTenant.test.js):
  *
@@ -62,6 +62,10 @@ const up2 = ['../../decoy-two.txt', '..\\..\\decoy-three.txt'];
 /** What the library says when the script of an endpoint or a schedule is not inside the folder of the object (those two run through its file-set functions). */
 const LIBRARY_REFUSAL =
   'the script refers to a file that is not inside the folder of the object.';
+
+/** What the library says when the script of a script of a realm is not inside the folder of the scripts (`push scripts` runs through its file-set functions). */
+const LIBRARY_REFUSAL_OF_A_SCRIPT =
+  'the script refers to a file that is not inside the folder of the scripts.';
 
 const COMMANDS = [
   {
@@ -199,6 +203,8 @@ const COMMANDS = [
     // the fake tenant answers the update of a script with an error after the write: the control run exits with 1
     controlExit: 1,
     hostile: ['../decoy-one.txt', ...up2, ...colon(1)],
+    // the library's reader refuses the reference (this command runs through its file-set functions), in its own words
+    refusal: LIBRARY_REFUSAL_OF_A_SCRIPT,
   },
 ];
 

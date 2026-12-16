@@ -4,6 +4,9 @@ import { acceptSecurityBaseline } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 import { withOptionAlias } from '../OptionAlias';
+import { securityDescription } from './SecurityWorkflowHelp.js';
+
+const DESCRIPTION = 'Accept one finding or a whole check in a local baseline.';
 
 export default function setup() {
   const program = new FrodoCommand(
@@ -13,7 +16,8 @@ export default function setup() {
     { local: true }
   );
   program
-    .description('Accept one finding or a whole check in a local baseline.')
+    .summary(DESCRIPTION)
+    .description(securityDescription(DESCRIPTION, 'baseline accept'))
     .addOption(
       withOptionAlias(
         new Option('-i, --finding-id <id>', 'Security finding id.'),

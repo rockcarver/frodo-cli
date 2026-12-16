@@ -9,6 +9,7 @@ import {
   jest,
   test,
 } from '@jest/globals';
+
 /**
  * A pull names the file of an object after its id, and a name that does not fit in a file name is written as its shortened
  * name (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0027-a-name-that-does-not-fit-in-a-file-name-is-shortened-and-ends-with-a-checksum.md).
@@ -27,10 +28,10 @@ import {
  * ConfigManagerObjectFoldersFakeTenant.test.js runs the real library for the custom nodes, the endpoints and the schedules: a
  * name that is too long, a folder that is renamed, two folders that hold one id; the table of ConfigManagerConnectorSideFakeTenant.test.js
  * does the same for the connector definitions and the connector mappings, and the table of ConfigManagerStaticTypesFakeTenant.test.js for the
- * authentication settings, the password policy, the organization privileges and the secret mappings: a realm with a very long name).
+ * authentication settings, the password policy, the organization privileges and the secret mappings: a realm with a very long name;
+ * the table of ConfigManagerManagedObjectsFakeTenant.test.js does the same for the managed objects and their schema files, and
+ * the table of ConfigManagerCorsFakeTenant.test.js has the one CORS file).
  */
-
-import { CLI_ONLY, GOLDEN } from './FileNameVectors.js';
 
 const realLib = await import('@rockcarver/frodo-lib');
 
@@ -82,10 +83,6 @@ jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
 }));
 
 const ops = async (file) => import(`../../src/configManagerOps/${file}.ts`);
-const managedObjects = await ops('FrConfigManagedObjectsOps');
-const scripts = await ops('FrConfigScriptOps');
-const services = await ops('FrConfigServiceOps');
-const themes = await ops('FrConfigThemeOps');
 const authz = await ops('FrConfigAuthzPoliciesOps');
 const telemetry = await ops('FrConfigTelemetryOps');
 const serviceObjects = await ops('FrConfigServiceObjectsOps');
@@ -131,241 +128,6 @@ const listed = (relative) => fs.readdirSync(path.join(tree, relative)).sort();
 /** Renames a file or a folder of the tree, both given relative to it. */
 const rename = (from, to) =>
   fs.renameSync(path.join(tree, from), path.join(tree, to));
-
-describe('managed objects', () => {
-  // the start of the name, `~` and the checksum of the complete name, made for the longest ending of the files of the object,
-  // `.schema.manager.json` (20 bytes): 226 bytes of the name, 9 of the shortened part (the independent implementation of
-  // FileNameVectors.js made the checksum)
-  const LONG = `User-${'u'.repeat(300)}`;
-  const LONG_FOLDER = `User-${'u'.repeat(221)}~7782c47b`;
-  // a long name of an object that has no other file than its own: its name is made for `.json`, so a name finds it too
-  const PLAIN = `Plain-${'p'.repeat(300)}`;
-  const PLAIN_FOLDER = `Plain-${'p'.repeat(235)}~b6cd4b82`;
-
-  const object = (name) => ({
-    name,
-    onCreate: { type: 'text/javascript', source: 'create();' },
-    schema: { properties: { manager: { type: 'relationship' } } },
-  });
-  const arrangeTenant = () => {
-    facade.idm.config.readConfigEntity.mockImplementation(async (id) =>
-      id === 'repo.ds'
-        ? {
-            resourceMapping: {
-              genericMapping: {
-                [`managed/${LONG}`]: {
-                  properties: {
-                    manager: {
-                      type: 'reference',
-                      ldapAttribute: 'fr-idm-reference-manager',
-                    },
-                  },
-                },
-              },
-            },
-          }
-        : {
-            objects: [
-              object(LONG),
-              object('alpha_role'),
-              { name: PLAIN, schema: { properties: {} } },
-            ],
-          }
-    );
-    facade.idm.managed.schema.readManagedObjectSchemaProperty.mockResolvedValue(
-      { _id: 'manager', type: 'relationship' }
-    );
-  };
-  /** What a push sent: the objects of the configuration by name, and the schema writes by object and property. */
-  const sent = () => ({
-    objects: [
-      ...facade.idm.config.importConfigEntities.mock.calls.flatMap(
-        ([data]) => data.idm.managed.objects
-      ),
-      // a push by name writes the one object
-      ...facade.idm.config.importSubConfigEntity.mock.calls.map(
-        ([, data]) => data
-      ),
-    ]
-      .map((o) => [o.name, o.onCreate])
-      .sort(),
-    schemas:
-      facade.idm.managed.schema.updateManagedObjectSchemaProperty.mock.calls
-        .map(([name, property, body]) => [name, property, body._id])
-        .sort(),
-  });
-
-  test('a long name is written as its shortened name, and the push sends the name and the property that the files hold, also when every name is changed', async () => {
-    arrangeTenant();
-    expect(
-      await managedObjects.configManagerExportManagedObjects(undefined, true)
-    ).toBe(true);
-    expect(listed('managed-objects')).toEqual([
-      PLAIN_FOLDER,
-      LONG_FOLDER,
-      'alpha_role',
-    ]);
-    expect(filesBelow(path.join(tree, 'managed-objects', LONG_FOLDER))).toEqual(
-      [
-        `${LONG_FOLDER}.json`,
-        `${LONG_FOLDER}.onCreate.js`,
-        `schema/${LONG_FOLDER}.schema.manager.json`,
-      ]
-    );
-    expect(await managedObjects.configManagerImportManagedObjects()).toBe(true);
-    const before = sent();
-    expect(before.objects.map(([name]) => name)).toEqual([
-      PLAIN,
-      LONG,
-      'alpha_role',
-    ]);
-    expect(before.schemas).toEqual([[LONG, 'manager', 'manager']]);
-    facade.idm.config.importConfigEntities.mockClear();
-    facade.idm.managed.schema.updateManagedObjectSchemaProperty.mockClear();
-
-    // the folder and the file of the object have a neutral name; the file of the script keeps its name, which the object file
-    // refers to, and so does the part of a schema file that names its property
-    rename(`managed-objects/${LONG_FOLDER}`, 'managed-objects/neutral-1');
-    rename(
-      `managed-objects/neutral-1/${LONG_FOLDER}.json`,
-      'managed-objects/neutral-1/neutral-1.json'
-    );
-    rename(
-      `managed-objects/neutral-1/schema/${LONG_FOLDER}.schema.manager.json`,
-      'managed-objects/neutral-1/schema/neutral-1.schema.manager.json'
-    );
-    rename('managed-objects/alpha_role', 'managed-objects/neutral-2');
-    rename(
-      'managed-objects/neutral-2/alpha_role.json',
-      'managed-objects/neutral-2/neutral-2.json'
-    );
-    rename(`managed-objects/${PLAIN_FOLDER}`, 'managed-objects/neutral-3');
-    rename(
-      `managed-objects/neutral-3/${PLAIN_FOLDER}.json`,
-      'managed-objects/neutral-3/neutral-3.json'
-    );
-    expect(await managedObjects.configManagerImportManagedObjects()).toBe(true);
-
-    expect(sent()).toEqual(before);
-  });
-
-  test('a push by name finds the shortened folder of an object whose longest ending is `.json`, and sends the name of the object file', async () => {
-    arrangeTenant();
-    expect(
-      await managedObjects.configManagerExportManagedObjects(undefined, true)
-    ).toBe(true);
-
-    expect(await managedObjects.configManagerImportManagedObjects(PLAIN)).toBe(
-      true
-    );
-
-    expect(sent().objects.map(([name]) => name)).toEqual([PLAIN]);
-  });
-});
-
-/**
- * The name that the independent table of `FileNameVectors.js` gives an id for the longest ending of the files of its type.
- * @param {string} fn the function of the name
- * @param {string} id the id
- * @param {string} ending the longest ending
- * @returns {string} the name
- */
-function vector(fn, id, ending) {
-  const row = [...GOLDEN, ...CLI_ONLY].find(
-    ([rowFn, rowId, rowEnding]) =>
-      rowFn === fn && rowId === id && rowEnding === ending
-  );
-  if (!row) throw new Error(`the table has no row for ${fn} ${ending}`);
-  return row[3];
-}
-
-describe('the longest ending of the files of an object decides where its name is shortened', () => {
-  test('scripts: the content file of a script is `<name>.js`, so 252 bytes keep their name and 253 are shortened', async () => {
-    const fits = 'a'.repeat(252);
-    const over = 'a'.repeat(253);
-    facade.script.readScripts.mockResolvedValue(
-      [fits, over].map((name, index) => ({
-        _id: `s${index}`,
-        name,
-        context: 'AUTHENTICATION_TREE_DECISION_NODE',
-        language: 'JAVASCRIPT',
-        script: Buffer.from('x').toString('base64'),
-      }))
-    );
-
-    expect(await scripts.configManagerExportScripts([], 'alpha')).toBe(true);
-
-    expect(
-      listed(
-        'realms/alpha/scripts/scripts-content/AUTHENTICATION_TREE_DECISION_NODE'
-      )
-    ).toEqual(
-      [`${vector('encodedName', over, '.js')}.js`, `${fits}.js`].sort()
-    );
-    for (const file of filesBelow(tree)) {
-      for (const part of file.split('/')) {
-        expect(Buffer.byteLength(part)).toBeLessThanOrEqual(255);
-      }
-    }
-  });
-
-  describe('managed objects: every ending of a script counts, by bytes', () => {
-    // a name of 246 bytes fits with `.json`; the endings below are longer than 9 bytes, so the name is made for them
-    const NAME = 'a'.repeat(246);
-    const arrange = (extra) =>
-      facade.idm.config.readConfigEntity.mockResolvedValue({
-        objects: [{ name: NAME, schema: { properties: {} }, ...extra }],
-      });
-    // a new object for every use: a pull takes the source out of the object that it is given
-    const script = () => ({ type: 'text/javascript', source: 'x();' });
-
-    test('the script of a hook of a property (`.k.onStore.js`, 13 bytes)', async () => {
-      const shortened = `${'a'.repeat(233)}~06bf3523`;
-      arrange({ schema: { properties: { k: { onStore: script() } } } });
-
-      expect(await managedObjects.configManagerExportManagedObjects()).toBe(
-        true
-      );
-
-      expect(listed('managed-objects')).toEqual([shortened]);
-      expect(listed(`managed-objects/${shortened}`)).toEqual(
-        [`${shortened}.json`, `${shortened}.k.onStore.js`].sort()
-      );
-    });
-
-    test('the script of an action (`.actions.k.js`, 13 bytes)', async () => {
-      const shortened = `${'a'.repeat(233)}~06bf3523`;
-      arrange({ actions: { k: script() } });
-
-      expect(await managedObjects.configManagerExportManagedObjects()).toBe(
-        true
-      );
-
-      expect(listed('managed-objects')).toEqual([shortened]);
-      expect(listed(`managed-objects/${shortened}`)).toEqual(
-        [`${shortened}.json`, `${shortened}.actions.k.js`].sort()
-      );
-    });
-
-    test('the key with more bytes and fewer characters is the longest ending (`.ééé.js` is 10 bytes, `.aaaa.js` is 8)', async () => {
-      const shortened = `${'a'.repeat(236)}~06bf3523`;
-      arrange({ ééé: script(), aaaa: script() });
-
-      expect(await managedObjects.configManagerExportManagedObjects()).toBe(
-        true
-      );
-
-      expect(listed('managed-objects')).toEqual([shortened]);
-      expect(listed(`managed-objects/${shortened}`)).toEqual(
-        [
-          `${shortened}.json`,
-          `${shortened}.aaaa.js`,
-          `${shortened}.ééé.js`,
-        ].sort()
-      );
-    });
-  });
-});
 
 /**
  * The families whose push lists a folder and reads everything from the files: the pull writes a long id as a shortened name,
@@ -436,69 +198,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
 
   const FAMILIES = [
     {
-      family: 'scripts',
-      arrange: (id = LONG) =>
-        facade.script.readScripts.mockResolvedValue([
-          {
-            _id: `id-${id}`,
-            name: id,
-            context: 'AUTHENTICATION_TREE_DECISION_NODE',
-            language: 'JAVASCRIPT',
-            script: Buffer.from('x();').toString('base64'),
-          },
-          {
-            _id: 'plain-id',
-            name: 'Plain',
-            context: 'AUTHENTICATION_TREE_DECISION_NODE',
-            language: 'JAVASCRIPT',
-            script: Buffer.from('y();').toString('base64'),
-          },
-        ]),
-      pull: () => scripts.configManagerExportScripts([], 'alpha'),
-      push: (name) => scripts.configManagerImportScripts('alpha', name),
-      sent: () =>
-        facade.script.updateScript.mock.calls
-          .map(([id, data]) => JSON.stringify([id, data.name, data.script]))
-          .sort(),
-      // the content of a script is a file that the file of the script refers to: it keeps its name
-      rename: () => renameFiles('realms/alpha/scripts/scripts-config'),
-    },
-    {
-      family: 'services',
-      arrange: (id = LONG) =>
-        facade.service.getFullServices.mockResolvedValue([
-          {
-            _id: id,
-            _type: { _id: id },
-            nextDescendents: [{ _id: 'child' }],
-          },
-          { _id: 'plain', _type: { _id: 'plain' }, nextDescendents: [] },
-        ]),
-      pull: () => services.configManagerExportServices('alpha'),
-      push: (name) => services.configManagerImportServices(name, 'alpha'),
-      sent: () =>
-        facade.service.importServices.mock.calls
-          .flatMap(([data]) => Object.entries(data.service))
-          .map(([id, service]) => JSON.stringify([id, service]))
-          .sort(),
-      // a service file and the folder of its descendants have the same name
-      rename: () => {
-        let serial = 0;
-        for (const file of listed('realms/alpha/services')) {
-          if (!file.endsWith('.json')) continue;
-          const neutral = `neutral-${++serial}`;
-          const folder = `realms/alpha/services/${file.slice(0, -5)}`;
-          if (fs.existsSync(path.join(tree, folder))) {
-            rename(folder, `realms/alpha/services/${neutral}`);
-          }
-          rename(
-            `realms/alpha/services/${file}`,
-            `realms/alpha/services/${neutral}.json`
-          );
-        }
-      },
-    },
-    {
       family: 'iga workflows',
       arrange: (id = LONG) =>
         facade.cloud.iga.workflow.readWorkflows.mockResolvedValue([
@@ -535,34 +234,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
       },
     },
     {
-      family: 'managed objects',
-      arrange: (id = LONG) =>
-        facade.idm.config.readConfigEntity.mockResolvedValue({
-          objects: [
-            {
-              name: id,
-              onCreate: { type: 'text/javascript', source: 'create();' },
-              schema: { properties: {} },
-            },
-          ],
-        }),
-      pull: () => managedObjects.configManagerExportManagedObjects(),
-      push: (name) => managedObjects.configManagerImportManagedObjects(name),
-      sent: () =>
-        [
-          ...facade.idm.config.importConfigEntities.mock.calls.flatMap(
-            ([data]) => data.idm.managed.objects
-          ),
-          ...facade.idm.config.importSubConfigEntity.mock.calls.map(
-            ([, data]) => data
-          ),
-        ]
-          .map((object) => JSON.stringify([object.name, object.onCreate]))
-          .sort(),
-      // a push by name derives the name with `.json`, and the object has a longer ending (`.onCreate.js`)
-      byName: false,
-    },
-    {
       family: 'journeys',
       arrange: (id = LONG) => {
         facade.authn.journey.exportJourneys.mockResolvedValue({
@@ -586,27 +257,6 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
           .flatMap(([data]) => Object.entries(data.trees))
           .map(([key, data]) => JSON.stringify([key, data.tree._id]))
           .sort(),
-    },
-    {
-      family: 'themes',
-      arrange: (id = LONG) =>
-        facade.theme.readThemes.mockResolvedValue([
-          {
-            _id: `id-${id}`,
-            name: id,
-            accountFooter: '<p>footer</p>',
-            journeyHeader: { en: '<p>header</p>' },
-          },
-        ]),
-      pull: () => themes.configManagerExportThemes('alpha'),
-      push: (name) =>
-        themes.configManagerImportThemes('alpha', false, undefined, name),
-      sent: () =>
-        facade.theme.importThemes.mock.calls
-          .flatMap(([data]) => Object.entries(data.theme))
-          .map(([key, theme]) => JSON.stringify([key, theme.name]))
-          .sort(),
-      rename: () => renameFolders('realms/alpha/themes'),
     },
     {
       family: 'authz policy sets',
@@ -847,10 +497,8 @@ describe('every file and folder of a pull can be renamed: the push sends the sam
     facade.role.importInternalRoles.mockResolvedValue(undefined);
     facade.idm.connector.importConnectors.mockResolvedValue(undefined);
     facade.script.updateScript.mockResolvedValue({});
-    facade.service.importServices.mockResolvedValue(undefined);
     facade.cloud.iga.workflow.updateWorkflow.mockResolvedValue({});
     facade.secretStore.updateSecretStoreMapping.mockResolvedValue({});
-    facade.theme.importThemes.mockResolvedValue(undefined);
     facade.authz.resourceType.importResourceTypes.mockResolvedValue([]);
     facade.authz.policySet.importPolicySets.mockResolvedValue([]);
     facade.authz.policy.importPolicies.mockResolvedValue([]);

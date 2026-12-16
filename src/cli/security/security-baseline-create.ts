@@ -5,13 +5,16 @@ import { createSecurityBaseline } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { realmOfRun } from '../../utils/interactive/PositionalArgs';
 import { FrodoCommand } from '../FrodoCommand';
+import { securityDescription } from './SecurityWorkflowHelp.js';
+
+const DESCRIPTION =
+  'Create a baseline from a current security scan. Without a realm, the baseline holds every realm; with a realm, only that one.';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security baseline create');
   program
-    .description(
-      'Create a baseline from a current security scan. Without a realm, the baseline holds every realm; with a realm, only that one.'
-    )
+    .summary(DESCRIPTION)
+    .description(securityDescription(DESCRIPTION, 'baseline create'))
     .usesRealm()
     .addOption(
       new Option(

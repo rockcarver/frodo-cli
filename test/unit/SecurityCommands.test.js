@@ -54,6 +54,9 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
       return this;
     }
   },
+  // the scan shows the five steps from -hh on: the mock help is always the shortest
+  isExpandedHelpRequested: () => false,
+  isFullHelpRequested: () => false,
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,

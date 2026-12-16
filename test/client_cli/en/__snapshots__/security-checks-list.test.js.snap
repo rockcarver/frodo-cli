@@ -5,6 +5,12 @@ exports[`CLI help interface for 'security checks list' should be expected englis
 
 [Experimental] List bundled and custom security checks.
 
+Local: no tenant, writes no file in your project.
+
+Where this fits: shows what frodo security scan looks for. Take a check id from
+it to read about one check with frodo security checks describe, or see frodo
+security checks status for the versions.
+
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic
                             mitigation plans. (default: false)

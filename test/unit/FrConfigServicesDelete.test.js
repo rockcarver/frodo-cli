@@ -79,8 +79,12 @@ jest.unstable_mockModule('../../src/ops/ServiceOps', () => ({
   importedServiceNameOf: jest.fn(),
 }));
 jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
+  // the module of the services also holds the push, which reads the working folder through the reader of the file sets
+  assertInside: jest.fn(),
+  sameOnAnyFileSystem: jest.fn(),
   nameInFolder: jest.fn(),
   pulledFilePath: jest.fn(),
+  referencedFilePath: jest.fn(),
   PulledPaths: class {},
   // what the real one does for the realms of these tests: a part that is `..` is no realm name
   realmFolderOf: jest.fn((realm) => {
