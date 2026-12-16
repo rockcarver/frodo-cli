@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-16
 decision-makers:
   - maintainers
@@ -9,6 +9,7 @@ applies-to:
   - src/configManagerOps/**
 issues:
   - rockcarver/frodo-cli#1698
+seal: sha256-g1:64a12b8c9d5a165a4cea21aeb83e7b48837919737b2f48c944c399eb089b489f
 ---
 
 # A dry run gives the exit code of the run it previews, and a plan never asks over a list it could not complete

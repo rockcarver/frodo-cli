@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-04
+status: accepted
+date: 2026-12-16
 decision-makers:
   - maintainers
 applies-to:
@@ -11,6 +11,7 @@ applies-to:
   - src/utils/ListedId.ts
 issues:
   - rockcarver/frodo-cli#1264
+seal: sha256-g1:15183698c1b0f06b55b81a13833a1027ed53941455a0a2ce7ffa44a1e64dd418
 ---
 
 # An id selector is a plain name in every command
