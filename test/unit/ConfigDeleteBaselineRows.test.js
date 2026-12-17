@@ -746,11 +746,14 @@ describe('the rows: one refusal rule per case', () => {
     );
   });
 
-  test('64 rows are fine, 65 are not', () => {
+  test('64 rows are fine, 65 are not, and the rows beyond the 64th are not looked at', () => {
     const rows = (n) =>
       Array.from({ length: n }, (_, i) => realmPolicy(`realm${i}`));
     expect(problemsOf(baselineOf(...rows(64)))).toEqual([]);
     expect(problemsOf(baselineOf(...rows(65)))).toEqual([PROBLEMS.tooManyRows]);
+    expect(
+      problemsOf(baselineOf(...rows(64), { type: 'PLANTED-ROW' }))
+    ).toEqual([PROBLEMS.tooManyRows]);
   });
 
   test('a problem names the number of the row, and nothing that the baseline holds', () => {

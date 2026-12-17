@@ -11,9 +11,9 @@ import type { SettingsRow } from './configDeleteBaseline';
  * `current` value from a tenant, and a realm name from a listing of the tenant. So each function takes ONE copy of what
  * it is given (own data properties only: an accessor, a Proxy, a gap in a list, a prototype that is not plain, a value
  * that JSON cannot hold, too much nesting or too much text refuses the whole value), and validates and uses that copy. A
- * member is read with `Object.hasOwn` or its own descriptor and written with `Object.defineProperty`, never by plain
- * lookup or assignment, so a key such as `__proto__`, `constructor` or `toString` is a key and nothing else, and a
- * polluted `Object.prototype` changes nothing. A refusal is a fixed text: it never holds a word of what was given, and
+ * member is read only after it has been found to be an own member of the copy, and is written with
+ * `Object.defineProperty`, never by plain assignment, so a key such as `__proto__`, `constructor` or `toString` is a key
+ * and nothing else, and a polluted `Object.prototype` changes nothing. A refusal is a fixed text: it never holds a word of what was given, and
  * no value of a settings object is ever in one.
  */
 

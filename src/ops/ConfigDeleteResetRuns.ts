@@ -34,8 +34,8 @@ export type ResetContext = {
  * - `already`: the object is its target. Nothing was written.
  * - `not-applicable`: the object has no meaning on this tenant. `reason` is a fixed text of the writer, never built from what the tenant answered.
  * - `not-found`: the tenant holds no such object, and a reset never creates one.
- * - `failed`: a read or a write failed. `message` holds no value of a settings object and no word of the tenant's answer that was not
- *   checked first.
+ * - `failed`: a read or a write failed. `message` is a fixed text of the writer: it holds no value of a settings object and
+ *   nothing that the tenant answered.
  */
 export type ResetResult =
   | { outcome: 'reset'; paths: string[] }
