@@ -71,16 +71,19 @@ A scan exits 1 (see [Exit codes](#exit-codes)) for a `new` or `reopened` finding
 
 A first scan works: without a baseline it reports every finding as `new`, and the exit code follows the same rule as any other scan.
 
-- Each realm prints a line `Outcome:` with the counts, one line per finding with its id, risk and status, and, when something is new or reopened, a line that says how to describe a finding. A scan without a realm ends with `Overall scan result`, which adds up every realm.
+- Each realm prints a line `Outcome:` with the counts, then the findings grouped by check: a heading with the name of the check, the id of the check in parentheses and the number of findings, and under it one line per finding with its id, risk and status. When something is new or reopened, a last line says how to describe a finding. A scan without a realm ends with `Overall scan result`, which adds up every realm.
 
   ```text
   Security scan: /alpha
     Outcome: 2 finding(s), 2 new, 0 reopened, 0 resolved
     ...
+  Account lockout disabled (authn.lockout-disabled) — 1 finding
     SEC-ATH-012ABCDE [HIGH/new] <title of the finding>
     ...
     Describe: frodo security describe -i <finding-id> <connection> /alpha
   ```
+
+  The id of the check is the stable name of the check; the id of a finding starts with the family of its check, which several checks share, and ends with a hash that differs from one finding to the next. `frodo security checks describe <check id>` describes the check. A check that has no name is shown by its id alone.
 
 - Nothing in the output says that no baseline was used. The default baseline file is looked up silently. If you name a file with `-b, --baseline` that does not exist, the scan says so once on standard error (`No baseline at <file>: every finding is new`) and goes on.
 - With `--json`, each finding carries `status: "new"`, and the report has `summary.byStatus`, `failOn` and `exitCode`. Standard output stays pure JSON.
