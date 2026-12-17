@@ -72,10 +72,10 @@ const setups = {
   update: await load('baseline-update'),
   diff: await load('baseline-diff'),
   accept: await load('baseline-accept'),
-  list: await load('checks-list'),
-  checkDescribe: await load('checks-describe'),
-  validate: await load('checks-validate'),
-  status: await load('checks-status'),
+  list: await load('check-list'),
+  checkDescribe: await load('check-describe'),
+  validate: await load('check-validate'),
+  status: await load('check-status'),
 };
 
 const previousExitCode = process.exitCode;

@@ -1,14 +1,14 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`CLI help interface for 'security checks validate' should be expected english 1`] = `
-"Usage: frodo security checks validate [options] <files...>
+exports[`CLI help interface for 'security check validate' should be expected english 1`] = `
+"Usage: frodo security check validate [options] <files...>
 
 [Experimental] Validate customer layers and run inline mitigation simulations.
 
 Local: no tenant, writes no file in your project.
 
 Where this fits: run it on your own layer files before frodo security scan loads
-them with --catalogue; frodo security checks list shows what is loaded.
+them with --catalogue; frodo security check list shows what is loaded.
 
 Arguments:
   files             Customer check or layer JSON files.

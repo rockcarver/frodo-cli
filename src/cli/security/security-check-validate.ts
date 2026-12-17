@@ -10,14 +10,14 @@ const DESCRIPTION =
 
 export default function setup() {
   const program = new FrodoCommand(
-    'frodo security checks validate',
+    'frodo security check validate',
     ['host', 'realm', 'username', 'password', 'curlirize'],
     undefined,
     { local: true }
   );
   program
     .summary(DESCRIPTION)
-    .description(securityDescription(DESCRIPTION, 'checks validate'))
+    .description(securityDescription(DESCRIPTION, 'check validate'))
     .argument('<files...>', 'Customer check or layer JSON files.')
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(new Option('--json', 'Output in JSON format.'))
@@ -26,11 +26,11 @@ export default function setup() {
       `Usage Examples:\n` +
         `  Validate a customer layer:\n` +
         c.command(
-          `  $ frodo security checks validate ${s.securityCatalogueFile}\n`
+          `  $ frodo security check validate ${s.securityCatalogueFile}\n`
         ) +
         `  Validate it with a policy override and JSON output:\n` +
         c.command(
-          `  $ frodo security checks validate ${s.securityCatalogueFile} --policy ${s.securityPolicyFile} --json\n`
+          `  $ frodo security check validate ${s.securityCatalogueFile} --policy ${s.securityPolicyFile} --json\n`
         )
     )
     .action(async (files, options, command) => {

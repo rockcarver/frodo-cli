@@ -6,12 +6,12 @@ exports[`CLI help interface for 'security' should be expected english 1`] = `
 [Experimental] Inspect security posture.
 
 Scan, describe and baseline diff read the tenant and write no result and no file
-in your project; the checks commands are local. Only baseline create, update and
+in your project; the check commands are local. Only baseline create, update and
 accept write a file there, the baseline.
 
 Where this fits: this is the start. Run frodo security scan first, to see what
 there is, then follow the workflow below. What a scan looks for is shown by
-frodo security checks list.
+frodo security check list.
 
 Options:
   -h, --help        Help
@@ -26,7 +26,7 @@ Runtime Options:
 Commands:
   baseline          [Experimental] Create, compare, update, and accept security
                     baselines.
-  checks            [Experimental] Inspect and validate security catalogue
+  check             [Experimental] Inspect and validate security catalogue
                     definitions.
   describe          [Experimental] Describe one current security finding and its
                     mitigation plan. Without a realm, every realm is searched
