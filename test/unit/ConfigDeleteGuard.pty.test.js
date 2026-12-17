@@ -213,6 +213,64 @@ suite(
       TIMEOUT
     );
 
+    /** The invocation editor (--prompt): filter the list down to --include, pick it, type its value, commit, and run. */
+    const chooseInclude = (name) => [
+      waitFor('Optional options for'),
+      settle,
+      { type: 'send', text: '--include' },
+      settle,
+      { type: 'key', name: 'space' },
+      waitFor('Value for --include'),
+      settle,
+      { type: 'send', text: name },
+      { type: 'key', name: 'enter' },
+      settle,
+      { type: 'key', name: 'enter' },
+      waitFor('Ready to run'),
+      settle,
+      { type: 'key', name: 'enter' },
+    ];
+
+    test(
+      '--include secrets chosen in the invocation editor is a name that the command accepts: the question names the secrets and the delete removes them',
+      async () => {
+        const result = await run(
+          [...chooseInclude('secrets'), ...typeText(HOST_NAME), ...finish],
+          { extra: ['--prompt'] }
+        );
+
+        expect(result.plainOutput).not.toContain('not a list of names');
+        expect(result.plainOutput).toContain(
+          'The values of ESV secrets and variables cannot be recovered'
+        );
+        expect(result.exitCode).toBe(0);
+        const deleted = writes().map((request) => request.url);
+        for (const secret of ['esv-a', 'esv-b']) {
+          expect(
+            deleted.some((url) =>
+              url.endsWith(`/environment/secrets/${secret}`)
+            )
+          ).toBe(true);
+        }
+      },
+      TIMEOUT
+    );
+
+    test(
+      'a name that is typed in the invocation editor and that the option does not take is refused as on the command line: exit 1, nothing is deleted',
+      async () => {
+        const result = await run([...chooseInclude('bogus'), ...finish], {
+          extra: ['--prompt'],
+        });
+
+        expect(result.exitCode).toBe(1);
+        expect(result.plainOutput).toContain('does not take that name');
+        expect(result.plainOutput).not.toContain('bogus--');
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
     /** The question of the terminal and what is under it, as one line of words: the frame and the line breaks of the box are gone. */
     const questionOf = (plain) =>
       plain

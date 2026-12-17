@@ -72,7 +72,7 @@ Options:
                     without --global-only): otherwise the plan and the run say
                     that no secret is deleted, and the exit code stays 0. Any
                     other value is refused before the login, and nothing is
-                    deleted. Never saved as a default.
+                    deleted. Never saved as a default. (default: [])
   --realm-only      Delete only in one realm, and leave the configuration of the
                     tenant alone: the realm that is named after the host. If
                     --global-only is also given, the tenant configuration is

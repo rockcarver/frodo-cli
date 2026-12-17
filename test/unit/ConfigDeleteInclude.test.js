@@ -83,11 +83,12 @@ describe('parseInclude: what was typed', () => {
   test.each([
     ['unknown', ['reset'], 'does not take that name'],
     [
-      'a type that RST2 adds, which is unknown here',
+      'a type that is added later, which is unknown here',
       ['audit'],
       'does not take',
     ],
     ['a name among good ones', ['secrets', 'bogus'], 'does not take'],
+    ['a name before a good one', ['bogus', 'secrets'], 'does not take'],
     ['empty', [''], 'needs a name'],
     ['empty after a good name', ['secrets', ''], 'needs a name'],
   ])('%s is refused with the names it takes', (_what, values, words) => {
@@ -265,6 +266,41 @@ describe('parseInclude: a list that is not what an option holds', () => {
       expect(parseInclude(proxy).refusal).toContain(TAKES);
     }
   );
+
+  /** A list whose length is whatever the test says; its entries are the real ones. */
+  const withLength = (length) =>
+    new Proxy(['secrets'], {
+      get: (target, key, receiver) =>
+        key === 'length' ? length : Reflect.get(target, key, receiver),
+    });
+
+  test.each([
+    ['negative', -1],
+    ['a fraction', 1.5],
+    ['not a number', Number.NaN],
+    ['infinite', Number.POSITIVE_INFINITY],
+    ['beyond the safe integers', 2 ** 53],
+    ['text', '1'],
+    ['nothing', undefined],
+  ])(
+    'a list whose length is %s is refused with the fixed sentence, as no list',
+    (_what, length) => {
+      const result = parseInclude(withLength(length));
+
+      expect(refused(result)).toBe(true);
+      expect(result.refusal).toContain(TAKES);
+      expect(Object.hasOwn(result, 'include')).toBe(false);
+    }
+  );
+
+  test('a list whose length is zero, negative zero included, includes nothing', () => {
+    for (const length of [0, -0]) {
+      const result = parseInclude(withLength(length));
+
+      expect(refused(result)).toBe(false);
+      expect([...result.include]).toEqual([]);
+    }
+  });
 
   test('a list is read once: the length is asked once, and a second answer changes nothing', () => {
     let lengthReads = 0;

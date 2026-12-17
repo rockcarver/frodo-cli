@@ -480,14 +480,23 @@ describe('the ESV secrets of a tenant: left in place unless --include secrets na
     ).toEqual([]);
   });
 
-  test('the name comes before the host and after it: the host that follows the option is still the host', () => {
-    // the helper of the test puts the host after the words that it is given
-    const plan = tenant.run('config delete --include secrets --all -d');
+  test.each([
+    ['before the other options', 'config delete --include secrets --all -d'],
+    [
+      'after them, with the host directly after the name',
+      'config delete --all -d --include secrets',
+    ],
+  ])(
+    'the name %s: the host that follows it is still the host, and the plan has the secrets',
+    (_where, line) => {
+      // the helper of the test puts the host after the words that it is given
+      const plan = tenant.run(line);
 
-    expect(plan.status).toBe(0);
-    expect(plan.output).toContain('Step 29/29 environment secrets');
-    expect(tenant.requests().length).toBeGreaterThan(0);
-  });
+      expect(plan.status).toBe(0);
+      expect(plan.output).toContain('Step 29/29 environment secrets');
+      expect(tenant.requests().length).toBeGreaterThan(0);
+    }
+  );
 
   test.each([
     [
@@ -543,14 +552,23 @@ describe('the ESV secrets of a tenant: left in place unless --include secrets na
     });
   });
 
-  test('a good name and a bad one: the bad one refuses the whole command, before the login', () => {
-    const result = tenant.run(
-      'config delete --all -y --include secrets --include bogus'
-    );
+  test.each([
+    ['a good name and a bad one', '--include secrets --include bogus'],
+    ['a bad name and a good one', '--include bogus --include secrets'],
+    [
+      'a good name, a bad one and a good one',
+      '--include secrets --include bogus --include secrets',
+    ],
+  ])(
+    '%s: the bad one refuses the whole command, whatever its place, before the login',
+    (_what, names) => {
+      const result = tenant.run(`config delete --all -y ${names}`);
 
-    expect(result.status).toBe(1);
-    expect(tenant.requests()).toEqual([]);
-  });
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('does not take that name');
+      expect(tenant.requests()).toEqual([]);
+    }
+  );
 });
 
 describe('a ForgeOps or classic deployment has no ESV secrets: --include secrets says so, deletes none and exits 0', () => {

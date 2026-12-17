@@ -491,8 +491,12 @@ export async function runConfigDelete(
   );
   const ok = run.finish();
   if (!ok && !request.dryRun) {
+    // the values of ESV secrets are lost only when this run deleted them
+    const lost = steps.some((step) => step.name === 'secrets')
+      ? 'the values of ESV secrets and the secrets of OAuth2 clients and agents'
+      : 'the secrets of OAuth2 clients and agents';
     printMessage(
-      'The configuration is partly deleted. Run the same command again: it continues where this run stopped. `frodo config import` of an export taken before restores what an export holds, but not the values of ESV secrets and not the secrets of OAuth2 clients and agents, which an export never holds in the clear.',
+      `The configuration is partly deleted. Run the same command again: it continues where this run stopped. \`frodo config import\` of an export taken before restores what an export holds, but not ${lost}, which an export never holds in the clear.`,
       'warn'
     );
   }

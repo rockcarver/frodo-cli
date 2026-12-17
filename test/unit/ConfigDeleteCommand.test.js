@@ -611,19 +611,43 @@ describe('--include: the option itself', () => {
     ]);
   });
 
-  test('a repeated use is a list of the values, and an unknown one in it is refused before the login', async () => {
-    const { exitCode } = await parse([
+  test.each([
+    ['a good name and a bad one', ['secrets', 'bogus']],
+    ['a bad name and a good one', ['bogus', 'secrets']],
+    ['a good, a bad and a good one', ['secrets', 'bogus', 'secrets']],
+  ])(
+    'a repeated use is a list of the values, and an unknown one in it is refused before the login, whatever its place (%s)',
+    async (_what, names) => {
+      const { exitCode } = await parse([
+        '--all',
+        ...names.flatMap((name) => ['--include', name]),
+        'matrix',
+      ]);
+
+      expect(exitCode).toBe(1);
+      expect(getTokens).not.toHaveBeenCalled();
+      expect(runConfigDelete).not.toHaveBeenCalled();
+      expect(messages()).toContain('does not take that name');
+    }
+  );
+
+  test('every use is kept, in the order given: the list of three has three', async () => {
+    const { program } = await parse([
       '--all',
       '--include',
       'secrets',
       '--include',
-      'bogus',
+      'secrets',
+      '--include',
+      'secrets',
       'matrix',
     ]);
 
-    expect(exitCode).toBe(1);
-    expect(getTokens).not.toHaveBeenCalled();
-    expect(messages()).toContain('does not take that name');
+    expect(program.getOptionValue('include')).toEqual([
+      'secrets',
+      'secrets',
+      'secrets',
+    ]);
   });
 
   test('an empty value is refused before the login, and the host that follows it is not taken for a name', async () => {

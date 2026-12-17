@@ -98,10 +98,15 @@ export default function setup() {
         new Option(
           '--include <type>',
           'Also delete what a run leaves out unless it is named: name it with this option, once for each thing. The only name today is secrets, the values of the ESV secrets. They cannot be recovered, and a run without --include secrets leaves them in place; it makes no difference to the ESV variables. The secrets are in the plan only on Identity Cloud, and only when the scope does not leave out the dynamic configuration (--static) or the configuration of the tenant (--realm-only without --global-only): otherwise the plan and the run say that no secret is deleted, and the exit code stays 0. Any other value is refused before the login, and nothing is deleted. Never saved as a default.'
-        ).argParser((value: string, previous: string[] = []) => [
-          ...previous,
-          value,
-        ])
+        )
+          .argParser((value: string, previous: string[] = []) => [
+            ...previous,
+            value,
+          ])
+          // a list, so that the invocation editor collects the value as one
+          // (it decides that from the default); the parser copies, it never
+          // pushes into this array
+          .default([])
       )
     )
     .addOption(
@@ -149,7 +154,7 @@ export default function setup() {
         c.command(
           `  $ frodo config delete --all --include secrets -d ${s.connId}\n`
         ) +
-        `  Delete everything without asking, which is required without a terminal (without -y a terminal is asked to type the host name first):\n` +
+        `  Delete the whole configuration except the values of the ESV secrets, without asking, which is required without a terminal (without -y a terminal is asked to type the host name first):\n` +
         c.command(`  $ frodo config delete --all -y ${s.connId}\n`)
     )
     .action(

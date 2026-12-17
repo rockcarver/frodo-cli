@@ -201,6 +201,35 @@ describe('a failed step and a kept object', () => {
     expect(text()).toContain('partly deleted');
   });
 
+  test('a partly deleted run that left the values of the ESV secrets in place does not say that an import cannot restore them', async () => {
+    const { deps } = recorder({ 'themes@alpha': false });
+
+    await runConfigDelete(request(), deps);
+
+    const warning = printed.find((entry) =>
+      entry.msg.includes('partly deleted')
+    );
+    expect(warning.type).toBe('warn');
+    expect(warning.msg).toContain(
+      'but not the secrets of OAuth2 clients and agents, which an export never holds in the clear.'
+    );
+    expect(warning.msg).not.toContain('ESV');
+  });
+
+  test('a partly deleted run that deleted the values of the ESV secrets says that an import does not restore them', async () => {
+    const { deps } = recorder({ 'themes@alpha': false });
+
+    await runConfigDelete(request({ include: SECRETS }), deps);
+
+    const warning = printed.find((entry) =>
+      entry.msg.includes('partly deleted')
+    );
+    expect(warning.type).toBe('warn');
+    expect(warning.msg).toContain(
+      'but not the values of ESV secrets and the secrets of OAuth2 clients and agents, which an export never holds in the clear.'
+    );
+  });
+
   test('a step that throws is a failed step and the others still run', async () => {
     const { calls, deps } = recorder({
       journeys: async () => {
@@ -1022,6 +1051,33 @@ describe('--include secrets: the question', () => {
     }
   );
 
+  test('a polluted Object.prototype changes neither sentence: the text is the text of the plan, with the name and without it', () => {
+    for (const include of [undefined, SECRETS]) {
+      const clean = ask({}, include);
+      const dirty = polluted(
+        {
+          include: SECRETS,
+          has: () => true,
+          name: 'secrets',
+          secrets: true,
+          variables: true,
+          warning: 'a sentence of the prototype',
+        },
+        () => ask({}, include)
+      );
+
+      expect(dirty).toBe(clean);
+      expect(dirty).not.toContain('a sentence of the prototype');
+    }
+    // and the two texts are still the two texts
+    expect(
+      polluted({ include: SECRETS, name: 'secrets' }, () => ask())
+    ).not.toMatch(/secret/i);
+    expect(polluted({ include: undefined }, () => ask({}, SECRETS))).toContain(
+      'ESV secrets and variables'
+    );
+  });
+
   test('a plan of the secrets without the variables is not made by this command, but if it were, the question would say secrets and variables only for the secrets', () => {
     const onlySecrets = stepsFor('cloud', scopeOf({}), SECRETS).filter(
       (step) => step.name === 'secrets'
@@ -1148,6 +1204,36 @@ describe('--include secrets: the line of what is never touched', () => {
 
     expect(line).not.toContain('ESV secrets');
     expect(line).not.toContain('--include');
+  });
+
+  test('a polluted Object.prototype changes nothing in the line: the text is the text of the plan, with the name and without it', () => {
+    const lineOf = (include) =>
+      neverTouchedLine(
+        request(include ? { include } : {}),
+        stepsFor('cloud', scopeOf({}), include)
+      );
+    for (const include of [undefined, SECRETS]) {
+      const clean = lineOf(include);
+      const dirty = polluted(
+        {
+          include: SECRETS,
+          has: () => true,
+          name: 'secrets',
+          never: ['a thing of the prototype'],
+          secrets: true,
+        },
+        () => lineOf(include)
+      );
+
+      expect(dirty).toBe(clean);
+      expect(dirty).not.toContain('a thing of the prototype');
+    }
+    expect(polluted({ include: SECRETS }, () => lineOf(undefined))).toContain(
+      'the values of ESV secrets (--include secrets adds them)'
+    );
+    expect(
+      polluted({ include: undefined }, () => lineOf(SECRETS))
+    ).not.toContain('ESV secrets');
   });
 
   test.each([

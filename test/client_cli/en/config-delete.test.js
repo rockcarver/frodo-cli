@@ -131,4 +131,7 @@ test("the help of 'config delete' says that the values of the ESV secrets are le
     expect(fullFlat).toContain('and the environment variables last, followed by the environment secrets when --include secrets is given.');
     expect(fullFlat).not.toContain('the environment secrets and variables last');
     expect(fullFlat).toContain('$ frodo config delete --all --include secrets -d');
+    // the example of the default run says what it leaves, not "everything"
+    expect(fullFlat).toContain('Delete the whole configuration except the values of the ESV secrets, without asking, which is required without a terminal');
+    expect(fullFlat).not.toContain('Delete everything');
 });
