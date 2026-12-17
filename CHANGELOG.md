@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-41] - 2026-12-17
+
+### Added
+- Introduced `frodo iga event` commands, including `delete`, `describe`, `export`, `import`, and `list`, for managing Identity Cloud with IGA events. (#1693)
+- Added `-M, --modified-properties` option to `frodo idm export` and `frodo iga scope export`, allowing users to specify modified properties during export. (#1695)
+
+### Changed
+- `frodo_discover` now includes server details such as policy, credential type, and versions, enhancing the information available to agents. (#1676)
+- `frodo config pull` and `config push` for `managed-objects` and `cors` now utilize the library's file-set functions, improving consistency and integration. (#1702)
+- `frodo config pull` and `config push` for `themes` and `services` have been updated to use the library's file-set functions, enhancing efficiency. (#1682)
+- `frodo config pull scripts` and `config push scripts` now call the library's file-set functions for improved consistency. (#1680)
+
+### Fixed
+- Addressed an issue where `frodo mcp server start --transport http` would fail after the first request due to SDK transport reuse. The server now uses the SDK's request handler to manage HTTP endpoints correctly. (#1706)
+- Improved error reporting for `config push connector-mappings` by listing local folders before confirmation, ensuring errors are reported without unnecessary tenant requests. (#1689)
+
+### Security
+- Enhanced user guidance in `frodo security baseline create` by providing instructions on adding a realm when a baseline file already exists. (#1701)
+- Updated `frodo-lib` to version 5.0.0-77, ensuring compatibility and addressing any potential vulnerabilities. (#1709)
+
 ## [v5.0.0-40] - 2026-12-11
 
 ### Added
@@ -3510,6 +3530,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-41]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-40...v5.0.0-41
 [v5.0.0-40]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-39...v5.0.0-40
 [v5.0.0-39]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-38...v5.0.0-39
 [v5.0.0-38]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-37...v5.0.0-38
