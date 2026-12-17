@@ -11,10 +11,15 @@ import type { SettingsRow } from './configDeleteBaseline';
  * `current` value from a tenant, and a realm name from a listing of the tenant. So each function takes ONE copy of what
  * it is given (own data properties only: an accessor, a Proxy, a gap in a list, a prototype that is not plain, a value
  * that JSON cannot hold, too much nesting or too much text refuses the whole value), and validates and uses that copy. A
- * member is read only after it has been found to be an own member of the copy, and is written with
- * `Object.defineProperty`, never by plain assignment, so a key such as `__proto__`, `constructor` or `toString` is a key
- * and nothing else, and a polluted `Object.prototype` changes nothing. A refusal is a fixed text: it never holds a word of what was given, and
- * no value of a settings object is ever in one.
+ * member is read only after it has been found to be an own member of the copy (a property descriptor too: its own
+ * `value`, never one that `Object.prototype` could give), and is written with `Object.defineProperty` and a descriptor
+ * without a prototype, never by plain assignment. So a key such as `__proto__`, `constructor` or `toString` is a key
+ * and nothing else, and no property that a caller planted on `Object.prototype` (`value`, `get`, `set`, `toJSON`, `realm`
+ * and any other) changes what is accepted, what is refused or what comes out. A refusal is a fixed text: it never holds
+ * a word of what was given, and no value of a settings object is ever in one.
+ *
+ * A top-level `_rev` is the revision that the tenant stamps on a settings object, not a setting: `differingPaths` never
+ * reports it (only at the top, a nested `_rev` is a key like any other), a row may not hold one and a target never has one.
  */
 
 /** The longest nesting of a row, in levels of objects and lists. The tools of the baseline refuse the same. */
@@ -27,11 +32,15 @@ const MAX_ROW_TEXT = 1024 * 1024;
 const ROW_BUDGET = 4 * 1024 * 1024;
 /** The same for the copy of a value that a tenant gave. */
 const VALUE_BUDGET = 64 * 1024 * 1024;
+/** The most items that a list read by `ownItems` may have: a longer one is refused before it is walked. */
+const MAX_LIST_ITEMS = 4 * 1024 * 1024;
 /** The longest realm name a row is expanded for. */
 const MAX_REALM_LENGTH = 255;
 /** What a shared row of a realm-scoped type holds where the realm goes. */
 const REALM_TOKEN = '{realm}';
 const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
+/** The revision that a tenant stamps on a settings object at the top: it is not a setting. */
+const TOP_LEVEL_REV = '_rev';
 
 // ------------------------------------------------------------ the syntax of a key path
 
@@ -91,12 +100,14 @@ function spend(budget: Budget, units: number): void {
 
 /** Sets an own data property without ever touching a prototype or calling a setter. */
 function defineOwn(target: object, key: string, value: unknown): void {
-  Object.defineProperty(target, key, {
-    value,
-    enumerable: true,
-    writable: true,
-    configurable: true,
-  });
+  // a descriptor without a prototype: `defineProperty` reads `get` and `set` from it as well, and a descriptor
+  // that is an ordinary object would find those on a polluted `Object.prototype`
+  const descriptor: PropertyDescriptor = Object.create(null);
+  descriptor.value = value;
+  descriptor.enumerable = true;
+  descriptor.writable = true;
+  descriptor.configurable = true;
+  Object.defineProperty(target, key, descriptor);
 }
 
 /** Whether a prototype is one that a plain object has: none, or the one of `Object` (whose own prototype is none). */
@@ -107,6 +118,36 @@ function hasPlainPrototype(value: object): boolean {
 
 function isContainer(value: unknown): value is object {
   return value !== null && typeof value === 'object';
+}
+
+/**
+ * The length of the JSON text of plain data, counted by walking the data: nothing is serialised, so no `toJSON` that a
+ * prototype could give is asked, and a polluted `Object.prototype` cannot change the count. The walk stops as soon as
+ * the count passes the limit. The data is a copy that {@link copyPlain} made: text, finite numbers, booleans, null,
+ * lists and objects.
+ */
+function jsonLength(value: unknown, limit: number): number {
+  let total = 0;
+  const walk = (node: unknown): void => {
+    if (total > limit) return;
+    if (node === null) total += 4;
+    else if (typeof node === 'boolean') total += node ? 4 : 5;
+    else if (typeof node === 'number') total += String(node).length;
+    else if (typeof node === 'string') total += JSON.stringify(node).length;
+    else if (Array.isArray(node)) {
+      total += 2 + Math.max(0, node.length - 1);
+      for (let i = 0; i < node.length; i++) walk(node[i]);
+    } else if (isContainer(node)) {
+      const keys = Object.keys(node);
+      total += 2 + Math.max(0, keys.length - 1);
+      for (const key of keys) {
+        total += JSON.stringify(key).length + 1;
+        walk((node as Record<string, unknown>)[key]);
+      }
+    }
+  };
+  walk(value);
+  return total;
 }
 
 /**
@@ -128,7 +169,8 @@ export function ownMembers(value: unknown): Map<string, unknown> {
   const members = new Map<string, unknown>();
   for (const key of Object.keys(value)) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !('value' in descriptor)) {
+    // the own `value` of the descriptor: `in` would find one on a polluted `Object.prototype` for an accessor
+    if (!descriptor || !Object.hasOwn(descriptor, 'value')) {
       throw new NotPlainData('plain');
     }
     members.set(key, descriptor.value);
@@ -137,8 +179,8 @@ export function ownMembers(value: unknown): Map<string, unknown> {
 }
 
 /**
- * The items of a list, read once: a new list of what the list holds (not copied further). A Proxy, a gap and an item that
- * is an accessor are refused.
+ * The items of a list, read once: a new list of what the list holds (not copied further). A Proxy, a gap, an item that
+ * is an accessor and a list of more than 4 Mi items are refused.
  * @param {unknown} value the list
  * @returns {unknown[]} the items
  * @throws {Error} if the value is not a list of data without gaps
@@ -148,11 +190,13 @@ export function ownItems(value: unknown): unknown[] {
     throw new NotPlainData('plain');
   }
   const length = value.length;
+  // a list of 2^32 - 1 gaps costs nothing to make and a long walk to refuse
+  if (length > MAX_LIST_ITEMS) throw new NotPlainData('large');
   const items: unknown[] = [];
   for (let i = 0; i < length; i++) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
-    // a gap (a sparse list) has no descriptor, and an accessor has no value
-    if (!descriptor || !('value' in descriptor)) {
+    // a gap (a sparse list) has no descriptor, and an accessor has no own value
+    if (!descriptor || !Object.hasOwn(descriptor, 'value')) {
       throw new NotPlainData('plain');
     }
     defineOwn(items, String(i), descriptor.value);
@@ -238,6 +282,22 @@ function lookup(
   return 'found';
 }
 
+/**
+ * Whether a key path goes on through what looks like a list index after the default has stopped holding it: the tenant
+ * would be asked for items of a list that the default does not have, and a partial list is no default. The first
+ * member that the default lacks ends the walk; any part after it that is written like a list index (`0`, `7`, never
+ * `01`) makes the path one that goes through a list of the tenant.
+ */
+function goesThroughMissingList(root: unknown, segments: string[]): boolean {
+  let node = root;
+  for (let i = 0; i < segments.length; i++) {
+    const next = childOf(node, segments[i]);
+    if (!next) return segments.slice(i + 1).some((s) => ARRAY_INDEX.test(s));
+    node = next.value;
+  }
+  return false;
+}
+
 // ------------------------------------------------------------ rows
 
 /** The members that a row has. */
@@ -273,6 +333,9 @@ const ROW_PROBLEMS = {
   keepDuplicate: 'keep lists an entry twice',
   keepUnsorted: 'keep is not in ordinal order',
   keepInDefault: 'a keep entry names a value that the default holds',
+  keepThroughList:
+    'a keep entry goes through a list that the default does not hold',
+  revKey: 'the default or keep of the row holds a top-level _rev',
   token:
     'the {realm} token is in a row that is not a shared row of a realm-scoped type',
 } as const;
@@ -320,7 +383,9 @@ function scanTexts(
  * key paths that are written the way the tools write them (`fmtPath`), without an empty part, a `*` part or a
  * `__proto__` part, sorted in ordinal order without a repeat, and that the default holds nothing at; `realm` is there
  * only in a per-realm row, and a plain name; the token `{realm}` is only in a shared row (a row of scope realm without
- * a realm); the row is at most 1 MiB as JSON.
+ * a realm); a keep entry does not go on through a list index after the default has stopped (a path through a list
+ * that the default lacks is not a path of a default); neither `default` nor `keep` holds a top-level `_rev`; the row is
+ * at most 1 MiB as JSON.
  * @param {unknown} raw the row, as read from a file or built by a caller
  * @returns {InspectedRow} the problems, and a copy of the row if there is none
  */
@@ -382,6 +447,7 @@ export function inspectRow(raw: unknown): InspectedRow {
     if (defaults) {
       scanTexts(defaults, found);
       if (found.proto) add(ROW_PROBLEMS.protoKey);
+      if (Object.hasOwn(defaults, TOP_LEVEL_REV)) add(ROW_PROBLEMS.revKey);
     }
     if (keep) {
       if (keep.length > MAX_KEEP_ENTRIES) add(ROW_PROBLEMS.tooManyKeep);
@@ -394,12 +460,15 @@ export function inspectRow(raw: unknown): InspectedRow {
         if (segments.includes('*')) add(ROW_PROBLEMS.keepStar);
         if (segments.includes('__proto__')) add(ROW_PROBLEMS.keepProto);
         if (segments.length > MAX_DEPTH) add(ROW_PROBLEMS.keepDeep);
+        if (segments[0] === TOP_LEVEL_REV) add(ROW_PROBLEMS.revKey);
         if (i > 0) {
           if (entry === keep[i - 1]) add(ROW_PROBLEMS.keepDuplicate);
           else if (entry < keep[i - 1]) add(ROW_PROBLEMS.keepUnsorted);
         }
         if (defaults && lookup(defaults, segments) !== 'absent') {
           add(ROW_PROBLEMS.keepInDefault);
+        } else if (defaults && goesThroughMissingList(defaults, segments)) {
+          add(ROW_PROBLEMS.keepThroughList);
         }
       }
     }
@@ -415,7 +484,7 @@ export function inspectRow(raw: unknown): InspectedRow {
       if (members.has('realm')) defineOwn(row, 'realm', realm as string);
       defineOwn(row, 'default', defaults);
       defineOwn(row, 'keep', keep);
-      if (JSON.stringify(row).length > MAX_ROW_TEXT) {
+      if (jsonLength(row, MAX_ROW_TEXT) > MAX_ROW_TEXT) {
         add(ROW_PROBLEMS.tooLarge);
       } else {
         return { problems, row };
@@ -435,7 +504,8 @@ const REFUSALS = {
   data: 'a value is not a plain object of plain data, or it is too deep or too large',
   realm:
     'the realm is missing, not a plain name, too long, or not the one of the row',
-  collision: 'two keys of the default are the same once the realm is put in',
+  collision:
+    'two keys of the default are the same once the realm is put in, or one of them becomes the top-level _rev',
   restore: 'a kept value cannot be put back into the default',
 } as const;
 
@@ -472,6 +542,19 @@ function expandRealm(value: unknown, realm: string): unknown {
     return out;
   }
   return value;
+}
+
+/** The order in which kept paths are put back: part by part, list indexes by their number (`2` before `10`), the rest in ordinal order. */
+function compareSegments(a: string[], b: string[]): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] === b[i]) continue;
+    if (ARRAY_INDEX.test(a[i]) && ARRAY_INDEX.test(b[i])) {
+      // canonical decimal text: the longer one is the larger number
+      if (a[i].length !== b[i].length) return a[i].length - b[i].length;
+    }
+    return a[i] < b[i] ? -1 : 1;
+  }
+  return a.length - b.length;
 }
 
 /** Puts a value at a member of an object or at an item of a list (a new item only right after the last one). */
@@ -581,13 +664,23 @@ export function resetTargetOf(input: {
           )
         : segments;
     });
+    // the expansion may make a key, or the first part of a keep path, the `_rev` that is not a setting
+    if (
+      Object.hasOwn(target, TOP_LEVEL_REV) ||
+      paths.some((segments) => segments[0] === TOP_LEVEL_REV)
+    ) {
+      throw new ResetTargetError('collision');
+    }
     // the expansion may make a keep path meet the default, which the row itself does not
     for (const segments of paths) {
       if (lookup(target, segments) !== 'absent') {
         throw new ResetTargetError('restore');
       }
     }
-    for (const segments of paths) restoreAt(target, now, segments);
+    // items of a list go back in the order of their numbers, whatever the order of the entries of `keep`
+    for (const segments of [...paths].sort(compareSegments)) {
+      restoreAt(target, now, segments);
+    }
     return target;
   } catch (error) {
     if (error instanceof ResetTargetError) throw error;
@@ -611,8 +704,13 @@ function diffLeaves(a: unknown, b: unknown, base: string[]): string[][] {
     const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
     const found: string[][] = [];
     for (const key of keys) {
+      // the revision of the tenant, at the top only: a `_rev` further down is a key like any other
+      if (base.length === 0 && key === TOP_LEVEL_REV) continue;
       if (Object.hasOwn(a, key) && Object.hasOwn(b, key)) {
-        found.push(...diffLeaves(a[key], b[key], [...base, key]));
+        // not `push(...paths)`: a spread of a long list as arguments throws a RangeError
+        for (const path of diffLeaves(a[key], b[key], [...base, key])) {
+          found.push(path);
+        }
       } else {
         found.push([...base, key]);
       }
@@ -626,7 +724,9 @@ function diffLeaves(a: unknown, b: unknown, base: string[]): string[][] {
       if (isScalar(a[i]) && isScalar(b[i])) {
         if (a[i] !== b[i]) return [base];
       } else {
-        found.push(...diffLeaves(a[i], b[i], [...base, String(i)]));
+        for (const path of diffLeaves(a[i], b[i], [...base, String(i)])) {
+          found.push(path);
+        }
       }
     }
     return found;
@@ -638,7 +738,8 @@ function diffLeaves(a: unknown, b: unknown, base: string[]): string[][] {
  * The key paths at which a settings object that a tenant holds and its target differ: never a value. A key on one side
  * only is a path; a list is compared by index, and a list of scalars that differs is ONE path (the list), as
  * `diffLeaves` of the baseline tools does it; equal values give an empty list; the order of the keys never makes two
- * objects differ. The paths are in the syntax of the tools ({@link fmtPath}) and sorted in ordinal order (by UTF-16
+ * objects differ. A `_rev` at the top of either object is never reported (the tenant stamps it on its objects, a row
+ * does not hold it, and a reset would otherwise find a difference on every run); a `_rev` further down is a key like any other. The paths are in the syntax of the tools ({@link fmtPath}) and sorted in ordinal order (by UTF-16
  * code unit, never by a locale). A path is as hostile as the key it names: a caller that shows one writes out control
  * characters first.
  * @param {unknown} current what the tenant holds

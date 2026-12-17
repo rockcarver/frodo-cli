@@ -25,7 +25,7 @@ export type ResetStep = {
   /** True if a reset alone does not return the type: the run must name it as well. */
   guarded: boolean;
   /** The deployment types where the type is reset (`deploymentMapAll` has the type there). */
-  deployments: Deployment[];
+  deployments: readonly Deployment[];
   /**
    * Where the default of the type comes from: `row` is a row of the baseline, `step` is the step of
    * `config delete` that resets it as a part of its work (named in `step`), `none` is a type for which no default
@@ -34,11 +34,12 @@ export type ResetStep = {
   source: 'row' | 'step' | 'none';
   /** For source `step`: the name of the step of `config delete`. */
   step?: string;
-  /** For source `none`: why there is no default, in the words of the plan. */
+  /** For source `none`: why there is no default, as a short fixed text. */
   reason?: string;
 };
 
-const CLOUD: Deployment[] = ['cloud'];
+/** One frozen list for all entries: a table that is frozen must not hand out a list that can be changed. */
+const CLOUD: readonly Deployment[] = Object.freeze(['cloud'] as Deployment[]);
 
 /** The settings types, by name. A reset is for Cloud only for now. */
 const RESET_STEPS: readonly ResetStep[] = Object.freeze(

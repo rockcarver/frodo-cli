@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { jest } from '@jest/globals';
 import { loadDeploymentMapAll } from '../utils/LoadDeploymentMapAll.js';
 
@@ -88,6 +91,15 @@ describe('the table classifies the 13 settings types, and the classification is 
     expect(cloud.find((e) => e.type === 'audit').guarded).toBe(true);
   });
 
+  test('the list of deployments of an entry cannot be changed either: it would change them for every entry', () => {
+    for (const entry of cloud) {
+      expect(Object.isFrozen(entry.deployments)).toBe(true);
+      expect(() => entry.deployments.push('forgeops')).toThrow(TypeError);
+    }
+    expect(cloud.every((entry) => entry.deployments.length === 1)).toBe(true);
+    expect(deploymentMapReset.forgeops).toEqual([]);
+  });
+
   test('the map has no prototype, so a name that is not a deployment type finds nothing', () => {
     expect(deploymentMapReset['__proto__']).toBeUndefined();
     expect(deploymentMapReset['constructor']).toBeUndefined();
@@ -163,4 +175,47 @@ describe('the table against the types of config pull all and the steps of the de
       }
     }
   });
+});
+
+describe('the core of a reset is pure', () => {
+  const ROOT = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../../src/ops'
+  );
+  // the files of the table, the core, the writer contract and the validator of the baseline, and what each may import
+  const FILES = {
+    'ConfigDeleteReset.ts': ['./ConfigDeleteSteps'],
+    'ConfigDeleteResetCore.ts': [
+      'node:util',
+      '../utils/PlainName',
+      './configDeleteBaseline',
+    ],
+    'ConfigDeleteResetRuns.ts': [
+      './ConfigDeleteReset',
+      './ConfigDeleteResetGlobal',
+      './ConfigDeleteResetRealm',
+      './configDeleteBaseline',
+    ],
+    'ConfigDeleteResetGlobal.ts': ['./ConfigDeleteResetRuns'],
+    'ConfigDeleteResetRealm.ts': ['./ConfigDeleteResetRuns'],
+    'configDeleteBaseline/index.ts': [
+      '../ConfigDeleteReset',
+      '../ConfigDeleteResetCore',
+    ],
+  };
+
+  test.each(Object.entries(FILES))(
+    '%s imports nothing but what it is meant to, and never the file system, the state, the console or the process',
+    (file, allowed) => {
+      const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+      const imports = [
+        ...source.matchAll(/^import[^;]*?from '([^']+)'/gms),
+      ].map((match) => match[1]);
+      for (const imported of imports) expect(allowed).toContain(imported);
+      expect(source).not.toMatch(/\brequire\(|\bimport\(/);
+      expect(source).not.toMatch(/\bconsole\./);
+      expect(source).not.toMatch(/\bprocess\./);
+      expect(source).not.toMatch(/node:fs|@rockcarver|\bstate\b\./);
+    }
+  );
 });

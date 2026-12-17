@@ -9,6 +9,8 @@ const {
   differingPaths,
   fmtPath,
   inspectRow,
+  ownItems,
+  ownMembers,
   parsePath,
   resetTargetOf,
   ResetTargetError,
@@ -85,6 +87,22 @@ function withPollution(properties, fn) {
     }
   }
 }
+
+/** The members of a property descriptor, and toJSON, planted on Object.prototype with values that a reader could mistake. */
+const DESCRIPTOR_POLLUTION = {
+  value: { value: 'PLANTED-VALUE', writable: true },
+  get: { value: () => 'PLANTED-GET', writable: true },
+  set: { value: () => undefined, writable: true },
+  writable: { value: false, writable: true },
+  enumerable: { value: false, writable: true },
+  configurable: { value: false, writable: true },
+  toJSON: {
+    value() {
+      return 'PLANTED-JSON';
+    },
+    writable: true,
+  },
+};
 
 describe('the syntax of a key path is the one of the baseline tools', () => {
   const SEGMENTS = [
@@ -185,26 +203,122 @@ describe('resetTargetOf: the target is the default with the kept values put back
   test('a kept path that the tenant lacks stays absent, and so does one that leads through a value that holds nothing', () => {
     const target = resetTargetOf({
       current: { a: 1, scalar: 'text' },
-      row: row({ keep: ['gone', 'list.0.url', 'nested.url', 'scalar.below'] }),
+      row: row({
+        default: { a: 1, nested: { x: 'default-x' }, list: [] },
+        keep: ['gone', 'list.0.url', 'nested.url', 'scalar.below'],
+      }),
     });
-    expect(target).toEqual({ a: 1, nested: { x: 'default-x' } });
+    expect(target).toEqual({ a: 1, nested: { x: 'default-x' }, list: [] });
     expect(Object.hasOwn(target, 'gone')).toBe(false);
   });
 
-  test('a kept path through a list that the default lacks puts back the one item, and a gap cannot be filled', () => {
+  test('a kept item of a list that the default holds goes back, and a gap in the list cannot be filled', () => {
     expect(
       resetTargetOf({
         current: { list: [{ url: 'u0', other: 'x' }, { url: 'u1' }] },
-        row: row({ default: {}, keep: ['list.0.url'] }),
+        row: row({ default: { list: [] }, keep: ['list.0.url'] }),
       })
     ).toEqual({ list: [{ url: 'u0' }] });
-    const error = refusal(() =>
-      resetTargetOf({
-        current: { list: [{ url: 'u0' }, { url: 'u1' }, { url: 'u2' }] },
-        row: row({ default: {}, keep: ['list.2.url'] }),
-      })
+    // item 2 of a list that holds none: the items 0 and 1 are missing
+    expectFixed(
+      refusal(() =>
+        resetTargetOf({
+          current: { list: [{ url: 'u0' }, { url: 'u1' }, { url: 'u2' }] },
+          row: row({ default: { list: [] }, keep: ['list.2.url'] }),
+        })
+      ),
+      'restore'
     );
-    expectFixed(error, 'restore');
+  });
+
+  test('a keep path through a list that the default lacks is a row that is refused, whatever the tenant holds', () => {
+    for (const current of [{}, { list: [{ url: 'u0' }] }, { list: 'text' }]) {
+      expectFixed(
+        refusal(() =>
+          resetTargetOf({
+            current,
+            row: row({ default: {}, keep: ['list.0.url'] }),
+          })
+        ),
+        'row'
+      );
+    }
+  });
+
+  test('items of a list go back in the order of their numbers, not the order of the text', () => {
+    // 12 items: in ordinal order `list.10` comes before `list.2`
+    const items = Array.from({ length: 12 }, (_, i) => ({ url: `u${i}` }));
+    const keep = items.map((_, i) => `list.${i}.url`).sort();
+    expect(keep.indexOf('list.10.url')).toBeLessThan(
+      keep.indexOf('list.2.url')
+    );
+    const target = resetTargetOf({
+      current: { list: items.map((item) => ({ ...item, extra: 1 })) },
+      row: row({ default: { list: [] }, keep }),
+    });
+    expect(target).toEqual({ list: items });
+    // and the same when the default holds the first items
+    expect(
+      resetTargetOf({
+        current: { list: items.map((item) => ({ ...item, extra: 1 })) },
+        row: row({ default: { list: [{ id: 'd0' }, { id: 'd1' }] }, keep }),
+      })
+    ).toEqual({
+      list: items.map((item, i) => (i < 2 ? { id: `d${i}`, ...item } : item)),
+    });
+  });
+
+  test.each([
+    ['01', 'a leading zero'],
+    ['1e0', 'an exponent'],
+    ['+1', 'a sign'],
+    ['-0', 'a minus zero'],
+    ['0x1', 'hexadecimal'],
+    ['1.0', 'a fraction (escaped dot)'],
+  ])(
+    '%s (%s) is not the index of a list item, but is a key of an object',
+    (spelling) => {
+      const keySegment = spelling.replaceAll('.', '\\.');
+      const rowOf = (defaults) =>
+        row({ default: defaults, keep: [`l.${keySegment}.url`] });
+      const list = [{ id: 'a' }, { id: 'b' }];
+      const tenantList = [{ url: 'u0' }, { url: 'u1' }];
+      // in a list: nothing is there, so nothing goes back, and no stray property is made
+      const target = resetTargetOf({
+        current: { l: tenantList },
+        row: rowOf({ l: list }),
+      });
+      expect(target).toEqual({ l: [{ id: 'a' }, { id: 'b' }] });
+      expect(Object.keys(target.l)).toEqual(['0', '1']);
+      // in an object: it is a key, and it goes back
+      expect(
+        resetTargetOf({
+          current: { l: { [spelling]: { url: 'kept' } } },
+          row: rowOf({ l: {} }),
+        })
+      ).toEqual({ l: { [spelling]: { url: 'kept' } } });
+    }
+  );
+
+  test('a keep path that meets a text of the default only once the realm is put in is refused', () => {
+    // `{realm}.y` with the realm `a` is `a.y`, and the default holds the text `a`: the row alone cannot tell
+    expectFixed(
+      refusal(() =>
+        resetTargetOf({
+          current: {},
+          row: shared({ default: { a: 'text' }, keep: ['{realm}.y'] }),
+          realm: 'a',
+        })
+      ),
+      'restore'
+    );
+    expect(
+      resetTargetOf({
+        current: { b: { y: 1 } },
+        row: shared({ default: { a: 'text' }, keep: ['{realm}.y'] }),
+        realm: 'b',
+      })
+    ).toEqual({ a: 'text', b: { y: 1 } });
   });
 
   test('a kept value wins over the way the default is shaped only where the shapes agree', () => {
@@ -872,5 +986,349 @@ describe('differingPaths: the key paths at which two objects differ, never a val
         differingPaths({}, {})
       )
     ).toEqual([]);
+  });
+});
+
+describe('differingPaths: an own __proto__, constructor or toString key on one side only is a path', () => {
+  // `key in a` finds these through the prototype of every object, `Object.hasOwn` does not
+  test.each([
+    ['__proto__ with an empty object', '{"__proto__":{}}'],
+    ['__proto__ with an object', '{"__proto__":{"x":1}}'],
+    ['__proto__ with a scalar', '{"__proto__":1}'],
+    ['constructor', '{"constructor":1}'],
+    ['toString', '{"toString":"x"}'],
+    ['hasOwnProperty', '{"hasOwnProperty":{}}'],
+  ])('%s', (_name, text) => {
+    const key = Object.keys(JSON.parse(text))[0];
+    // in both directions, at the top and below
+    expect(differingPaths(JSON.parse(text), {})).toEqual([key]);
+    expect(differingPaths({}, JSON.parse(text))).toEqual([key]);
+    expect(differingPaths({ b: 1, ...JSON.parse(text) }, { b: 1 })).toEqual([
+      key,
+    ]);
+    expect(differingPaths({ b: JSON.parse(text) }, { b: {} })).toEqual([
+      `b.${key}`,
+    ]);
+    expect(differingPaths({ b: {} }, { b: JSON.parse(text) })).toEqual([
+      `b.${key}`,
+    ]);
+  });
+});
+
+describe('differingPaths: lists with null, brackets and very long keys', () => {
+  test('null in a list of scalars is a scalar: the list is one path, as in the tool', () => {
+    expect(differingPaths({ l: [null] }, { l: [1] })).toEqual(['l']);
+    expect(differingPaths({ l: [1] }, { l: [null] })).toEqual(['l']);
+    expect(differingPaths({ l: [null] }, { l: [null] })).toEqual([]);
+    expect(
+      differingPaths({ l: [null, { x: 1 }] }, { l: [null, { x: 2 }] })
+    ).toEqual(['l.1.x']);
+    for (const [a, b] of [
+      [{ l: [null] }, { l: [1] }],
+      [{ l: [null, null] }, { l: [null, 2] }],
+    ]) {
+      expect(differingPaths(a, b)).toEqual(
+        diffLeaves(a, b).map(toolFmtPath).sort()
+      );
+    }
+  });
+
+  test('a key with brackets is one literal key, and so is a key of 5,000 characters, everywhere', () => {
+    const long = 'k'.repeat(5000);
+    expect(
+      differingPaths({ 'a[0]': 1, a: [5] }, { 'a[0]': 2, a: [5] })
+    ).toEqual(['a[0]']);
+    expect(
+      differingPaths({ [long]: { [long]: 1 } }, { [long]: { [long]: 2 } })
+    ).toEqual([`${long}.${long}`]);
+    expect(differingPaths({ [`${long}.x`]: 1 }, {})).toEqual([`${long}\\.x`]);
+    // in the target: the default, the kept path and the restored value
+    const row_ = row({
+      default: { [long]: 'd', 'b[0]': 'd' },
+      keep: ['a[0]', `j${long}.m`],
+    });
+    const target = resetTargetOf({
+      current: {
+        'a[0]': 'tenant',
+        a: [1],
+        ['j' + long]: { m: 'kept' },
+        drop: 1,
+      },
+      row: row_,
+    });
+    expect(target).toEqual({
+      [long]: 'd',
+      'b[0]': 'd',
+      'a[0]': 'tenant',
+      ['j' + long]: { m: 'kept' },
+    });
+    expect(differingPaths({ [long]: 'd' }, target).length).toBe(3);
+  });
+});
+
+describe('differingPaths: very many paths', () => {
+  // `found.push(...paths)` passes every path as an argument, and an engine refuses about 125,000 of them
+  const MANY = 300000;
+  test('300,000 differing keys of one object are 300,000 paths, not a refusal', () => {
+    const make = (value) =>
+      Object.fromEntries(
+        Array.from({ length: MANY }, (_, i) => [`k${i}`, value])
+      );
+    const paths = differingPaths({ o: make(0) }, { o: make(1) });
+    expect(paths.length).toBe(MANY);
+    expect(paths[0]).toBe('o.k0');
+  });
+
+  test('300,000 differing items of a list of objects are 300,000 paths, not a refusal', () => {
+    const make = (value) => Array.from({ length: MANY }, () => ({ x: value }));
+    const paths = differingPaths({ l: make(0) }, { l: make(1) });
+    expect(paths.length).toBe(MANY);
+    expect(paths[0]).toBe('l.0.x');
+  });
+});
+
+describe('a top-level _rev is not a setting', () => {
+  test('differingPaths never reports a _rev at the top, on either side, whatever it holds', () => {
+    expect(differingPaths({ _rev: '1', a: 1 }, { a: 1 })).toEqual([]);
+    expect(differingPaths({ a: 1 }, { _rev: '1', a: 1 })).toEqual([]);
+    expect(differingPaths({ _rev: '1', a: 1 }, { _rev: '2', a: 1 })).toEqual(
+      []
+    );
+    expect(differingPaths({ _rev: { x: 1 } }, { _rev: [1, 2] })).toEqual([]);
+    expect(differingPaths({ _rev: '1' }, {})).toEqual([]);
+    // the other differences are still found
+    expect(
+      differingPaths({ _rev: '1', a: 1, b: 1 }, { _rev: '2', a: 2 })
+    ).toEqual(['a', 'b']);
+  });
+
+  test('a _rev further down is a key like any other', () => {
+    expect(differingPaths({ a: { _rev: '1' } }, { a: {} })).toEqual(['a._rev']);
+    expect(differingPaths({ a: { _rev: '1' } }, { a: { _rev: '2' } })).toEqual([
+      'a._rev',
+    ]);
+    expect(
+      differingPaths({ l: [{ _rev: '1' }] }, { l: [{ _rev: '2' }] })
+    ).toEqual(['l.0._rev']);
+    expect(
+      differingPaths(
+        { a: { _rev: '1' }, _rev: 'x' },
+        { a: { _rev: '2' }, _rev: 'y' }
+      )
+    ).toEqual(['a._rev']);
+    // a key that only ends in _rev, or holds it, is not the revision
+    expect(differingPaths({ _rev2: 1, x_rev: 1 }, {})).toEqual([
+      '_rev2',
+      'x_rev',
+    ]);
+  });
+
+  test('a second run is already done: the object a reset wrote, with the _rev that the tenant stamps, differs nowhere', () => {
+    const theRow = row({
+      default: { a: 1, nested: { x: 'default-x' } },
+      keep: ['nested.url'],
+    });
+    const first = resetTargetOf({
+      current: { _rev: '7', nested: { url: 'u' }, junk: 1 },
+      row: theRow,
+    });
+    expect(Object.hasOwn(first, '_rev')).toBe(false);
+    // what the tenant holds after the write: the target and a new revision
+    const afterWrite = { ...first, _rev: '8' };
+    const second = resetTargetOf({ current: afterWrite, row: theRow });
+    expect(differingPaths(afterWrite, second)).toEqual([]);
+    expect(second).toEqual(first);
+  });
+
+  test('the target never has a _rev: not from the tenant, and not from a realm that is called _rev', () => {
+    expect(resetTargetOf({ current: { _rev: '7', a: 1 }, row: row() })).toEqual(
+      { a: 1, nested: { x: 'default-x' } }
+    );
+    // a shared row whose key becomes `_rev` once the realm is put in
+    expectFixed(
+      refusal(() =>
+        resetTargetOf({
+          current: {},
+          row: shared({ default: { '{realm}': 1 }, keep: [] }),
+          realm: '_rev',
+        })
+      ),
+      'collision'
+    );
+    // a keep path whose first part becomes `_rev` once the realm is put in
+    expectFixed(
+      refusal(() =>
+        resetTargetOf({
+          current: { _rev: { x: 1 } },
+          row: shared({ default: { a: 1 }, keep: ['{realm}.x'] }),
+          realm: '_rev',
+        })
+      ),
+      'collision'
+    );
+    // `_rev` in a nested key, or as a part of a name, is nothing special
+    expect(
+      resetTargetOf({
+        current: {},
+        row: shared({ default: { '{realm}': { _rev: 1 } }, keep: [] }),
+        realm: 'x_rev',
+      })
+    ).toEqual({ x_rev: { _rev: 1 } });
+  });
+
+  test('a row that holds a top-level _rev is refused here as well, whatever the validator said', () => {
+    for (const bad of [
+      row({ default: { _rev: 'x' } }),
+      row({ keep: ['_rev'] }),
+      row({ keep: ['_rev.x'] }),
+    ]) {
+      expectFixed(
+        refusal(() => resetTargetOf({ current: {}, row: bad })),
+        'row'
+      );
+    }
+    expect(
+      inspectRow(
+        row({ default: { a: { _rev: 1 } }, keep: ['a.b._rev', 'x._rev'] })
+      ).problems
+    ).toEqual([]);
+  });
+});
+
+describe('the work that a hostile value can cause is bounded', () => {
+  test('a text of more than 64 Mi characters in what the tenant holds is refused, on either side of differingPaths too', () => {
+    const huge = { a: 'x'.repeat(64 * 1024 * 1024) };
+    expectFixed(
+      refusal(() => resetTargetOf({ current: huge, row: row() })),
+      'data'
+    );
+    expectFixed(
+      refusal(() => differingPaths(huge, {})),
+      'data'
+    );
+    expectFixed(
+      refusal(() => differingPaths({}, huge)),
+      'data'
+    );
+  });
+
+  test('a text of 5 MiB is fine: the bound is not the one of a row', () => {
+    const big = { a: 'x'.repeat(5 * 1024 * 1024) };
+    expect(
+      resetTargetOf({ current: big, row: row({ default: {}, keep: ['a'] }) })
+    ).toEqual(big);
+    expect(differingPaths(big, big)).toEqual([]);
+  });
+
+  test('a list of more than 4 Mi items is refused before it is walked, and a sparse one with it', () => {
+    expect(() => ownItems(new Array(4 * 1024 * 1024 + 1).fill(0))).toThrow();
+    expectFixed(
+      refusal(() =>
+        resetTargetOf({ current: { l: new Array(4294967295) }, row: row() })
+      ),
+      'data'
+    );
+    expect(() => ownItems(new Array(4294967295))).toThrow();
+  });
+
+  test('a list with a gap is refused, whatever its length', () => {
+    for (const length of [1, 2, 10, 1000]) {
+      const list = new Array(length).fill(1);
+      delete list[length - 1];
+      expect(() => ownItems(list)).toThrow();
+      expectFixed(
+        refusal(() => resetTargetOf({ current: { l: list }, row: row() })),
+        'data'
+      );
+    }
+  });
+});
+
+describe('a polluted Object.prototype changes nothing, at every reader', () => {
+  // everything that needs Object.defineProperty is built before anything is planted
+  const accessorObject = {
+    get a() {
+      return 'PLANTED-ACCESSOR';
+    },
+  };
+  const accessorList = [];
+  Object.defineProperty(accessorList, '0', {
+    get: () => 'x',
+    enumerable: true,
+    configurable: true,
+  });
+  const twoMiBRow = row({ default: { v: 'x'.repeat(2 * 1024 * 1024) } });
+  const goodRow = row({
+    default: { a: 1, nested: { x: 'd' } },
+    keep: ['nested.url'],
+  });
+  const input = { current: { nested: { url: 'u' }, junk: 1 }, row: goodRow };
+
+  const run = () => {
+    const outcome = (fn) => {
+      try {
+        return { result: fn() };
+      } catch (error) {
+        return {
+          refused:
+            error instanceof ResetTargetError ? error.reason : String(error),
+        };
+      }
+    };
+    return {
+      members: outcome(() => [...ownMembers({ a: 1, b: { c: 2 } })]),
+      accessorMembers: outcome(() => [...ownMembers(accessorObject)]),
+      items: outcome(() => ownItems([1, [2]])),
+      accessorItems: outcome(() => ownItems(accessorList)),
+      row: outcome(() => inspectRow(goodRow).problems),
+      twoMiB: outcome(() => inspectRow(twoMiBRow).problems),
+      accessorRow: outcome(
+        () => inspectRow(row({ default: accessorObject })).problems
+      ),
+      target: outcome(() => resetTargetOf(input)),
+      accessorCurrent: outcome(() =>
+        resetTargetOf({ current: accessorObject, row: goodRow })
+      ),
+      paths: outcome(() =>
+        differingPaths({ a: 1, b: { c: 1 } }, { a: 2, b: { c: 1 } })
+      ),
+      accessorPaths: outcome(() => differingPaths(accessorObject, {})),
+    };
+  };
+
+  test('value, get, set, writable, enumerable, configurable and toJSON give the same answers, and an accessor is still refused', () => {
+    const clean = run();
+    expect(clean.accessorMembers).toEqual({ refused: expect.any(String) });
+    expect(clean.accessorItems).toEqual({ refused: expect.any(String) });
+    expect(clean.accessorCurrent).toEqual({ refused: 'data' });
+    expect(clean.accessorPaths).toEqual({ refused: 'data' });
+    expect(clean.accessorRow.result).toEqual([
+      expect.stringContaining('is not plain data'),
+    ]);
+    expect(clean.twoMiB.result).toEqual(['the row is larger than 1 MiB']);
+    expect(clean.row.result).toEqual([]);
+    expect(clean.target.result).toEqual({ a: 1, nested: { x: 'd', url: 'u' } });
+    for (const [name, property] of Object.entries(DESCRIPTOR_POLLUTION)) {
+      expect({ name, ...withPollution({ [name]: property }, run) }).toEqual({
+        name,
+        ...clean,
+      });
+    }
+  });
+
+  test('a toJSON that throws does not make a good row a bad one', () => {
+    const clean = run();
+    const polluted = withPollution(
+      {
+        toJSON: {
+          value() {
+            throw new Error('PLANTED-THROW');
+          },
+          writable: true,
+        },
+      },
+      run
+    );
+    expect(polluted).toEqual(clean);
   });
 });

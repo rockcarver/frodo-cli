@@ -117,6 +117,24 @@ describe('the files that the reader serves', () => {
     await rejects(reader.readFile('realms/alpha'));
   });
 
+  test('a message does not echo the path as it was written: a direction control character is written out', async () => {
+    // the library gate lets U+202E through, so it can reach a message
+    const reader = memoryFileSetReader({ 'a\u202eb/c.json': 'x' });
+    for (const [call, shown] of [
+      [() => reader.readFile('a\u202eb'), 'a\\u202eb'],
+      [() => reader.listDirectory('a\u202eb/c.json'), 'a\\u202eb/c.json'],
+    ]) {
+      let message = '';
+      try {
+        await call();
+      } catch (error) {
+        message = error.message;
+      }
+      expect(message).toContain(shown);
+      expect(message).not.toContain('\u202e');
+    }
+  });
+
   test('names that are keys of Object.prototype are names', async () => {
     const reader = memoryFileSetReader(
       new Map([

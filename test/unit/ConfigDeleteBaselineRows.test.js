@@ -72,6 +72,10 @@ const good = () =>
 const problemsOf = (baseline, today = TODAY) =>
   validateBaseline(baseline, today);
 const row = (n, text) => `row ${n}: ${text}`;
+const PROBLEMS_ROW_NOT_PLAIN = row(
+  1,
+  'the row is not plain data (an accessor, a Proxy, a gap in a list, a value that JSON cannot hold)'
+);
 
 const PROBLEMS = {
   notPlain: expect.stringContaining('is not plain data'),
@@ -81,6 +85,43 @@ const PROBLEMS = {
   noLists: 'the baseline has no lists, or the lists are not an object',
   badSettings: 'settings is not a list of rows',
   tooManyRows: 'the baseline has more than 64 rows',
+};
+
+/** Runs `fn` with own properties planted on Object.prototype, and takes them away again (also when `fn` throws). */
+function withPollution(properties, fn) {
+  const before = {};
+  for (const [key, descriptor] of Object.entries(properties)) {
+    before[key] = Object.getOwnPropertyDescriptor(Object.prototype, key);
+    Object.defineProperty(Object.prototype, key, {
+      ...descriptor,
+      configurable: true,
+    });
+  }
+  try {
+    return fn();
+  } finally {
+    for (const key of Object.keys(properties)) {
+      if (before[key])
+        Object.defineProperty(Object.prototype, key, before[key]);
+      else delete Object.prototype[key];
+    }
+  }
+}
+
+/** The members that a property descriptor has, planted on Object.prototype with values that a reader could mistake. */
+const DESCRIPTOR_POLLUTION = {
+  value: { value: 'PLANTED-VALUE', writable: true },
+  get: { value: () => 'PLANTED-GET', writable: true },
+  set: { value: () => undefined, writable: true },
+  writable: { value: false, writable: true },
+  enumerable: { value: false, writable: true },
+  configurable: { value: false, writable: true },
+  toJSON: {
+    value() {
+      return 'PLANTED-JSON';
+    },
+    writable: true,
+  },
 };
 
 /** Reads a row so that a getter would be seen if it ran. */
@@ -130,6 +171,14 @@ describe('the manifest and the shape of the baseline', () => {
     ['2026-12-17', []],
     ['2026-12-16', []],
     ['2024-02-29', []],
+    // the years 0 to 99 are years, not 1900 to 1999
+    ['0050-06-15', []],
+    ['0099-12-31', []],
+    ['0000-01-01', []],
+    ['0000-02-29', []],
+    ['0001-02-29', [PROBLEMS.badDate]],
+    ['0100-02-29', [PROBLEMS.badDate]],
+    ['0000-13-01', [PROBLEMS.badDate]],
     ['2026-12-18', [PROBLEMS.futureDate]],
     ['2027-01-01', [PROBLEMS.futureDate]],
     ['9999-12-31', [PROBLEMS.futureDate]],
@@ -658,11 +707,77 @@ describe('the rows: one refusal rule per case', () => {
     expect(
       one(
         kba({
-          default: { a: { b: 1 } },
-          keep: ['a.c', 'l.0.u', 'x\\.y', 'z\\\\w'],
+          default: { a: { b: 1 }, l: [{ id: 'x' }] },
+          keep: ['a.c', 'l.0.u', 'l.1.u', 'x\\.y', 'z\\\\w'],
         })
       )
     ).toEqual([]);
+  });
+
+  const THROUGH_LIST =
+    'a keep entry goes through a list that the default does not hold';
+  test.each([
+    ['a list that is not there', kba({ default: {}, keep: ['arr.0.a'] })],
+    [
+      'a list below an object that is not there',
+      kba({ default: { a: {} }, keep: ['a.b.0.c'] }),
+    ],
+    [
+      'a list below a missing item of a list',
+      kba({ default: { l: [{ id: 'x' }] }, keep: ['l.1.items.0.u'] }),
+    ],
+    [
+      'an index after the default stopped, however far',
+      kba({ default: { a: 1 }, keep: ['b.c.d.e.7'] }),
+    ],
+  ])('a keep entry through %s is refused', (_name, theRow) => {
+    expect(one(theRow)).toEqual(only(THROUGH_LIST));
+  });
+
+  test.each([
+    [
+      'an empty list of the default',
+      kba({ default: { l: [] }, keep: ['l.0.u'] }),
+    ],
+    [
+      'the item right after the last one',
+      kba({ default: { l: [{ id: 'x' }] }, keep: ['l.1.u'] }),
+    ],
+    [
+      'an item far beyond the list (the target refuses that, not the row)',
+      kba({ default: { l: [{ id: 'x' }] }, keep: ['l.5.u'] }),
+    ],
+    [
+      'a part that only looks like an index (01, 1e0, +1, -0 are keys)',
+      kba({
+        default: {},
+        keep: ['a.-0.b', 'a.01.b', 'a.1e0.b', 'a.+1.b'].sort(),
+      }),
+    ],
+    [
+      'a part with brackets, one literal key',
+      kba({ default: {}, keep: ['a[0].b'] }),
+    ],
+    [
+      'keys of 5,000 characters',
+      kba({
+        default: { ['k'.repeat(5000)]: 1 },
+        keep: ['j'.repeat(5000) + '.' + 'm'.repeat(5000)],
+      }),
+    ],
+  ])('a keep entry with %s is fine', (_name, theRow) => {
+    expect(one(theRow)).toEqual([]);
+  });
+
+  test('a top-level _rev is not part of a row, a nested one is', () => {
+    const REV = 'the default or keep of the row holds a top-level _rev';
+    expect(one(kba({ default: { _rev: 'r' } }))).toEqual(only(REV));
+    expect(one(kba({ keep: ['_rev'] }))).toEqual(only(REV));
+    expect(one(kba({ keep: ['_rev.x'] }))).toEqual(only(REV));
+    expect(
+      one(kba({ default: { a: { _rev: 'r' } }, keep: ['a.b._rev', 'b._rev'] }))
+    ).toEqual([]);
+    expect(one(kba({ default: { a: 1 }, keep: ['x._rev'] }))).toEqual([]);
   });
 
   test('the realm token is fine in a shared row of a realm-scoped type, in a key, a text and a keep entry', () => {
@@ -784,6 +899,80 @@ describe('the rows: one refusal rule per case', () => {
     const problems = problemsOf(baselineOf(...bad));
     expect(problems.length).toBeLessThanOrEqual(50);
     expect(problems.length).toBeGreaterThan(0);
+  });
+
+  test('a row that is exactly 1 MiB as JSON is fine, whatever it holds, and one character more is not', () => {
+    // every sort of JSON value, so that the count is the one of JSON.stringify for each of them
+    const mixed = {
+      text: 'quote " backslash \\ newline \n tab \t é 日本語 😀 \u0001',
+      numbers: [0, -0, 1, -1, 1.5, -2.25, 1e21, 1e-7, 123456789012345680000],
+      flags: [true, false, null],
+      nested: { a: [{ b: [[], {}] }, [[1, [2, [3]]]]], 'key "q"': {} },
+      empty: [],
+      'é.key': { '': 1 },
+    };
+    const base = kba({ default: { mixed, pad: '' } });
+    const room = 1024 * 1024 - JSON.stringify(base).length;
+    const withPad = (n) => kba({ default: { mixed, pad: 'p'.repeat(n) } });
+    expect(JSON.stringify(withPad(room)).length).toBe(1024 * 1024);
+    expect(one(withPad(room))).toEqual([]);
+    expect(one(withPad(room + 1))).toEqual(
+      only('the row is larger than 1 MiB')
+    );
+    expect(one(withPad(room - 1))).toEqual([]);
+  });
+
+  test('a polluted Object.prototype with the members of a property descriptor, or toJSON, changes nothing', () => {
+    // built before anything is planted: building them uses Object.defineProperty too
+    const accessor = kba({
+      default: {
+        get v() {
+          return 'PLANTED-ACCESSOR';
+        },
+      },
+    });
+    const keepWithAccessor = [];
+    Object.defineProperty(keepWithAccessor, '0', {
+      get: () => 'a',
+      enumerable: true,
+      configurable: true,
+    });
+    const listWithAccessor = kba({ keep: keepWithAccessor });
+    const twoMiB = kba({ default: { v: big(2 * 1024 * 1024) } });
+    const wholeBaseline = good();
+    const run = () => ({
+      good: one(kba()),
+      accessor: one(accessor),
+      list: one(listWithAccessor),
+      big: one(twoMiB),
+      whole: problemsOf(wholeBaseline),
+    });
+    const clean = run();
+    expect(clean.good).toEqual([]);
+    expect(clean.accessor).toEqual([PROBLEMS_ROW_NOT_PLAIN]);
+    expect(clean.list).toEqual([PROBLEMS_ROW_NOT_PLAIN]);
+    expect(clean.big).toEqual(only('the row is larger than 1 MiB'));
+    expect(clean.whole).toEqual([]);
+    for (const [name, property] of Object.entries(DESCRIPTOR_POLLUTION)) {
+      expect({ name, ...withPollution({ [name]: property }, run) }).toEqual({
+        name,
+        ...clean,
+      });
+    }
+    // a toJSON that throws must not make a good row a bad one
+    expect(
+      withPollution(
+        {
+          toJSON: {
+            value() {
+              throw new Error('PLANTED-THROW');
+            },
+            writable: true,
+          },
+        },
+        run
+      )
+    ).toEqual(clean);
   });
 
   test('a polluted Object.prototype gives a row no member and no realm', () => {

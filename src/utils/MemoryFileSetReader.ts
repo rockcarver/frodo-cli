@@ -3,6 +3,7 @@ import {
   type FileSetEntry,
   type FileSetReader,
 } from '@rockcarver/frodo-lib';
+import { shownIdInSingleQuotes } from './PlainName';
 
 /**
  * A reader of a file set that holds its files in memory: the `FileSetReader` that a push is given when the files are a
@@ -63,7 +64,9 @@ export function memoryFileSetReader(
     async listDirectory(setPath: string): Promise<FileSetEntry[] | undefined> {
       frodo.utils.assertFileSetPath(setPath);
       if (texts.has(setPath)) {
-        throw new Error(`The path '${setPath}' is a file, not a directory.`);
+        throw new Error(
+          `The path ${shownIdInSingleQuotes(setPath)} is a file, not a directory.`
+        );
       }
       const children = directories.get(setPath);
       if (!children) return undefined;
@@ -75,7 +78,9 @@ export function memoryFileSetReader(
     async readFile(setPath: string): Promise<string | undefined> {
       frodo.utils.assertFileSetPath(setPath);
       if (directories.has(setPath)) {
-        throw new Error(`The path '${setPath}' is a directory, not a file.`);
+        throw new Error(
+          `The path ${shownIdInSingleQuotes(setPath)} is a directory, not a file.`
+        );
       }
       return texts.get(setPath);
     },
