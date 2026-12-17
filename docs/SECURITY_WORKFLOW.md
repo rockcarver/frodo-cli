@@ -83,7 +83,7 @@ A first scan works: without a baseline it reports every finding as `new`, and th
     Describe: frodo security describe -i <finding-id> <connection> /alpha
   ```
 
-  The id of the check is the stable name of the check; the id of a finding starts with the family of its check, which several checks share, and ends with a hash that differs from one finding to the next. `frodo security checks describe <check id>` describes the check. A check that has no name is shown by its id alone.
+  The id of the check is the stable name of the check; the id of a finding starts with the family of its check, which several checks share, and ends with a hash that differs from one finding to the next. `frodo security check describe <check id>` describes the check. A check that has no name is shown by its id alone.
 
 - Nothing in the output says that no baseline was used. The default baseline file is looked up silently. If you name a file with `-b, --baseline` that does not exist, the scan says so once on standard error (`No baseline at <file>: every finding is new`) and goes on.
 - With `--json`, each finding carries `status: "new"`, and the report has `summary.byStatus`, `failOn` and `exitCode`. Standard output stays pure JSON.
@@ -167,12 +167,12 @@ The baseline file belongs to the connection, or to the file that you name with `
 
 ## The checks
 
-`frodo security checks` is local: no connection and no tenant, and no file is written in your project.
+`frodo security check` is local: no connection and no tenant, and no file is written in your project.
 
-- `checks list` shows the checks that a scan runs, bundled and your own.
-- `checks describe <id>` explains one check. It is not `describe`, which explains a finding of a scan.
-- `checks status` shows the catalogue and tool versions and what is loaded.
-- `checks validate <files...>` checks your own layer files before a scan uses them (`--catalogue`).
+- `check list` shows the checks that a scan runs, bundled and your own.
+- `check describe <id>` explains one check. It is not `describe`, which explains a finding of a scan.
+- `check status` shows the catalogue and tool versions and what is loaded.
+- `check validate <files...>` checks your own layer files before a scan uses them (`--catalogue`).
 
 ## What each command reads and writes
 
@@ -184,11 +184,11 @@ The baseline file belongs to the connection, or to the file that you name with `
 | `frodo security baseline update` | the tenant (it makes its own scan), and the baseline file | the baseline file (the records of the realm it scans; the other realms stay as they are) |
 | `frodo security baseline diff` | the tenant (it makes its own scan), and the baseline file | no result and no file in your project |
 | `frodo security baseline accept` | the baseline file (no connection) | the baseline file |
-| `frodo security checks list` | local files | no file in your project |
-| `frodo security checks describe` | local files | no file in your project |
-| `frodo security checks validate` | the layer files you name | no file in your project |
-| `frodo security checks status` | local files | no file in your project |
+| `frodo security check list` | local files | no file in your project |
+| `frodo security check describe` | local files | no file in your project |
+| `frodo security check validate` | the layer files you name | no file in your project |
+| `frodo security check status` | local files | no file in your project |
 
 "In your project" leaves out the files that frodo keeps for itself under the `.frodo` folder of your home folder, such as the token cache and the master key: any frodo command may write them.
 
-The groups `frodo security`, `frodo security baseline` and `frodo security checks` list their commands. For every option of a command, run the command with `-hh`.
+The groups `frodo security`, `frodo security baseline` and `frodo security check` list their commands. For every option of a command, run the command with `-hh`.

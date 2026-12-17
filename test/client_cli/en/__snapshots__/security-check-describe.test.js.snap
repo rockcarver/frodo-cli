@@ -1,24 +1,24 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`CLI help interface for 'security checks list' should be expected english 1`] = `
-"Usage: frodo security checks list [options]
+exports[`CLI help interface for 'security check describe' should be expected english 1`] = `
+"Usage: frodo security check describe [options] <id>
 
-[Experimental] List bundled and custom security checks.
+[Experimental] Describe a security check and its inline tests.
 
 Local: no tenant, writes no file in your project.
 
-Where this fits: shows what frodo security scan looks for. Take a check id from
-it to read about one check with frodo security checks describe, or see frodo
-security checks status for the versions.
+Where this fits: explains one check from frodo security check list. It describes
+a check; frodo security describe describes a finding that a scan reported.
+
+Arguments:
+  id                        Security check id.
 
 Options:
   --allow-custom-automatic  Enable explicitly declared custom automatic
                             mitigation plans. (default: false)
   --catalogue <file...>     Customer check or layer JSON files.
-  --json                    Output in JSON format.
+  --json                    Output the complete definition as JSON.
   --policy <file>           Policy override JSON file.
-  --skipped                 Show definitions not loaded and why. (default:
-                            false)
   -h, --help                Help
   -hh, --help-more          Help with all options.
   -hhh, --help-all          Help with all options, environment variables, and

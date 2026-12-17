@@ -195,7 +195,7 @@ test('text reports lead with realm, outcome, coverage, severity, and one describ
   expect(output).not.toContain('Impact:');
   expect(output).not.toContain('Severity:');
   expect(output).not.toContain(
-    'Learn: frodo security checks describe authn.lockout-disabled'
+    'Learn: frodo security check describe authn.lockout-disabled'
   );
   expect(output).toContain('Outcome: 1 finding(s), 1 new');
   expect(output).toContain('Coverage: 1 checks run');
@@ -1738,7 +1738,7 @@ describe('what describe prints', () => {
 });
 
 describe('the local verbs', () => {
-  test('checks list shows the definitions that were not loaded only when it is asked to', async () => {
+  test('check list shows the definitions that were not loaded only when it is asked to', async () => {
     const old = { config: missingConfig, versions: { lib: '5.0.0-70' } };
     await expect(listSecurityChecks({ ...old, skipped: true })).resolves.toBe(
       true
@@ -1752,7 +1752,7 @@ describe('the local verbs', () => {
     expect(stdout()).not.toContain('not loaded (check)');
   });
 
-  test('checks validate fails, with exit 1, for an inline test that does not hold', async () => {
+  test('check validate fails, with exit 1, for an inline test that does not hold', async () => {
     const layer = join(work, 'failing-layer.json');
     writeFileSync(
       layer,
@@ -1807,7 +1807,7 @@ describe('the local verbs', () => {
     expect(stdout()).toContain('inline tests passed');
   });
 
-  test('checks status prints the catalogue, the runtime and every layer', async () => {
+  test('check status prints the catalogue, the runtime and every layer', async () => {
     await expect(
       statusSecurityChecks({
         config: missingConfig,
@@ -2565,7 +2565,7 @@ describe('the verbs that read only local files say each thing once', () => {
   };
   const local = { config: undefined, versions: { lib: '5.0.0-71' } };
 
-  test('checks validate accepts a layer that declares allowAutomatic, and refuses the same layer without it, naming the problem once', async () => {
+  test('check validate accepts a layer that declares allowAutomatic, and refuses the same layer without it, naming the problem once', async () => {
     local.config = missingConfig;
     await expect(
       validateSecurityChecks([writeLayer({ allowAutomatic: true })], local)
@@ -2584,7 +2584,7 @@ describe('the verbs that read only local files say each thing once', () => {
     expect(stdout()).toContain('1 definition problems');
   });
 
-  test('checks validate says a definition that was not loaded once', async () => {
+  test('check validate says a definition that was not loaded once', async () => {
     local.config = missingConfig;
     const layer = writeLayer({ allowAutomatic: true });
     await expect(
@@ -2596,7 +2596,7 @@ describe('the verbs that read only local files say each thing once', () => {
     expect(count(stderr(), /acme\.lockout-count/g)).toBe(1);
   });
 
-  test('checks status warns about a custom layer, unless the configuration silences the warning', async () => {
+  test('check status warns about a custom layer, unless the configuration silences the warning', async () => {
     const layer = writeLayer({ allowAutomatic: true });
     await expect(
       statusSecurityChecks({
