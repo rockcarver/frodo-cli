@@ -114,6 +114,9 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 const messages = () =>
   printMessage.mock.calls.map(([text]) => String(text)).join('\n');
 
+/** An option value that commander has not set: the options of the action do not have the property at all. */
+const ABSENT = Symbol('absent');
+
 /** Runs the action with these option values and operands; resolves to the exit code. */
 async function run(options, [host, realm] = ['matrix', undefined]) {
   process.exitCode = 0;
@@ -121,7 +124,8 @@ async function run(options, [host, realm] = ['matrix', undefined]) {
     await import('../../src/cli/config/config-delete.ts')
   ).default();
   for (const [key, value] of Object.entries(options)) {
-    program.setOptionValue(key, value);
+    if (value === ABSENT) delete program._optionValues[key];
+    else program.setOptionValue(key, value);
   }
   await program._actionHandler.call(program, [
     host,
@@ -550,7 +554,9 @@ describe('--include: what a good name does', () => {
     });
     let answers;
     try {
-      answers = await bothWith({ all: true });
+      // commander gives the option a list as its default, so the property is
+      // there; the action reads it as an own property all the same
+      answers = await bothWith({ all: true, include: ABSENT });
     } finally {
       delete Object.prototype.include;
     }
