@@ -3995,6 +3995,99 @@ describe('startHttpTransport serves many requests to one running server', () => 
       expect(next.status).toBe(200);
     }, 30000);
 
+    // The check of a Host header with credentials comes first: before the Origin
+    // check, before the token and before the OAuth gate (whose 401 would put the
+    // credentials of the Host header into its challenge).
+    const CREDENTIALS_HOST = 'user:HOSTSECRET123@localhost';
+    const expectCredentialsRefused = (res) => {
+      expect(res.status).toBe(400);
+      expect(JSON.parse(res.text).error.message).toBe(
+        'Bad Request: the Host header must not carry credentials'
+      );
+      expect(res.headers['www-authenticate']).toBeUndefined();
+      expect(JSON.stringify(res)).not.toContain('HOSTSECRET123');
+    };
+
+    test('a Host header with credentials is refused before the Origin is checked', async () => {
+      const port = await startPlain();
+      const res = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        {
+          ...JSON_HEADERS,
+          host: CREDENTIALS_HOST,
+          origin: 'http://evil.example',
+        },
+        toolsList
+      );
+      expectCredentialsRefused(res);
+      // the same Origin on its own is the 403 that it always was
+      const origin = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        { ...JSON_HEADERS, origin: 'http://evil.example' },
+        toolsList
+      );
+      expect(origin.status).toBe(403);
+    }, 30000);
+
+    test('a Host header with credentials is refused before the token is checked', async () => {
+      const port = await startWith(
+        identityService(new Map()),
+        MODES['a static token']
+      );
+      const res = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        { ...JSON_HEADERS, host: CREDENTIALS_HOST },
+        toolsList
+      );
+      expectCredentialsRefused(res);
+      // without credentials the same request, with no token, is the 401 that it always was
+      const noToken = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        JSON_HEADERS,
+        toolsList
+      );
+      expect(noToken.status).toBe(401);
+    }, 30000);
+
+    test('a Host header with credentials is refused before the OAuth gate, whose challenge would carry them', async () => {
+      const port = await startWith(identityService(new Map()), {
+        // the address of the resource is the Host header of the request
+        options: (listening) => ({
+          oauthResourceServer: oauthServer(listening, {
+            resourceServerUrlIsExplicit: false,
+          }),
+        }),
+      });
+      const res = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        { ...JSON_HEADERS, host: CREDENTIALS_HOST },
+        toolsList
+      );
+      expectCredentialsRefused(res);
+      // the challenge of a request with no token is the one that names the resource
+      const noToken = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        JSON_HEADERS,
+        toolsList
+      );
+      expect(noToken.status).toBe(401);
+      expect(noToken.headers['www-authenticate']).toContain(
+        'resource_metadata'
+      );
+    }, 30000);
+
     test('the log line of a refused Host header names the host, and never its credentials', async () => {
       const port = await startPlain();
       for (const [host, status, shown] of [
