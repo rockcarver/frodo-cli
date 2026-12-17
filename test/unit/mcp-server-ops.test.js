@@ -3968,7 +3968,11 @@ describe('startHttpTransport serves many requests to one running server', () => 
 
     test('a Host header that carries credentials is answered 400 before the SDK sees it, and is no error of the server', async () => {
       const port = await startPlain({ maxConcurrentRequests: 1 });
-      for (const host of ['user@localhost', 'user:secret@localhost']) {
+      for (const host of [
+        'user@localhost',
+        'user:secret@localhost',
+        ':secret@localhost',
+      ]) {
         const res = await rawRequest(
           port,
           'POST',
@@ -3989,6 +3993,29 @@ describe('startHttpTransport serves many requests to one running server', () => 
         toolsList
       );
       expect(next.status).toBe(200);
+    }, 30000);
+
+    test('the log line of a refused Host header names the host, and never its credentials', async () => {
+      const port = await startPlain();
+      for (const [host, status, shown] of [
+        ['user:HOSTSECRET123@localhost', 400, 'localhost'],
+        ['user:HOSTSECRET123@evilhost', 400, 'evilhost'],
+        ['evil.example:8080', 403, 'evil.example:8080'],
+        ['not a host HOSTSECRET123', 403, '(not a host)'],
+      ]) {
+        const res = await rawRequest(
+          port,
+          'POST',
+          '/mcp',
+          { ...JSON_HEADERS, host },
+          toolsList
+        );
+        expect(res.status).toBe(status);
+        expect(debugLines().map((p) => p.msg)).toContain(
+          `rejected: invalid Host header ${shown}`
+        );
+      }
+      expect(printed.some((p) => p.msg.includes('HOSTSECRET123'))).toBe(false);
     }, 30000);
 
     // Only a 500 is a failure of the server. What a client did wrong, or did

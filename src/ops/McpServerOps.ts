@@ -2385,7 +2385,9 @@ async function handleHttpRequest(
   // at most once; the debug line names which gate and what it saw.
   const hostOk = validateHost(req, res);
   if (!hostOk) {
-    debug?.(`rejected: invalid Host header ${req.headers.host ?? '(none)'}`);
+    debug?.(
+      `rejected: invalid Host header ${hostHeaderForLog(req.headers.host)}`
+    );
     return;
   }
   if (!validateOrigin(req, res)) {
@@ -2691,6 +2693,19 @@ function hostHeaderCarriesCredentials(hostHeader: string | undefined): boolean {
     return username !== '' || password !== '';
   } catch {
     return false;
+  }
+}
+
+/**
+ * The host and port of a Host header, as they may be logged: credentials in it
+ * (`user:password@host`) are cut out, and text that is not a host is not echoed.
+ */
+function hostHeaderForLog(hostHeader: string | undefined): string {
+  if (!hostHeader) return '(none)';
+  try {
+    return new URL(`http://${hostHeader}`).host;
+  } catch {
+    return '(not a host)';
   }
 }
 
