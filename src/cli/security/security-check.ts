@@ -1,16 +1,16 @@
 import { FrodoStubCommand } from '../FrodoCommand';
-import DescribeCmd from './security-checks-describe.js';
-import ListCmd from './security-checks-list.js';
-import StatusCmd from './security-checks-status.js';
-import ValidateCmd from './security-checks-validate.js';
+import DescribeCmd from './security-check-describe.js';
+import ListCmd from './security-check-list.js';
+import StatusCmd from './security-check-status.js';
+import ValidateCmd from './security-check-validate.js';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION = 'Inspect and validate security catalogue definitions.';
 
 export default function setup() {
-  const program = new FrodoStubCommand('checks')
+  const program = new FrodoStubCommand('check')
     .summary(DESCRIPTION)
-    .description(securityDescription(DESCRIPTION, 'checks'));
+    .description(securityDescription(DESCRIPTION, 'check'));
   program.addCommand(ListCmd().name('list'));
   program.addCommand(DescribeCmd().name('describe'));
   program.addCommand(ValidateCmd().name('validate'));
