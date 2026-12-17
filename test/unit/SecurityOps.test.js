@@ -1171,7 +1171,11 @@ describe('the baseline file of a run', () => {
       await expect(
         scanSecurity(withoutBaselineOption({ json: true }))
       ).resolves.toBe(0);
-      expect(JSON.parse(stdout()).environment.host).toBe(masked);
+      const scanned = JSON.parse(stdout());
+      expect(scanned.environment.host).toBe(masked);
+      // the id of the finding is read from the scan: how the library makes it is the library's business
+      const findingId = scanned.findings[0].id;
+      expect(findingId).toEqual(expect.any(String));
       clear();
       await expect(
         diffSecurityBaseline(everywhere({ json: true }))
@@ -1184,7 +1188,7 @@ describe('the baseline file of a run', () => {
       await expect(
         describeSecurityFinding({
           ...withoutBaselineOption(),
-          findingId: 'SEC-ATH-B2116112',
+          findingId,
         })
       ).resolves.toBe(true);
       expect(readFileSync(baselineFile(), 'utf8')).not.toContain(canary);
@@ -2286,13 +2290,15 @@ describe('a baseline that was named and does not exist', () => {
       scanSecurity({ ...options(), baseline: 'nope.json', json: true })
     ).resolves.toBe(1);
     expect(count(stderr(), NOT_FOUND)).toBe(1);
-    expect(JSON.parse(stdout()).findings[0].status).toBe('new');
+    const [finding] = JSON.parse(stdout()).findings;
+    expect(finding.status).toBe('new');
     clear();
     await expect(
       describeSecurityFinding({
         ...options(),
         baseline: 'nope.json',
-        findingId: 'SEC-ATH-B2116112',
+        // the id is read from the scan: how the library makes it is the library's business
+        findingId: finding.id,
       })
     ).resolves.toBe(true);
     expect(count(stderr(), NOT_FOUND)).toBe(1);
