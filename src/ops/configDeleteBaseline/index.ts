@@ -1,3 +1,6 @@
+import { deploymentMapReset } from '../ConfigDeleteReset';
+import { inspectRow, ownItems, ownMembers } from '../ConfigDeleteResetCore';
+
 /**
  * The baseline of platform defaults that `frodo config delete` reads: for each
  * deployment type, the keys (ids or names, never content) of the objects that a
@@ -55,3 +58,138 @@ export type Baseline = {
 
 /** The baselines that exist, by deployment type. Empty until a harvest adds one. */
 export const BASELINES: Partial<Record<BaselineDeployment, Baseline>> = {};
+
+/** The most rows a baseline may hold: the 13 settings types, in a shared row or a row per realm. */
+const MAX_ROWS = 64;
+/** The most problems that `validateBaseline` lists. */
+const MAX_PROBLEMS = 50;
+
+const BASELINE_PROBLEMS = {
+  unreadable:
+    'the baseline is not plain data (an accessor, a Proxy, a gap in a list)',
+  noManifest: 'the baseline has no manifest, or the manifest is not an object',
+  badDate: 'the date of the harvest is not a calendar date written YYYY-MM-DD',
+  futureDate: 'the date of the harvest is in the future',
+  noLists: 'the baseline has no lists, or the lists are not an object',
+  badSettings: 'settings is not a list of rows',
+  tooManyRows: 'the baseline has more than 64 rows',
+  unknownType:
+    'a row is not for a settings type that is reset from a row of the baseline',
+  wrongScope: 'the scope of a row is not the scope of its settings type',
+  twoRows: 'two rows are for the same settings type and realm',
+  sharedAndRealm:
+    'a settings type has a shared row and a row of one realm, which the shared row already covers',
+} as const;
+
+/** `YYYY-MM-DD` of a day, if it is a real day of the calendar. */
+function isCalendarDate(text: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!match) return false;
+  const [year, month, day] = [match[1], match[2], match[3]].map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  // years 0 to 99 would become 1900 to 1999
+  date.setUTCFullYear(year);
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/**
+ * The settings types that a row can be for, by name, with their scope. Built from the table, once. A Map, so a
+ * name such as `__proto__` or `constructor` finds nothing.
+ */
+const ROW_TYPES: ReadonlyMap<string, 'global' | 'realm'> = new Map(
+  Object.values(deploymentMapReset)
+    .flat()
+    .filter((entry) => entry.source === 'row')
+    .map((entry) => [entry.type, entry.scope] as const)
+);
+
+/**
+ * Checks a baseline and says what is wrong with it. Pure and fail closed: every problem is a fixed text (a row is
+ * named by its number, never by a word of the baseline), an empty list means the baseline is fine, and anything that
+ * cannot be read as plain data (an accessor, a Proxy, a gap in a list, too much nesting) is a problem, never an
+ * exception. Every baseline that is shipped or injected passes it, or the run does not trust the rows.
+ *
+ * The manifest has a real calendar date `YYYY-MM-DD` that is not in the future. At most 64 rows. Each row passes the
+ * rules of `inspectRow` (members, `default`, `keep`, `realm`, the `{realm}` token, at most 1 MiB), is for a settings
+ * type of the table whose source is `row`, and has the scope of that type. A settings type has one row, or one row per
+ * realm for a realm-scoped type; a shared row and a row of one realm for the same type is a problem, because the
+ * shared row covers every realm.
+ * @param {unknown} baseline the baseline
+ * @param {string} [today] the day that counts as today, `YYYY-MM-DD`. Default: today in UTC
+ * @returns {string[]} the problems (the first 50), empty if the baseline is fine
+ */
+export function validateBaseline(
+  baseline: unknown,
+  today: string = new Date().toISOString().slice(0, 10)
+): string[] {
+  const problems: string[] = [];
+  const add = (text: string): void => {
+    if (problems.length < MAX_PROBLEMS && !problems.includes(text)) {
+      problems.push(text);
+    }
+  };
+  try {
+    const members = ownMembers(baseline);
+
+    const manifest = members.has('manifest')
+      ? ownMembers(members.get('manifest'))
+      : undefined;
+    const harvestedOn = manifest?.get('harvestedOn');
+    if (!manifest) add(BASELINE_PROBLEMS.noManifest);
+    else if (typeof harvestedOn !== 'string' || !isCalendarDate(harvestedOn)) {
+      add(BASELINE_PROBLEMS.badDate);
+    } else if (harvestedOn > today) add(BASELINE_PROBLEMS.futureDate);
+
+    // the lists are read by other code; here they must at least be an object whose members are data
+    if (!members.has('lists')) add(BASELINE_PROBLEMS.noLists);
+    else ownMembers(members.get('lists'));
+
+    if (members.has('settings')) {
+      const rows = ownItems(members.get('settings'));
+      if (rows.length > MAX_ROWS) add(BASELINE_PROBLEMS.tooManyRows);
+      const seen = new Map<string, { shared: boolean; realms: Set<string> }>();
+      rows.slice(0, MAX_ROWS).forEach((raw, index) => {
+        const inspected = inspectRow(raw);
+        for (const problem of inspected.problems) {
+          add(`row ${index + 1}: ${problem}`);
+        }
+        const row = inspected.row;
+        if (!row) return;
+        const scope = ROW_TYPES.get(row.type);
+        if (scope === undefined) {
+          add(`row ${index + 1}: ${BASELINE_PROBLEMS.unknownType}`);
+          return;
+        }
+        if (row.scope !== scope) {
+          add(`row ${index + 1}: ${BASELINE_PROBLEMS.wrongScope}`);
+          return;
+        }
+        const entry = seen.get(row.type) ?? {
+          shared: false,
+          realms: new Set(),
+        };
+        seen.set(row.type, entry);
+        if (row.realm === undefined) {
+          if (entry.shared) {
+            add(`row ${index + 1}: ${BASELINE_PROBLEMS.twoRows}`);
+          }
+          entry.shared = true;
+        } else if (entry.realms.has(row.realm)) {
+          add(`row ${index + 1}: ${BASELINE_PROBLEMS.twoRows}`);
+        } else {
+          entry.realms.add(row.realm);
+        }
+        if (entry.shared && entry.realms.size > 0) {
+          add(`row ${index + 1}: ${BASELINE_PROBLEMS.sharedAndRealm}`);
+        }
+      });
+    }
+  } catch {
+    add(BASELINE_PROBLEMS.unreadable);
+  }
+  return problems;
+}
