@@ -9,14 +9,14 @@ const DESCRIPTION = 'Show security catalogue versions, hashes, and coverage.';
 
 export default function setup() {
   const program = new FrodoCommand(
-    'frodo security checks status',
+    'frodo security check status',
     ['host', 'realm', 'username', 'password', 'curlirize'],
     undefined,
     { local: true }
   );
   program
     .summary(DESCRIPTION)
-    .description(securityDescription(DESCRIPTION, 'checks status'))
+    .description(securityDescription(DESCRIPTION, 'check status'))
     .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(
@@ -32,10 +32,10 @@ export default function setup() {
       'after',
       `Usage Examples:\n` +
         `  Show bundled catalogue status:\n` +
-        c.command(`  $ frodo security checks status\n`) +
+        c.command(`  $ frodo security check status\n`) +
         `  Show status including a customer layer:\n` +
         c.command(
-          `  $ frodo security checks status --catalogue ${s.securityCatalogueFile} --json\n`
+          `  $ frodo security check status --catalogue ${s.securityCatalogueFile} --json\n`
         )
     )
     .action(async (options, command) => {

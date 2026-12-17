@@ -1,27 +1,31 @@
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
-import { describeSecurityCheck } from '../../ops/SecurityOps';
+import { listSecurityChecks } from '../../ops/SecurityOps';
 import c from '../../utils/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
-const DESCRIPTION = 'Describe a security check and its inline tests.';
+const DESCRIPTION = 'List bundled and custom security checks.';
 
 export default function setup() {
   const program = new FrodoCommand(
-    'frodo security checks describe',
+    'frodo security check list',
     ['host', 'realm', 'username', 'password', 'curlirize'],
     undefined,
     { local: true }
   );
   program
     .summary(DESCRIPTION)
-    .description(securityDescription(DESCRIPTION, 'checks describe'))
-    .argument('<id>', 'Security check id.')
-    .addOption(new Option('--json', 'Output the complete definition as JSON.'))
+    .description(securityDescription(DESCRIPTION, 'check list'))
+    .addOption(new Option('--json', 'Output in JSON format.'))
     .addOption(new Option('--policy <file>', 'Policy override JSON file.'))
     .addOption(
       new Option('--catalogue <file...>', 'Customer check or layer JSON files.')
+    )
+    .addOption(
+      new Option('--skipped', 'Show definitions not loaded and why.').default(
+        false
+      )
     )
     .addOption(
       new Option(
@@ -32,16 +36,16 @@ export default function setup() {
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Describe a bundled check:\n` +
-        c.command(`  $ frodo security checks describe ${s.securityCheckId}\n`) +
-        `  Describe that check against a policy override:\n` +
+        `  List the bundled checks:\n` +
+        c.command(`  $ frodo security check list\n`) +
+        `  List checks including a customer layer:\n` +
         c.command(
-          `  $ frodo security checks describe ${s.securityCheckId} --policy ${s.securityPolicyFile}\n`
+          `  $ frodo security check list --catalogue ${s.securityCatalogueFile}\n`
         )
     )
-    .action(async (id, options, command) => {
+    .action(async (options, command) => {
       command.handleDefaultArgsAndOpts(options, command);
-      if (!(await describeSecurityCheck(id, options))) {
+      if (!(await listSecurityChecks(options))) {
         process.exitCode = 1;
         return;
       }
