@@ -1593,7 +1593,24 @@ export async function startHttpTransport(
     bindHost,
     options?.allowedHosts
   );
-  const validateHost = hostHeaderValidation(allowedHostnames);
+  const validateAllowedHost = hostHeaderValidation(allowedHostnames);
+  // The allow-list reads the host name only, so a Host header with credentials
+  // (`user@localhost`) passes it, and the SDK adapter then cannot build the
+  // request URL from it. It is a bad request, and it is answered as one here.
+  const validateHost = (req: IncomingMessage, res: ServerResponse): boolean => {
+    if (hostHeaderCarriesCredentials(req.headers.host)) {
+      writeJsonRpcErrorResponse(res, 400, {
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: -32000,
+          message: 'Bad Request: the Host header must not carry credentials',
+        },
+      });
+      return false;
+    }
+    return validateAllowedHost(req, res);
+  };
   const validateOrigin = localhostOriginValidation();
   const limiter = new McpHttpConcurrencyLimiter(
     options?.maxConcurrentRequests ?? DEFAULT_MCP_HTTP_MAX_CONCURRENT_REQUESTS
@@ -1635,18 +1652,23 @@ export async function startHttpTransport(
   // built here first, so that a service that cannot be served fails the start
   // and not every request.
   buildMcpServer(service, startupInfo, { http: true });
+  // The words of the SDK carry what the client sent (a claim of a protocol
+  // revision, say), so they go into the log as one JSON string: a line break in
+  // them cannot start a line of its own.
+  const logSdkError = (error: Error): void =>
+    debugLog(`sdk: ${JSON.stringify(error.message)}`);
   const handler = createMcpHandler(
     () => buildMcpServer(service, startupInfo, { http: true }),
     {
       maxRequestBodySize: maxBodySizeBytes,
       // Every request the SDK rejects, and every failure it reports, is one
       // line at debug level (its words, no request material).
-      onerror: (error) => debugLog(`sdk: ${error.message}`),
+      onerror: logSdkError,
     }
   );
   const serve = toNodeHandler(handler, {
     maxRequestBodySize: maxBodySizeBytes,
-    onerror: (error) => debugLog(`sdk: ${error.message}`),
+    onerror: logSdkError,
   });
 
   const httpServer = createServer(
@@ -2518,12 +2540,19 @@ async function handleHttpRequest(
     }
     await serve(requestWithAuth, res);
     if (res.statusCode === 500) {
-      // A failure of the server itself, not of the request: the SDK reports its
-      // cause to the debug log only, so say at the default level that it happened.
-      printMessage(
-        'MCP HTTP handler error: a request was answered 500 (the cause is in the log at --mcp-log-level debug)',
-        'error'
-      );
+      if (!req.complete || req.socket?.destroyed) {
+        // The client left (its body was not all there, or its connection is
+        // gone): nobody is told of the 500, and it is no failure of the server.
+        debug?.('answered 500 to a client that had disconnected');
+      } else {
+        // A failure of the server itself, not of the request: the SDK reports
+        // its cause to the debug log only, so say at the default level that it
+        // happened.
+        printMessage(
+          'MCP HTTP handler error: a request was answered 500 (the cause is in the log at --mcp-log-level debug)',
+          'error'
+        );
+      }
     }
     if (res.statusCode === 413) {
       // The SDK answers with its own sentence. What it cannot say is how this
@@ -2649,6 +2678,20 @@ function getSingleHeaderValue(
     return raw[0];
   }
   return undefined;
+}
+
+/**
+ * Whether a Host header carries credentials (`user@host`, `user:password@host`).
+ * A header that is not a host at all is the allow-list's to refuse (403).
+ */
+function hostHeaderCarriesCredentials(hostHeader: string | undefined): boolean {
+  if (!hostHeader) return false;
+  try {
+    const { username, password } = new URL(`http://${hostHeader}`);
+    return username !== '' || password !== '';
+  } catch {
+    return false;
+  }
 }
 
 function writeJsonRpcErrorResponse(

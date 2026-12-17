@@ -7,10 +7,12 @@
  * Mocking mirrors ThemeConfig.test.js: the real import graph pulls in all of
  * frodo-lib (whose bundled ESM cannot load under jest's ESM runtime), so a
  * minimal frodo-lib surface plus Console/Version are mocked BEFORE the
- * dynamic import of the module under test. The MCP SDK packages are NOT
- * mocked — the SDK is exactly what the transport wraps, so exercising the
- * real one keeps every cell about its answers honest against real SDK
- * semantics (a cell that fails after an SDK update shows a real difference).
+ * dynamic import of the module under test. The MCP SDK packages are the real
+ * ones — the SDK is exactly what the transport wraps, so exercising it keeps
+ * every cell about its answers honest against real SDK semantics (a cell that
+ * fails after an SDK update shows a real difference). The one thing done to
+ * it is a pass-through that keeps the handlers it creates, so that a cell can
+ * see that the server closes its handler.
  */
 import childProcess from 'node:child_process';
 import fsPromise from 'node:fs';
@@ -154,6 +156,18 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 
 jest.unstable_mockModule('../../src/utils/Version', () => ({
   getCliBuildTimestamp: () => 'test-build',
+}));
+
+// The real SDK, with the handlers that it creates kept (nothing else changes).
+const actualSdkServer = await import('@modelcontextprotocol/server');
+const createdHandlers = [];
+jest.unstable_mockModule('@modelcontextprotocol/server', () => ({
+  ...actualSdkServer,
+  createMcpHandler: (...args) => {
+    const handler = actualSdkServer.createMcpHandler(...args);
+    createdHandlers.push(handler);
+    return handler;
+  },
 }));
 
 const {
@@ -306,13 +320,14 @@ async function pollUntil(condition, deadlineMs = 5000) {
 /** A raw node:http request, bypassing fetch's normalizations. */
 function rawRequest(port, method, path, headers, body) {
   return new Promise((resolve, reject) => {
+    // settled: the answer was taken (by the response, or by a failure)
+    let settled = false;
     const req = httpRequest(
       { host: '127.0.0.1', port, method, path, headers: headers ?? {} },
       (res) => {
         const chunks = [];
         // SSE responses never end; resolve on first data so tests can read
         // the priming event and move on. Regular responses resolve on 'end'.
-        let settled = false;
         const settle = () => {
           if (settled) return;
           settled = true;
@@ -334,13 +349,13 @@ function rawRequest(port, method, path, headers, body) {
         res.once('end', settle);
       }
     );
-    // Reject on real request errors, but tolerate the ECONNRESET/socket hang
-    // up that destroying the socket after a settled response produces.
+    // Reject on a request error before the answer was taken, and tolerate the
+    // ECONNRESET/socket hang up that destroying the socket after a settled
+    // response produces.
     req.on('error', (err) => {
       if (settled) return;
-      if (!String(err).includes('socket hang up')) {
-        reject(err);
-      }
+      settled = true;
+      reject(err);
     });
     if (body !== undefined) {
       req.end(body);
@@ -3066,14 +3081,20 @@ describe('transport limits (body size + concurrency)', () => {
 
     const ok = await rawRequest(port, 'POST', '/mcp', JSON_HEADERS, exact);
     expect(ok.status).toBe(200);
+    // The server answers 413 and closes the connection: a client that is still
+    // sending can see the close before the answer (then it is refused all the same).
     const over = await rawRequest(
       port,
       'POST',
       '/mcp',
       JSON_HEADERS,
       withPadding('x'.repeat(1024 * 1024 - empty + 1))
-    );
-    expect(over.status).toBe(413);
+    ).catch((error) => ({ error: String(error) }));
+    if (over.error === undefined) {
+      expect(over.status).toBe(413);
+    } else {
+      expect(over.error).toMatch(/ECONNRESET|EPIPE|socket hang up/);
+    }
   }, 30000);
 
   test('413 arrives mid-stream while a chunked over-limit body is still being sent', async () => {
@@ -3496,6 +3517,26 @@ describe('startHttpTransport serves many requests to one running server', () => 
   /** The one message of an answer that is one event, or one body. */
   const messageOf = (res) => messagesOf(res)[0];
 
+  /**
+   * A JSON-RPC message that carries the per-request claim of a protocol
+   * revision in its `_meta`, with the client capabilities unless `caps` is off;
+   * a notification has no `id`.
+   */
+  const claimed = (
+    method,
+    claim,
+    { caps = true, id = 8, notification = false, params = {} } = {}
+  ) =>
+    JSON.stringify({
+      jsonrpc: '2.0',
+      ...(notification ? {} : { id }),
+      method,
+      params: {
+        ...params,
+        _meta: { [META]: claim, ...(caps ? { [CAPS]: {} } : {}) },
+      },
+    });
+
   /** What the tool answered: its result is one text, that holds JSON. */
   function toolAnswerOf(res) {
     return JSON.parse(messageOf(res).result.content[0].text);
@@ -3756,7 +3797,7 @@ describe('startHttpTransport serves many requests to one running server', () => 
           'Unsupported Media Type: Content-Type must be application/json',
       });
       expect(
-        debugLines().filter((p) => p.msg.startsWith('sdk: Unsupported Media'))
+        debugLines().filter((p) => p.msg.startsWith('sdk: "Unsupported Media'))
       ).toHaveLength(1);
     }, 30000);
 
@@ -3813,6 +3854,181 @@ describe('startHttpTransport serves many requests to one running server', () => 
       // the server announces the capabilities of the servers it builds
       expect(result.capabilities.tools).toEqual({ listChanged: false });
     }, 30000);
+
+    // A per-request claim of a revision before 2026-07-28 is not what a 2025-era
+    // client sends (that era carries no such claim): the SDK refuses it, and
+    // names the one revision that it serves with a claim. A client that gets
+    // this retries with that revision, or without a claim (the 2025 era).
+    test.each([
+      [
+        'a tools/list that claims 2025-11-25 and has no header',
+        {},
+        claimed('tools/list', '2025-11-25'),
+        '2025-11-25',
+        8,
+      ],
+      [
+        'a tools/list that claims 2025-11-25 and has the header 2025-11-25',
+        { 'mcp-protocol-version': '2025-11-25' },
+        claimed('tools/list', '2025-11-25'),
+        '2025-11-25',
+        8,
+      ],
+      [
+        'a tools/list that claims 2025-06-18',
+        {},
+        claimed('tools/list', '2025-06-18'),
+        '2025-06-18',
+        8,
+      ],
+      [
+        'a tools/call that claims 2025-11-25',
+        {},
+        claimed('tools/call', '2025-11-25', { params: callWho('call-1') }),
+        '2025-11-25',
+        8,
+      ],
+      [
+        'a notification that claims 2025-11-25 and has no capabilities',
+        {},
+        claimed('notifications/initialized', '2025-11-25', {
+          caps: false,
+          notification: true,
+        }),
+        '2025-11-25',
+        null,
+      ],
+    ])(
+      '%s is answered 400 -32022, naming the revision that is supported',
+      async (_label, headers, body, requested, id) => {
+        const port = await startPlain();
+        const res = await rawRequest(
+          port,
+          'POST',
+          '/mcp',
+          { ...JSON_HEADERS, ...headers },
+          body
+        );
+        expect(res.status).toBe(400);
+        expect(JSON.parse(res.text)).toEqual({
+          jsonrpc: '2.0',
+          error: {
+            code: -32022,
+            message: `Unsupported protocol version: ${requested}`,
+            data: { supported: [PV], requested },
+          },
+          id,
+        });
+      },
+      30000
+    );
+
+    // The neighbours of those answers, which did not change.
+    test.each([
+      [
+        'a tools/list that claims 2025-11-25 without the client capabilities',
+        {},
+        claimed('tools/list', '2025-11-25', { caps: false }),
+        400,
+      ],
+      [
+        'an initialize that claims 2025-11-25 with the client capabilities (a handshake of the 2025 era)',
+        {},
+        claimed('initialize', '2025-11-25', {
+          id: 1,
+          params: {
+            protocolVersion: '2025-11-25',
+            capabilities: {},
+            clientInfo: { name: 't', version: '1' },
+          },
+        }),
+        200,
+      ],
+      [
+        'a tools/list of the 2025 era with the header 2025-11-25 and no claim',
+        { 'mcp-protocol-version': '2025-11-25' },
+        toolsList,
+        200,
+      ],
+    ])(
+      '%s is answered %#: as before',
+      async (_label, headers, body, status) => {
+        const port = await startPlain();
+        const res = await rawRequest(
+          port,
+          'POST',
+          '/mcp',
+          { ...JSON_HEADERS, ...headers },
+          body
+        );
+        expect(res.status).toBe(status);
+      },
+      30000
+    );
+
+    test('a Host header that carries credentials is answered 400 before the SDK sees it, and is no error of the server', async () => {
+      const port = await startPlain({ maxConcurrentRequests: 1 });
+      for (const host of ['user@localhost', 'user:secret@localhost']) {
+        const res = await rawRequest(
+          port,
+          'POST',
+          '/mcp',
+          { ...JSON_HEADERS, host },
+          toolsList
+        );
+        expect(res.status).toBe(400);
+        expect(JSON.parse(res.text).error.code).toBe(-32000);
+      }
+      expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+      // the one slot was never taken
+      const next = await rawRequest(
+        port,
+        'POST',
+        '/mcp',
+        JSON_HEADERS,
+        toolsList
+      );
+      expect(next.status).toBe(200);
+    }, 30000);
+
+    // Only a 500 is a failure of the server. What a client did wrong, or did
+    // not wait for, is the client's, and the SDK's words for it are one debug
+    // line.
+    test.each([
+      [
+        'a 415',
+        415,
+        { 'content-type': 'text/plain', accept: JSON_HEADERS.accept },
+        toolsList,
+      ],
+      ['a 400', 400, JSON_HEADERS, '{not json'],
+      [
+        'a 406',
+        406,
+        { 'content-type': 'application/json', accept: 'application/json' },
+        toolsList,
+      ],
+      [
+        'a 413',
+        413,
+        { ...JSON_HEADERS, 'content-length': String(2 * 1024 * 1024) },
+        'x'.repeat(64),
+      ],
+    ])(
+      '%s leaves no error at the default level, and only a 413 says how to raise the cap',
+      async (_label, status, headers, body) => {
+        const port = await startPlain();
+        const res = await rawRequest(port, 'POST', '/mcp', headers, body);
+        expect(res.status).toBe(status);
+        expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+        expect(
+          printed.some(
+            (p) => p.type === 'debug' && p.msg.includes('--max-body-size')
+          )
+        ).toBe(status === 413);
+      },
+      30000
+    );
   });
 
   // What the server asks of the SDK handler, and what it keeps for itself.
@@ -3891,6 +4107,90 @@ describe('startHttpTransport serves many requests to one running server', () => 
       } finally {
         stderr.mockRestore();
       }
+    }, 30000);
+
+    test('the SDK handler is closed when the server stops', async () => {
+      await startWith(identityService(new Map()), MODES['no token']);
+      const close = jest.spyOn(createdHandlers.at(-1), 'close');
+      const done = currentDone;
+      currentDone = null;
+      process.emit('SIGTERM', 'SIGTERM');
+      await done;
+      expect(close).toHaveBeenCalledTimes(1);
+    }, 30000);
+
+    test('what a client sent never makes a line of its own in the log', async () => {
+      const { McpLogger } = await import('../../src/ops/McpLogger.ts');
+      const writes = [];
+      const stderr = jest
+        .spyOn(process.stderr, 'write')
+        .mockImplementation((chunk) => {
+          writes.push(String(chunk));
+          return true;
+        });
+      try {
+        const port = await startWith(
+          identityService(new Map()),
+          MODES['no token'],
+          {},
+          { logger: new McpLogger('debug') }
+        );
+        // the SDK names the claim in its answer, and so in its report
+        const forged =
+          'x\n2026-12-16T00:00:00.000Z [frodo-mcp] error: FORGED LINE';
+        const res = await rawRequest(
+          port,
+          'POST',
+          '/mcp',
+          JSON_HEADERS,
+          claimed('tools/list', forged)
+        );
+        expect(res.status).toBe(400);
+        const lines = writes
+          .join('')
+          .split('\n')
+          .filter((line) => line.includes('FORGED LINE'));
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toContain('[frodo-mcp] debug: http: sdk: ');
+      } finally {
+        stderr.mockRestore();
+      }
+    }, 30000);
+
+    test('a client that disconnects while it sends its body is no error of the server', async () => {
+      const port = await startWith(
+        identityService(new Map()),
+        MODES['no token'],
+        { maxConcurrentRequests: 1 }
+      );
+      const socket = net.connect(port, '127.0.0.1');
+      await new Promise((resolve) => socket.once('connect', resolve));
+      // 1000 bytes announced, 16 sent
+      socket.write(
+        `POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nContent-Type: application/json\r\n` +
+          `Accept: ${JSON_HEADERS.accept}\r\nContent-Length: 1000\r\n\r\n{"jsonrpc":"2.0"`
+      );
+      await pollUntil(() => printed.some((p) => p.msg.includes('accepted')));
+      socket.destroy();
+      // the one slot is free again when the server is done with the request
+      let next;
+      for (let tries = 0; tries < 200; tries += 1) {
+        next = await rawRequest(
+          port,
+          'POST',
+          '/mcp',
+          JSON_HEADERS,
+          legacyInitializeBody()
+        );
+        if (next.status !== 429) break;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      expect(next.status).toBe(200);
+      expect(printed.filter((p) => p.type === 'error')).toEqual([]);
+      // what happened is in the log at the level for it
+      expect(
+        printed.some((p) => p.type === 'debug' && p.msg.startsWith('sdk: "'))
+      ).toBe(true);
     }, 30000);
 
     test('a 2026-era subscriptions/listen is acknowledged and ends at once, so it never holds a slot or the shutdown', async () => {
