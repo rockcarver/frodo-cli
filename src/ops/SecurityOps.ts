@@ -30,6 +30,7 @@ import {
 import { causeOf } from '../utils/ErrorCause';
 import { fsFileSetWriter } from '../utils/FsFileSetWriter';
 import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import { sameHost, savedConnectionProfiles } from '../utils/SavedProfiles';
 import { wrapText } from '../utils/TextLayout';
 
@@ -562,6 +563,29 @@ function definitionLabel(origin: SecurityCheck['origin']): string {
     : 'Bundled with Frodo';
 }
 
+/**
+ * The heading of a group of findings that one check reported, the same in every output that groups findings
+ * (`scan` and `baseline diff`): the name of the check, its id in parentheses and the count, for example
+ * `Account lockout disabled (authn.lockout-disabled) — 1 finding`. The id is the stable name of a check; the id of
+ * a finding starts with the family of the check, which several checks share, and ends with a hash that differs
+ * for every subject. A check without a name (a definition of a customer layer need not have one) is shown by its
+ * id alone, which is then not repeated. The name and the id are shown as {@link printable} shows text, so that a
+ * control or format character in the definition of a customer layer cannot break the line or change what the
+ * terminal shows.
+ */
+function groupHeading(
+  subject: Pick<SecurityComparedFinding, 'name' | 'check'>,
+  count: number
+): string {
+  const id = printable(subject.check);
+  const name =
+    typeof subject.name === 'string' && subject.name.trim()
+      ? printable(subject.name)
+      : '';
+  const label = name && name !== id ? `${name} (${id})` : id;
+  return `${label} — ${count} ${count === 1 ? 'finding' : 'findings'}`;
+}
+
 function printScanReport(
   report: SecurityScanReport,
   minimumRisk?: SecurityRisk,
@@ -620,7 +644,7 @@ function printScanReport(
       finding.risk,
       `[${finding.risk.toUpperCase()}/${finding.status}]`
     );
-  for (const [check, findings] of groups) {
+  for (const findings of groups.values()) {
     // --risk hides lines, not counts; a group with no line left has no heading and no guides to show
     const shown = findings.filter(
       (finding) =>
@@ -629,11 +653,7 @@ function printScanReport(
     );
     if (!shown.length) continue;
     const subject = findings[0];
-    const noun = findings.length === 1 ? 'finding' : 'findings';
-    printMessage(
-      c.heading(`${subject.name ?? check} — ${findings.length} ${noun}`),
-      'data'
-    );
+    printMessage(c.heading(groupHeading(subject, findings.length)), 'data');
     if (references)
       printGuides(
         subject.documentation ??
