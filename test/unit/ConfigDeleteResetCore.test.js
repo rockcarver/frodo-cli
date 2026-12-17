@@ -1079,7 +1079,17 @@ describe('differingPaths: very many paths', () => {
     expect(paths[0]).toBe('o.k0');
   });
 
-  test('300,000 differing items of a list of objects are 300,000 paths, not a refusal', () => {
+  test('300,000 differing keys of the one object in a list are 300,000 paths, not a refusal', () => {
+    const make = (value) =>
+      Object.fromEntries(
+        Array.from({ length: MANY }, (_, i) => [`k${i}`, value])
+      );
+    const paths = differingPaths({ l: [make(0)] }, { l: [make(1)] });
+    expect(paths.length).toBe(MANY);
+    expect(paths[0]).toBe('l.0.k0');
+  });
+
+  test('300,000 differing items of a list of objects are 300,000 paths', () => {
     const make = (value) => Array.from({ length: MANY }, () => ({ x: value }));
     const paths = differingPaths({ l: make(0) }, { l: make(1) });
     expect(paths.length).toBe(MANY);
