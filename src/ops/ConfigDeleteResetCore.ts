@@ -204,25 +204,6 @@ function copyPlain(value: unknown, depth: number, budget: Budget): unknown {
   return copy;
 }
 
-/** A deep copy of a value that was already read as plain data: no checks. */
-function clonePlain(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    const copy: unknown[] = [];
-    for (let i = 0; i < value.length; i++) {
-      defineOwn(copy, String(i), clonePlain(value[i]));
-    }
-    return copy;
-  }
-  if (isContainer(value)) {
-    const copy = {};
-    for (const key of Object.keys(value)) {
-      defineOwn(copy, key, clonePlain((value as Record<string, unknown>)[key]));
-    }
-    return copy;
-  }
-  return value;
-}
-
 /** The member of an object or the item of a list at a key path segment; undefined if there is none. */
 function childOf(
   node: unknown,
@@ -532,11 +513,8 @@ function restoreAt(
       node = existing.value;
     }
   }
-  putChild(
-    node,
-    segments[segments.length - 1],
-    clonePlain(chain[segments.length])
-  );
+  // `current` is already the private copy that `resetTargetOf` made, so its value can be put in as it is
+  putChild(node, segments[segments.length - 1], chain[segments.length]);
 }
 
 /**
