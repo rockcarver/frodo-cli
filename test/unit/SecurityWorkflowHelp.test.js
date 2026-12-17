@@ -202,15 +202,23 @@ describe('the notes of every command', () => {
       expect(help).toContain('Reads the tenant');
       expect(help).toContain('writes no result and no file in your project');
     }
-    for (const key of SECURITY_COMMAND_KEYS.filter((k) =>
-      k.startsWith('checks ')
-    ))
+    const checkKeys = SECURITY_COMMAND_KEYS.filter((k) =>
+      k.startsWith('check ')
+    );
+    // a filter that matches no key would pass this test without looking at a command
+    expect(checkKeys).toEqual([
+      'check list',
+      'check describe',
+      'check validate',
+      'check status',
+    ]);
+    for (const key of checkKeys)
       expect(helpAt(commands.get(key), '-h')).toContain(
         'Local: no tenant, writes no file in your project.'
       );
     // the groups say it too, and so do the five steps
     expect(flat(helpAt(commands.get('security'), '-h'))).toContain(
-      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the checks commands are local. Only baseline create, update and accept write a file there, the baseline.'
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check commands are local. Only baseline create, update and accept write a file there, the baseline.'
     );
     expect(flat(helpAt(commands.get('baseline'), '-h'))).toContain(
       'diff reads the tenant and the file, and writes no result and no file in your project.'
@@ -445,11 +453,11 @@ describe('the text is written once', () => {
     'security-baseline-update',
     'security-baseline-diff',
     'security-baseline-accept',
-    'security-checks',
-    'security-checks-list',
-    'security-checks-describe',
-    'security-checks-validate',
-    'security-checks-status',
+    'security-check',
+    'security-check-list',
+    'security-check-describe',
+    'security-check-validate',
+    'security-check-status',
   ];
   const read = (name) =>
     fs.readFileSync(`${root}src/cli/security/${name}.ts`, 'utf8');
@@ -750,7 +758,7 @@ describe('the page of docs', () => {
     );
     expect([...rows.keys()].sort()).toEqual(
       SECURITY_COMMAND_KEYS.filter(
-        (key) => !['security', 'baseline', 'checks'].includes(key)
+        (key) => !['security', 'baseline', 'check'].includes(key)
       ).sort()
     );
     for (const [key, row] of rows) {
@@ -959,7 +967,7 @@ describe('the page of docs', () => {
   it('says what no result and no file in your project leaves out', () => {
     const text = page().replace(/\s+/g, ' ');
     expect(text).toContain(
-      '`frodo security checks` is local: no connection and no tenant, and no file is written in your project.'
+      '`frodo security check` is local: no connection and no tenant, and no file is written in your project.'
     );
     expect(text).toContain(
       '"In your project" leaves out the files that frodo keeps for itself under the `.frodo` folder of your home folder, such as the token cache and the master key: any frodo command may write them.'
@@ -973,7 +981,7 @@ describe('the page of docs', () => {
     for (const key of ['list', 'describe', 'status', 'validate'])
       expect(section).toMatch(
         new RegExp(
-          `\\| \`frodo security checks ${key}\` \\| [^|]+ \\| no file in your project \\|`
+          `\\| \`frodo security check ${key}\` \\| [^|]+ \\| no file in your project \\|`
         )
       );
     expect(section).not.toMatch(/\| nothing \|/);

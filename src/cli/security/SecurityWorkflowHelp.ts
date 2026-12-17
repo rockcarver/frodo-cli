@@ -75,11 +75,11 @@ export type SecurityCommandKey =
   | 'baseline update'
   | 'baseline diff'
   | 'baseline accept'
-  | 'checks'
-  | 'checks list'
-  | 'checks describe'
-  | 'checks validate'
-  | 'checks status';
+  | 'check'
+  | 'check list'
+  | 'check describe'
+  | 'check validate'
+  | 'check status';
 
 const LOCAL = 'Local: no tenant, writes no file in your project.';
 
@@ -91,8 +91,8 @@ const LOCAL = 'Local: no tenant, writes no file in your project.';
 const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   security: {
     effect:
-      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the checks commands are local. Only baseline create, update and accept write a file there, the baseline.',
-    fits: 'this is the start. Run frodo security scan first, to see what there is, then follow the workflow below. What a scan looks for is shown by frodo security checks list.',
+      'Scan, describe and baseline diff read the tenant and write no result and no file in your project; the check commands are local. Only baseline create, update and accept write a file there, the baseline.',
+    fits: 'this is the start. Run frodo security scan first, to see what there is, then follow the workflow below. What a scan looks for is shown by frodo security check list.',
   },
   scan: {
     effect:
@@ -102,7 +102,7 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
   describe: {
     effect:
       'Reads the tenant, and the baseline file if there is one, because it scans again; writes no result and no file in your project.',
-    fits: 'run it after frodo security scan, for one finding at a time, to decide whether to fix the finding in the tenant or to accept the risk with frodo security baseline accept, once the baseline holds the finding (frodo security baseline create the first time, frodo security baseline update later). Do not confuse it with frodo security checks describe, which describes a check.',
+    fits: 'run it after frodo security scan, for one finding at a time, to decide whether to fix the finding in the tenant or to accept the risk with frodo security baseline accept, once the baseline holds the finding (frodo security baseline create the first time, frodo security baseline update later). Do not confuse it with frodo security check describe, which describes a check.',
   },
   baseline: {
     effect:
@@ -126,25 +126,25 @@ const NOTES: Record<SecurityCommandKey, { effect: string; fits: string }> = {
     effect: `${SECURITY_WRITES_BASELINE}. Needs no connection: it works on the file alone.`,
     fits: 'run it for a finding that you decided to accept, after frodo security describe. The finding must already be in the baseline: frodo security baseline create makes the baseline the first time, and frodo security baseline update adds a finding that appeared later. For a reopened finding, run update first: an accept given before it has no effect when the evidence changed, and the update drops it. An accepted finding is shown as acknowledged, and reopened the day after its expiry (--expires, default 90 days) or when its evidence changes.',
   },
-  checks: {
+  check: {
     effect: LOCAL,
     fits: 'the checks are what frodo security scan looks for. These commands need no connection: they list the checks, describe one, show the catalogue versions, and validate your own layer files. Use them before a scan, or to understand a finding.',
   },
-  'checks list': {
+  'check list': {
     effect: LOCAL,
-    fits: 'shows what frodo security scan looks for. Take a check id from it to read about one check with frodo security checks describe, or see frodo security checks status for the versions.',
+    fits: 'shows what frodo security scan looks for. Take a check id from it to read about one check with frodo security check describe, or see frodo security check status for the versions.',
   },
-  'checks describe': {
+  'check describe': {
     effect: LOCAL,
-    fits: 'explains one check from frodo security checks list. It describes a check; frodo security describe describes a finding that a scan reported.',
+    fits: 'explains one check from frodo security check list. It describes a check; frodo security describe describes a finding that a scan reported.',
   },
-  'checks validate': {
+  'check validate': {
     effect: LOCAL,
-    fits: 'run it on your own layer files before frodo security scan loads them with --catalogue; frodo security checks list shows what is loaded.',
+    fits: 'run it on your own layer files before frodo security scan loads them with --catalogue; frodo security check list shows what is loaded.',
   },
-  'checks status': {
+  'check status': {
     effect: LOCAL,
-    fits: 'shows the catalogue version, the tool versions, and what is loaded and covered: the state that frodo security scan runs with. For each check, see frodo security checks list.',
+    fits: 'shows the catalogue version, the tool versions, and what is loaded and covered: the state that frodo security scan runs with. For each check, see frodo security check list.',
   },
 };
 
