@@ -366,23 +366,35 @@ export const deploymentMapDelete: Record<Deployment, DeleteStep[]> = {
 };
 
 /**
+ * What a settings type is, as the reasons below say it (the table is `ConfigDeleteReset.ts`, which a test checks
+ * these words against): one object that every tenant holds, which no delete removes. A reset returns it to its
+ * default, never removes it.
+ */
+const SETTINGS_SAFE =
+  'a settings object: `--reset` returns it to its default, it is never removed';
+const SETTINGS_GUARDED =
+  'a settings object: `--reset` with `--include` of its name returns it to its default, it is never removed';
+const SETTINGS_WITHOUT_DEFAULT =
+  'a settings object that is never removed: no verified default is known, so `--reset` keeps it as it is';
+
+/**
  * The types of `config pull all` that the whole-configuration delete does not
  * delete, and why. A type that is neither in this list nor a step fails the
  * coverage test: a new type has to be classified before it ships.
  */
 export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
-  'access-config': 'a settings object: it has no delete command',
-  audit: 'a settings object: it has no delete command',
-  authn: 'a settings object: it has no delete command',
-  'config-metadata': 'a settings object: it has no delete command',
-  'cookie-domains': 'a settings object: it has no delete command',
-  csp: 'a settings object: it has no delete command',
-  'email-provider': 'a settings object: it has no delete command',
-  'idm-authentication': 'a settings object: it has no delete command',
-  kba: 'a settings object: it has no delete command',
-  'org-privileges': 'a settings object: it has no delete command',
-  'password-policy': 'a settings object: it has no delete command',
-  'ui-config': 'a settings object: it has no delete command',
+  'access-config': SETTINGS_GUARDED,
+  audit: SETTINGS_GUARDED,
+  authn: SETTINGS_GUARDED,
+  'config-metadata': SETTINGS_WITHOUT_DEFAULT,
+  'cookie-domains': SETTINGS_GUARDED,
+  csp: SETTINGS_SAFE,
+  'email-provider': SETTINGS_GUARDED,
+  'idm-authentication': SETTINGS_GUARDED,
+  kba: SETTINGS_SAFE,
+  'org-privileges': SETTINGS_GUARDED,
+  'password-policy': SETTINGS_SAFE,
+  'ui-config': SETTINGS_SAFE,
   'service-objects': 'data, not configuration',
   raw: 'any API path as it is: data and paths, not a type',
   'managed-objects':
