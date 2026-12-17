@@ -40,6 +40,9 @@ const { baselineKeys, stepsFor, DELETE_STEPS } =
 
 const text = () => printed.map((entry) => entry.msg).join('\n');
 
+/** The names of `--include` with the ESV secrets in them: the plan has the step `secrets` only with them. */
+const SECRETS = new Set(['secrets']);
+
 function request(overrides = {}) {
   return {
     deployment: 'cloud',
@@ -130,9 +133,9 @@ describe('the order of a run', () => {
   test('the plan numbers the steps by their place in the order, and names the realm', async () => {
     const { deps } = recorder();
 
-    await runConfigDelete(request({ dryRun: true }), deps);
+    await runConfigDelete(request({ dryRun: true, include: SECRETS }), deps);
 
-    const total = stepsFor('cloud', scopeOf({})).length;
+    const total = stepsFor('cloud', scopeOf({}), SECRETS).length;
     expect(text()).toContain(`Step 1/${total} applications (realm alpha)`);
     expect(text()).toContain(`Step ${total}/${total} environment secrets`);
     expect(text()).toContain(`Summary: ${total} steps planned`);
@@ -189,7 +192,7 @@ describe('a failed step and a kept object', () => {
   test('every step runs after one failed, one summary names it, and the answer is no', async () => {
     const { calls, deps } = recorder({ 'themes@alpha': false });
 
-    const outcome = await runConfigDelete(request(), deps);
+    const outcome = await runConfigDelete(request({ include: SECRETS }), deps);
 
     expect(outcome.ok).toBe(false);
     expect(calls).toContain('secrets@bravo');
@@ -762,8 +765,8 @@ describe('the lines of the plan and of the question', () => {
 
   test('the question warns that secret values cannot be recovered when the secrets are in the scope, and that the list is incomplete without a baseline', () => {
     const all = confirmationOf(
-      request(),
-      stepsFor('cloud', scopeOf({})),
+      request({ include: SECRETS }),
+      stepsFor('cloud', scopeOf({}), SECRETS),
       undefined
     );
     expect(all.warning).toContain(
@@ -783,7 +786,7 @@ describe('the lines of the plan and of the question', () => {
 
   test('every type has a step now: the plan does not say that a type is left alone for want of one', async () => {
     const { deps } = recorder();
-    await runConfigDelete(request({ dryRun: true }), deps);
+    await runConfigDelete(request({ dryRun: true, include: SECRETS }), deps);
     expect(text()).not.toContain('no step yet');
     expect(text()).toContain('Step 29/29 environment secrets');
   });
@@ -802,4 +805,366 @@ describe('the lines of the plan and of the question', () => {
       expect([context.name, context.self]).toEqual([context.name, self]);
     }
   });
+});
+
+/**
+ * Runs the body with these own properties on `Object.prototype`, and takes them off again whatever happens,
+ * after the answer of an asynchronous body as well.
+ */
+function polluted(properties, body) {
+  const before = new Map();
+  for (const key of Object.keys(properties)) {
+    before.set(key, Object.getOwnPropertyDescriptor(Object.prototype, key));
+    Object.defineProperty(Object.prototype, key, {
+      value: properties[key],
+      configurable: true,
+      writable: true,
+      enumerable: false,
+    });
+  }
+  const restore = () => {
+    for (const [key, descriptor] of before) {
+      if (descriptor) Object.defineProperty(Object.prototype, key, descriptor);
+      else delete Object.prototype[key];
+    }
+  };
+  let answer;
+  try {
+    answer = body();
+  } catch (error) {
+    restore();
+    throw error;
+  }
+  if (answer instanceof Promise) return answer.finally(restore);
+  restore();
+  return answer;
+}
+
+describe('--include secrets: the plan and the run', () => {
+  const ADDS_THEM = 'the values of ESV secrets (--include secrets adds them)';
+
+  test.each([
+    ['a plan', { dryRun: true }],
+    ['a run', { dryRun: false }],
+  ])(
+    'without the name %s has no step for the secrets, and says once, in the line of what is never touched, that they are left and what adds them',
+    async (_what, options) => {
+      const { calls, deps } = recorder();
+
+      const outcome = await runConfigDelete(request(options), deps);
+
+      expect(outcome).toEqual({ ok: true, steps: 28 });
+      expect(calls.some((call) => call.startsWith('secrets@'))).toBe(false);
+      expect(text()).toContain('Step 28/28 environment variables');
+      expect(text()).not.toContain('environment secrets');
+      expect(text().match(/Never touched:/g)).toHaveLength(1);
+      expect(text().match(/--include secrets/g)).toHaveLength(1);
+      expect(text()).toContain(ADDS_THEM);
+      // the secret is counted as a step that this run does not do, as every step that the scope leaves out is
+      expect(text()).toMatch(
+        /Summary: 28 steps (planned|run), 1 skipped \(not offered here, outside the scope or not included\)\./
+      );
+    }
+  );
+
+  test('with the name the run has the step, last, after the variables, and does not say that the secrets are left', async () => {
+    const { calls, deps } = recorder();
+
+    const outcome = await runConfigDelete(request({ include: SECRETS }), deps);
+
+    expect(outcome).toEqual({ ok: true, steps: 29 });
+    expect(calls.at(-2)).toBe('variables@bravo');
+    expect(calls.at(-1)).toBe('secrets@bravo');
+    expect(text()).toContain('Step 29/29 environment secrets');
+    expect(text()).not.toContain('--include secrets');
+    expect(text()).not.toContain('ESV secrets');
+    expect(text()).toMatch(/Summary: 29 steps run, 0 skipped/);
+  });
+
+  test('the 28 other steps run as before, with and without the name', async () => {
+    const without = recorder();
+    const included = recorder();
+
+    await runConfigDelete(request(), without.deps);
+    await runConfigDelete(request({ include: SECRETS }), included.deps);
+
+    expect(included.calls.slice(0, -1)).toEqual(without.calls);
+  });
+
+  test('a dry run with the name plans the secrets and deletes nothing: the step is told that it is a plan', async () => {
+    const { contexts, deps } = recorder();
+
+    await runConfigDelete(request({ dryRun: true, include: SECRETS }), deps);
+
+    const secrets = contexts.filter((context) => context.name === 'secrets');
+    expect(secrets).toHaveLength(1);
+    expect(secrets[0].dryRun).toBe(true);
+  });
+
+  test.each([
+    ['--static', { static: true }, 'the scope is static only'],
+    [
+      '--realm-only',
+      { realmOnly: true },
+      'the scope leaves out the tenant configuration',
+    ],
+    [
+      '--static --realm-only',
+      { static: true, realmOnly: true },
+      'the scope is static only and the scope leaves out the tenant configuration',
+    ],
+  ])(
+    'the name with %s reaches nothing: one line says so, nothing of the secrets is planned, and the exit is 0',
+    async (_scope, options, reason) => {
+      const scope = scopeOf(options);
+      const { calls, deps } = recorder();
+
+      const outcome = await runConfigDelete(
+        request({ scope, include: SECRETS, dryRun: true }),
+        deps
+      );
+
+      expect(outcome.ok).toBe(true);
+      expect(calls.some((call) => call.startsWith('secrets@'))).toBe(false);
+      expect(text()).toContain(
+        `--include secrets was given, but ${reason}, so no ESV secret is deleted.`
+      );
+      expect(text().match(/--include secrets was given/g)).toHaveLength(1);
+      // the secrets are not "left" by this run: it never reached them
+      expect(text()).not.toContain(ADDS_THEM);
+    }
+  );
+
+  test.each([['forgeops'], ['classic']])(
+    'the name on a %s deployment, which has no ESV secrets, says so in one line, and the exit is 0',
+    async (deployment) => {
+      const { deps } = recorder();
+
+      const outcome = await runConfigDelete(
+        request({ deployment, include: SECRETS, dryRun: true }),
+        deps
+      );
+
+      expect(outcome.ok).toBe(true);
+      expect(text()).toContain(
+        `--include secrets was given, but a ${deployment} deployment has no ESV secrets, so no ESV secret is deleted.`
+      );
+      expect(text().match(/--include secrets was given/g)).toHaveLength(1);
+    }
+  );
+
+  test.each([['forgeops'], ['classic'], ['static']])(
+    'without the name a run that cannot reach the secrets (%s) says nothing about them',
+    async (what) => {
+      const { deps } = recorder();
+      const options =
+        what === 'static'
+          ? { scope: scopeOf({ static: true }) }
+          : { deployment: what };
+
+      await runConfigDelete(request({ ...options, dryRun: true }), deps);
+
+      expect(text()).not.toContain('ESV secret');
+      expect(text()).not.toContain('--include');
+    }
+  );
+
+  test('a polluted Object.prototype includes nothing: the secrets stay out of a plan that did not name them', async () => {
+    const { calls, deps } = recorder();
+
+    await polluted(
+      { include: new Set(['secrets']), has: () => true, secrets: true },
+      () => runConfigDelete(request(), deps)
+    );
+
+    expect(calls.some((call) => call.startsWith('secrets@'))).toBe(false);
+  });
+});
+
+describe('--include secrets: the question', () => {
+  const baseline = { manifest: { harvestedOn: '2026-10-01' }, lists: {} };
+  const ask = (options = {}, include) =>
+    confirmationOf(
+      request({ ...options, ...(include ? { include } : {}) }),
+      stepsFor('cloud', options.scope ?? scopeOf({}), include ?? new Set()),
+      baseline
+    ).warning;
+
+  test('with the secrets in the plan it says that the values of secrets and variables cannot be recovered, and that an export never holds secrets', () => {
+    expect(ask({}, SECRETS)).toContain(
+      'The values of ESV secrets and variables cannot be recovered, and an export never holds the values of secrets.'
+    );
+  });
+
+  test('with the variables only it says what the plan deletes: the variables, and names no secret and no export', () => {
+    const warning = ask();
+
+    expect(warning).toContain(
+      'The values of ESV variables cannot be recovered from the tenant once they are deleted.'
+    );
+    expect(warning).not.toMatch(/secret/i);
+    expect(warning).not.toContain('export never');
+  });
+
+  test.each([
+    ['--static', { static: true }],
+    ['--realm-only', { realmOnly: true }],
+  ])(
+    'with neither in the plan (%s) it has no sentence about them',
+    (_scope, scopeOptions) => {
+      for (const include of [undefined, SECRETS]) {
+        const warning = ask({ scope: scopeOf(scopeOptions) }, include);
+
+        expect(warning).not.toMatch(/ESV|secret|variable|cannot be recovered/i);
+        // what is always said is still said
+        expect(warning).toContain('It cannot be undone');
+      }
+    }
+  );
+
+  test('a plan of the secrets without the variables is not made by this command, but if it were, the question would say secrets and variables only for the secrets', () => {
+    const onlySecrets = stepsFor('cloud', scopeOf({}), SECRETS).filter(
+      (step) => step.name === 'secrets'
+    );
+
+    const { warning } = confirmationOf(
+      request({ include: SECRETS }),
+      onlySecrets,
+      baseline
+    );
+
+    expect(warning).toContain(
+      'The values of ESV secrets and variables cannot be recovered'
+    );
+  });
+});
+
+describe('--include secrets: the line that is copied from the footer', () => {
+  test('--include secrets is in the line, before --yes, and the line without it has none', () => {
+    expect(rerunCommand({ host: 'matrix', include: ['secrets'] })).toBe(
+      'frodo config delete --all --include secrets --yes matrix'
+    );
+    expect(rerunCommand({ host: 'matrix' })).toBe(
+      'frodo config delete --all --yes matrix'
+    );
+    expect(rerunCommand({ host: 'matrix', include: [] })).toBe(
+      'frodo config delete --all --yes matrix'
+    );
+  });
+
+  test('it comes with the scope words and the other options of the run, in one order', () => {
+    expect(
+      rerunCommand({
+        host: 'matrix',
+        realm: 'alpha',
+        dynamic: true,
+        realmOnly: true,
+        force: true,
+        allowFailures: true,
+        include: ['secrets'],
+      })
+    ).toBe(
+      'frodo config delete --all --dynamic --realm-only --force --allow-failures --include secrets --yes matrix alpha'
+    );
+  });
+
+  test('a name that was typed twice is in the line once', () => {
+    expect(
+      rerunCommand({ host: 'matrix', include: ['secrets', 'secrets'] })
+    ).toBe('frodo config delete --all --include secrets --yes matrix');
+  });
+
+  test.each([
+    ['text with a second command', ['secrets conn']],
+    ['a word of the command line', ['--yes']],
+    ['a name that is not taken', ['reset']],
+    ['an empty name', ['']],
+    ['a name that is not text', [1]],
+    ['a hostile key', ['__proto__']],
+    ['a text instead of a list', 'secrets'],
+    ['a sparse list', new Array(1)],
+    ['null', null],
+  ])(
+    '%s writes no --include and no word of the caller: what is copied deletes what the plan shows or less, and the host stays the host',
+    (_what, include) => {
+      const line = rerunCommand({ host: 'matrix', include });
+
+      expect(line).toBe('frodo config delete --all --yes matrix');
+    }
+  );
+
+  test('a revoked proxy and a getter that throws write no --include, and do not throw', () => {
+    const { proxy, revoke } = Proxy.revocable(['secrets'], {});
+    revoke();
+    const list = ['secrets'];
+    Object.defineProperty(list, 0, {
+      get() {
+        throw new Error('boom');
+      },
+    });
+
+    for (const include of [proxy, list]) {
+      expect(rerunCommand({ host: 'matrix', include })).toBe(
+        'frodo config delete --all --yes matrix'
+      );
+    }
+  });
+
+  test('a polluted Object.prototype adds no word to the line', () => {
+    const line = polluted(
+      {
+        include: ['secrets'],
+        force: true,
+        static: true,
+        allowFailures: true,
+        realm: 'bravo',
+      },
+      () => rerunCommand({ host: 'matrix' })
+    );
+
+    expect(line).toBe('frodo config delete --all --yes matrix');
+  });
+});
+
+describe('--include secrets: the line of what is never touched', () => {
+  test('without the name it says that the values of ESV secrets are not touched, and that --include secrets adds them', () => {
+    const steps = stepsFor('cloud', scopeOf({}));
+
+    const line = neverTouchedLine(request(), steps);
+
+    expect(line).toContain(
+      'the values of ESV secrets (--include secrets adds them)'
+    );
+    expect(line).toMatch(/^Never touched: .*\.$/);
+    // what it said before is still said
+    expect(line).toContain('DataStoreService');
+    expect(line).toContain('the identity this run uses (service account sa-1)');
+  });
+
+  test('with the name it does not say that they are left alone: they are in the plan', () => {
+    const steps = stepsFor('cloud', scopeOf({}), SECRETS);
+
+    const line = neverTouchedLine(request({ include: SECRETS }), steps);
+
+    expect(line).not.toContain('ESV secrets');
+    expect(line).not.toContain('--include');
+  });
+
+  test.each([
+    ['--static', { static: true }, 'cloud'],
+    ['--realm-only', { realmOnly: true }, 'cloud'],
+    ['a ForgeOps deployment', {}, 'forgeops'],
+    ['a classic deployment', {}, 'classic'],
+  ])(
+    'with %s, which does not reach the secrets, it does not name them: they are not part of what this run would have deleted',
+    (_what, options, deployment) => {
+      const scope = scopeOf(options);
+      const line = neverTouchedLine(
+        request({ scope, deployment }),
+        stepsFor(deployment, scope)
+      );
+
+      expect(line).not.toContain('ESV secrets');
+    }
+  );
 });

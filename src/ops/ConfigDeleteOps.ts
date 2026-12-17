@@ -3,6 +3,7 @@ import { renderFramedBox } from '../utils/interactive/NavigationMenu';
 import { terminalFrameWidth } from '../utils/interactive/TerminalWidth';
 import { OperationRun } from '../utils/OperationRun';
 import type { Baseline } from './configDeleteBaseline';
+import { INCLUDE_NAMES, parseInclude } from './ConfigDeleteInclude';
 import { isRootRealm, type DeleteScope } from './ConfigDeleteScope';
 import { describeSelf, type SelfIdentity } from './ConfigDeleteSelf';
 import type { StepResult, StepRun } from './ConfigDeleteStepRuns';
@@ -42,6 +43,8 @@ export type DeleteRequest = {
   dryRun: boolean;
   allowFailures: boolean;
   force: boolean;
+  /** The names that were included with `--include`: what a run leaves out unless it is named. Without it nothing is included. */
+  include?: ReadonlySet<string>;
 };
 
 /** What the runner needs from the outside, so that a test needs no tenant and no library. */
@@ -67,6 +70,61 @@ export type DeleteOutcome = {
   /** The steps that ran (or were planned), without counting the realms. */
   steps: number;
 };
+
+/**
+ * The names that the request includes: its own `include`, or none. A member that
+ * the request does not hold itself (a polluted `Object.prototype` has one) is no
+ * name.
+ */
+function includedBy(request: DeleteRequest): ReadonlySet<string> {
+  return Object.hasOwn(request, 'include') && request.include instanceof Set
+    ? request.include
+    : new Set<string>();
+}
+
+/**
+ * The steps that this deployment type and this scope offer and that the run
+ * leaves out because their name was not included: with every name included they
+ * would be in the plan.
+ */
+function leftOutForWantOfTheirName(
+  request: DeleteRequest,
+  steps: DeleteStep[]
+): DeleteStep[] {
+  const planned = new Set(steps.map((step) => step.name));
+  return stepsFor(
+    request.deployment,
+    request.scope,
+    new Set(INCLUDE_NAMES)
+  ).filter((step) => !planned.has(step.name));
+}
+
+/**
+ * The line of a plan and of a run for `--include secrets` that reaches nothing:
+ * the scope leaves the secrets out, or the deployment type has none. Nothing is
+ * deleted for it and it is no failure. Undefined when the secrets were not
+ * included, or are in the plan.
+ * @param {DeleteRequest} request the request
+ * @param {DeleteStep[]} steps the steps of the run
+ * @returns {string | undefined} the line
+ */
+function secretsNotReachedLine(
+  request: DeleteRequest,
+  steps: DeleteStep[]
+): string | undefined {
+  if (!includedBy(request).has('secrets')) return undefined;
+  if (steps.some((step) => step.name === 'secrets')) return undefined;
+  const reasons =
+    request.deployment === 'cloud'
+      ? [
+          ...(request.scope.includeDynamic ? [] : ['the scope is static only']),
+          ...(request.scope.includeGlobal
+            ? []
+            : ['the scope leaves out the tenant configuration']),
+        ]
+      : [`a ${request.deployment} deployment has no ESV secrets`];
+  return `--include secrets was given, but ${reasons.join(' and ')}, so no ESV secret is deleted.`;
+}
 
 /** The steps of a deployment type that a scope leaves out, for the summary. */
 function skippedSteps(deployment: Deployment, planned: DeleteStep[]): number {
@@ -190,6 +248,11 @@ export function neverTouchedLine(
       ? [`the identity this run uses (${describeSelf(request.self)})`]
       : []),
     ...steps.flatMap((step) => step.never),
+    ...(leftOutForWantOfTheirName(request, steps).some(
+      (step) => step.name === 'secrets'
+    )
+      ? ['the values of ESV secrets (--include secrets adds them)']
+      : []),
   ];
   return `Never touched: ${[...new Set(parts)].join(', ')}.`;
 }
@@ -246,9 +309,15 @@ export function confirmationOf(
     `This permanently deletes the configuration in the plan above from ${request.host} (${request.deployment}).`,
     'It cannot be undone: export what you want to keep first (frodo config export).',
   ];
+  // the sentence says what the plan deletes: the secrets when they are in it,
+  // else the variables when they are, else nothing
   if (steps.some((step) => step.name === 'secrets')) {
     lines.push(
       'The values of ESV secrets and variables cannot be recovered, and an export never holds the values of secrets.'
+    );
+  } else if (steps.some((step) => step.name === 'variables')) {
+    lines.push(
+      'The values of ESV variables cannot be recovered from the tenant once they are deleted.'
     );
   }
   if (!baseline) {
@@ -273,7 +342,11 @@ export async function runConfigDelete(
   deps: DeleteDeps
 ): Promise<DeleteOutcome> {
   const now = (deps.now ?? (() => new Date()))();
-  const steps = stepsFor(request.deployment, request.scope);
+  const steps = stepsFor(
+    request.deployment,
+    request.scope,
+    includedBy(request)
+  );
   const baseline = baselineOf(request.deployment, deps.baselines);
   const head = baselineHeadLines(request.deployment, baseline, now);
 
@@ -289,6 +362,10 @@ export async function runConfigDelete(
   // first step: a run with -y has no plan and no question, so this line is the
   // only place that says it before something is deleted
   printMessage(neverTouchedLine(request, steps));
+  // `--include secrets` that reaches nothing says so: it deletes less than it
+  // was asked for, never more
+  const notReached = secretsNotReachedLine(request, steps);
+  if (notReached) printMessage(notReached);
 
   // a step that cannot spare the platform defaults of the baseline does not run
   // once the baseline names some of its objects: a delete of all of them would
@@ -410,7 +487,7 @@ export async function runConfigDelete(
 
   const skipped = skippedSteps(request.deployment, steps);
   printMessage(
-    `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here or outside the scope).`
+    `Summary: ${total} steps ${request.dryRun ? 'planned' : 'run'}, ${skipped} skipped (not offered here, outside the scope or not included).`
   );
   const ok = run.finish();
   if (!ok && !request.dryRun) {
@@ -437,18 +514,10 @@ export async function runConfigDelete(
  * @param {boolean} run.globalOnly `--global-only` was given
  * @param {boolean} run.force `--force` was given
  * @param {boolean} run.allowFailures `--allow-failures` was given
+ * @param {unknown} run.include the values of `--include`, as the option holds them: only the names that the option takes are written, each once, so that what is copied includes what the plan shows and no text of the caller reaches the line
  * @returns {string} the command line
  */
-export function rerunCommand({
-  host,
-  realm,
-  static: staticOnly,
-  dynamic,
-  realmOnly,
-  globalOnly,
-  force,
-  allowFailures,
-}: {
+export function rerunCommand(run: {
   host: string;
   realm?: string;
   static?: boolean;
@@ -457,7 +526,25 @@ export function rerunCommand({
   globalOnly?: boolean;
   force?: boolean;
   allowFailures?: boolean;
+  include?: unknown;
 }): string {
+  // own members only, read from one copy: a polluted `Object.prototype` adds no
+  // word to the line that a person copies
+  const {
+    host,
+    realm,
+    static: staticOnly,
+    dynamic,
+    realmOnly,
+    globalOnly,
+    force,
+    allowFailures,
+    include,
+  } = Object.assign(Object.create(null), run) as typeof run;
+  const parsed = parseInclude(include);
+  const included = Object.hasOwn(parsed, 'include')
+    ? [...(parsed as { include: ReadonlySet<string> }).include]
+    : [];
   return [
     'frodo config delete --all',
     ...(staticOnly ? ['--static'] : []),
@@ -466,6 +553,7 @@ export function rerunCommand({
     ...(globalOnly ? ['--global-only'] : []),
     ...(force ? ['--force'] : []),
     ...(allowFailures ? ['--allow-failures'] : []),
+    ...included.flatMap((name) => ['--include', name]),
     '--yes',
     host,
     ...(realm ? [realm] : []),

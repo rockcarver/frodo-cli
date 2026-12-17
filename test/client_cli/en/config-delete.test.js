@@ -21,6 +21,7 @@ test("the help of 'config delete' lists the options of the whole-configuration d
         '-y, --yes',
         '--force',
         '--reset',
+        '--include <type>',
         '--allow-failures',
     ]) {
         expect(stdout).toContain(option);
@@ -109,4 +110,25 @@ test("the help of 'config delete' says that circles of trust are deleted by 'fro
 test("the help of 'config' does not list the hidden 'delete'", async () => {
     const { stdout: group } = await exec('frodo config --help');
     expect(group).not.toMatch(/^\s+delete\s/m);
+});
+
+test("the help of 'config delete' says that the values of the ESV secrets are left in place unless --include secrets is given, and says it the same way everywhere", async () => {
+    const flat = stdout.replace(/\s+/g, ' ');
+    // the option: long only, one name, never saved, and what it does when the scope does not reach the secrets
+    expect(stdout).toContain('--include <type>');
+    expect(stdout).not.toMatch(/-[a-zA-Z], --include/);
+    expect(flat).toContain('The only name today is secrets, the values of the ESV secrets.');
+    expect(flat).toContain('a run without --include secrets leaves them in place');
+    expect(flat).toContain('the plan and the run say that no secret is deleted, and the exit code stays 0');
+    expect(flat).toContain('Any other value is refused before the login, and nothing is deleted. Never saved as a default.');
+    // the description of the command and the line of --dynamic say the same
+    expect(flat).toContain('The values of the ESV secrets are left in place unless --include secrets is given.');
+    expect(flat).toContain('environment variables and, with --include secrets, environment secrets');
+    expect(flat).not.toContain('environment secrets and variables');
+
+    const { stdout: full } = await exec('frodo config delete -hhh');
+    const fullFlat = full.replace(/\s+/g, ' ');
+    expect(fullFlat).toContain('and the environment variables last, followed by the environment secrets when --include secrets is given.');
+    expect(fullFlat).not.toContain('the environment secrets and variables last');
+    expect(fullFlat).toContain('$ frodo config delete --all --include secrets -d');
 });

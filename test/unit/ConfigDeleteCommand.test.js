@@ -1,3 +1,6 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { jest } from '@jest/globals';
 import { Command } from 'commander';
 
@@ -398,6 +401,301 @@ describe('the question and the exit code', () => {
       allowFailures: false,
       force: false,
       dryRun: true,
+    });
+  });
+});
+
+describe('--include: what is refused before the login', () => {
+  test.each([
+    ['a name that is not taken', ['reset']],
+    ['a name of a type that is added later', ['audit']],
+    ['an empty value', ['']],
+    ['a good name and a bad one', ['secrets', 'bogus']],
+    ['a hostile key', ['__proto__']],
+    ['a value that is not text', [1]],
+    ['a hole', new Array(1)],
+    ['a text instead of a list', 'secrets'],
+  ])(
+    '%s: exit 1, the names it takes are said, nothing was deleted, and the login never happens',
+    async (_what, include) => {
+      expect(await run({ all: true, yes: true, include })).toBe(1);
+
+      expect(messages()).toContain('The names it takes: secrets.');
+      expect(messages()).toContain('Nothing was deleted.');
+      expect(getTokens).not.toHaveBeenCalled();
+      expect(realmList).not.toHaveBeenCalled();
+      expect(confirmBulkDelete).not.toHaveBeenCalled();
+      expect(runConfigDelete).not.toHaveBeenCalled();
+    }
+  );
+
+  test('a refusal is said as an error, and does not repeat what was typed', async () => {
+    expect(await run({ all: true, yes: true, include: ['conn --yes'] })).toBe(
+      1
+    );
+
+    expect(printMessage).toHaveBeenCalledWith(
+      expect.stringContaining('does not take that name'),
+      'error'
+    );
+    expect(messages()).not.toContain('conn --yes');
+  });
+
+  test('--allow-failures does not forgive a refusal of a name: it forgives failed deletes only, so the exit is 1', async () => {
+    expect(
+      await run({
+        all: true,
+        yes: true,
+        allowFailures: true,
+        include: ['bogus'],
+      })
+    ).toBe(1);
+
+    expect(getTokens).not.toHaveBeenCalled();
+    expect(runConfigDelete).not.toHaveBeenCalled();
+  });
+
+  test('the refusal comes with -d as with -y, and even when the guard would refuse the run too', async () => {
+    checkBulkDelete.mockReturnValue(false);
+
+    expect(await run({ all: true, dryRun: true, include: ['bogus'] })).toBe(1);
+
+    // the names are checked first: the person is told about the option before the guard speaks
+    expect(messages()).toContain('The names it takes: secrets.');
+    expect(checkBulkDelete).not.toHaveBeenCalled();
+    expect(getTokens).not.toHaveBeenCalled();
+  });
+});
+
+describe('--include: what a good name does', () => {
+  /** The same as the `both` of the plan and the run: the request of the run, of the plan, and the question. */
+  async function bothWith(options, operands) {
+    expect(await run(options, operands)).toBe(0);
+    const [{ showPlan, typed, warning }] = confirmBulkDelete.mock.calls.at(-1);
+    const runRequest = runConfigDelete.mock.calls.at(-1)[0];
+    runConfigDelete.mockClear();
+    await showPlan();
+    const planRequest = runConfigDelete.mock.calls[0][0];
+    return { runRequest, planRequest, typed, warning };
+  }
+
+  test('without the option the request includes nothing, and the question and the footer name no secret', async () => {
+    const { runRequest, planRequest, typed, warning } = await bothWith({
+      all: true,
+    });
+
+    expect([...runRequest.include]).toEqual([]);
+    expect([...planRequest.include]).toEqual([]);
+    expect(typed.preview).toBe('frodo config delete --all --yes matrix');
+    expect(warning).not.toMatch(/secret/i);
+    expect(warning).toContain('ESV variables');
+  });
+
+  test('with the name the run and the plan before the question both include it, the question names the secrets, and the footer has the name', async () => {
+    const { runRequest, planRequest, typed, warning } = await bothWith({
+      all: true,
+      include: ['secrets'],
+    });
+
+    expect([...runRequest.include]).toEqual(['secrets']);
+    expect({ ...planRequest, dryRun: false }).toEqual(runRequest);
+    expect(typed.preview).toBe(
+      'frodo config delete --all --include secrets --yes matrix'
+    );
+    expect(warning).toContain(
+      'The values of ESV secrets and variables cannot be recovered'
+    );
+  });
+
+  test('a name that was typed twice counts once: in the request and in the footer', async () => {
+    const { runRequest, typed } = await bothWith({
+      all: true,
+      include: ['secrets', 'secrets'],
+    });
+
+    expect([...runRequest.include]).toEqual(['secrets']);
+    expect(typed.preview.match(/--include/g)).toHaveLength(1);
+  });
+
+  test('--static with the name: no secret in the question, and the footer is what was typed, so that a copy does the same', async () => {
+    const { warning, typed, runRequest } = await bothWith({
+      all: true,
+      static: true,
+      include: ['secrets'],
+    });
+
+    expect(warning).not.toMatch(/secret|variable/i);
+    expect(typed.preview).toBe(
+      'frodo config delete --all --static --include secrets --yes matrix'
+    );
+    expect([...runRequest.include]).toEqual(['secrets']);
+  });
+
+  test('the option is checked once, before the guard: a good name changes neither the guard nor the exit code', async () => {
+    expect(await run({ all: true, yes: true, include: ['secrets'] })).toBe(0);
+
+    expect(checkBulkDelete).toHaveBeenCalledWith(
+      expect.objectContaining({ dryRunOption: '-d/--dry-run' })
+    );
+    expect(getTokens).toHaveBeenCalled();
+    expect(runConfigDelete).toHaveBeenCalled();
+  });
+
+  test('a polluted Object.prototype is not the option: nothing is included when it was not given, and no word is in the footer', async () => {
+    Object.defineProperty(Object.prototype, 'include', {
+      value: ['secrets'],
+      configurable: true,
+      writable: true,
+      enumerable: false,
+    });
+    let answers;
+    try {
+      answers = await bothWith({ all: true });
+    } finally {
+      delete Object.prototype.include;
+    }
+
+    expect([...answers.runRequest.include]).toEqual([]);
+    expect(answers.typed.preview).toBe(
+      'frodo config delete --all --yes matrix'
+    );
+    expect(answers.warning).not.toMatch(/secrets/i);
+  });
+});
+
+describe('--include: the option itself', () => {
+  /** Parses a real command line with the commander of the command, and runs the action. */
+  async function parse(argv) {
+    process.exitCode = 0;
+    const program = (
+      await import('../../src/cli/config/config-delete.ts')
+    ).default();
+    program.exitOverride();
+    await program.parseAsync(argv, { from: 'user' });
+    const exitCode = process.exitCode;
+    process.exitCode = 0;
+    return { exitCode, program };
+  }
+
+  test('it takes one value for each use, and the operand after it is still the host: it never swallows what follows', async () => {
+    const { exitCode } = await parse([
+      '--all',
+      '--include',
+      'secrets',
+      'matrix',
+    ]);
+
+    expect(exitCode).toBe(0);
+    const [{ typed }] = confirmBulkDelete.mock.calls.at(-1);
+    expect(typed.preview).toBe(
+      'frodo config delete --all --include secrets --yes matrix'
+    );
+    expect([...runConfigDelete.mock.calls.at(-1)[0].include]).toEqual([
+      'secrets',
+    ]);
+  });
+
+  test('it can be repeated, and what was repeated counts once', async () => {
+    const { exitCode } = await parse([
+      '--include',
+      'secrets',
+      '--all',
+      '--include',
+      'secrets',
+      'matrix',
+    ]);
+
+    expect(exitCode).toBe(0);
+    expect([...runConfigDelete.mock.calls.at(-1)[0].include]).toEqual([
+      'secrets',
+    ]);
+  });
+
+  test('a repeated use is a list of the values, and an unknown one in it is refused before the login', async () => {
+    const { exitCode } = await parse([
+      '--all',
+      '--include',
+      'secrets',
+      '--include',
+      'bogus',
+      'matrix',
+    ]);
+
+    expect(exitCode).toBe(1);
+    expect(getTokens).not.toHaveBeenCalled();
+    expect(messages()).toContain('does not take that name');
+  });
+
+  test('an empty value is refused before the login, and the host that follows it is not taken for a name', async () => {
+    const { exitCode } = await parse(['--all', '--include', '', 'matrix']);
+
+    expect(exitCode).toBe(1);
+    expect(messages()).toContain('needs a name');
+    expect(getTokens).not.toHaveBeenCalled();
+  });
+
+  test('the value of one command line is not the value of the next: each parse starts empty', async () => {
+    await parse(['--all', '--include', 'secrets', 'matrix']);
+    runConfigDelete.mockClear();
+
+    await parse(['--all', 'matrix']);
+
+    expect([...runConfigDelete.mock.calls.at(-1)[0].include]).toEqual([]);
+  });
+
+  describe('is never saved as a default', () => {
+    let home;
+    let store;
+
+    beforeEach(async () => {
+      store = await import('../../src/utils/interactive/DefaultsStore.ts');
+      home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-include-defaults-'));
+      store.setDefaultsBaseDirForTests(home);
+    });
+
+    afterEach(() => {
+      store.setDefaultsBaseDirForTests(undefined);
+      fs.rmSync(home, { recursive: true, force: true });
+    });
+
+    const commandOf = async () =>
+      (await import('../../src/cli/config/config-delete.ts')).default();
+
+    test('the option is marked, so that the editor does not offer to save it', async () => {
+      const program = await commandOf();
+      const option = program.options.find((o) => o.long === '--include');
+
+      expect(store.isNeverSavedOption(option)).toBe(true);
+    });
+
+    test('a save that holds it writes the other options and not this one', async () => {
+      const program = await commandOf();
+
+      const written = store.saveCommandDefaults(program, {
+        include: ['secrets'],
+        dynamic: true,
+      });
+
+      expect(written).toEqual(['dynamic']);
+      expect(store.readDefaultsStore()[store.commandStoreKey(program)]).toEqual(
+        {
+          dynamic: true,
+        }
+      );
+    });
+
+    test('a default that an older file holds is not applied', async () => {
+      const program = await commandOf();
+      store.writeDefaultsStore({
+        [store.commandStoreKey(program)]: {
+          include: ['secrets'],
+          dynamic: true,
+        },
+      });
+
+      expect(store.applicableCommandDefaults(program)).toEqual({
+        dynamic: true,
+      });
     });
   });
 });

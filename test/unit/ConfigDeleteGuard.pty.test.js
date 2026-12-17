@@ -175,7 +175,7 @@ suite(
     );
 
     test(
-      'the host name lets the delete go ahead, and the exit code is 0',
+      'the host name lets the delete go ahead, and the exit code is 0: the ESV variables are deleted and the ESV secrets are left',
       async () => {
         const result = await run([...typeText(HOST_NAME), ...finish]);
 
@@ -183,9 +183,102 @@ suite(
         expect(result.plainOutput).not.toContain('Delete aborted');
         const deleted = writes().map((request) => request.url);
         expect(
-          deleted.some((url) => url.includes('/environment/secrets/esv-a'))
+          deleted.some((url) => url.includes('/environment/variables/var-a'))
         ).toBe(true);
+        expect(
+          deleted.some((url) => url.includes('/environment/secrets/'))
+        ).toBe(false);
         expect(deleted.some((url) => url.includes('/trees/Login'))).toBe(true);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'with --include secrets the host name lets the delete go ahead, and the ESV secrets are deleted too',
+      async () => {
+        const result = await run([...typeText(HOST_NAME), ...finish], {
+          extra: ['--include', 'secrets'],
+        });
+
+        expect(result.exitCode).toBe(0);
+        const deleted = writes().map((request) => request.url);
+        for (const secret of ['esv-a', 'esv-b']) {
+          expect(
+            deleted.some((url) =>
+              url.endsWith(`/environment/secrets/${secret}`)
+            )
+          ).toBe(true);
+        }
+      },
+      TIMEOUT
+    );
+
+    /** The question of the terminal and what is under it, as one line of words: the frame and the line breaks of the box are gone. */
+    const questionOf = (plain) =>
+      plain
+        .slice(plain.indexOf('This permanently deletes'))
+        .replace(/[\u2500-\u257f]/g, ' ')
+        .replace(/\s+/g, ' ');
+
+    test(
+      'the question names the ESV secrets only when they are included: without the name it says what the plan deletes, the variables, and its footer has no --include',
+      async () => {
+        const result = await run([...typeText('n'), ...finish]);
+        const question = questionOf(result.plainOutput);
+
+        expect(question).toContain(
+          'The values of ESV variables cannot be recovered from the tenant once they are deleted.'
+        );
+        expect(question).not.toMatch(/secret/i);
+        expect(question).not.toContain('--include');
+        expect(question).toMatch(
+          /frodo config delete --all --yes http:\/\/127\.0\.0\.1:\d+\/am/
+        );
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the question names the ESV secrets when they are included, and its footer is the command with --include secrets, so that a copy deletes what the plan shows',
+      async () => {
+        const result = await run([...typeText('n'), ...finish], {
+          extra: ['--include', 'secrets'],
+        });
+        const question = questionOf(result.plainOutput);
+
+        expect(question).toContain(
+          'The values of ESV secrets and variables cannot be recovered, and an export never holds the values of secrets.'
+        );
+        expect(question).toMatch(
+          /frodo config delete --all --include secrets --yes http:\/\/127\.0\.0\.1:\d+\/am/
+        );
+        // the plan above the question has the step of the secrets, and no line that says that they are left
+        const plan = result.plainOutput.slice(
+          0,
+          result.plainOutput.indexOf('Type the host name')
+        );
+        expect(plan).toContain('environment secrets');
+        expect(plan).not.toContain('--include secrets adds them');
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'the plan says in the line of what is never touched that the ESV secrets are left, and what adds them',
+      async () => {
+        const result = await run([...typeText('n'), ...finish]);
+        const plan = result.plainOutput.slice(
+          0,
+          result.plainOutput.indexOf('Type the host name')
+        );
+
+        expect(plan).toContain(
+          'the values of ESV secrets (--include secrets adds them)'
+        );
+        expect(plan).not.toContain('environment secrets');
+        expect(plan).toContain('Step 28/28 environment variables');
       },
       TIMEOUT
     );
@@ -244,6 +337,17 @@ suite(
       ['--global-only', ['--global-only'], undefined],
       ['--realm-only alpha', ['--realm-only'], 'alpha'],
       ['--static --realm-only bravo', ['--static', '--realm-only'], 'bravo'],
+      ['--include secrets', ['--include', 'secrets'], undefined],
+      [
+        '--dynamic --include secrets',
+        ['--dynamic', '--include', 'secrets'],
+        undefined,
+      ],
+      [
+        '--static --include secrets',
+        ['--static', '--include', 'secrets'],
+        undefined,
+      ],
     ])(
       '%s: the plan before the question is the plan of this run, and the run does what was planned and no more',
       async (_scope, extra, realm) => {
@@ -263,6 +367,10 @@ suite(
         );
         expect(written.length).toBeGreaterThan(0);
         expect(written.filter((name) => !planned.has(name))).toEqual([]);
+        // the secrets are in the plan, and in the run, when they are included and the scope reaches them
+        expect(plan.join('\n').includes('environment secrets')).toBe(
+          extra.includes('--include') && !extra.includes('--static')
+        );
         if (extra.includes('--static')) {
           expect(plan.join('\n')).not.toMatch(
             /environment secrets|applications/
