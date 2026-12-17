@@ -187,7 +187,9 @@ test('text reports lead with realm, outcome, coverage, severity, and one describ
   await expect(scanSecurity(options())).resolves.toBe(1);
   const output = stdout();
   expect(output.indexOf('Security scan: /alpha')).toBeLessThan(
-    output.indexOf('Account lockout disabled — 1 finding')
+    output.indexOf(
+      'Account lockout disabled (authn.lockout-disabled) — 1 finding'
+    )
   );
   expect(output).not.toContain('Check: authn.lockout-disabled');
   expect(output).not.toContain('Impact:');
@@ -2424,7 +2426,9 @@ describe('the risk filter leaves no heading without a line under it', () => {
       1
     );
     const all = stdout();
-    expect(all).toContain('Account lockout disabled — 1 finding');
+    expect(all).toContain(
+      'Account lockout disabled (authn.lockout-disabled) — 1 finding'
+    );
     const idleHeading = all
       .split('\n')
       .find((line) => /session/i.test(line) && /finding/.test(line));
@@ -2439,7 +2443,9 @@ describe('the risk filter leaves no heading without a line under it', () => {
       })
     ).resolves.toBe(1);
     const shown = stdout();
-    expect(shown).toContain('Account lockout disabled — 1 finding');
+    expect(shown).toContain(
+      'Account lockout disabled (authn.lockout-disabled) — 1 finding'
+    );
     expect(shown).toContain('[HIGH/new]');
     expect(shown).not.toContain(idleHeading);
     expect(shown).toContain('Outcome: 2 finding(s), 2 new');
@@ -2608,5 +2614,201 @@ describe('the verbs that read only local files say each thing once', () => {
     ).resolves.toBe(true);
     expect(stderr()).not.toContain('WARNING custom layer');
     expect(stdout()).toContain('acme (custom)');
+  });
+});
+
+describe('the heading of a group of findings shows the id of its check', () => {
+  const heading =
+    'Account lockout disabled (authn.lockout-disabled) — 1 finding';
+  const row =
+    /^ {2}SEC-ATH-[0-9A-F]{8} \[HIGH\/new\] Account lockout is not enabled for the realm$/;
+  const lines = () => stdout().split('\n');
+  /** The heading lines of the output: the lines that are not indented and end in a count of findings. */
+  const headings = () =>
+    lines().filter((line) => /^\S.* — \d+ findings?$/.test(line));
+
+  /** A custom layer with one check that has no name: its findings carry no name. */
+  const nameless = () => {
+    const file = join(work, 'nameless-layer.json');
+    writeFileSync(
+      file,
+      JSON.stringify({
+        schema: 1,
+        catalogue: 'nameless',
+        namespace: 'acme',
+        checks: [
+          {
+            id: 'acme.lockout-disabled',
+            family: 'XAT',
+            title: 'Custom lockout check',
+            risk: 'low',
+            requires: { lib: '5.0.0-71' },
+            applies: { deployments: ['cloud'] },
+            read: 'authn-settings',
+            evaluate: {
+              type: 'property',
+              path: 'accountlockout.loginFailureLockoutMode',
+              op: 'eq',
+              value: false,
+            },
+            subject: { type: 'authn-settings', id: '{realm}' },
+            evidence: ['accountlockout.loginFailureLockoutMode'],
+            mitigation: {
+              strategy: 'manual',
+              summary: 'Enable lockout manually after review.',
+              script: [],
+              reversible: true,
+              manual: { console: 'Realm > Authentication > Settings' },
+            },
+            tests: [
+              {
+                name: 'lockout off is a finding',
+                data: { accountlockout: { loginFailureLockoutMode: false } },
+                expect: 'finding',
+              },
+            ],
+          },
+        ],
+      })
+    );
+    return file;
+  };
+
+  /** Makes the library report the check of the one finding with the given id and name, as a customer layer could define them. */
+  const asCheck = (check, name) =>
+    libraryReports((report) => ({
+      ...report,
+      findings: report.findings.map((finding) => ({
+        ...finding,
+        check,
+        name,
+      })),
+    }));
+
+  test('a scan names the check and its id in the heading, and the row under it is as it was', async () => {
+    await expect(scanSecurity(options())).resolves.toBe(1);
+    expect(headings()).toEqual([heading]);
+    const at = lines().indexOf(heading);
+    expect(at).toBeGreaterThan(-1);
+    expect(lines()[at + 1]).toMatch(row);
+  });
+
+  test('a baseline diff prints the same heading as the scan, for a known finding', async () => {
+    await expect(scanSecurity(options())).resolves.toBe(1);
+    const scanned = headings();
+    await expect(createSecurityBaseline(options())).resolves.toBe(true);
+    clear();
+    await expect(diffSecurityBaseline(options())).resolves.toBe(0);
+    expect(headings()).toEqual(scanned);
+    expect(headings()).toEqual([heading]);
+    const at = lines().indexOf(heading);
+    expect(lines()[at + 1]).toMatch(
+      /^ {2}SEC-ATH-[0-9A-F]{8} \[HIGH\/known\] /
+    );
+  });
+
+  test('a scan of every realm shows the id in the heading of each realm', async () => {
+    await expect(scanSecurity(everyRealm())).resolves.toBe(1);
+    expect(headings()).toEqual([heading, heading]);
+    expect(count(stdout(), /\(authn\.lockout-disabled\)/g)).toBe(2);
+  });
+
+  test('a heading counts the findings of the check: 2 findings', async () => {
+    libraryReports((report) => ({
+      ...report,
+      findings: [
+        ...report.findings,
+        { ...report.findings[0], id: 'SEC-ATH-00000000' },
+      ],
+    }));
+    await expect(scanSecurity(options())).resolves.toBe(1);
+    expect(headings()).toEqual([
+      'Account lockout disabled (authn.lockout-disabled) — 2 findings',
+    ]);
+  });
+
+  test('the risk filter and the references keep the heading with the id of the checks that are shown', async () => {
+    await expect(
+      scanSecurity({
+        ...options(),
+        checks: ['authn.lockout-disabled', 'session.idle-timeout-long'],
+        readSource: (name) =>
+          name === 'session-service' ? { maxIdleTime: 30 } : source(name),
+        risk: 'high',
+        references: true,
+      })
+    ).resolves.toBe(1);
+    expect(headings()).toEqual([heading]);
+    expect(stdout()).not.toContain('(session.idle-timeout-long)');
+  });
+
+  test('the json of a scan and of a diff carries the id of the check of each finding, and no heading', async () => {
+    await expect(scanSecurity({ ...options(), json: true })).resolves.toBe(1);
+    const scanned = JSON.parse(stdout());
+    expect(scanned.findings.map((finding) => finding.check)).toEqual([
+      'authn.lockout-disabled',
+    ]);
+    expect(stdout()).not.toContain(' — 1 finding');
+    expect(scanned.findings[0].id).toMatch(/^SEC-ATH-[0-9A-F]{8}$/);
+    await expect(createSecurityBaseline(options())).resolves.toBe(true);
+    clear();
+    await expect(
+      diffSecurityBaseline({ ...options(), json: true })
+    ).resolves.toBe(0);
+    const diffed = JSON.parse(stdout());
+    expect(diffed.findings.map((finding) => finding.check)).toEqual([
+      'authn.lockout-disabled',
+    ]);
+    expect(stdout()).not.toContain(' — 1 finding');
+  });
+
+  test('a describe of a finding names its check, as before', async () => {
+    await scanSecurity({ ...options(), json: true });
+    const id = JSON.parse(stdout()).findings[0].id;
+    clear();
+    await expect(
+      describeSecurityFinding({ ...options(), findingId: id })
+    ).resolves.toBe(true);
+    expect(lines()).toContain('Check: authn.lockout-disabled');
+  });
+
+  test('a check without a name is shown by its id alone, once', async () => {
+    await expect(
+      scanSecurity({
+        ...options(),
+        catalogue: [nameless()],
+        checks: ['acme.lockout-disabled'],
+      })
+    ).resolves.toBe(0);
+    expect(headings()).toEqual(['acme.lockout-disabled — 1 finding']);
+    expect(stdout()).not.toContain('(acme.lockout-disabled)');
+  });
+
+  test.each([
+    ['a name that is blank', '  '],
+    ['a name that is the id', 'authn.lockout-disabled'],
+    ['no name at all', undefined],
+  ])('%s gives the id alone, once', async (_title, name) => {
+    asCheck('authn.lockout-disabled', name);
+    await expect(scanSecurity(options())).resolves.toBe(1);
+    expect(headings()).toEqual(['authn.lockout-disabled — 1 finding']);
+  });
+
+  test('an id and a name from a customer layer that hold control characters cannot break the heading or write to the terminal', async () => {
+    asCheck(
+      'acme.bad\u001b[31mred\nSEC-ATH-DEADBEEF [LOW/new] injected',
+      'Name\u001b]0;title\u0007\r\nnext \u202eline'
+    );
+    await expect(scanSecurity(options())).resolves.toBe(1);
+    const out = stdout();
+    // no escape, no bell, no carriage return and no right-to-left override reaches the terminal as it is
+    expect(out).not.toMatch(/[\u0007\r\u202e]/);
+    expect(out.replace(/\u001b\[[0-9;]*m/g, '')).not.toContain('\u001b');
+    // the heading is one line, with the characters written out, and the injected row is not a line of its own
+    expect(headings()).toEqual([
+      'Name\\u001b]0;title\\u0007\\u000d\\u000anext \\u202eline (acme.bad\\u001b[31mred\\u000aSEC-ATH-DEADBEEF [LOW/new] injected) — 1 finding',
+    ]);
+    expect(lines().filter((line) => line.includes('injected'))).toHaveLength(1);
+    expect(lines().filter((line) => row.test(line))).toHaveLength(1);
   });
 });
