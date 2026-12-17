@@ -558,57 +558,79 @@ describe('resetTargetOf: hostile input is refused with a fixed text', () => {
         return reads === 1 ? 'first' : 'second';
       },
     };
-    refusal(() => resetTargetOf({ current, row: row({ keep: ['a'] }) }));
+    const theRow = row({ default: {}, keep: ['a'] });
+    expectFixed(
+      refusal(() => resetTargetOf({ current, row: theRow })),
+      'data'
+    );
     expect(reads).toBe(0);
   });
 
-  test('a row that is not valid is refused here as well, whatever the validator said', () => {
-    const PLANTED_ROW = 'PLANTED-ROW-WORD';
+  const revokedProxy = (() => {
     const { proxy, revoke } = Proxy.revocable({}, {});
     revoke();
-    for (const bad of [
-      null,
-      'text',
-      [],
-      proxy,
-      row({ [PLANTED_ROW]: 1 }),
-      row({ default: [] }),
-      row({ default: { ['__proto__']: 1 } }),
+    return proxy;
+  })();
+  test.each([
+    ['null', null],
+    ['text', 'text'],
+    ['a list', []],
+    ['a revoked Proxy', revokedProxy],
+    ['a member that a row does not have', row({ 'PLANTED-ROW-WORD': 1 })],
+    ['a default that is a list', row({ default: [] })],
+    [
+      'a __proto__ key in the default',
+      row({ default: JSON.parse('{"__proto__":1}') }),
+    ],
+    [
+      'a nested __proto__ key',
       row({ default: JSON.parse('{"box":{"__proto__":{"x":1}}}') }),
-      row({ keep: ['b', 'a'] }),
-      row({ keep: ['a', 'a'] }),
-      row({ keep: ['a\\'] }),
-      row({ keep: ['__proto__'] }),
-      row({ keep: ['a.__proto__'] }),
-      row({ keep: [''] }),
-      row({ keep: ['a..b'] }),
-      row({ keep: ['*'] }),
-      row({ keep: [5] }),
-      row({ keep: new Array(2) }),
-      row({ keep: new Proxy([], {}) }),
-      row({ keep: 'a' }),
-      row({ scope: 'tenant' }),
-      row({ type: '' }),
-      row({ realm: 'alpha' }),
-      row({ default: { v: '{realm}' } }), // a token in a global row
-      row({ default: nested(257) }),
+    ],
+    ['keep that is not in order', row({ keep: ['b', 'a'] })],
+    ['a keep entry listed twice', row({ keep: ['a', 'a'] })],
+    ['a keep entry that ends in a backslash', row({ keep: ['a\\'] })],
+    ['a __proto__ keep entry', row({ keep: ['__proto__'] })],
+    ['a __proto__ part of a keep entry', row({ keep: ['a.__proto__'] })],
+    ['an empty keep entry', row({ keep: [''] })],
+    ['an empty part of a keep entry', row({ keep: ['a..b'] })],
+    ['a * keep entry', row({ keep: ['*'] })],
+    ['a keep entry that is not text', row({ keep: [5] })],
+    ['a sparse keep', row({ keep: new Array(2) })],
+    ['a Proxy as keep', row({ keep: new Proxy([], {}) })],
+    ['keep that is text', row({ keep: 'a' })],
+    ['a scope that is neither', row({ scope: 'tenant' })],
+    ['an empty type', row({ type: '' })],
+    ['a realm in a global row', row({ realm: 'alpha' })],
+    ['the realm token in a global row', row({ default: { v: '{realm}' } })],
+    ['a nesting of 257 levels', row({ default: nested(257) })],
+    [
+      'a getter in the default',
       row({
         default: {
           get a() {
-            throw new Error(PLANTED_ROW);
+            throw new Error('PLANTED-ROW-WORD');
           },
         },
       }),
-      row({ keep: ['gone'], default: { gone: 'platform' } }), // a kept path that the default holds
-      row({ keep: ['a.b'], default: { a: 'scalar' } }), // a kept path through a value that holds nothing
-    ]) {
+    ],
+    [
+      'a kept path that the default holds',
+      row({ keep: ['gone'], default: { gone: 'platform' } }),
+    ],
+    [
+      'a kept path through a value that holds nothing',
+      row({ keep: ['a.b'], default: { a: 'scalar' } }),
+    ],
+  ])(
+    'a row with %s is refused here as well, whatever the validator said',
+    (_name, bad) => {
       expectFixed(
         refusal(() => resetTargetOf({ current: {}, row: bad })),
         'row',
-        PLANTED_ROW
+        'PLANTED-ROW-WORD'
       );
     }
-  });
+  );
 
   test('a polluted Object.prototype changes nothing', () => {
     const input = {
