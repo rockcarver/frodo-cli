@@ -4,6 +4,11 @@ import {
   parsePath as toolParsePath,
 } from '../../tools/baseline/baseline-leakscan.mjs';
 import { diffLeaves } from '../../tools/baseline/baseline-redact.mjs';
+import {
+  DESCRIPTOR_POLLUTION,
+  runWithEachMemberPolluted,
+  withPollution,
+} from '../utils/ObjectPrototypePollution.js';
 
 const {
   differingPaths,
@@ -63,45 +68,6 @@ const nested = (depth, leaf = 'leaf') => {
   let value = leaf;
   for (let i = 0; i < depth; i++) value = { a: value };
   return value;
-};
-
-/** Runs `fn` with an own property planted on Object.prototype, and takes it away again. */
-function withPollution(properties, fn) {
-  const descriptors = {};
-  for (const [key, descriptor] of Object.entries(properties)) {
-    descriptors[key] = Object.getOwnPropertyDescriptor(Object.prototype, key);
-    Object.defineProperty(Object.prototype, key, {
-      ...descriptor,
-      configurable: true,
-    });
-  }
-  try {
-    return fn();
-  } finally {
-    for (const key of Object.keys(properties)) {
-      if (descriptors[key]) {
-        Object.defineProperty(Object.prototype, key, descriptors[key]);
-      } else {
-        delete Object.prototype[key];
-      }
-    }
-  }
-}
-
-/** The members of a property descriptor, and toJSON, planted on Object.prototype with values that a reader could mistake. */
-const DESCRIPTOR_POLLUTION = {
-  value: { value: 'PLANTED-VALUE', writable: true },
-  get: { value: () => 'PLANTED-GET', writable: true },
-  set: { value: () => undefined, writable: true },
-  writable: { value: false, writable: true },
-  enumerable: { value: false, writable: true },
-  configurable: { value: false, writable: true },
-  toJSON: {
-    value() {
-      return 'PLANTED-JSON';
-    },
-    writable: true,
-  },
 };
 
 describe('the syntax of a key path is the one of the baseline tools', () => {
@@ -491,6 +457,22 @@ describe('resetTargetOf: the realm is put into a shared row by split and join, n
       ),
       'restore'
     );
+  });
+
+  test('a keep path that goes through a list index only once the realm is put in is refused', () => {
+    // fine as a row (the default lacks `l`, and `{realm}` is no index), and a realm named `0` makes it an index
+    const theRow = shared({ default: {}, keep: ['l.{realm}.u'] });
+    expect(inspectRow(theRow).problems).toEqual([]);
+    for (const current of [{}, { l: [{ u: 'x' }] }]) {
+      expectFixed(
+        refusal(() => resetTargetOf({ current, row: theRow, realm: '0' })),
+        'restore'
+      );
+    }
+    const kept = { l: { alpha: { u: 'x' } } };
+    expect(
+      resetTargetOf({ current: kept, row: theRow, realm: 'alpha' })
+    ).toEqual(kept);
   });
 
   test('the realm must fit the row', () => {
@@ -1069,29 +1051,25 @@ describe('differingPaths: lists with null, brackets and very long keys', () => {
 describe('differingPaths: very many paths', () => {
   // `found.push(...paths)` passes every path as an argument, and an engine refuses about 125,000 of them
   const MANY = 300000;
+  const keys = (value) =>
+    Object.fromEntries(
+      Array.from({ length: MANY }, (_, i) => [`k${i}`, value])
+    );
+  const items = (value) => Array.from({ length: MANY }, () => ({ x: value }));
   test('300,000 differing keys of one object are 300,000 paths, not a refusal', () => {
-    const make = (value) =>
-      Object.fromEntries(
-        Array.from({ length: MANY }, (_, i) => [`k${i}`, value])
-      );
-    const paths = differingPaths({ o: make(0) }, { o: make(1) });
+    const paths = differingPaths({ o: keys(0) }, { o: keys(1) });
     expect(paths.length).toBe(MANY);
     expect(paths[0]).toBe('o.k0');
   });
 
   test('300,000 differing keys of the one object in a list are 300,000 paths, not a refusal', () => {
-    const make = (value) =>
-      Object.fromEntries(
-        Array.from({ length: MANY }, (_, i) => [`k${i}`, value])
-      );
-    const paths = differingPaths({ l: [make(0)] }, { l: [make(1)] });
+    const paths = differingPaths({ l: [keys(0)] }, { l: [keys(1)] });
     expect(paths.length).toBe(MANY);
     expect(paths[0]).toBe('l.0.k0');
   });
 
   test('300,000 differing items of a list of objects are 300,000 paths', () => {
-    const make = (value) => Array.from({ length: MANY }, () => ({ x: value }));
-    const paths = differingPaths({ l: make(0) }, { l: make(1) });
+    const paths = differingPaths({ l: items(0) }, { l: items(1) });
     expect(paths.length).toBe(MANY);
     expect(paths[0]).toBe('l.0.x');
   });
@@ -1273,6 +1251,15 @@ describe('a polluted Object.prototype changes nothing, at every reader', () => {
     keep: ['nested.url'],
   });
   const input = { current: { nested: { url: 'u' }, junk: 1 }, row: goodRow };
+  const sharedRow = shared({ default: {}, keep: ['{realm}.u'] });
+  const refusedRows = [
+    row({ extra: 1 }),
+    row({ default: JSON.parse('{"__proto__":{"x":1}}') }),
+    row({ keep: ['a..b'] }),
+    row({ default: accessorObject }),
+    'text',
+    null,
+  ];
 
   const run = () => {
     const outcome = (fn) => {
@@ -1303,6 +1290,22 @@ describe('a polluted Object.prototype changes nothing, at every reader', () => {
         differingPaths({ a: 1, b: { c: 1 } }, { a: 2, b: { c: 1 } })
       ),
       accessorPaths: outcome(() => differingPaths(accessorObject, {})),
+      // an input that lacks a member: the planted one is not found
+      noCurrent: outcome(() => resetTargetOf({ row: goodRow })),
+      noRow: outcome(() => resetTargetOf({ current: {} })),
+      sharedTarget: outcome(() =>
+        resetTargetOf({
+          current: { alpha: { u: 'x' } },
+          row: sharedRow,
+          realm: 'alpha',
+        })
+      ),
+      // a refused row has its own `row`, which is undefined: a name planted on Object.prototype is never found
+      refused: refusedRows.map((bad) => ({
+        own: Object.hasOwn(inspectRow(bad), 'row'),
+        row: inspectRow(bad).row,
+        reset: outcome(() => resetTargetOf({ current: { z: 1 }, row: bad })),
+      })),
     };
   };
 
@@ -1322,6 +1325,29 @@ describe('a polluted Object.prototype changes nothing, at every reader', () => {
       expect({ name, ...withPollution({ [name]: property }, run) }).toEqual({
         name,
         ...clean,
+      });
+    }
+  });
+
+  test('no name of a row, of an inspection or of the input, planted hidden or enumerable, changes what is accepted or refused', () => {
+    const clean = run();
+    expect(clean.sharedTarget.result).toEqual({ alpha: { u: 'x' } });
+    expect([clean.noCurrent, clean.noRow]).toEqual([
+      { refused: 'data' },
+      { refused: 'row' },
+    ]);
+    for (const refused of clean.refused) {
+      expect(refused).toEqual({
+        own: true,
+        row: undefined,
+        reset: { refused: 'row' },
+      });
+    }
+    for (const { name, enumerable, result } of runWithEachMemberPolluted(run)) {
+      expect({ name, enumerable, result }).toEqual({
+        name,
+        enumerable,
+        result: clean,
       });
     }
   });

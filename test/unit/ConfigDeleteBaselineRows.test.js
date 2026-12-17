@@ -5,6 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, test } from '@jest/globals';
 import { main as extractMain } from '../../tools/baseline/baseline-extract.mjs';
 import { main as redactMain } from '../../tools/baseline/baseline-redact.mjs';
+import {
+  DESCRIPTOR_POLLUTION,
+  runWithEachMemberPolluted,
+  withPollution,
+} from '../utils/ObjectPrototypePollution.js';
 
 const { BASELINES, validateBaseline } =
   await import('../../src/ops/configDeleteBaseline/index.ts');
@@ -77,51 +82,15 @@ const PROBLEMS_ROW_NOT_PLAIN = row(
   'the row is not plain data (an accessor, a Proxy, a gap in a list, a value that JSON cannot hold)'
 );
 
+const NOT_PLAIN = expect.stringContaining('is not plain data');
 const PROBLEMS = {
-  notPlain: expect.stringContaining('is not plain data'),
+  notPlain: NOT_PLAIN,
   noManifest: 'the baseline has no manifest, or the manifest is not an object',
   badDate: 'the date of the harvest is not a calendar date written YYYY-MM-DD',
   futureDate: 'the date of the harvest is in the future',
   noLists: 'the baseline has no lists, or the lists are not an object',
   badSettings: 'settings is not a list of rows',
   tooManyRows: 'the baseline has more than 64 rows',
-};
-
-/** Runs `fn` with own properties planted on Object.prototype, and takes them away again (also when `fn` throws). */
-function withPollution(properties, fn) {
-  const before = {};
-  for (const [key, descriptor] of Object.entries(properties)) {
-    before[key] = Object.getOwnPropertyDescriptor(Object.prototype, key);
-    Object.defineProperty(Object.prototype, key, {
-      ...descriptor,
-      configurable: true,
-    });
-  }
-  try {
-    return fn();
-  } finally {
-    for (const key of Object.keys(properties)) {
-      if (before[key])
-        Object.defineProperty(Object.prototype, key, before[key]);
-      else delete Object.prototype[key];
-    }
-  }
-}
-
-/** The members that a property descriptor has, planted on Object.prototype with values that a reader could mistake. */
-const DESCRIPTOR_POLLUTION = {
-  value: { value: 'PLANTED-VALUE', writable: true },
-  get: { value: () => 'PLANTED-GET', writable: true },
-  set: { value: () => undefined, writable: true },
-  writable: { value: false, writable: true },
-  enumerable: { value: false, writable: true },
-  configurable: { value: false, writable: true },
-  toJSON: {
-    value() {
-      return 'PLANTED-JSON';
-    },
-    writable: true,
-  },
 };
 
 /** Reads a row so that a getter would be seen if it ran. */
@@ -219,91 +188,75 @@ describe('the manifest and the shape of the baseline', () => {
     [
       'a manifest that is text',
       () => ({ ...good(), manifest: '2026-12-01' }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
     [
       'a manifest that is a list',
       () => ({ ...good(), manifest: [] }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
     [
       'a manifest that is null',
       () => ({ ...good(), manifest: null }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
     [
       'no lists',
       () => ({ manifest: { harvestedOn: '2026-12-01' }, settings: [] }),
       PROBLEMS.noLists,
     ],
-    [
-      'lists that are text',
-      () => ({ ...good(), lists: 'x' }),
-      PROBLEMS.notPlain,
-    ],
-    [
-      'lists that are a list',
-      () => ({ ...good(), lists: [] }),
-      PROBLEMS.notPlain,
-    ],
-    [
-      'lists with an accessor',
-      () => ({ ...good(), lists: trap() }),
-      PROBLEMS.notPlain,
-    ],
+    ['lists that are text', () => ({ ...good(), lists: 'x' }), NOT_PLAIN],
+    ['lists that are a list', () => ({ ...good(), lists: [] }), NOT_PLAIN],
+    ['lists with an accessor', () => ({ ...good(), lists: trap() }), NOT_PLAIN],
     [
       'settings that are an object',
       () => ({ ...good(), settings: {} }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
     [
       'settings that are text',
       () => ({ ...good(), settings: 'rows' }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
     [
       'settings that are null',
       () => ({ ...good(), settings: null }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
     [
       'settings with a gap',
       () => ({ ...good(), settings: [kba(), , csp()] }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
     [
       'settings that are sparse',
       () => ({ ...good(), settings: new Array(1) }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
-    ['a row that is text', () => baselineOf('row'), PROBLEMS.notPlain],
-    ['a row that is null', () => baselineOf(null), PROBLEMS.notPlain],
-    ['a row that is a list', () => baselineOf([]), PROBLEMS.notPlain],
-    ['a row with an accessor', () => baselineOf(trap()), PROBLEMS.notPlain],
-    ['a Proxy as the baseline', () => new Proxy(good(), {}), PROBLEMS.notPlain],
+    ['a row that is text', () => baselineOf('row'), NOT_PLAIN],
+    ['a row that is null', () => baselineOf(null), NOT_PLAIN],
+    ['a row that is a list', () => baselineOf([]), NOT_PLAIN],
+    ['a row with an accessor', () => baselineOf(trap()), NOT_PLAIN],
+    ['a Proxy as the baseline', () => new Proxy(good(), {}), NOT_PLAIN],
     [
       'a Proxy as the manifest',
       () => ({
         ...good(),
         manifest: new Proxy({ harvestedOn: '2026-12-01' }, {}),
       }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
     [
       'a Proxy as the list of rows',
       () => ({ ...good(), settings: new Proxy([kba()], {}) }),
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
-    [
-      'a Proxy as a row',
-      () => baselineOf(new Proxy(kba(), {})),
-      PROBLEMS.notPlain,
-    ],
-    ['a baseline that is null', () => null, PROBLEMS.notPlain],
-    ['a baseline that is text', () => 'baseline', PROBLEMS.notPlain],
-    ['a baseline that is a list', () => [], PROBLEMS.notPlain],
-    ['a baseline that is a Map', () => new Map(), PROBLEMS.notPlain],
-    ['a baseline with a getter', () => trap(), PROBLEMS.notPlain],
+    ['a Proxy as a row', () => baselineOf(new Proxy(kba(), {})), NOT_PLAIN],
+    ['a baseline that is null', () => null, NOT_PLAIN],
+    ['a baseline that is text', () => 'baseline', NOT_PLAIN],
+    ['a baseline that is a list', () => [], NOT_PLAIN],
+    ['a baseline that is a Map', () => new Map(), NOT_PLAIN],
+    ['a baseline with a getter', () => trap(), NOT_PLAIN],
     [
       'a getter that answers differently each time it is read',
       () => {
@@ -317,7 +270,7 @@ describe('the manifest and the shape of the baseline', () => {
           },
         };
       },
-      PROBLEMS.notPlain,
+      NOT_PLAIN,
     ],
   ])('%s is refused with a fixed text', (_name, make, expected) => {
     const problems = problemsOf(make());
@@ -346,32 +299,6 @@ describe('the manifest and the shape of the baseline', () => {
       expect(problems.length).toBeLessThanOrEqual(2);
     }
   });
-
-  test('a polluted Object.prototype gives the baseline no member it does not have', () => {
-    const before = Object.getOwnPropertyDescriptor(
-      Object.prototype,
-      'manifest'
-    );
-    const lacking = { settings: [] };
-    Object.prototype.manifest = { harvestedOn: '2026-12-01' };
-    Object.prototype.lists = {};
-    Object.prototype.settings = [{ type: 'PLANTED-POLLUTION' }];
-    try {
-      expect(problemsOf(lacking)).toEqual([
-        PROBLEMS.noManifest,
-        PROBLEMS.noLists,
-      ]);
-      expect(
-        problemsOf({ manifest: { harvestedOn: '2026-12-01' }, lists: {} })
-      ).toEqual([]);
-      expect(problemsOf(good())).toEqual([]);
-    } finally {
-      delete Object.prototype.manifest;
-      delete Object.prototype.lists;
-      delete Object.prototype.settings;
-    }
-    expect(before).toBeUndefined();
-  });
 });
 
 describe('the rows: one refusal rule per case', () => {
@@ -388,6 +315,24 @@ describe('the rows: one refusal rule per case', () => {
   const nestedPath = (segments) =>
     Array.from({ length: segments }, () => 'a').join('.');
 
+  const T = {
+    scope: 'the scope of the row is neither global nor realm',
+    realm:
+      'the realm of the row is not a plain name, or the row is not a per-realm row',
+    badDefault: 'the default of the row is not a plain object',
+    protoKey: 'the default of the row has a __proto__ key',
+    badKeep: 'keep is not a list of text',
+    syntax:
+      'a keep entry is not a key path in the syntax of the baseline tools',
+    emptyPart: 'a keep entry has an empty part',
+    star: 'a keep entry has a * part',
+    keepProto: 'a keep entry has a __proto__ part',
+    unsorted: 'keep is not in ordinal order',
+    inDefault: 'a keep entry names a value that the default holds',
+    token:
+      'the {realm} token is in a row that is not a shared row of a realm-scoped type',
+  };
+
   test.each([
     [
       'a member that a row does not have',
@@ -397,81 +342,29 @@ describe('the rows: one refusal rule per case', () => {
     ['no type', { ...kba(), type: undefined }, 'the row has no type'],
     ['a type that is not text', kba({ type: 5 }), 'the row has no type'],
     ['an empty type', kba({ type: '' }), 'the row has no type'],
-    [
-      'a scope that is neither',
-      kba({ scope: 'tenant' }),
-      'the scope of the row is neither global nor realm',
-    ],
-    [
-      'no scope',
-      { ...kba(), scope: undefined },
-      'the scope of the row is neither global nor realm',
-    ],
-    [
-      'a realm in a global row',
-      kba({ realm: 'alpha' }),
-      'the realm of the row is not a plain name, or the row is not a per-realm row',
-    ],
-    [
-      'a realm that is not a plain name',
-      realmPolicy('a/b'),
-      'the realm of the row is not a plain name, or the row is not a per-realm row',
-    ],
-    [
-      'a realm that is blank',
-      realmPolicy(' '),
-      'the realm of the row is not a plain name, or the row is not a per-realm row',
-    ],
-    [
-      'a realm that is not text',
-      realmPolicy(5),
-      'the realm of the row is not a plain name, or the row is not a per-realm row',
-    ],
-    [
-      'a realm that is too long',
-      realmPolicy('a'.repeat(256)),
-      'the realm of the row is not a plain name, or the row is not a per-realm row',
-    ],
-    [
-      'a default that is a list',
-      kba({ default: [] }),
-      'the default of the row is not a plain object',
-    ],
-    [
-      'a default that is text',
-      kba({ default: 'x' }),
-      'the default of the row is not a plain object',
-    ],
-    [
-      'a default that is null',
-      kba({ default: null }),
-      'the default of the row is not a plain object',
-    ],
-    [
-      'no default',
-      { ...kba(), default: undefined },
-      'the default of the row is not a plain object',
-    ],
+    ['a scope that is neither', kba({ scope: 'tenant' }), T.scope],
+    ['no scope', { ...kba(), scope: undefined }, T.scope],
+    ['a realm in a global row', kba({ realm: 'alpha' }), T.realm],
+    ['a realm that is not a plain name', realmPolicy('a/b'), T.realm],
+    ['a realm that is blank', realmPolicy(' '), T.realm],
+    ['a realm that is not text', realmPolicy(5), T.realm],
+    ['a realm that is too long', realmPolicy('a'.repeat(256)), T.realm],
+    ['a default that is a list', kba({ default: [] }), T.badDefault],
+    ['a default that is text', kba({ default: 'x' }), T.badDefault],
+    ['a default that is null', kba({ default: null }), T.badDefault],
+    ['no default', { ...kba(), default: undefined }, T.badDefault],
     [
       'a __proto__ key in the default',
       kba({ default: JSON.parse('{"__proto__":{"x":1}}') }),
-      'the default of the row has a __proto__ key',
+      T.protoKey,
     ],
     [
       'a __proto__ key nested in the default',
       kba({ default: JSON.parse('{"a":{"b":[{"__proto__":1}]}}') }),
-      'the default of the row has a __proto__ key',
+      T.protoKey,
     ],
-    [
-      'keep that is not a list',
-      kba({ keep: 'a' }),
-      'keep is not a list of text',
-    ],
-    [
-      'keep with an entry that is not text',
-      kba({ keep: ['a', 5] }),
-      'keep is not a list of text',
-    ],
+    ['keep that is not a list', kba({ keep: 'a' }), T.badKeep],
+    ['keep with an entry that is not text', kba({ keep: ['a', 5] }), T.badKeep],
     ['no keep', { ...kba(), keep: undefined }, 'keep is not a list of text'],
     [
       'more than 1000 keep entries',
@@ -483,55 +376,23 @@ describe('the rows: one refusal rule per case', () => {
       }),
       'keep has more than 1000 entries',
     ],
-    [
-      'a keep entry that ends in a backslash',
-      kba({ keep: ['a\\'] }),
-      'a keep entry is not a key path in the syntax of the baseline tools',
-    ],
-    [
-      'a keep entry that escapes a letter',
-      kba({ keep: ['a\\b'] }),
-      'a keep entry is not a key path in the syntax of the baseline tools',
-    ],
-    [
-      'an empty keep entry',
-      kba({ keep: [''] }),
-      'a keep entry has an empty part',
-    ],
-    [
-      'a keep entry with an empty part',
-      kba({ keep: ['a..b'] }),
-      'a keep entry has an empty part',
-    ],
-    [
-      'a keep entry that starts with a dot',
-      kba({ keep: ['.a'] }),
-      'a keep entry has an empty part',
-    ],
-    [
-      'a keep entry that ends with a dot',
-      kba({ keep: ['a.'] }),
-      'a keep entry has an empty part',
-    ],
-    [
-      'a keep entry with a * part',
-      kba({ keep: ['a.*.b'] }),
-      'a keep entry has a * part',
-    ],
-    [
-      'a keep entry that is *',
-      kba({ keep: ['*'] }),
-      'a keep entry has a * part',
-    ],
+    ['a keep entry that ends in a backslash', kba({ keep: ['a\\'] }), T.syntax],
+    ['a keep entry that escapes a letter', kba({ keep: ['a\\b'] }), T.syntax],
+    ['an empty keep entry', kba({ keep: [''] }), T.emptyPart],
+    ['a keep entry with an empty part', kba({ keep: ['a..b'] }), T.emptyPart],
+    ['a keep entry that starts with a dot', kba({ keep: ['.a'] }), T.emptyPart],
+    ['a keep entry that ends with a dot', kba({ keep: ['a.'] }), T.emptyPart],
+    ['a keep entry with a * part', kba({ keep: ['a.*.b'] }), T.star],
+    ['a keep entry that is *', kba({ keep: ['*'] }), T.star],
     [
       'a keep entry with a __proto__ part',
       kba({ keep: ['a.__proto__'] }),
-      'a keep entry has a __proto__ part',
+      T.keepProto,
     ],
     [
       'a keep entry that is __proto__',
       kba({ keep: ['__proto__'] }),
-      'a keep entry has a __proto__ part',
+      T.keepProto,
     ],
     [
       'a keep entry nested more than 256 levels',
@@ -543,65 +404,61 @@ describe('the rows: one refusal rule per case', () => {
       kba({ keep: ['a', 'a'] }),
       'keep lists an entry twice',
     ],
-    [
-      'keep that is not in order',
-      kba({ keep: ['b', 'a'] }),
-      'keep is not in ordinal order',
-    ],
+    ['keep that is not in order', kba({ keep: ['b', 'a'] }), T.unsorted],
     [
       'keep that is in order by locale and not by code unit',
       kba({ keep: ['a', 'B'] }),
-      'keep is not in ordinal order',
+      T.unsorted,
     ],
     [
       'a keep entry that the default holds',
       kba({ default: { a: 1 }, keep: ['a'] }),
-      'a keep entry names a value that the default holds',
+      T.inDefault,
     ],
     [
       'a keep entry below a value that the default holds',
       kba({ default: { a: { b: 1 } }, keep: ['a.b'] }),
-      'a keep entry names a value that the default holds',
+      T.inDefault,
     ],
     [
       'a keep entry above a value that the default holds',
       kba({ default: { a: { b: 1 } }, keep: ['a'] }),
-      'a keep entry names a value that the default holds',
+      T.inDefault,
     ],
     [
       'a keep entry through a value that holds nothing',
       kba({ default: { a: 'text' }, keep: ['a.b'] }),
-      'a keep entry names a value that the default holds',
+      T.inDefault,
     ],
     [
       'a keep entry that the default holds in a list',
       kba({ default: { l: [{ u: 1 }] }, keep: ['l.0.u'] }),
-      'a keep entry names a value that the default holds',
+      T.inDefault,
     ],
     [
       'the realm token in the default of a global row',
       kba({ default: { v: '{realm}' } }),
-      'the {realm} token is in a row that is not a shared row of a realm-scoped type',
+      T.token,
     ],
     [
       'the realm token in a key of a global row',
       kba({ default: { '{realm}': 1 } }),
-      'the {realm} token is in a row that is not a shared row of a realm-scoped type',
+      T.token,
     ],
     [
       'the realm token in a keep entry of a global row',
       kba({ keep: ['a.{realm}'] }),
-      'the {realm} token is in a row that is not a shared row of a realm-scoped type',
+      T.token,
     ],
     [
       'the realm token in the row of one realm',
       realmPolicy('alpha', { default: { v: 'x-{realm}' } }),
-      'the {realm} token is in a row that is not a shared row of a realm-scoped type',
+      T.token,
     ],
     [
       'the realm token in a keep entry of the row of one realm',
       realmPolicy('alpha', { keep: ['a.{realm}'] }),
-      'the {realm} token is in a row that is not a shared row of a realm-scoped type',
+      T.token,
     ],
     [
       'a row of more than 1 MiB',
@@ -616,23 +473,15 @@ describe('the rows: one refusal rule per case', () => {
     [
       'a row with a value that JSON cannot hold',
       kba({ default: { v: NaN } }),
-      expect.stringContaining('is not plain data'),
+      NOT_PLAIN,
     ],
     [
       'a row with an undefined value',
       kba({ default: { v: undefined } }),
-      expect.stringContaining('is not plain data'),
+      NOT_PLAIN,
     ],
-    [
-      'a row with a function',
-      kba({ default: { v: () => 1 } }),
-      expect.stringContaining('is not plain data'),
-    ],
-    [
-      'a row with a getter in the default',
-      kba({ default: trap() }),
-      expect.stringContaining('is not plain data'),
-    ],
+    ['a row with a function', kba({ default: { v: () => 1 } }), NOT_PLAIN],
+    ['a row with a getter in the default', kba({ default: trap() }), NOT_PLAIN],
     [
       'a row with a getter in a list of the default',
       kba({
@@ -645,22 +494,14 @@ describe('the rows: one refusal rule per case', () => {
           }),
         },
       }),
-      expect.stringContaining('is not plain data'),
+      NOT_PLAIN,
     ],
-    [
-      'a row with a gap in keep',
-      kba({ keep: ['a', , 'b'] }),
-      expect.stringContaining('is not plain data'),
-    ],
-    [
-      'a row with a sparse keep',
-      kba({ keep: new Array(1) }),
-      expect.stringContaining('is not plain data'),
-    ],
+    ['a row with a gap in keep', kba({ keep: ['a', , 'b'] }), NOT_PLAIN],
+    ['a row with a sparse keep', kba({ keep: new Array(1) }), NOT_PLAIN],
     [
       'a row with a class instance in the default',
       kba({ default: { v: new Map() } }),
-      expect.stringContaining('is not plain data'),
+      NOT_PLAIN,
     ],
   ])('%s', (_name, theRow, text) => {
     const problems = one(theRow);
@@ -975,22 +816,36 @@ describe('the rows: one refusal rule per case', () => {
     ).toEqual(clean);
   });
 
-  test('a polluted Object.prototype gives a row no member and no realm', () => {
-    Object.prototype.realm = 'bravo';
-    Object.prototype.keep = ['PLANTED'];
-    Object.prototype.extra = 1;
-    try {
-      expect(problemsOf(baselineOf(kba(), csp()))).toEqual([]);
-      expect(
-        problemsOf(baselineOf(realmPolicy('alpha'), sharedAuthn()))
-      ).toEqual([]);
-      expect(
-        problemsOf(baselineOf({ type: 'kba', scope: 'global', default: {} }))
-      ).toEqual([row(1, 'keep is not a list of text')]);
-    } finally {
-      delete Object.prototype.realm;
-      delete Object.prototype.keep;
-      delete Object.prototype.extra;
+  test('no name of a baseline, of a row or of an inspection, planted hidden or enumerable, takes the place of what is missing or refused', () => {
+    // the first rows are refused and a good row follows: a planted good row would make the second of them a repeat
+    const refused = baselineOf(
+      kba({ extra: 1 }),
+      kba({ keep: ['a..b'] }),
+      { type: 'kba', scope: 'global', default: {} },
+      csp(),
+      sharedAuthn()
+    );
+    const run = () => ({
+      refused: problemsOf(refused),
+      good: problemsOf(good()),
+      lacking: problemsOf({ settings: [] }),
+    });
+    const clean = run();
+    expect(clean).toEqual({
+      refused: [
+        row(1, 'the row has a member that a row does not have'),
+        row(2, 'a keep entry has an empty part'),
+        row(3, 'keep is not a list of text'),
+      ],
+      good: [],
+      lacking: [PROBLEMS.noManifest, PROBLEMS.noLists],
+    });
+    for (const { name, enumerable, result } of runWithEachMemberPolluted(run)) {
+      expect({ name, enumerable, result }).toEqual({
+        name,
+        enumerable,
+        result: clean,
+      });
     }
   });
 });

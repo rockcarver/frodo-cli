@@ -340,12 +340,12 @@ const ROW_PROBLEMS = {
     'the {realm} token is in a row that is not a shared row of a realm-scoped type',
 } as const;
 
-/** What `inspectRow` found. */
+/** What `inspectRow` found. Both members are always the result's own: `row` is `undefined` for a row with a problem, never absent, so that no reader can find one on a polluted `Object.prototype`. */
 export type InspectedRow = {
   /** The problems, as fixed texts. Empty if the row is fine. */
   problems: string[];
   /** A copy of the row, only when it has no problem. */
-  row?: SettingsRow;
+  row: SettingsRow | undefined;
 };
 
 const notPlainProblem = (error: unknown): string =>
@@ -493,7 +493,7 @@ export function inspectRow(raw: unknown): InspectedRow {
   } catch (error) {
     add(notPlainProblem(error));
   }
-  return { problems };
+  return { problems, row: undefined };
 }
 
 // ------------------------------------------------------------ the target of a reset
@@ -631,6 +631,7 @@ export function resetTargetOf(input: {
     const row = given.get('row');
     const realm = given.get('realm') as string | undefined;
     const inspected = inspectRow(row);
+    // `row` is an own member of the result, `undefined` for a refused row: it is never found on a prototype
     if (!inspected.row) throw new ResetTargetError('row');
     const read = inspected.row;
     const shared = read.scope === 'realm' && read.realm === undefined;
@@ -671,9 +672,13 @@ export function resetTargetOf(input: {
     ) {
       throw new ResetTargetError('collision');
     }
-    // the expansion may make a keep path meet the default, which the row itself does not
+    // the expansion may make a keep path meet the default, or go through a list index that the default does not hold
+    // (a realm named `0` for `l.{realm}.u`), which the row itself does not
     for (const segments of paths) {
-      if (lookup(target, segments) !== 'absent') {
+      if (
+        lookup(target, segments) !== 'absent' ||
+        goesThroughMissingList(target, segments)
+      ) {
         throw new ResetTargetError('restore');
       }
     }
