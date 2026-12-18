@@ -383,7 +383,7 @@ describe('request-scoped instances', () => {
   async function readJourneysInRealm(client, realm) {
     return client.callTool({
       name: 'frodo_dispatch_read_only',
-      arguments: { skillId: 'authn.journey.readJourneys', realm },
+      arguments: { capabilityId: 'authn.journey.readJourneys', realm },
     });
   }
 

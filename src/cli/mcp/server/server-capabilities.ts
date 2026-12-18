@@ -16,7 +16,7 @@ type McpProfileName =
   | 'managed-objects'
   | 'self-service';
 
-type McpSkillsOptions = {
+type McpCapabilitiesOptions = {
   policy: McpPolicyPreset;
   profile: McpProfileName;
   includeDomains?: string[];
@@ -40,23 +40,23 @@ type McpSkillsOptions = {
 };
 
 /**
- * Shows the policy-filtered skill inventory in CLI-native form.
+ * Shows the policy-filtered capability inventory in CLI-native form.
  */
 export default function setup() {
-  const program = new FrodoStubCommand('skills')
+  const program = new FrodoStubCommand('capabilities')
     .description(
-      'Explore MCP skills using CLI-native filters (without MCP transport).'
+      'List the capabilities that the MCP tools can find and run, with CLI filters (no MCP transport). Not the protocol capabilities of the handshake.'
     )
     .withStability('experimental')
     .addOption(
-      new Option('--policy <preset>', 'Skill policy preset.')
+      new Option('--policy <preset>', 'Capability policy preset.')
         .choices(['read-only', 'agentic', 'standard', 'admin'])
         .default('agentic')
     )
     .addOption(
       new Option(
         '--profile <profile>',
-        'Subject profile controlling the skill surface.'
+        'Subject profile controlling the capability surface.'
       )
         .choices([
           'all',
@@ -74,13 +74,13 @@ export default function setup() {
     .addOption(
       new Option(
         '--include-domains <domain...>',
-        'Only include listed top-level domains in skill discovery.'
+        'Only include listed top-level domains in capability discovery.'
       )
     )
     .addOption(
       new Option(
         '--exclude-domains <domain...>',
-        'Exclude listed top-level domains from skill discovery.'
+        'Exclude listed top-level domains from capability discovery.'
       )
     )
     .addOption(
@@ -111,32 +111,35 @@ export default function setup() {
       new Option('--object-type <type>', 'Filter by object type label.')
     )
     .addOption(
-      new Option('--limit <n>', 'Maximum number of skills to display.').default(
-        '50'
-      )
+      new Option(
+        '--limit <n>',
+        'Maximum number of capabilities to display.'
+      ).default('50')
     )
-    .addOption(new Option('--json', 'Print skills as JSON.').default(false))
+    .addOption(
+      new Option('--json', 'Print capabilities as JSON.').default(false)
+    )
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  Show skills for default policy/profile:\n` +
-        c.command(`  $ frodo mcp server skills\n`) +
-        `  Show read-only skills for authentication profile:\n` +
+        `  Show capabilities for default policy/profile:\n` +
+        c.command(`  $ frodo mcp server capabilities\n`) +
+        `  Show read-only capabilities for authentication profile:\n` +
         c.command(
-          `  $ frodo mcp server skills --policy read-only --profile authentication\n`
+          `  $ frodo mcp server capabilities --policy read-only --profile authentication\n`
         ) +
-        `  Show mutating authn.journey skills only:\n` +
+        `  Show mutating authn.journey capabilities only:\n` +
         c.command(
-          `  $ frodo mcp server skills --domain authn --object-type Journey --operation-type update\n`
+          `  $ frodo mcp server capabilities --domain authn --object-type Journey --operation-type update\n`
         ) +
-        `  Export filtered skills as JSON:\n` +
+        `  Export filtered capabilities as JSON:\n` +
         c.command(
-          `  $ frodo mcp server skills --policy admin --include-domains authn idm --limit 200 --json\n`
+          `  $ frodo mcp server capabilities --policy admin --include-domains authn idm --limit 200 --json\n`
         )
     );
 
   program.action((options) => {
-    const opts = options as McpSkillsOptions;
+    const opts = options as McpCapabilitiesOptions;
     const policySelection = resolvePolicySelection(opts.policy);
     const service = frodo.mcp.createService({
       profileName: opts.profile,
@@ -149,24 +152,28 @@ export default function setup() {
       },
     });
 
-    let skills = service.capabilities;
+    let capabilities = service.capabilities;
 
     if (opts.operationType) {
-      skills = skills.filter(
+      capabilities = capabilities.filter(
         (entry) => entry.operationType === opts.operationType
       );
     }
     if (opts.domain) {
-      skills = skills.filter((entry) => entry.domain === opts.domain);
+      capabilities = capabilities.filter(
+        (entry) => entry.domain === opts.domain
+      );
     }
     if (opts.objectType) {
-      skills = skills.filter((entry) => entry.objectType === opts.objectType);
+      capabilities = capabilities.filter(
+        (entry) => entry.objectType === opts.objectType
+      );
     }
 
     const parsedLimit = Number.parseInt(opts.limit || '50', 10);
     const effectiveLimit =
       Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 50;
-    const limitedSkills = skills.slice(0, effectiveLimit);
+    const limitedCapabilities = capabilities.slice(0, effectiveLimit);
 
     if (opts.json) {
       printMessage(
@@ -174,9 +181,9 @@ export default function setup() {
           {
             profile: opts.profile,
             policy: service.policy.name,
-            totalFiltered: skills.length,
+            totalFiltered: capabilities.length,
             limit: effectiveLimit,
-            skills: limitedSkills,
+            capabilities: limitedCapabilities,
           },
           null,
           2
@@ -186,13 +193,13 @@ export default function setup() {
       return;
     }
 
-    printMessage('MCP skills inventory:', 'info');
+    printMessage('MCP capability inventory:', 'info');
     printMessage(`  Profile: ${opts.profile}`);
     printMessage(`  Policy: ${service.policy.name}`);
-    printMessage(`  Filtered matches: ${skills.length}`);
-    printMessage(`  Showing: ${limitedSkills.length}`);
+    printMessage(`  Filtered matches: ${capabilities.length}`);
+    printMessage(`  Showing: ${limitedCapabilities.length}`);
 
-    for (const entry of limitedSkills) {
+    for (const entry of limitedCapabilities) {
       printMessage(
         `- ${entry.id} | ${entry.operationType} | ${entry.domain}.${entry.objectType}`
       );

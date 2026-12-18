@@ -60,13 +60,13 @@ type McpStartProfileName = (typeof CLI_SELECTABLE_PROFILES)[number];
 
 /** Parsed options for `frodo mcp server start`. */
 type McpStartOptions = {
-  /** Policy preset controlling skill exposure. */
+  /** Policy preset controlling capability exposure. */
   policy: McpPolicyPreset;
-  /** Active surface profile controlling skill scope. */
+  /** Active surface profile controlling capability scope. */
   profile: McpStartProfileName;
-  /** Optional allow-list of top-level skill domains. */
+  /** Optional allow-list of top-level capability domains. */
   includeDomains?: string[];
-  /** Optional deny-list of top-level skill domains. */
+  /** Optional deny-list of top-level capability domains. */
   excludeDomains?: string[];
   /** Whether to include the `utils` top-level domain. */
   includeUtils?: boolean;
@@ -191,13 +191,13 @@ export default function setup() {
     // so its curl output stays masked (the tools cannot switch it on either)
     'curlirize-secrets',
   ])
-    .description('Start an MCP server session from frodo-lib skills.')
+    .description('Start an MCP server session from the frodo-lib capabilities.')
     .withStability('experimental')
     .suppressStabilityWarning()
     .addOption(
       new Option(
         '--policy <preset>',
-        'Skill policy preset (agentic excludes import/export by default). See `frodo mcp server policies` for guidance.'
+        'Capability policy preset (agentic excludes import/export by default). See `frodo mcp server policies` for guidance.'
       )
         .choices(['read-only', 'agentic', 'standard', 'admin'])
         .default('agentic')
@@ -205,7 +205,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--profile <profile>',
-        'Subject profile controlling the skill surface.'
+        'Subject profile controlling the capability surface.'
       )
         .choices(CLI_SELECTABLE_PROFILES)
         .default('all')
@@ -213,13 +213,13 @@ export default function setup() {
     .addOption(
       new Option(
         '--include-domains <domain...>',
-        'Only include the listed top-level domains in skill discovery.'
+        'Only include the listed top-level domains in capability discovery.'
       )
     )
     .addOption(
       new Option(
         '--exclude-domains <domain...>',
-        'Exclude listed top-level domains from skill discovery.'
+        'Exclude listed top-level domains from capability discovery.'
       )
     )
     .addOption(
@@ -364,7 +364,7 @@ export default function setup() {
         c.command(
           `  $ frodo mcp server start --transport http --allowed-hosts mcp.example.internal\n`
         ) +
-        `  Start read-only skills surface for authentication scope:\n` +
+        `  Start read-only capability surface for authentication scope:\n` +
         c.command(
           `  $ frodo mcp server start --policy read-only --profile authentication\n`
         ) +
@@ -571,7 +571,7 @@ export default function setup() {
       // when `opts.oauthResourceServer` is set (see the comment above), so
       // `readManagedObjectTypes()`/`readConfigEntityStubs()` always hit an
       // unauthenticated session and always get rejected. Not a bug (the
-      // fallback to static skill metadata already handles it gracefully),
+      // fallback to static capability metadata already handles it gracefully),
       // but worth deciding deliberately rather than by accident: either
       // skip hydration outright in this mode (skip the two guaranteed-401
       // startup calls entirely), or find some other way to hydrate (e.g.
@@ -672,7 +672,7 @@ export default function setup() {
           canonical: service.manifest.canonicalTools?.length ?? 0,
           discovery: 1,
         },
-        skillCount: service.manifest.backingDescriptorCount,
+        capabilityCount: service.manifest.backingDescriptorCount,
         // Present only when the person who started the server switched the ESV
         // placeholder guard off (--allow-unresolved-esv)
         ...(opts.allowUnresolvedEsv ? { allowUnresolvedEsv: true } : {}),
@@ -830,7 +830,7 @@ type StartupSummary = {
   host?: string;
   deploymentType: string;
   toolCounts: { total: number; canonical: number; discovery: number };
-  skillCount: number;
+  capabilityCount: number;
   importExportExposed: { export: boolean; import: boolean };
   // Present only with --allow-unresolved-esv: the tools of this server can
   // write script text that names an ESV that does not exist (core 0030).
@@ -901,7 +901,7 @@ function formatStartupMessages(summary: StartupSummary): string[] {
         ]
       : []),
     `Tools: ${summary.toolCounts.total} total (${summary.toolCounts.canonical} canonical, ${summary.toolCounts.discovery} discovery)`,
-    `Backing skills: ${summary.skillCount}`,
+    `Backing capabilities: ${summary.capabilityCount}`,
     `Import/export exposed: export=${summary.importExportExposed.export}, import=${summary.importExportExposed.import}`,
     ...(summary.allowUnresolvedEsv
       ? [
@@ -984,7 +984,7 @@ function logDiscoveryHydrationEvent(
   if (event.status === 'failed' || event.status === 'timed-out') {
     logger.warn(
       'startup.discovery',
-      `${catalogLabel} discovery hydration ${event.status}; continuing with static skill metadata.`
+      `${catalogLabel} discovery hydration ${event.status}; continuing with static capability metadata.`
     );
   }
 }

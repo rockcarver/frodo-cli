@@ -364,17 +364,24 @@ describe('the push trigger of pipeline.yml', () => {
 
   // The rest of what the classifier calls non-code: agent entry points and the
   // other Markdown files of the root, the licence, skills, instruction files,
-  // issue templates and the repository settings.
+  // the generated rule files of Claude Code, issue and pull request templates,
+  // the Record Keeper's pin and kit, and the repository settings. MIGRATION.md
+  // is not here: tests read it, so the classifier calls it code (below).
   const OTHER_NON_CODE_FILES = [
     'AGENTS.md',
     'CLAUDE.md',
     'CHANGELOG.md',
-    'MIGRATION.md',
     'SECURITY.md',
     'LICENSE',
     '.claude/skills/release-the-cli/SKILL.md',
+    '.claude/rules/tests.instructions.md',
     '.github/ISSUE_TEMPLATE/issue-report.md',
+    '.github/PULL_REQUEST_TEMPLATE/skill.md',
+    '.github/PULL_REQUEST_TEMPLATE.md',
+    '.github/pull_request_template.md',
     '.github/instructions/tests.instructions.md',
+    '.github/record-keeper.yml',
+    '.github/record-keeper/record-keeper.mjs',
     '.github/CODEOWNERS',
     '.github/dependabot.yml',
     '.github/copilot-instructions.md',
@@ -431,6 +438,29 @@ describe('the push trigger of pipeline.yml', () => {
     it('calls every file named above that it ignores not code', () => {
       for (const file of [...CONCIERGE_FILES, ...OTHER_NON_CODE_FILES]) {
         expect({ file, answer: classify([file])[0] }).toEqual({ file, answer: 'code=false' });
+      }
+    });
+
+    // `*.md`, `docs/**` and `**/README.md` cannot leave single files out (a
+    // negation is not allowed in `paths-ignore`), so the push also ignores the
+    // documents that tests read, which the classifier counts as code. Their pull
+    // request ran the long tests; the push after the merge does not repeat
+    // them, as for pipeline.yml. These are the files known to be in that case.
+    it('ignores some files that the classifier calls code, because their pull request ran the tests', () => {
+      const ignoredAsCode = [
+        'MIGRATION.md',
+        'docs/BROWSER_LOGIN.md',
+        'docs/ESV_PLACEHOLDER_RECOVERY.md',
+        'docs/SECURITY_WORKFLOW.md',
+        '.github/README.md',
+        '.github/workflows/pipeline.yml',
+      ];
+      for (const file of ignoredAsCode) {
+        expect({ file, ignored: ignoredOnPush(file), answer: classify([file])[0] }).toEqual({
+          file,
+          ignored: true,
+          answer: 'code=true',
+        });
       }
     });
   });

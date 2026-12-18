@@ -14,7 +14,7 @@ described in the job sections that follow.)
 ```mermaid
 flowchart TD
     PR["PR to main<br/>or push to main"] --> CH["Detect code changes<br/>(skips tests for docs-only PRs)"]
-    CH -->|"guidance files, no code"| G["Validate guidance<br/>(decision records, skills, rule files, Dependabot policy)"]
+    CH -->|"guidance files, no code"| G["Validate guidance<br/>(decision records, skills, rule files, Record Keeper kit, Dependabot policy)"]
     PR --> B["Build<br/>(version bump, dist bundle)<br/>required check"]
     B --> T["Test (26, 1) to (26, 4)<br/>(the Jest suites, four shards in parallel)"]
     B --> X["Cross-Platform Tests<br/>(credential file permissions)"]
@@ -105,13 +105,27 @@ which answers two questions:
 
 - `code`: is the long test matrix needed? `code=false` only when **every** file
   is on the non-code list: root `*.md`, `docs/`, `LICENSE`, `.claude/skills/`,
-  `.github/instructions/`, issue templates, the Issue Concierge's folder
-  `issue-concierge/` and pin `issue-concierge.yml`,
+  `.claude/rules/`, `.github/instructions/`, issue and pull request templates
+  (`.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE/`,
+  `.github/PULL_REQUEST_TEMPLATE.md`), the Issue Concierge's folder
+  `issue-concierge/` and pin `issue-concierge.yml`, the Record Keeper's pin
+  `record-keeper.yml` and folder `record-keeper/`,
   scripts and every workflow file under `.github/workflows/` except
   `pipeline.yml` itself. Anything else counts as code, including
-  `package.json` and the lockfile. The pipeline and the classifier
+  `package.json`, the lockfile and `.gitattributes` (in frodo-lib it decides
+  how golden files are checked out). The pipeline and the classifier
   (`.github/scripts/classify-changes*`) are on that list too but count as code,
-  because they decide what judges a pull request. An empty list, API errors,
+  because they decide what judges a pull request. So do four documents that
+  tests of the `Test` job read, in `ALWAYS_CODE` of the script: `MIGRATION.md`
+  (fifteen test files read it, to check its entries for removed and renamed
+  commands and options), `docs/BROWSER_LOGIN.md` (`AccessCommandAreas.test.js`),
+  `docs/ESV_PLACEHOLDER_RECOVERY.md` (`EsvPlaceholderRecoveryGuide.test.js`,
+  `UnresolvedEsvOption.test.js`) and `docs/SECURITY_WORKFLOW.md`
+  (`SecurityWorkflowHelp.test.js`). `.github/README.md` is read by that last
+  test too; it is code already, because the Markdown rule matches the root only.
+  These tests start the binary or a fake tenant, so the guidance job cannot
+  stand in for them. A document that a `Test` test starts to read goes into
+  `ALWAYS_CODE`, with a row in `ClassifyChanges.test.js`. An empty list, API errors,
   more than 3000 changed files, pushes, `workflow_dispatch` and release runs
   all resolve to `code=true`, so the filter can only ever skip work, never hide
   it. To run everything for a change the filter skipped, see
@@ -119,16 +133,18 @@ which answers two questions:
 - `guidance`: does a file change that a guidance test reads? Only meaningful
   with `code=false` (with code, `Test` runs the same tests). The list is
   `GUIDANCE` in the script: `docs/decisions/`, `AGENTS.md`, `CLAUDE.md`,
-  `docs/CONTRIBUTE.md`, `.claude/skills/`, `.github/instructions/` and the
+  `docs/CONTRIBUTE.md`, `.claude/skills/`, `.claude/rules/`,
+  `.github/instructions/`, the Record Keeper's kit `.github/record-keeper/`
+  (`test/unit/DecisionRecords.test.js` runs its `validate` and reads its
+  settings) and the
   Dependabot policy of [core 0023](decisions/core/0023-dependency-updates-arrive-late-and-only-tooling-merges-without-a-person.md):
   `.github/dependabot.yml` and `.github/workflows/dependabot-auto-merge.yml`
   (the policy is decided by the shared action
   `gearsnlevers/dependabot-auto-merge-action`, pinned in that workflow;
-  `test/unit/DependabotPolicy.test.js` reads both files). One more test reads a
-  folder that is on neither list: `test/unit/ClaudeRules.test.js` compares
-  `.claude/rules/` with `.github/instructions/` ([core 0026](decisions/core/0026-agent-guidance-has-one-source-and-per-tool-copies-are-generated-from-it.md)),
-  so a pull request that changes `.claude/rules/` counts as code and runs the
-  whole matrix, where the guidance tests run too.
+  `test/unit/DependabotPolicy.test.js` reads both files).
+  `test/unit/ClaudeRules.test.js` compares `.claude/rules/` with
+  `.github/instructions/` ([core 0026](decisions/core/0026-agent-guidance-has-one-source-and-per-tool-copies-are-generated-from-it.md)),
+  so both folders are guidance.
 
 The script is read from the pull request's **base** commit (the contents API
 at `base.sha`), never from its head: a pull request does not choose the rules
@@ -152,27 +168,35 @@ the files the classifier calls non-code:
 
 - documentation: `docs/`, `README.md`, `CODE_OF_CONDUCT.md`, and every other
   Markdown file in the repository root (`AGENTS.md`, `CLAUDE.md`, ...);
-- `LICENSE` and `.claude/skills/`;
-- under `.github/`: `instructions/`, `ISSUE_TEMPLATE/`, `CODEOWNERS`,
-  `dependabot.yml` and `copilot-instructions.md`;
+- `LICENSE`, `.claude/skills/` and `.claude/rules/`;
+- under `.github/`: `instructions/`, `ISSUE_TEMPLATE/`, `PULL_REQUEST_TEMPLATE/`,
+  `PULL_REQUEST_TEMPLATE.md` (and `pull_request_template.md`), `CODEOWNERS`,
+  `dependabot.yml`, `copilot-instructions.md`, and the Record Keeper's pin
+  `record-keeper.yml` and folder `record-keeper/`;
 - the Issue Concierge's files: its pin `.github/issue-concierge.yml`, its folder
   `.github/issue-concierge/`, `.github/aw/`, and the scripts
   (`.github/scripts/*.mjs`) and workflow definitions (`.github/workflows/*.yml`
   and `*.md`) it installs.
 
 Some of these are guidance files that a test reads (`docs/decisions/`,
-`AGENTS.md`, `CLAUDE.md`, `.claude/skills/`, `.github/instructions/`,
-`.github/dependabot.yml` and the Dependabot auto-merge workflow). A pull
+`AGENTS.md`, `CLAUDE.md`, `.claude/skills/`, `.claude/rules/`,
+`.github/instructions/`, `.github/record-keeper/`, `.github/dependabot.yml` and
+the Dependabot auto-merge workflow). A pull
 request that changes them runs the fast `Validate guidance` job; the push after
 the merge does not repeat it, as it has never repeated it for `docs/decisions/`.
 `pipeline.yml` is on the list too, although the classifier counts it as code: a
 pull request that changes it runs everything, and the push after its merge does
-not. The classifier itself (`classify-changes.sh`) and files in deeper folders
-(other than a nested `README.md`) are not on the list: their push still runs
-everything. `test/unit/PipelineClassification.test.js` checks that nothing is
-ignored on push that the classifier counts as code. The list is allowed to be
-narrower than the classifier's, never wider. To run everything for a push that
-was skipped, see [Full CI by hand](#full-ci-by-hand).
+not. The same holds for the four documents that tests read and for
+`.github/README.md`. `*.md` and `docs/**` cannot leave the documents out
+(`paths-ignore` takes no negation), and `**/README.md` covers the README of
+`.github/`. Their pull request ran the long tests, and the push after the merge
+does not repeat them. The classifier itself (`classify-changes.sh`) and files in
+deeper folders (other than a nested `README.md`) are not on the list: their
+push still runs everything. `test/unit/PipelineClassification.test.js` checks
+that nothing else is ignored on push that the classifier counts as code, and
+names these exceptions. Apart from the files named here, the list is allowed to
+be narrower than the classifier's, never wider. To run everything for a push
+that was skipped, see [Full CI by hand](#full-ci-by-hand).
 
 A path that a guidance test starts to read goes into `GUIDANCE` in the script
 (and a fixture into `ClassifyChanges.test.js`) in the same pull request. A
@@ -180,14 +204,17 @@ known limit: deleting or renaming a file that a record or skill only *cites*
 (for example `docs/PIPELINE.md`) changes no guidance file, so the guidance
 tests do not run for it; the next pull request with code catches the stale
 citation. Change the citing record or skill in the same pull request to have
-it checked.
+it checked. Another: `test/unit/ConfigDeleteRemoved.test.js` walks the whole of
+`docs/` and `.github/` for the spelling of a removed command, so a documentation
+page that names one fails it only in the next pull request with code.
 
 ### Validate guidance
 
 `Validate guidance` runs when `code=false` and `guidance=true`: a pull request
 that changes decision records, skills, the agent entry points, instruction
-files, `.github/dependabot.yml` or the Dependabot auto-merge workflow and
-nothing else. It checks out the pull request head, runs `npm ci` and
+files, the rule files of Claude Code in `.claude/rules/`, the Record Keeper's
+kit in `.github/record-keeper/`, `.github/dependabot.yml` or the Dependabot
+auto-merge workflow and nothing else. It checks out the pull request head, runs `npm ci` and
 `npm run test:guidance`
 ([../tools/run-guidance-tests.mjs](../tools/run-guidance-tests.mjs)), which runs
 only `test/unit/DecisionRecords.test.js`, `test/unit/Skills.test.js`,

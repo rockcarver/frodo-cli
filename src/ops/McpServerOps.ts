@@ -103,12 +103,12 @@ const DISCOVERY_SHAPE = {
       'Discovery detail level. Summary is the default; catalog returns the legacy operation matrix for diagnostics.'
     ),
 } as const;
-const FIND_SKILLS_SHAPE = {
+const FIND_CAPABILITIES_SHAPE = {
   query: z
     .string()
     .optional()
     .describe(
-      'Concise intent query across skills, operations, parameters, and native managed-object types, for example "count users" or "search alpha_user".'
+      'Concise intent query across capabilities, operations, parameters, and native managed-object types, for example "count users" or "search alpha_user".'
     ),
   objectFamily: z
     .string()
@@ -130,10 +130,10 @@ const FIND_SKILLS_SHAPE = {
     .describe(
       'Optional capability object-type filter. Use User with domain user for deployment-aware identity discovery; tenant types such as alpha_user belong in query.'
     ),
-  skillIdPrefix: z
+  capabilityIdPrefix: z
     .string()
     .optional()
-    .describe('Optional skill id prefix filter.'),
+    .describe('Optional capability id prefix filter.'),
   operationTypes: z
     .array(
       z.enum([
@@ -165,13 +165,13 @@ const FIND_SKILLS_SHAPE = {
     .positive()
     .optional()
     .describe(
-      'Optional maximum number of returned skills. Prefer 5 for concise agent-readable results.'
+      'Optional maximum number of returned capabilities. Prefer 5 for concise agent-readable results.'
     ),
   includeIncompatible: z
     .boolean()
     .optional()
     .describe(
-      'Include skills incompatible with the resolved deployment. Defaults to false when deployment is known; use only for diagnostics.'
+      'Include capabilities incompatible with the resolved deployment. Defaults to false when deployment is known; use only for diagnostics.'
     ),
   executeRecommended: z
     .boolean()
@@ -181,15 +181,17 @@ const FIND_SKILLS_SHAPE = {
     ),
 } as const;
 
-const DESCRIBE_SKILL_SHAPE = {
-  skillId: z.string().describe('Skill id returned by frodo_find_skills.'),
+const DESCRIBE_CAPABILITY_SHAPE = {
+  capabilityId: z
+    .string()
+    .describe('Capability id returned by frodo_find_capabilities.'),
 } as const;
 
 const DISPATCH_SHAPE = {
-  skillId: z
+  capabilityId: z
     .string()
     .optional()
-    .describe('Direct skill id selector (preferred).'),
+    .describe('Direct capability id selector (preferred).'),
   operationType: z
     .string()
     .optional()
@@ -251,7 +253,7 @@ const DISPATCH_SHAPE = {
     })
     .optional()
     .describe(
-      'Logical object-family target resolved against the live tenant catalog. For IDM count skills, omitting realm aggregates every matching realm-qualified type and returns a breakdown.'
+      'Logical object-family target resolved against the live tenant catalog. For IDM count capabilities, omitting realm aggregates every matching realm-qualified type and returns a breakdown.'
     ),
   positionalArgs: z
     .array(z.unknown())
@@ -561,8 +563,8 @@ export function buildMcpServer(
 
   for (const tool of service.listTools()) {
     const isDiscovery = tool.name === 'frodo_discover';
-    const isFindSkills = tool.name === 'frodo_find_skills';
-    const isDescribeSkill = tool.name === 'frodo_describe_skill';
+    const isFindCapabilities = tool.name === 'frodo_find_capabilities';
+    const isDescribeCapability = tool.name === 'frodo_describe_capability';
     const isDispatchTool =
       tool.name === 'frodo_dispatch' ||
       tool.name === 'frodo_dispatch_read_only';
@@ -595,12 +597,12 @@ export function buildMcpServer(
           }, ctx.http?.authInfo);
         }
       );
-    } else if (isFindSkills) {
+    } else if (isFindCapabilities) {
       server.registerTool(
         tool.name,
         {
           description: tool.description,
-          inputSchema: FIND_SKILLS_SHAPE,
+          inputSchema: FIND_CAPABILITIES_SHAPE,
           annotations,
         },
         async (args, ctx) => {
@@ -617,12 +619,12 @@ export function buildMcpServer(
           }, ctx.http?.authInfo);
         }
       );
-    } else if (isDescribeSkill) {
+    } else if (isDescribeCapability) {
       server.registerTool(
         tool.name,
         {
           description: tool.description,
-          inputSchema: DESCRIBE_SKILL_SHAPE,
+          inputSchema: DESCRIBE_CAPABILITY_SHAPE,
           annotations,
         },
         async (args, ctx) => {
@@ -2900,7 +2902,7 @@ function findReplacedResultFacts(
 /**
  * What to do next with a result that was replaced, in the words of the tool that produced it: the argument
  * that asks for fewer items is `pageSize` on a list or search read of a capability that pages (the library
- * reports `metadata.pagination` for those and for no other result), `limit` for `frodo_find_skills`, and for
+ * reports `metadata.pagination` for those and for no other result), `limit` for `frodo_find_capabilities`, and for
  * any other result the hint that the descriptor of the capability carries, or none. The text names only what
  * the capability has.
  * @param {Record<string, unknown>} resultObject the result of the library
@@ -2913,7 +2915,7 @@ function describeWhatToDoAfterReplacement(
   metadataObject: Record<string, unknown>,
   facts: ReplacedResultFacts | undefined
 ): string {
-  if (resultObject.toolName === 'frodo_find_skills') {
+  if (resultObject.toolName === 'frodo_find_capabilities') {
     return 'Repeat the same request with a smaller limit; otherwise narrow the request.';
   }
   const isListOrSearch =

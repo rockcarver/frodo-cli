@@ -143,7 +143,7 @@ describe('the five steps', () => {
     for (const row of [
       '[Experimental] Inspect security posture.',
       'Scan security posture. Without a realm, every realm is scanned; with a realm, only that one.',
-      'Describe one current security finding and its mitigation plan. Without a realm, every realm is searched for the finding; with a realm, only that one.',
+      'Describe one current security finding and its mitigation plans, one for each level of its check. Without a realm, every realm is searched for the finding; with a realm, only that one.',
       'Create, compare, update, and accept security baselines.',
       'Inspect and validate security catalogue definitions.',
     ])

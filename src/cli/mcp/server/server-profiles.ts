@@ -8,19 +8,19 @@ import { FrodoStubCommand } from '../../FrodoCommand';
  */
 export default function setup() {
   const program = new FrodoStubCommand('profiles')
-    .description('List MCP skill profiles exposed by frodo-lib.')
+    .description('List MCP capability profiles exposed by frodo-lib.')
     .addHelpText(
       'after',
       `Usage Examples:\n` +
-        `  List all available MCP skill profiles:\n` +
+        `  List all available MCP capability profiles:\n` +
         c.command(`  $ frodo mcp server profiles\n`) +
         `  Inspect profile impact with current default policy:\n` +
         c.command(
           `  $ frodo mcp server info --profile authentication && frodo mcp server info --profile managed-objects\n`
         ) +
-        `  Compare profiles with skill listing:\n` +
+        `  Compare profiles with capability listing:\n` +
         c.command(
-          `  $ frodo mcp server skills --profile journey-dev --limit 25\n`
+          `  $ frodo mcp server capabilities --profile journey-dev --limit 25\n`
         )
     )
     .withStability('experimental');

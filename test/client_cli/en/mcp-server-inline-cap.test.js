@@ -118,10 +118,10 @@ async function withServer(
 }
 
 /** The text of the answer of a read-only dispatch. */
-async function dispatch(connected, skillId, namedArgs) {
+async function dispatch(connected, capabilityId, namedArgs) {
   const answer = await connected.callTool({
     name: 'frodo_dispatch_read_only',
-    arguments: { skillId, ...(namedArgs && { namedArgs }) },
+    arguments: { capabilityId, ...(namedArgs && { namedArgs }) },
   });
   expect(answer.isError).not.toBe(true);
   expect(answer.content).toHaveLength(1);
@@ -290,13 +290,13 @@ test('a list whose first item alone is too large is replaced, and nothing in it 
   );
 }, 180000);
 
-test('the result of frodo_find_skills is replaced too, and asks for a smaller limit, not a smaller pageSize', async () => {
+test('the result of frodo_find_capabilities is replaced too, and asks for a smaller limit, not a smaller pageSize', async () => {
   await withServer(
     [agent(SMALL_ID, 10)],
     async (c) => {
       // the limit of the call is not bounded: the whole catalog of an admin server is more than the inline limit
       const answer = await c.callTool({
-        name: 'frodo_find_skills',
+        name: 'frodo_find_capabilities',
         arguments: { limit: 100000, executeRecommended: false },
       });
       expect(answer.isError).not.toBe(true);
@@ -306,7 +306,7 @@ test('the result of frodo_find_skills is replaced too, and asks for a smaller li
       const result = JSON.parse(text);
       const keys = Object.keys(result);
       expect(result).toMatchObject({
-        toolName: 'frodo_find_skills',
+        toolName: 'frodo_find_capabilities',
         truncated: true,
         returned: 0,
         data: { _truncated: true },

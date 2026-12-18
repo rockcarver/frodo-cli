@@ -8,7 +8,7 @@ import { FrodoCommand } from '../FrodoCommand';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 
 const DESCRIPTION =
-  'Describe one current security finding and its mitigation plan. Without a realm, every realm is searched for the finding; with a realm, only that one.';
+  'Describe one current security finding and its mitigation plans, one for each level of its check. Without a realm, every realm is searched for the finding; with a realm, only that one.';
 
 export default function setup() {
   const program = new FrodoCommand('frodo security describe');
