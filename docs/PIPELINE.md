@@ -461,8 +461,8 @@ titles and descriptions of what merged.
   other shards still run to the end because `fail-fast` is `false`. "Re-run
   failed jobs" repeats that one shard. Without the limit, `Test gate` and
   `linux-x64-binary-release` wait for the whole matrix and the pull request
-  cannot merge for up to six hours, and on `main` the next push queues behind
-  the hung run.
+  cannot merge for up to six hours, and on `main` the hung run stays until the
+  next push to `main` cancels it.
 - **One shard on your machine:** `npm run test:only -- --shard=2/4` runs the
   second of the four sets of suites that CI runs (and prints the sequencer's
   line); the sets are balanced by time, not quarters of a list in path order.
