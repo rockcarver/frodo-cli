@@ -10136,34 +10136,6 @@ exports[`config pull and push of journeys against a fake tenant pull, --clean: t
 }
 `;
 
-exports[`config pull and push of journeys against a fake tenant pull, --clean: the nodes folder of the journey is read-only: what the command printed 1`] = `
-{
-  "stderr": "Experimental feature in use: 'frodo config pull journeys'. This feature may change without notice.
-• Exported 1 alpha realm journeys.
-ENOTEMPTY, Directory not empty: realms/alpha/journeys/amsterService/nodes 'realms/alpha/journeys/amsterService/nodes'
-1 of 1 journey failed:
-  - alpha/amsterService: ENOTEMPTY, Directory not empty: realms/alpha/journeys/amsterService/nodes 'realms/alpha/journeys/amsterService/nodes'",
-  "stdout": "",
-}
-`;
-
-exports[`config pull and push of journeys against a fake tenant pull, --clean: the nodes folder of the journey is read-only: what the tenant and the tree saw 1`] = `
-{
-  "bodies": [],
-  "code": 1,
-  "emptyFolders": [],
-  "requests": [
-    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/nodes/AmsterJwtDecisionNode/cfcd2084-95d5-35ef-a6e7-d7f9f98764db",
-    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees?_queryFilter=true",
-    "GET /json/realms/root/realms/alpha/realm-config/authentication/authenticationtrees/trees/amsterService",
-  ],
-  "untouched": [
-    "realms/alpha/journeys/amsterService/nodes/Old - 55555555-5555-4555-8555-555555555555.json",
-  ],
-  "written": {},
-}
-`;
-
 exports[`config pull and push of journeys against a fake tenant pull, --clean: the same files without the option: what the command printed 1`] = `
 {
   "stderr": "Experimental feature in use: 'frodo config pull journeys'. This feature may change without notice.

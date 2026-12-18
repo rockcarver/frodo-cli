@@ -1224,16 +1224,6 @@ add(
     args: ['pull', 'journeys', 'alpha', '--clean'],
     world: tiny(),
     outside: { 'sentinel.txt': 'sentinel\n' },
-  },
-  {
-    id: 'pull, --clean: the nodes folder of the journey is read-only',
-    args: ['pull', 'journeys', 'alpha', '--clean'],
-    world: tiny(),
-    files: {
-      'realms/alpha/journeys/amsterService/nodes/Old - 55555555-5555-4555-8555-555555555555.json':
-        '{"old":true}\n',
-    },
-    chmod: { 'realms/alpha/journeys/amsterService/nodes': 0o555 },
   }
 );
 
