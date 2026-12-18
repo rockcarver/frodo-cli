@@ -68,12 +68,15 @@ on:
         required: true
 
 # Cancel superseded runs: each new push to a PR (including Dependabot
-# rebases) cancels the previous run for the same ref instead of piling up
-# full test cycles. Release dispatches get their own group so a release is
-# never cancelled by a push.
+# rebases) or to main cancels the previous run for the same ref instead of
+# piling up full test cycles. A newer run for main contains the commit of the
+# older one, so nothing it would have checked is lost. A dispatch (a release,
+# or ci-only by hand) is never cancelled: its group holds its own run id, so
+# it neither cancels nor replaces another run, and a newer dispatch cannot
+# replace one that is still queued.
 concurrency:
-  group: pipeline-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: pipeline-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   NODE_VERSION: 24
