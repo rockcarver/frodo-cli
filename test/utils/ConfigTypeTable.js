@@ -27,10 +27,15 @@ const {
  * user and a password), `world` (what the tenant holds, as the table
  * of the type understands it), `fake` (more options of the fake tenant), `files` (files put in the working directory before the run),
  * `dirs` (folders put there), `links` (a link made in the working directory to a file or a folder of `outside`), `outside` (files next
- * to the working directory, whose content after the run is in the snapshot), `chmod` (the mode of a file of the scenario), `env`
+ * to the working directory, whose content after the run is in the snapshot), `chmod` (the mode of a file or a folder of the scenario), `env`
  * (more environment variables), `unordered` (the requests are sorted: a push that writes more than one object sends them in the
  * order in which it read the files of a folder, which is the order of the file system) and `never` (patterns of requests that must
- * not be among the requests, whatever the snapshot says).
+ * not be among the requests, whatever the snapshot says) and `focus`, for a command that runs many steps of which a table pins one
+ * (`pull all`, `pull all-static`, `push all-static`): `focus: { step, requests, files, words }` keeps, in what a run did, only the
+ * requests that match `requests`, the files below the working directory whose path matches `files` (and the folders and the files that
+ * stayed as they were), and the blocks of printed lines that match `words` (a block is a line and the indented lines below it); all are
+ * regular expressions, written as text. The exit code, which is the one of every step, is replaced by whether the step named by `step` is
+ * among the steps that the summary lists as failed (`step failed`, otherwise `step ran`).
  *
  * No tenant, no secret, no master key, no terminal; the values that look like secrets are made up. A temporary HOME and working
  * directory keep it away from real profiles and files. Skipped on Windows: the CLI binary shim is a shell script.
@@ -81,7 +86,14 @@ function treeOf(root) {
       const full = path.join(current, entry.name);
       if (entry.isSymbolicLink()) result[path.relative(root, full)] = '<link>';
       else if (entry.isDirectory()) walk(full);
-      else result[path.relative(root, full)] = fs.readFileSync(full, 'utf8');
+      else {
+        try {
+          result[path.relative(root, full)] = fs.readFileSync(full, 'utf8');
+        } catch {
+          // a file whose mode a scenario took away
+          result[path.relative(root, full)] = '<unreadable>';
+        }
+      }
     }
   };
   walk(root);
@@ -127,9 +139,21 @@ export function defineTypeTable(title, scenarios, fakeOf) {
       work = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-table-work-'));
     });
 
+    /** Gives the owner back the right to list, write and remove what a scenario made read-only. */
+    const unlock = (folder) => {
+      if (!fs.existsSync(folder)) return;
+      for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+        const full = path.join(folder, entry.name);
+        if (entry.isSymbolicLink()) continue;
+        fs.chmodSync(full, entry.isDirectory() ? 0o755 : 0o644);
+        if (entry.isDirectory()) unlock(full);
+      }
+    };
+
     afterEach(() => {
       fakeAm?.stop();
       fakeAm = undefined;
+      unlock(work);
       fs.rmSync(home, { recursive: true, force: true });
       fs.rmSync(work, { recursive: true, force: true });
     });
@@ -209,6 +233,9 @@ export function defineTypeTable(title, scenarios, fakeOf) {
         child.once('error', reject);
         child.once('close', (code) => resolve({ code, stdout, stderr }));
       });
+      const focus = scenario.focus;
+      const focused = (key, text) =>
+        !focus?.[key] || new RegExp(focus[key], 'u').test(text);
       const sent = readRequests(record)
         .filter(({ url }) => !LOGIN.test(url))
         .map(({ method, url, body }) => ({
@@ -222,11 +249,13 @@ export function defineTypeTable(title, scenarios, fakeOf) {
       if (scenario.unordered) sent.sort((a, b) => a.line.localeCompare(b.line));
       const after = treeOf(work);
       const emptyFolders = emptyFoldersOf(work).filter(
-        (folder) => !foldersBefore.includes(folder)
+        (folder) => !foldersBefore.includes(folder) && focused('files', folder)
       );
       // what the run wrote or changed, not what the scenario put there
       const files = Object.fromEntries(
-        Object.entries(after).filter(([file, text]) => before[file] !== text)
+        Object.entries(after).filter(
+          ([file, text]) => before[file] !== text && focused('files', file)
+        )
       );
       const scrub = (text) =>
         text
@@ -240,26 +269,45 @@ export function defineTypeTable(title, scenarios, fakeOf) {
           .join('<tmp>')
           .split(os.tmpdir())
           .join('<tmp>');
-      const lines = (text) =>
-        scrub(text)
+      const lines = (text) => {
+        const kept = scrub(text)
           .split('\n')
           .filter(
             (line) =>
               !/^$|ExperimentalWarning|trace-warnings|^Connected to|^Running frodo|^Logging in|^Warning:.*API version/.test(
                 line
               )
+          );
+        if (!focus?.words) return kept.join('\n');
+        // a block is a line that starts at the left and the lines below it that are indented
+        const blocks = [];
+        for (const line of kept) {
+          if (/^\s/.test(line) && blocks.length)
+            blocks[blocks.length - 1].push(line);
+          else blocks.push([line]);
+        }
+        return blocks
+          .filter(
+            (block) =>
+              !/^\d+ of \d+ steps? failed:/.test(block[0]) &&
+              new RegExp(focus.words, 'iu').test(block.join('\n'))
           )
+          .flat()
           .join('\n');
+      };
+      const shown = sent.filter(({ line }) => focused('requests', line));
       return {
-        code: result.code,
-        requests: sent.map(({ line }) => line),
-        bodies: sent
+        code: focus?.step
+          ? `${focus.step} ${new RegExp(`^  - ${focus.step}$`, 'm').test(result.stderr) ? 'failed' : 'ran'}`
+          : result.code,
+        requests: shown.map(({ line }) => line),
+        bodies: shown
           .filter(({ body }) => body !== undefined)
           .map(({ line, body }) => ({ [line]: body })),
         files,
         emptyFolders,
         untouched: Object.keys(before).filter(
-          (file) => after[file] === before[file]
+          (file) => after[file] === before[file] && focused('files', file)
         ),
         // what a run left of the files that a scenario put next to the working directory
         ...(scenario.outside
@@ -267,7 +315,9 @@ export function defineTypeTable(title, scenarios, fakeOf) {
               outside: Object.fromEntries(
                 Object.keys(scenario.outside).map((file) => [
                   file,
-                  fs.readFileSync(path.join(home, file), 'utf8'),
+                  fs.existsSync(path.join(home, file))
+                    ? fs.readFileSync(path.join(home, file), 'utf8')
+                    : '<removed>',
                 ])
               ),
             }
