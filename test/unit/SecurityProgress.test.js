@@ -342,6 +342,17 @@ describe('at a terminal', () => {
       expect(shown.at(-1)).toMatch(/^Scanning \/x+\.\.\.$/);
     });
 
+    test('the first frame of the bar is cut for a very long first realm name, as the later ones are', async () => {
+      const long = { name: 'x'.repeat(500), parentPath: '/' };
+
+      await scanSecurity(everyRealm([long, bravo]));
+
+      expect(createProgressIndicator.mock.calls[0][2]).toBe(
+        `Scanning /${'x'.repeat(127)}...`
+      );
+      expect(updates()[0][1]).toBe(`Scanning /${'x'.repeat(127)}...`);
+    });
+
     test.each([
       ['a sparse list', () => [alpha, , charlie]],
       [
