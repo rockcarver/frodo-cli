@@ -5,7 +5,7 @@
 // related repository that names a secret, the issue worker may create issues
 // there and the related-repo closer may comment, label and close there, with
 // that secret. Reads the compiled .lock.yml of the issue worker and the text of
-// the closer's plain workflow, because they are what runs.
+// the entry workflow, which holds the closer as a job, because they are what runs.
 // It cannot tell whether the secret exists or what the token may do; that is a
 // manual check (docs/deployment.md).
 //
@@ -116,9 +116,10 @@ export const REQUIREMENTS = [{ file: 'issue-worker.lock.yml', outputs: ['create_
 
 /**
  * The plain workflow that writes to a related repository with the environment the updater generates
- * (`CROSS_REPO` and `CROSS_REPO_TOKEN`, from the `# concierge:cross-repo-env` marker).
+ * (`CROSS_REPO` and `CROSS_REPO_TOKEN`, from the `# concierge:cross-repo-env` marker): the entry workflow, whose jobs `related-repo-closer`,
+ * `route-back` and `spawn-work-items` carry the marker, and the updater writes the same lines into each.
  */
-export const CLOSER = 'related-repo-closer.yml';
+export const CLOSER = 'issue-concierge.yml';
 // Both spellings. The delivered workflow keeps the older one until every deployment's updater reads both; a pull request that
 // installed a closer with either line still in it came from an updater that does not know the marker.
 const CLOSER_MARKERS = ['# issue-concierge:cross-repo-env', '# concierge:cross-repo-env'];
@@ -155,9 +156,9 @@ export function checkDecisions(isDirectory) {
   ];
 }
 
-/** Extract the compiled safe-outputs configuration from a .lock.yml, or null. */
-export function readSafeOutputsConfig(lockText) {
-  const m = String(lockText || '').match(/GH_AW_SAFE_OUTPUTS_CONFIG:\s*("(?:\\.|[^"\\])*")/);
+/** The JSON that a compiled lock keeps as a quoted string in `NAME: "..."`, parsed; null when the line is absent or unreadable. */
+function readLockJson(lockText, name) {
+  const m = String(lockText || '').match(new RegExp(`${name}:\\s*("(?:\\\\.|[^"\\\\])*")`));
   if (!m) return null;
   try {
     return JSON.parse(JSON.parse(m[1]));
@@ -165,6 +166,25 @@ export function readSafeOutputsConfig(lockText) {
     return null;
   }
 }
+
+/** Extract the compiled safe-outputs configuration from a .lock.yml, or null. */
+export function readSafeOutputsConfig(lockText) {
+  return readLockJson(lockText, 'GH_AW_SAFE_OUTPUTS_CONFIG');
+}
+
+const HANDLER_CONFIG = 'GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG';
+
+/**
+ * Extract the safe-output handler configuration from a .lock.yml, or null. The handlers are what run the safe outputs, and from
+ * gh-aw v1.2 they are the only place that keeps a safe output's `github-token`, as `${{ secrets.NAME }}`; before v1.2 the
+ * token was also in the safe-outputs configuration, as `${GH_AW_SECRET_NAME}`.
+ */
+export function readHandlerConfig(lockText) {
+  return readLockJson(lockText, HANDLER_CONFIG);
+}
+
+/** Whether a .lock.yml has the handler configuration at all, readable or not. */
+const hasHandlerConfig = (lockText) => new RegExp(`^\\s*${HANDLER_CONFIG}:`, 'm').test(String(lockText || ''));
 
 /** The value of `NAME: value` in a workflow's text, or undefined. */
 const envValue = (text, name) => text.match(new RegExp(`^\\s*${name}:\\s*(.+?)\\s*$`, 'm'))?.[1];
@@ -180,11 +200,18 @@ export function checkDeployment(relatedText, locks) {
   const { related } = parseRelatedRepos(relatedText);
   const mentioned = new Set(related.map((r) => r.repo));
   const configs = {};
+  const handlers = {}; // per lock: the handler configuration, or null when the lock has none (before gh-aw v1.2) or it is unreadable
+  const unreadableHandlers = new Set();
 
   for (const { file } of REQUIREMENTS) {
     if (!(file in locks)) continue;
     configs[file] = readSafeOutputsConfig(locks[file]);
     if (!configs[file]) errors.push(`${file}: cannot read the compiled safe-outputs configuration; run gh aw compile`);
+    handlers[file] = readHandlerConfig(locks[file]);
+    if (!handlers[file] && hasHandlerConfig(locks[file])) {
+      unreadableHandlers.add(file);
+      errors.push(`${file}: cannot read the compiled safe-output handler configuration; run gh aw compile`);
+    }
   }
 
   for (const rel of related) {
@@ -214,7 +241,6 @@ export function checkDeployment(relatedText, locks) {
         }
       }
     }
-    const token = '${GH_AW_SECRET_' + rel.secret + '}';
     for (const { file, outputs } of REQUIREMENTS) {
       if (!(file in locks)) {
         errors.push(`${file}: not found; ${rel.repo} needs it`);
@@ -234,7 +260,13 @@ export function checkDeployment(relatedText, locks) {
             `${file}: ${name} does not allow ${rel.repo}; add allowed-repos: ["${rel.repo}"] and recompile (without it the safe output only targets this repository)`
           );
         }
-        if (out['github-token'] !== token) {
+        if (unreadableHandlers.has(file)) continue; // already reported: the token cannot be read
+        // The token is where the handlers read it: their configuration when the lock has one (gh-aw v1.2 and later keep it nowhere
+        // else), the safe-outputs configuration before that.
+        const handler = handlers[file];
+        const found = handler ? handler[output]?.['github-token'] : out['github-token'];
+        const token = handler ? `\${{ secrets.${rel.secret} }}` : '${GH_AW_SECRET_' + rel.secret + '}';
+        if (found !== token) {
           errors.push(
             `${file}: ${name} does not use the secret ${rel.secret}; set github-token: \${{ secrets.${rel.secret} }} and recompile`
           );
