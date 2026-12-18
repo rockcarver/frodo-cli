@@ -62,6 +62,20 @@ The workflow runs on:
 
 All releases are manual. There is no PR-label-based release-type logic.
 
+**Superseded runs.** The `concurrency` block of `pipeline.yml` cancels a run
+that a newer one has made obsolete: a new push to a pull request (a Dependabot
+rebase too) cancels the run that is still going for the same ref, and so does a
+new push to `main`. The one cost: a cancelled run for commit A on `main` leaves
+A without a green check of its own. The newer run is for B, which contains A,
+and it checks everything that A's run would have checked, so that is the run
+to read. A push that starts no run (only files that the push trigger ignores)
+cancels nothing. A `workflow_dispatch` run, a release or a `ci-only` run by
+hand, is never cancelled and cancels nothing: its group holds its own run id,
+so a second dispatch neither waits for it nor replaces it while it is queued.
+The group is `pipeline-<event>-<ref>`, and for a dispatch
+`pipeline-workflow_dispatch-<run id>`; `test/unit/PipelineClassification.test.js`
+fills in both lines for the three events.
+
 ### Branch protection
 
 The `main-branch-protection` ruleset requires three checks before anything
