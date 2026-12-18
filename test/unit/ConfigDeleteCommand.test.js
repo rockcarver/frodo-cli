@@ -762,6 +762,15 @@ describe('--reset: what is refused, and what a good use does', () => {
     expect({ ...withIt.planRequest, dryRun: false }).toEqual(withIt.runRequest);
   });
 
+  test.each([['yes'], [1], ['true'], [{}], [[true]]])(
+    'a --reset that is %j and not true is no --reset: the request does not reset',
+    async (reset) => {
+      const { runRequest } = await bothReset({ all: true, reset });
+
+      expect(runRequest.reset).toBe(false);
+    }
+  );
+
   test('the footer of the question has --reset, so that a copy resets what the plan shows', async () => {
     const { typed } = await bothReset({ all: true, reset: true });
 
