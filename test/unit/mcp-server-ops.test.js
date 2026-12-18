@@ -5860,8 +5860,8 @@ describe('every tool of the MCP server writes its result through the scrub, with
   const CALLER_KEY = 'MARKER-CALLERKEY-0000001';
   const TOOLS = [
     'frodo_discover',
-    'frodo_find_skills',
-    'frodo_describe_skill',
+    'frodo_find_capabilities',
+    'frodo_describe_capability',
     'frodo_dispatch',
     'frodo_dispatch_read_only',
     'frodo_other',
@@ -6354,11 +6354,11 @@ describe('buildSuccessResult: the inline limit of the transport and what a repla
       expect(warning).not.toContain('pageOffset');
     });
 
-    test('asks for a smaller limit when the tool is frodo_find_skills, and does not mention pageSize', () => {
+    test('asks for a smaller limit when the tool is frodo_find_capabilities, and does not mention pageSize', () => {
       const { warning } = JSON.parse(
         textOf(
           resultOfSize(INLINE_LIMIT_BYTES + 1, {
-            toolName: 'frodo_find_skills',
+            toolName: 'frodo_find_capabilities',
             metadata: {},
           })
         )
@@ -6642,7 +6642,7 @@ describe('frodo_discover: what it says about the server that answers it', () => 
     data: {
       activeTarget: { host: HOST, profile: 'all' },
       activeDeploymentType: 'cloud',
-      skillCount: 12,
+      capabilityCount: 12,
     },
   });
   const authInfo = {
@@ -6666,8 +6666,8 @@ describe('frodo_discover: what it says about the server that answers it', () => 
       listTools: () =>
         [
           'frodo_discover',
-          'frodo_find_skills',
-          'frodo_describe_skill',
+          'frodo_find_capabilities',
+          'frodo_describe_capability',
           'frodo_dispatch_read_only',
           'frodo_dispatch',
         ].map((name) => ({ name, description: name })),
@@ -6728,7 +6728,7 @@ describe('frodo_discover: what it says about the server that answers it', () => 
         'authMode',
         'activeTarget',
         'activeDeploymentType',
-        'skillCount',
+        'capabilityCount',
       ]);
       expect(parsed.data.activeTarget).toEqual({
         host: HOST,
@@ -7038,8 +7038,8 @@ describe('frodo_discover: what it says about the server that answers it', () => 
   });
 
   test.each([
-    'frodo_find_skills',
-    'frodo_describe_skill',
+    'frodo_find_capabilities',
+    'frodo_describe_capability',
     'frodo_dispatch_read_only',
     'frodo_dispatch',
   ])('says nothing of the sort in the result of %s', async (name) => {

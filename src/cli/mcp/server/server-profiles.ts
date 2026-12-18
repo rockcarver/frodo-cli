@@ -20,7 +20,7 @@ export default function setup() {
         ) +
         `  Compare profiles with skill listing:\n` +
         c.command(
-          `  $ frodo mcp server skills --profile journey-dev --limit 25\n`
+          `  $ frodo mcp server capabilities --profile journey-dev --limit 25\n`
         )
     )
     .withStability('experimental');

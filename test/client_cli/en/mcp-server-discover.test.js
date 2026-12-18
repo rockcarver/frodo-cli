@@ -284,7 +284,7 @@ test('the other tools do not carry it, and the instructions say that the credent
     },
     async (c) => {
       const answer = await c.callTool({
-        name: 'frodo_find_skills',
+        name: 'frodo_find_capabilities',
         arguments: {
           query: 'read journey',
           limit: 1,

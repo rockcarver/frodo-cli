@@ -16,7 +16,7 @@ type McpProfileName =
   | 'managed-objects'
   | 'self-service';
 
-type McpSkillsOptions = {
+type McpCapabilitiesOptions = {
   policy: McpPolicyPreset;
   profile: McpProfileName;
   includeDomains?: string[];
@@ -43,7 +43,7 @@ type McpSkillsOptions = {
  * Shows the policy-filtered skill inventory in CLI-native form.
  */
 export default function setup() {
-  const program = new FrodoStubCommand('skills')
+  const program = new FrodoStubCommand('capabilities')
     .description(
       'Explore MCP skills using CLI-native filters (without MCP transport).'
     )
@@ -120,23 +120,23 @@ export default function setup() {
       'after',
       `Usage Examples:\n` +
         `  Show skills for default policy/profile:\n` +
-        c.command(`  $ frodo mcp server skills\n`) +
+        c.command(`  $ frodo mcp server capabilities\n`) +
         `  Show read-only skills for authentication profile:\n` +
         c.command(
-          `  $ frodo mcp server skills --policy read-only --profile authentication\n`
+          `  $ frodo mcp server capabilities --policy read-only --profile authentication\n`
         ) +
         `  Show mutating authn.journey skills only:\n` +
         c.command(
-          `  $ frodo mcp server skills --domain authn --object-type Journey --operation-type update\n`
+          `  $ frodo mcp server capabilities --domain authn --object-type Journey --operation-type update\n`
         ) +
         `  Export filtered skills as JSON:\n` +
         c.command(
-          `  $ frodo mcp server skills --policy admin --include-domains authn idm --limit 200 --json\n`
+          `  $ frodo mcp server capabilities --policy admin --include-domains authn idm --limit 200 --json\n`
         )
     );
 
   program.action((options) => {
-    const opts = options as McpSkillsOptions;
+    const opts = options as McpCapabilitiesOptions;
     const policySelection = resolvePolicySelection(opts.policy);
     const service = frodo.mcp.createService({
       profileName: opts.profile,
@@ -166,7 +166,7 @@ export default function setup() {
     const parsedLimit = Number.parseInt(opts.limit || '50', 10);
     const effectiveLimit =
       Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 50;
-    const limitedSkills = skills.slice(0, effectiveLimit);
+    const limitedCapabilities = skills.slice(0, effectiveLimit);
 
     if (opts.json) {
       printMessage(
@@ -176,7 +176,7 @@ export default function setup() {
             policy: service.policy.name,
             totalFiltered: skills.length,
             limit: effectiveLimit,
-            skills: limitedSkills,
+            skills: limitedCapabilities,
           },
           null,
           2
@@ -190,9 +190,9 @@ export default function setup() {
     printMessage(`  Profile: ${opts.profile}`);
     printMessage(`  Policy: ${service.policy.name}`);
     printMessage(`  Filtered matches: ${skills.length}`);
-    printMessage(`  Showing: ${limitedSkills.length}`);
+    printMessage(`  Showing: ${limitedCapabilities.length}`);
 
-    for (const entry of limitedSkills) {
+    for (const entry of limitedCapabilities) {
       printMessage(
         `- ${entry.id} | ${entry.operationType} | ${entry.domain}.${entry.objectType}`
       );

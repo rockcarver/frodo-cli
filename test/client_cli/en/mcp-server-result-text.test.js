@@ -96,7 +96,7 @@ function callWithFailingRequests(connected, journeyId) {
   return connected.callTool({
     name: 'frodo_dispatch',
     arguments: {
-      skillId: 'authn.journey.deleteJourney',
+      capabilityId: 'authn.journey.deleteJourney',
       namedArgs: {
         journeyId,
         options: { deep: true, verbose: false, progress: false },
@@ -314,7 +314,7 @@ function readEntity(connected, entityId) {
   return connected.callTool({
     name: 'frodo_dispatch_read_only',
     arguments: {
-      skillId: 'idm.config.readConfigEntity',
+      capabilityId: 'idm.config.readConfigEntity',
       namedArgs: { entityId },
     },
   });

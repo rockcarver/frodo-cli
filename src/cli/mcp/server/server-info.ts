@@ -159,7 +159,7 @@ export default function setup() {
       service: {
         policy: service.policy.name,
         profile: opts.profile,
-        skillCounts: {
+        capabilityCounts: {
           inventory: inventoryCapabilityCount,
           active: service.capabilities.length,
           special: {
@@ -206,9 +206,9 @@ export default function setup() {
     printMessage(`  Active profile: ${info.service.profile}`);
     printMessage(`  Active policy: ${info.service.policy}`);
     printMessage(
-      `  Active skills: ${info.service.skillCounts.active} (total: ${info.service.skillCounts.inventory})`
+      `  Active skills: ${info.service.capabilityCounts.active} (total: ${info.service.capabilityCounts.inventory})`
     );
-    const special = info.service.skillCounts.special;
+    const special = info.service.capabilityCounts.special;
     const riskBreakdown = Object.entries(special.activeByRiskClass)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([riskClass, count]) => `${count} ${riskClass}`)

@@ -672,7 +672,7 @@ export default function setup() {
           canonical: service.manifest.canonicalTools?.length ?? 0,
           discovery: 1,
         },
-        skillCount: service.manifest.backingDescriptorCount,
+        capabilityCount: service.manifest.backingDescriptorCount,
         // Present only when the person who started the server switched the ESV
         // placeholder guard off (--allow-unresolved-esv)
         ...(opts.allowUnresolvedEsv ? { allowUnresolvedEsv: true } : {}),
@@ -830,7 +830,7 @@ type StartupSummary = {
   host?: string;
   deploymentType: string;
   toolCounts: { total: number; canonical: number; discovery: number };
-  skillCount: number;
+  capabilityCount: number;
   importExportExposed: { export: boolean; import: boolean };
   // Present only with --allow-unresolved-esv: the tools of this server can
   // write script text that names an ESV that does not exist (core 0030).
@@ -901,7 +901,7 @@ function formatStartupMessages(summary: StartupSummary): string[] {
         ]
       : []),
     `Tools: ${summary.toolCounts.total} total (${summary.toolCounts.canonical} canonical, ${summary.toolCounts.discovery} discovery)`,
-    `Backing skills: ${summary.skillCount}`,
+    `Backing skills: ${summary.capabilityCount}`,
     `Import/export exposed: export=${summary.importExportExposed.export}, import=${summary.importExportExposed.import}`,
     ...(summary.allowUnresolvedEsv
       ? [

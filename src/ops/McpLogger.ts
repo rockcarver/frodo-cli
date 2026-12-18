@@ -152,7 +152,7 @@ function formatMessage(event: string, message: string): string {
 function formatTraceSummary(event: McpToolRuntimeTraceEvent): string {
   const fields = [
     `tool=${event.toolName}`,
-    event.descriptorId && `skill=${event.descriptorId}`,
+    event.descriptorId && `capability=${event.descriptorId}`,
     event.deploymentType && `deployment=${event.deploymentType}`,
     formatDiscoveryCriteria(event.criteria),
     event.candidateCount !== undefined && `candidates=${event.candidateCount}`,
@@ -161,7 +161,7 @@ function formatTraceSummary(event: McpToolRuntimeTraceEvent): string {
       `topCandidates=[${event.topCandidates
         .map(
           (candidate) =>
-            `${candidate.skillId}(${candidate.routingStatus}${
+            `${candidate.capabilityId}(${candidate.routingStatus}${
               candidate.matchedObjectTypeCount !== undefined
                 ? `;matchedTypes=${candidate.matchedObjectTypeCount}`
                 : ''
@@ -187,8 +187,8 @@ function formatDiscoveryCriteria(
       `domain=${formatCriteriaValue(criteria.domain)}`,
     criteria.objectType !== undefined &&
       `objectType=${formatCriteriaValue(criteria.objectType)}`,
-    criteria.skillIdPrefix !== undefined &&
-      `skillIdPrefix=${formatCriteriaValue(criteria.skillIdPrefix)}`,
+    criteria.capabilityIdPrefix !== undefined &&
+      `capabilityIdPrefix=${formatCriteriaValue(criteria.capabilityIdPrefix)}`,
     criteria.operationTypes?.length &&
       `operations=${formatCriteriaList(criteria.operationTypes)}`,
     criteria.riskClasses?.length &&
