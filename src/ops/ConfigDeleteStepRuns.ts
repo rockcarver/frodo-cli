@@ -65,6 +65,8 @@ export type StepContext = {
   stillThere: ReadonlySet<string>;
   /** The identities that the run logs in as: a step that lists the objects that can be one leaves them alone. */
   self: SelfIdentity[];
+  /** True when `--reset` is on and the step resets a settings type as well as it deletes (the step `cors` returns the IDM CORS filter to its default). */
+  deep: boolean;
 };
 
 /**
@@ -198,8 +200,8 @@ export const STEP_RUNS: Record<string, StepRun> = {
     deleteLocales(undefined, dryRun, allowFailures),
   'terms-and-conditions': ({ dryRun, allowFailures }) =>
     deleteTermsAndConditions(undefined, dryRun, allowFailures),
-  cors: ({ dryRun, allowFailures }) =>
-    deleteCors(undefined, dryRun, allowFailures, {}),
+  cors: ({ dryRun, allowFailures, deep }) =>
+    deleteCors(undefined, dryRun, allowFailures, { deep: deep === true }),
   telemetry: ({ dryRun, allowFailures }) =>
     deleteLogExporters(undefined, undefined, dryRun, allowFailures),
   // the regular `role delete -a`: it keeps the internal system roles and says so; a role whose id is not a plain name is refused

@@ -449,7 +449,9 @@ export function baselineKeys(
   phase: StepPhase,
   data: Partial<Record<Deployment, Baseline>> = BASELINES
 ): Set<string> | undefined {
-  const baseline = data[deployment as Deployment];
+  const baseline = Object.hasOwn(data, deployment)
+    ? data[deployment as Deployment]
+    : undefined;
   if (!baseline) return undefined;
   return new Set(baseline.lists[step]?.[phase] ?? []);
 }
@@ -464,5 +466,8 @@ export function baselineOf(
   deployment: string,
   data: Partial<Record<Deployment, Baseline>> = BASELINES
 ): Baseline | undefined {
-  return data[deployment as Deployment];
+  // an own member only: a polluted `Object.prototype` has no baseline
+  return Object.hasOwn(data, deployment)
+    ? data[deployment as Deployment]
+    : undefined;
 }

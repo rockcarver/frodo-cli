@@ -6,6 +6,63 @@ import { DELETE_STEPS } from '../../src/ops/ConfigDeleteSteps.ts';
  * command deletes, and what no delete may touch.
  */
 
+/**
+ * The settings objects of the thirteen types that `frodo config delete --all --reset` can reset: one object of each
+ * type, with made-up values that are not the default of any type, so that a reset would have a reason to write each of
+ * them. The values stand for nothing (no value is taken from a recording or a tenant). A delete that has no `--reset`
+ * must leave every one of them as it is, and the tests of the plain run assert that.
+ * @returns {{ idmEntities: Record<string, object>, authnSettings: Record<string, object>, cookieDomains: object, contentSecurityPolicy: object }} the objects, by the options of `startFakeAm` that serve them (made again for every call: the fake changes what it is given)
+ */
+export function settingsData() {
+  return {
+    idmEntities: {
+      access: { _id: 'access', configs: [{ pattern: 'synthetic/*' }] },
+      audit: { _id: 'audit', eventTopics: { synthetic: true } },
+      authentication: { _id: 'authentication', rules: ['synthetic'] },
+      'external.email': { _id: 'external.email', host: 'mail.synthetic.test' },
+      'selfservice.kba': { _id: 'selfservice.kba', minimumAnswersToDefine: 9 },
+      'ui/configuration': {
+        _id: 'ui/configuration',
+        configuration: { synthetic: true },
+      },
+      'custom-config.metadata': {
+        _id: 'custom-config.metadata',
+        synthetic: true,
+      },
+      alphaOrgPrivileges: { _id: 'alphaOrgPrivileges', privileges: [] },
+      bravoOrgPrivileges: { _id: 'bravoOrgPrivileges', privileges: [] },
+      'fieldPolicy/alpha_user': {
+        _id: 'fieldPolicy/alpha_user',
+        policies: [{ synthetic: 'alpha' }],
+      },
+      'fieldPolicy/bravo_user': {
+        _id: 'fieldPolicy/bravo_user',
+        policies: [{ synthetic: 'bravo' }],
+      },
+    },
+    authnSettings: {
+      alpha: { _id: '', core: { adminAuthModule: 'synthetic' } },
+      bravo: { _id: '', core: { adminAuthModule: 'synthetic' } },
+    },
+    cookieDomains: { domains: ['synthetic.example.test'] },
+    contentSecurityPolicy: {
+      enforced: { active: true, synthetic: 'enforced' },
+      'report-only': { active: false, synthetic: 'report-only' },
+    },
+  };
+}
+
+/** What a request that changes one of the settings objects of {@link settingsData} looks like in the log, by the address (a pattern for the `METHOD url` of the log). */
+export const SETTINGS_ADDRESSES = [
+  /\/openidm\/config\/(access|audit|authentication|external\.email|selfservice\.kba|custom-config\.metadata)( |$)/,
+  /\/openidm\/config\/ui\/configuration( |$)/,
+  /\/openidm\/config\/(alpha|bravo)OrgPrivileges( |$)/,
+  /\/openidm\/config\/fieldPolicy\/(alpha|bravo)_user( |$)/,
+  /\/realm-config\/authentication( |$)/,
+  /\/environment\/cookie-domains( |$)/,
+  /\/environment\/content-security-policy\//,
+];
+
 /** A named CORS configuration as the global CORS service lists it. */
 const corsConfiguration = (id) => ({
   _id: id,
@@ -45,6 +102,7 @@ export function tenantData({
     '/': [{ _id: 'cot-root', status: 'active', trustedProviders: [] }],
   },
 } = {}) {
+  const settings = settingsData();
   return {
     realms,
     emptyCollections: true,
@@ -120,7 +178,12 @@ export function tenantData({
     secrets: ['esv-a', 'esv-b'],
     variables: ['var-a'],
     telemetry: { otlp: [{ id: 'o1' }], splunk: [] },
+    // the settings objects of the thirteen types of --reset: a delete without it never touches them
+    authnSettings: settings.authnSettings,
+    cookieDomains: settings.cookieDomains,
+    contentSecurityPolicy: settings.contentSecurityPolicy,
     idmEntities: {
+      ...settings.idmEntities,
       'ui/themerealm': {
         _id: 'ui/themerealm',
         realm: {
