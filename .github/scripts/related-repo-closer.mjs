@@ -6,7 +6,9 @@
 //   - if the original's related-repos.md says that a release of ITS repository is needed before
 //     the fix reaches the reporter (`release.requires_consumer_release`), the original stays open
 //     and gets `waiting-for-release` and a comment;
-//   - otherwise it gets a comment and is closed.
+//   - otherwise it gets a comment and is closed;
+//   - but while a work item that Spawn Work Items created in the original's repository from this canonical issue is
+//     still open, the original gets one comment and nothing else: no label, no close (a hold, below).
 // Rules and the reasons for them: docs/multi-phase-design.md, "Split-repo routing"; record 0027.
 //
 // It used to be a model run. The model was given the closed issue and had to name the original in
@@ -22,6 +24,14 @@
 // a maintainer opened looked like a stranger's (frodo-lib#806, found on the first live run). The proof of the link
 // is what stops a forged one: a stranger's issue cannot make a comment from the harness name it.
 //
+// The hold. A maintainer who splits a plan runs Spawn Work Items (scripts/spawn-work-items.mjs), which creates a work item in
+// the original's repository and writes a comment on the canonical issue with the marker `<!-- spawn:child owner/repo#n -->`.
+// That work belongs to the original's repository and is not done when the canonical issue closes, so the closer reads those
+// markers (only in comments of the harness: a stranger's comment cannot hold an original), asks for each work item in the
+// original's repository whether it is open, and holds the original while one is. A work item that is closed counts as done, one
+// in another repository is not this original's work, and one that cannot be read is an error, so nothing is closed on a guess.
+// A hold has no event that ends it: when the work item closes, a maintainer closes the original or runs this handler again.
+//
 // Reads use the workflow token (public repositories only, like reporter-notify). Writes to the
 // other repository use CROSS_REPO_TOKEN, which the updater generates from related-repos.md into
 // the workflow (`# concierge:cross-repo-env`); without it nothing is written.
@@ -32,8 +42,8 @@
 // (scripts/resolution.mjs, record 0029). References like `#12` are qualified, because they name issues of this
 // repository and the original lives in another. Without a resolution the comments are the short ones.
 //
-// Install: copy workflows/related-repo-closer.yml to .github/workflows/related-repo-closer.yml and
-// scripts/related-repo-closer.mjs to .github/scripts/related-repo-closer.mjs. It imports
+// Install: the handler is the job `related-repo-closer` of workflows/issue-concierge.yml (installed once, as
+// .github/workflows/issue-concierge.yml); copy scripts/related-repo-closer.mjs to .github/scripts/related-repo-closer.mjs. It imports
 // dependency-watch.mjs, opt-out.mjs, reporter-notify.mjs (which imports janitor.mjs) and resolution.mjs, so install them too.
 // An issue that carries `no-auto-processing`, canonical or original, is left alone ("Opting an item out").
 import { execFileSync } from 'node:child_process';
@@ -51,6 +61,7 @@ const BOT = 'github-actions[bot]';
 const MAX_PAGES = 5;
 
 const lower = (s) => String(s || '').toLowerCase();
+const byHarness = (cm) => Boolean(cm.user) && cm.user.login === BOT && cm.user.type === 'Bot';
 
 /** Every comment of an issue (a few pages at most), or null when GitHub says no. */
 export function readComments(api, base) {
@@ -62,6 +73,22 @@ export function readComments(api, base) {
     if (r.data.length < 100) break;
   }
   return all;
+}
+
+/**
+ * The work items that Spawn Work Items created from an issue, read from the markers `<!-- spawn:child owner/repo#n -->` of
+ * its comments on that issue, in the order written: [{ repo, number, ref }]. It reads text and asks nothing about who wrote
+ * it: the caller passes the comments it believes (the closer only those of the harness; the spawner, which only wants not to
+ * create a work item twice, all of them).
+ */
+export function childMarkers(comments) {
+  const found = [];
+  for (const cm of comments || []) {
+    for (const m of String(cm.body || '').matchAll(/<!-- spawn:child ([\w.-]+\/[\w.-]+)#(\d+) -->/g)) {
+      found.push({ repo: m[1], number: Number(m[2]), ref: `${m[1]}#${m[2]}` });
+    }
+  }
+  return found;
 }
 
 /** The text of a file of a repository through the contents API, or { status } when it cannot be read. */
@@ -89,6 +116,15 @@ export function waitingComment(thisRepo, number, originalRepo, resolution = '') 
 export function closingComment(thisRepo, number, resolution = '') {
   const lead = `The work tracked in ${thisRepo}#${number} is complete.`;
   return `${resolution ? `${lead}\n\n${resolution}\n\nClosing this issue.` : `${lead} Closing this issue.`}\n\n${MARKER}closed ${thisRepo}#${number} -->`;
+}
+
+/**
+ * The comment of a hold: what is done, and what is still open in the original's own repository (`open` is a list of
+ * `owner/repo#n`). The marker names the closed issue, so a second run finds it. It carries no resolution: the one that
+ * ends the wait (the closing comment) does.
+ */
+export function holdComment(thisRepo, number, open) {
+  return `The work tracked in ${thisRepo}#${number} is complete. This issue stays open because work for this repository is still open in ${open.join(', ')}.\n\n${MARKER}hold ${thisRepo}#${number} -->`;
 }
 
 /**
@@ -170,6 +206,37 @@ export function verifyOriginal(issue, ctx, { allowOptedOut = false } = {}) {
 }
 
 /**
+ * The work items that Spawn Work Items created from the canonical issue in the original's repository and that are still open,
+ * as { open: ['owner/repo#n', ...] }, or { error } when one cannot be told. The markers are read only from comments of the
+ * harness (a stranger can write the text of a marker), and only those that name the original's repository count: a work item
+ * in another repository is not this original's work. A work item that is closed counts as done, whatever it was closed as.
+ * What cannot be read, or is not an issue, or has no state, is an error: the original is not closed, and not held, on a guess.
+ */
+export function openFollowUps(issue, original, ctx) {
+  const thisRef = `${ctx.thisRepo}#${issue.number}`;
+  const comments = readComments(ctx.api, `repos/${ctx.thisRepo}/issues/${issue.number}`);
+  if (!comments) return { error: `the comments of ${thisRef} could not be read, so whether work is still open in ${original.repo} is unknown` };
+  const children = new Map();
+  for (const c of childMarkers(comments.filter(byHarness))) {
+    if (lower(c.repo) === lower(original.repo)) children.set(c.number, c);
+  }
+  const open = [];
+  for (const { number } of children.values()) {
+    const ref = `${original.repo}#${number}`;
+    const r = ctx.api(`repos/${original.repo}/issues/${number}`);
+    if (!r || r.status !== 200 || !r.data) {
+      return { error: `${ref}, a work item spawned from ${thisRef}, could not be read (HTTP ${r ? r.status : 0}), so whether work is still open in ${original.repo} is unknown` };
+    }
+    if (r.data.pull_request) return { error: `${ref}, named as a work item spawned from ${thisRef}, is a pull request` };
+    if (r.data.state !== 'open' && r.data.state !== 'closed') {
+      return { error: `${ref}, a work item spawned from ${thisRef}, has no state (${String(r.data.state)}), so whether work is still open in ${original.repo} is unknown` };
+    }
+    if (r.data.state === 'open') open.push(ref);
+  }
+  return { open };
+}
+
+/**
  * Decide what to do about a closed canonical issue. `issue` is the closed issue (this repository),
  * `ctx.thisRepo` is `owner/repo`, `ctx.relatedRepo` is the related repository the updater generated
  * (or empty), `ctx.api(path)` is a read-only GitHub GET returning { status, data } and never throws.
@@ -177,7 +244,8 @@ export function verifyOriginal(issue, ctx, { allowOptedOut = false } = {}) {
  *   { action: 'skip', reason }                   nothing to do, and nothing wrong
  *   { action: 'error', reason }                  something that should be looked at; nothing was changed
  *   { action: 'waiting' | 'close', original, comments, labelled } what to do to the original
- * where `original` is { repo, number, labels, data } and `comments` its comments.
+ *   { action: 'hold', original, open }           work is still open in the original's repository: one comment, nothing else
+ * where `original` is { repo, number, labels, data } and `comments` its comments; `open` lists the work items still open (`owner/repo#n`).
  */
 export function decide(issue, ctx) {
   const skip = (reason) => ({ action: 'skip', reason });
@@ -207,6 +275,11 @@ export function decide(issue, ctx) {
   const entry = parseRelatedRepos(cfg.text).related.find((r) => lower(r.repo) === lower(ctx.thisRepo));
   if (!entry) return skip(`related-repos.md of ${original.repo} does not list ${ctx.thisRepo}`);
 
+  // Work that belongs to the original's repository and is not done holds the original, whatever the file says about a release.
+  const followUps = openFollowUps(issue, original, ctx);
+  if (followUps.error) return error(followUps.error);
+  if (followUps.open.length > 0) return { action: 'hold', original, open: followUps.open };
+
   return { action: entry.requiresConsumerRelease ? 'waiting' : 'close', original };
 }
 
@@ -227,6 +300,12 @@ export function apply(verdict, issue, ctx) {
     }
     if (!posted('waiting')) {
       if (!ctx.dryRun) ctx.comment(original.repo, original.number, waitingComment(ctx.thisRepo, issue.number, original.repo, ctx.resolution));
+      did.push(`commented on ${original.ref}`);
+    }
+  } else if (verdict.action === 'hold') {
+    // Nothing else: the original is not labelled and not closed, so the release closer never sees it as waiting.
+    if (!posted('hold')) {
+      if (!ctx.dryRun) ctx.comment(original.repo, original.number, holdComment(ctx.thisRepo, issue.number, verdict.open));
       did.push(`commented on ${original.ref}`);
     }
   } else {
@@ -294,15 +373,19 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     console.log(`::error::#${number}: ${verdict.reason}. Nothing changed.`);
     return 1;
   }
-  const found = await resolutionFor(issue.data, ctx);
-  if (found.error) {
-    console.log(`::error::#${number}: ${found.error}, so what to tell the original is unknown. Nothing changed.`);
-    return 1;
+  // A hold says no word of the resolution, so it does not ask for it.
+  if (verdict.action !== 'hold') {
+    const found = await resolutionFor(issue.data, ctx);
+    if (found.error) {
+      console.log(`::error::#${number}: ${found.error}, so what to tell the original is unknown. Nothing changed.`);
+      return 1;
+    }
+    ctx.resolution = found.text;
   }
-  ctx.resolution = found.text;
   try {
     const did = apply(verdict, issue.data, ctx);
-    console.log(`#${number}: ${verdict.action === 'waiting' ? 'waits for a release' : 'closes the original'}${dryRun ? ' (dry run, nothing written)' : ''}: ${did.join(', ') || 'already done'}`);
+    const what = { waiting: 'waits for a release', hold: `holds the original while ${(verdict.open || []).join(', ')} stays open`, close: 'closes the original' }[verdict.action];
+    console.log(`#${number}: ${what}${dryRun ? ' (dry run, nothing written)' : ''}: ${did.join(', ') || 'already done'}`);
     return 0;
   } catch (e) {
     console.log(`::error::#${number}: ${String((e.stderr || e.message || e)).trim().split('\n')[0]}`);

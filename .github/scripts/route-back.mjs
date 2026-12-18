@@ -27,8 +27,8 @@
 // updater generates from related-repos.md into the workflow (`# concierge:cross-repo-env`); writes to the canonical
 // issue use the workflow token.
 //
-// Install: copy workflows/route-back.yml to .github/workflows/route-back.yml and scripts/route-back.mjs to
-// .github/scripts/route-back.mjs. It imports related-repo-closer.mjs (which imports dependency-watch.mjs, opt-out.mjs,
+// Install: the handler is the job `route-back` of workflows/issue-concierge.yml (installed once, as
+// .github/workflows/issue-concierge.yml); copy scripts/route-back.mjs to .github/scripts/route-back.mjs. It imports related-repo-closer.mjs (which imports dependency-watch.mjs, opt-out.mjs,
 // reporter-notify.mjs and resolution.mjs), so install them too. An issue that carries `no-auto-processing` is left alone.
 import { execFileSync } from 'node:child_process';
 import { isOptedOut, labelNames, optedOutReason } from './opt-out.mjs';
