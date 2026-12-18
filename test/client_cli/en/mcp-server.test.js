@@ -108,6 +108,8 @@ test("'mcp server info' prints the active server summary", async () => {
     );
     expect(stdout).toContain('  Active profile: all\n  Active policy: admin\n');
     expect(stdout).toMatch(/  Active capabilities: (\d+) \(total: \1\)\n/);
+    expect(stdout).toMatch(/  Active special capabilities: \d+ \(available: \d+\)/);
+    expect(stdout).not.toMatch(/skill/i);
     expect(stdout).toContain('  Active tools: 5 (4 canonical, 1 discovery)\n');
 
     const info = parseJsonOutput(
@@ -123,6 +125,9 @@ test("'mcp server info' prints the active server summary", async () => {
             '2024-10-07',
         ],
     });
+    // the counts are of capabilities, under the key that says so
+    expect(info.service.capabilityCounts.active).toBeGreaterThan(0);
+    expect(info.service).not.toHaveProperty('skillCounts');
 });
 
 test("'mcp server profiles' lists registered profiles", async () => {
@@ -165,6 +170,15 @@ test("'mcp server capabilities' applies profile, policy, and limit", async () =>
     expect(info.totalFiltered).toBeGreaterThan(0);
     expect(info.limit).toBe(1);
     expect(info.capabilities).toHaveLength(1);
+    expect(info).not.toHaveProperty('skills');
+    // the descriptor no longer carries the name of a tool of its own (frodo-lib 5.0.0-80)
+    expect(info.capabilities[0]).not.toHaveProperty('toolName');
+});
+
+test("'mcp server skills' is gone: the command was renamed without an alias", async () => {
+    await expect(runMcpCommand('skills')).rejects.toThrow(
+        /unknown command 'skills'/
+    );
 });
 
 test("'mcp server tools' preserves the canonical five-tool surface", async () => {
@@ -181,15 +195,14 @@ test("'mcp server tools' preserves the canonical five-tool surface", async () =>
 
     expect(info.policy).toBe('read-only');
     expect(info.total).toBe(5);
-    expect(info.tools.map((tool) => tool.name)).toEqual(
-        expect.arrayContaining([
-            'frodo_find_capabilities',
-            'frodo_describe_capability',
-            'frodo_dispatch_read_only',
-            'frodo_dispatch',
-            'frodo_discover',
-        ])
-    );
+    // exactly these five: an alias that keeps an old name would show here
+    expect(info.tools.map((tool) => tool.name).sort()).toEqual([
+        'frodo_describe_capability',
+        'frodo_discover',
+        'frodo_dispatch',
+        'frodo_dispatch_read_only',
+        'frodo_find_capabilities',
+    ]);
 });
 
 test("'mcp server start --oauth-forward-resource' is refused without the proxy legs it governs, and surfaces in the startup summary when wired", async () => {
@@ -232,6 +245,7 @@ test("'mcp server start --dry-run' validates service composition", async () => {
     expect(info.transport).toBe('stdio');
     expect(info.toolCounts).toEqual({ total: 5, canonical: 4, discovery: 1 });
     expect(info.capabilityCount).toBeGreaterThan(0);
+    expect(info).not.toHaveProperty('skillCount');
 });
 
 test("'mcp server start --profile' accepts every profile 'mcp server profiles' lists, and rejects frodo-lib's internal-only 'platform-admin'/'disabled' profiles", async () => {
