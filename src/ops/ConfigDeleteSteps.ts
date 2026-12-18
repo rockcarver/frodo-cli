@@ -8,8 +8,9 @@ import type { DeleteScope } from './ConfigDeleteScope';
 /**
  * The steps of `frodo config delete`, in the order they run: what names an
  * object is deleted before that object (holders before targets), the realms
- * first and then the configuration of the tenant, and the environment secrets
- * and variables last. The table says nothing about HOW a step deletes: that is
+ * first and then the configuration of the tenant, and the environment variables
+ * and secrets last (the secrets only when they are included). The table says
+ * nothing about HOW a step deletes: that is
  * `ConfigDeleteStepRuns.ts`, which composes the regular delete command of the
  * type. This file imports no library code, so a test can read the whole table.
  */
@@ -389,17 +390,35 @@ export const OUT_OF_SCOPE: Readonly<Record<string, string>> = {
     'managed object types hold the users: not covered until a baseline of the shipped types exists',
 };
 
-/** The steps that a run covers, in the order they run. */
+/**
+ * The steps that run only when their name is included (`--include <name>`): the
+ * values of the ESV secrets are deleted by the step `secrets`, and by it alone.
+ * A step that is not named here runs whenever the scope covers it.
+ */
+const STEPS_THAT_NEED_THEIR_NAME: ReadonlySet<string> = new Set(['secrets']);
+
+/**
+ * The steps that a run covers, in the order they run.
+ * @param {Deployment} deployment the deployment type
+ * @param {DeleteScope} scope what the scope words select
+ * @param {ReadonlySet<string>} include the names that were included (`--include`); without it the run leaves out every step that needs its name, which deletes less
+ * @returns {DeleteStep[]} the steps
+ */
 export function stepsFor(
   deployment: Deployment,
-  scope: DeleteScope
+  scope: DeleteScope,
+  include: ReadonlySet<string> = new Set<string>()
 ): DeleteStep[] {
-  return (deploymentMapDelete[deployment] ?? []).filter(
+  const steps = Object.hasOwn(deploymentMapDelete, deployment)
+    ? deploymentMapDelete[deployment]
+    : [];
+  return steps.filter(
     (step) =>
       (step.category === 'static'
         ? scope.includeStatic
         : scope.includeDynamic) &&
-      (step.phase === 'realm' ? scope.includeRealms : scope.includeGlobal)
+      (step.phase === 'realm' ? scope.includeRealms : scope.includeGlobal) &&
+      (!STEPS_THAT_NEED_THEIR_NAME.has(step.name) || include.has(step.name))
   );
 }
 
