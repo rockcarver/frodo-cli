@@ -336,8 +336,8 @@ titles and descriptions of what merged.
   fixture and over the real list of suites. Without `--shard` (`npm test`) the
   sequencer changes nothing.
 - **The timings file** `test/jest-timings.json` maps a suite (posix path from the
-  repository root) to seconds, for the suites of 2 seconds or more (343 of
-  1,343 in December 2026). It is a **hint, never a fact**: a wrong, old or
+  repository root) to seconds, for the suites of 2 seconds or more (357 of
+  1,409 on 18 December 2026). It is a **hint, never a fact**: a wrong, old or
   missing number costs balance, never correctness (a path that no longer exists
   is ignored, a file that cannot be read gives a warning and a split by file
   size). A suite that the file does not list is estimated at 1 second plus a
@@ -351,12 +351,10 @@ titles and descriptions of what merged.
   the file is. The quarter second is a choice, not a fit: it puts a large new
   suite ahead of the small ones, and it makes the printed loads (see "Reading
   the balance") larger than the suite time that a run measures. The file in
-  the repository was made by the recipe below from the Jest results of eight CI
-  runs of 9 and 10 December 2026 (five runs of the pull request that introduced
-  the shards, two runs of `main` after it was merged, one run of the pull request
-  that stopped tracking the build lock); its first
-  version, from five runs of 2 to 9 December on earlier code, listed 221 suites,
-  its second, from four runs of 9 December, 343.
+  the repository was made by the recipe below from the Jest results of four runs
+  of `main` on 18 December 2026 (357 suites); its earlier versions, from five
+  runs of 2 to 9 December on earlier code and from eight runs of 9 and 10
+  December, listed 221 and 343 suites.
 - **Refreshing it** is done by hand for now. A tool for it,
   `tools/update-test-timings.mjs`, is a follow-up: it does not exist yet.
   Use the median of **at least three runs**, never one: runners differ in
