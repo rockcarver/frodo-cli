@@ -54,6 +54,7 @@ export const INTERACTIVE_REACH: Record<AccessAreaId, InteractiveReach> = {
   governance: 'none',
   promotion: 'none',
   release: 'none',
+  feature: 'none',
   certificates: 'none',
   'custom-domains': 'none',
   'content-security-policy': 'none',
