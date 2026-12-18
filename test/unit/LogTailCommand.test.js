@@ -27,7 +27,7 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
   FRODO_LOG_NOISEFILTER_FILENAME: 'LoggingNoiseFilter.json',
   getNoiseFilters: () => [],
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: jest.fn(),
 }));
 jest.unstable_mockModule('../../src/ops/LogOps', () => ({

@@ -63,15 +63,15 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
     }
   },
 }));
-// the help of some commands colours its usage examples (src/utils/ColorTheme.ts reads the
+// the help of some commands colours its usage examples (src/utils/terminal/ColorTheme.ts reads the
 // library's terminal theme when it is imported, which this test's library mock does not have)
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
   printMessage,
 }));

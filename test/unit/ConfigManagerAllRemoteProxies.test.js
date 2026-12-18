@@ -49,7 +49,7 @@ for (const [, names, from] of imports) {
     exports[name] = jest.fn(async () => true);
     spies[name] = exports[name];
   }
-  if (from.endsWith('/utils/Console')) {
+  if (from.endsWith('/utils/terminal/Console')) {
     // the real OperationRun prints its summary through the console
     exports.printMessage = jest.fn();
     spies.printMessage = exports.printMessage;

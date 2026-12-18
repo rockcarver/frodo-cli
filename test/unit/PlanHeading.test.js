@@ -8,10 +8,10 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
  * `heading` rows) and by the terminal test that reads the question.
  */
 const printMessage = jest.fn();
-jest.unstable_mockModule('../../src/utils/Console', () => ({ printMessage }));
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({ printMessage }));
 
 const { PLAN_HEADING, planAfterHeading } =
-  await import('../../src/utils/PlanHeading.ts');
+  await import('../../src/utils/operation/PlanHeading.ts');
 
 beforeEach(() => {
   jest.resetAllMocks();

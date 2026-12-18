@@ -1,8 +1,8 @@
 import { describe, expect, test } from '@jest/globals';
-import { memoryFileSetReader } from '../../src/utils/MemoryFileSetReader.ts';
+import { memoryFileSetReader } from '../../src/utils/configtree/MemoryFileSetReader.ts';
 
 /**
- * The reader of a file set that holds its files in memory (src/utils/MemoryFileSetReader.ts). It keeps the contract of
+ * The reader of a file set that holds its files in memory (src/utils/configtree/MemoryFileSetReader.ts). It keeps the contract of
  * the library's `FileSetReader`: every path passes the library gate first, a directory exists when a file lies below it,
  * a listing gives the direct children in ordinal order, and a path that is not there gives `undefined`.
  */

@@ -42,7 +42,7 @@ export async function loadDeploymentMapAll(jest) {
     for (const name of names.split(',').map((n) => n.trim())) {
       exports[name] = jest.fn(async () => true);
     }
-    if (from.endsWith('/utils/Console')) {
+    if (from.endsWith('/utils/terminal/Console')) {
       exports.printMessage = jest.fn();
       // the reset phase of the runner writes the class of a failed writer to the debug output
       exports.debugMessage = jest.fn();

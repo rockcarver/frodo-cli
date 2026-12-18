@@ -1,7 +1,7 @@
 import { describe, expect, jest, test } from '@jest/globals';
 
 /**
- * `buildConditionFilterTreeOutput` (src/utils/Console.ts) draws the condition
+ * `buildConditionFilterTreeOutput` (src/utils/terminal/Console.ts) draws the condition
  * filter of an IGA scope as a tree for `frodo iga scope describe`. A literal on
  * either side of a condition is a value: `false` and `0` are values like any
  * other and are printed, they are not an empty side.
@@ -13,12 +13,12 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {},
 }));
 // every colour is the text itself
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
 const { buildConditionFilterTreeOutput } = await import(
-  '../../src/utils/Console.ts'
+  '../../src/utils/terminal/Console.ts'
 );
 
 const equals = (left, right) => ({ equals: { left, right } });

@@ -16,7 +16,7 @@ import {
  */
 const printed = [];
 const debugged = [];
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) => printed.push({ msg: String(error), type: 'error' }),
   debugMessage: (msg) => debugged.push(String(msg)),

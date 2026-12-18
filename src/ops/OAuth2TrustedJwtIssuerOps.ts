@@ -8,7 +8,10 @@ import {
   type OAuth2TrustedJwtIssuerImportData,
   type OAuth2TrustedJwtIssuerSkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { refuseListedId } from '../utils/ListedId';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -19,10 +22,7 @@ import {
   stopProgressIndicator,
   succeedSpinner,
   updateProgressIndicator,
-} from '../utils/Console';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 import { showTrustedJwtIssuerDeletePlan } from './OAuth2TrustedJwtIssuerConfigOps';
 import { unwrapInheritedSettings } from './utils/InheritedSettings';
 import { valueOf } from './utils/InheritedValue';

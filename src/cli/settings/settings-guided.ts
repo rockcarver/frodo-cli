@@ -1,10 +1,13 @@
 import { Option } from 'commander';
 import {
+  readSettings,
+  setGuidedMode,
+} from '../../utils/settings/SettingsStore';
+import {
   errorMessage,
   printMessage,
   successMessage,
-} from '../../utils/Console';
-import { readSettings, setGuidedMode } from '../../utils/SettingsStore';
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

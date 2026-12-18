@@ -1,7 +1,7 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { configManagerExportTelemetry } from '../../../configManagerOps/FrConfigTelemetryOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { verboseMessage } from '../../../utils/Console';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

@@ -7,7 +7,7 @@ import {
   importSecretStoresFromFile,
   importSecretStoresFromFiles,
 } from '../../ops/SecretStoreOps';
-import { printMessage, verboseMessage } from '../../utils/Console';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const {

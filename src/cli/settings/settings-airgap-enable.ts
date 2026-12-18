@@ -1,5 +1,5 @@
 import { enableAirGap } from '../../ops/AirGapOps';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

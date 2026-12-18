@@ -2,7 +2,7 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { describeAIAgent } from '../../ops/AgentOps.js';
 import { getTokens } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
 /**

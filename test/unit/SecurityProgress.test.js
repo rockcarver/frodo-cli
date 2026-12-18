@@ -20,11 +20,11 @@ import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 // through its real code on an injected source reader, the way `SecurityOps.test.js` does; the terminal itself is
 // in `SecurityProgressTerminal.test.js`.
 
-const realConsole = await import('../../src/utils/Console.ts');
+const realConsole = await import('../../src/utils/terminal/Console.ts');
 const createProgressIndicator = jest.fn();
 const updateProgressIndicator = jest.fn();
 const stopProgressIndicator = jest.fn();
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...realConsole,
   createProgressIndicator,
   updateProgressIndicator,

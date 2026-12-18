@@ -22,9 +22,9 @@ const root = path.resolve(
   '../..'
 );
 const MODULES = [
-  'src/utils/FsFileSetWriter.ts',
-  'src/utils/FsFileSetReader.ts',
-  'src/utils/FsFileSetRoot.ts',
+  'src/utils/configtree/FsFileSetWriter.ts',
+  'src/utils/configtree/FsFileSetReader.ts',
+  'src/utils/configtree/FsFileSetRoot.ts',
 ];
 
 /**
@@ -182,8 +182,8 @@ describe('the adapters of a file set stay what they are', () => {
   });
 
   test('both adapters call the gate of the library, frodo.utils.assertFileSetPath', () => {
-    expect(problemsOf(sources['src/utils/FsFileSetWriter.ts'], { needsGate: true })).toEqual([]);
-    expect(problemsOf(sources['src/utils/FsFileSetReader.ts'], { needsGate: true })).toEqual([]);
+    expect(problemsOf(sources['src/utils/configtree/FsFileSetWriter.ts'], { needsGate: true })).toEqual([]);
+    expect(problemsOf(sources['src/utils/configtree/FsFileSetReader.ts'], { needsGate: true })).toEqual([]);
   });
 
   test('the modules import what the package.json already has: node modules and the library, nothing else', () => {

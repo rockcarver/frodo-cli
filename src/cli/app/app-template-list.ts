@@ -3,9 +3,9 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { listApplicationTemplates } from '../../ops/ApplicationTemplateOps';
 import { getTokens } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console.js';
 import { positionalValue } from '../../utils/interactive/PositionalArgs';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 import { channelOption, templatesOption } from './app-template-options';
 

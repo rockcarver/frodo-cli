@@ -2,10 +2,10 @@ import { frodo } from '@rockcarver/frodo-lib';
 import * as s from '../../../help/SampleData';
 import { configManagerImportApplications } from '../../../ops/ApplicationConfigOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
+import { APPLICATION_KEY_SET_PUSH_SENTENCE } from '../../../utils/domain/PlaceholderValues';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
-import { APPLICATION_KEY_SET_PUSH_SENTENCE } from '../../../utils/PlaceholderValues';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

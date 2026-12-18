@@ -63,16 +63,16 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
     }
   },
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/TreeLayout', () => ({
+jest.unstable_mockModule('../../src/utils/settings/TreeLayout', () => ({
   TREE_LAYOUT_MARKER_FILE: 'frodo-config-manager.json',
 }));
 jest.unstable_mockModule('../../src/ops/ApplicationMigrateOps', () => ({

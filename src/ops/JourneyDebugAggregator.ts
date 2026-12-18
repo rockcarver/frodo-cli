@@ -81,7 +81,7 @@
  * an `AM-NODE-LOGIN-COMPLETED` event with no timeout data at all).
  */
 import { frodo, state, type LogEventSkeleton } from '@rockcarver/frodo-lib';
-import { isNotFoundError } from '../utils/ErrorCause';
+import { isNotFoundError } from '../utils/advice/ErrorCause';
 import {
   compactFailureReason,
   decodeHtmlEntities,

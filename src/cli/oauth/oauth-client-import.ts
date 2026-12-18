@@ -7,8 +7,8 @@ import {
   importOAuth2ClientsFromFile,
   importOAuth2ClientsFromFiles,
 } from '../../ops/OAuth2ClientOps';
-import c from '../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../utils/Console.js';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

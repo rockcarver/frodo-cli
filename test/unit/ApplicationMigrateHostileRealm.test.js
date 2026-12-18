@@ -51,22 +51,22 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 const consoleNames = [
   ...fs
     .readFileSync(
-      new URL('../../src/utils/Console.ts', import.meta.url),
+      new URL('../../src/utils/terminal/Console.ts', import.meta.url),
       'utf8'
     )
     .matchAll(/^export (?:async )?(?:function|const) (\w+)/gm),
 ].map((match) => match[1]);
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...Object.fromEntries(consoleNames.map((name) => [name, () => {}])),
   printError: (error, message) =>
     printed.push(`${message ?? ''} ${error?.message ?? error}`.trim()),
   printMessage: (message) => printed.push(String(message)),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 // the per-user settings are never read from the real home
-jest.unstable_mockModule('../../src/utils/SettingsStore', () => ({
+jest.unstable_mockModule('../../src/utils/settings/SettingsStore', () => ({
   CONFIG_MANAGER_APPLICATION_LAYOUTS: ['folders', 'kind-paths'],
   getConfigManagerApplicationLayout: () => 'folders',
 }));

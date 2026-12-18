@@ -1,6 +1,6 @@
 import { SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/server';
 import packageJson from '../../package.json' with { type: 'json' };
-import { getCliBuildTimestamp } from '../utils/Version';
+import { getCliBuildTimestamp } from '../utils/settings/Version';
 
 const MCP_LATEST_PROTOCOL_VERSION = '2026-07-28';
 

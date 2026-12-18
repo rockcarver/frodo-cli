@@ -22,20 +22,23 @@ import {
 } from '@rockcarver/frodo-lib';
 import sanitizeFilename from 'sanitize-filename';
 import packageJson from '../../package.json' with { type: 'json' };
-import c from '../utils/ColorTheme';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { fsFileSetWriter } from '../utils/configtree/FsFileSetWriter';
+import {
+  sameHost,
+  savedConnectionProfiles,
+} from '../utils/connection/SavedProfiles';
+import { terminalProgress } from '../utils/operation/TerminalProgress';
+import { OperationRun } from '../utils/OperationRun';
+import { printable, shownName } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createTable,
   printError,
   printMessage,
   verboseMessage,
   type MessageType,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { fsFileSetWriter } from '../utils/FsFileSetWriter';
-import { OperationRun } from '../utils/OperationRun';
-import { printable, shownName } from '../utils/PlainName';
-import { sameHost, savedConnectionProfiles } from '../utils/SavedProfiles';
-import { terminalProgress } from '../utils/TerminalProgress';
+} from '../utils/terminal/Console';
 import { wrapText } from '../utils/TextLayout';
 
 const { getFilePath } = frodo.utils;

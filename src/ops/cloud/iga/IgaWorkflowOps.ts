@@ -10,8 +10,9 @@ import {
   type WorkflowGroup,
   type WorkflowImportOptions,
 } from '@rockcarver/frodo-lib';
-import c from '../../../utils/ColorTheme';
 import { extractDataToFile, getExtractedData } from '../../../utils/Config';
+import { OperationRun } from '../../../utils/OperationRun';
+import c from '../../../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createProgressIndicator,
@@ -21,8 +22,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../../../utils/Console';
-import { OperationRun } from '../../../utils/OperationRun';
+} from '../../../utils/terminal/Console';
 import * as EmailTemplate from '../../EmailTemplateOps';
 import { isScriptExtracted } from '../../ScriptOps';
 import { errorHandler } from '../../utils/OpsUtils';

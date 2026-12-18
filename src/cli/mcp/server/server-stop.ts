@@ -5,8 +5,8 @@ import {
   removeMcpHttpLockfile,
   verifyMcpProcessIdentity,
 } from '../../../ops/McpServerLockfile.js';
-import c from '../../../utils/ColorTheme';
-import { printMessage } from '../../../utils/Console';
+import c from '../../../utils/terminal/ColorTheme';
+import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoStubCommand } from '../../FrodoCommand';
 
 type McpStopOptions = {

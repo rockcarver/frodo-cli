@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 
-// The progress indicator that long commands show on stderr (`src/utils/TerminalProgress.ts`): it is drawn only at
+// The progress indicator that long commands show on stderr (`src/utils/operation/TerminalProgress.ts`): it is drawn only at
 // a terminal and not under --verbose or --debug, and it goes through the progress functions of the console, which draw on stderr.
 // Those functions are stubs here; `JourneyValidateOutput.test.js` and `SecurityProgress.test.js` hold the
 // commands that use it, and the PTY tests hold what a terminal and a file really get.
@@ -15,14 +15,14 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: { getVerbose: () => verbose, getDebug: () => debug },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createProgressIndicator,
   updateProgressIndicator,
   stopProgressIndicator,
 }));
 
 const { terminalProgress } =
-  await import('../../src/utils/TerminalProgress.ts');
+  await import('../../src/utils/operation/TerminalProgress.ts');
 
 const originalTty = Object.getOwnPropertyDescriptor(process.stderr, 'isTTY');
 const stderrIsTerminal = (isTerminal) =>

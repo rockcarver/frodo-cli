@@ -1,10 +1,10 @@
-import { printMessage } from './Console';
 import type { OperationRun } from './OperationRun';
 import {
   isPlainName,
   PLAIN_NAME_RULE,
   shownIdInSingleQuotes,
 } from './PlainName';
+import { printMessage } from './terminal/Console';
 
 /** What a command that deletes each id the tenant lists says about one listed id. */
 export interface ListedId {

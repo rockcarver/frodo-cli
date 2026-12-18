@@ -1,11 +1,11 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
-import { isAirGappedError } from '../utils/AirGapHint';
+import { isAirGappedError } from '../utils/advice/AirGapHint';
 import {
   catalogOptionsOf,
   type CatalogChannel,
   type CatalogSource,
-} from '../utils/ApplicationTemplateSource';
+} from '../utils/domain/ApplicationTemplateSource';
 import {
   capabilitiesOf,
   categoryOf,
@@ -29,9 +29,13 @@ import {
   type TemplateGroup,
   type TemplateSelector,
   type TemplateVersion,
-} from '../utils/ApplicationTemplateView';
-import c from '../utils/ColorTheme';
-import { createTable, printError, printMessage } from '../utils/Console';
+} from '../utils/domain/ApplicationTemplateView';
+import c from '../utils/terminal/ColorTheme';
+import {
+  createTable,
+  printError,
+  printMessage,
+} from '../utils/terminal/Console';
 
 // The application template catalog has a library module of its own. Every
 // library symbol this file uses is named here, so a rename is one line.

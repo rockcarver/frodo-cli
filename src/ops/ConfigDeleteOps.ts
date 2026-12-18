@@ -1,7 +1,7 @@
-import { printError, printMessage } from '../utils/Console';
 import { renderFramedBox } from '../utils/interactive/NavigationMenu';
 import { terminalFrameWidth } from '../utils/interactive/TerminalWidth';
 import { OperationRun } from '../utils/OperationRun';
+import { printError, printMessage } from '../utils/terminal/Console';
 import type { Baseline } from './configDeleteBaseline';
 import { INCLUDE_NAMES, parseInclude } from './ConfigDeleteInclude';
 import {

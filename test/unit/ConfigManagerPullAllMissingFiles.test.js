@@ -62,7 +62,7 @@ for (const [, names, from] of source.matchAll(
   spies.set(target, exports);
 }
 // the real step wrapper and run tracker print through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 spies.set(consoleTarget, {
   ...spies.get(consoleTarget),
   printError: jest.fn(),
@@ -160,7 +160,7 @@ beforeEach(() => {
   }
   // the layout of the tree is not what these tests are about: `pull all` decides none (the exporters get undefined)
   spies
-    .get(path.resolve(root, 'src/utils/TreeLayout'))
+    .get(path.resolve(root, 'src/utils/settings/TreeLayout'))
     .decideApplicationLayout.mockImplementation(() => undefined);
 });
 

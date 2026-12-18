@@ -3,7 +3,7 @@ import {
   state,
   type MultiTreeExportInterface,
 } from '@rockcarver/frodo-lib';
-import { debugMessage, printMessage } from '../utils/Console';
+import { debugMessage, printMessage } from '../utils/terminal/Console';
 
 const { validateJourneys } = frodo.authn.journey;
 

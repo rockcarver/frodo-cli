@@ -14,7 +14,7 @@
  */
 
 import type { Command, Option } from 'commander';
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
 import { valueOfFlag } from './OptionConflicts';
 import { realmUseOf } from './RealmUse';
 import { isSecretOption, SECRET_MASK } from './SecretOptions';

@@ -12,7 +12,11 @@ import {
   type TreeImportOptions,
   type TreeSkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { causeOf, esvPlaceholderHintOnce } from '../utils/advice/ErrorCause';
+import { refuseListedId } from '../utils/ListedId';
+import { describeFailure, OperationRun } from '../utils/OperationRun';
+import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -22,11 +26,7 @@ import {
   stopProgressIndicator,
   updateProgressIndicator,
   verboseMessage,
-} from '../utils/Console';
-import { causeOf, esvPlaceholderHintOnce } from '../utils/ErrorCause';
-import { refuseListedId } from '../utils/ListedId';
-import { describeFailure, OperationRun } from '../utils/OperationRun';
-import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 import * as CirclesOfTrust from './CirclesOfTrustOps';
 import * as EmailTemplate from './EmailTemplateOps';
 import * as Idp from './IdpOps';

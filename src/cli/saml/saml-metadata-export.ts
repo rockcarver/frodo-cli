@@ -2,7 +2,7 @@ import { state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { exportSaml2MetadataToFile } from '../../ops/Saml2Ops';
-import { printMessage } from '../../utils/Console';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

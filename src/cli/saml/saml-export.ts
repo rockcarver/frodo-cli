@@ -6,7 +6,7 @@ import {
   exportSaml2ProvidersToFiles,
   exportSaml2ProviderToFile,
 } from '../../ops/Saml2Ops';
-import { verboseMessage } from '../../utils/Console';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

@@ -37,7 +37,7 @@ import {
   usePrefix,
   useState,
 } from '@inquirer/core';
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
 import {
   descriptionPanelLines,
   navigationMenuItems,

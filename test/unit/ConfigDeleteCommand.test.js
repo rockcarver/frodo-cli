@@ -48,13 +48,13 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getUsername: () => '',
   },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   verboseMessage: jest.fn(),
   debugMessage: jest.fn(),
   printError: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
 }));
 jest.unstable_mockModule('../../src/utils/interactive/NavigationMenu', () => ({
@@ -85,7 +85,7 @@ jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({
   checkBulkDelete,
   confirmBulkDelete,
 }));
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({ realmList }));
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({ realmList }));
 jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
   FrodoCommand: class extends Command {
     constructor(name) {

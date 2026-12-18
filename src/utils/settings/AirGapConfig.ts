@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { getConfigPath } from './Config';
+import { getConfigPath } from '../Config';
 import { isTruthyOptInValue } from './EnvFlags';
 
 /**

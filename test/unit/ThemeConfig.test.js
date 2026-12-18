@@ -20,12 +20,12 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: { setColorTheme: () => undefined },
 }));
 
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   applyCustomThemeOverrides: () => undefined,
   HUE_NAME_TO_FUNCTION: { red: () => undefined, redBright: () => undefined },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: () => undefined,
 }));
 
@@ -42,7 +42,7 @@ const {
   setActiveThemeName,
   getActiveBackground,
   getActiveThemeName,
-} = await import('../../src/utils/ThemeConfig');
+} = await import('../../src/utils/settings/ThemeConfig');
 
 // Tests for the theme-settings persistence layer, focused on the fresh-system
 // case: a system where the config directory (~/.frodo, or whatever

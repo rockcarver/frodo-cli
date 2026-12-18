@@ -7,6 +7,7 @@ import {
   type ServiceImportOptions,
 } from '@rockcarver/frodo-lib';
 import { configManagerDeleteServices } from '../configManagerOps/FrConfigServiceOps';
+import { OperationRun } from '../utils/OperationRun';
 import {
   createProgressIndicator,
   createTable,
@@ -14,8 +15,7 @@ import {
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/Console';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 
 const { DEFAULT_REALM_KEY } = frodo.utils.constants;
 const {

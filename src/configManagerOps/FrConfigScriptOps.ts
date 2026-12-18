@@ -25,6 +25,8 @@ import {
   withoutNotOfType,
   type JsonObject,
 } from '../ops/ObjectFolderNarrowing';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { fileFilter, realmList } from '../utils/configtree/FrConfig';
 import {
   encodedName,
   nameInFolder,
@@ -34,16 +36,14 @@ import {
   realmFolderOf,
   referencedFilePath,
 } from '../utils/ConfigTreePath';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { fileFilter, realmList } from '../utils/FrConfig';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 
 const {
   getFilePath,

@@ -95,7 +95,7 @@ spies.set(runnerTarget, {
   pushFromFolder: jest.fn(byLabel('pushFromFolder')),
 });
 // the real run tracker prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 spies.set(consoleTarget, {
   ...spies.get(consoleTarget),
   printError: jest.fn(),

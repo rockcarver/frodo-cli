@@ -14,12 +14,13 @@ import {
   type ManagedObjectSchemaPropertyFields as SchemaPropertyFields,
   type SyncSkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
 import {
   extractDataToFile,
   getExtractedData,
   getExtractedJsonData,
 } from '../utils/Config';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createObjectTable,
   createProgressIndicator,
@@ -27,8 +28,7 @@ import {
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/Console';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 import {
   getLegacyMappingsFromFiles,
   writeMappingJsonToDirectory,

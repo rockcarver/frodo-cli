@@ -1,7 +1,7 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { addAutoIdStaticUserMapping } from '../../ops/AdminOps';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { printMessage } from '../../utils/Console.js';
+import { printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

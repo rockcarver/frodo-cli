@@ -7,6 +7,11 @@ import {
   type ApplicationExportOptions,
   type ApplicationImportOptions,
 } from '@rockcarver/frodo-lib';
+import { refuseListedId } from '../utils/ListedId';
+import { importItemsOfFile } from '../utils/operation/ImportItems';
+import { secondsToMilliseconds } from '../utils/operation/SecondsOption';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import {
   createProgressIndicator,
   createTable,
@@ -15,12 +20,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { importItemsOfFile } from '../utils/ImportItems';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
-import { secondsToMilliseconds } from '../utils/SecondsOption';
+} from '../utils/terminal/Console';
 import wordwrap from './utils/Wordwrap';
 
 const {

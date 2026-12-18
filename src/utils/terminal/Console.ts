@@ -10,11 +10,11 @@ import {
 } from '@rockcarver/frodo-lib';
 import Table, { Table as TableType } from 'cli-table3';
 import { stderr as logUpdateStderr } from 'log-update';
-import { accessAdviceFor } from './AccessErrorAdvice';
-import { airGappedHintFor } from './AirGapHint';
+import { accessAdviceFor } from '../AccessErrorAdvice';
+import { airGappedHintFor } from '../advice/AirGapHint';
+import { esvPlaceholderHintOnce } from '../advice/EsvPlaceholderHint';
+import { clearTransientFrame } from '../interactive/TransientFrame';
 import c from './ColorTheme';
-import { esvPlaceholderHintOnce } from './EsvPlaceholderHint';
-import { clearTransientFrame } from './interactive/TransientFrame';
 
 const arcSpinner = {
   frames: ['◜', '◠', '◝', '◞', '◡', '◟'],

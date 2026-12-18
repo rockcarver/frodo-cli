@@ -6,7 +6,7 @@ import {
   resetAccessAdviceForTests,
 } from '../../src/utils/AccessErrorAdvice.ts';
 import { ACCESS_MATRIX_DOC } from '../../src/utils/AccessProfileText.ts';
-import { printError } from '../../src/utils/Console.ts';
+import { printError } from '../../src/utils/terminal/Console.ts';
 import {
   browserProfile,
   deviceProfile,

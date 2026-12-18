@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
+import { getConfigPath } from '../Config';
 import { getAirGapStatus } from './AirGapConfig';
-import { getConfigPath } from './Config';
 import { isTruthyOptInValue } from './EnvFlags';
 
 export function readUpdateCheckEnabled(): boolean {

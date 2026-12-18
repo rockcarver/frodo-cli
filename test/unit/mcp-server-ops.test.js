@@ -144,7 +144,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 }));
 
 const printed = [];
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => {
     printed.push({ msg: String(msg), type });
   },
@@ -154,7 +154,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   verboseMessage: () => {},
 }));
 
-jest.unstable_mockModule('../../src/utils/Version', () => ({
+jest.unstable_mockModule('../../src/utils/settings/Version', () => ({
   getCliBuildTimestamp: () => 'test-build',
 }));
 

@@ -15,7 +15,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {},
 }));
 // the runner prints; the order is read from what it called
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: () => undefined,
   printError: () => undefined,
   debugMessage: () => undefined,

@@ -77,10 +77,10 @@ const console_ = {
   updateProgressIndicator: jest.fn(),
 };
 jest.unstable_mockModule(
-  path.resolve(root, 'src/utils/Console'),
+  path.resolve(root, 'src/utils/terminal/Console'),
   () => console_
 );
-jest.unstable_mockModule(path.resolve(root, 'src/utils/ColorTheme'), () => ({
+jest.unstable_mockModule(path.resolve(root, 'src/utils/terminal/ColorTheme'), () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 

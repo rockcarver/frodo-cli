@@ -94,7 +94,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   ),
   state: withStray({}, 'state'),
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   debugMessage: jest.fn(),
   printError,
   printMessage,
@@ -119,7 +119,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
   referencedFilePath: jest.fn(),
   PulledPaths: class {},
 }));
-jest.unstable_mockModule('../../src/utils/ImportItems', () => ({
+jest.unstable_mockModule('../../src/utils/operation/ImportItems', () => ({
   countItems: jest.fn(),
   importItemsOfFile: jest.fn(),
 }));

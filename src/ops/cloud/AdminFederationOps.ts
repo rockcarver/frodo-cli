@@ -1,6 +1,11 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
-import c from '../../utils/ColorTheme';
+import {
+  countItems,
+  recordImportOfFile,
+} from '../../utils/operation/ImportItems';
+import { OperationRun } from '../../utils/OperationRun';
+import c from '../../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   debugMessage,
@@ -8,9 +13,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../../utils/Console';
-import { countItems, recordImportOfFile } from '../../utils/ImportItems';
-import { OperationRun } from '../../utils/OperationRun';
+} from '../../utils/terminal/Console';
 
 const {
   readAdminFederationProviders,

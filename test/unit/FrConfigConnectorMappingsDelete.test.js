@@ -108,7 +108,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   ),
   state: withStray({}, 'state'),
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   debugMessage: jest.fn(),
   printError,
   printMessage,
@@ -131,7 +131,7 @@ jest.unstable_mockModule('../../src/ops/FileSetRuns', () => ({
   pushSurroundings: async () => undefined,
 }));
 // the reader of the file system and the guard of the replacement belong to the push of all the mappings, which the delete code does not use
-jest.unstable_mockModule('../../src/utils/FsFileSetReader', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FsFileSetReader', () => ({
   fsFileSetReader: jest.fn(),
 }));
 jest.unstable_mockModule('../../src/utils/BulkDeleteGuard', () => ({

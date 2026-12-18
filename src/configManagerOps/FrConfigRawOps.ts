@@ -7,19 +7,22 @@ import {
   FrodoError,
   type IdObjectSkeletonInterface,
 } from '@rockcarver/frodo-lib';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { clearOperationalAttributes } from '../utils/configtree/FrConfig';
+import {
+  isPushApiVersion,
+  type PushApiVersion,
+} from '../utils/configtree/PushApiVersion';
 import { pulledFilePath, PulledPaths } from '../utils/ConfigTreePath';
+import { OperationRun } from '../utils/OperationRun';
+import { readStdinToEndSync } from '../utils/StdinSync';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
   verboseMessage,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { clearOperationalAttributes } from '../utils/FrConfig';
-import { OperationRun } from '../utils/OperationRun';
-import { isPushApiVersion, type PushApiVersion } from '../utils/PushApiVersion';
-import { readStdinToEndSync } from '../utils/StdinSync';
+} from '../utils/terminal/Console';
 
 const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
   frodo.utils;

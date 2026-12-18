@@ -43,7 +43,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     },
   },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   debugMessage: jest.fn(),
   printError,
   printMessage,

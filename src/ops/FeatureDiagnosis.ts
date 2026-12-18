@@ -1,5 +1,5 @@
 import type { frodo } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import c from '../utils/terminal/ColorTheme';
 
 type IdmFeatureModule = typeof frodo.cloud.idmFeature;
 

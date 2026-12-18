@@ -17,7 +17,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {},
 }));
 jest.unstable_mockModule('open', () => ({ default: openMock }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   printError: jest.fn(),
   verboseMessage: jest.fn(),

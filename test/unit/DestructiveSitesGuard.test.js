@@ -92,19 +92,19 @@ const ALLOWED = [
     why: 'the private folder that `mkdtempSync` made in the temporary folder of the machine, for the text of standard input',
   },
   {
-    module: 'src/utils/TreeLayout.ts',
+    module: 'src/utils/settings/TreeLayout.ts',
     call: 'fs.rmSync(temporary, { force: true })',
     via: ['const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;'],
     why: 'the temporary file next to the layout marker, named from the process and the time',
   },
   {
-    module: 'src/utils/TreeLayout.ts',
+    module: 'src/utils/settings/TreeLayout.ts',
     call: 'fs.renameSync(temporary, file)',
     via: ['const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;'],
     why: 'the temporary file next to the layout marker is renamed over the marker: both names are made from the folder of the tree and constants',
   },
   {
-    module: 'src/utils/FsFileSetWriter.ts',
+    module: 'src/utils/configtree/FsFileSetWriter.ts',
     call: 'fs.promises.rename(temporary, target)',
     via: [
       'frodo.utils.assertFileSetPath(file?.path);',
@@ -113,13 +113,13 @@ const ALLOWED = [
     why: 'the temporary file that the writer made next to a file of the set (a random name in the folder that the walk of the root checked) is renamed onto the path of that file, which passed the gate of the library; a link at that path is replaced, not followed',
   },
   {
-    module: 'src/utils/FsFileSetWriter.ts',
+    module: 'src/utils/configtree/FsFileSetWriter.ts',
     call: 'fs.promises.rm(temporary, { force: true })',
     via: ["`.frodo-${crypto.randomBytes(4).toString('hex')}.tmp`"],
     why: 'the temporary file that the writer made itself, with a random name, when writing the file failed',
   },
   {
-    module: 'src/utils/FsFileSetWriter.ts',
+    module: 'src/utils/configtree/FsFileSetWriter.ts',
     call: 'fs.promises.unlink(stale)',
     via: [
       'frodo.utils.assertFileSetPath(file?.path);',
@@ -128,7 +128,7 @@ const ALLOWED = [
     why: 'the entry of a folder that is the file about to be written under another spelling of its name (case or Unicode form, found by the real path of the entry on a file system that ignores the difference); the folder was walked from the root of the set and the path passed the gate of the library; unlink removes a link and does not follow it',
   },
   {
-    module: 'src/utils/FsFileSetWriter.ts',
+    module: 'src/utils/configtree/FsFileSetWriter.ts',
     call: 'fs.promises.rm(full, { recursive: true, force: true })',
     via: [
       'if (options.clean && result.failed.length === 0) {',

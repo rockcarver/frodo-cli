@@ -5,9 +5,9 @@ import {
   MCP_SERVER_VERSION,
   MCP_SUPPORTED_PROTOCOL_VERSIONS,
 } from '../../../ops/McpServerMetadata.js';
-import c from '../../../utils/ColorTheme';
-import { printMessage } from '../../../utils/Console';
-import { getCliBuildTimestamp } from '../../../utils/Version.js';
+import { getCliBuildTimestamp } from '../../../utils/settings/Version.js';
+import c from '../../../utils/terminal/ColorTheme';
+import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoStubCommand } from '../../FrodoCommand';
 import { resolvePolicySelection, type McpPolicyPreset } from './server-policy';
 

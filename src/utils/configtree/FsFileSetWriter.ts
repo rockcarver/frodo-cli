@@ -7,7 +7,7 @@ import {
   type VirtualFile,
   type VirtualFileSet,
 } from '@rockcarver/frodo-lib';
-import { sameOnAnyFileSystem } from './ConfigTreePath';
+import { sameOnAnyFileSystem } from '../ConfigTreePath';
 import {
   asError,
   asSetError,

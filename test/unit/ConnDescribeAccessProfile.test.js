@@ -27,7 +27,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     login: { getAccessProfile },
   },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createObjectTable: jest.fn(() => ({ toString: () => '<table>' })),
   createTable: jest.fn(),
   debugMessage,

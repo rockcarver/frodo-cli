@@ -28,7 +28,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getRealm: () => '/alpha',
   },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
 }));
 jest.unstable_mockModule('../../src/utils/interactive/PromptGateState', () => ({

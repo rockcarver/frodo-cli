@@ -7,12 +7,14 @@ import {
   type RemoteProxyExportInterface,
   type RemoteProxySkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
 import {
   nameInFolder,
   pulledFilePath,
   PulledPaths,
 } from '../utils/ConfigTreePath';
+import { describeFailure, OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -23,9 +25,7 @@ import {
   stopProgressIndicator,
   succeedSpinner,
   updateProgressIndicator,
-} from '../utils/Console';
-import { describeFailure, OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 import { pushIntoFolder } from './FileSetRuns';
 import { nothingSeenOfFiles, readerOfFiles } from './FlatFileNarrowing';
 import { leftAloneWords } from './ObjectFolderNarrowing';

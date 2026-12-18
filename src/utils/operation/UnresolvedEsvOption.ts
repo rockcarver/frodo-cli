@@ -1,7 +1,7 @@
 import { Option } from 'commander';
-import { ESV_PLACEHOLDER_RECOVERY_DOC } from './EsvPlaceholderHint.js';
-import { markNeverSaved } from './interactive/DefaultsStore.js';
-import { ALLOW_FAILURES_HELP, ALLOW_FAILURES_OPTION } from './OperationRun.js';
+import { ESV_PLACEHOLDER_RECOVERY_DOC } from '../advice/EsvPlaceholderHint.js';
+import { markNeverSaved } from '../interactive/DefaultsStore.js';
+import { ALLOW_FAILURES_HELP, ALLOW_FAILURES_OPTION } from '../OperationRun.js';
 
 /**
  * The override of the ESV placeholder guard (core 0030): a script text that names an ESV placeholder for an ESV

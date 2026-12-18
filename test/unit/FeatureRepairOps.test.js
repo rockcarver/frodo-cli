@@ -40,7 +40,7 @@ const calls = [];
 const printMessage = jest.fn((text, type) => calls.push(['print', type, text]));
 const printError = jest.fn((error, title) => calls.push(['error', title]));
 const verboseMessage = jest.fn();
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   printError,
   verboseMessage,
@@ -49,7 +49,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 
 // colors are not what is tested: the words are
 const same = (text) => String(text);
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: {
     heading: same,
     positive: same,

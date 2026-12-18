@@ -8,6 +8,11 @@ import {
 } from '@rockcarver/frodo-lib';
 import { extractDataToFile, getExtractedJsonData } from '../../utils/Config';
 import {
+  countItems,
+  recordImportOfFile,
+} from '../../utils/operation/ImportItems';
+import { OperationRun } from '../../utils/OperationRun';
+import {
   createProgressIndicator,
   createTable,
   debugMessage,
@@ -15,9 +20,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../../utils/Console';
-import { countItems, recordImportOfFile } from '../../utils/ImportItems';
-import { OperationRun } from '../../utils/OperationRun';
+} from '../../utils/terminal/Console';
 
 const {
   getTypedFilename,

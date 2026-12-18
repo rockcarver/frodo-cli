@@ -15,7 +15,7 @@ import { FrodoError } from '@rockcarver/frodo-lib';
 import {
   fsFileSetReader,
   isLinkThatCannotBeFollowed,
-} from '../../src/utils/FsFileSetReader.ts';
+} from '../../src/utils/configtree/FsFileSetReader.ts';
 import {
   BAD_PATHS,
   ignoresCase,
@@ -28,7 +28,7 @@ import {
 } from './FsFileSetFixtures.js';
 
 /**
- * The reader that a push is given when the files are in a folder (src/utils/FsFileSetReader.ts).
+ * The reader that a push is given when the files are in a folder (src/utils/configtree/FsFileSetReader.ts).
  * The contract that it shares with the reader of the library is in FsFileSetContract.test.js;
  * this file tests what only a disk has: links, other cases, names as they are, files that cannot be
  * read. Every test runs in a folder of its own below the temporary folder of the machine, next to

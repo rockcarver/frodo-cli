@@ -8,8 +8,8 @@ import {
   importSaml2ProvidersFromFile,
   importSaml2ProvidersFromFiles,
 } from '../../ops/Saml2Ops';
-import c from '../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

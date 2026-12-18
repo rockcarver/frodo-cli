@@ -1,7 +1,6 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf, isNotFoundError } from '../utils/ErrorCause';
+import { causeOf, isNotFoundError } from '../utils/advice/ErrorCause';
 import { OperationRun } from '../utils/OperationRun';
 import {
   isPlainName,
@@ -9,6 +8,7 @@ import {
   printable,
   shownIdInSingleQuotes,
 } from '../utils/PlainName';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { getFilePath } = frodo.utils;
 const { readConfigEntity, updateConfigEntity } = frodo.idm.config;

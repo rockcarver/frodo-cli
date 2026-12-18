@@ -1,4 +1,4 @@
-import { printMessage } from './Console';
+import { printMessage } from '../terminal/Console';
 
 /**
  * Said before the plan that the question of a delete shows. The lines of such a

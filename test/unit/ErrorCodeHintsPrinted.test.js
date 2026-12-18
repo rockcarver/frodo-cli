@@ -25,7 +25,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 jest.unstable_mockModule('open', () => ({ default: jest.fn(async () => {}) }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   printError,
   verboseMessage: jest.fn(),
@@ -47,7 +47,7 @@ jest.unstable_mockModule(
 
 const { getTokens, getTokensInteractive } =
   await import('../../src/ops/AuthenticateOps.ts');
-const { ERROR_CODE_HINTS } = await import('../../src/utils/ErrorCodeHints.ts');
+const { ERROR_CODE_HINTS } = await import('../../src/utils/terminal/ErrorCodeHints.ts');
 
 /** What frodo-lib throws: a FrodoError, with a code on the condition and a wrapper around it. */
 function libError(message, { code, inner } = {}) {

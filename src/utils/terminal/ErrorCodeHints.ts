@@ -20,13 +20,13 @@
  */
 
 import type { FrodoError } from '@rockcarver/frodo-lib';
-import { AIR_GAPPED_HINT } from './AirGapHint';
-import { printMessage } from './Console';
+import { AIR_GAPPED_HINT } from '../advice/AirGapHint';
 import {
   ESV_PLACEHOLDER_RECOVERY_DOC,
   ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
   ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
-} from './EsvPlaceholderHint';
+} from '../advice/EsvPlaceholderHint';
+import { printMessage } from './Console';
 
 /** The identity of an error condition, as frodo-lib names it (`FrodoError.code`). */
 export type FrodoErrorCode = NonNullable<FrodoError['code']>;

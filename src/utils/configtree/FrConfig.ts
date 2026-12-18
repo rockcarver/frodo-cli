@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
 import sanitize from 'sanitize-filename';
-import { objectFilePath } from './ConfigTreePath';
+import { objectFilePath } from '../ConfigTreePath';
 
 const { readRealms } = frodo.realm;
 
@@ -12,7 +12,7 @@ export async function realmList(): Promise<string[]> {
   return realms.map((r) => r.name);
 }
 
-export { safeFileName } from './ConfigTreePath';
+export { safeFileName } from '../ConfigTreePath';
 
 export function safeFileNameUnderscore(filename: string): string {
   return sanitize(filename, {

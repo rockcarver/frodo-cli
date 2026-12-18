@@ -70,7 +70,7 @@ beforeEach(async () => {
   getAllVersions.mockReset();
   delete process.env.FRODO_NO_UPDATE_CHECK;
   delete process.env.FRODO_AIRGAPPED;
-  ({ getVersions } = await import('../../src/utils/Version'));
+  ({ getVersions } = await import('../../src/utils/settings/Version'));
   jest.spyOn(Date, 'now').mockReturnValue(now * 1000);
   jest.spyOn(fs, 'existsSync').mockReturnValue(false);
   jest.spyOn(fs, 'readFileSync').mockImplementation(() =>

@@ -45,7 +45,7 @@ const createTable = jest.fn(() => {
     toString: () => rows.map((row) => row.join(' | ')).join('\n'),
   };
 });
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createProgressIndicator: jest.fn(),
   createTable,
   debugMessage: jest.fn(),
@@ -53,7 +53,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage,
   stopProgressIndicator: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 

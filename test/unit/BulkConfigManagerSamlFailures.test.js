@@ -61,7 +61,7 @@ const mocked = new Map();
     const target = path.resolve(importer, from).replace(/\.(js|ts)$/, '');
     if (
       target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/ErrorCause') ||
+      target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/ConfigTreePath')
     ) {
       continue;
@@ -75,7 +75,7 @@ const mocked = new Map();
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([...(mocked.get(consoleTarget) ?? []), 'printError', 'printMessage'])
@@ -92,7 +92,7 @@ const { printError, printMessage } = spies.get(consoleTarget);
 const ops = await import(path.resolve(root, FILE));
 
 const { escapePlaceholders, safeFileNameUnderscore, replaceAllInJson } =
-  spies.get(path.resolve(root, 'src/utils/FrConfig'));
+  spies.get(path.resolve(root, 'src/utils/configtree/FrConfig'));
 const { stopProgressIndicator } = spies.get(consoleTarget);
 
 // the summary is the one message of the shape "N of M <units> failed"

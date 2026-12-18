@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, test } from '@jest/globals';
 import { frodo } from '@rockcarver/frodo-lib';
-import { fsFileSetReader } from '../../src/utils/FsFileSetReader.ts';
-import { fsFileSetWriter } from '../../src/utils/FsFileSetWriter.ts';
+import { fsFileSetReader } from '../../src/utils/configtree/FsFileSetReader.ts';
+import { fsFileSetWriter } from '../../src/utils/configtree/FsFileSetWriter.ts';
 import {
   CONTRACT_ROWS,
   CONTRACT_SET,

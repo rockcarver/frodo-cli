@@ -9,9 +9,13 @@ import {
   parseHeaderOverrides,
 } from '../../ops/ConnectionProfileOps.js';
 import { provisionCreds } from '../../ops/LogOps';
-import c from '../../utils/ColorTheme';
-import { printError, printMessage, verboseMessage } from '../../utils/Console';
 import { markSecret } from '../../utils/interactive/SecretOptions';
+import c from '../../utils/terminal/ColorTheme';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../../utils/terminal/Console';
 import {
   FrodoCommand,
   preferredCredentialOption,

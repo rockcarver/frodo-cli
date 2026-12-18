@@ -27,7 +27,7 @@ const app = fileURLToPath(new URL('./app.cjs', import.meta.url));
 // the switch, so this has to come before the app loads. Without them a stack
 // trace shows lines of the bundle; set FRODO_SOURCE_MAPS=1 (also true, yes,
 // on) to get the original TypeScript files back. The test is the one of
-// `isTruthyOptInValue` in `src/utils/EnvFlags.ts`, written out here because
+// `isTruthyOptInValue` in `src/utils/settings/EnvFlags.ts`, written out here because
 // importing it would make the build emit a shared chunk for this file.
 if (
   ['1', 'true', 'yes', 'on'].includes(

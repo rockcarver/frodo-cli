@@ -1,6 +1,6 @@
 import { configManagerImportAuthzPolicies } from '../../../configManagerOps/FrConfigAuthzPoliciesOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { printMessage } from '../../../utils/Console';
+import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
 export default function setup() {

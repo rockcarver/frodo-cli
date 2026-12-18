@@ -7,12 +7,12 @@ import {
   jest,
 } from '@jest/globals';
 import { state } from '@rockcarver/frodo-lib';
-import { debugMessage, printMessage, verboseMessage } from './Console';
 import {
   clearTransientFrame,
   showTransientFrame,
   transientFrameShown,
-} from './interactive/TransientFrame';
+} from '../interactive/TransientFrame';
+import { debugMessage, printMessage, verboseMessage } from './Console';
 
 // Decision record 0046: the connection page leaves a frame on the screen while
 // the login runs, and whatever the login prints takes it away first, so a

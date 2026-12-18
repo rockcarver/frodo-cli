@@ -25,7 +25,7 @@ The test scripts do not rebuild `dist/`. After changing anything in `src/`, run 
 
 ## Rules
 
-- **Run `npm run check` and `npx tsc --noEmit` before you finish.** ESLint enforces that library values come only through the `frodo` facade (plus `state`, `FrodoError` and types) and that colors come from `src/utils/ColorTheme.ts`.
+- **Run `npm run check` and `npx tsc --noEmit` before you finish.** ESLint enforces that library values come only through the `frodo` facade (plus `state`, `FrodoError` and types) and that colors come from `src/utils/terminal/ColorTheme.ts`.
 - **Every new command ships usage examples.** `test/unit/UsageExamples.test.js` fails without them. See [.github/instructions/cli-commands.instructions.md](.github/instructions/cli-commands.instructions.md).
 - **A removed or renamed command, alias or option goes into [MIGRATION.md](MIGRATION.md).** A major release may change commands; a minor or patch release does not break them except to fix a defect ([the record](docs/decisions/0048-a-major-release-may-change-commands-a-minor-or-patch-release-does-not-break-them.md)).
 - **Never commit, create or generate a master key** (`test/e2e/env/masterkey.key` is gitignored on purpose).

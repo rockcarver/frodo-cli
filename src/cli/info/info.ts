@@ -6,12 +6,12 @@ import {
   accessNoticeLines,
   isInteractiveFlow,
 } from '../../utils/AccessProfileText';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import {
   createObjectTable,
   printMessage,
   verboseMessage,
-} from '../../utils/Console';
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { getInfo } = frodo.info;

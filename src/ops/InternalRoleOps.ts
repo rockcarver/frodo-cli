@@ -1,5 +1,15 @@
 import fs from 'fs';
 import { frodo, type InternalRoleExportInterface } from '@rockcarver/frodo-lib';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { listedIdRefusal } from '../utils/ListedId';
+import { importItemsOfFile } from '../utils/operation/ImportItems';
+import {
+  ALLOW_FAILURES_OPTION,
+  OperationRun,
+  printSkippedBuiltInRoles,
+  withoutBuiltInRoleRefusals,
+} from '../utils/OperationRun';
+import { shownName } from '../utils/PlainName';
 import {
   createProgressIndicator,
   createTable,
@@ -8,17 +18,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { importItemsOfFile } from '../utils/ImportItems';
-import { listedIdRefusal } from '../utils/ListedId';
-import {
-  ALLOW_FAILURES_OPTION,
-  OperationRun,
-  printSkippedBuiltInRoles,
-  withoutBuiltInRoleRefusals,
-} from '../utils/OperationRun';
-import { shownName } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 
 const {
   getTypedFilename,

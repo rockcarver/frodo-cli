@@ -7,8 +7,8 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import sea from 'node:sea';
 import { frodo, state } from '@rockcarver/frodo-lib';
-import { printError } from '../utils/Console';
-import { liveSecrets, scrubKnownValues } from '../utils/McpResultScrub';
+import { liveSecrets, scrubKnownValues } from '../utils/domain/McpResultScrub';
+import { printError } from '../utils/terminal/Console';
 import { HistoryEntry } from './ShellHistoryOps';
 import { WebEngine } from './ShellWebEngineOps';
 import {

@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import tls from 'tls';
 import { fileURLToPath } from 'url';
-import { ERROR_CODE_HINTS } from '../../src/utils/ErrorCodeHints.ts';
+import { ERROR_CODE_HINTS } from '../../src/utils/terminal/ErrorCodeHints.ts';
 import { closedPort, startForwardProxy } from '../utils/ForwardProxy.js';
 import { selfSignedCertificate } from '../utils/SelfSignedCertificate.js';
 import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';

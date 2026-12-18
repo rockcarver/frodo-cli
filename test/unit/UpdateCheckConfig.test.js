@@ -9,8 +9,8 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 }));
 
 const { readUpdateCheckEnabled, setUpdateCheckEnabled, getUpdateCheckStatus } =
-  await import('../../src/utils/UpdateCheckConfig');
-const { setAirGapSetting } = await import('../../src/utils/AirGapConfig');
+  await import('../../src/utils/settings/UpdateCheckConfig');
+const { setAirGapSetting } = await import('../../src/utils/settings/AirGapConfig');
 
 const originalEnv = process.env.FRODO_NO_UPDATE_CHECK;
 const originalAirGapEnv = process.env.FRODO_AIRGAPPED;

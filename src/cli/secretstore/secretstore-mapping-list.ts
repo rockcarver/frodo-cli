@@ -2,8 +2,8 @@ import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { listSecretStoreMappings } from '../../ops/SecretStoreOps';
-import { printMessage, verboseMessage } from '../../utils/Console';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const {

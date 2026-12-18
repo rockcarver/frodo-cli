@@ -86,7 +86,7 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
   // the content of a script goes to a file of its own, the config keeps the reference
   extractFrConfigDataToFile: (content, file) => ({ file }),
 }));
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
   existScript: (id, realmDir) =>
     fs.existsSync(
       path.join(
@@ -101,7 +101,7 @@ jest.unstable_mockModule('../../src/utils/FrConfig', () => ({
   realmList: async () => realms,
   safeFileName: (name) => name,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   debugMessage: jest.fn(),
   printError,
   printMessage,
@@ -134,7 +134,7 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
 }));
 

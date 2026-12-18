@@ -38,6 +38,12 @@ import {
   skippedForDedicatedKind,
 } from '../ops/DedicatedAgentKinds';
 import { pullIntoFolder, pushIntoFolder } from '../ops/FileSetRuns';
+import { causeOf } from '../utils/advice/ErrorCause';
+import {
+  clearOperationalAttributes,
+  realmList,
+} from '../utils/configtree/FrConfig';
+import { isLinkThatCannotBeFollowed } from '../utils/configtree/FsFileSetReader';
 import {
   isOneSafeSegment,
   nameInFolder,
@@ -45,19 +51,16 @@ import {
   PulledPaths,
   realmFolderOf,
 } from '../utils/ConfigTreePath';
+import { OperationRun } from '../utils/OperationRun';
+import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
+import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
   verboseMessage,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
-import { isLinkThatCannotBeFollowed } from '../utils/FsFileSetReader';
-import { OperationRun } from '../utils/OperationRun';
-import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
-import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
+} from '../utils/terminal/Console';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 const {

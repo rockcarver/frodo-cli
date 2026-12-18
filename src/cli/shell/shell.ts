@@ -33,8 +33,8 @@ import {
   removeStaleLauncherFolders,
 } from '../../ops/ShellWebLauncher';
 import { createLogBus, startWebConsole } from '../../ops/ShellWebServerOps';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const DIM_HINT = '\x1b[2m';

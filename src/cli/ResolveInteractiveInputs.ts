@@ -47,7 +47,6 @@ import fs from 'fs';
 import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 import type { Command, Option } from 'commander';
 import { reportLoginFailure, tryLoginInPass } from '../ops/AuthenticateOps';
-import { printMessage, successMessage, verboseMessage } from '../utils/Console';
 import {
   armAuthoringPrint,
   revokeAuthoringPrint,
@@ -182,8 +181,13 @@ import {
 import { isSecretOption } from '../utils/interactive/SecretOptions';
 import { terminalFrameWidth } from '../utils/interactive/TerminalWidth';
 import { whileShowing } from '../utils/interactive/TransientFrame';
-import { guidedModeEnabled } from '../utils/SettingsStore';
+import { guidedModeEnabled } from '../utils/settings/SettingsStore';
 import { readStdinToEndSync } from '../utils/StdinSync';
+import {
+  printMessage,
+  successMessage,
+  verboseMessage,
+} from '../utils/terminal/Console';
 
 const { getConnectionProfilesPath, getConnectionProfileByHost } = frodo.conn;
 const { probeDeploymentType, hasCachedBrowserSession } = frodo.login;

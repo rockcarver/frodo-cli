@@ -11,7 +11,9 @@ import {
   confirmBulkDelete,
   confirmProceed,
 } from '../utils/BulkDeleteGuard';
-import c from '../utils/ColorTheme';
+import { findSavedProfileByHostName } from '../utils/connection/SavedProfiles';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createTable,
   failSpinner,
@@ -19,9 +21,7 @@ import {
   printMessage,
   showSpinner,
   succeedSpinner,
-} from '../utils/Console';
-import { OperationRun } from '../utils/OperationRun';
-import { findSavedProfileByHostName } from '../utils/SavedProfiles';
+} from '../utils/terminal/Console';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const { remoteProxy } = frodo.idm;

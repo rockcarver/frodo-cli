@@ -56,14 +56,7 @@ import shell from './cli/shell/shell';
 import theme from './cli/theme/theme';
 import { applyAirGapSwitchToState } from './ops/AirGapOps';
 import { ENGINE_WORKER_ENV, startsAsEngine } from './ops/ShellWebServerOps';
-import { enableTemplateCatalogCache } from './utils/ApplicationTemplateSource';
-import {
-  cleanupProgressIndicators,
-  debugMessage,
-  printError,
-  printMessage,
-  verboseMessage,
-} from './utils/Console';
+import { enableTemplateCatalogCache } from './utils/domain/ApplicationTemplateSource';
 import { applyEscapeSequenceTimeout } from './utils/interactive/EscapeSequenceTimeout';
 // The double-ESC exit-all unwind signal (consumers throw it; the
 // top-level catch below ends the session on it).
@@ -71,8 +64,15 @@ import { EXIT_ALL_SIGNAL } from './utils/interactive/ExitAll';
 import {
   activatePersistedTheme,
   ensureThemeDetectedIfNeeded,
-} from './utils/ThemeConfig';
-import { getVersions } from './utils/Version';
+} from './utils/settings/ThemeConfig';
+import { getVersions } from './utils/settings/Version';
+import {
+  cleanupProgressIndicators,
+  debugMessage,
+  printError,
+  printMessage,
+  verboseMessage,
+} from './utils/terminal/Console';
 
 applyEscapeSequenceTimeout();
 

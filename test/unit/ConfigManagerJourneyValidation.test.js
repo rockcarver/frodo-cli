@@ -47,13 +47,13 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractFrConfigDataToFile: jest.fn(),
 }));
 
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
   existScript: jest.fn(),
   realmList: jest.fn(),
   safeFileName: (name) => name,
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   debugMessage: jest.fn(),
   printError,
   printMessage,

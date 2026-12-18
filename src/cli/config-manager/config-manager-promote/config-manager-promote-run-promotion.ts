@@ -4,8 +4,8 @@ import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { runPromotion } from '../../../ops/cloud/EnvPromotionOps';
 import { checkProceed } from '../../../utils/BulkDeleteGuard';
-import c from '../../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../../utils/Console';
+import c from '../../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { parseTimeoutSeconds } from './WaitTimeout';
 

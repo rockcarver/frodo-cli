@@ -9,7 +9,10 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../../utils/BulkDeleteGuard';
-import { printMessage, verboseMessage } from '../../../utils/Console.js';
+import {
+  printMessage,
+  verboseMessage,
+} from '../../../utils/terminal/Console.js';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

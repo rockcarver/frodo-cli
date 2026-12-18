@@ -7,8 +7,8 @@ import {
   importJourneysFromFile,
   importJourneysFromFiles,
 } from '../../ops/JourneyOps';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

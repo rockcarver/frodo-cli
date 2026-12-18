@@ -8,7 +8,7 @@ import { createShellTestHome, removeShellTestHome } from '../utils/ShellPty.js';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 const { isDeletableEndpoint } =
-  await import('../../src/utils/EndpointSelection.ts');
+  await import('../../src/utils/domain/EndpointSelection.ts');
 
 /**
  * The delete commands of the types that were never deleted by a per-type

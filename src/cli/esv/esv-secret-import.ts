@@ -7,8 +7,8 @@ import {
   importSecretsFromFile,
   importSecretsFromFiles,
 } from '../../ops/cloud/SecretsOps';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

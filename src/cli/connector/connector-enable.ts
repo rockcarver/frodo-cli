@@ -3,9 +3,9 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { enableConnector } from '../../ops/ConnectorOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console';
-import { parseSeconds } from '../../utils/SecondsOption';
+import { parseSeconds } from '../../utils/operation/SecondsOption';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =

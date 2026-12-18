@@ -5,7 +5,7 @@ import {
   exportServicesToFiles,
   exportServiceToFile,
 } from '../../ops/ServiceOps.js';
-import { printMessage, verboseMessage } from '../../utils/Console.js';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

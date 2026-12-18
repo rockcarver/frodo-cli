@@ -2,9 +2,9 @@ import { InvalidArgumentError, Option } from 'commander';
 import { configManagerExportRaw } from '../../../configManagerOps/FrConfigRawOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { printMessage } from '../../../utils/Console';
-import { isVersionText } from '../../../utils/PushApiVersion';
+import { isVersionText } from '../../../utils/configtree/PushApiVersion';
+import c from '../../../utils/terminal/ColorTheme';
+import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand, ObjectOption } from '../../FrodoCommand';
 
 /** The only two properties of a push API version. */

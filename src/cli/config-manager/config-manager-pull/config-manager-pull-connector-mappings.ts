@@ -2,7 +2,7 @@ import { frodo } from '@rockcarver/frodo-lib';
 import { configManagerExportMappings } from '../../../configManagerOps/FrConfigConnectorMappingOps';
 import { ownedObjectsHelp } from '../../../ops/ApplicationOwnedObjectsHelp';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { verboseMessage } from '../../../utils/Console';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

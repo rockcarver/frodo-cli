@@ -1,9 +1,13 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { checkProceed, confirmProceed } from '../utils/BulkDeleteGuard';
-import c from '../utils/ColorTheme';
-import { printError, printMessage, verboseMessage } from '../utils/Console';
 import { canPrompt } from '../utils/interactive/PromptGateState';
-import { secondsToMilliseconds } from '../utils/SecondsOption';
+import { secondsToMilliseconds } from '../utils/operation/SecondsOption';
+import c from '../utils/terminal/ColorTheme';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../utils/terminal/Console';
 import { writeFeatureBackup } from './FeatureBackup';
 import { diagnosisText } from './FeatureDiagnosis';
 import type {

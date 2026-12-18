@@ -13,6 +13,13 @@ import {
   OwnedObjects,
   skipsOwnedObjects,
 } from '../ops/ApplicationOwnedObjects';
+import { causeOf } from '../utils/advice/ErrorCause';
+import {
+  escapePlaceholders,
+  realmList,
+  replaceAllInJson,
+  safeFileNameUnderscore,
+} from '../utils/configtree/FrConfig';
 import {
   isOneSafeSegment,
   nameInFolder,
@@ -21,21 +28,14 @@ import {
   PulledPaths,
   realmFolderOf,
 } from '../utils/ConfigTreePath';
+import { OperationRun } from '../utils/OperationRun';
+import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import {
-  escapePlaceholders,
-  realmList,
-  replaceAllInJson,
-  safeFileNameUnderscore,
-} from '../utils/FrConfig';
-import { OperationRun } from '../utils/OperationRun';
-import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
+} from '../utils/terminal/Console';
 
 const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
   frodo.utils;

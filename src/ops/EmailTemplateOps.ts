@@ -6,7 +6,8 @@ import {
   type EmailTemplateSkeleton,
 } from '@rockcarver/frodo-lib';
 import { configManagerDeleteEmailTemplates } from '../configManagerOps/FrConfigEmailTemplatesOps';
-import c from '../utils/ColorTheme';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -15,8 +16,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 import { cloneDeep } from './utils/OpsUtils';
 import wordwrap from './utils/Wordwrap';
 

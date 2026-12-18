@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { isNotFoundError } from '../../src/utils/ErrorCause';
+import { isNotFoundError } from '../../src/utils/advice/ErrorCause';
 
 /**
  * `isNotFoundError` answers "did the server say 404?" for an error of the library, which wraps the

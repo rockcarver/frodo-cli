@@ -1,4 +1,3 @@
-import { errorMessage, successMessage, warnMessage } from '../../utils/Console';
 import {
   escapableSelect,
   ESCAPE,
@@ -17,7 +16,12 @@ import {
   themeName,
   type Background,
   type ContrastTier,
-} from '../../utils/ThemeConfig';
+} from '../../utils/settings/ThemeConfig';
+import {
+  errorMessage,
+  successMessage,
+  warnMessage,
+} from '../../utils/terminal/Console';
 import { FrodoStubCommand } from '../FrodoCommand';
 import AutodetectCmd from './settings-theme-autodetect';
 import BackgroundCmd from './settings-theme-background';

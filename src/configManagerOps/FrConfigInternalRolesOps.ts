@@ -7,7 +7,7 @@ import {
 } from '@rockcarver/frodo-lib';
 import { pullToFolder, pushFromFolder } from '../ops/FileSetRuns';
 import { nameInFolder } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 /**
  * The internal roles of the IDM configuration: pull and push.

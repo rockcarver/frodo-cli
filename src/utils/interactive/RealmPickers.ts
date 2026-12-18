@@ -45,7 +45,7 @@
 
 import { state } from '@rockcarver/frodo-lib';
 import { Command } from 'commander';
-import { verboseMessage } from '../Console';
+import { verboseMessage } from '../terminal/Console';
 import type { RealmRow, RealmRowChoice } from './ConnectionPageState';
 import { editableOptionsHint } from './EditableOptions';
 import { escapableSelect, ESCAPE, RIGHT } from './EscapableSelectPrompt';

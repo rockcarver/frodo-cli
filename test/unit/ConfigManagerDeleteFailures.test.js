@@ -272,7 +272,7 @@ const CASES = [
     summaryName: (id) => `${id} in realm /alpha`,
     unit: 'script',
     arrange({ failing, attempted, spy }) {
-      spy('src/utils/FrConfig').realmList.mockReset().mockResolvedValue([]);
+      spy('src/utils/configtree/FrConfig').realmList.mockReset().mockResolvedValue([]);
       frodo.script.readScripts.mockReset().mockResolvedValue(
         IDS.map((id) => ({
           _id: `id-${id}`,
@@ -361,7 +361,7 @@ const CASES = [
     summaryName: (id) => `journey '${id}' in realm 'alpha'`,
     unit: 'deletion',
     arrange({ failing, attempted, spy }) {
-      spy('src/utils/FrConfig')
+      spy('src/utils/configtree/FrConfig')
         .realmList.mockReset()
         .mockResolvedValue(['alpha']);
       frodo.authn.journey.readJourneys
@@ -396,7 +396,7 @@ const CASES = [
     notFound: (m) =>
       m.configManagerDeleteJourneys('zzz', 'alpha', false, false),
     failToRead: ({ spy }) =>
-      spy('src/utils/FrConfig')
+      spy('src/utils/configtree/FrConfig')
         .realmList.mockReset()
         .mockRejectedValue(new Error('read failed')),
     run: (m, allowFailures) =>
@@ -409,7 +409,7 @@ const CASES = [
     summaryName: (id) => `alpha/${id}`,
     unit: 'service',
     arrange({ failing, attempted, spy }) {
-      spy('src/utils/FrConfig')
+      spy('src/utils/configtree/FrConfig')
         .realmList.mockReset()
         .mockResolvedValue(['alpha']);
       // the library reads the services of the realm, and the delete of each is one operation
@@ -436,7 +436,7 @@ const CASES = [
     notFound: (m) =>
       m.configManagerDeleteServices('zzz', 'alpha', false, false),
     failToRead: ({ spy }) =>
-      spy('src/utils/FrConfig')
+      spy('src/utils/configtree/FrConfig')
         .realmList.mockReset()
         .mockRejectedValue(new Error('read failed')),
     run: (m, allowFailures) =>
@@ -449,7 +449,7 @@ const CASES = [
     summaryName: (id) => `/${id}`,
     unit: 'realm',
     arrange({ failing, attempted, spy }) {
-      spy('src/utils/FrConfig')
+      spy('src/utils/configtree/FrConfig')
         .realmList.mockReset()
         .mockResolvedValue(IDS.map((id) => `/${id}`));
       frodo.theme.deleteThemes.mockReset().mockImplementation(async (realm) => {
@@ -462,7 +462,7 @@ const CASES = [
     empty: () => frodo.theme.deleteThemes.mockReset().mockResolvedValue([]),
     emptyMessage: /No themes found to delete in realm '\/a'\./,
     failToRead: ({ spy }) =>
-      spy('src/utils/FrConfig')
+      spy('src/utils/configtree/FrConfig')
         .realmList.mockReset()
         .mockRejectedValue(new Error('read failed')),
     run: (m, allowFailures) =>
@@ -588,7 +588,7 @@ for (const file of new Set(CASES.map((c) => c.file))) {
     if (
       modulesUnderTest.has(target) ||
       target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/ErrorCause') ||
+      target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/PlainName') ||
       target.endsWith('/utils/ConfigTreePath')
     ) {
@@ -608,7 +608,7 @@ for (const file of new Set(CASES.map((c) => c.file))) {
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([...(mocked.get(consoleTarget) ?? []), 'printError', 'printMessage'])

@@ -9,13 +9,13 @@ import { deploymentMapAllStatic } from '../../src/configManagerOps/FrConfigAllOp
 import {
   ESV_OVERRIDE_EXAMPLE,
   ESV_PLACEHOLDER_RECOVERY_DOC,
-} from '../../src/utils/EsvPlaceholderHint.ts';
+} from '../../src/utils/advice/EsvPlaceholderHint.ts';
 import { isNeverSavedOption } from '../../src/utils/interactive/DefaultsStore.ts';
 import { ALLOW_FAILURES_HELP } from '../../src/utils/OperationRun.ts';
 import {
   ALLOW_UNRESOLVED_ESV_SERVER_HELP,
   esvPlaceholderTexts,
-} from '../../src/utils/UnresolvedEsvOption.ts';
+} from '../../src/utils/operation/UnresolvedEsvOption.ts';
 import {
   fullName,
   loadCommandTree,

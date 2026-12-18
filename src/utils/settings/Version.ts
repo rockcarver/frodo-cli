@@ -3,9 +3,9 @@ import os from 'os';
 import path from 'path';
 import { frodo } from '@rockcarver/frodo-lib';
 import { compareVersions } from 'compare-versions';
-import pkg from '../../package.json' with { type: 'json' };
+import pkg from '../../../package.json' with { type: 'json' };
+import c from '../terminal/ColorTheme.js';
 import { isAirGapped } from './AirGapConfig.js';
-import c from './ColorTheme.js';
 import { isTruthyOptInValue } from './EnvFlags.js';
 import { readUpdateCheckEnabled } from './UpdateCheckConfig.js';
 

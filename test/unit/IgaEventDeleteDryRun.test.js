@@ -59,7 +59,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 
 const printMessage = jest.fn();
 const makeTable = () => ({ push() {}, toString: () => '' });
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   buildConditionFilterTreeOutput: jest.fn(),
   createKeyValueTable: jest.fn(makeTable),
   createProgressIndicator: jest.fn(() => 'indicator'),
@@ -71,7 +71,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   updateProgressIndicator: jest.fn(),
   verboseMessage: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 jest.unstable_mockModule('../../src/ops/EmailTemplateOps', () => ({

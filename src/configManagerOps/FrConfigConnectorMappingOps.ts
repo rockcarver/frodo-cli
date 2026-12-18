@@ -28,8 +28,10 @@ import {
   whyReferenceLeavesFolder,
   type JsonObject,
 } from '../ops/ObjectFolderNarrowing';
+import { causeOf } from '../utils/advice/ErrorCause';
 import { confirmBulkDelete } from '../utils/BulkDeleteGuard';
 import { extractFrConfigDataToFile } from '../utils/Config';
+import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import {
   nameInFolder,
   nameInStem,
@@ -38,13 +40,14 @@ import {
   PulledPaths,
   referencedFilePath,
 } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { fsFileSetReader } from '../utils/FsFileSetReader';
+import {
+  reasonOf,
+  unreadableSources,
+} from '../utils/operation/ReferenceDelete';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
-import { reasonOf, unreadableSources } from '../utils/ReferenceDelete';
-import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
+import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { getFilePath, saveJsonToFile, readJsonFile, getWorkingDirectory } =
   frodo.utils;

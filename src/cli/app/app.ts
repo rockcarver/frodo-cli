@@ -1,4 +1,4 @@
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoStubCommand } from '../FrodoCommand';
 import DeleteCmd from './app-delete.js';
 import DisableCmd from './app-disable.js';

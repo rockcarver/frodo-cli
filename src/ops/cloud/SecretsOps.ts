@@ -11,8 +11,16 @@ import {
   configManagerDeleteSecrets,
   showSecretDeletePlan,
 } from '../../configManagerOps/FrConfigSecretOps';
-import c from '../../utils/ColorTheme';
+import { causeOf } from '../../utils/advice/ErrorCause';
 import { getFullExportConfig, getIdLocations } from '../../utils/Config';
+import { refuseListedId } from '../../utils/ListedId';
+import {
+  countItems,
+  recordImportOfFile,
+} from '../../utils/operation/ImportItems';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import c from '../../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createProgressIndicator,
@@ -26,12 +34,7 @@ import {
   succeedSpinner,
   updateProgressIndicator,
   warnSpinner,
-} from '../../utils/Console';
-import { causeOf } from '../../utils/ErrorCause';
-import { countItems, recordImportOfFile } from '../../utils/ImportItems';
-import { refuseListedId } from '../../utils/ListedId';
-import { OperationRun } from '../../utils/OperationRun';
-import { printable } from '../../utils/PlainName';
+} from '../../utils/terminal/Console';
 import wordwrap from '../utils/Wordwrap';
 
 const { resolveUserName } = frodo.idm.managed;

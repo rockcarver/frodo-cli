@@ -3,8 +3,12 @@ import {
   getAirGapStatus,
   isAirGapped,
   setAirGapSetting,
-} from '../utils/AirGapConfig';
-import { errorMessage, printMessage, successMessage } from '../utils/Console';
+} from '../utils/settings/AirGapConfig';
+import {
+  errorMessage,
+  printMessage,
+  successMessage,
+} from '../utils/terminal/Console';
 
 /**
  * Tells the library that air-gapped mode is on, if the switch says so: the

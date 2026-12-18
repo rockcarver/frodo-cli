@@ -5,10 +5,10 @@ import {
   type JourneyValidationFinding,
   type MultiTreeExportInterface,
 } from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { terminalProgress } from '../utils/operation/TerminalProgress';
 import { OperationRun } from '../utils/OperationRun';
-import { terminalProgress } from '../utils/TerminalProgress';
+import { printError, printMessage } from '../utils/terminal/Console';
 import {
   readJourneyExportFromFile,
   readJourneyExportsFromDirectory,

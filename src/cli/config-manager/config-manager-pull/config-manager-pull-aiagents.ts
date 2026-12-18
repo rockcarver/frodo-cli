@@ -2,13 +2,13 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { configManagerExportAiAgents } from '../../../ops/AiAgentConfigOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
-import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
 import {
   KEY_SET_PULL_SENTENCE,
   PLACEHOLDER_VALUES_SENTENCE,
-} from '../../../utils/PlaceholderValues';
+} from '../../../utils/domain/PlaceholderValues';
+import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

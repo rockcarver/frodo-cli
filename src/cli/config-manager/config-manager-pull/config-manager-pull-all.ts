@@ -4,8 +4,8 @@ import { Option } from 'commander';
 import { configFolderProblem } from '../../../configManagerOps/ConfigFileStep';
 import { configManagerExportAllWithConfigFolder } from '../../../configManagerOps/FrConfigAllOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import { verboseMessage } from '../../../utils/Console';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { getWorkingDirectory } = frodo.utils;

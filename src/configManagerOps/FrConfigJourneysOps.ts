@@ -22,7 +22,13 @@ import {
   unlinkJourneyReference,
   type JourneyDeletePlan,
 } from '../ops/JourneyReferenceClearing';
+import { causeOf } from '../utils/advice/ErrorCause';
 import { extractFrConfigDataToFile } from '../utils/Config';
+import {
+  existScript,
+  realmList,
+  safeFileName,
+} from '../utils/configtree/FrConfig';
 import {
   encodedName,
   nameInFolder,
@@ -33,16 +39,17 @@ import {
   realmFolderOf,
   referencedFilePath,
 } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { existScript, realmList, safeFileName } from '../utils/FrConfig';
 import {
   missingNodesMessage,
   missingNodesName,
   missingNodesOf,
   missingNodesReason,
-} from '../utils/JourneyExportErrors';
+} from '../utils/domain/JourneyExportErrors';
 import { refuseListedId } from '../utils/ListedId';
+import {
+  unreadableSources,
+  type ClearingError,
+} from '../utils/operation/ReferenceDelete';
 import { OperationRun } from '../utils/OperationRun';
 import {
   isPlainName,
@@ -50,10 +57,7 @@ import {
   printable,
   shownIdInSingleQuotes,
 } from '../utils/PlainName';
-import {
-  unreadableSources,
-  type ClearingError,
-} from '../utils/ReferenceDelete';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
 const { exportScript } = frodo.script;

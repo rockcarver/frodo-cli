@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import { state } from '@rockcarver/frodo-lib';
 import { FrodoCommand } from '../../src/cli/FrodoCommand.ts';
-import { PLACEHOLDER_VALUES_RULE } from '../../src/utils/PlaceholderValues.ts';
+import { PLACEHOLDER_VALUES_RULE } from '../../src/utils/domain/PlaceholderValues.ts';
 import {
   fullName,
   loadCommandTree,

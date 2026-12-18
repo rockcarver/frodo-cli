@@ -16,7 +16,7 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * which types it calls, in which realm, with which plan flag, and what it counts and prints.
  */
 const printed = [];
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) => printed.push({ msg: String(error), type: 'error' }),
   debugMessage: () => undefined,

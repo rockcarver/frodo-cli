@@ -11,13 +11,13 @@ import {
   textOf,
   withoutNotOfType,
 } from '../ops/ObjectFolderNarrowing';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { fileFilter } from '../utils/configtree/FrConfig';
 import { nameInFolder } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { fileFilter } from '../utils/FrConfig';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { readConfigEntitiesByType, deleteConfigEntity } = frodo.idm.config;
 const { getFilePath } = frodo.utils;

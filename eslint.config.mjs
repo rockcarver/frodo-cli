@@ -145,7 +145,7 @@ export default tseslint.config(
             {
               name: 'tinyrainbow',
               message:
-                "Import color from './utils/ColorTheme' (relative path may vary) instead of 'tinyrainbow' directly, so the color palette stays centralized in one place.",
+                "Import color from './utils/terminal/ColorTheme' (relative path may vary) instead of 'tinyrainbow' directly, so the color palette stays centralized in one place.",
             },
           ],
           patterns: [frodoLibSubpathRestriction],
@@ -181,7 +181,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/utils/ColorTheme.ts'],
+    files: ['src/utils/terminal/ColorTheme.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

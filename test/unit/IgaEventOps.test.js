@@ -75,7 +75,7 @@ const updateProgressIndicator = jest.fn();
 const getTableRowsFromArray = jest.fn((table, header, rows) =>
   table.push([header, rows.join(', ')])
 );
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   buildConditionFilterTreeOutput: jest.fn(() => ['a filter']),
   createKeyValueTable: jest.fn(makeTable),
   createProgressIndicator,
@@ -88,7 +88,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
 }));
 // the colours are the identity, except where a test turns the tags on to see which colour a cell gets
 let tagColours = false;
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy(
     {},
     {

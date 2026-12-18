@@ -2,7 +2,7 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { publishWorkflow } from '../../../ops/cloud/iga/IgaWorkflowOps';
-import { printMessage, verboseMessage } from '../../../utils/Console';
+import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

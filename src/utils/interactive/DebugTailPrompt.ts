@@ -33,7 +33,7 @@ import {
   useRef,
   useState,
 } from '@inquirer/core';
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
 import { armEscapeGrace, EXIT_ALL, EXIT_ALL_SIGNAL } from './ExitAll';
 import {
   frameInnerWidth,

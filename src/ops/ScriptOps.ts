@@ -11,13 +11,17 @@ import {
 } from '@rockcarver/frodo-lib';
 import chokidar from 'chokidar';
 import { configManagerDeleteScripts } from '../configManagerOps/FrConfigScriptOps';
-import c from '../utils/ColorTheme';
+import { causeOf } from '../utils/advice/ErrorCause';
 import {
   extractDataToFile,
   getExtractedData,
   getFullExportConfig,
   getIdLocations,
 } from '../utils/Config';
+import { refuseListedId } from '../utils/ListedId';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createProgressIndicator,
@@ -30,11 +34,7 @@ import {
   stopProgressIndicator,
   succeedSpinner,
   updateProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 import {
   createScriptFilter,
   filterScriptExport,

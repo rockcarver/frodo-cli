@@ -5,11 +5,11 @@ import {
   type DebugTopic,
 } from '../../ops/DebugLogOps';
 import { ensureLogApiCredentials } from '../../ops/LogOps';
-import { printMessage } from '../../utils/Console';
 import {
   runDebugTailPrompt,
   type TailEvent,
 } from '../../utils/interactive/DebugTailPrompt';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

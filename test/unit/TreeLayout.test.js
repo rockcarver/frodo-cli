@@ -12,8 +12,8 @@ import {
 
 /**
  * The layout marker of a config-manager tree and the per-user default for a new
- * tree (decision record 0042): src/utils/TreeLayout.ts and the layout setting
- * of src/utils/SettingsStore.ts. Real temporary directories, no tenant. The
+ * tree (decision record 0042): src/utils/settings/TreeLayout.ts and the layout setting
+ * of src/utils/settings/SettingsStore.ts. Real temporary directories, no tenant. The
  * bundled library cannot load under jest's ESM runtime, so only the pieces
  * FrConfig.ts and TreeLayout.ts touch are mocked.
  */
@@ -42,7 +42,7 @@ const {
   readTreeLayout,
   readTreeMarker,
   writeTreeMarker,
-} = await import('../../src/utils/TreeLayout.ts');
+} = await import('../../src/utils/settings/TreeLayout.ts');
 const { DEDICATED_AGENT_KINDS } =
   await import('../../src/ops/DedicatedAgentKinds.ts');
 const {
@@ -52,7 +52,7 @@ const {
   readSettings,
   setConfigManagerApplicationLayout,
   setGuidedMode,
-} = await import('../../src/utils/SettingsStore.ts');
+} = await import('../../src/utils/settings/SettingsStore.ts');
 
 let tree;
 let home;

@@ -7,7 +7,7 @@ import {
   importServersFromFile,
   importServersFromFiles,
 } from '../../ops/classic/ServerOps';
-import { printMessage, verboseMessage } from '../../utils/Console';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLASSIC_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =

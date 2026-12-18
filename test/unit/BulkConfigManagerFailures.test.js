@@ -165,8 +165,8 @@ for (const file of FILES) {
     if (
       modulesUnderTest.has(target) ||
       target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/ImportItems') ||
-      target.endsWith('/utils/ErrorCause') ||
+      target.endsWith('/utils/operation/ImportItems') ||
+      target.endsWith('/utils/advice/ErrorCause') ||
       target.endsWith('/utils/ConfigTreePath')
     ) {
       continue;
@@ -185,7 +185,7 @@ for (const file of FILES) {
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([...(mocked.get(consoleTarget) ?? []), 'printError', 'printMessage'])
