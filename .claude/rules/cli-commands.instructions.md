@@ -57,3 +57,5 @@ Decisions behind these rules: [0002 examples run as written and open no prompt](
 ## Tests for a new command
 
 Add `test/client_cli/en/<group>-<verb>.test.js` (the `-h` snapshot) and, for a command that talks to a tenant, `test/e2e/<group>-<verb>.e2e.test.js`. See [tests.instructions.md](tests.instructions.md).
+
+<!-- live check of the classifier: this file only; closed unmerged -->
