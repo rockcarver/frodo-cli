@@ -9,11 +9,14 @@
  */
 const { INCLUDE_NAMES, parseInclude } =
   await import('../../src/ops/ConfigDeleteInclude.ts');
+const { deploymentMapReset } =
+  await import('../../src/ops/ConfigDeleteReset.ts');
 const { scopeOf } = await import('../../src/ops/ConfigDeleteScope.ts');
 const { deploymentMapDelete, stepsFor } =
   await import('../../src/ops/ConfigDeleteSteps.ts');
 
-const TAKES = 'The names it takes: secrets.';
+/** The sentence that every refusal that names the choices ends with: the names, in the order of the list. */
+const TAKES = `The names it takes: ${INCLUDE_NAMES.join(', ')}.`;
 const refused = (result) => Object.hasOwn(result, 'refusal');
 const names = (steps) => steps.map((step) => step.name);
 
@@ -40,9 +43,40 @@ function polluted(properties, body) {
 }
 
 describe('the names that --include takes are one list of data', () => {
-  test('today it holds the ESV secrets and nothing else, and nobody can change it', () => {
-    expect(INCLUDE_NAMES).toEqual(['secrets']);
+  test('it holds the ESV secrets and the seven guarded settings types of the table, in the order of the table, and nobody can change it', () => {
+    expect(INCLUDE_NAMES).toEqual([
+      'secrets',
+      'access-config',
+      'audit',
+      'authn',
+      'cookie-domains',
+      'email-provider',
+      'idm-authentication',
+      'org-privileges',
+    ]);
     expect(Object.isFrozen(INCLUDE_NAMES)).toBe(true);
+  });
+
+  test('the guarded types are the ones that the table says are guarded: the list is made from the table and is not a second list', () => {
+    const guarded = deploymentMapReset.cloud
+      .filter((entry) => entry.guarded && entry.source !== 'none')
+      .map((entry) => entry.type);
+
+    expect(INCLUDE_NAMES.slice(1)).toEqual(guarded);
+    expect(guarded).toHaveLength(7);
+  });
+
+  test('no safe type and no type without a default is a name', () => {
+    for (const type of [
+      'cors',
+      'csp',
+      'kba',
+      'password-policy',
+      'ui-config',
+      'config-metadata',
+    ]) {
+      expect(INCLUDE_NAMES).not.toContain(type);
+    }
   });
 });
 
@@ -82,11 +116,6 @@ describe('parseInclude: what was typed', () => {
 
   test.each([
     ['unknown', ['reset'], 'does not take that name'],
-    [
-      'a type that is added later, which is unknown here',
-      ['audit'],
-      'does not take',
-    ],
     ['a name among good ones', ['secrets', 'bogus'], 'does not take'],
     ['a name before a good one', ['bogus', 'secrets'], 'does not take'],
     ['empty', [''], 'needs a name'],
@@ -490,5 +519,132 @@ describe('stepsFor: the secrets are in the plan only when they are included', ()
     expect(answers.byDefault).toHaveLength(28);
     expect(answers.empty).toHaveLength(28);
     expect(answers.unknown).toEqual([]);
+  });
+});
+
+describe('parseInclude: the guarded settings types need --reset', () => {
+  const GUARDED = INCLUDE_NAMES.slice(1);
+  const SAFE = ['cors', 'csp', 'kba', 'password-policy', 'ui-config'];
+
+  test.each(GUARDED.map((name) => [name]))(
+    '%s is a name with --reset, and is included',
+    (name) => {
+      const result = parseInclude([name], true);
+
+      expect(refused(result)).toBe(false);
+      expect([...result.include]).toEqual([name]);
+    }
+  );
+
+  test.each(GUARDED.map((name) => [name]))(
+    '%s without --reset is refused before the login: it says what is needed, and does not echo what was typed',
+    (name) => {
+      for (const reset of [undefined, false, 'true', 1, {}, null]) {
+        const result = parseInclude([name], reset);
+
+        expect(refused(result)).toBe(true);
+        expect(result.refusal).toContain(`--include ${name} needs --reset`);
+        expect(Object.hasOwn(result, 'include')).toBe(false);
+      }
+      expect(refused(parseInclude([name]))).toBe(true);
+    }
+  );
+
+  test('secrets needs nothing: with and without --reset', () => {
+    expect([...parseInclude(['secrets'], true).include]).toEqual(['secrets']);
+    expect([...parseInclude(['secrets'], false).include]).toEqual(['secrets']);
+    expect([...parseInclude(['secrets']).include]).toEqual(['secrets']);
+  });
+
+  test('the names are kept in the order of the list, whatever order they were typed in, and a name that is typed twice counts once', () => {
+    const typed = [
+      'org-privileges',
+      'audit',
+      'secrets',
+      'audit',
+      'access-config',
+      'authn',
+    ];
+
+    expect([...parseInclude(typed, true).include]).toEqual([
+      'secrets',
+      'access-config',
+      'audit',
+      'authn',
+      'org-privileges',
+    ]);
+    expect([...parseInclude([...typed].reverse(), true).include]).toEqual([
+      ...parseInclude(typed, true).include,
+    ]);
+  });
+
+  test('all seven and the secrets together are one answer', () => {
+    expect([...parseInclude(INCLUDE_NAMES, true).include]).toEqual([
+      ...INCLUDE_NAMES,
+    ]);
+  });
+
+  test.each(SAFE.map((name) => [name]))(
+    '%s is reset by --reset alone: the name is refused, with and without --reset, and the refusal says so',
+    (name) => {
+      for (const reset of [true, false]) {
+        const result = parseInclude([name], reset);
+
+        expect(refused(result)).toBe(true);
+        expect(result.refusal).toContain(
+          `--include does not take ${name}: --reset alone resets it.`
+        );
+        expect(result.refusal).toContain(TAKES);
+      }
+    }
+  );
+
+  test('config-metadata has no verified default: the name is refused and the refusal says that nothing resets it', () => {
+    for (const reset of [true, false]) {
+      const result = parseInclude(['config-metadata'], reset);
+
+      expect(refused(result)).toBe(true);
+      expect(result.refusal).toContain('no default is verified for it');
+      expect(result.refusal).toContain(TAKES);
+    }
+  });
+
+  test('a good name and a safe one, in either order, is refused as a whole', () => {
+    expect(refused(parseInclude(['audit', 'csp'], true))).toBe(true);
+    expect(refused(parseInclude(['csp', 'audit'], true))).toBe(true);
+  });
+
+  test.each([
+    '__proto__',
+    'constructor',
+    'toString',
+    'hasOwnProperty',
+    'valueOf',
+  ])('%s is no name, with --reset either', (value) => {
+    expect(refused(parseInclude([value], true))).toBe(true);
+    expect(refused(parseInclude(['audit', value], true))).toBe(true);
+  });
+
+  test('a name that is not one of the table is refused without being repeated: only the names of the table are ever written', () => {
+    for (const value of ['audit --yes', 'Audit', 'audit\n', 'csp\u202e']) {
+      const result = parseInclude([value], true);
+
+      expect(refused(result)).toBe(true);
+      expect(result.refusal).not.toContain(value);
+      expect(result.refusal).toContain('does not take that name');
+    }
+  });
+
+  test('a polluted Object.prototype makes no type a name and gives no --reset', () => {
+    const answers = polluted(
+      { reset: true, audit: true, 'access-config': true },
+      () => ({
+        withoutReset: parseInclude(['audit']),
+        none: parseInclude(undefined),
+      })
+    );
+
+    expect(refused(answers.withoutReset)).toBe(true);
+    expect([...answers.none.include]).toEqual([]);
   });
 });

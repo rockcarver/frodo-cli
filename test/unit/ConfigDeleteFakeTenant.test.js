@@ -7,6 +7,7 @@ import { ensureFrodoArtifact } from '../e2e/utils/FrodoBinary.cjs';
 import {
   clientNaming,
   objectLines,
+  SETTINGS_ADDRESSES,
   stepLines,
   stepNameOfLine,
   stepOfWrite,
@@ -31,6 +32,9 @@ import { startFakeAm } from '../utils/StartFakeAm.js';
  * tenant and compares what they sent. The commands run `dist/`: build with
  * `npx tsdown` first.
  */
+const { INCLUDE_NAMES } = await import('../../src/ops/ConfigDeleteInclude.ts');
+const TAKES = `The names it takes: ${INCLUDE_NAMES.join(', ')}.`;
+
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
@@ -344,6 +348,23 @@ describe('a delete of the whole configuration, on a tenant with a configuration 
     expect(tenant.urls().join('\n')).not.toContain('root-set');
   });
 
+  test('the settings objects of the thirteen types of --reset receive no request that changes them without --reset: with -y, with --include secrets and in the plan', () => {
+    for (const line of [
+      'config delete --all -y',
+      'config delete --all -y --include secrets',
+      'config delete --all -d',
+    ]) {
+      tenant.run(line);
+    }
+
+    const writes = tenant.writes();
+    for (const address of SETTINGS_ADDRESSES) {
+      expect(writes.filter((write) => address.test(write))).toEqual([]);
+    }
+    // the filter of the CORS step is never reset either: its step deletes the configurations of the service only
+    expect(writes.join('\n')).not.toContain('servletfilter/cors');
+  });
+
   test('a second run finds nothing to delete, deletes nothing and exits 0; the plan lists no object', () => {
     expect(tenant.run('config delete --all -y').status).toBe(0);
     const before = tenant.writes().length;
@@ -530,7 +551,6 @@ describe('the ESV secrets of a tenant: left in place unless --include secrets na
 
   describe.each([
     ['unknown', 'reset'],
-    ['a type that is added later', 'audit'],
     ['a hostile key', '__proto__'],
     ['empty', ''],
     ['text that reads as a second command', 'secrets --yes'],
@@ -547,7 +567,7 @@ describe('the ESV secrets of a tenant: left in place unless --include secrets na
 
       expect(result.status).toBe(1);
       expect(tenant.requests()).toEqual([]);
-      expect(result.output).toContain('The names it takes: secrets.');
+      expect(result.output).toContain(TAKES);
       expect(result.output).toContain('Nothing was deleted.');
     });
   });
@@ -3706,6 +3726,45 @@ describe('what is refused before the login', () => {
     expect(output).toContain(
       "The realm 'alpha' limits nothing without --realm-only"
     );
+  });
+
+  test.each([
+    ['without --reset', 'config delete --all -y --include audit'],
+    ['with -d', 'config delete --all -d --include audit'],
+    [
+      'next to a good name',
+      'config delete --all -y --include secrets --include audit',
+    ],
+  ])(
+    'a guarded type %s is refused before the login, and the refusal says that it needs --reset',
+    (_what, line) => {
+      const output = refused(line);
+
+      expect(output).toContain('--include audit needs --reset');
+      expect(output).toContain('Nothing was deleted.');
+    }
+  );
+
+  test.each([['csp'], ['kba'], ['cors'], ['password-policy'], ['ui-config']])(
+    'the safe type %s is refused as a name before the login, with and without --reset: --reset alone resets it',
+    (type) => {
+      for (const reset of ['', '--reset']) {
+        const output = refused(
+          `config delete --all -y ${reset} --include ${type}`
+        );
+
+        expect(output).toContain(`--include does not take ${type}`);
+        expect(output).toContain('--reset alone resets it');
+      }
+    }
+  );
+
+  test('a type that has no verified default is refused as a name, with and without --reset', () => {
+    for (const reset of ['', '--reset']) {
+      expect(
+        refused(`config delete --all -y ${reset} --include config-metadata`)
+      ).toContain('no default is verified for it');
+    }
   });
 
   test('--force together with --reset', () => {
