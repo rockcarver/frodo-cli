@@ -47,6 +47,19 @@ on:
       - '.github/CODEOWNERS'
       - '.github/dependabot.yml'
       - '.github/copilot-instructions.md'
+      # The generated rule files of Claude Code, the pull request templates and
+      # the Record Keeper's pin and kit. The rule files and the kit are guidance
+      # files: their pull request ran `Validate guidance`. `*.md` and `docs/**`
+      # above also cover MIGRATION.md and the guides in docs/ that tests read:
+      # the classifier counts those as code, so their pull request ran the long
+      # tests, and the push after the merge does not repeat them (as for
+      # pipeline.yml above).
+      - '.claude/rules/**'
+      - '.github/PULL_REQUEST_TEMPLATE/**'
+      - '.github/PULL_REQUEST_TEMPLATE.md'
+      - '.github/pull_request_template.md'
+      - '.github/record-keeper.yml'
+      - '.github/record-keeper/**'
   workflow_dispatch:
     inputs:
       release-type:
