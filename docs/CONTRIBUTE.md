@@ -277,6 +277,10 @@ A configuration type that frodo-lib turns into a file set ([core 0028, the libra
 - **The denylist stays private.** The scan for tenant names takes a file of strings (`--deny`) that must never be committed: it holds the very names the data must not contain. Where no private file can exist, the scan can run on the patterns alone (`--patterns-only`, which says so); the maintainer who reads a tenant always runs it with the file before anything is committed.
 - **A baseline has an age.** It records the day it was read. Read the tenant again once per CLI minor release or every half year, and always before a release that changes what `config delete` removes, because a default that the platform adds after the read is not in the data.
 
+### Skills for the MCP server
+
+A skill that the MCP server serves (a folder with a `SKILL.md`, not one of the skills in `.claude/skills/`) is contributed to frodo-lib, where it lives and is reviewed, not to this repository. The guide is [Writing a skill for the MCP server](https://github.com/rockcarver/frodo-lib/blob/main/CONTRIBUTE.md#writing-a-skill-for-the-mcp-server) in the library's `CONTRIBUTE.md`. Open the pull request there.
+
 ### Recording decisions
 
 When you decide something that will outlive your change (a rule contributors must follow, a behaviour users rely on, a design principle), record it in `docs/decisions/` in the same pull request. Accepted records are binding until a newer record supersedes them, and a pull request that changes a decided behaviour adds or supersedes one. How to write a record, and the index of the existing ones, is in [docs/decisions/README.md](decisions/README.md). A decision that also binds another repository (frodo-lib, the Homebrew tap) is a core record: the same file in the `core/` folder of every repository it binds ([core 0029](decisions/core/0029-core-decision-records-live-in-each-repository-outside-the-record-keeper-kit.md)).
