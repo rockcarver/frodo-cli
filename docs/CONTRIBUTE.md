@@ -170,7 +170,7 @@ Frodo CLI adheres to the following folder and file structure:
 │   │   ├── cloud             Ops modules for cloud deployments only.
 │   │   ├── templates         Templates of different object types and schema.
 │   │   └── utils             Ops layer utility modules.
-│   └── utils                 Shared utility modules.
+│   └── utils                 Shared code, one folder per area.
 │       └── interactive       Prompt components and pickers (the interactive layer).
 ├── test                      Tests and test resources.
 │   ├── client_cli            CLI output tests.
