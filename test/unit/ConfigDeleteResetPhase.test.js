@@ -37,6 +37,7 @@ const { runConfigDelete, confirmationOf, neverTouchedLine, rerunCommand } =
 const { parseInclude } = await import('../../src/ops/ConfigDeleteInclude.ts');
 const { scopeOf } = await import('../../src/ops/ConfigDeleteScope.ts');
 const {
+  baselineKeys,
   baselineOf: baselineLookup,
   stepsFor,
   DELETE_STEPS,
@@ -825,7 +826,7 @@ describe('the step that resets its own type: deep', () => {
     ).toEqual(['cors']);
   });
 
-  test('a scope that does not run the step cors does not go deep: --dynamic and --realm-only', async () => {
+  test('a scope that does not run the step cors goes deep nowhere: --dynamic and --realm-only', async () => {
     for (const options of [{ dynamic: true }, { realmOnly: true }]) {
       const { contexts, deps } = world();
 
@@ -835,6 +836,7 @@ describe('the step that resets its own type: deep', () => {
       );
 
       expect(contexts.some((context) => context.name === 'cors')).toBe(false);
+      expect(contexts.some((context) => context.deep === true)).toBe(false);
     }
   });
 
@@ -1145,5 +1147,23 @@ describe('what comes from outside is data', () => {
     expect(baselineLookup('constructor', {})).toBeUndefined();
     const baselines = { cloud: baselineOf() };
     expect(baselineLookup('cloud', baselines)).toBe(baselines.cloud);
+  });
+
+  test('the keys of a baseline are an own member too: a polluted Object.prototype, and a deployment type named constructor, give none', () => {
+    const baseline = baselineOf();
+    baseline.lists = { journeys: { realm: ['Login'] } };
+
+    expect(baselineKeys('cloud', 'journeys', 'realm', {})).toBeUndefined();
+    expect(
+      baselineKeys('constructor', 'journeys', 'realm', {})
+    ).toBeUndefined();
+    expect(
+      withPollution({ cloud: { value: baseline, writable: true } }, () =>
+        baselineKeys('cloud', 'journeys', 'realm', {})
+      )
+    ).toBeUndefined();
+    expect([
+      ...baselineKeys('cloud', 'journeys', 'realm', { cloud: baseline }),
+    ]).toEqual(['Login']);
   });
 });
