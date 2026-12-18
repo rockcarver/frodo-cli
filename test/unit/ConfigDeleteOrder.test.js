@@ -18,6 +18,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage: () => undefined,
   printError: () => undefined,
+  debugMessage: () => undefined,
 }));
 jest.unstable_mockModule('../../src/utils/interactive/NavigationMenu', () => ({
   renderFramedBox: () => '',
