@@ -321,6 +321,17 @@ describe('the concurrency block of pipeline.yml', () => {
     // the run id is not part of any group: it would let two releases run side by side
     expect(line('group')).not.toContain('run_id');
   });
+
+  it('is decided for every event that starts the pipeline', () => {
+    // `cancel-in-progress` is true for every event but a dispatch, so an event
+    // added to `on:` later (a schedule, a release, a merge group) would be
+    // cancelled by a newer run without anybody having decided that. When this
+    // fails, look at the group and at `cancel-in-progress` for the new event,
+    // change them if it must not be cancelled, and add the event here.
+    const on = WORKFLOW.match(/^on:\n((?:(?: {2}.*)?\n)+)/m)?.[1] ?? '';
+    const events = on.split('\n').map((l) => l.match(/^ {2}(\w+):/)?.[1]).filter(Boolean);
+    expect(events).toEqual(['pull_request', 'push', 'workflow_dispatch']);
+  });
 });
 
 /** The entries of `paths-ignore` under the push trigger (comments left out). */

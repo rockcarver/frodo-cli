@@ -76,7 +76,11 @@ never shares a group with a push or a pull request, and its own
 behind the one that is running, so two releases never run side by side; a third
 dispatch replaces the pending second, which is a run that has not started, not
 a running release. `test/unit/PipelineClassification.test.js` fills in both
-lines for the three events.
+lines for the three events. `cancel-in-progress` is true for every event but a
+dispatch, so a fourth event in `on:` (a schedule, a merge group) would be
+cancelled by a newer run unless someone decides otherwise: the same test lists
+the three events, and fails when a fourth appears until the group and
+`cancel-in-progress` have been looked at.
 
 ### Branch protection
 
