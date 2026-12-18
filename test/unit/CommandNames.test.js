@@ -37,7 +37,7 @@ const LIST_COMMANDS = {
   'mcp server policies': 'lists the policy presets',
   'mcp server profiles': 'lists the profiles of the MCP server',
   'mcp server capabilities':
-    'lists the capabilities (named skills until the vocabulary record renames it; that pull request adds the new name here)',
+    'lists the capabilities that the MCP tools can find and run',
   'mcp server tools': 'lists the tools of the current policy and profile',
 };
 

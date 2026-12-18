@@ -108,7 +108,7 @@ const FIND_CAPABILITIES_SHAPE = {
     .string()
     .optional()
     .describe(
-      'Concise intent query across skills, operations, parameters, and native managed-object types, for example "count users" or "search alpha_user".'
+      'Concise intent query across capabilities, operations, parameters, and native managed-object types, for example "count users" or "search alpha_user".'
     ),
   objectFamily: z
     .string()
@@ -133,7 +133,7 @@ const FIND_CAPABILITIES_SHAPE = {
   capabilityIdPrefix: z
     .string()
     .optional()
-    .describe('Optional skill id prefix filter.'),
+    .describe('Optional capability id prefix filter.'),
   operationTypes: z
     .array(
       z.enum([
@@ -165,13 +165,13 @@ const FIND_CAPABILITIES_SHAPE = {
     .positive()
     .optional()
     .describe(
-      'Optional maximum number of returned skills. Prefer 5 for concise agent-readable results.'
+      'Optional maximum number of returned capabilities. Prefer 5 for concise agent-readable results.'
     ),
   includeIncompatible: z
     .boolean()
     .optional()
     .describe(
-      'Include skills incompatible with the resolved deployment. Defaults to false when deployment is known; use only for diagnostics.'
+      'Include capabilities incompatible with the resolved deployment. Defaults to false when deployment is known; use only for diagnostics.'
     ),
   executeRecommended: z
     .boolean()
@@ -184,14 +184,14 @@ const FIND_CAPABILITIES_SHAPE = {
 const DESCRIBE_CAPABILITY_SHAPE = {
   capabilityId: z
     .string()
-    .describe('Skill id returned by frodo_find_capabilities.'),
+    .describe('Capability id returned by frodo_find_capabilities.'),
 } as const;
 
 const DISPATCH_SHAPE = {
   capabilityId: z
     .string()
     .optional()
-    .describe('Direct skill id selector (preferred).'),
+    .describe('Direct capability id selector (preferred).'),
   operationType: z
     .string()
     .optional()
@@ -253,7 +253,7 @@ const DISPATCH_SHAPE = {
     })
     .optional()
     .describe(
-      'Logical object-family target resolved against the live tenant catalog. For IDM count skills, omitting realm aggregates every matching realm-qualified type and returns a breakdown.'
+      'Logical object-family target resolved against the live tenant catalog. For IDM count capabilities, omitting realm aggregates every matching realm-qualified type and returns a breakdown.'
     ),
   positionalArgs: z
     .array(z.unknown())

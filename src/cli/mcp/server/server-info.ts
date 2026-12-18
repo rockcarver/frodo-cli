@@ -46,7 +46,7 @@ function buildEffectiveInventoryOptions(opts: McpInfoOptions) {
 }
 
 /**
- * Shows MCP server identity, protocol support, and skill-surface summary.
+ * Shows MCP server identity, protocol support, and capability-surface summary.
  */
 export default function setup() {
   const program = new FrodoStubCommand('info')
@@ -55,14 +55,14 @@ export default function setup() {
     )
     .withStability('experimental')
     .addOption(
-      new Option('--policy <preset>', 'Skill policy preset.')
+      new Option('--policy <preset>', 'Capability policy preset.')
         .choices(['read-only', 'agentic', 'standard', 'admin'])
         .default('agentic')
     )
     .addOption(
       new Option(
         '--profile <profile>',
-        'Subject profile controlling the skill surface.'
+        'Subject profile controlling the capability surface.'
       )
         .choices([
           'all',
@@ -80,13 +80,13 @@ export default function setup() {
     .addOption(
       new Option(
         '--include-domains <domain...>',
-        'Only include listed top-level domains in skill discovery.'
+        'Only include listed top-level domains in capability discovery.'
       )
     )
     .addOption(
       new Option(
         '--exclude-domains <domain...>',
-        'Exclude listed top-level domains from skill discovery.'
+        'Exclude listed top-level domains from capability discovery.'
       )
     )
     .addOption(
@@ -206,7 +206,7 @@ export default function setup() {
     printMessage(`  Active profile: ${info.service.profile}`);
     printMessage(`  Active policy: ${info.service.policy}`);
     printMessage(
-      `  Active skills: ${info.service.capabilityCounts.active} (total: ${info.service.capabilityCounts.inventory})`
+      `  Active capabilities: ${info.service.capabilityCounts.active} (total: ${info.service.capabilityCounts.inventory})`
     );
     const special = info.service.capabilityCounts.special;
     const riskBreakdown = Object.entries(special.activeByRiskClass)
@@ -214,7 +214,7 @@ export default function setup() {
       .map(([riskClass, count]) => `${count} ${riskClass}`)
       .join(', ');
     printMessage(
-      `  Active special-kind skills: ${special.active} (available: ${special.inventory})` +
+      `  Active special capabilities: ${special.active} (available: ${special.inventory})` +
         (riskBreakdown ? ` — by risk: ${riskBreakdown}` : '')
     );
     printMessage(

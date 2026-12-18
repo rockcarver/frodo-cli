@@ -2898,7 +2898,7 @@ that result tells the caller to do now depends on the capability: the sentence
 that its descriptor carries on how to read less of its result (for the `managed`
 configuration entity, to read one part with `idm.config.readSubConfigEntity`), a
 smaller `pageSize` for a list or search that pages, a smaller `limit` for
-`frodo_find_skills`, and otherwise "Narrow the request." The fixed sentence that
+`frodo_find_capabilities`, and otherwise "Narrow the request." The fixed sentence that
 named `scope` and `deps=false` is gone from `data.message` and
 `metadata.result.warning`, so a client that matched that sentence no longer finds
 it. When the result of the library carries `warnings`, the fields that

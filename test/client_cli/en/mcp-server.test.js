@@ -107,7 +107,7 @@ test("'mcp server info' prints the active server summary", async () => {
         '  Supported protocol versions: 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05, 2024-10-07\n'
     );
     expect(stdout).toContain('  Active profile: all\n  Active policy: admin\n');
-    expect(stdout).toMatch(/  Active skills: (\d+) \(total: \1\)\n/);
+    expect(stdout).toMatch(/  Active capabilities: (\d+) \(total: \1\)\n/);
     expect(stdout).toContain('  Active tools: 5 (4 canonical, 1 discovery)\n');
 
     const info = parseJsonOutput(
@@ -149,7 +149,7 @@ test("'mcp server policies' returns all policy presets", async () => {
 test("'mcp server capabilities' applies profile, policy, and limit", async () => {
     const info = parseJsonOutput(
         await runMcpCommand(
-            'skills',
+            'capabilities',
             '--policy',
             'read-only',
             '--profile',
@@ -164,7 +164,7 @@ test("'mcp server capabilities' applies profile, policy, and limit", async () =>
     expect(info.policy).toBe('read-only');
     expect(info.totalFiltered).toBeGreaterThan(0);
     expect(info.limit).toBe(1);
-    expect(info.skills).toHaveLength(1);
+    expect(info.capabilities).toHaveLength(1);
 });
 
 test("'mcp server tools' preserves the canonical five-tool surface", async () => {
@@ -389,7 +389,7 @@ test("'mcp server start' emits info logs without routine stderr", async () => {
     }
 });
 
-test("'mcp server start --mcp-log-level debug' logs structured find-skills criteria at info level", async () => {
+test("'mcp server start --mcp-log-level debug' logs structured find-capabilities criteria at info level", async () => {
     const logs = [];
     const stderr = [];
     const client = await connectMcpClient(
@@ -477,7 +477,7 @@ test.each(['error', 'warn'])(
     }
 );
 
-test('client info level receives find-skills candidate details', async () => {
+test('client info level receives find-capabilities candidate details', async () => {
     const logs = [];
     const client = await connectMcpClient(
         { supportedProtocolVersions: ['2025-11-25'] },
