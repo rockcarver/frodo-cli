@@ -181,8 +181,24 @@ async function readStarted(context, head) {
   return starts.length > 0 ? starts.sort()[0] : null;
 }
 
-/** The evidence file for the commits that carry an act (docs/audit-effects.md). */
-async function collectEvidence(context, commits, defaultBranch) {
+/**
+ * When the check first ran on the head of the pull request, or, for an erratum with `approval-covers: change` in the settings of the first parent
+ * (the audit lists the commits of the pull request that have the same change as `sameChange`), on the earliest of those: what the pull request check
+ * took as `--since` and `--since-change` (docs/errata-and-deviations.md). A head on which the check never ran has no start, whatever its commits did.
+ */
+async function readStartedOfChange(context, head, sameChange) {
+  const started = await readStarted(context, head);
+  if (started === null) return null;
+  const starts = [started];
+  for (const id of sameChange.filter((one) => one !== head)) {
+    const earlier = await readStarted(context, id);
+    if (earlier !== null) starts.push(earlier);
+  }
+  return starts.sort()[0];
+}
+
+/** The evidence file for the commits that carry an act (docs/audit-effects.md). `sameChange` maps a commit to the commits of its pull request that have the same change. */
+async function collectEvidence(context, commits, defaultBranch, sameChange = new Map()) {
   const evidence = {};
   for (const id of commits) {
     const pull = choosePull(await readPulls(context, id), id, defaultBranch);
@@ -193,7 +209,7 @@ async function collectEvidence(context, commits, defaultBranch) {
     const reviews = await readPages(context, `${context.base}/repos/${context.repo}/pulls/${pull.number}/reviews?per_page=100`, 'reviews', (body) => body);
     evidence[id] = {
       pull: { number: pull.number, user: pull.user ? { id: pull.user.id } : null, head: { sha: pull.head.sha }, merged_at: pull.merged_at },
-      started: await readStarted(context, pull.head.sha),
+      started: await readStartedOfChange(context, pull.head.sha, sameChange.get(id) ?? []),
       reviews,
     };
   }
@@ -303,9 +319,11 @@ export async function runAudit({ repo, dryRun = false, token, api = DEFAULT_API,
     const history = ['--repo', cwd, '--head', 'HEAD', '--adopted'];
     const listed = run(['audit', ...history, '--json']);
     if (listed.code !== 0) throw refused(listed);
-    const commits = [...new Set(JSON.parse(listed.stdout).acts.map(({ commit }) => commit))];
+    const acts = JSON.parse(listed.stdout).acts;
+    const commits = [...new Set(acts.map(({ commit }) => commit))];
     if (commits.length > maxCommits) throw new CannotRun(`more than ${maxCommits} commits with acts`);
-    const evidence = await collectEvidence(context, commits, defaultBranch);
+    const sameChange = new Map(acts.filter((act) => Array.isArray(act.sameChange)).map((act) => [act.commit, act.sameChange.filter((id) => /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(id))]));
+    const evidence = await collectEvidence(context, commits, defaultBranch, sameChange);
     const issuePages = await readPages(context, `${context.base}/repos/${context.repo}/issues?state=all&creator=${encodeURIComponent(BOT_LOGIN)}&per_page=100`, 'issues', (body) => body);
     const files = new Map([[EVIDENCE_FILE, Buffer.from(JSON.stringify(evidence))], [ISSUES_FILE, Buffer.from(JSON.stringify(issuePages))], [LOGINS_FILE, Buffer.from('{}')]]);
     const readFile = (file) => files.get(file) ?? fs.readFileSync(file);

@@ -1,7 +1,8 @@
 // Record Keeper, the setup check: tells a repository when its installation of the kit is incomplete or wrong (docs/setup-check.md).
 //
 // One file, no dependencies. It reads the files of the working tree (the settings, the pin, CODEOWNERS, the installed files) and, with the read-only token of the
-// workflow, GitHub (the rules of the default branch, the accounts of the owners, the pinned release and the last run of the audit). It writes nothing anywhere
+// workflow, GitHub (the rules of the default branch, the accounts of the owners, the pinned release, the last run of the audit and, for a public repository with a
+// workflow that starts on pull_request_target, the list of the Actions policies, because without an active one GitHub blocks that event). It writes nothing anywhere
 // but the job summary: no issue, no comment, no branch. It prints annotations (and, outside Actions, plain lines) and fails only when the audit is dead or the
 // check `Records integrity` is not required.
 //
@@ -29,12 +30,14 @@ import { LOG_BRANCH } from './run-audit.mjs';
 export const CHECK = 'Records integrity';
 export const SECRET = 'RECORD_KEEPER_TOKEN';
 export const AUDIT_WORKFLOW = '.github/workflows/records-audit.yml';
+/** The version of the API that has the Actions policies (docs/actions-policy.md): the one request that is sent with another version than the updater's. */
+export const POLICY_VERSION = '2026-03-10';
 export const CODEOWNERS_PLACES = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS'];
 /** The files that CODEOWNERS must give an owner (docs/design.md): the settings, the pin and the workflows of the kit. */
 export const COVERED = [SETTINGS_PATH, PIN_PATH, ...WORKFLOW_FILES];
 export const MAX_AGE_MS = 48 * 3600 * 1000;
 export const SKEW_MS = 5 * 60 * 1000;
-export const BOUNDS = { settings: 64 * 1024, codeowners: 1024 * 1024, record: 64 * 1024, answer: 1024 * 1024, accounts: 30, rulesets: 10, pages: 5, perPage: 100, pattern: 300, parts: 12, list: 8 };
+export const BOUNDS = { settings: 64 * 1024, codeowners: 1024 * 1024, record: 64 * 1024, answer: 1024 * 1024, accounts: 30, rulesets: 10, pages: 5, perPage: 100, pattern: 300, parts: 12, list: 8, workflow: 64 * 1024 };
 
 const USAGE = `Usage:
   setup-check.mjs --repo <owner/name> [--root <dir>] [--now <time>] [--json]
@@ -49,6 +52,7 @@ export const SEVERITY = {
   'check-not-required': 'error',
   'check-not-strict': 'warning',
   'bypass-always': 'warning',
+  'pull-request-target-blocked': 'warning',
   'codeowners-missing': 'warning',
   'codeowners-uncovered': 'warning',
   'owners-few': 'warning',
@@ -80,6 +84,7 @@ export const TOPICS = {
   'branch protection': { what: `whether branch protection requires the check, which no ruleset does`, fix: `Read it under Settings, Branches, or put the rule into a ruleset (Settings, Rules, Rulesets), which the check reads. Run the check again later if GitHub was busy.` },
   strict: { what: `whether the check must be up to date`, fix: `Branch protection does not tell the token of the workflow. Move the rule into a ruleset, which the check reads, or read the setting under Settings, Branches.` },
   bypass: { what: `who may bypass the ruleset`, fix: `The ruleset could not be read. Run the check again later, and read it under Settings, Rules, Rulesets if it keeps failing: no actor may bypass except for pull requests.` },
+  'actions policy': { what: `the Actions policies of the repository, for the workflows of the kit that start on pull_request_target`, fix: `Run the check again later if GitHub was busy, and read the policies under Settings, Actions, Policies (docs/actions-policy.md of the kit).` },
   accounts: { what: `the accounts of the owners`, fix: `Read https://api.github.com/user/<id> for each owner and compare the login, or run the check again later.` },
   codeowners: { what: `who CODEOWNERS gives the files of the kit to`, fix: `Write CODEOWNERS with the patterns that docs/setup-check.md says are read, or read the file by hand.` },
   release: { what: `the manifest of the pinned release`, fix: `Run the check again later. The release is read from the repository named in the pin.` },
@@ -96,6 +101,7 @@ export const NOT_LOOKED_AT = {
   bypass: { what: `who may bypass the ruleset`, note: `The token of a workflow is not shown the bypass list of a ruleset, whoever the repository is. The audit finds the effect (a change to a guarded file that came in without a pull request is a violation, A-03), and run by hand with the token of a person who may administer the repository the program says bypass-always.` },
   own: { what: `the pin, the pinned release and the installed files`, note: `The kit does not install itself.` },
   secret: { what: `whether ${SECRET} is set`, note: `The run of a pull request from a fork is given no secret, so what it would say is not what the repository has. The scheduled run and a manual run of the workflow say it when the secret is not set.` },
+  'actions policy': { what: `whether the repository has an active Actions policy, which the workflows of the kit that start on pull_request_target need`, note: `The check does not guess. It says nothing in the run when it cannot tell: a read that GitHub refused (the token of a workflow is not known to be shown the Actions policies of a repository, and that was not tried), a policy in evaluate mode (whether GitHub counts it is not known), or a workflow whose triggers it does not read exactly. Run by hand with the token of a person who may administer the repository, the program reads the policies and says pull-request-target-blocked when there is no active one (docs/actions-policy.md of the kit).` },
 };
 
 const TEXT = {
@@ -105,6 +111,7 @@ const TEXT = {
     : `the check "${CHECK}" is not required on the default branch (${d}): no rule that applies to it requires the check, so a pull request can be merged without it. Add the check to the ruleset of the default branch (Settings, Rules, Rulesets) and require branches to be up to date.`),
   'check-not-strict': (d) => `the check "${CHECK}" is required on ${d}, but no rule that requires it also requires branches to be up to date. Turn on "Require branches to be up to date before merging" in that rule.`,
   'bypass-always': (d) => `an actor may skip the rule that requires "${CHECK}" and push to the default branch directly (${d}). Set its bypass mode to "For pull requests only", or remove it.`,
+  'pull-request-target-blocked': (d) => `GitHub blocks the event pull_request_target in a public repository that has no active Actions policy, and this repository has none, so ${d} cannot start. Its runs end in startup_failure with no job and no log, and a required check that comes from it never reports, so no pull request can be merged. A repository administrator can allow the event with an Actions policy (Settings, Actions, Policies; docs/actions-policy.md of the kit).`,
   'codeowners-missing': () => `there is no CODEOWNERS file (.github/CODEOWNERS, CODEOWNERS or docs/CODEOWNERS). Add one that gives an owner to the settings file, the pin and the workflow files of the kit.`,
   'codeowners-uncovered': (d) => `CODEOWNERS gives no owner to ${d}. Add an entry for them (for example "/.github/" and the owners) so that a ruleset can require the review of a code owner.`,
   'owners-few': (d) => `the settings list fewer owners than approvals needs (${d}), so an act cannot be approved. List more owners in .github/record-keeper/settings.yml.`,
@@ -231,9 +238,81 @@ export function ownersOf(rules, file) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
+// The triggers of a workflow (docs/actions-policy.md, docs/setup-check.md)
+
+/**
+ * Whether a workflow file starts on `pull_request_target`: 'target', 'none', or 'unreadable' when the check cannot say exactly. There is no YAML reader in the kit, so this reads
+ * only what it is sure of: the line `on:` at the left edge (once), and below it either the entries of a block mapping or of a block sequence of plain names at the first indent,
+ * or the name or the one-line list of names after `on:`. The words of comments, of the other keys and of the values of the entries are never looked at. Anything else (a
+ * second document, a line at the left edge that is no key, two `on:`, a tab in the indent, a quote or an anchor in the form after `on:`, a list over several lines, a mapping and a
+ * sequence mixed) is 'unreadable'.
+ */
+export function usesPullRequestTarget(text) {
+  const lines = text.split('\n').map((line) => (line.endsWith('\r') ? line.slice(0, -1) : line));
+  const empty = (line) => /^[ \t]*(?:#[^\n]*)?$/.test(line);
+  const indented = (line) => /^[ \t]/.test(line);
+  const trimmed = (word) => word.replace(/^[ \t]+|[ \t]+$/g, '');
+  let at = -1;
+  let inline = '';
+  let content = false;
+  let marked = false;
+  for (const [index, line] of lines.entries()) {
+    if (empty(line) || indented(line)) continue;
+    if (/^---(?:[ \t]+#[^\n]*|[ \t]*)$/.test(line)) {
+      if (content || marked) return 'unreadable';
+      marked = true;
+      continue;
+    }
+    content = true;
+    const on = /^(?:on|"on"|'on')[ \t]*:(?:[ \t]+([^\n]*))?$/.exec(line);
+    if (on !== null) {
+      if (at >= 0) return 'unreadable';
+      at = index;
+      inline = on[1] ?? '';
+    } else if (!/^(?:[A-Za-z0-9_.-]+|"[^"\\\n]*"|'[^'\n]*')[ \t]*:(?:[ \t][^\n]*)?$/.test(line)) return 'unreadable';
+  }
+  if (at < 0) return 'unreadable';
+  const events = [];
+  const value = /["']/.test(inline) ? null : trimmed(inline.replace(/(?:^|[ \t]+)#[^\n]*$/, ''));
+  const body = [];
+  for (const line of lines.slice(at + 1)) {
+    if (empty(line)) continue;
+    if (!indented(line)) break;
+    body.push(line);
+  }
+  if (value === null) return 'unreadable';
+  if (value !== '') {
+    if (body.length > 0) return 'unreadable';
+    const list = /^\[([^\n]*)\]$/.exec(value);
+    for (const name of list === null ? [value] : list[1].split(',').map(trimmed)) {
+      if (!/^[A-Za-z0-9_-]+$/.test(name)) return 'unreadable';
+      events.push(name);
+    }
+  } else {
+    if (body.length === 0 || body.some((line) => /^ *\t/.test(line))) return 'unreadable';
+    const indent = /^ */.exec(body[0])[0].length;
+    const sequence = body[0].slice(indent).startsWith('-');
+    for (const line of body) {
+      const width = /^ */.exec(line)[0].length;
+      if (width < indent) return 'unreadable';
+      if (width > indent) {
+        if (sequence) return 'unreadable';
+        continue;
+      }
+      const entry = sequence
+        ? /^-[ \t]+([A-Za-z0-9_-]+)(?:[ \t]+#[^\n]*)?[ \t]*$/.exec(line.slice(indent))
+        : /^(?:([A-Za-z0-9_-]+)|"([^"\\\n]*)"|'([^'\n]*)')[ \t]*:(?:[ \t][^\n]*)?$/.exec(line.slice(indent));
+      if (entry === null) return 'unreadable';
+      events.push(entry[1] ?? entry[2] ?? entry[3]);
+    }
+  }
+  return events.includes('pull_request_target') ? 'target' : 'none';
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
 // The decision
 
-const compare = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+const compare =(a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
 const lowerAscii = (text) => text.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 const SEVERITIES = ['error', 'warning', 'notice'];
 /** The owners as a list of `login/id` in the order of their bytes, so that two lists of the same owners are the same text. */
@@ -351,6 +430,37 @@ export function decide(input) {
       if (hidden.length > 0) notLookedAt.push({ topic: 'bypass', why: hidden.join('; ') });
       if (unseen.length === 0 && hidden.length === 0 && always === 0 && requiring.length > 0) passed.push('bypass');
     }
+  }
+
+  // The default Actions policy of GitHub for pull_request_target (docs/actions-policy.md): in a public repository that has no active Actions policy, a workflow that starts on that
+  // event does not start. Only the workflows of the kit are looked at, and only when the repository is public (`github.repo.public`) and `triggers` says what the working tree
+  // holds (both are left out of the input when they were not asked for, which says nothing). The policies are not read one by one: GitHub does not say which policy is applicable to
+  // a workflow, and one repository was seen to run workflows that its one policy does not name, so the finding is made only when the list was read and holds no active policy
+  // (and none in evaluate mode, which may count). Whatever cannot be told is not looked at, and a read that failed is a notice, as for every other read.
+  if (!local && github.repo.ok && github.repo.public === true && input.triggers !== undefined) {
+    const places = Object.keys(input.triggers).sort(compare);
+    const targets = places.filter((place) => input.triggers[place] === 'target');
+    const unread = places.filter((place) => input.triggers[place] === 'unreadable');
+    const looked = unread.length > 0 ? [`${unread.join(', ')}: the triggers of the workflow are not read exactly`] : [];
+    let failed = null;
+    let blocked = false;
+    if (targets.length > 0) {
+      const { policies } = github;
+      if (policies === undefined) failed = 'not read';
+      else if (!policies.ok) {
+        if (policies.refused === true) looked.push(policies.why);
+        else failed = policies.why;
+      }
+      else if (!policies.list.some((policy) => policy.enforcement === 'active')) {
+        const evaluating = policies.list.filter((policy) => policy.enforcement === 'evaluate');
+        if (evaluating.length === 0) blocked = true;
+        else for (const policy of evaluating) looked.push(`policy ${policy.id} is in evaluate mode`);
+      }
+    }
+    if (blocked) add('pull-request-target-blocked', targets.join(', '));
+    if (failed !== null) unchecked('actions policy', failed);
+    if (looked.length > 0) notLookedAt.push({ topic: 'actions policy', why: looked.join('; ') });
+    if (targets.length > 0 && !blocked && failed === null && looked.length === 0) passed.push('actions-policy');
   }
 
   // The pin, the pinned release, the files that were installed, and the secret.
@@ -559,6 +669,22 @@ function readInstalledBlock(root) {
   return { kind: 'block', state: 'one', sha256: createHash('sha256').update(block).digest('hex'), size: block.length };
 }
 
+/** What each workflow file of the kit says of `pull_request_target`, by path: `absent`, `other` (not a file), `unreadable`, `target` or `none`. */
+function readTriggers(root) {
+  const found = {};
+  for (const file of WORKFLOW_FILES) {
+    const here = inspect(root, file);
+    if (here.kind === 'absent') found[file] = 'absent';
+    else if (here.kind !== 'file') found[file] = 'other';
+    else {
+      const bytes = readUpTo(path.join(root, file), BOUNDS.workflow);
+      const text = bytes === null ? null : textOf(bytes);
+      found[file] = text === null ? 'unreadable' : usesPullRequestTarget(text);
+    }
+  }
+  return found;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // The runner: GitHub
 
@@ -582,13 +708,16 @@ async function getJson(context, route, ok = [200]) {
   }
 }
 
-/** Runs a read that may fail: { ok: true, ...what it gives }, or { ok: false, why }. */
+/** A read that GitHub refused (a 401, 403, 404 or 422 to a request that asks for the Actions policies): the token may not read it, which is not a failure of GitHub. */
+class Denied extends Failed {}
+
+/** Runs a read that may fail: { ok: true, ...what it gives }, or { ok: false, why }, with `refused: true` when GitHub refused it. */
 async function reading(read) {
   try {
     return { ok: true, ...(await read()) };
   } catch (error) {
     if (!(error instanceof Failed)) throw error;
-    return { ok: false, why: error.message };
+    return { ok: false, why: error.message, ...(error instanceof Denied ? { refused: true } : {}) };
   }
 }
 
@@ -597,7 +726,8 @@ const notWhat = (what) => new Failed(`the answer about ${what} is not what the c
 async function readRepo(context, repo) {
   const { body } = await getJson(context, `/repos/${repo}`);
   if (!isObject(body) || !isBranch(body.default_branch)) throw notWhat('the repository');
-  return { branch: body.default_branch };
+  // public: `private` is false and, when GitHub says it, `visibility` is public (an internal repository is private); anything else is not public, which says nothing about policies
+  return { branch: body.default_branch, public: body.private === false && (body.visibility === undefined || body.visibility === 'public') };
 }
 
 /** The rules that require a status check, from every page of the rules that apply to the branch: [{ id, checks, strict }]. */
@@ -651,6 +781,55 @@ async function readAccount(context, id) {
   if (status === 404) return { login: null };
   if (!isObject(body) || body.id !== id || typeof body.login !== 'string' || !LOGIN.test(body.login)) throw notWhat(`the account ${id}`);
   return { login: body.login };
+}
+
+// The Actions policies (docs/actions-policy.md). GitHub has them under the API version 2026-03-10, which is sent with this request only: the others stay on the version that the
+// updater sends. A 401, 403, 404 or 422 is a refusal (`Denied`: the token may not read them, or the repository has no such thing), and is not looked at; an answer that is a rate
+// limit (a 403 that says so) is not a refusal, and neither is anything else that is not a 200.
+const REFUSALS = [401, 403, 404, 422];
+
+/** The context of the policy requests: the same, with the other version of the API. */
+const withPolicyVersion = (context) => ({ ...context, fetch: (url, init) => context.fetch(url, { ...init, headers: { ...init.headers, 'X-GitHub-Api-Version': POLICY_VERSION } }) });
+
+/** The JSON that an answer about the policies holds. Throws Denied for a refusal, Failed for any other answer that is not a 200. */
+async function getPolicyJson(context, route) {
+  const answer = await request(context, 'GET', route, { ok: [200, ...REFUSALS], limit: BOUNDS.answer });
+  const where = printable(route.slice(0, 120));
+  if (REFUSALS.includes(answer.status)) {
+    // a 403 is also what GitHub says when the limit of requests is used up or when it asks to wait: that is not a refusal to show the policies
+    if (answer.status === 403 && answer.headers.get('x-ratelimit-remaining') === '0') throw new Failed(`GET ${where} answered 403: the rate limit is used up`);
+    if (answer.status === 403 && answer.headers.get('retry-after') !== null) throw new Failed(`GET ${where} answered 403: GitHub asks to wait`);
+    throw new Denied(`GET ${where} answered ${answer.status}`);
+  }
+  if (answer.over) throw new Failed(`the answer to ${where} is larger than the check takes`);
+  try {
+    return { body: JSON.parse(answer.bytes.toString('utf8')), headers: answer.headers };
+  } catch {
+    throw new Failed(`the answer to ${where} is not JSON`);
+  }
+}
+
+/**
+ * The Actions policies that apply to the repository, those of the repository and those above it (`has_parents=true`), as { list: [{ id, enforcement }] }. The list is all that is
+ * read: it holds the number, the name and the enforcement of each policy, and no conditions and no rules (docs/setup-check.md).
+ */
+async function readPolicies(context, repo) {
+  const own = withPolicyVersion(context);
+  const list = [];
+  const seen = new Set();
+  let route = `/repos/${repo}/actions/policies?has_parents=true&per_page=${BOUNDS.perPage}`;
+  while (route !== null) {
+    if (seen.size === BOUNDS.pages) throw new Failed(`more than ${BOUNDS.pages} pages of Actions policies`);
+    seen.add(route.startsWith('http') ? route : context.base + route);
+    const { body, headers } = await getPolicyJson(own, route);
+    if (!isObject(body) || !Array.isArray(body.policies)) throw notWhat('the Actions policies');
+    for (const item of body.policies) {
+      if (!isObject(item) || !isCount(item.id) || !['active', 'evaluate', 'disabled'].includes(item.enforcement)) throw notWhat('the Actions policies');
+      list.push({ id: item.id, enforcement: item.enforcement });
+    }
+    route = nextPage(context, headers.get('link'), seen);
+  }
+  return { list };
 }
 
 /** The record of the last run of the audit, or what is wrong with it. `at` is the text that it says, null when it says none. */
@@ -737,7 +916,7 @@ async function readRelease(context, pin) {
 }
 
 /** Everything that GitHub holds that the decision reads, as the readings that `decide` takes. */
-async function readGithub(context, { repo, owners, pin, last }) {
+async function readGithub(context, { repo, owners, pin, last, policies }) {
   const github = { repo: await reading(() => readRepo(context, repo)) };
   const found = { github, release: { state: 'not-checked', why: 'not read' } };
   if (github.repo.ok) {
@@ -749,6 +928,8 @@ async function readGithub(context, { repo, owners, pin, last }) {
       const carrying = github.rules.rules.filter((rule) => rule.checks.includes(CHECK)).map((rule) => rule.id);
       for (const id of [...new Set(carrying)].sort((a, b) => a - b).slice(0, BOUNDS.rulesets)) github.bypass[String(id)] = await reading(() => readRuleset(context, repo, id));
     }
+    // The Actions policies are asked for only when they can change the answer: a public repository, and a workflow of the kit that starts on pull_request_target.
+    if (github.repo.public && policies) github.policies = await reading(() => readPolicies(context, repo));
   }
   github.accounts = {};
   for (const owner of owners.slice(0, BOUNDS.accounts)) github.accounts[String(owner.id)] = await reading(() => readAccount(context, owner.id));
@@ -790,7 +971,8 @@ async function execute(opts, env, options) {
   };
   if (!opts.local) {
     const asked = input.settings.state === 'read' ? input.settings.owners : [];
-    const found = await readGithub(context, { repo, owners: asked, pin: input.own || input.pin.state !== 'read' ? null : input.pin, last: input.auditWorkflow === 'file' });
+    input.triggers = readTriggers(root);
+    const found = await readGithub(context, { repo, owners: asked, pin: input.own || input.pin.state !== 'read' ? null : input.pin, last: input.auditWorkflow === 'file', policies: Object.values(input.triggers).includes('target') });
     input.github = found.github;
     input.release = found.release;
     if (input.release.state === 'read') input.tree = Object.fromEntries([...input.release.files.map((file) => [file.path, readInstalled(root, file.path)]), ...input.release.blocks.map((file) => [file.path, readInstalledBlock(root)])]);
