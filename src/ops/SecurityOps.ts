@@ -11,6 +11,8 @@ import {
   type SecurityComparedFinding,
   type SecurityComparisonStatus,
   type SecurityDocumentation,
+  type SecurityMitigation,
+  type SecurityMitigationEntry,
   type SecurityMitigationPlan,
   type SecurityResolvedWrite,
   type SecurityRisk,
@@ -518,19 +520,94 @@ function printGuides(guides: SecurityDocumentation[] | undefined): void {
   }
 }
 
+/** What a mitigation says about the one level it is for: the level, and whether it is the hard stop of its check. */
+type MitigationLevel = Pick<SecurityMitigationPlan, 'level' | 'hardStop'>;
+
 /**
- * The plan of the default level (level 1) in the plans that a finding lists, or
- * undefined when the finding has no plan of that level. A finding lists one
- * plan for each level that applies to it, lowest first.
+ * Whether the mitigations of a finding or of a check need their level in what is printed. A check that has one level
+ * prints what it printed before levels existed; a list of several, or a single mitigation that is not level 1 or is a
+ * hard stop, says which level each is for.
  */
-function mitigationPlanOfDefaultLevel(
-  plans: SecurityMitigationPlan[]
-): SecurityMitigationPlan | undefined {
-  return plans.find((plan) => plan.level === 1);
+function showsLevels(mitigations: MitigationLevel[]): boolean {
+  return (
+    mitigations.length > 1 ||
+    mitigations.some(
+      (mitigation) => mitigation.level !== 1 || mitigation.hardStop
+    )
+  );
+}
+
+/**
+ * The label of one mitigation. The hard stop of a check is called by its word and has no number here: it is asked
+ * for by its word and never by its number, and the library refuses a number that names it.
+ */
+function mitigationLabel(mitigation: MitigationLevel, levels: boolean): string {
+  if (!levels) return 'Mitigation';
+  return mitigation.hardStop
+    ? 'Mitigation (hard stop)'
+    : `Mitigation (level ${mitigation.level})`;
+}
+
+/**
+ * Print each mitigation of a finding, one after the other, from the lowest level, with the lines that a single plan
+ * always had: its summary, its steps, its preconditions, its warning and its manual route. The preconditions are
+ * printed as the library gives them (the plan of a hard stop holds the sentence of the library among them).
+ */
+function printMitigationPlans(plans: SecurityMitigationPlan[]): void {
+  const levels = showsLevels(plans);
+  for (const plan of plans) {
+    printDetail(mitigationLabel(plan, levels), plan.summary);
+    if (levels) printDetail('Strategy', plan.strategy, { indent: '  ' });
+    for (const step of plan.steps) {
+      const text = stepText(step);
+      if (text) printDetail(step.op, text, { indent: '  ' });
+      else printMessage(`  ${step.op}`, 'data');
+    }
+    for (const precondition of plan.preconditions ?? []) {
+      printDetail(precondition.kind, precondition.message, {
+        indent: '  ',
+      });
+    }
+    if (plan.warning) {
+      printDetail('Warning', plan.warning, {
+        indent: '',
+        type: 'warn',
+      });
+    }
+    printManualMitigationRoute(plan.manual);
+  }
+}
+
+/**
+ * Print each mitigation of a check, one after the other, from the lowest level. A check that has one level prints its
+ * summary and its manual route, as it did before levels; a check that has several prints, for each level, its strategy,
+ * its summary, its preconditions and its manual route, as the check lists them.
+ */
+function printCheckMitigations(mitigations: SecurityMitigationEntry[]): void {
+  const levels = showsLevels(mitigations);
+  for (const mitigation of mitigations) {
+    printDetail(mitigationLabel(mitigation, levels), mitigation.summary);
+    if (levels) {
+      printDetail('Strategy', mitigation.strategy, { indent: '  ' });
+      for (const precondition of mitigation.preconditions ?? [])
+        printDetail(precondition.kind, precondition.message, { indent: '  ' });
+    }
+    printManualMitigationRoute(mitigation.manual);
+  }
+}
+
+/**
+ * The strategy of the mitigation of level 1 of a check, the level that every call uses unless it asks for another,
+ * or a dash for a check that has no mitigation at that level.
+ */
+function levelOneStrategy(mitigations: SecurityMitigationEntry[]): string {
+  return (
+    mitigations.find((mitigation) => mitigation.level === 1)?.strategy ?? '-'
+  );
 }
 
 function printManualMitigationRoute(
-  manual: SecurityCheck['mitigation']['manual']
+  manual: SecurityMitigation['manual']
 ): void {
   if (!manual) return;
   if (manual.console)
@@ -1077,27 +1154,7 @@ export async function describeSecurityFinding(
         indent: '',
       });
       printExplanation(description);
-      const plan = mitigationPlanOfDefaultLevel(description.mitigation);
-      if (plan) {
-        printDetail('Mitigation', plan.summary);
-        for (const step of plan.steps) {
-          const text = stepText(step);
-          if (text) printDetail(step.op, text, { indent: '  ' });
-          else printMessage(`  ${step.op}`, 'data');
-        }
-        for (const precondition of plan.preconditions ?? []) {
-          printDetail(precondition.kind, precondition.message, {
-            indent: '  ',
-          });
-        }
-        if (plan.warning) {
-          printDetail('Warning', plan.warning, {
-            indent: '',
-            type: 'warn',
-          });
-        }
-        printManualMitigationRoute(plan.manual);
-      }
+      printMitigationPlans(description.mitigation);
       printGuides(
         description.documentation ??
           description.guide?.map((reference) => ({ reference }))
@@ -1143,7 +1200,7 @@ export async function listSecurityChecks(
         check.family,
         check.risk,
         check.origin ?? 'frodo',
-        check.mitigation.strategy,
+        levelOneStrategy(check.mitigation),
         check.requires.lib,
       ]);
     }
@@ -1206,8 +1263,7 @@ export async function describeSecurityCheck(
           indent: '',
         });
       printExplanation(check);
-      printDetail('Mitigation', check.mitigation.summary);
-      printManualMitigationRoute(check.mitigation.manual);
+      printCheckMitigations(check.mitigation);
       if (check.basis) printDetail('Review note', check.basis);
       printGuides(
         check.documentation ?? check.guide?.map((reference) => ({ reference }))

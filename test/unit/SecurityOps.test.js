@@ -280,7 +280,7 @@ test('describe obtains the current stable finding id', async () => {
   expect(stdout()).toContain('Mitigation:');
 });
 
-describe('describe prints the plan of the default level of a finding', () => {
+describe('describe prints the plan of every level of a finding', () => {
   /** The scan answers with plans that the test makes from the plan the library gives (a finding lists one plan for each level). */
   const withPlans = (plansOf) =>
     libraryReports((report) => ({
@@ -301,20 +301,99 @@ describe('describe prints the plan of the default level of a finding', () => {
     return stdout();
   };
 
-  test('the plan of level 1, not the plan of a higher level', async () => {
+  test('a single plan of level 1 is printed without a level, as it was before levels', async () => {
     withPlans((plan) => [
       { ...plan, level: 1, summary: 'Summary of level one.' },
+    ]);
+    const output = await describeFirstFinding();
+    expect(output).toContain('Mitigation: Summary of level one.');
+    expect(output).not.toContain('Mitigation (');
+    expect(output).not.toContain('Strategy:');
+  });
+
+  test('every plan, one after the other from the lowest level, each under its level', async () => {
+    withPlans((plan) => [
+      {
+        ...plan,
+        level: 1,
+        summary: 'Summary of level one.',
+        strategy: 'manual',
+        steps: [],
+      },
       {
         ...plan,
         level: 2,
         summary: 'Summary of level two.',
+        strategy: 'guarded',
+        steps: [],
+        preconditions: [
+          { kind: 'confirm', message: 'Ask the owner of the realm first.' },
+        ],
         warning: 'Warning of level two.',
+        manual: { console: 'Realm > Authentication > Settings' },
       },
     ]);
     const output = await describeFirstFinding();
-    expect(output).toContain('Mitigation: Summary of level one.');
-    expect(output).not.toContain('Summary of level two.');
-    expect(output).not.toContain('Warning of level two.');
+    expect(output).toContain(
+      [
+        'Mitigation (level 1): Summary of level one.',
+        '  Strategy: manual',
+      ].join('\n')
+    );
+    expect(output).toContain(
+      [
+        'Mitigation (level 2): Summary of level two.',
+        '  Strategy: guarded',
+        '  confirm: Ask the owner of the realm first.',
+        '  Console route: Realm > Authentication > Settings',
+      ].join('\n')
+    );
+    expect(output.indexOf('Mitigation (level 1)')).toBeLessThan(
+      output.indexOf('Mitigation (level 2)')
+    );
+    // the warning is a warning: it goes to the error stream
+    expect(stderr()).toContain('Warning: Warning of level two.');
+  });
+
+  test('the hard stop is named by its word and has no number, and the sentence of the library is printed as the library gives it', async () => {
+    const sentence = 'Stand-in for the sentence of the library.';
+    withPlans((plan) => [
+      {
+        ...plan,
+        level: 1,
+        summary: 'Summary of level one.',
+        strategy: 'manual',
+        steps: [],
+      },
+      {
+        ...plan,
+        level: 3,
+        hardStop: true,
+        summary: 'Summary of the hard stop.',
+        strategy: 'manual',
+        steps: [],
+        preconditions: [{ kind: 'confirm', message: sentence }],
+      },
+    ]);
+    const output = await describeFirstFinding();
+    expect(output).toContain(
+      [
+        'Mitigation (hard stop): Summary of the hard stop.',
+        '  Strategy: manual',
+        `  confirm: ${sentence}`,
+      ].join('\n')
+    );
+    expect(output).not.toContain('level 3');
+    expect(output).not.toContain('Level 3');
+  });
+
+  test('a single plan of a level above 1 says its level: it is not the default level', async () => {
+    withPlans((plan) => [
+      { ...plan, level: 2, summary: 'Summary of level two.', steps: [] },
+    ]);
+    const output = await describeFirstFinding();
+    expect(output).toContain('Impact: This realm does not lock accounts');
+    expect(output).toContain('Mitigation (level 2): Summary of level two.');
   });
 
   test('its preconditions, its warning and its manual route, in the lines that describe always printed', async () => {
@@ -349,14 +428,252 @@ describe('describe prints the plan of the default level of a finding', () => {
     expect(stderr()).toContain('Warning: Sessions of the realm end.');
   });
 
-  test('no plan at all, and the rest of the description, when the finding has no plan of level 1', async () => {
-    withPlans((plan) => [
-      { ...plan, level: 2, summary: 'Summary of level two.' },
-    ]);
+  test('no mitigation line, and the rest of the description, when the finding lists no plan', async () => {
+    withPlans(() => []);
     const output = await describeFirstFinding();
     expect(output).toContain('Impact: This realm does not lock accounts');
-    expect(output).not.toContain('Mitigation:');
-    expect(output).not.toContain('Summary of level two.');
+    expect(output).not.toContain('Mitigation');
+  });
+});
+
+/** A check of a customer layer that lists three levels: a manual one, a guarded one, and a manual hard stop. */
+const writeLevelsLayer = () => {
+  const layerFile = join(work, 'levels.json');
+  writeFileSync(
+    layerFile,
+    JSON.stringify({
+      schema: 1,
+      catalogue: 'unit-levels',
+      namespace: 'acme',
+      checks: [
+        {
+          id: 'acme.lockout-levels',
+          family: 'XAT',
+          title: 'Lockout check with levels',
+          risk: 'low',
+          requires: { lib: '5.0.0-71' },
+          applies: { deployments: ['cloud'] },
+          read: 'authn-settings',
+          evaluate: {
+            type: 'property',
+            path: 'accountlockout.loginFailureLockoutMode',
+            op: 'eq',
+            value: false,
+          },
+          subject: { type: 'authn-settings', id: '{realm}' },
+          evidence: ['accountlockout.loginFailureLockoutMode'],
+          mitigation: [
+            {
+              level: 1,
+              strategy: 'manual',
+              summary: 'Review the lockout setting.',
+              script: [],
+              reversible: true,
+              manual: { console: 'Realm > Authentication > Settings' },
+            },
+            {
+              level: 2,
+              strategy: 'guarded',
+              summary: 'Turn the lockout on.',
+              reversible: true,
+              preconditions: [
+                { kind: 'confirm', message: 'Ask the owner of the realm.' },
+              ],
+              script: [
+                {
+                  op: 'set',
+                  path: 'accountlockout.loginFailureLockoutMode',
+                  to: true,
+                },
+              ],
+              manual: { rest: 'PUT the realm authentication settings' },
+            },
+            {
+              level: 3,
+              hardStop: true,
+              strategy: 'manual',
+              summary: 'Stop the use of the setting.',
+              script: [],
+              reversible: false,
+              preconditions: [
+                { kind: 'traffic', message: 'Do it outside office hours.' },
+              ],
+              manual: { console: 'Realm > Authentication > Hard stop' },
+            },
+          ],
+          tests: [
+            {
+              name: 'lockout off is a finding',
+              data: { accountlockout: { loginFailureLockoutMode: false } },
+              expect: 'finding',
+            },
+          ],
+        },
+      ],
+    })
+  );
+  return layerFile;
+};
+
+describe('a check that lists levels', () => {
+  const levelsOptions = () => ({
+    ...options(),
+    checks: ['acme.lockout-levels'],
+    catalogue: [writeLevelsLayer()],
+    customLayerWarning: false,
+  });
+
+  test('check list shows the strategy of level 1 in its Strategy column', async () => {
+    await expect(listSecurityChecks(levelsOptions())).resolves.toBe(true);
+    const row = stdout()
+      .split('\n')
+      .find((line) => line.includes('acme.lockout-levels'));
+    expect(row).toBeDefined();
+    // level 1 is manual, level 2 is guarded: the column shows the first, not the last or both
+    expect(row).toContain('manual');
+    expect(row).not.toContain('guarded');
+  });
+
+  test('check list shows a dash for a check that has no mitigation at level 1', async () => {
+    const layerFile = writeLevelsLayer();
+    const layer = JSON.parse(readFileSync(layerFile, 'utf8'));
+    layer.checks[0].mitigation = layer.checks[0].mitigation.slice(1);
+    writeFileSync(layerFile, JSON.stringify(layer));
+    await expect(
+      listSecurityChecks({
+        ...options(),
+        catalogue: [layerFile],
+        customLayerWarning: false,
+      })
+    ).resolves.toBe(true);
+    const row = stdout()
+      .split('\n')
+      .find((line) => line.includes('acme.lockout-levels'));
+    expect(row).toBeDefined();
+    expect(row).not.toContain('guarded');
+    expect(row).not.toContain('manual');
+    expect(row).toMatch(/│-\s+│/);
+  });
+
+  test('check describe prints every level, from the lowest, with its strategy and what the check lists for it', async () => {
+    await expect(
+      describeSecurityCheck('acme.lockout-levels', levelsOptions())
+    ).resolves.toBe(true);
+    expect(stdout()).toContain(
+      [
+        'Mitigation (level 1): Review the lockout setting.',
+        '  Strategy: manual',
+        '  Console route: Realm > Authentication > Settings',
+        'Mitigation (level 2): Turn the lockout on.',
+        '  Strategy: guarded',
+        '  confirm: Ask the owner of the realm.',
+        '  REST route: PUT the realm authentication settings',
+        'Mitigation (hard stop): Stop the use of the setting.',
+        '  Strategy: manual',
+        '  traffic: Do it outside office hours.',
+        '  Console route: Realm > Authentication > Hard stop',
+      ].join('\n')
+    );
+    expect(stdout()).not.toContain('level 3');
+  });
+
+  test('check describe with --json lists the levels as the library gives them', async () => {
+    await expect(
+      describeSecurityCheck('acme.lockout-levels', {
+        ...levelsOptions(),
+        json: true,
+      })
+    ).resolves.toBe(true);
+    const check = JSON.parse(stdout());
+    expect(check.mitigation.map((entry) => entry.level)).toEqual([1, 2, 3]);
+    expect(check.mitigation.map((entry) => entry.hardStop)).toEqual([
+      undefined,
+      undefined,
+      true,
+    ]);
+  });
+
+  test('check describe prints a check that has one level as it did before levels', async () => {
+    await expect(
+      describeSecurityCheck('authn.lockout-disabled', options())
+    ).resolves.toBe(true);
+    const lines = stdout().split('\n');
+    const mitigation = lines.findIndex((line) => line.startsWith('Mitigation'));
+    expect(lines[mitigation]).toMatch(/^Mitigation: \S/);
+    expect(stdout()).not.toContain('Mitigation (');
+    expect(stdout()).not.toContain('Strategy:');
+  });
+
+  test('a layer that holds the mitigation of a check as one object is refused, once, as the migration guide says', async () => {
+    const layerFile = writeLevelsLayer();
+    const layer = JSON.parse(readFileSync(layerFile, 'utf8'));
+    // the shape that every check had before levels
+    const [first] = layer.checks[0].mitigation;
+    delete first.level;
+    layer.checks[0].mitigation = first;
+    writeFileSync(layerFile, JSON.stringify(layer));
+    await expect(
+      validateSecurityChecks([layerFile], {
+        config: missingConfig,
+        versions: { lib: RUNTIME_LIB },
+      })
+    ).resolves.toBe(1);
+    const validated = `${stdout()}\n${stderr()}`;
+    expect(validated).toContain(
+      'unit-levels: acme.lockout-levels: mitigation must be a list'
+    );
+    // the check is not validated further: no second problem for the same check
+    expect(validated.split('acme.lockout-levels').length - 1).toBe(1);
+
+    // a list of checks says why the check is not loaded
+    logSpy.mockClear();
+    await expect(
+      listSecurityChecks({
+        ...options(),
+        catalogue: [layerFile],
+        customLayerWarning: false,
+        skipped: true,
+      })
+    ).resolves.toBe(true);
+    const row = stdout()
+      .split('\n')
+      .find((line) => line.includes('acme.lockout-levels'));
+    expect(row).toContain('not loaded (check)');
+    expect(row).toContain('mitigation must be a list');
+  });
+
+  test('describe prints the plan of every level that applies, and the sentence of the library of the hard stop as it gives it', async () => {
+    const withLevels = levelsOptions();
+    await expect(scanSecurity({ ...withLevels, json: true })).resolves.toBe(0);
+    const finding = JSON.parse(stdout()).findings[0];
+    // the library lists a plan for each level that applies: the manual level, the level that writes, the hard stop
+    expect(finding.mitigation.map((plan) => plan.level)).toEqual([1, 2, 3]);
+    const hardStop = finding.mitigation[2];
+    expect(hardStop.hardStop).toBe(true);
+    const sentence = hardStop.preconditions[0].message;
+    expect(hardStop.preconditions[0].kind).toBe('confirm');
+
+    logSpy.mockClear();
+    await expect(
+      describeSecurityFinding({ ...withLevels, findingId: finding.id })
+    ).resolves.toBe(true);
+    const output = stdout();
+    expect(output).toContain(
+      'Mitigation (level 1): Review the lockout setting.'
+    );
+    expect(output).toContain('Mitigation (level 2): Turn the lockout on.');
+    expect(output).toContain(
+      'Mitigation (hard stop): Stop the use of the setting.'
+    );
+    expect(output).not.toContain('level 3');
+    // printed as the library gives it, only wrapped to the width of the terminal
+    expect(output.replace(/\s+/g, ' ')).toContain(sentence);
+    expect(output.indexOf('Mitigation (level 1)')).toBeLessThan(
+      output.indexOf('Mitigation (level 2)')
+    );
+    expect(output.indexOf('Mitigation (level 2)')).toBeLessThan(
+      output.indexOf('Mitigation (hard stop)')
+    );
   });
 });
 
@@ -472,13 +789,16 @@ test('custom origins survive warning suppression and JSON output', async () => {
           },
           subject: { type: 'authn-settings', id: '{realm}' },
           evidence: ['accountlockout.loginFailureLockoutMode'],
-          mitigation: {
-            strategy: 'manual',
-            summary: 'Enable lockout manually after review.',
-            script: [],
-            reversible: true,
-            manual: { console: 'Realm > Authentication > Settings' },
-          },
+          mitigation: [
+            {
+              level: 1,
+              strategy: 'manual',
+              summary: 'Enable lockout manually after review.',
+              script: [],
+              reversible: true,
+              manual: { console: 'Realm > Authentication > Settings' },
+            },
+          ],
           tests: [],
         },
       ],
@@ -794,6 +1114,8 @@ test('whole-environment baseline comparison never resolves another realm', async
 test('baseline diff reports catalogue and policy metadata changes', async () => {
   await expect(createSecurityBaseline(options())).resolves.toBe(true);
   const baseline = JSON.parse(readFileSync(options().baseline, 'utf8'));
+  // the name of the bundled layer is the date of the catalogue: it changes with the library, so the test reads it
+  const layerName = baseline.tool.catalogue.layers[0].name;
   baseline.policySha256 = '0'.repeat(64);
   baseline.tool.catalogue.layers[0].sha256 = '1'.repeat(64);
   writeFileSync(options().baseline, JSON.stringify(baseline));
@@ -803,7 +1125,7 @@ test('baseline diff reports catalogue and policy metadata changes', async () => 
     diffSecurityBaseline({ ...options(), json: true })
   ).resolves.toBe(0);
   expect(JSON.parse(stdout()).metadataChanges).toEqual([
-    'catalogue layer 2026-12-10',
+    `catalogue layer ${layerName}`,
     'policy',
   ]);
 });
@@ -1862,13 +2184,16 @@ describe('the local verbs', () => {
             },
             subject: { type: 'authn-settings', id: '{realm}' },
             evidence: ['accountlockout.loginFailureLockoutMode'],
-            mitigation: {
-              strategy: 'manual',
-              summary: 'Enable lockout manually after review.',
-              script: [],
-              reversible: true,
-              manual: { console: 'Realm > Authentication > Settings' },
-            },
+            mitigation: [
+              {
+                level: 1,
+                strategy: 'manual',
+                summary: 'Enable lockout manually after review.',
+                script: [],
+                reversible: true,
+                manual: { console: 'Realm > Authentication > Settings' },
+              },
+            ],
             tests: [
               {
                 name: 'finds nothing where it should',
@@ -2617,16 +2942,19 @@ describe('the verbs that read only local files say each thing once', () => {
         },
         subject: { type: 'authn-settings', id: '{realm}' },
         evidence: ['accountlockout.loginFailureCount'],
-        mitigation: {
-          strategy: 'automatic',
-          summary: 'Lower the count.',
-          reversible: true,
-          manual: { console: 'Realm > Authentication > Settings' },
-          preconditions: [],
-          script: [
-            { op: 'set', path: 'accountlockout.loginFailureCount', to: 5 },
-          ],
-        },
+        mitigation: [
+          {
+            level: 1,
+            strategy: 'automatic',
+            summary: 'Lower the count.',
+            reversible: true,
+            manual: { console: 'Realm > Authentication > Settings' },
+            preconditions: [],
+            script: [
+              { op: 'set', path: 'accountlockout.loginFailureCount', to: 5 },
+            ],
+          },
+        ],
         tests: [
           {
             name: 'a high count is a finding',
@@ -2738,13 +3066,16 @@ describe('the heading of a group of findings shows the id of its check', () => {
             },
             subject: { type: 'authn-settings', id: '{realm}' },
             evidence: ['accountlockout.loginFailureLockoutMode'],
-            mitigation: {
-              strategy: 'manual',
-              summary: 'Enable lockout manually after review.',
-              script: [],
-              reversible: true,
-              manual: { console: 'Realm > Authentication > Settings' },
-            },
+            mitigation: [
+              {
+                level: 1,
+                strategy: 'manual',
+                summary: 'Enable lockout manually after review.',
+                script: [],
+                reversible: true,
+                manual: { console: 'Realm > Authentication > Settings' },
+              },
+            ],
             tests: [
               {
                 name: 'lockout off is a finding',
