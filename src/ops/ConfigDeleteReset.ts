@@ -36,6 +36,13 @@ export type ResetStep = {
   step?: string;
   /** For source `none`: why there is no default, as a short fixed text. */
   reason?: string;
+  /**
+   * When the reset runs relative to the delete steps of its phase (the steps of a realm for a realm type, the steps of
+   * the tenant for a global type): `first` is before them, `last` after them, the safe types before the guarded ones.
+   * Only `authn` is `first`: the default authentication settings of a realm may name journeys, so the realm is
+   * reset before its journeys are deleted. A type reset by its step (source `step`) runs where that step runs.
+   */
+  runs: 'first' | 'last';
 };
 
 /** One frozen list for all entries: a table that is frozen must not hand out a list that can be changed. */
@@ -50,6 +57,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: false,
       deployments: CLOUD,
+      runs: 'last',
       source: 'step',
       step: 'cors',
     },
@@ -58,6 +66,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: false,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     {
@@ -65,6 +74,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: false,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     {
@@ -72,6 +82,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'realm',
       guarded: false,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     {
@@ -79,6 +90,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: false,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     // the guarded types: a reset returns them only when the run names them as well
@@ -87,6 +99,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: true,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     {
@@ -94,6 +107,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: true,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     {
@@ -101,6 +115,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'realm',
       guarded: true,
       deployments: CLOUD,
+      runs: 'first',
       source: 'row',
     },
     {
@@ -108,6 +123,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: true,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     {
@@ -115,6 +131,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: true,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     {
@@ -122,6 +139,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: true,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     {
@@ -129,6 +147,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'realm',
       guarded: true,
       deployments: CLOUD,
+      runs: 'last',
       source: 'row',
     },
     // a type that no default is known for: it stays as it is
@@ -137,6 +156,7 @@ const RESET_STEPS: readonly ResetStep[] = Object.freeze(
       scope: 'global',
       guarded: false,
       deployments: CLOUD,
+      runs: 'last',
       source: 'none',
       reason: 'no verified default: kept',
     },

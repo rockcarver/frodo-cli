@@ -1,17 +1,51 @@
+import { deploymentMapReset } from './ConfigDeleteReset';
+
 /**
  * What `--include <type>` of `frodo config delete` may name, and the check of
- * the values that were typed. The names are ONE data list: today only
- * `secrets`, the values of the ESV secrets, which a run leaves alone unless
- * they are named. The check is pure (no library call, no output, no state) and
+ * the values that were typed. The names are data: `secrets`, the values of the
+ * ESV secrets, which a run leaves alone unless they are named, and the guarded
+ * settings types of the table of the reset (`ConfigDeleteReset.ts`), which a
+ * reset returns to their default only when they are named and `--reset` is
+ * given. The guarded types are read from the table and are not listed a second
+ * time here. The check is pure (no library call, no output, no state) and
  * holds up against whatever the command line parser hands it, so a test pins
  * every sort of hostile value.
  */
 
+/** Every entry of the table of the reset, once by type, on every deployment type. */
+const TABLE = [
+  ...new Map(
+    Object.values(deploymentMapReset)
+      .flat()
+      .map((entry) => [entry.type, entry] as const)
+  ).values(),
+];
+
+/** The types that a reset returns to their default and that need their name: guarded, with a default. */
+const GUARDED_TYPES: readonly string[] = TABLE.filter(
+  (entry) => entry.guarded && entry.source !== 'none'
+).map((entry) => entry.type);
+
+/** The types that `--reset` alone returns: safe, with a default. They are no name for `--include`. */
+const SAFE_TYPES: ReadonlySet<string> = new Set(
+  TABLE.filter((entry) => !entry.guarded && entry.source !== 'none').map(
+    (entry) => entry.type
+  )
+);
+
+/** The types that no default is verified for: nothing returns them, so they are no name either. */
+const TYPES_WITHOUT_DEFAULT: ReadonlySet<string> = new Set(
+  TABLE.filter((entry) => entry.source === 'none').map((entry) => entry.type)
+);
+
 /**
- * The names that `--include` takes, as data. A name that is not in this list is
- * refused before the login.
+ * The names that `--include` takes, as data: `secrets` first, then the guarded settings types in the order of the
+ * table. A name that is not in this list is refused before the login.
  */
-export const INCLUDE_NAMES: readonly string[] = Object.freeze(['secrets']);
+export const INCLUDE_NAMES: readonly string[] = Object.freeze([
+  'secrets',
+  ...GUARDED_TYPES,
+]);
 
 /** More values than this are refused without being read: no person types this many. */
 const MOST_VALUES = 1000;
@@ -29,10 +63,12 @@ const takes = (): string => `The names it takes: ${INCLUDE_NAMES.join(', ')}.`;
  * and a Proxy that throws change nothing. A refusal is a fixed text that never
  * repeats what was typed.
  * @param {unknown} values what the option holds: undefined when it was not given, else the list of the values in the order they were typed
+ * @param {boolean} [reset] whether `--reset` was given: a settings type is a name only with it (`secrets` needs nothing). Any value but `true` is no
  * @returns {{ include: ReadonlySet<string> } | { refusal: string }} the names that are included (a name typed twice counts once, and a set that is empty when nothing was given), or the sentence that says why the values are refused
  */
 export function parseInclude(
-  values: unknown
+  values: unknown,
+  reset: unknown = false
 ): { include: ReadonlySet<string> } | { refusal: string } {
   const unreadable = {
     refusal: `--include was given something that is not a list of names. ${takes()}`,
@@ -65,8 +101,24 @@ export function parseInclude(
         };
       }
       if (!INCLUDE_NAMES.includes(value)) {
+        // a refusal names a type of the table (a text of this code, equal to what was typed), never other text of the caller
+        if (SAFE_TYPES.has(value)) {
+          return {
+            refusal: `--include does not take ${value}: --reset alone resets it. ${takes()}`,
+          };
+        }
+        if (TYPES_WITHOUT_DEFAULT.has(value)) {
+          return {
+            refusal: `--include does not take ${value}: no default is verified for it, so nothing resets it. ${takes()}`,
+          };
+        }
         return {
           refusal: `--include does not take that name. ${takes()}`,
+        };
+      }
+      if (value !== 'secrets' && reset !== true) {
+        return {
+          refusal: `--include ${value} needs --reset: only --reset returns a settings type to its default, and without it nothing is reset.`,
         };
       }
       typed.add(value);
