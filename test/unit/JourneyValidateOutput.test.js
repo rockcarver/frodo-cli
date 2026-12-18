@@ -16,6 +16,7 @@ const updateProgressIndicator = jest.fn();
 const stopProgressIndicator = jest.fn();
 let realm;
 let verbose;
+let debug;
 
 jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   FrodoError: class FrodoError extends Error {},
@@ -26,6 +27,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   state: {
     getRealm: () => realm,
     getVerbose: () => verbose,
+    getDebug: () => debug,
     setRealm: (value) => {
       realm = value;
     },
@@ -95,6 +97,7 @@ describe('journey validate over many journeys', () => {
   beforeEach(() => {
     realm = undefined;
     verbose = false;
+    debug = false;
     jest.resetAllMocks();
     createProgressIndicator.mockReturnValue('bar');
     readJourneys.mockResolvedValue([{ _id: 'a' }, { _id: 'b' }, { _id: 'c' }]);
@@ -314,6 +317,39 @@ describe('journey validate over many journeys', () => {
       await withStderrTerminal(true, () => validateJourneyExports());
 
       expect(createProgressIndicator).not.toHaveBeenCalled();
+    });
+
+    test('is not shown with --verbose, which prints plain lines that a bar on the same screen would garble', async () => {
+      verbose = true;
+
+      await withStderrTerminal(true, () => validateJourneyExports());
+
+      expect(createProgressIndicator).not.toHaveBeenCalled();
+      expect(updateProgressIndicator).not.toHaveBeenCalled();
+      expect(stopProgressIndicator).not.toHaveBeenCalled();
+    });
+
+    test('is not shown with --debug, whose lines a bar would erase', async () => {
+      debug = true;
+
+      await withStderrTerminal(true, () => validateJourneyExports());
+
+      expect(createProgressIndicator).not.toHaveBeenCalled();
+      expect(updateProgressIndicator).not.toHaveBeenCalled();
+      expect(stopProgressIndicator).not.toHaveBeenCalled();
+    });
+
+    test('shows a journey id that holds a control character as text, not as the sequence it is', async () => {
+      readJourneys.mockResolvedValue([{ _id: 'a\u001b[2Jb' }, { _id: 'c' }]);
+
+      await withStderrTerminal(true, () => validateJourneyExports());
+
+      expect(createProgressIndicator.mock.calls[0][2]).toBe(
+        'Validating a\\u001b[2Jb'
+      );
+      expect(updateProgressIndicator.mock.calls.map((call) => call[1])).toEqual(
+        ['Validating c', '']
+      );
     });
   });
 

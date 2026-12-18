@@ -98,7 +98,7 @@ export async function validateJourneyExports(
     const findings: JourneyValidationFinding[] = [];
     // why a journey failed: its findings; a validated journey without a reason passed
     const verdicts = new Map<string, string | undefined>();
-    // a bar over the journeys on stderr, only at a terminal and not under -v; none for no journeys
+    // a bar over the journeys on stderr, only at a terminal and not under --verbose or --debug; none for no journeys
     const progress = terminalProgress(ids.length, `Validating ${ids[0]}`);
     // The library validates the journeys one after the other, in the order it is given them, and calls this
     // once for each: with the findings of the journey (none for a journey that is clean) or with the error

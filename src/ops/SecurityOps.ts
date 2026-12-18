@@ -782,9 +782,9 @@ async function scanRealms(
   const reports: SecurityScanReport[] = [];
   const outcomes: { path: string; failure?: string }[] = [];
   let baseline = settings.baseline;
-  // One indicator for the run, on stderr, at a terminal and not under -v: a bar over the realms, or a spinner for
-  // the one realm there is. It names the realm that is being scanned and counts those that are done, and it is
-  // stopped before anything is summed up, whatever ended the run.
+  // One indicator for the run, on stderr, at a terminal and not under --verbose or --debug: a bar over the realms,
+  // or a spinner for the one realm there is. It names the realm that is being scanned and counts those that are
+  // done, and it is stopped before anything is summed up, whatever ended the run.
   const progress = terminalProgress(
     paths.length > 1 ? paths.length : undefined,
     scanning(paths[0])
