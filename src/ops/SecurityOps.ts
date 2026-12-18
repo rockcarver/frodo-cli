@@ -30,8 +30,9 @@ import {
 import { causeOf } from '../utils/ErrorCause';
 import { fsFileSetWriter } from '../utils/FsFileSetWriter';
 import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+import { printable, shownName } from '../utils/PlainName';
 import { sameHost, savedConnectionProfiles } from '../utils/SavedProfiles';
+import { terminalProgress } from '../utils/TerminalProgress';
 import { wrapText } from '../utils/TextLayout';
 
 const { getFilePath } = frodo.utils;
@@ -734,6 +735,11 @@ interface RealmRunSettings {
   allowFailures?: boolean;
 }
 
+/** What the progress of a run says while the realm is scanned: the realm path is tenant text. */
+function scanning(path: string): string {
+  return `Scanning ${shownName(path)}`;
+}
+
 /**
  * Scans the realms, one after the other: the realm that is named, or every realm of the tenant when none is.
  * The scan of one realm is independent of the others: one that fails does not stop the run, and the
@@ -776,27 +782,50 @@ async function scanRealms(
   const reports: SecurityScanReport[] = [];
   const outcomes: { path: string; failure?: string }[] = [];
   let baseline = settings.baseline;
-  for (const path of paths) {
-    try {
-      verboseMessage(`Scanning security configuration in realm "${path}"...`);
-      const report = withMaskedHost(
-        await frodo.security.scan({
-          ...scanArguments(local, options, path),
-          ...settings.scan,
-          baseline,
-        })
+  // One indicator for the run, on stderr, at a terminal and not under --verbose or --debug: a bar over the realms,
+  // or a spinner for the one realm there is. It names the realm that is being scanned and counts those that are
+  // done, and it is stopped before anything is summed up, whatever ended the run.
+  const progress = terminalProgress(
+    paths.length > 1 ? paths.length : undefined,
+    scanning(paths[0])
+  );
+  try {
+    for (const [index, path] of paths.entries()) {
+      const realm = shownName(path);
+      const place = `(${index + 1} of ${paths.length})`;
+      progress.update(scanning(path), index);
+      let scanned = true;
+      try {
+        verboseMessage(
+          `Scanning security configuration in realm "${realm}" ${place}...`
+        );
+        const report = withMaskedHost(
+          await frodo.security.scan({
+            ...scanArguments(local, options, path),
+            ...settings.scan,
+            baseline,
+          })
+        );
+        reports.push(report);
+        if (settings.chain) baseline = report.nextBaseline;
+        settings.onReport?.(report);
+        outcomes.push({ path });
+      } catch (error) {
+        // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
+        printError(error);
+        outcomes.push({ path, failure: causeOf(error) });
+        scanned = false;
+      }
+      verboseMessage(
+        scanned
+          ? `Scanned realm "${realm}" ${place}.`
+          : `Could not scan realm "${realm}" ${place}.`
       );
-      reports.push(report);
-      if (settings.chain) baseline = report.nextBaseline;
-      settings.onReport?.(report);
-      outcomes.push({ path });
-    } catch (error) {
-      // the summary names the realm and what went wrong at the bottom of the error, not what the library was doing
-      printError(error);
-      outcomes.push({ path, failure: causeOf(error) });
+      if (reports.length && settings.stopWhen?.(reports[reports.length - 1]))
+        break;
     }
-    if (reports.length && settings.stopWhen?.(reports[reports.length - 1]))
-      break;
+  } finally {
+    progress.stop();
   }
   // The summary says that --allow-failures keeps the exit code at 0 only when it does: a realm that failed is
   // forgiven only when another realm was scanned (see exitCodeOf), and a finding or an unreadable source of
