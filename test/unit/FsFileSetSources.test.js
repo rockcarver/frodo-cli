@@ -28,6 +28,14 @@ const MODULES = [
 ];
 
 /**
+ * Whether a specifier names `ConfigTreePath.ts`, from the folder of the adapters (`./`) or from the root of
+ * `src/utils` (`../`, while that file is held there by a decision record).
+ * @param {string} from the module specifier
+ * @returns {boolean} true for `./ConfigTreePath` and `../ConfigTreePath`
+ */
+const isConfigTreePath = (from) => /^\.{1,2}\/ConfigTreePath$/.test(from);
+
+/**
  * What a module imports: the specifier, the names it takes, and whether the import is of types only.
  * @param {string} source the text of the module
  * @returns {{ from: string, names: string[], typeOnly: boolean }[]} the imports
@@ -95,7 +103,7 @@ function problemsOf(source, { needsGate }) {
   for (const { from, names } of imports) {
     if (/(^|\/)(ops|cli|configManagerOps)(\/|$)/.test(from)) {
       problems.push(`imports ${from}`);
-    } else if (from === './ConfigTreePath') {
+    } else if (isConfigTreePath(from)) {
       for (const name of names) {
         if (!['assertInside', 'sameOnAnyFileSystem'].includes(name)) {
           problems.push(`takes ${name} from ConfigTreePath`);
@@ -164,7 +172,7 @@ describe('the adapters of a file set stay what they are', () => {
     const problems = problemsOf(sources[module], { needsGate: false }).filter(
       (problem) => /ConfigTreePath|calls/.test(problem)
     );
-    const imports = importsOf(sources[module]).filter((one) => one.from === './ConfigTreePath');
+    const imports = importsOf(sources[module]).filter((one) => isConfigTreePath(one.from));
 
     expect(problems).toEqual([]);
     for (const { names } of imports) {
@@ -190,7 +198,7 @@ describe('the adapters of a file set stay what they are', () => {
     for (const module of MODULES) {
       for (const { from } of importsOf(sources[module])) {
         expect(
-          from.startsWith('node:') || from.startsWith('./') || from === '@rockcarver/frodo-lib'
+          from.startsWith('node:') || from.startsWith('./') || isConfigTreePath(from) || from === '@rockcarver/frodo-lib'
         ).toBe(true);
       }
     }
@@ -231,6 +239,20 @@ describe('the adapters of a file set stay what they are', () => {
       ])
     );
     expect(problems).not.toContain('takes assertInside from ConfigTreePath');
+  });
+
+  test('the scan reads `../ConfigTreePath` as it reads `./ConfigTreePath`', () => {
+    const bad = `
+      import { safeFileName, assertInside } from '../ConfigTreePath';
+    `;
+    const fine = `
+      import { assertInside, sameOnAnyFileSystem } from '../ConfigTreePath';
+    `;
+
+    expect(problemsOf(bad, { needsGate: false })).toEqual([
+      'takes safeFileName from ConfigTreePath',
+    ]);
+    expect(problemsOf(fine, { needsGate: false })).toEqual([]);
   });
 
   test('the scan does not mistake a word in a comment or a string for code', () => {
