@@ -324,6 +324,81 @@ suite(
     );
 
     test(
+      'with --reset the question names the guarded types that were included and says that no default is verified for them, and its footer has --reset and every --include, so that a copy does what the plan shows',
+      async () => {
+        const result = await run([...typeText('n'), ...finish], {
+          extra: [
+            '--reset',
+            '--include',
+            'audit',
+            '--include',
+            'secrets',
+            '--include',
+            'authn',
+          ],
+        });
+        const question = questionOf(result.plainOutput);
+
+        expect(question).toContain(
+          'The guarded types that were included: authn (no verified default: kept), audit (no verified default: kept).'
+        );
+        expect(question).toContain(
+          '--reset overwrites these settings objects with their verified default, and what they hold now cannot be recovered from the tenant: cors.'
+        );
+        expect(question).toMatch(
+          /frodo config delete --all --reset --include secrets --include audit --include authn --yes http:\/\/127\.0\.0\.1:\d+\/am/
+        );
+        // the plan above the question: every type has its line, none is called, and what no reset touches is named
+        const plan = result.plainOutput.slice(
+          0,
+          result.plainOutput.indexOf('Type the host name')
+        );
+        expect(plan).toContain('Settings audit: no verified default: kept');
+        expect(plan).toContain(
+          'Settings authn (realm alpha): no verified default: kept'
+        );
+        expect(plan).toContain('custom domains');
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'with --reset and no name the question names only what the run overwrites, and its footer has --reset and no --include',
+      async () => {
+        const result = await run([...typeText('n'), ...finish], {
+          extra: ['--reset'],
+        });
+        const question = questionOf(result.plainOutput);
+
+        expect(question).not.toContain('The guarded types');
+        expect(question).toMatch(
+          /frodo config delete --all --reset --yes http:\/\/127\.0\.0\.1:\d+\/am/
+        );
+        expect(question).not.toContain('--include');
+        expect(writes()).toEqual([]);
+      },
+      TIMEOUT
+    );
+
+    test(
+      '--reset on a terminal goes on with the host name: the CORS filter is reset after the question, and only then',
+      async () => {
+        const result = await run([...typeText('127.0.0.1'), ...finish], {
+          extra: ['--reset'],
+        });
+
+        expect(result.exitCode).toBe(0);
+        const puts = writes().filter((request) =>
+          request.url.endsWith('/openidm/config/servletfilter/cors')
+        );
+        expect(puts).toHaveLength(1);
+        expect(result.plainOutput).toContain('Reset IDM CORS filter');
+      },
+      TIMEOUT
+    );
+
+    test(
       'the plan says in the line of what is never touched that the ESV secrets are left, and what adds them',
       async () => {
         const result = await run([...typeText('n'), ...finish]);

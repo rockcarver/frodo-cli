@@ -186,29 +186,6 @@ describe('what is refused before the login', () => {
     }
   );
 
-  test('--reset is not available yet', async () => {
-    expect(await run({ all: true, reset: true })).toBe(1);
-
-    expect(messages()).toContain('--reset is not available yet');
-    expect(getTokens).not.toHaveBeenCalled();
-  });
-
-  test.each([
-    [true, '--reset is not available yet', 'needs --reset'],
-    [false, 'needs --reset', 'is not available yet'],
-  ])(
-    'a guarded name with --reset %s says %j and not %j',
-    async (reset, said, notSaid) => {
-      expect(
-        await run({ all: true, yes: true, reset, include: ['audit'] })
-      ).toBe(1);
-
-      expect(messages()).toContain(said);
-      expect(messages()).not.toContain(notSaid);
-      expect(getTokens).not.toHaveBeenCalled();
-    }
-  );
-
   test('a run that nobody can be asked about is refused by the guard before the login, which names -d/--dry-run', async () => {
     checkBulkDelete.mockReturnValue(false);
 
@@ -741,6 +718,289 @@ describe('--include: the option itself', () => {
           include: ['secrets'],
           dynamic: true,
         },
+      });
+
+      expect(store.applicableCommandDefaults(program)).toEqual({
+        dynamic: true,
+      });
+    });
+  });
+});
+
+describe('--reset: what is refused, and what a good use does', () => {
+  /** The request of the run, of the plan, and the question, as `both` of the plan and the run. */
+  async function bothReset(options, operands) {
+    expect(await run(options, operands)).toBe(0);
+    const [{ showPlan, typed, warning }] = confirmBulkDelete.mock.calls.at(-1);
+    const runRequest = runConfigDelete.mock.calls.at(-1)[0];
+    runConfigDelete.mockClear();
+    await showPlan();
+    const planRequest = runConfigDelete.mock.calls[0][0];
+    return { runRequest, planRequest, typed, warning };
+  }
+
+  /** Parses a real command line with the commander of the command, and runs the action. */
+  async function parse(argv) {
+    process.exitCode = 0;
+    const program = (
+      await import('../../src/cli/config/config-delete.ts')
+    ).default();
+    program.exitOverride();
+    await program.parseAsync(argv, { from: 'user' });
+    const exitCode = process.exitCode;
+    process.exitCode = 0;
+    return { exitCode, program };
+  }
+
+  test('without --reset the request does not reset, and with it the run and the plan before the question both reset', async () => {
+    const without = await bothReset({ all: true });
+    const withIt = await bothReset({ all: true, reset: true });
+
+    expect(without.runRequest.reset).toBe(false);
+    expect(withIt.runRequest.reset).toBe(true);
+    expect(withIt.planRequest.reset).toBe(true);
+    expect({ ...withIt.planRequest, dryRun: false }).toEqual(withIt.runRequest);
+  });
+
+  test('the footer of the question has --reset, so that a copy resets what the plan shows', async () => {
+    const { typed } = await bothReset({ all: true, reset: true });
+
+    expect(typed.preview).toBe(
+      'frodo config delete --all --reset --yes matrix'
+    );
+  });
+
+  test('--reset is not refused early any more: the login happens and the run is asked for', async () => {
+    expect(await run({ all: true, yes: true, reset: true })).toBe(0);
+
+    expect(getTokens).toHaveBeenCalled();
+    expect(runConfigDelete).toHaveBeenCalled();
+    expect(messages()).not.toContain('not available yet');
+  });
+
+  test.each([
+    ['classic', { yes: true }],
+    ['forgeops', { yes: true }],
+    ['classic', { dryRun: true }],
+    ['forgeops', { dryRun: true }],
+  ])(
+    '--reset on a %s deployment is refused after the login and before anything else, also in a plan (%j): exit 1, nothing is asked, nothing is deleted',
+    async (deployment, options) => {
+      login.deployment = deployment;
+
+      expect(await run({ all: true, reset: true, ...options })).toBe(1);
+
+      expect(getTokens).toHaveBeenCalled();
+      expect(messages()).toContain(
+        `--reset is offered on Identity Cloud only for now, and this is a ${deployment} deployment. Nothing was deleted.`
+      );
+      // nothing that is done after the refusal has been done
+      expect(resolveSelf).not.toHaveBeenCalled();
+      expect(realmList).not.toHaveBeenCalled();
+      expect(confirmBulkDelete).not.toHaveBeenCalled();
+      expect(runConfigDelete).not.toHaveBeenCalled();
+    }
+  );
+
+  test.each([['classic'], ['forgeops']])(
+    'a %s deployment without --reset is not refused: only the option is',
+    async (deployment) => {
+      login.deployment = deployment;
+
+      expect(await run({ all: true, yes: true })).toBe(0);
+
+      expect(runConfigDelete).toHaveBeenCalled();
+    }
+  );
+
+  test('--allow-failures does not forgive the refusal of --reset on another deployment', async () => {
+    login.deployment = 'classic';
+
+    expect(
+      await run({ all: true, yes: true, reset: true, allowFailures: true })
+    ).toBe(1);
+
+    expect(runConfigDelete).not.toHaveBeenCalled();
+  });
+
+  test('a guarded type without --reset is refused before the login: nothing is sent, and the refusal says what is needed', async () => {
+    expect(await run({ all: true, yes: true, include: ['audit'] })).toBe(1);
+
+    expect(messages()).toContain('--include audit needs --reset');
+    expect(messages()).toContain('Nothing was deleted.');
+    expect(getTokens).not.toHaveBeenCalled();
+    expect(realmList).not.toHaveBeenCalled();
+    expect(runConfigDelete).not.toHaveBeenCalled();
+  });
+
+  test('a guarded type with --reset is included, in the run and in the plan, and the footer has both words', async () => {
+    const { runRequest, planRequest, typed } = await bothReset({
+      all: true,
+      reset: true,
+      include: ['audit', 'secrets', 'audit'],
+    });
+
+    expect([...runRequest.include]).toEqual(['secrets', 'audit']);
+    expect({ ...planRequest, dryRun: false }).toEqual(runRequest);
+    expect(typed.preview).toBe(
+      'frodo config delete --all --reset --include secrets --include audit --yes matrix'
+    );
+  });
+
+  test.each([['csp'], ['kba'], ['cors'], ['password-policy'], ['ui-config']])(
+    'the name of the safe type %s is refused before the login, with or without --reset, and the refusal says that --reset alone resets it',
+    async (type) => {
+      for (const reset of [true, ABSENT]) {
+        getTokens.mockClear();
+        expect(
+          await run({ all: true, yes: true, reset, include: [type] })
+        ).toBe(1);
+
+        expect(messages()).toContain(`--include does not take ${type}`);
+        expect(messages()).toContain('--reset alone resets it');
+        expect(getTokens).not.toHaveBeenCalled();
+      }
+    }
+  );
+
+  test('the refusal of a name comes before the guard and the login, with --reset as without, and --allow-failures does not forgive it', async () => {
+    checkBulkDelete.mockReturnValue(false);
+
+    expect(
+      await run({
+        all: true,
+        dryRun: true,
+        reset: true,
+        allowFailures: true,
+        include: ['csp'],
+      })
+    ).toBe(1);
+
+    expect(checkBulkDelete).not.toHaveBeenCalled();
+    expect(getTokens).not.toHaveBeenCalled();
+  });
+
+  test('--force and --reset together are accepted: no option conflicts with the other, and both reach the run', async () => {
+    const { exitCode, program } = await parse([
+      '--all',
+      '--reset',
+      '--force',
+      'matrix',
+    ]);
+
+    expect(exitCode).toBe(0);
+    expect(runConfigDelete.mock.calls.at(-1)[0]).toMatchObject({
+      reset: true,
+      force: true,
+    });
+    for (const long of ['--reset', '--force']) {
+      const option = program.options.find((o) => o.long === long);
+      expect(option.conflictsWith).toEqual([]);
+    }
+    expect(
+      program.options.find((o) => o.long === '--reset').description
+    ).not.toMatch(/cannot be used with/i);
+    expect(
+      program.options.find((o) => o.long === '--force').description
+    ).not.toMatch(/cannot be used with/i);
+  });
+
+  test('--reset is long only and takes no value, so the host after it is still the host', async () => {
+    const { exitCode, program } = await parse(['--all', '--reset', 'matrix']);
+
+    expect(exitCode).toBe(0);
+    const option = program.options.find((o) => o.long === '--reset');
+    expect(option.short).toBeUndefined();
+    expect(option.required || option.optional).toBeFalsy();
+    const [{ typed }] = confirmBulkDelete.mock.calls.at(-1);
+    expect(typed.preview).toBe(
+      'frodo config delete --all --reset --yes matrix'
+    );
+  });
+
+  test('a polluted Object.prototype is not the option: nothing is reset when it was not given, and no word is in the footer', async () => {
+    Object.defineProperty(Object.prototype, 'reset', {
+      value: true,
+      configurable: true,
+      writable: true,
+      enumerable: false,
+    });
+    let answers;
+    try {
+      answers = await bothReset({ all: true, reset: ABSENT });
+    } finally {
+      delete Object.prototype.reset;
+    }
+
+    expect(answers.runRequest.reset).toBe(false);
+    expect(answers.typed.preview).toBe(
+      'frodo config delete --all --yes matrix'
+    );
+  });
+
+  test('a polluted Object.prototype is no --reset for the check of the names: a guarded type stays refused', async () => {
+    Object.defineProperty(Object.prototype, 'reset', {
+      value: true,
+      configurable: true,
+      writable: true,
+      enumerable: false,
+    });
+    let exitCode;
+    try {
+      exitCode = await run({
+        all: true,
+        yes: true,
+        reset: ABSENT,
+        include: ['audit'],
+      });
+    } finally {
+      delete Object.prototype.reset;
+    }
+
+    expect(exitCode).toBe(1);
+    expect(messages()).toContain('--include audit needs --reset');
+  });
+
+  describe('is never saved as a default', () => {
+    let home;
+    let store;
+
+    beforeEach(async () => {
+      store = await import('../../src/utils/interactive/DefaultsStore.ts');
+      home = fs.mkdtempSync(path.join(os.tmpdir(), 'frodo-reset-defaults-'));
+      store.setDefaultsBaseDirForTests(home);
+    });
+
+    afterEach(() => {
+      store.setDefaultsBaseDirForTests(undefined);
+      fs.rmSync(home, { recursive: true, force: true });
+    });
+
+    const commandOf = async () =>
+      (await import('../../src/cli/config/config-delete.ts')).default();
+
+    test('the option is marked, so that the editor does not offer to save it', async () => {
+      const program = await commandOf();
+      const option = program.options.find((o) => o.long === '--reset');
+
+      expect(store.isNeverSavedOption(option)).toBe(true);
+    });
+
+    test('a save that holds it writes the other options and not this one', async () => {
+      const program = await commandOf();
+
+      const written = store.saveCommandDefaults(program, {
+        reset: true,
+        dynamic: true,
+      });
+
+      expect(written).toEqual(['dynamic']);
+    });
+
+    test('a default that an older file holds is not applied', async () => {
+      const program = await commandOf();
+      store.writeDefaultsStore({
+        [store.commandStoreKey(program)]: { reset: true, dynamic: true },
       });
 
       expect(store.applicableCommandDefaults(program)).toEqual({

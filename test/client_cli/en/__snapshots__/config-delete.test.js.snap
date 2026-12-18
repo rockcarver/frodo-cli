@@ -6,7 +6,8 @@ exports[`CLI help interface for 'config delete' should be expected english 1`] =
 [Experimental] Delete the whole configuration of a tenant: every realm except
 the root realm, and the configuration of the tenant itself (--all is required).
 The values of the ESV secrets are left in place unless --include secrets is
-given.
+given. With --reset the settings types that have a verified default are returned
+to it.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
@@ -57,22 +58,30 @@ Options:
                     holders could not be read is kept also with --force (frodo
                     journey delete --force deletes such a journey without that
                     check), and so is every circle of trust of a realm whose
-                    SAML providers could not be read. Cannot be used with
-                    --reset.
+                    SAML providers could not be read. It can be combined with
+                    --reset: it changes nothing about a reset.
   --global-only     Delete only the configuration of the tenant, in no realm. If
                     --realm-only is also given, the realm is visited as well.
-  --include <type>  Also delete what a run leaves out unless it is named: name
-                    it with this option, once for each thing. The only name
-                    today is secrets, the values of the ESV secrets. They cannot
-                    be recovered, and a run without --include secrets leaves
-                    them in place; it makes no difference to the ESV variables.
-                    The secrets are in the plan only on Identity Cloud, and only
+  --include <type>  Also delete or reset what a run leaves out unless it is
+                    named: name it with this option, once for each thing. The
+                    names are secrets, the values of the ESV secrets, and the
+                    guarded settings types that --reset returns to their default
+                    only when they are named (access-config, audit, authn,
+                    cookie-domains, email-provider, idm-authentication,
+                    org-privileges). The values of the secrets cannot be
+                    recovered, and a run without --include secrets leaves them
+                    in place; it makes no difference to the ESV variables. The
+                    secrets are in the plan only on Identity Cloud, and only
                     when the scope does not leave out the dynamic configuration
                     (--static) or the configuration of the tenant (--realm-only
                     without --global-only): otherwise the plan and the run say
-                    that no secret is deleted, and the exit code stays 0. Any
-                    other value is refused before the login, and nothing is
-                    deleted. Never saved as a default. (default: [])
+                    that no secret is deleted, and the exit code stays 0. A
+                    settings type needs --reset as well, and a name that the run
+                    does not reach is said in one line and resets nothing. The
+                    name of a type that --reset alone returns (cors, csp, kba,
+                    password-policy, ui-config) is refused with a line that says
+                    so. Any other value is refused before the login, and nothing
+                    is deleted. Never saved as a default. (default: [])
   --realm-only      Delete only in one realm, and leave the configuration of the
                     tenant alone: the realm that is named after the host. If
                     --global-only is also given, the tenant configuration is
@@ -80,9 +89,29 @@ Options:
                     is refused: it would delete more than was asked for. The
                     root realm is only visited when it is named, and never on
                     Identity Cloud.
-  --reset           Restore the necessary configuration to a verified default
-                    instead of deleting it. Not available yet: no default has
-                    been verified. Cannot be used with --force.
+  --reset           Also return the settings types that have a verified default
+                    to it, after the delete steps; a settings type is never
+                    removed, and nothing that was deleted is recreated. --reset
+                    alone returns the safe types (cors, csp, kba,
+                    password-policy, ui-config); the guarded types
+                    (access-config, audit, authn, cookie-domains,
+                    email-provider, idm-authentication, org-privileges) are
+                    returned only when they are named as well with --include
+                    <type>. A type that no default is verified for
+                    (config-metadata, and every type that the baseline of
+                    platform defaults has no row for) is kept as it is, and a
+                    line for each type says what was done. The baseline that is
+                    shipped has no row yet, so today only the IDM CORS filter,
+                    which the CORS step resets, is returned. It never touches
+                    custom domains, admin federation, certificates, service
+                    accounts, log keys or the identity of the run. The settings
+                    types are static configuration (--dynamic alone resets none)
+                    and a realm type is reset once for each realm of the run.
+                    Identity Cloud only: on another deployment it is refused
+                    after the login, also with -d, and nothing is deleted. It
+                    can be combined with --force and with --allow-failures,
+                    which forgives a failed write of a reset. Never saved as a
+                    default.
   --static          Delete only static configuration: what an environment
                     promotion carries (journeys, scripts, themes, services,
                     remote proxies, IDM files and the like). With --dynamic it
