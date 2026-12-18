@@ -54,6 +54,8 @@ describe('usage examples', () => {
     expect(hasExamples.get('frodo info')).toBe(true);
     expect(hasExamples.get('frodo journey validate')).toBe(true);
     expect(hasExamples.get('frodo journey export')).toBe(true);
+    expect(hasExamples.get('frodo service export')).toBe(true);
+    expect(hasExamples.get('frodo theme export')).toBe(true);
     expect(hasExamples.get('frodo log fetch')).toBe(false);
   });
 

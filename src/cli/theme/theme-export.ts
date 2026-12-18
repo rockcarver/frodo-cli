@@ -70,6 +70,14 @@ export default function setup() {
       purpose: 'what to export',
     })
     .multiOp()
+    .addHelpText(
+      'after',
+      `\nUsage Examples:\n` +
+        `  Export a theme by name:\n` +
+        `  $ frodo theme export -n \"Zion Default\" https://am.example.com/am alpha\n\n` +
+        `  Export all themes in the realm to separate files:\n` +
+        `  $ frodo theme export -A https://am.example.com/am alpha\n`
+    )
     .action(
       // implement command logic inside action handler
       async (host, realm, user, password, options, command) => {
