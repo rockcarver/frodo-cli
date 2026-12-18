@@ -5,15 +5,10 @@ import {
   type JourneyValidationFinding,
   type MultiTreeExportInterface,
 } from '@rockcarver/frodo-lib';
-import {
-  createProgressIndicator,
-  printError,
-  printMessage,
-  stopProgressIndicator,
-  updateProgressIndicator,
-} from '../utils/Console';
+import { printError, printMessage } from '../utils/Console';
 import { causeOf } from '../utils/ErrorCause';
 import { OperationRun } from '../utils/OperationRun';
+import { terminalProgress } from '../utils/TerminalProgress';
 import {
   readJourneyExportFromFile,
   readJourneyExportsFromDirectory,
@@ -29,38 +24,6 @@ import {
 } from './utils/JourneyFindingLabels';
 
 export { missingNodesHint };
-
-/**
- * A progress bar over the journeys, on stderr, while they are validated. There is none when stderr is
- * not a terminal (a pipe or a file gets no bar), and none for no journeys.
- * @param {string[]} journeyIds the journeys, in the order they are validated
- * @returns {object} `advance` to call each time a journey is done, `stop` to call at the end
- */
-function showProgress(journeyIds: string[]): {
-  advance: () => void;
-  stop: () => void;
-} {
-  if (!process.stderr.isTTY || journeyIds.length === 0) {
-    return { advance: () => undefined, stop: () => undefined };
-  }
-  const indicatorId = createProgressIndicator(
-    'determinate',
-    journeyIds.length,
-    `Validating ${journeyIds[0]}`
-  );
-  let done = 0;
-  return {
-    advance: () => {
-      done++;
-      updateProgressIndicator(
-        indicatorId,
-        done < journeyIds.length ? `Validating ${journeyIds[done]}` : '',
-        done
-      );
-    },
-    stop: () => stopProgressIndicator(indicatorId),
-  };
-}
 
 /**
  * Validate the journeys of the tenant, of an export file, or of the files of a directory, and report each finding.
@@ -135,7 +98,8 @@ export async function validateJourneyExports(
     const findings: JourneyValidationFinding[] = [];
     // why a journey failed: its findings; a validated journey without a reason passed
     const verdicts = new Map<string, string | undefined>();
-    const progress = showProgress(ids);
+    // a bar over the journeys on stderr, only at a terminal and not under -v; none for no journeys
+    const progress = terminalProgress(ids.length, `Validating ${ids[0]}`);
     // The library validates the journeys one after the other, in the order it is given them, and calls this
     // once for each: with the findings of the journey (none for a journey that is clean) or with the error
     // that says why it could not be validated. So the n-th call belongs to the n-th journey.
@@ -177,7 +141,10 @@ export async function validateJourneyExports(
           }
         }
       }
-      progress.advance();
+      progress.update(
+        position < ids.length ? `Validating ${ids[position]}` : '',
+        position
+      );
     };
     try {
       if (ids.length > 0) {
