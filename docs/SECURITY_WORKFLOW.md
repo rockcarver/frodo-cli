@@ -14,7 +14,7 @@ The examples use the connection profile `matrix` and the realm `/alpha`.
    $ frodo security scan matrix /alpha
    ```
 
-2. **Decide, finding by finding.** Each finding has an id. `describe` scans again and shows one finding in full: what it is, the evidence, and how to deal with it. Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
+2. **Decide, finding by finding.** Each finding has an id. `describe` scans again and shows one finding in full: what it is, the evidence, and how to deal with it. A check lists its mitigation in levels, lowest first, and `describe` shows the plan of each level that applies to the finding, each under its level (`Mitigation (level 2)`). A check that has one level shows one plan, with no level in its heading. One level of a check can be its hard stop, which `describe` calls by that word and shows without a number, with the sentence that the library gives for it. `describe` only shows the plans: no command applies one. Then either fix the finding in the tenant, or accept the risk (see steps 3 and 5).
 
    ```console
    $ frodo security describe -i SEC-ATH-012ABCDE matrix /alpha
@@ -169,8 +169,8 @@ The baseline file belongs to the connection, or to the file that you name with `
 
 `frodo security check` is local: no connection and no tenant, and no file is written in your project.
 
-- `check list` shows the checks that a scan runs, bundled and your own.
-- `check describe <id>` explains one check. It is not `describe`, which explains a finding of a scan.
+- `check list` shows the checks that a scan runs, bundled and your own. Its Strategy column is the strategy of level 1 of the check, or a dash for a check that has no level 1.
+- `check describe <id>` explains one check, and prints the mitigation of every level of the check, lowest first, as the check lists it. It is not `describe`, which explains a finding of a scan.
 - `check status` shows the catalogue and tool versions and what is loaded.
 - `check validate <files...>` checks your own layer files before a scan uses them (`--catalogue`).
 
