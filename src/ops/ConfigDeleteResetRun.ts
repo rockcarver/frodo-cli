@@ -303,7 +303,11 @@ function writerOf(
 ): ResetRun | undefined {
   try {
     const descriptor = Object.getOwnPropertyDescriptor(writers, type);
-    return descriptor !== undefined && typeof descriptor.value === 'function'
+    // `value` is the member of an own data property: the descriptor of an accessor has none, and a polluted
+    // `Object.prototype.value` must not stand in for it
+    return descriptor !== undefined &&
+      Object.hasOwn(descriptor, 'value') &&
+      typeof descriptor.value === 'function'
       ? (descriptor.value as ResetRun)
       : undefined;
   } catch {
