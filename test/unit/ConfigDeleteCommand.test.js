@@ -111,6 +111,10 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
   },
 }));
 
+const { INCLUDE_NAMES } = await import('../../src/ops/ConfigDeleteInclude.ts');
+/** The sentence that a refusal of a name ends with: the names, in the order of the list. */
+const TAKES = `The names it takes: ${INCLUDE_NAMES.join(', ')}.`;
+
 const messages = () =>
   printMessage.mock.calls.map(([text]) => String(text)).join('\n');
 
@@ -412,7 +416,6 @@ describe('the question and the exit code', () => {
 describe('--include: what is refused before the login', () => {
   test.each([
     ['a name that is not taken', ['reset']],
-    ['a name of a type that is added later', ['audit']],
     ['an empty value', ['']],
     ['a good name and a bad one', ['secrets', 'bogus']],
     ['a hostile key', ['__proto__']],
@@ -424,7 +427,7 @@ describe('--include: what is refused before the login', () => {
     async (_what, include) => {
       expect(await run({ all: true, yes: true, include })).toBe(1);
 
-      expect(messages()).toContain('The names it takes: secrets.');
+      expect(messages()).toContain(TAKES);
       expect(messages()).toContain('Nothing was deleted.');
       expect(getTokens).not.toHaveBeenCalled();
       expect(realmList).not.toHaveBeenCalled();
@@ -465,7 +468,7 @@ describe('--include: what is refused before the login', () => {
     expect(await run({ all: true, dryRun: true, include: ['bogus'] })).toBe(1);
 
     // the names are checked first: the person is told about the option before the guard speaks
-    expect(messages()).toContain('The names it takes: secrets.');
+    expect(messages()).toContain(TAKES);
     expect(checkBulkDelete).not.toHaveBeenCalled();
     expect(getTokens).not.toHaveBeenCalled();
   });
