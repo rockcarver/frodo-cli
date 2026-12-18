@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-42] - 2026-12-18
+
+### Added
+- Introduced `--reset` option to `frodo config delete`, allowing users to reset configurations to platform defaults. This includes a reset phase engine that handles the reset process. (#1725, #1723)
+- Added `--include <type>` option to `frodo config delete`, enabling selective deletion of ESV secrets only when specified. (#1717)
+
+### Fixed
+- Bumped `frodo-lib` to version 5.0.0-79, ensuring compatibility and addressing potential issues. (#1724)
+
+### Security
+- Implemented progress display for `frodo security scan` and baseline commands, providing real-time feedback during long-running operations. (#1721)
+- Displayed check IDs in the headings of security findings groups in `frodo security scan` and `frodo security baseline diff`, enhancing clarity. (#1712)
+- Renamed `frodo security checks` command group to `frodo security check`, aligning with naming conventions. Commands `list`, `describe`, `status`, and `validate` are now under the singular group. (#1716)
+- Updated `frodo-lib` to version 5.0.0-80, incorporating changes where security mitigations are now read as levels. (#1731)
+
 ## [v5.0.0-41] - 2026-12-17
 
 ### Added
@@ -3530,6 +3545,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-42]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-41...v5.0.0-42
 [v5.0.0-41]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-40...v5.0.0-41
 [v5.0.0-40]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-39...v5.0.0-40
 [v5.0.0-39]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-38...v5.0.0-39
