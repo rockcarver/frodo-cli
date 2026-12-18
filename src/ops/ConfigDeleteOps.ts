@@ -526,7 +526,7 @@ export async function runConfigDelete(
   // rows that cannot be trusted are refused before anything is written: a reset must not run on half of a baseline
   if (reset && rows.problems.length > 0) {
     printMessage(
-      `The baseline of platform defaults cannot be used for --reset: ${rows.problems[0]}${rows.problems.length > 1 ? ` (and ${rows.problems.length - 1} more problems)` : ''}. Nothing was deleted.`,
+      `The baseline of platform defaults cannot be used for --reset: ${rows.problems[0]}${rows.problems.length > 1 ? ` (and ${rows.problems.length - 1} more ${rows.problems.length === 2 ? 'problem' : 'problems'})` : ''}. Nothing was deleted.`,
       'error'
     );
     return { ok: false, steps: 0 };

@@ -3767,15 +3767,18 @@ describe('what is refused before the login', () => {
     }
   });
 
-  test('--force together with --reset', () => {
-    const output = refused('config delete --all -y --force --reset');
-    expect(output).toMatch(/cannot be used with|conflict/i);
+  test('--force and --reset together are no conflict: the command goes on to the login', () => {
+    const result = tenant.run('config delete --all -d --force --reset');
+
+    expect(result.output).not.toMatch(/cannot be used with|conflict/i);
+    expect(result.status).toBe(0);
   });
 
-  test('--reset alone: it is not available yet', () => {
-    expect(refused('config delete --all -y --reset')).toContain(
-      '--reset is not available yet'
-    );
+  test('--reset alone is not refused as unavailable any more', () => {
+    const result = tenant.run('config delete --all -d --reset');
+
+    expect(result.output).not.toContain('not available yet');
+    expect(result.status).toBe(0);
   });
 });
 

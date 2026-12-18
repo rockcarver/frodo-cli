@@ -117,7 +117,7 @@ test("the help of 'config delete' says that the values of the ESV secrets are le
     // the option: long only, one name, never saved, and what it does when the scope does not reach the secrets
     expect(stdout).toContain('--include <type>');
     expect(stdout).not.toMatch(/-[a-zA-Z], --include/);
-    expect(flat).toContain('The only name today is secrets, the values of the ESV secrets.');
+    expect(flat).toContain('The names are secrets, the values of the ESV secrets, and the guarded settings types that --reset returns to their default only when they are named');
     expect(flat).toContain('a run without --include secrets leaves them in place');
     expect(flat).toContain('the plan and the run say that no secret is deleted, and the exit code stays 0');
     expect(flat).toContain('Any other value is refused before the login, and nothing is deleted. Never saved as a default.');
@@ -134,4 +134,25 @@ test("the help of 'config delete' says that the values of the ESV secrets are le
     // the example of the default run says what it leaves, not "everything"
     expect(fullFlat).toContain('Delete the whole configuration except the values of the ESV secrets, without asking, which is required without a terminal');
     expect(fullFlat).not.toContain('Delete everything');
+});
+
+test("the help of 'config delete' says what --reset does and what it does not do, and names the types as the table of the reset has them", async () => {
+    const { deploymentMapReset } = await import('../../../src/ops/ConfigDeleteReset.ts');
+    const flat = stdout.replace(/\s+/g, ' ');
+    const table = deploymentMapReset.cloud;
+    const safe = table.filter((entry) => !entry.guarded && entry.source !== 'none').map((entry) => entry.type);
+    const guarded = table.filter((entry) => entry.guarded && entry.source !== 'none').map((entry) => entry.type);
+    expect(safe).toHaveLength(5);
+    expect(flat).toContain(`--reset alone returns the safe types (${safe.join(', ')})`);
+    expect(flat).toContain(`the guarded types (${guarded.join(', ')}) are returned only when they are named as well with --include <type>`);
+    expect(flat).toContain('nothing that was deleted is recreated');
+    expect(flat).toContain('Identity Cloud only: on another deployment it is refused after the login, also with -d, and nothing is deleted');
+    expect(flat).toContain('It never touches custom domains, admin federation, certificates, service accounts, log keys or the identity of the run');
+    expect(flat).toContain('It can be combined with --force');
+    // the two old sentences are gone: --reset is no longer unavailable, and --force no longer conflicts with it
+    expect(flat).not.toContain('Not available yet');
+    expect(flat).not.toMatch(/Cannot be used with (--force|--reset)/);
+    const { stdout: full } = await exec('frodo config delete -hhh');
+    expect(full.replace(/\s+/g, ' ')).toContain('$ frodo config delete --all --reset -d');
+    expect(full.replace(/\s+/g, ' ')).toContain('$ frodo config delete --all --reset --include audit -d');
 });

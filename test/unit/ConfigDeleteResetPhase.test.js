@@ -760,11 +760,33 @@ describe('a baseline that cannot be trusted is refused before anything is writte
     });
 
     await runConfigDelete(request(), two.deps);
-    expect(text()).toMatch(/\(and \d+ more problems\)\. Nothing was deleted\./);
+    expect(text()).toMatch(
+      /\(and \d+ more problems?\)\. Nothing was deleted\./
+    );
     printed.length = 0;
     await runConfigDelete(request(), one.deps);
 
     expect(text()).not.toContain('more problem');
+  });
+
+  test('one more problem is said in the singular, two or more in the plural', async () => {
+    const said = async (settings) => {
+      printed.length = 0;
+      await runConfigDelete(
+        request(),
+        world({
+          baselines: {
+            cloud: baselineOf({ harvestedOn: '2026-12-02', settings }),
+          },
+        }).deps
+      );
+      return text().match(/\(and \d+ more problems?\)/)?.[0];
+    };
+
+    expect(await said([rowOf('planted')])).toBe('(and 1 more problem)');
+    expect(await said([rowOf('planted'), rowOf('csp'), rowOf('csp')])).toBe(
+      '(and 2 more problems)'
+    );
   });
 
   test('a baseline harvested on the day of the run is used: it is not a date in the future', async () => {
@@ -1273,6 +1295,22 @@ describe('what comes from outside is data', () => {
     expect(text()).not.toContain('PLANTED');
     expect(outcome.ok).toBe(false);
     expect(listed).not.toHaveBeenCalled();
+  });
+
+  test('a member of the deps that is an accessor is no member, also when Object.prototype supplies a value', async () => {
+    const getter = jest.fn(() => ({ cloud: baselineOf() }));
+    const { deps } = world();
+    delete deps.baselines;
+    Object.defineProperty(deps, 'baselines', { get: getter, enumerable: true });
+
+    await withPollution(
+      { value: { value: { cloud: baselineOf() }, writable: true } },
+      () => runConfigDelete(request(), deps)
+    );
+
+    expect(getter).not.toHaveBeenCalled();
+    expect(text()).toContain('There is no baseline of platform defaults');
+    expect(text()).not.toContain('Reset (baseline');
   });
 
   test('a baseline is an own member of the baselines of the deps: the baselines that the platform ships are looked up the same way', () => {

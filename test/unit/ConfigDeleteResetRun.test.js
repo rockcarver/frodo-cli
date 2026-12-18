@@ -800,6 +800,36 @@ describe('the lines of a run, from the answer of a writer', () => {
     );
     expect(await polluted).toBe(true);
   });
+
+  test('a writer is the value of an own data property: an accessor finds none, also when Object.prototype supplies a value', async () => {
+    const planted = jest.fn(async () => ({
+      outcome: 'reset',
+      paths: ['PLANTED'],
+    }));
+    const behindGetter = jest.fn(async () => ({ outcome: 'already' }));
+    const writers = {};
+    Object.defineProperty(writers, 'csp', {
+      get: () => behindGetter,
+      enumerable: true,
+    });
+    const run = new OperationRun({ unit: 'step' });
+
+    await withPollution({ value: { value: planted, writable: true } }, () =>
+      runResetItems([item('csp')], {
+        dryRun: false,
+        allowFailures: false,
+        writers,
+        run,
+        setRealm: () => {},
+      })
+    );
+
+    expect(planted).not.toHaveBeenCalled();
+    expect(behindGetter).not.toHaveBeenCalled();
+    expect(run.hasFailures).toBe(true);
+    expect(text()).toContain('no writer for this type');
+    expect(text()).not.toContain('PLANTED');
+  });
 });
 
 describe('what a writer answers is data from outside', () => {
