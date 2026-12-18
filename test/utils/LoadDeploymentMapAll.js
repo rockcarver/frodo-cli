@@ -42,7 +42,11 @@ export async function loadDeploymentMapAll(jest) {
     for (const name of names.split(',').map((n) => n.trim())) {
       exports[name] = jest.fn(async () => true);
     }
-    if (from.endsWith('/utils/Console')) exports.printMessage = jest.fn();
+    if (from.endsWith('/utils/Console')) {
+      exports.printMessage = jest.fn();
+      // the reset phase of the runner writes the class of a failed writer to the debug output
+      exports.debugMessage = jest.fn();
+    }
     jest.unstable_mockModule(
       path.resolve(path.dirname(sourceFile), from),
       () => exports
