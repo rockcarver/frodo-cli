@@ -396,6 +396,24 @@ describe('describe prints the plan of every level of a finding', () => {
     expect(output).toContain('Mitigation (level 2): Summary of level two.');
   });
 
+  test('a single plan that is the hard stop says so, whatever its level is', async () => {
+    withPlans((plan) => [
+      {
+        ...plan,
+        level: 1,
+        hardStop: true,
+        summary: 'Summary of the hard stop.',
+        steps: [],
+      },
+    ]);
+    const output = await describeFirstFinding();
+    expect(output).toContain(
+      'Mitigation (hard stop): Summary of the hard stop.'
+    );
+    expect(output).not.toContain('Mitigation:');
+    expect(output).not.toContain('level 1');
+  });
+
   test('its preconditions, its warning and its manual route, in the lines that describe always printed', async () => {
     withPlans((plan) => [
       {
