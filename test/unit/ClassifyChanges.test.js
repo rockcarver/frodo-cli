@@ -67,6 +67,7 @@ describeIfBash('classify-changes.sh', () => {
       // and neither is a page of the same name in a deeper folder
       'docs/BUILD-ENV.md',
       'docs/SECURITY_WORKFLOW.md.bak',
+      'docs/BROWSER_LOGIN_md', // and so is the dot of the four documents that are code
       'docs/nested/MIGRATION.md',
       'docs/nested/ESV_PLACEHOLDER_RECOVERY.md',
       '.github/issue-concierge/scope.md',
@@ -147,6 +148,9 @@ describeIfBash('classify-changes.sh', () => {
       '.github/record-keeper.mjs',
       '.github/record-keeper.yaml',
       '.github/record-keeper.yml.bak',
+      '.github/record-keeper_yml', // the dot of the names above is a dot
+      '.github/PULL_REQUEST_TEMPLATE_md',
+      '.github/pull_request_template_md',
       'x/.github/record-keeper/a.mjs',
       'sub/MIGRATION.md',
       'MIGRATION.mdx',
