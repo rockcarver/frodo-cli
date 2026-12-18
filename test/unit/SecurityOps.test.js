@@ -280,6 +280,86 @@ test('describe obtains the current stable finding id', async () => {
   expect(stdout()).toContain('Mitigation:');
 });
 
+describe('describe prints the plan of the default level of a finding', () => {
+  /** The scan answers with plans that the test makes from the plan the library gives (a finding lists one plan for each level). */
+  const withPlans = (plansOf) =>
+    libraryReports((report) => ({
+      ...report,
+      findings: report.findings.map((finding) => ({
+        ...finding,
+        mitigation: plansOf(finding.mitigation[0]),
+      })),
+    }));
+
+  const describeFirstFinding = async () => {
+    await expect(scanSecurity({ ...options(), json: true })).resolves.toBe(1);
+    const id = JSON.parse(stdout()).findings[0].id;
+    logSpy.mockClear();
+    await expect(
+      describeSecurityFinding({ ...options(), findingId: id })
+    ).resolves.toBe(true);
+    return stdout();
+  };
+
+  test('the plan of level 1, not the plan of a higher level', async () => {
+    withPlans((plan) => [
+      { ...plan, level: 1, summary: 'Summary of level one.' },
+      {
+        ...plan,
+        level: 2,
+        summary: 'Summary of level two.',
+        warning: 'Warning of level two.',
+      },
+    ]);
+    const output = await describeFirstFinding();
+    expect(output).toContain('Mitigation: Summary of level one.');
+    expect(output).not.toContain('Summary of level two.');
+    expect(output).not.toContain('Warning of level two.');
+  });
+
+  test('its preconditions, its warning and its manual route, in the lines that describe always printed', async () => {
+    withPlans((plan) => [
+      {
+        ...plan,
+        level: 1,
+        summary: 'Summary of level one.',
+        steps: [],
+        preconditions: [
+          { kind: 'confirm', message: 'Ask the owner of the realm first.' },
+          { kind: 'traffic', message: 'Do it outside office hours.' },
+        ],
+        warning: 'Sessions of the realm end.',
+        manual: {
+          console: 'Realm > Authentication > Settings',
+          rest: 'PUT /json/realms/root/realms/alpha/realm-config/authentication',
+        },
+      },
+    ]);
+    const output = await describeFirstFinding();
+    expect(output).toContain(
+      [
+        'Mitigation: Summary of level one.',
+        '  confirm: Ask the owner of the realm first.',
+        '  traffic: Do it outside office hours.',
+        '  Console route: Realm > Authentication > Settings',
+        '  REST route: PUT /json/realms/root/realms/alpha/realm-config/authentication',
+      ].join('\n')
+    );
+    // the warning is a warning: it goes to the error stream
+    expect(stderr()).toContain('Warning: Sessions of the realm end.');
+  });
+
+  test('no plan at all, and the rest of the description, when the finding has no plan of level 1', async () => {
+    withPlans((plan) => [
+      { ...plan, level: 2, summary: 'Summary of level two.' },
+    ]);
+    const output = await describeFirstFinding();
+    expect(output).toContain('Impact: This realm does not lock accounts');
+    expect(output).not.toContain('Mitigation:');
+    expect(output).not.toContain('Summary of level two.');
+  });
+});
+
 test('local check descriptions wrap text and resolve documentation references', async () => {
   const previousColumns = Object.getOwnPropertyDescriptor(
     process.stdout,
@@ -415,7 +495,12 @@ test('custom origins survive warning suppression and JSON output', async () => {
   ).resolves.toBe(0);
   const report = JSON.parse(stdout());
   expect(report.findings[0].origin).toBe('custom');
-  expect(report.findings[0].mitigation.warning).toContain('Custom mitigation');
+  // the library lists the plans of a finding, one for each level; this check has the one of level 1
+  expect(report.findings[0].mitigation).toHaveLength(1);
+  expect(report.findings[0].mitigation[0].level).toBe(1);
+  expect(report.findings[0].mitigation[0].warning).toContain(
+    'Custom mitigation'
+  );
   expect(stderr()).not.toContain('custom layer unit-custom is in use');
 
   logSpy.mockClear();

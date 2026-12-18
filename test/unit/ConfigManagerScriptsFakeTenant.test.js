@@ -2366,7 +2366,6 @@ const EXIT_CODES = {
   [`${k} pull: a script by name that the realm does not have and failures are allowed`]: 1,
   [`${k} pull: a script by id that the realm does not have`]: 1,
   [`${k} pull: a script by id that the realm does not have and failures are allowed`]: 1,
-  [`${k} pull: a script by name that is not JavaScript and failures are allowed`]: 1,
   [`${k} pull: a script by name without a realm that is named`]: 1,
   [`${k} pull: a script by id without a realm that is named`]: 1,
   [`${k} pull: a script by name without a realm that is named, and the realms cannot be listed`]: 1,
