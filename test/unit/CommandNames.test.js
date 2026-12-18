@@ -6,8 +6,8 @@ import { loadCommandTree } from '../utils/CommandExamples.js';
  * A command group is named in the singular, and a plural name belongs to one
  * list command. The rule is written in the Decision of
  * https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/0070-a-command-group-is-named-in-the-singular-and-a-plural-name-is-one-list-command.md
- * (a group is singular and a plural name is one list command), which is
- * proposed: the test guards the rule as proposed.
+ * (a group is singular and a plural name is one list command). The test guards
+ * that rule on the real command tree.
  *
  * The test cannot know what a command does, so it checks what can be seen:
  *  - a command with sub-commands (a group) has a singular name, unless it is a
