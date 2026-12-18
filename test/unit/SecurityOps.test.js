@@ -317,6 +317,38 @@ describe('describe prints the plan of the default level of a finding', () => {
     expect(output).not.toContain('Warning of level two.');
   });
 
+  test('its preconditions, its warning and its manual route, in the lines that describe always printed', async () => {
+    withPlans((plan) => [
+      {
+        ...plan,
+        level: 1,
+        summary: 'Summary of level one.',
+        steps: [],
+        preconditions: [
+          { kind: 'confirm', message: 'Ask the owner of the realm first.' },
+          { kind: 'traffic', message: 'Do it outside office hours.' },
+        ],
+        warning: 'Sessions of the realm end.',
+        manual: {
+          console: 'Realm > Authentication > Settings',
+          rest: 'PUT /json/realms/root/realms/alpha/realm-config/authentication',
+        },
+      },
+    ]);
+    const output = await describeFirstFinding();
+    expect(output).toContain(
+      [
+        'Mitigation: Summary of level one.',
+        '  confirm: Ask the owner of the realm first.',
+        '  traffic: Do it outside office hours.',
+        '  Console route: Realm > Authentication > Settings',
+        '  REST route: PUT /json/realms/root/realms/alpha/realm-config/authentication',
+      ].join('\n')
+    );
+    // the warning is a warning: it goes to the error stream
+    expect(stderr()).toContain('Warning: Sessions of the realm end.');
+  });
+
   test('no plan at all, and the rest of the description, when the finding has no plan of level 1', async () => {
     withPlans((plan) => [
       { ...plan, level: 2, summary: 'Summary of level two.' },
