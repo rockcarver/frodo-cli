@@ -1,0 +1,48 @@
+name: Records re-run
+
+# Runs the integrity check again for the pull request that an owner has reviewed (https://github.com/gearsnlevers/record-keeper/blob/main/docs/rerun.md). A review does not start the check, which reads the reviews
+# when it runs, so without this workflow an approval leaves the check red until somebody presses Re-run.
+#
+# It starts when "Records review signal" has ended, and GitHub takes this file from the default branch for that event, so a pull request cannot change it. The only
+# value that it takes from the event is the commit that the review was given on, `head_sha`, and it hands that to the program in the environment, not in the command.
+# The program checks the commit, reads everything else from the API (the owners from the settings of this checkout, the pull requests of the commit, their reviews and
+# the runs of the integrity workflow) and asks for the latest run of the check of each pull request to be run again, when an owner has reviewed it. It checks out
+# and runs nothing that a pull request holds, and the only thing it writes is the request for the re-run, which is what `actions: write` is for.
+#
+# Two reviews in quick succession start two runs of this workflow for the same commit: the group below lets the second wait for the first, so that the check is run
+# again after the second review as well. The job has no `if:`, and the trigger no `branches:`.
+on:
+  workflow_run:
+    workflows: ['Records review signal']
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: records-rerun-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      # The default branch, which holds the program and the settings with the owners. The credentials are not kept: the program reads GitHub through the API.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Ask for the re-run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node .github/record-keeper/rerun.mjs --repo "$GITHUB_REPOSITORY" --head-sha "$HEAD_SHA"
