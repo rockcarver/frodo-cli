@@ -13,12 +13,12 @@ import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
 // The security commands that scan the realms (`scan`, `baseline create`, `baseline update`, `baseline diff` and
 // `describe -i`) show their work on stderr, one unit of the run at a time, and only at a terminal: a bar over the
 // realms (a spinner for the one realm there is) that names the realm being scanned, stopped whatever ends the run.
-// Under -v there is no bar and the plain lines say which realm is next, `(n of N)`. Without a terminal and
-// without -v nothing is new. What stdout, the baseline file and the exit code hold never depends on any of it.
+// Under --verbose there is no bar and the plain lines say which realm is next, `(n of N)`; under --debug there is no
+// bar either, and nothing is new. Without a terminal and without --verbose nothing is new. What stdout, the baseline file and the exit code hold never depends on any of it.
 //
 // The progress functions of the console are stubs, every other function of it is the real one. The library scans
 // through its real code on an injected source reader, the way `SecurityOps.test.js` does; the terminal itself is
-// in `SecurityProgress.pty.test.js`.
+// in `SecurityProgressTerminal.test.js`.
 
 const realConsole = await import('../../src/utils/Console.ts');
 const createProgressIndicator = jest.fn();
@@ -127,6 +127,7 @@ beforeEach(() => {
     host: state.getHost(),
     deployment: state.getDeploymentType(),
     verbose: state.getVerbose(),
+    debug: state.getDebug(),
   };
   state.setDirectory('');
   state.setConnectionProfilesPath(join(work, 'Connections.json'));
@@ -135,6 +136,7 @@ beforeEach(() => {
   state.setRealm('alpha');
   state.setHost('https://example.invalid/am');
   state.setVerbose(false);
+  state.setDebug(false);
   logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
   errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
   createProgressIndicator.mockReset().mockReturnValue('bar');
@@ -151,6 +153,7 @@ afterEach(() => {
   state.setHost(previous.host);
   state.setDeploymentType(previous.deployment);
   state.setVerbose(previous.verbose);
+  state.setDebug(previous.debug);
   state.setConnectionProfilesPath(undefined);
   logSpy.mockRestore();
   errorSpy.mockRestore();
@@ -397,7 +400,7 @@ describe('not at a terminal', () => {
   });
 });
 
-describe('with -v', () => {
+describe('with --verbose', () => {
   beforeEach(() => state.setVerbose(true));
 
   test('at a terminal there is no bar, and a plain line says which realm starts and ends, (n of N)', async () => {
@@ -444,15 +447,73 @@ describe('with -v', () => {
       'Scanning security configuration in realm "/a\\u001b[2Jb" (1 of 1)...'
     );
   });
+
+  test('a very long realm name is cut in the lines, as it is in the bar, so that one name cannot fill the screen', async () => {
+    await scanSecurity(
+      everyRealm([{ name: 'x'.repeat(500), parentPath: '/' }])
+    );
+
+    // 128 characters of the name, written out, then three dots
+    const cut = `/${'x'.repeat(127)}...`;
+    expect(cut).toHaveLength(131);
+    expect(stderr()).toContain(
+      `Scanning security configuration in realm "${cut}" (1 of 1)...`
+    );
+    expect(stderr()).toContain(`Scanned realm "${cut}" (1 of 1).`);
+    expect(stderr()).not.toContain('x'.repeat(128));
+  });
 });
 
-describe('the lines are for -v only', () => {
-  test('without -v, at a terminal, no realm is announced in plain lines', async () => {
+describe('the lines are for --verbose only', () => {
+  test('without --verbose, at a terminal, no realm is announced in plain lines', async () => {
     await scanSecurity(everyRealm());
 
     expect(stderr()).not.toMatch(
       /Scanned realm|Scanning security configuration/
     );
+  });
+});
+
+describe('with --debug', () => {
+  beforeEach(() => state.setDebug(true));
+
+  // the console writes a debug line without taking a bar off the screen, so the next frame of a bar erases it
+  test('at a terminal there is no bar, and nothing is announced: the output is what it was without the progress', async () => {
+    await expect(scanSecurity(everyRealm())).resolves.toBe(1);
+
+    expect(createProgressIndicator).not.toHaveBeenCalled();
+    expect(updateProgressIndicator).not.toHaveBeenCalled();
+    expect(stopProgressIndicator).not.toHaveBeenCalled();
+    expect(stderr()).not.toMatch(
+      /Scanned realm|Scanning security configuration|\d of \d/
+    );
+  });
+
+  test('with --verbose too the plain lines are printed and there is still no bar', async () => {
+    state.setVerbose(true);
+
+    await scanSecurity(everyRealm());
+
+    expect(createProgressIndicator).not.toHaveBeenCalled();
+    expect(stderr()).toContain(
+      'Scanning security configuration in realm "/alpha" (1 of 2)...'
+    );
+    expect(stderr()).toContain('Scanned realm "/bravo" (2 of 2).');
+  });
+
+  test.each([
+    ['baseline create', (run) => createSecurityBaseline(run)],
+    ['baseline update', (run) => updateSecurityBaseline(run)],
+    ['baseline diff', (run) => diffSecurityBaseline(run)],
+    ['scan --json', (run) => scanSecurity({ ...run, json: true })],
+    [
+      'describe',
+      (run) => describeSecurityFinding({ ...run, findingId: 'SEC-ATH-0' }),
+    ],
+  ])('%s draws no bar', async (_name, command) => {
+    await command(everyRealm());
+
+    expect(createProgressIndicator).not.toHaveBeenCalled();
   });
 });
 

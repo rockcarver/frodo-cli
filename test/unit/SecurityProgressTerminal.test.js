@@ -25,6 +25,7 @@ const {
  * - Without a terminal there is no bar and no screen control sequence: a file or a pipe holds what it always held.
  * - What stdout carries is the same with and without a terminal, and so is the exit code.
  * - With --verbose there are plain lines, `(n of N)`, and no bar.
+ * - With --debug there is no bar, because it would erase the debug lines, and the debug lines are all there.
  *
  * The fake tenant serves the realms, their authentication settings, OAuth2 clients and journeys; the sources it does
  * not serve end unreadable, so the scan exits with 2. That does not matter here: the assertions are about bytes and
@@ -249,6 +250,26 @@ suite('security scan, at a terminal and without one', () => {
         expect(bytes).toBe(withoutTerminal.stdout);
         expect(bytes).not.toContain(ESCAPE);
         expect(bytes).not.toMatch(/Scanning \/|\d of 3/);
+      },
+      TIMEOUT
+    );
+
+    test(
+      'with --debug there is no bar, so that no debug line is erased, and the debug lines are all there',
+      () => {
+        const result = run('1>/dev/null', ['--debug']);
+
+        expect(result.exitCode).toBe(2);
+        expect(result.plainOutput).not.toMatch(BAR);
+        expect(result.plainOutput).not.toMatch(/\d+\/3 Scanning/);
+        // a bar would have made indicators, which --debug says; the three realms' own debug lines are there
+        expect(result.plainOutput).not.toContain('createProgressIndicator');
+        expect(
+          result.plainOutput.match(/getAuthenticationSettings: end/g)
+        ).toHaveLength(3);
+        // nothing is announced beyond what --debug alone printed before
+        expect(result.plainOutput).not.toMatch(/Scanned realm|\d of 3/);
+        expect(result.plainOutput).toContain('Realms scanned: 3/3');
       },
       TIMEOUT
     );
