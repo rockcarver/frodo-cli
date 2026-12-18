@@ -198,6 +198,15 @@
  * (`POST .../authenticationtrees/nodes?_action=getAllTypes`, `GET .../nodes/<type>`);
  * `DELETE .../nodes/<type>/<id>` removes one of them. The authentication settings of the realm
  * (`GET .../realm-config/authentication`) answer with `ldapService` as the default journeys.
+ * FAKE_AM_JOURNEY_STORE_FILE=<path> names a JSON object `{ "<realm>": { trees?: [tree], nodes?: [node] } }` (`/` is the root realm, a
+ * sub-realm is `path:<parent>/<child>`) of the journeys of each realm, as `GET` answers them from a tenant: a tree is a tree skeleton
+ * (`_id`, `entryNodeId`, `nodes`, `staticNodes`, ...), a node is a node skeleton (`_id`, `_type: { _id }`, ...; an inner node of a page
+ * node is a node too). The fake serves them as AM does and keeps them in memory: the list of the trees of the realm
+ * (`GET .../authenticationtrees/trees?_queryFilter=true`), one tree (`GET .../trees/<id>`, `404` for an id that is not held), one node
+ * (`GET .../authenticationtrees/nodes/<type>[/<version>]/<id>`, `404` for a type or an id that is not held), and `PUT` of either, which
+ * stores the body (the `_id` of the path wins) and answers it with `200`. A `DELETE` is not served (`404`), so that a test that must never
+ * delete says so with a pattern. A realm that the object does not name answers as without the store. It is checked before
+ * FAKE_AM_JOURNEYS_FILE and FAKE_AM_TREES. A failing read or write is made with FAKE_AM_FAIL_REQUESTS.
  * FAKE_AM_ENFORCE_JOURNEY_REFERENCES=1 makes the delete of a journey (`DELETE .../authenticationtrees/trees/<journey>`)
  * answer `400` while an OAuth2 client of the realm of the request in FAKE_AM_AGENTS_FILE
  * (`advancedOAuth2ClientConfig.treeName`) or a SAML provider of FAKE_AM_SAML_FILE
@@ -670,6 +679,25 @@ const journeys = (() => {
 const orphanNodes = (() => {
   const wanted = readJson(process.env.FAKE_AM_NODES_FILE);
   return wanted ? new Map(Object.entries(wanted)) : undefined;
+})();
+// the trees and nodes of each realm (FAKE_AM_JOURNEY_STORE_FILE), which a PUT changes
+const journeyStore = (() => {
+  const wanted = readJson(process.env.FAKE_AM_JOURNEY_STORE_FILE);
+  if (!wanted) return undefined;
+  return new Map(
+    Object.entries(wanted).map(([realm, { trees = [], nodes = [] }]) => [
+      realm,
+      {
+        trees: new Map(trees.map((tree) => [tree._id, structuredClone(tree)])),
+        nodes: new Map(
+          nodes.map((node) => [
+            `${node._type._id}/${node._id}`,
+            structuredClone(node),
+          ])
+        ),
+      },
+    ])
+  );
 })();
 const samlProviders = (() => {
   const wanted = readJson(process.env.FAKE_AM_SAML_FILE);
@@ -2238,6 +2266,61 @@ const server = http.createServer((req, res) => {
         if (index === -1) return send(404, { code: 404, message: 'not found' });
         const [removed] = held.splice(index, 1);
         return send(200, { _id: removed.secretId, ...removed });
+      }
+    }
+    if (journeyStore && pathname.includes('/authenticationtrees/')) {
+      // the realm of the path: the root realm has no `/realms/<name>`, and a sub-realm has one for each part of its path
+      const named = pathname
+        .match(/\/realms\/root((?:\/realms\/[^/]+)*)\/realm-config\//)?.[1]
+        ?.split('/')
+        .filter((_part, at) => at > 0 && at % 2 === 0)
+        .map(decodeURIComponent);
+      const realmKey =
+        !named || named.length === 0
+          ? '/'
+          : named.length === 1
+            ? named[0]
+            : `path:${named.join('/')}`;
+      const held = journeyStore.get(realmKey);
+      const notHeld = () =>
+        send(404, { code: 404, reason: 'Not Found', message: 'Not Found' });
+      if (held) {
+        const treeAt = pathname.match(/\/authenticationtrees\/trees\/([^/]+)$/);
+        const nodeAt = pathname.match(
+          /\/authenticationtrees\/nodes\/([^/]+)(?:\/[^/]+)?\/([^/]+)$/
+        );
+        if (pathname.endsWith('/authenticationtrees/trees') && req.method === 'GET') {
+          const result = [...held.trees.values()];
+          return send(200, {
+            result,
+            resultCount: result.length,
+            pagedResultsCookie: null,
+            totalPagedResultsPolicy: 'EXACT',
+            totalPagedResults: result.length,
+            remainingPagedResults: -1,
+          });
+        }
+        if (treeAt && ['GET', 'PUT'].includes(req.method)) {
+          const id = decodeURIComponent(treeAt[1]);
+          if (req.method === 'GET') {
+            return held.trees.has(id) ? send(200, held.trees.get(id)) : notHeld();
+          }
+          const stored = { ...(body ? JSON.parse(body) : {}), _id: id };
+          held.trees.set(id, stored);
+          return send(200, stored);
+        }
+        if (nodeAt && ['GET', 'PUT'].includes(req.method)) {
+          const key = `${decodeURIComponent(nodeAt[1])}/${decodeURIComponent(nodeAt[2])}`;
+          if (req.method === 'GET') {
+            return held.nodes.has(key) ? send(200, held.nodes.get(key)) : notHeld();
+          }
+          const stored = {
+            ...(body ? JSON.parse(body) : {}),
+            _id: decodeURIComponent(nodeAt[2]),
+          };
+          held.nodes.set(key, stored);
+          return send(200, stored);
+        }
       }
     }
     if (journeys) {
