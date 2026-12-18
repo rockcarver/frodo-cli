@@ -3,9 +3,9 @@
 exports[`CLI help interface for 'security describe' should be expected english 1`] = `
 "Usage: frodo security describe [options] [host] [realm] [username] [password]
 
-[Experimental] Describe one current security finding and its mitigation plan.
-Without a realm, every realm is searched for the finding; with a realm, only
-that one.
+[Experimental] Describe one current security finding and its mitigation plans,
+one for each level of its check. Without a realm, every realm is searched for
+the finding; with a realm, only that one.
 
 Reads the tenant, and the baseline file if there is one, because it scans again;
 writes no result and no file in your project.

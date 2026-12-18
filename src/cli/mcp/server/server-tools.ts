@@ -18,13 +18,13 @@ type McpProfileName =
 
 /** Parsed options for `frodo mcp server tools`. */
 type McpToolsOptions = {
-  /** Policy preset controlling skill exposure. */
+  /** Policy preset controlling capability exposure. */
   policy: McpPolicyPreset;
-  /** Active surface profile controlling skill scope. */
+  /** Active surface profile controlling capability scope. */
   profile: McpProfileName;
-  /** Optional allow-list of top-level skill domains. */
+  /** Optional allow-list of top-level capability domains. */
   includeDomains?: string[];
-  /** Optional deny-list of top-level skill domains. */
+  /** Optional deny-list of top-level capability domains. */
   excludeDomains?: string[];
   /** Whether to include the `utils` top-level domain. */
   includeUtils?: boolean;
@@ -42,7 +42,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--policy <preset>',
-        'Skill policy preset (agentic excludes import/export by default).'
+        'Capability policy preset (agentic excludes import/export by default).'
       )
         .choices(['read-only', 'agentic', 'standard', 'admin'])
         .default('agentic')
@@ -50,7 +50,7 @@ export default function setup() {
     .addOption(
       new Option(
         '--profile <profile>',
-        'Subject profile controlling the skill surface.'
+        'Subject profile controlling the capability surface.'
       )
         .choices([
           'all',
@@ -68,13 +68,13 @@ export default function setup() {
     .addOption(
       new Option(
         '--include-domains <domain...>',
-        'Only include the listed top-level domains in skill discovery.'
+        'Only include the listed top-level domains in capability discovery.'
       )
     )
     .addOption(
       new Option(
         '--exclude-domains <domain...>',
-        'Exclude listed top-level domains from skill discovery.'
+        'Exclude listed top-level domains from capability discovery.'
       )
     )
     .addOption(

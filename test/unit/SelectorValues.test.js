@@ -785,7 +785,7 @@ describe('an option that names an object and has no letters of a selector is che
     accepted('journey list', '-o, --managed-object <type>', 'a/b');
     accepted('journey list', '-p, --property <name>', 'a/b');
     accepted('journey list', '-d, --domain <name>', ' ');
-    accepted('mcp server skills', '--domain <domain>', 'a/b');
+    accepted('mcp server capabilities', '--domain <domain>', 'a/b');
     accepted('script list', '--context <context>', 'a/b');
     accepted('mapping delete', '-t, --managed-object-type <type>', 'a/b');
   });

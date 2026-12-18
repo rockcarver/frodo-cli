@@ -1,5 +1,5 @@
 import { FrodoStubCommand } from '../../FrodoCommand';
-import skillsCmd from './server-capabilities.js';
+import capabilitiesCmd from './server-capabilities.js';
 import infoCmd from './server-info.js';
 import policiesCmd from './server-policies.js';
 import profilesCmd from './server-profiles.js';
@@ -21,7 +21,7 @@ export default function setup() {
   program.addCommand(policiesCmd().name('policies'));
   program.addCommand(infoCmd().name('info'));
   program.addCommand(toolsCmd().name('tools'));
-  program.addCommand(skillsCmd().name('skills'));
+  program.addCommand(capabilitiesCmd().name('capabilities'));
 
   return program;
 }

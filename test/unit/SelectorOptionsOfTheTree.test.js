@@ -160,14 +160,14 @@ const NOT_AN_OBJECT = {
   '--description <description>': 'free text',
   '--description <text>': 'free text',
   '--domain <domain>':
-    'a filter on the domains of the skills that the server lists',
+    'a filter on the domains of the capabilities that the server lists',
   '--enum <csv>': 'a list of values, written into a body',
   '--enum-titles <csv>': 'a list of labels, written into a body',
   '--env-file <file>': 'a file',
   '--evaluator-version <version>':
     'a filter on the scripts that are listed or exported, matched in memory',
   '--exclude-domains <domain...>':
-    'a filter on the skill domains of the server that is started',
+    'a filter on the capability domains of the server that is started',
   '--expires <date>': 'an acknowledgement expiry date',
   '--external-idp-audience <audience>':
     'a claim that tokens are validated against',
@@ -178,7 +178,7 @@ const NOT_AN_OBJECT = {
   '--include <type>':
     'a name from a short list of what a whole-configuration delete adds to its default (the ESV secrets), checked against that list before the login, never an object that is looked up',
   '--include-domains <domain...>':
-    'a filter on the skill domains of the server that is started',
+    'a filter on the capability domains of the server that is started',
   '--instance-url <url>': 'a URL',
   '--iss <issuer>': 'a claim of a token that is generated, typically a URL',
   '--jwk-file <file>': 'a file',
@@ -197,7 +197,7 @@ const NOT_AN_OBJECT = {
   '--mcp-auth-token <secret>': 'a credential',
   '--oauth-forward-resource [uri]': 'a URI that the server forwards',
   '--oauth-scope <scope...>': 'scopes that the server advertises',
-  '--object-type <type>': 'a filter on the skills that the server lists',
+  '--object-type <type>': 'a filter on the capabilities that the server lists',
   '--on-retrieve-script <file>': 'a file',
   '--on-store-script <file>': 'a file',
   '--owner <who>': 'the free-text owner of a baseline acknowledgement',

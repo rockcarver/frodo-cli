@@ -25,14 +25,14 @@ const POLICY_PRESENTATION: Record<string, PolicyPresentation> = {
   agentic: {
     name: 'agentic',
     description:
-      'Safe-write posture for agents. Supports create/update flows but blocks delete/import/export and critical-risk skills.',
+      'Safe-write posture for agents. Supports create/update flows but blocks delete/import/export and critical-risk capabilities.',
     recommendation:
       'Default for autonomous assistants that should make progress without high-blast-radius actions.',
   },
   standard: {
     name: 'standard',
     description:
-      'Operational posture for guided administration. Adds export while still blocking delete/import and critical-risk skills.',
+      'Operational posture for guided administration. Adds export while still blocking delete/import and critical-risk capabilities.',
     recommendation:
       'Use for operator-led maintenance where data extraction is needed but destructive paths remain guarded.',
   },
@@ -51,7 +51,7 @@ const POLICY_PRESENTATION: Record<string, PolicyPresentation> = {
 export default function setup() {
   const program = new FrodoStubCommand('policies')
     .description(
-      'List MCP skill policy presets with descriptions and usage guidance.'
+      'List MCP capability policy presets with descriptions and usage guidance.'
     )
     .withStability('experimental')
     .addOption(
@@ -64,7 +64,7 @@ export default function setup() {
         c.command(`  $ frodo mcp server policies\n`) +
         `  Export policy presets as JSON:\n` +
         c.command(`  $ frodo mcp server policies --json\n`) +
-        `  Compare policy impact on skills:\n` +
+        `  Compare policy impact on capabilities:\n` +
         c.command(
           `  $ frodo mcp server info --policy read-only && frodo mcp server info --policy admin\n`
         )
@@ -122,7 +122,7 @@ export default function setup() {
         `  Risk controls: allow=${joinOrAll(preset.controls.allowRiskClasses)}, deny=${joinOrNone(preset.controls.denyRiskClasses)}`
       );
       printMessage(
-        `  Includes special skills in active skill set: ${preset.controls.includeSpecial}`
+        `  Includes special capabilities in active capability set: ${preset.controls.includeSpecial}`
       );
     }
   });

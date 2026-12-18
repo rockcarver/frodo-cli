@@ -12,7 +12,7 @@ Frodo CLI (`@rockcarver/frodo-cli`) is a command line interface to export, impor
 - Full-configuration export and import, promotion between environments, and `config-manager` compatibility
 - Connection profiles and login (`frodo conn`, `frodo login`), environment information, logs and diagnostics
 - The interactive command mode and the shell
-- The MCP server: policies, profiles and skills
+- The MCP server: policies, profiles and capabilities
 - Installing and distributing the CLI (npm, Homebrew, the native binaries), its documentation, tests and build and release pipeline
 
 ## Out of scope

@@ -146,12 +146,12 @@ describe('McpLogger', () => {
     logger.trace(
       {
         event: 'tool.completed',
-        toolName: 'frodo_find_skills',
+        toolName: 'frodo_find_capabilities',
         criteria: {
           query: 'journey',
           domain: 'authn',
           objectType: 'Journey Type',
-          skillIdPrefix: 'authn.journey',
+          capabilityIdPrefix: 'authn.journey',
           operationTypes: [
             'read',
             'list',
@@ -168,8 +168,8 @@ describe('McpLogger', () => {
         resultCount: 2,
         elapsedMs: 4,
         topCandidates: [
-          { skillId: 'alpha', routingStatus: 'preferred' },
-          { skillId: 'beta', routingStatus: 'compatible' },
+          { capabilityId: 'alpha', routingStatus: 'preferred' },
+          { capabilityId: 'beta', routingStatus: 'compatible' },
         ],
       },
       (record) => records.push(record)
@@ -178,7 +178,27 @@ describe('McpLogger', () => {
     expect(records).toHaveLength(1);
     expect(records[0]).toEqual({
       level: 'info',
-      data: 'tool.completed: tool=frodo_find_skills criteria=[query="journey" domain=authn objectType="Journey Type" skillIdPrefix=authn.journey operations=[read,list,count,export,import,+1] risks=[low,medium] kind=generic limit=7] candidates=2 results=2 topCandidates=[alpha(preferred), beta(compatible)] elapsedMs=4',
+      data: 'tool.completed: tool=frodo_find_capabilities criteria=[query="journey" domain=authn objectType="Journey Type" capabilityIdPrefix=authn.journey operations=[read,list,count,export,import,+1] risks=[low,medium] kind=generic limit=7] candidates=2 results=2 topCandidates=[alpha(preferred), beta(compatible)] elapsedMs=4',
     });
+  });
+
+  test('names the capability that a tool call ran with the key capability, not skill', () => {
+    const records = [];
+    new McpLogger().trace(
+      {
+        event: 'tool.completed',
+        toolName: 'frodo_dispatch_read_only',
+        descriptorId: 'authn.journey.readJourney',
+        elapsedMs: 3,
+      },
+      (record) => records.push(record)
+    );
+
+    expect(records).toEqual([
+      {
+        level: 'info',
+        data: 'tool.completed: tool=frodo_dispatch_read_only capability=authn.journey.readJourney elapsedMs=3',
+      },
+    ]);
   });
 });
