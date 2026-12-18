@@ -11,6 +11,7 @@ import {
   type SecurityComparedFinding,
   type SecurityComparisonStatus,
   type SecurityDocumentation,
+  type SecurityMitigationPlan,
   type SecurityResolvedWrite,
   type SecurityRisk,
   type SecurityScanReport,
@@ -515,6 +516,17 @@ function printGuides(guides: SecurityDocumentation[] | undefined): void {
     if (guide.url) printMessage(`    ${c.command(guide.url)}`, 'data');
     else printMessage('    No URL is registered for this reference.', 'data');
   }
+}
+
+/**
+ * The plan of the default level (level 1) in the plans that a finding lists, or
+ * undefined when the finding has no plan of that level. A finding lists one
+ * plan for each level that applies to it, lowest first.
+ */
+function mitigationPlanOfDefaultLevel(
+  plans: SecurityMitigationPlan[]
+): SecurityMitigationPlan | undefined {
+  return plans.find((plan) => plan.level === 1);
 }
 
 function printManualMitigationRoute(
@@ -1065,22 +1077,27 @@ export async function describeSecurityFinding(
         indent: '',
       });
       printExplanation(description);
-      printDetail('Mitigation', description.mitigation.summary);
-      for (const step of description.mitigation.steps) {
-        const text = stepText(step);
-        if (text) printDetail(step.op, text, { indent: '  ' });
-        else printMessage(`  ${step.op}`, 'data');
+      const plan = mitigationPlanOfDefaultLevel(description.mitigation);
+      if (plan) {
+        printDetail('Mitigation', plan.summary);
+        for (const step of plan.steps) {
+          const text = stepText(step);
+          if (text) printDetail(step.op, text, { indent: '  ' });
+          else printMessage(`  ${step.op}`, 'data');
+        }
+        for (const precondition of plan.preconditions ?? []) {
+          printDetail(precondition.kind, precondition.message, {
+            indent: '  ',
+          });
+        }
+        if (plan.warning) {
+          printDetail('Warning', plan.warning, {
+            indent: '',
+            type: 'warn',
+          });
+        }
+        printManualMitigationRoute(plan.manual);
       }
-      for (const precondition of description.mitigation.preconditions ?? []) {
-        printDetail(precondition.kind, precondition.message, { indent: '  ' });
-      }
-      if (description.mitigation.warning) {
-        printDetail('Warning', description.mitigation.warning, {
-          indent: '',
-          type: 'warn',
-        });
-      }
-      printManualMitigationRoute(description.mitigation.manual);
       printGuides(
         description.documentation ??
           description.guide?.map((reference) => ({ reference }))
