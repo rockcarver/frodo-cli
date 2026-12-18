@@ -4,7 +4,7 @@ import { baselineOf, rowOf } from '../utils/ResetRows.js';
 /**
  * (h) The classification of the table is what the engine reads. This file replaces the table of the reset with a copy in
  * which three entries have the other flag: `csp` (safe) is guarded, `audit` (guarded) is safe, and `cors` (safe, reset by
- * its step) is guarded. Every place that decides by the flag then decides the other way, without a line of code changed:
+ * its step) is guarded. A fourth change is of the order: `kba` runs first. Every place that decides by the flag then decides the other way, without a line of code changed:
  * the names that `--include` takes, the line of a type, the call of a writer, the step that goes deep, the question. A
  * second table of the guarded types anywhere would leave one of these as it was.
  */
@@ -12,6 +12,7 @@ const printed = [];
 const real = await import('../../src/ops/ConfigDeleteReset.ts');
 
 const FLIPPED = { csp: true, audit: false, cors: true };
+const RUNS_FIRST = { kba: 'first' };
 const flippedTable = Object.assign(Object.create(null), {
   cloud: Object.freeze(
     real.deploymentMapReset.cloud.map((entry) =>
@@ -19,6 +20,9 @@ const flippedTable = Object.assign(Object.create(null), {
         ...entry,
         ...(Object.hasOwn(FLIPPED, entry.type)
           ? { guarded: FLIPPED[entry.type] }
+          : {}),
+        ...(Object.hasOwn(RUNS_FIRST, entry.type)
+          ? { runs: RUNS_FIRST[entry.type] }
           : {}),
       })
     )
@@ -34,6 +38,7 @@ jest.unstable_mockModule('../../src/ops/ConfigDeleteReset.ts', () => ({
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) => printed.push({ msg: String(error), type: 'error' }),
+  debugMessage: () => undefined,
 }));
 jest.unstable_mockModule('../../src/utils/interactive/NavigationMenu', () => ({
   renderFramedBox: ({ title, lines }) =>
@@ -79,10 +84,12 @@ beforeEach(() => {
 function world() {
   const contexts = [];
   const calls = [];
+  const order = [];
   let realm = '/';
   const runs = {};
   for (const step of DELETE_STEPS) {
     runs[step.name] = async (context) => {
+      order.push(step.name);
       contexts.push({ name: step.name, ...context });
       return true;
     };
@@ -91,12 +98,14 @@ function world() {
   for (const type of TYPES) {
     resets[type] = async () => {
       calls.push(type);
+      order.push(`reset ${type}`);
       return { outcome: 'reset', paths: ['x'] };
     };
   }
   return {
     calls,
     contexts,
+    order,
     deps: {
       runs,
       resets,
@@ -141,6 +150,10 @@ test('the table copy is not the shipped table: the three flags are the other way
     cors: false,
   });
   expect(by(flippedTable)).toEqual(FLIPPED);
+  const runsOfKba = (table) =>
+    table.cloud.find((entry) => entry.type === 'kba').runs;
+  expect(runsOfKba(real.deploymentMapReset)).toBe('last');
+  expect(runsOfKba(flippedTable)).toBe('first');
 });
 
 describe('the names that --include takes follow the flags', () => {
@@ -209,6 +222,23 @@ describe('the line and the call of a type follow the flags', () => {
   });
 });
 
+describe('the order follows the column runs', () => {
+  test('a tenant type that runs first is reset once, before the steps of the tenant, and the others after them', async () => {
+    const { order, deps } = world();
+    const global = stepsFor('cloud', scopeOf({})).filter(
+      (step) => step.phase === 'global'
+    );
+
+    await runConfigDelete(request({ realms: [] }), deps);
+
+    const at = (name) => order.indexOf(name);
+    expect(order.filter((name) => name === 'reset kba')).toHaveLength(1);
+    expect(at('reset kba')).toBeGreaterThanOrEqual(0);
+    expect(at('reset kba')).toBeLessThan(at(global[0].name));
+    expect(at('reset ui-config')).toBeGreaterThan(at(global.at(-1).name));
+  });
+});
+
 describe('the step that resets its own type follows the flag', () => {
   test('cors is guarded now: its step does not go deep until the name is given', async () => {
     const plain = world();
@@ -240,6 +270,8 @@ describe('the question and the footer follow the flags', () => {
     ).warning;
 
     expect(plain).toContain('audit');
+    // kba runs first now, and the question names it all the same
+    expect(plain).toContain('password-policy, kba');
     expect(plain).not.toContain('csp');
     expect(named).toContain('csp');
     expect(named).toContain('The guarded types that were included: csp.');

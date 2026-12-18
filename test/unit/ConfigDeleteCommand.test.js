@@ -51,6 +51,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage,
   verboseMessage: jest.fn(),
+  debugMessage: jest.fn(),
   printError: jest.fn(),
 }));
 jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
@@ -191,6 +192,22 @@ describe('what is refused before the login', () => {
     expect(messages()).toContain('--reset is not available yet');
     expect(getTokens).not.toHaveBeenCalled();
   });
+
+  test.each([
+    [true, '--reset is not available yet', 'needs --reset'],
+    [false, 'needs --reset', 'is not available yet'],
+  ])(
+    'a guarded name with --reset %s says %j and not %j',
+    async (reset, said, notSaid) => {
+      expect(
+        await run({ all: true, yes: true, reset, include: ['audit'] })
+      ).toBe(1);
+
+      expect(messages()).toContain(said);
+      expect(messages()).not.toContain(notSaid);
+      expect(getTokens).not.toHaveBeenCalled();
+    }
+  );
 
   test('a run that nobody can be asked about is refused by the guard before the login, which names -d/--dry-run', async () => {
     checkBulkDelete.mockReturnValue(false);

@@ -11,6 +11,7 @@ const printed = [];
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) => printed.push({ msg: String(error), type: 'error' }),
+  debugMessage: () => undefined,
 }));
 jest.unstable_mockModule('../../src/utils/interactive/NavigationMenu', () => ({
   renderFramedBox: ({ title, lines }) =>

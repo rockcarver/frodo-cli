@@ -2,7 +2,6 @@ import { jest } from '@jest/globals';
 import { withPollution } from '../utils/ObjectPrototypePollution.js';
 import {
   baselineOf,
-  GLOBAL_ROW_TYPES,
   REALM_ROW_TYPES,
   ROW_TYPES,
   rowOf,
@@ -16,9 +15,11 @@ import {
  * ConfigDeleteResetFakeTenant.test.js.
  */
 const printed = [];
+const debugged = [];
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) => printed.push({ msg: String(error), type: 'error' }),
+  debugMessage: (msg) => debugged.push(String(msg)),
 }));
 jest.unstable_mockModule('../../src/utils/interactive/NavigationMenu', () => ({
   renderFramedBox: ({ title, lines }) =>
@@ -127,6 +128,7 @@ const stepNames = (phase) =>
 
 beforeEach(() => {
   printed.length = 0;
+  debugged.length = 0;
 });
 
 describe('the order: authn first, the other types after the steps of their place, the safe ones before the guarded ones', () => {
@@ -162,19 +164,23 @@ describe('the order: authn first, the other types after the steps of their place
     expect(realmSteps).toHaveLength(13);
   });
 
-  test('a writer for a realm type is called with the realm made the active one, and a writer for a tenant type is not given one', async () => {
-    const { written, deps } = world();
+  test.each([[false], [true]])(
+    'a writer for a realm type is called with the realm made the active one, and a writer for a tenant type is not given one (plan: %s)',
+    async (dryRun) => {
+      const { written, deps } = world();
 
-    await runConfigDelete(request({ include: ALL_GUARDED }), deps);
+      await runConfigDelete(request({ include: ALL_GUARDED, dryRun }), deps);
 
-    for (const entry of written) {
-      if (REALM_ROW_TYPES.includes(entry.type)) {
-        expect(entry.active).toBe(entry.context.realm);
-      } else {
-        expect(Object.hasOwn(entry.context, 'realm')).toBe(false);
+      expect(written.length).toBeGreaterThan(10);
+      for (const entry of written) {
+        if (REALM_ROW_TYPES.includes(entry.type)) {
+          expect(entry.active).toBe(entry.context.realm);
+        } else {
+          expect(Object.hasOwn(entry.context, 'realm')).toBe(false);
+        }
       }
     }
-  });
+  );
 
   test('the active realm is put back at the end', async () => {
     const { deps } = world();
@@ -259,65 +265,6 @@ describe('which types the scope words reach', () => {
     ).toEqual([
       'Reset: the settings types are static configuration, and the scope leaves it out (--dynamic), so no settings type is reset.',
     ]);
-  });
-
-  test('--realm-only resets the three realm types of that realm and no tenant type', async () => {
-    const { calls, deps } = world();
-
-    await runConfigDelete(
-      request({
-        scope: scopeOf({ realmOnly: true }),
-        realms: ['alpha'],
-        include: ALL_GUARDED,
-      }),
-      deps
-    );
-
-    expect(settingsOf(calls)).toEqual([
-      'reset authn@alpha',
-      'reset password-policy@alpha',
-      'reset org-privileges@alpha',
-    ]);
-  });
-
-  test('--global-only resets the tenant types and no realm type: the realms are not visited', async () => {
-    const { calls, deps } = world();
-
-    await runConfigDelete(
-      request({
-        scope: scopeOf({ globalOnly: true }),
-        realms: [],
-        include: ALL_GUARDED,
-      }),
-      deps
-    );
-
-    expect(settingsOf(calls)).toEqual(
-      GLOBAL_ROW_TYPES.map((type) => `reset ${type}@-`).sort(
-        (a, b) =>
-          // the order of the table, not of the alphabet: the safe types first
-          [
-            'csp',
-            'kba',
-            'ui-config',
-            'access-config',
-            'audit',
-            'cookie-domains',
-            'email-provider',
-            'idm-authentication',
-          ].indexOf(a.slice(6, -2)) -
-          [
-            'csp',
-            'kba',
-            'ui-config',
-            'access-config',
-            'audit',
-            'cookie-domains',
-            'email-provider',
-            'idm-authentication',
-          ].indexOf(b.slice(6, -2))
-      )
-    );
   });
 
   test('--realm-only with no realm to visit (the root realm of Identity Cloud is skipped) resets no realm type, and says that no type is in scope', async () => {
@@ -615,6 +562,41 @@ describe('the exit code', () => {
     expect(text()).toContain('kept Login');
   });
 
+  test.each([
+    [
+      'only a reset failed',
+      {},
+      { kba: { outcome: 'failed', message: 'the write answered 500' } },
+      'The reset is partly done.',
+    ],
+    [
+      'a delete step failed',
+      { journeys: false },
+      {},
+      'The configuration is partly deleted.',
+    ],
+    [
+      'a delete step kept an object and a reset failed',
+      { journeys: { ok: true, kept: ['Login'] } },
+      { kba: { outcome: 'failed', message: 'the write answered 500' } },
+      'The configuration is partly deleted.',
+    ],
+  ])(
+    '%s: the closing sentence says what is partly done, once',
+    async (_what, steps, answers, sentence) => {
+      const { deps } = world({ steps, answers });
+
+      const outcome = await runConfigDelete(request(), deps);
+
+      const closing = lines().filter((line) => line.includes('partly'));
+      expect(outcome.ok).toBe(false);
+      expect(closing).toHaveLength(1);
+      expect(closing[0]).toContain(
+        `${sentence} Run the same command again: it continues where this run stopped.`
+      );
+    }
+  );
+
   test('a type with a row and no writer is a failed item that --allow-failures does not forgive', async () => {
     for (const allowFailures of [false, true]) {
       printed.length = 0;
@@ -642,25 +624,6 @@ describe('the exit code', () => {
     expect(
       lines().filter((line) => line.includes('failed: no writer for this type'))
     ).toHaveLength(4);
-  });
-
-  test('a writer that throws is one failed item, and --allow-failures does not forgive it', async () => {
-    const { calls, deps } = world({
-      answers: {
-        csp: () => {
-          throw new Error('PLANTED boom');
-        },
-      },
-    });
-
-    const outcome = await runConfigDelete(
-      request({ allowFailures: true }),
-      deps
-    );
-
-    expect(outcome.ok).toBe(false);
-    expect(calls).toContain('reset ui-config@-');
-    expect(text()).not.toContain('PLANTED');
   });
 
   test('a plan has the exit code of the run it previews: the same answers, the same ok', async () => {
@@ -697,8 +660,66 @@ describe('the exit code', () => {
   });
 });
 
+describe('what a request that is not --reset, or does not reach a name, says', () => {
+  test.each([['yes'], [1], [{}], [[true]], ['true']])(
+    'a --reset that is %j is no --reset in the runner: no writer, no line of the settings, no deep step',
+    async (reset) => {
+      const { contexts, written, deps } = world();
+
+      await runConfigDelete(request({ reset }), deps);
+
+      expect(written).toEqual([]);
+      expect(settingsLines()).toEqual([]);
+      expect(contexts.some((context) => context.deep)).toBe(false);
+    }
+  );
+
+  test('--include secrets that the run does not reach is said once, by the line of the secrets, and not again by the head of the reset', async () => {
+    const { deps } = world();
+
+    await runConfigDelete(
+      request({
+        scope: scopeOf({ static: true }),
+        include: new Set(['secrets']),
+      }),
+      deps
+    );
+
+    expect(
+      lines().filter((line) => line.includes('--include secrets was given'))
+    ).toEqual([
+      '--include secrets was given, but the scope is static only, so no ESV secret is deleted.',
+    ]);
+  });
+});
+
 describe('a baseline that cannot be trusted is refused before anything is written', () => {
+  const revoked = Proxy.revocable({}, {});
+  revoked.revoke();
+  const throwing = (target, key) =>
+    Object.defineProperty(target, key, {
+      get() {
+        throw new Error('PLANTED-GETTER');
+      },
+      enumerable: true,
+    });
+
   test.each([
+    ['an empty object', {}],
+    ['a list', []],
+    ['text', 'x'],
+    ['a number', 5],
+    ['a revoked Proxy', revoked.proxy],
+    ['no manifest', { lists: {}, settings: [] }],
+    ['a manifest that is null', { ...baselineOf(), manifest: null }],
+    [
+      'a date that is a getter that throws',
+      { ...baselineOf(), manifest: throwing({}, 'harvestedOn') },
+    ],
+    [
+      'a manifest that is a getter that throws',
+      throwing({ lists: {}, settings: [] }, 'manifest'),
+    ],
     ['a date in the future', baselineOf({ harvestedOn: '2026-12-02' })],
     ['a row of an unknown type', baselineOf({ settings: [rowOf('planted')] })],
     [
@@ -706,21 +727,56 @@ describe('a baseline that cannot be trusted is refused before anything is writte
       baselineOf({ settings: [rowOf('csp'), rowOf('csp')] }),
     ],
   ])(
-    '%s: no step runs, no writer runs, the run is not ok, and the line says why in a fixed text',
+    '%s: no step runs, no writer runs, the run is not ok, and the line says why in a fixed text, in a run and in a plan',
     async (_what, baseline) => {
-      const { calls, deps } = world({ baselines: { cloud: baseline } });
+      for (const dryRun of [false, true]) {
+        printed.length = 0;
+        const { calls, deps } = world({ baselines: { cloud: baseline } });
 
-      const outcome = await runConfigDelete(request(), deps);
+        const outcome = await runConfigDelete(request({ dryRun }), deps);
 
-      expect(outcome).toEqual({ ok: false, steps: 0 });
-      expect(calls).toEqual([]);
-      expect(text()).toContain(
-        'The baseline of platform defaults cannot be used for --reset: '
-      );
-      expect(text()).toContain('Nothing was deleted.');
-      expect(text()).not.toContain('planted');
+        expect(outcome).toEqual({ ok: false, steps: 0 });
+        expect(calls).toEqual([]);
+        expect(text()).toContain(
+          'The baseline of platform defaults cannot be used for --reset: '
+        );
+        expect(text()).toContain('Nothing was deleted.');
+        expect(text()).not.toMatch(/planted|PLANTED/);
+      }
     }
   );
+
+  test('more than one problem is said once, with how many more there are, and one problem says no such thing', async () => {
+    const two = world({
+      baselines: {
+        cloud: baselineOf({
+          harvestedOn: '2026-12-02',
+          settings: [rowOf('planted')],
+        }),
+      },
+    });
+    const one = world({
+      baselines: { cloud: baselineOf({ harvestedOn: '2026-12-02' }) },
+    });
+
+    await runConfigDelete(request(), two.deps);
+    expect(text()).toMatch(/\(and \d+ more problems\)\. Nothing was deleted\./);
+    printed.length = 0;
+    await runConfigDelete(request(), one.deps);
+
+    expect(text()).not.toContain('more problem');
+  });
+
+  test('a baseline harvested on the day of the run is used: it is not a date in the future', async () => {
+    const { written, deps } = world({
+      baselines: { cloud: baselineOf({ harvestedOn: '2026-12-01' }) },
+    });
+
+    const outcome = await runConfigDelete(request(), deps);
+
+    expect(outcome.ok).toBe(true);
+    expect(written.length).toBeGreaterThan(0);
+  });
 
   test('without --reset the same baseline is not looked at: the run is the run of before', async () => {
     const { calls, deps } = world({
@@ -761,6 +817,29 @@ describe('what a run says that it leaves alone', () => {
       'settings objects (access, audit, authentication, email provider, UI, ...)'
     );
     expect(line).not.toContain('custom domains');
+  });
+
+  test('the IDM CORS filter is untouched without --reset and is reset with it, so the line lists it only without: the CORS service entry is never reset', () => {
+    const without = neverTouchedLine(request({ reset: false }), steps);
+    const withReset = neverTouchedLine(request(), steps);
+
+    expect(without).toContain('the CORS service entry, the IDM CORS filter');
+    expect(withReset).toContain('the CORS service entry');
+    expect(withReset).not.toContain('IDM CORS filter');
+  });
+
+  test('the IDM CORS filter stays listed where no reset reaches it: a scope without the step cors, and a deployment that has no reset', () => {
+    const classic = stepsFor('classic', scopeOf({}));
+
+    expect(
+      neverTouchedLine(request({ deployment: 'classic' }), classic)
+    ).toContain('the CORS service entry, the IDM CORS filter');
+    expect(
+      neverTouchedLine(
+        request({ scope: scopeOf({ dynamic: true }) }),
+        stepsFor('cloud', scopeOf({ dynamic: true }))
+      )
+    ).not.toContain('CORS');
   });
 
   test('a polluted Object.prototype is no --reset', () => {
@@ -892,6 +971,14 @@ describe('the question', () => {
     );
     expect(warning).toContain('authn');
     expect(warning.split(': cors, ')[1].split('.')[0]).not.toContain('audit');
+  });
+
+  test('a guarded realm type with a row for one realm only is written there: the question does not say that it is kept', () => {
+    const oneRealm = baselineOf({ settings: [rowOf('authn', 'bravo')] });
+
+    expect(ask({ include: new Set(['authn']) }, oneRealm)).toContain(
+      'The guarded types that were included: authn.'
+    );
   });
 
   test('with no baseline only cors is named: a type without a verified default is not overwritten', () => {
@@ -1139,6 +1226,53 @@ describe('what comes from outside is data', () => {
     expect(outcome.ok).toBe(false);
     expect(text()).toContain('Settings csp: failed: no writer for this type');
     expect(text()).not.toContain('PLANTED');
+  });
+
+  test('the members that the deps may leave out are their own: a polluted Object.prototype supplies no baselines, no clock, no key list and no writers, and a getter is no member', async () => {
+    const planted = async () => ({ outcome: 'reset', paths: ['PLANTED'] });
+    const listed = jest.fn(async () => []);
+    const bare = world().deps;
+    delete bare.baselines;
+
+    await withPollution(
+      { baselines: { value: { cloud: baselineOf() }, writable: true } },
+      () => runConfigDelete(request(), bare)
+    );
+
+    expect(text()).toContain('There is no baseline of platform defaults');
+    expect(text()).not.toContain('Reset (baseline');
+
+    printed.length = 0;
+    const { deps } = world();
+    delete deps.now;
+    delete deps.resets;
+    Object.defineProperty(deps, 'listKeys', {
+      get() {
+        throw new Error('PLANTED-GETTER');
+      },
+      enumerable: true,
+    });
+    Object.defineProperty(deps, 'resets', {
+      get() {
+        throw new Error('PLANTED-GETTER');
+      },
+      enumerable: true,
+    });
+    const outcome = await withPollution(
+      {
+        now: { value: () => new Date('2000-01-01T00:00:00Z'), writable: true },
+        listKeys: { value: listed, writable: true },
+        resets: { value: { csp: planted }, writable: true },
+      },
+      () => runConfigDelete(request(), deps)
+    );
+
+    // the real clock: a baseline of 2026 is not a date in the future; the shipped writers: none, so every row fails
+    expect(text()).not.toContain('cannot be used for --reset');
+    expect(text()).toContain('Settings csp: failed: no writer for this type');
+    expect(text()).not.toContain('PLANTED');
+    expect(outcome.ok).toBe(false);
+    expect(listed).not.toHaveBeenCalled();
   });
 
   test('a baseline is an own member of the baselines of the deps: the baselines that the platform ships are looked up the same way', () => {

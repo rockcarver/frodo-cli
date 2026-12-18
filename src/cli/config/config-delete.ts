@@ -200,8 +200,10 @@ export default function setup() {
         // the names that --include takes, checked before anything else is done,
         // and before the login: an unknown or empty name deletes nothing
         // (own property only: a polluted `Object.prototype` is not the option)
+        const reset = Object.hasOwn(options, 'reset') && options.reset === true;
         const parsedInclude = parseInclude(
-          Object.hasOwn(options, 'include') ? options.include : undefined
+          Object.hasOwn(options, 'include') ? options.include : undefined,
+          reset
         );
         if (Object.hasOwn(parsedInclude, 'refusal')) {
           printMessage(

@@ -1,4 +1,4 @@
-import { printMessage } from '../utils/Console';
+import { debugMessage, printMessage } from '../utils/Console';
 import type { OperationRun } from '../utils/OperationRun';
 import { shownName } from '../utils/PlainName';
 import {
@@ -57,6 +57,15 @@ export type ResetRows = {
   problems: string[];
 };
 
+/** Freezes a checked copy of a row, with everything in it, so that a writer cannot change what the next call is handed. */
+function frozen<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const member of Object.values(value)) frozen(member);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 /** A key for a Map: the pair as text, so that no name is read as part of another. */
 const keyOf = (type: string, realm: string | undefined): string =>
   JSON.stringify([type, realm ?? null]);
@@ -85,6 +94,7 @@ export function rowsOf(
     for (const raw of ownItems(settings)) {
       const { row } = inspectRow(raw);
       if (row === undefined) continue;
+      frozen(row);
       if (row.realm === undefined) shared.set(keyOf(row.type, undefined), row);
       else perRealm.set(keyOf(row.type, row.realm), row);
     }
@@ -301,6 +311,17 @@ function writerOf(
   }
 }
 
+/** The class of a thrown value, as a short escaped text, and never what it says. */
+function classOf(error: unknown): string {
+  try {
+    if (typeof error !== 'object' || error === null) return typeof error;
+    const name: unknown = Object.getPrototypeOf(error)?.constructor?.name;
+    return typeof name === 'string' && name !== '' ? shown(name, 60) : 'object';
+  } catch {
+    return 'something unreadable';
+  }
+}
+
 /** What the phase needs from the run. */
 export type ResetPhaseDeps = {
   dryRun: boolean;
@@ -367,8 +388,10 @@ export async function runResetItems(
           dryRun: deps.dryRun,
         })
       );
-    } catch {
-      // what the error says is not shown: it may hold what the tenant answered
+    } catch (error) {
+      // what the error says is not shown (it may hold what the tenant answered); its class is, under --debug, so that a bug
+      // of a writer has a place to start from
+      debugMessage(`${where}: the writer stopped with ${classOf(error)}`);
       printMessage(
         `${where}: failed: the writer stopped with an error`,
         'error'

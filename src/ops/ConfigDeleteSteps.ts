@@ -42,6 +42,8 @@ export type DeleteStep = {
   composes: string;
   /** What the step leaves alone, in the words of the "Never touched" line of the plan. */
   never: string[];
+  /** What the step leaves alone only without `--reset`: with it the run returns that to its default, so the line does not list it. */
+  neverUnlessReset?: string[];
   /**
    * True if the step can spare the objects of the baseline of platform defaults.
    * A step that deletes through the regular `-a` of its type cannot, so it is
@@ -307,7 +309,8 @@ export const DELETE_STEPS: readonly DeleteStep[] = [
     category: 'static',
     deployments: ALL,
     composes: 'service cors delete -a',
-    never: ['the CORS service entry', 'the IDM CORS filter'],
+    never: ['the CORS service entry'],
+    neverUnlessReset: ['the IDM CORS filter'],
     sparesBaseline: false,
   },
   {

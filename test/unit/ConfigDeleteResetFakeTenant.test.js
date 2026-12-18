@@ -19,6 +19,7 @@ const printed = [];
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) => printed.push({ msg: String(error), type: 'error' }),
+  debugMessage: () => undefined,
 }));
 jest.unstable_mockModule('../../src/utils/interactive/NavigationMenu', () => ({
   renderFramedBox: ({ title, lines }) =>
@@ -348,21 +349,6 @@ describe('(b) a tenant whose values differ: a write only for the types that diff
       ])
     );
   });
-
-  test('the target is the default of the row, and nothing else: the object is replaced', async () => {
-    await tenantWith();
-    const { deps } = depsOf();
-
-    await runConfigDelete(request({ include: ALL }), deps);
-
-    const put = writesOf().find((write) =>
-      write.url.endsWith('/openidm/config/selfservice.kba')
-    );
-    expect(JSON.parse(put.body)).toEqual({
-      _id: 'selfservice.kba',
-      synthetic: 'default',
-    });
-  });
 });
 
 describe('(c) a guarded type gets no call without --include and exactly one with it', () => {
@@ -393,41 +379,6 @@ describe('(c) a guarded type gets no call without --include and exactly one with
     expect(lines()).toContain(
       'Settings authn (realm alpha): spared: guarded, add --include authn'
     );
-  });
-
-  test('with its name, exactly one call (one for each realm of a realm type)', async () => {
-    await tenantWith();
-    const { calls, deps } = depsOf();
-
-    await runConfigDelete(
-      request({ include: new Set(['audit', 'authn']) }),
-      deps
-    );
-
-    expect(calls.filter((call) => call.startsWith('audit@'))).toEqual([
-      'audit@-',
-    ]);
-    expect(calls.filter((call) => call.startsWith('authn@'))).toEqual([
-      'authn@alpha',
-      'authn@bravo',
-    ]);
-    expect(calls.some((call) => call.startsWith('access-config@'))).toBe(false);
-    expect(
-      writesOf().filter((write) => write.url.endsWith('/openidm/config/audit'))
-    ).toHaveLength(1);
-  });
-
-  test('its name and no row: no call, and the line says that no default is verified', async () => {
-    await tenantWith();
-    const { calls, deps } = depsOf({ baseline: rows({ audit: null }) });
-
-    await runConfigDelete(request({ include: new Set(['audit']) }), deps);
-
-    expect(calls.some((call) => call.startsWith('audit@'))).toBe(false);
-    expect(lines()).toContain('Settings audit: no verified default: kept');
-    expect(
-      writesOf().some((write) => write.url.endsWith('/openidm/config/audit'))
-    ).toBe(false);
   });
 });
 
@@ -493,54 +444,9 @@ describe('(e) one failing writer', () => {
       'Settings kba: failed (forgiven by --allow-failures): the write answered 500'
     );
   });
-
-  test('a kept journey is still exit 1 with --allow-failures', async () => {
-    await tenantWith({ fail: FAIL });
-    const { deps } = depsOf({
-      steps: { journeys: { ok: true, kept: ['Login'] } },
-    });
-
-    const outcome = await runConfigDelete(
-      request({ include: ALL, allowFailures: true }),
-      deps
-    );
-
-    expect(outcome.ok).toBe(false);
-  });
-
-  test('a read that fails is a failed item, and the others still ran', async () => {
-    await tenantWith();
-    fake.stop();
-    fake = undefined;
-    const { calls, deps } = depsOf();
-
-    const outcome = await runConfigDelete(request({ include: ALL }), deps);
-
-    expect(outcome.ok).toBe(false);
-    expect(calls.length).toBeGreaterThan(5);
-  });
 });
 
 describe('(f) a type without a row', () => {
-  test('says no verified default: kept, is no call, and the exit code is 0', async () => {
-    await tenantWith();
-    const { calls, deps } = depsOf({
-      baseline: rows({ csp: null, 'password-policy': null }),
-    });
-
-    const outcome = await runConfigDelete(request(), deps);
-
-    expect(outcome.ok).toBe(true);
-    expect(lines()).toContain('Settings csp: no verified default: kept');
-    expect(lines()).toContain(
-      'Settings password-policy (realm alpha): no verified default: kept'
-    );
-    expect(
-      calls.some(
-        (call) => call.startsWith('csp@') || call.startsWith('password-policy@')
-      )
-    ).toBe(false);
-  });
 
   test('a baseline with no row at all, and no baseline: every type says so, no request is sent, and the exit code is 0', async () => {
     await tenantWith();

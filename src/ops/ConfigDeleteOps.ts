@@ -116,6 +116,17 @@ function resetFactsOf(request: DeleteRequest): ResetFacts {
 const dayOf = (now: Date): string => now.toISOString().slice(0, 10);
 
 /**
+ * A member that the deps hold themselves, as plain data, read once: a polluted `Object.prototype` and a getter
+ * supply none, so a member that the caller left out is never one that somebody else put there.
+ */
+function ownMember<T>(deps: DeleteDeps, name: keyof DeleteDeps): T | undefined {
+  const descriptor = Object.getOwnPropertyDescriptor(deps, name);
+  return descriptor !== undefined && Object.hasOwn(descriptor, 'value')
+    ? (descriptor.value as T)
+    : undefined;
+}
+
+/**
  * The steps that this deployment type and this scope offer and that the run
  * leaves out because their name was not included: with every name included they
  * would be in the plan.
@@ -287,7 +298,15 @@ export function neverTouchedLine(
     ...(request.self.length > 0
       ? [`the identity this run uses (${describeSelf(request.self)})`]
       : []),
-    ...steps.flatMap((step) => step.never),
+    ...steps.flatMap((step) => [
+      ...step.never,
+      // what a step returns to its default with --reset is not "never touched" then
+      ...(reset &&
+      typeResetByStep(request.deployment, step.name, includedBy(request)) !==
+        undefined
+        ? []
+        : (step.neverUnlessReset ?? [])),
+    ]),
     ...(leftOutForWantOfTheirName(request, steps).some(
       (step) => step.name === 'secrets'
     )
@@ -490,14 +509,16 @@ export async function runConfigDelete(
   request: DeleteRequest,
   deps: DeleteDeps
 ): Promise<DeleteOutcome> {
-  const now = (deps.now ?? (() => new Date()))();
+  const baselines = ownMember<DeleteDeps['baselines']>(deps, 'baselines');
+  const listKeys = ownMember<DeleteDeps['listKeys']>(deps, 'listKeys');
+  const clock = ownMember<NonNullable<DeleteDeps['now']>>(deps, 'now');
+  const now = (clock ?? (() => new Date()))();
   const steps = stepsFor(
     request.deployment,
     request.scope,
     includedBy(request)
   );
-  const baseline = baselineOf(request.deployment, deps.baselines);
-  const head = baselineHeadLines(request.deployment, baseline, now);
+  const baseline = baselineOf(request.deployment, baselines);
   const reset = resetOn(request);
   const facts = resetFactsOf(request);
   // the rows are looked at only for a reset: a run without it never reads them
@@ -511,6 +532,8 @@ export async function runConfigDelete(
     return { ok: false, steps: 0 };
   }
 
+  // after the refusal: the head reads the date of the baseline, which only a baseline that passed the check is sure to have
+  const head = baselineHeadLines(request.deployment, baseline, now);
   printMessage(headingLine(request, steps));
   if (head.framed) {
     printMessage(framedWarning(head.lines), 'warn');
@@ -543,18 +566,22 @@ export async function runConfigDelete(
       request.deployment,
       step.name,
       step.phase,
-      deps.baselines
+      baselines
     );
     if (keys && keys.size > 0) refused.set(step.name, keys.size);
   }
 
   const run = new OperationRun({ unit: 'step', allowFailures: false });
+  // whether a delete step failed or kept something: the closing sentence says what is partly done
+  let stepFailed = false;
+  const failStep = (name: string, reason: unknown) => {
+    stepFailed = true;
+    run.recordFailure(name, reason);
+  };
   const realmBefore = deps.getRealm();
   // the writers of the settings types: the run's own member of the deps, else the ones that exist
   const writers =
-    Object.hasOwn(deps, 'resets') && deps.resets !== undefined
-      ? deps.resets
-      : RESET_RUNS;
+    ownMember<NonNullable<DeleteDeps['resets']>>(deps, 'resets') ?? RESET_RUNS;
   const resetPhase: ResetPhaseDeps = {
     dryRun: request.dryRun,
     allowFailures: request.allowFailures,
@@ -592,18 +619,18 @@ export async function runConfigDelete(
         `Not run: the baseline of platform defaults names ${protectedCount} ${step.label} that this step cannot spare yet.`,
         'error'
       );
-      run.recordFailure(name, 'not run: it cannot spare the platform defaults');
+      failStep(name, 'not run: it cannot spare the platform defaults');
       return;
     }
-    if (baseline && deps.listKeys) {
+    if (baseline && listKeys) {
       try {
         const keys = baselineKeys(
           request.deployment,
           step.name,
           step.phase,
-          deps.baselines
+          baselines
         );
-        const listed = await deps.listKeys(step, realm);
+        const listed = await listKeys(step, realm);
         const unknown = listed.filter((key) => !keys?.has(key)).length;
         if (unknown > 0) {
           printMessage(
@@ -632,9 +659,9 @@ export async function runConfigDelete(
               undefined,
         })
       );
-      if (!result.ok) run.recordFailure(name, 'see the messages above');
+      if (!result.ok) failStep(name, 'see the messages above');
       else if (result.kept.length > 0) {
-        run.recordFailure(name, `kept ${result.kept.join('; ')}`);
+        failStep(name, `kept ${result.kept.join('; ')}`);
       } else run.recordSuccess();
       // only a step that deleted all it found counts as having deleted what it
       // names: a failed delete that --allow-failures forgave left its object on
@@ -656,7 +683,7 @@ export async function runConfigDelete(
       }
     } catch (error) {
       printError(error);
-      run.recordFailure(name, error);
+      failStep(name, error);
     }
   };
 
@@ -696,7 +723,7 @@ export async function runConfigDelete(
       ? 'the values of ESV secrets and the secrets of OAuth2 clients and agents'
       : 'the secrets of OAuth2 clients and agents';
     printMessage(
-      `The configuration is partly deleted. Run the same command again: it continues where this run stopped. \`frodo config import\` of an export taken before restores what an export holds, but not ${lost}, which an export never holds in the clear.`,
+      `${stepFailed ? 'The configuration is partly deleted.' : 'The reset is partly done.'} Run the same command again: it continues where this run stopped. \`frodo config import\` of an export taken before restores what an export holds, but not ${lost}, which an export never holds in the clear.`,
       'warn'
     );
   }

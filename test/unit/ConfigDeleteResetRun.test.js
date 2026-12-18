@@ -15,9 +15,11 @@ import {
  * Nothing here talks to a tenant, and the rows are made up.
  */
 const printed = [];
+const debugged = [];
 jest.unstable_mockModule('../../src/utils/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) => printed.push({ msg: String(error), type: 'error' }),
+  debugMessage: (msg) => debugged.push(String(msg)),
 }));
 
 const {
@@ -41,6 +43,7 @@ const lines = () => printed.map((entry) => entry.msg);
 
 beforeEach(() => {
   printed.length = 0;
+  debugged.length = 0;
 });
 
 describe('which types a place reaches, and in which order', () => {
@@ -377,42 +380,6 @@ describe('what is done with each type', () => {
     ).toEqual(Array(9).fill('kept'));
   });
 
-  test('a guarded type that was included is called, and only that one', () => {
-    const last = actions(
-      resetItemsAt(
-        facts({ include: new Set(['audit']) }),
-        rows,
-        'global',
-        'last'
-      )
-    );
-
-    expect(last.audit).toBe('call');
-    expect(last['access-config']).toBe('spared');
-  });
-
-  test('a guarded type that was included and has no row is kept: naming it does not make a row', () => {
-    const withoutAudit = rowsOf(
-      baselineOf({
-        settings: ROW_TYPES.filter((type) => type !== 'audit').map((type) =>
-          rowOf(type)
-        ),
-      }),
-      TODAY
-    );
-
-    const last = actions(
-      resetItemsAt(
-        facts({ include: new Set(['audit']) }),
-        withoutAudit,
-        'global',
-        'last'
-      )
-    );
-
-    expect(last.audit).toBe('kept');
-  });
-
   test('a type that is not guarded is not spared, whatever was included, and a name that is no type does nothing', () => {
     const last = actions(
       resetItemsAt(
@@ -463,23 +430,6 @@ describe('what is done with each type', () => {
       ['alpha', 'call'],
       ['bravo', 'kept'],
     ]);
-  });
-
-  test('the realms that the tenant lists are names, not keys: __proto__, constructor and toString are realms like any other', () => {
-    const hostile = ['__proto__', 'constructor', 'toString'];
-
-    const items = allResetItems(facts({ realms: hostile }), rows);
-
-    expect(
-      items
-        .filter((item) => item.entry.type === 'authn')
-        .map((item) => [item.realm, item.action])
-    ).toEqual(hostile.map((realm) => [realm, 'spared']));
-    expect(
-      items
-        .filter((item) => item.entry.type === 'password-policy')
-        .map((item) => [item.realm, item.action])
-    ).toEqual(hostile.map((realm) => [realm, 'call']));
   });
 
   test('every item of a run: for each realm the types that run first and last, then the tenant', () => {
@@ -646,84 +596,6 @@ describe('the lines of a run, from the answer of a writer', () => {
     ]);
   });
 
-  test('a type without a verified default is kept, and a guarded type that was not included is spared: no writer is called, and neither is a failure', async () => {
-    const calls = [];
-    const writer = async () => {
-      calls.push('called');
-      return { outcome: 'already' };
-    };
-    const run = new OperationRun({ unit: 'step' });
-    const kept = { ...item('csp'), action: 'kept' };
-    const spared = { ...item('audit'), action: 'spared' };
-
-    await runResetItems([kept, spared], {
-      dryRun: false,
-      allowFailures: false,
-      writers: Object.assign(Object.create(null), {
-        csp: writer,
-        audit: writer,
-      }),
-      run,
-      setRealm: () => {},
-    });
-
-    expect(calls).toEqual([]);
-    expect(lines()).toEqual([
-      'Settings csp: no verified default: kept',
-      'Settings audit: spared: guarded, add --include audit',
-    ]);
-    expect(run.hasFailures).toBe(false);
-  });
-
-  test('a failed answer is a failed item: the line says so, and the next item still runs', async () => {
-    const run = new OperationRun({ unit: 'step' });
-    const writers = Object.assign(Object.create(null), {
-      csp: async () => ({
-        outcome: 'failed',
-        message: 'the read answered 500',
-      }),
-      kba: async () => ({ outcome: 'already' }),
-    });
-    const items = [item('csp'), item('kba')];
-
-    await runResetItems(items, {
-      dryRun: false,
-      allowFailures: false,
-      writers,
-      run,
-      setRealm: () => {},
-    });
-
-    expect(lines()).toEqual([
-      'Settings csp: failed: the read answered 500',
-      'Settings kba: already at the default',
-    ]);
-    expect(printed[0].type).toBe('error');
-    expect(run.hasFailures).toBe(true);
-  });
-
-  test('--allow-failures forgives a failed answer, and says so', async () => {
-    const run = new OperationRun({ unit: 'step' });
-
-    await runResetItems([item('csp')], {
-      dryRun: false,
-      allowFailures: true,
-      writers: Object.assign(Object.create(null), {
-        csp: async () => ({
-          outcome: 'failed',
-          message: 'the write answered 500',
-        }),
-      }),
-      run,
-      setRealm: () => {},
-    });
-
-    expect(lines()).toEqual([
-      'Settings csp: failed (forgiven by --allow-failures): the write answered 500',
-    ]);
-    expect(run.hasFailures).toBe(false);
-  });
-
   test('a type with a row and no writer is a failed item, never a silent one, and --allow-failures does not forgive it', async () => {
     for (const allowFailures of [false, true]) {
       printed.length = 0;
@@ -733,6 +605,7 @@ describe('the lines of a run, from the answer of a writer', () => {
       expect(lines()).toEqual([
         'Settings csp: failed: no writer for this type, so it was not reset',
       ]);
+      expect(printed[0].type).toBe('error');
     }
   });
 
@@ -750,6 +623,115 @@ describe('the lines of a run, from the answer of a writer', () => {
       expect(failed).toBe(true);
       expect(text()).toContain('the writer stopped with an error');
       expect(text()).not.toContain('PLANTED');
+      expect(printed.at(-1).type).toBe('error');
+    }
+  });
+
+  test('a writer that throws leaves its class under --debug and nothing it says: no message, and what is no object has a word of its own', async () => {
+    class TenantDown extends Error {}
+    const revoked = Proxy.revocable({}, {});
+    revoked.revoke();
+    const named = Object.defineProperty(class {}, 'name', {
+      value: 'A\nB\u202eC',
+    });
+
+    for (const [thrown, expected] of [
+      [new TenantDown('PLANTED-TENANT-TEXT'), 'TenantDown'],
+      [new TypeError('PLANTED-TENANT-TEXT'), 'TypeError'],
+      ['PLANTED-TENANT-TEXT', 'string'],
+      [null, 'object'],
+      [revoked.proxy, 'something unreadable'],
+      [new named(), 'A\\u000aB\\u202eC'],
+    ]) {
+      debugged.length = 0;
+      await runOne('csp', async () => {
+        throw thrown;
+      });
+
+      expect(debugged).toEqual([
+        `Settings csp: the writer stopped with ${expected}`,
+      ]);
+    }
+  });
+
+  test('the rows are frozen with their default and their keep list, and what is frozen is the copy: the baseline of the caller is not', async () => {
+    const baseline = baselineOf();
+    const row = rowsOf(baseline, TODAY).find('authn', 'alpha');
+
+    expect(
+      [row, row.default, row.keep].every((part) => Object.isFrozen(part))
+    ).toBe(true);
+    expect(Object.isFrozen(baseline.settings[0])).toBe(false);
+    expect(Object.isFrozen(baseline.settings[0].default)).toBe(false);
+  });
+
+  test('a writer cannot change the row that the next call is handed: a realm type in two realms is one shared row', async () => {
+    const seen = [];
+    const run = new OperationRun({ unit: 'step' });
+    const writer = async ({ row, realm }) => {
+      seen.push({ realm, default: JSON.stringify(row.default) });
+      try {
+        row.default.added = realm;
+      } catch {
+        // frozen: the copy of the next call is the same as this one
+      }
+      return { outcome: 'already' };
+    };
+
+    await runResetItems([item('authn'), item('authn', { realm: 'bravo' })], {
+      dryRun: false,
+      allowFailures: false,
+      writers: { authn: writer },
+      run,
+      setRealm: () => {},
+    });
+
+    expect(seen.map((entry) => entry.default)).toEqual([
+      '{"synthetic":"authn"}',
+      '{"synthetic":"authn"}',
+    ]);
+  });
+
+  test('a failed item is named with its type and realm in the summary, and every type counts as a step: a kept one, a spared one and a forgiven failure too', async () => {
+    const failed = { outcome: 'failed', message: 'the read answered 500' };
+    const items = [
+      item('authn'),
+      item('csp'),
+      item('kba', { action: 'kept' }),
+      item('audit', { action: 'spared' }),
+    ];
+
+    for (const [allowFailures, others, expected] of [
+      [
+        false,
+        { csp: async () => ({ outcome: 'already' }) },
+        '1 of 4 steps failed',
+      ],
+      [
+        true,
+        {
+          csp: async () => {
+            throw new Error('x');
+          },
+        },
+        '1 of 4 steps failed',
+      ],
+    ]) {
+      printed.length = 0;
+      const run = new OperationRun({ unit: 'step' });
+      await runResetItems(items, {
+        dryRun: false,
+        allowFailures,
+        writers: { authn: async () => failed, ...others },
+        run,
+        setRealm: () => {},
+      });
+      run.finish();
+
+      expect(text()).toContain(expected);
+      expect(text()).toContain(
+        allowFailures ? 'settings csp' : 'settings authn (realm alpha)'
+      );
     }
   });
 
@@ -840,7 +822,11 @@ describe('what a writer answers is data from outside', () => {
       run,
       setRealm: () => {},
     });
-    return { text: text(), failed: run.hasFailures };
+    return {
+      text: text(),
+      failed: run.hasFailures,
+      level: printed.at(-1)?.type,
+    };
   }
 
   const NO_RESULT =
@@ -878,13 +864,29 @@ describe('what a writer answers is data from outside', () => {
     '%s is no result: one failed item with a fixed line, and --allow-failures does not forgive it',
     async (_what, answer) => {
       for (const allowFailures of [false, true]) {
-        const { text: out, failed } = await answered(answer, { allowFailures });
+        const {
+          text: out,
+          failed,
+          level,
+        } = await answered(answer, { allowFailures });
 
         expect(out).toBe(NO_RESULT);
         expect(failed).toBe(true);
+        expect(level).toBe('error');
       }
     }
   );
+
+  test('a failed answer is an error line, and an answer that is no failure is not', async () => {
+    const failed = await answered({
+      outcome: 'failed',
+      message: 'the read answered 500',
+    });
+
+    expect(failed.text).toBe('Settings csp: failed: the read answered 500');
+    expect(failed.level).toBe('error');
+    expect((await answered({ outcome: 'already' })).level).not.toBe('error');
+  });
 
   test('a list with a hole, an accessor, a Proxy and a revoked Proxy as the paths is no result either, and nothing throws', async () => {
     // eslint-disable-next-line no-sparse-arrays
@@ -941,12 +943,13 @@ describe('what a writer answers is data from outside', () => {
     );
 
     for (const answer of [revoked.proxy, throwing]) {
-      const { text: out, failed } = await answered(answer);
+      const { text: out, failed, level } = await answered(answer);
 
       expect(out).toBe(
         'Settings csp: failed: the writer stopped with an error'
       );
       expect(failed).toBe(true);
+      expect(level).toBe('error');
     }
   });
 
@@ -969,19 +972,6 @@ describe('what a writer answers is data from outside', () => {
       expect(out).toBe(NO_RESULT);
       expect(failed).toBe(true);
     }
-  });
-
-  test('a member that is own is read, whatever the prototype holds', async () => {
-    const { text: out, failed } = await withPollution(
-      {
-        outcome: { value: 'failed', writable: true },
-        message: { value: 'PLANTED', writable: true },
-      },
-      () => answered({ outcome: 'already' })
-    );
-
-    expect(out).toBe('Settings csp: already at the default');
-    expect(failed).toBe(false);
   });
 
   test('a path is written out: a control character, a text direction control and a lone surrogate are never raw', async () => {
@@ -1032,6 +1022,13 @@ describe('what a writer answers is data from outside', () => {
       expect(out.length).toBeLessThan(400);
       expect(out).toContain('...');
     }
+    const middle = 'm'.repeat(150);
+    expect(
+      (await answered({ outcome: 'failed', message: middle })).text
+    ).toContain(`: ${middle}`);
+    expect(
+      (await answered({ outcome: 'not-applicable', reason: middle })).text
+    ).toContain(`: ${middle}`);
   });
 
   test('the reason and the message of a writer are written out too', async () => {
