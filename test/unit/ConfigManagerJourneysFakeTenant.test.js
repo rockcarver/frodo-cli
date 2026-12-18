@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -14,6 +15,18 @@ import { defineTypeTable } from '../utils/ConfigTypeTable.js';
  * of `test/e2e/exports/fr-config-manager/forgeops`, read here as they are, so that a change of the fixtures is a change of the row).
  * A row that needs another shape says how it was derived from one of them: a member left out, an id or a type changed, a value
  * added. Two bodies come from a recording of the library (a device match node that uses its script and one that does not).
+ * Where the bodies are not what a tenant answers: the trees `ConfigManagerPushInnerTest` and `ConfigManagerPushTest` are the files
+ * of the repository's own push test, not a recorded answer (a recorded answer differs from them in `_rev`, `identityResource`,
+ * `nodes` and `transactionalOnly`, members that the commands do not read: they read `_id`, `_type`, `nodes`, `entryNodeId`, `script`
+ * and `useScript`); the five designer nodes of the journey `Test`, which no row uses, have no recording; the journeys of
+ * `exportedJourney` come from the export format, which leaves `_rev` out, so they get a `_rev` made from their id. One script of
+ * the realm `alpha` is marked as a default script (`default: true`, as the scripts that a tenant brings with it are) in the rows
+ * that say so: the fixtures hold no default script that a node can use.
+ *
+ * Whether the requests of a row are in the order in which they arrived or sorted is the row's: a push sends its requests one after
+ * the other, in the order of the folders (which the file system lists in the same order everywhere), so its rows hold them as they
+ * arrived; a pull reads the nodes of a journey together, so its rows hold them sorted, and the scripts it reads one after the other
+ * are listed once more in their order.
  *
  * The scenarios were recorded on the code that existed before `config pull journeys` and `config push journeys` used the file-set
  * functions of the library (the base commit of the pull request that added this file), with the library 5.0.0-78. The commit that
@@ -98,7 +111,19 @@ function fixtureFiles(realm, prefixes, as = realm) {
 
 const journeyOf = (realm, name) => fixtureJourney(realm, name);
 
-/** A journey of the exports in the format of `journey export` (`all-separate`), as the tree and the nodes that a tenant holds. */
+/** A revision as a tenant writes it, a whole number as a text, made from the id of the object so that it never changes. */
+const revOf = (id) =>
+  String(createHash('sha1').update(String(id)).digest().readInt32BE(0));
+const withRev = (object) => ({
+  _id: object._id,
+  _rev: revOf(object._id),
+  ...object,
+});
+
+/**
+ * A journey of the exports in the format of `journey export` (`all-separate`), as the tree and the nodes that a tenant holds (the
+ * export format leaves `_rev` out: every object gets one that is made from its id).
+ */
 function exportedJourney(name) {
   const file = fileURLToPath(
     new URL(
@@ -110,11 +135,11 @@ function exportedJourney(name) {
     JSON.parse(fs.readFileSync(file, 'utf8')).trees
   );
   return {
-    tree: exported.tree,
+    tree: withRev(exported.tree),
     nodes: [
       ...Object.values(exported.nodes),
       ...Object.values(exported.innerNodes),
-    ],
+    ].map(withRev),
   };
 }
 
@@ -204,13 +229,24 @@ const PAGE_NODE = nodeOf(PROFILE, 'PageNode');
 const DEBUG_SCRIPT = '9b75654f-2553-4627-9938-b14a5f62ce81';
 const GROOVY_SCRIPT = 'bd027bdf-002d-42e2-a549-d5fdb0d6605a';
 const NEXT_GEN_SCRIPT = '3d27b6d3-0f41-410a-9975-2e9df43d885e';
+/** The scripts of the realm `alpha` with one of them a default script, as a tenant brings default scripts with it. */
+const defaultScript = (script) => ({ ...script, default: true });
+const alphaScriptsWithDefault = (id = DEBUG_SCRIPT) =>
+  alphaScripts().map((script) =>
+    script._id === id ? defaultScript(script) : script
+  );
 
 const SCENARIOS = [];
-// the requests are sorted unless a row says `unordered: false`: a pull reads the nodes of a journey together, and a push writes in the
-// order in which it read the files of a folder, which is the order of the file system
+// the requests of a pull are sorted, because it reads the nodes of a journey together, and the scripts that it reads one after the
+// other are listed in their order; the requests of a push are in the order in which they arrived, because it sends them one after
+// the other (the folders are read in the order of their names): a row may say otherwise
 const add = (...scenarios) =>
   SCENARIOS.push(
-    ...scenarios.map((scenario) => ({ unordered: true, ...scenario }))
+    ...scenarios.map((scenario) =>
+      scenario.args[0] === 'pull'
+        ? { unordered: true, inOrder: '^GET .*/scripts/', ...scenario }
+        : { unordered: false, ...scenario }
+    )
   );
 
 // the tenants of the rows -------------------------------------------------------------------------------------------------
@@ -222,8 +258,8 @@ const tiny = (journey = AMSTER()) => ({
   bravo: realmOf([]),
 });
 /** A realm with the journey that has the three scripted nodes and the journey that uses it, and the five scripts. */
-const scripted = () => ({
-  alpha: realmOf([PUSH_INNER, PUSH_TEST], alphaScripts()),
+const scripted = (scripts = alphaScripts()) => ({
+  alpha: realmOf([PUSH_INNER, PUSH_TEST], scripts),
   bravo: realmOf([]),
 });
 /** The default tenant: two realms, four journeys with a page node, an inner journey, three scripted nodes. */
@@ -401,6 +437,12 @@ add(
     id: 'pull: a journey by its id that no realm has',
     args: ['pull', 'journeys', '-i', 'nothing'],
     world: defaultTenant(),
+  },
+  {
+    id: 'pull: a journey by its id that no realm has, in colour',
+    args: ['pull', 'journeys', '-i', 'nothing'],
+    world: defaultTenant(),
+    color: true,
   },
   {
     id: 'pull: a journey by its id that the realm does not have',
@@ -653,6 +695,12 @@ add(
     id: 'pull: a node that the tenant does not have',
     args: ['pull', 'journeys', 'alpha'],
     world: tiny(withoutNode(PROFILE, PROFILE.nodes[0]._id)),
+  },
+  {
+    id: 'pull: a node that the tenant does not have, in colour',
+    args: ['pull', 'journeys', 'alpha'],
+    world: tiny(withoutNode(PROFILE, PROFILE.nodes[0]._id)),
+    color: true,
   },
   {
     id: 'pull: a node that the tenant does not have, --verbose',
@@ -928,6 +976,14 @@ add(
     world: named('a\u001b[31mb'),
   },
   {
+    id: 'pull: a journey whose id holds the control character U+009B, a script of its node is not on the tenant',
+    args: ['pull', 'journeys', 'alpha'],
+    world: withoutScript(
+      { alpha: realmOf([renamed(PUSH_INNER, 'a\u009b31mb')], alphaScripts()) },
+      DEBUG_SCRIPT
+    ),
+  },
+  {
     id: 'pull: a journey whose id is long',
     args: ['pull', 'journeys', 'alpha'],
     world: named('J'.repeat(300)),
@@ -1100,6 +1156,11 @@ add(
     links: { 'realms/alpha/scripts': 'outside-scripts' },
   },
   {
+    id: 'pull: the working directory is named',
+    args: ['pull', 'journeys', 'alpha', '-D', 'config'],
+    world: scripted(),
+  },
+  {
     id: 'pull: a file of an earlier pull is replaced, a file that is not of the pull stays',
     args: ['pull', 'journeys', 'alpha'],
     world: tiny(),
@@ -1131,6 +1192,24 @@ add(
     args: ['pull', 'journeys', 'alpha', '--clean'],
     world: scripted(),
     files: STALE,
+  },
+  {
+    id: 'pull, --clean: a file next to the file of a journey that is pulled, a stale node below it',
+    args: ['pull', 'journeys', 'alpha', '--clean'],
+    world: tiny(),
+    files: {
+      'realms/alpha/journeys/amsterService/notes.txt': 'keep\n',
+      'realms/alpha/journeys/amsterService/nodes/Stale - 55555555-5555-4555-8555-555555555555.json':
+        '{"stale":true}\n',
+    },
+  },
+  {
+    id: 'pull, --clean: the working directory is named',
+    args: ['pull', 'journeys', 'alpha', '--clean', '-D', 'config'],
+    world: scripted(),
+    files: Object.fromEntries(
+      Object.entries(STALE).map(([file, text]) => [`config/${file}`, text])
+    ),
   },
   {
     id: 'pull, --clean: the same files without the option',
@@ -1289,6 +1368,16 @@ add(
     world: scripted(),
   },
   {
+    id: 'pull: a node uses a default script of the tenant',
+    args: ['pull', 'journeys', 'alpha'],
+    world: scripted(alphaScriptsWithDefault()),
+  },
+  {
+    id: 'pull: a node uses a default script of the tenant, the journey is named',
+    args: ['pull', 'journeys', 'alpha', '-i', 'ConfigManagerPushInnerTest'],
+    world: scripted(alphaScriptsWithDefault()),
+  },
+  {
     id: 'pull: a node that has no script, and one that uses none',
     args: ['pull', 'journeys', 'alpha'],
     world: {
@@ -1354,7 +1443,7 @@ add(
     })(),
   },
   {
-    id: 'pull: a journey and its inner journey, pulled together',
+    id: 'pull: a journey that needs an inner journey, the exports of the designer, --no-deps',
     args: [
       'pull',
       'journeys',
@@ -1416,6 +1505,12 @@ const circle = () => [
   evaluating('first', 'second'),
   evaluating('second', 'first'),
 ];
+/** `ProgressiveProfile` with the entry of one node left out of its tree, which the validation of a journey finds. */
+function withFinding() {
+  const journey = clone(PROFILE);
+  delete journey.tree.nodes[nodeOf(PROFILE, 'PatchObjectNode')._id];
+  return journey;
+}
 add(
   {
     id: 'pull: a diamond of inner journeys, the top is named',
@@ -1471,29 +1566,73 @@ add(
   {
     id: 'pull: a journey that has a validation finding',
     args: ['pull', 'journeys', 'alpha'],
-    world: (() => {
-      const journey = clone(PROFILE);
-      delete journey.tree.nodes[nodeOf(PROFILE, 'PatchObjectNode')._id];
-      return tiny(journey);
-    })(),
+    world: tiny(withFinding()),
+  },
+  {
+    id: 'pull: a journey that has a validation finding, in colour',
+    args: ['pull', 'journeys', 'alpha'],
+    world: tiny(withFinding()),
+    color: true,
   },
   {
     id: 'pull: a journey that has a validation finding, --verbose',
     args: ['pull', 'journeys', 'alpha', '--verbose'],
-    world: (() => {
-      const journey = clone(PROFILE);
-      delete journey.tree.nodes[nodeOf(PROFILE, 'PatchObjectNode')._id];
-      return tiny(journey);
-    })(),
+    world: tiny(withFinding()),
   },
   {
     id: 'pull: a journey that has a validation finding, it is named',
     args: ['pull', 'journeys', 'alpha', '-i', 'ProgressiveProfile'],
-    world: (() => {
-      const journey = clone(PROFILE);
-      delete journey.tree.nodes[nodeOf(PROFILE, 'PatchObjectNode')._id];
-      return tiny(journey);
-    })(),
+    world: tiny(withFinding()),
+  },
+  {
+    id: 'pull: a journey that has a validation finding, in the first of two realms only',
+    args: ['pull', 'journeys'],
+    world: { alpha: realmOf([withFinding()]), bravo: realmOf([AMSTER()]) },
+  },
+  {
+    id: 'pull: a journey that has a validation finding, in the second of two realms only',
+    args: ['pull', 'journeys'],
+    world: { alpha: realmOf([AMSTER()]), bravo: realmOf([withFinding()]) },
+  }
+);
+
+// a journey that starts another one by a back channel node ------------------------------------------------------------------------
+/** The back channel node of the exports (the one of `RecognizeFrontChannel`): the node that starts a journey for another subject. */
+const BACK_CHANNEL = nodeOf(
+  exportedJourney('RecognizeFrontChannel'),
+  'BackChannelInitNode'
+);
+const ENDS = {
+  success: '70e691a5-1e33-4ac3-a356-e7b6d60d92e0',
+  failure: 'e301438c-0bd0-429c-ab0c-66126501069a',
+};
+/**
+ * A journey whose one node is the back channel node of the exports with the member `tree`, which names the journey that it starts
+ * (the node and its place in the tree are those of `evaluating`, with the body and the outcomes of the back channel node).
+ */
+function startingBackChannel(id, name) {
+  const copy = evaluating(id, name);
+  const [node] = copy.nodes;
+  copy.nodes[0] = { ...clone(BACK_CHANNEL), _id: node._id, tree: name };
+  copy.tree.nodes[node._id] = {
+    ...copy.tree.nodes[node._id],
+    connections: { created: ENDS.success, error: ENDS.failure },
+    displayName: 'Backchannel Initialize',
+    nodeType: 'BackChannelInitNode',
+  };
+  return copy;
+}
+const STARTS = (id = 'outer') => startingBackChannel(id, 'started');
+add(
+  {
+    id: 'pull: a journey that starts another one by a back channel node, it is named',
+    args: ['pull', 'journeys', 'alpha', '-i', 'outer'],
+    world: { alpha: realmOf([STARTS(), leaf('started')]) },
+  },
+  {
+    id: 'pull: a journey that starts another one by a back channel node, the other is not on the tenant',
+    args: ['pull', 'journeys', 'alpha', '-i', 'outer'],
+    world: { alpha: realmOf([STARTS()]) },
   }
 );
 
@@ -1768,6 +1907,12 @@ add(
     world: bare(),
   },
   {
+    id: 'push: no folder of realms, in colour',
+    args: ['push', 'journeys'],
+    world: bare(),
+    color: true,
+  },
+  {
     id: 'push: no folder of realms, a realm is named',
     args: ['push', 'journeys', 'alpha'],
     world: bare(),
@@ -1997,6 +2142,17 @@ add(
       {
         dirs: ['realms/alpha/journeys/amsterService/nodes/empty'],
       }
+    ),
+  },
+  {
+    id: 'push: the folder of a page node holds a file that is not JSON and a folder with nothing in it',
+    ...pushOne(
+      {
+        ...PROFILE_FILES,
+        [`${PAGE_FILE.replace(/\.json$/, '')}/notes.txt`]: 'keep\n',
+      },
+      [],
+      { dirs: [`${PAGE_FILE.replace(/\.json$/, '')}/empty`] }
     ),
   },
   {
@@ -2283,6 +2439,19 @@ add(
     ),
   },
   {
+    id: 'push: the script of a node is a default script',
+    ...pushOne(
+      edited(alphaFiles(), DEBUG_FILE, (script) => defaultScript(script))
+    ),
+  },
+  {
+    id: 'push: the script of a node is a default script, the journey is named',
+    ...pushOne(
+      edited(alphaFiles(), DEBUG_FILE, (script) => defaultScript(script)),
+      ['-i', 'ConfigManagerPushInnerTest']
+    ),
+  },
+  {
     id: 'push: a node that has no script, and a node that uses none',
     ...pushOne(
       {
@@ -2421,6 +2590,39 @@ add(
     ),
   },
   {
+    id: 'push: a node names an ESV that the tenant does not hold, --allow-unresolved-esv',
+    ...pushOne(
+      edited(amster(), AMSTER_NODE, (node) => ({
+        ...node,
+        note: '&{esv.zion.secret}',
+      })),
+      ['--allow-unresolved-esv'],
+      { fake: ESV_NOT_HELD }
+    ),
+  },
+  {
+    id: 'push: an inner node of a page node names an ESV that the tenant does not hold, --allow-unresolved-esv',
+    ...pushOne(
+      edited(PROFILE_FILES, PAGE_INNER_FILE, (node) => ({
+        ...node,
+        note: '&{esv.zion.secret}',
+      })),
+      ['--allow-unresolved-esv'],
+      { fake: ESV_NOT_HELD }
+    ),
+  },
+  {
+    id: 'push: a journey names an ESV that the tenant does not hold, --allow-unresolved-esv',
+    ...pushOne(
+      edited(amster(), AMSTER_TREE, (tree) => ({
+        ...tree,
+        description: '&{esv.zion.secret}',
+      })),
+      ['--allow-unresolved-esv'],
+      { fake: ESV_NOT_HELD }
+    ),
+  },
+  {
     id: 'push: a value of a node holds a placeholder for a value of the tenant',
     ...pushOne(
       edited(amster(), AMSTER_NODE, (node) => ({ ...node, note: '${HOST}' })),
@@ -2476,6 +2678,26 @@ add(
   {
     id: 'push: a circle of inner journeys, one is named',
     ...pushOne(filesOfJourneys(circle()), ['-i', 'first']),
+  },
+  {
+    id: 'push: a journey that starts another one by a back channel node, it is named',
+    ...pushOne(filesOfJourneys([STARTS(), leaf('started')]), ['-i', 'outer']),
+  },
+  {
+    id: 'push: a journey that starts another one by a back channel node, it is named, the tenant holds the other',
+    ...pushOne(filesOfJourneys([STARTS(), leaf('started')]), ['-i', 'outer'], {
+      world: holding([leaf('started')]),
+    }),
+  },
+  {
+    id: 'push: a journey that starts another one by a back channel node, the other has no folder, the tenant holds it',
+    ...pushOne(filesOfJourneys([STARTS()]), ['-i', 'outer'], {
+      world: holding([leaf('started')]),
+    }),
+  },
+  {
+    id: 'push: a journey that starts another one by a back channel node, the other has no folder, the tenant does not hold it',
+    ...pushOne(filesOfJourneys([STARTS()]), ['-i', 'outer']),
   },
   {
     id: 'push: a journey that is its own inner journey, it is named',
@@ -3125,5 +3347,7 @@ defineTypeTable(
         Object.entries(world).map(([realm, { scripts }]) => [realm, scripts])
       ),
     };
-  }
+  },
+  // a raw control character in a name or a message (the escape that starts a colour, for one) is written out in the snapshot
+  { controls: true }
 );
