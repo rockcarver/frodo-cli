@@ -175,6 +175,8 @@ const NOT_AN_OBJECT = {
   '--families <name...>': 'a filter that limits the security check families to run',
   '--icon <icon>': 'free text, written into a body',
   '--idm-host <idm-host>': 'a URL',
+  '--include <type>':
+    'a name from a short list of what a whole-configuration delete adds to its default (the ESV secrets), checked against that list before the login, never an object that is looked up',
   '--include-domains <domain...>':
     'a filter on the skill domains of the server that is started',
   '--instance-url <url>': 'a URL',

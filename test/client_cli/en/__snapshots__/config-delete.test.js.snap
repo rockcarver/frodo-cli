@@ -5,6 +5,8 @@ exports[`CLI help interface for 'config delete' should be expected english 1`] =
 
 [Experimental] Delete the whole configuration of a tenant: every realm except
 the root realm, and the configuration of the tenant itself (--all is required).
+The values of the ESV secrets are left in place unless --include secrets is
+given.
 
 Arguments:
   host              AM base URL, e.g.: https://cdk.iam.example.com/am. To use a
@@ -38,8 +40,9 @@ Options:
                     clients, agents, SAML providers and, after them, circles of
                     trust, CIMD profiles, trusted issuers, software publishers,
                     IGA workflows, log exporters, internal roles, environment
-                    secrets and variables). With --static it deletes both, which
-                    is also what happens without either.
+                    variables and, with --include secrets, environment secrets).
+                    With --static it deletes both, which is also what happens
+                    without either.
   --force           Delete what something still names, which is kept without it:
                     a journey that an OAuth2 client, a SAML provider or an AI
                     agent outside the run still names, after clearing it in
@@ -58,6 +61,18 @@ Options:
                     --reset.
   --global-only     Delete only the configuration of the tenant, in no realm. If
                     --realm-only is also given, the realm is visited as well.
+  --include <type>  Also delete what a run leaves out unless it is named: name
+                    it with this option, once for each thing. The only name
+                    today is secrets, the values of the ESV secrets. They cannot
+                    be recovered, and a run without --include secrets leaves
+                    them in place; it makes no difference to the ESV variables.
+                    The secrets are in the plan only on Identity Cloud, and only
+                    when the scope does not leave out the dynamic configuration
+                    (--static) or the configuration of the tenant (--realm-only
+                    without --global-only): otherwise the plan and the run say
+                    that no secret is deleted, and the exit code stays 0. Any
+                    other value is refused before the login, and nothing is
+                    deleted. Never saved as a default. (default: [])
   --realm-only      Delete only in one realm, and leave the configuration of the
                     tenant alone: the realm that is named after the host. If
                     --global-only is also given, the tenant configuration is
