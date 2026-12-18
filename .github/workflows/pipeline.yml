@@ -71,11 +71,11 @@ on:
 # rebases) or to main cancels the previous run for the same ref instead of
 # piling up full test cycles. A newer run for main contains the commit of the
 # older one, so nothing it would have checked is lost. A dispatch (a release,
-# or ci-only by hand) is never cancelled: its group holds its own run id, so
-# it neither cancels nor replaces another run, and a newer dispatch cannot
-# replace one that is still queued.
+# or ci-only by hand) is never cancelled: its event name keeps it out of the
+# group of a push or a pull request, and its own cancel-in-progress is false.
+# A second dispatch on the same ref waits behind the one that is running.
 concurrency:
-  group: pipeline-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  group: pipeline-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:

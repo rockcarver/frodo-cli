@@ -70,11 +70,13 @@ A without a green check of its own. The newer run is for B, which contains A,
 and it checks everything that A's run would have checked, so that is the run
 to read. A push that starts no run (only files that the push trigger ignores)
 cancels nothing. A `workflow_dispatch` run, a release or a `ci-only` run by
-hand, is never cancelled and cancels nothing: its group holds its own run id,
-so a second dispatch neither waits for it nor replaces it while it is queued.
-The group is `pipeline-<event>-<ref>`, and for a dispatch
-`pipeline-workflow_dispatch-<run id>`; `test/unit/PipelineClassification.test.js`
-fills in both lines for the three events.
+hand, is never cancelled: the group is `pipeline-<event>-<ref>`, so a dispatch
+never shares a group with a push or a pull request, and its own
+`cancel-in-progress` is false. A second dispatch on the same ref waits (pending)
+behind the one that is running, so two releases never run side by side; a third
+dispatch replaces the pending second, which is a run that has not started, not
+a running release. `test/unit/PipelineClassification.test.js` fills in both
+lines for the three events.
 
 ### Branch protection
 

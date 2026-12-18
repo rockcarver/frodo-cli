@@ -274,8 +274,9 @@ describe('pipeline.yml splits the test job into shards', () => {
 describe('the concurrency block of pipeline.yml', () => {
   // A newer run cancels the run that it supersedes (same event, same ref), on a
   // pull request and on main. A dispatch (a release, or `ci-only` by hand) is
-  // never cancelled and never shares a group, so it cannot be replaced while it
-  // is queued either. docs/PIPELINE.md, "Triggers".
+  // never cancelled: its event name keeps it out of the group of a push or a
+  // pull request, and a second dispatch on the same ref waits behind the
+  // running one. docs/PIPELINE.md, "Triggers".
   const block = WORKFLOW.match(/^concurrency:\n((?: {2}.+\n)+)/m)?.[1] ?? '';
   const line = (key) => block.match(new RegExp(`^ {2}${key}: (.+)$`, 'm'))?.[1];
 
@@ -308,11 +309,17 @@ describe('the concurrency block of pipeline.yml', () => {
     expect(group(run('pull_request', MAIN, 1))).not.toBe(group(run('push', MAIN, 1)));
   });
 
-  it('never cancels a dispatch, and gives each dispatch a group of its own', () => {
+  it('never cancels a dispatch, and keeps it out of the group of a push or a pull request', () => {
     expect(cancels(run('workflow_dispatch', MAIN, 1))).toBe('false');
-    expect(group(run('workflow_dispatch', MAIN, 1))).not.toBe(group(run('workflow_dispatch', MAIN, 2)));
     expect(group(run('workflow_dispatch', MAIN, 1))).not.toBe(group(run('push', MAIN, 1)));
-    expect(group(run('workflow_dispatch', MAIN, 1))).toContain('1');
+    expect(group(run('workflow_dispatch', PR(7), 1))).not.toBe(group(run('pull_request', PR(7), 1)));
+  });
+
+  it('puts two dispatches on one ref in one group, so that the second waits for the first', () => {
+    expect(group(run('workflow_dispatch', MAIN, 1))).toBe(group(run('workflow_dispatch', MAIN, 2)));
+    expect(group(run('workflow_dispatch', MAIN, 1))).not.toBe(group(run('workflow_dispatch', 'refs/heads/other', 1)));
+    // the run id is not part of any group: it would let two releases run side by side
+    expect(line('group')).not.toContain('run_id');
   });
 });
 
