@@ -62,6 +62,26 @@ The workflow runs on:
 
 All releases are manual. There is no PR-label-based release-type logic.
 
+**Superseded runs.** The `concurrency` block of `pipeline.yml` cancels a run
+that a newer one has made obsolete: a new push to a pull request (a Dependabot
+rebase too) cancels the run that is still going for the same ref, and so does a
+new push to `main`. The one cost: a cancelled run for commit A on `main` leaves
+A without a green check of its own. The newer run is for B, which contains A,
+and it checks everything that A's run would have checked, so that is the run
+to read. A push that starts no run (only files that the push trigger ignores)
+cancels nothing. A `workflow_dispatch` run, a release or a `ci-only` run by
+hand, is never cancelled: the group is `pipeline-<event>-<ref>`, so a dispatch
+never shares a group with a push or a pull request, and its own
+`cancel-in-progress` is false. A second dispatch on the same ref waits (pending)
+behind the one that is running, so two releases never run side by side; a third
+dispatch replaces the pending second, which is a run that has not started, not
+a running release. `test/unit/PipelineClassification.test.js` fills in both
+lines for the three events. `cancel-in-progress` is true for every event but a
+dispatch, so a fourth event in `on:` (a schedule, a merge group) would be
+cancelled by a newer run unless someone decides otherwise: the same test lists
+the three events, and fails when a fourth appears until the group and
+`cancel-in-progress` have been looked at.
+
 ### Branch protection
 
 The `main-branch-protection` ruleset requires three checks before anything
@@ -443,8 +463,8 @@ titles and descriptions of what merged.
   other shards still run to the end because `fail-fast` is `false`. "Re-run
   failed jobs" repeats that one shard. Without the limit, `Test gate` and
   `linux-x64-binary-release` wait for the whole matrix and the pull request
-  cannot merge for up to six hours, and on `main` the next push queues behind
-  the hung run.
+  cannot merge for up to six hours, and on `main` the hung run stays until the
+  next push to `main` cancels it.
 - **One shard on your machine:** `npm run test:only -- --shard=2/4` runs the
   second of the four sets of suites that CI runs (and prints the sequencer's
   line); the sets are balanced by time, not quarters of a list in path order.

@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import vm from 'vm';
 
 /**
  * How .github/workflows/pipeline.yml uses the classifier (the rules themselves
@@ -267,6 +268,69 @@ describe('pipeline.yml splits the test job into shards', () => {
     expect(fs.existsSync(path.join(ROOT, 'tools/TimingSequencer.cjs'))).toBe(true);
     expect(fs.existsSync(path.join(ROOT, 'test/jest-timings.json'))).toBe(true);
     expect(fs.existsSync(path.join(ROOT, 'tools/jest-shard-summary.mjs'))).toBe(true);
+  });
+});
+
+describe('the concurrency block of pipeline.yml', () => {
+  // A newer run cancels the run that it supersedes (same event, same ref), on a
+  // pull request and on main. A dispatch (a release, or `ci-only` by hand) is
+  // never cancelled: its event name keeps it out of the group of a push or a
+  // pull request, and a second dispatch on the same ref waits behind the
+  // running one. docs/PIPELINE.md, "Triggers".
+  const block = WORKFLOW.match(/^concurrency:\n((?: {2}.+\n)+)/m)?.[1] ?? '';
+  const line = (key) => block.match(new RegExp(`^ {2}${key}: (.+)$`, 'm'))?.[1];
+
+  /** Fills in a line like Actions does. The expressions of these two lines are plain JavaScript over `github`. */
+  const fill = (text, github) =>
+    text.replace(/\$\{\{\s*(.+?)\s*\}\}/g, (_, expression) => String(vm.runInNewContext(expression, { github })));
+  const run = (event_name, ref, run_id) => ({ event_name, ref, run_id });
+  const group = (github) => fill(line('group'), github);
+  const cancels = (github) => fill(line('cancel-in-progress'), github);
+
+  const MAIN = 'refs/heads/main';
+  const PR = (n) => `refs/pull/${n}/merge`;
+
+  it('has a group and cancel-in-progress, and nothing else', () => {
+    expect(block.split('\n').filter(Boolean).map((l) => l.trim().split(':')[0])).toEqual(['group', 'cancel-in-progress']);
+  });
+
+  it('cancels the earlier run of a pull request when a newer one starts for it', () => {
+    expect(cancels(run('pull_request', PR(7), 1))).toBe('true');
+    expect(group(run('pull_request', PR(7), 1))).toBe(group(run('pull_request', PR(7), 2)));
+  });
+
+  it('cancels the earlier run for main when a newer push starts', () => {
+    expect(cancels(run('push', MAIN, 1))).toBe('true');
+    expect(group(run('push', MAIN, 1))).toBe(group(run('push', MAIN, 2)));
+  });
+
+  it('keeps the runs of different pull requests, and of a pull request and a push, apart', () => {
+    expect(group(run('pull_request', PR(7), 1))).not.toBe(group(run('pull_request', PR(8), 1)));
+    expect(group(run('pull_request', MAIN, 1))).not.toBe(group(run('push', MAIN, 1)));
+  });
+
+  it('never cancels a dispatch, and keeps it out of the group of a push or a pull request', () => {
+    expect(cancels(run('workflow_dispatch', MAIN, 1))).toBe('false');
+    expect(group(run('workflow_dispatch', MAIN, 1))).not.toBe(group(run('push', MAIN, 1)));
+    expect(group(run('workflow_dispatch', PR(7), 1))).not.toBe(group(run('pull_request', PR(7), 1)));
+  });
+
+  it('puts two dispatches on one ref in one group, so that the second waits for the first', () => {
+    expect(group(run('workflow_dispatch', MAIN, 1))).toBe(group(run('workflow_dispatch', MAIN, 2)));
+    expect(group(run('workflow_dispatch', MAIN, 1))).not.toBe(group(run('workflow_dispatch', 'refs/heads/other', 1)));
+    // the run id is not part of any group: it would let two releases run side by side
+    expect(line('group')).not.toContain('run_id');
+  });
+
+  it('is decided for every event that starts the pipeline', () => {
+    // `cancel-in-progress` is true for every event but a dispatch, so an event
+    // added to `on:` later (a schedule, a release, a merge group) would be
+    // cancelled by a newer run without anybody having decided that. When this
+    // fails, look at the group and at `cancel-in-progress` for the new event,
+    // change them if it must not be cancelled, and add the event here.
+    const on = WORKFLOW.match(/^on:\n((?:(?: {2}.*)?\n)+)/m)?.[1] ?? '';
+    const events = on.split('\n').map((l) => l.match(/^ {2}(\w+):/)?.[1]).filter(Boolean);
+    expect(events).toEqual(['pull_request', 'push', 'workflow_dispatch']);
   });
 });
 
