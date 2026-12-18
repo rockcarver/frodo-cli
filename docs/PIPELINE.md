@@ -170,16 +170,17 @@ request that changes them runs the fast `Validate guidance` job; the push after
 the merge does not repeat it, as it has never repeated it for `docs/decisions/`.
 `pipeline.yml` is on the list too, although the classifier counts it as code: a
 pull request that changes it runs everything, and the push after its merge does
-not. The same holds for the four documents that tests read, `*.md` and
-`docs/**` cannot leave them out (`paths-ignore` takes no negation), and for
-`.github/README.md` (`**/README.md`): their pull request ran the long tests, and
-the push after the merge does not repeat them. The classifier itself
-(`classify-changes.sh`) and files in deeper folders (other than a nested
-`README.md`) are not on the list: their push still runs everything.
-`test/unit/PipelineClassification.test.js` checks that nothing else is ignored
-on push that the classifier counts as code, and names these exceptions. The
-list is allowed to be narrower than the classifier's, never wider. To run everything for a push that
-was skipped, see [Full CI by hand](#full-ci-by-hand).
+not. The same holds for the four documents that tests read and for
+`.github/README.md`. `*.md` and `docs/**` cannot leave the documents out
+(`paths-ignore` takes no negation), and `**/README.md` covers the README of
+`.github/`. Their pull request ran the long tests, and the push after the merge
+does not repeat them. The classifier itself (`classify-changes.sh`) and files in
+deeper folders (other than a nested `README.md`) are not on the list: their
+push still runs everything. `test/unit/PipelineClassification.test.js` checks
+that nothing else is ignored on push that the classifier counts as code, and
+names these exceptions. Apart from the files named here, the list is allowed to
+be narrower than the classifier's, never wider. To run everything for a push
+that was skipped, see [Full CI by hand](#full-ci-by-hand).
 
 A path that a guidance test starts to read goes into `GUIDANCE` in the script
 (and a fixture into `ClassifyChanges.test.js`) in the same pull request. A
@@ -195,8 +196,9 @@ page that names one fails it only in the next pull request with code.
 
 `Validate guidance` runs when `code=false` and `guidance=true`: a pull request
 that changes decision records, skills, the agent entry points, instruction
-files, `.github/dependabot.yml` or the Dependabot auto-merge workflow and
-nothing else. It checks out the pull request head, runs `npm ci` and
+files, the rule files of Claude Code in `.claude/rules/`, the Record Keeper's
+kit in `.github/record-keeper/`, `.github/dependabot.yml` or the Dependabot
+auto-merge workflow and nothing else. It checks out the pull request head, runs `npm ci` and
 `npm run test:guidance`
 ([../tools/run-guidance-tests.mjs](../tools/run-guidance-tests.mjs)), which runs
 only `test/unit/DecisionRecords.test.js`, `test/unit/Skills.test.js`,
