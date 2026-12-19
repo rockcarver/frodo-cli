@@ -63,7 +63,7 @@ export function holdsSecretKeyMaterial(jwkSet: unknown): boolean {
 
 /**
  * The name of the variable that holds the key set of an object: the id in upper case with `-`
- * as `_` (the way `esvToEnv` in `src/utils/FrConfig.ts` names the variable of a secret, record
+ * as `_` (the way `esvToEnv` in `src/utils/configtree/FrConfig.ts` names the variable of a secret, record
  * 0054 rule 7), every other character that a variable name cannot have as `_`, and `_JWKSET`.
  * @param {string} id the id of the object
  * @returns {string} the name of the variable, e.g. `ZION_ISSUER_JWKSET`

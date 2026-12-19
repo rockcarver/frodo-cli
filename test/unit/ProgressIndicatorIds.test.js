@@ -29,12 +29,12 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 }));
 
 // every colour is the text itself
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
 const { createProgressIndicator, stopProgressIndicator } =
-  await import('../../src/utils/Console.ts');
+  await import('../../src/utils/terminal/Console.ts');
 
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

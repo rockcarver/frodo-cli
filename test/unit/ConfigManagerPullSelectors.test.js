@@ -123,7 +123,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
   FrodoError: class FrodoError extends Error {},
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({
@@ -136,7 +136,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   stopProgressIndicator: (id, message, status) =>
     printed.push({ msg: String(message), type: status ?? 'info' }),
 }));
-jest.unstable_mockModule('../../src/utils/FsFileSetWriter', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FsFileSetWriter', () => ({
   fsFileSetWriter: () => recordingFileSetWriter(written),
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({

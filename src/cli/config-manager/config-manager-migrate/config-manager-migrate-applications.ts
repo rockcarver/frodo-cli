@@ -3,10 +3,10 @@ import { Option } from 'commander';
 import * as s from '../../../help/SampleData';
 import { configManagerMigrateApplications } from '../../../ops/ApplicationMigrateOps';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
-import { TREE_LAYOUT_MARKER_FILE } from '../../../utils/TreeLayout';
+import { TREE_LAYOUT_MARKER_FILE } from '../../../utils/settings/TreeLayout';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =

@@ -1,7 +1,7 @@
 import {
   FORMER_CONFIG_DELETE_LEAVES,
   formerConfigDeleteReplacement,
-} from '../../src/utils/FormerConfigDeleteLeaves.ts';
+} from '../../src/utils/domain/FormerConfigDeleteLeaves.ts';
 import { REMOVED_DELETE_COMMANDS } from '../utils/ConfigDeleteReplacements.js';
 
 /**

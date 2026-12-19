@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { frodo } from '@rockcarver/frodo-lib';
 import { Command, Option } from 'commander';
-import { groupTemplates, selectTemplate } from '../ApplicationTemplateView';
+import {
+  groupTemplates,
+  selectTemplate,
+} from '../domain/ApplicationTemplateView';
 import { registerEntityPickFamilies } from './EntityPickFamilies';
 import { familyEntityPicks } from './EntityPickRegistry';
 

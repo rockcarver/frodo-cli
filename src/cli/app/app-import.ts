@@ -8,8 +8,8 @@ import {
   importFirstApplicationFromFile,
 } from '../../ops/ApplicationOps';
 import { getTokens } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../utils/Console.js';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =

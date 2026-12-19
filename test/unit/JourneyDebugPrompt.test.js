@@ -56,7 +56,7 @@ jest.unstable_mockModule('../../src/ops/JourneyDebugAggregator', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: Object.fromEntries(
     [
       'heading',

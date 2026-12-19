@@ -56,7 +56,7 @@
  */
 
 import { Command } from 'commander';
-import { printError, verboseMessage } from '../Console';
+import { printError, verboseMessage } from '../terminal/Console';
 import { editableOptionsHint } from './EditableOptions';
 import { familyEntityPicks, requestablePicks } from './EntityPickRegistry';
 import { escapableSelect, ESCAPE, RIGHT } from './EscapableSelectPrompt';

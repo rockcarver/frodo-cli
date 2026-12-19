@@ -44,13 +44,13 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 
 const printError = jest.fn();
 const printMessage = jest.fn();
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printError,
   printMessage,
   createTable: jest.fn(),
 }));
 // The colour of a word shows in the text, so a swapped colour is noticed.
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: {
     positive: (text) => `+${text}+`,
     negative: (text) => `-${text}-`,

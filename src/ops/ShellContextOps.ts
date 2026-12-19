@@ -1,6 +1,6 @@
 import util from 'node:util';
 import { frodo, state } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import c from '../utils/terminal/ColorTheme';
 import { AM_METHOD_DOCS, AmApi, createAmApi } from './ShellAmOps';
 import { buildDocsByMethod, MethodHelpDoc } from './ShellAutoCompleteOps';
 import { createHelpContext } from './ShellHelpOps';

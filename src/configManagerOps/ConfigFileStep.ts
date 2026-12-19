@@ -1,5 +1,9 @@
 import fs from 'fs';
-import { printError, printMessage, verboseMessage } from '../utils/Console';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../utils/terminal/Console';
 
 export type ConfigFileExporter = (filePath: string) => Promise<boolean>;
 

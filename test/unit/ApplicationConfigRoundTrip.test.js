@@ -78,7 +78,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule(src('utils/SettingsStore'), () => ({
+jest.unstable_mockModule(src('utils/settings/SettingsStore'), () => ({
   TEST_DOUBLE: true,
   CONFIG_MANAGER_APPLICATION_LAYOUTS: ['folders', 'kind-paths'],
   getConfigManagerApplicationLayout: () => 'folders',
@@ -86,7 +86,7 @@ jest.unstable_mockModule(src('utils/SettingsStore'), () => ({
 
 const { configManagerExportApplications, configManagerImportApplications } =
   await import(src('ops/ApplicationConfigOps.ts'));
-const settingsStore = await import(src('utils/SettingsStore'));
+const settingsStore = await import(src('utils/settings/SettingsStore'));
 
 // ---- the library, as far as the two commands use it ------------------------
 

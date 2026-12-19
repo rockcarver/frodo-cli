@@ -65,14 +65,14 @@ jest.unstable_mockModule(
 );
 
 // every colour is the text itself
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
 const { deleteOAuth2TrustedJwtIssuers } =
   await import('../../src/ops/OAuth2TrustedJwtIssuerOps.ts');
 const { cleanupProgressIndicators } =
-  await import('../../src/utils/Console.ts');
+  await import('../../src/utils/terminal/Console.ts');
 
 let errorOutput;
 

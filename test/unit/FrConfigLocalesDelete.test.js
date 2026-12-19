@@ -71,7 +71,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   // like the real one: the message of the caller (when there is one), then the error
   printError: (error, message) => {

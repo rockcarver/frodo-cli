@@ -22,14 +22,14 @@ import {
   removeServerFromEntity,
   type ServerRemoval,
 } from '../ops/RemoteServerReferenceClearing';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { OperationRun } from '../utils/OperationRun';
+import { causeOf } from '../utils/advice/ErrorCause';
 import {
   reasonOf,
   unreadableSources,
   type ClearingError,
-} from '../utils/ReferenceDelete';
+} from '../utils/operation/ReferenceDelete';
+import { OperationRun } from '../utils/OperationRun';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { readConfigEntity, updateConfigEntity } = frodo.idm.config;
 

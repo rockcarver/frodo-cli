@@ -1,6 +1,6 @@
-import { debugMessage, printMessage } from '../utils/Console';
 import type { OperationRun } from '../utils/OperationRun';
 import { shownName } from '../utils/PlainName';
+import { debugMessage, printMessage } from '../utils/terminal/Console';
 import {
   validateBaseline,
   type Baseline,

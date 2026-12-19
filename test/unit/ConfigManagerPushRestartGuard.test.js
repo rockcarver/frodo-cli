@@ -37,7 +37,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   frodo: { cloud: { startup: { readStatus, checkForUpdates, applyUpdates } } },
   state: { getHost: () => HOST, getRealm: () => 'alpha' },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({

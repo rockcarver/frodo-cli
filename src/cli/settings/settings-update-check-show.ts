@@ -1,5 +1,5 @@
 import { showUpdateCheck } from '../../ops/UpdateCheckOps';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

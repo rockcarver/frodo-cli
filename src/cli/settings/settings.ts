@@ -1,10 +1,10 @@
-import { errorMessage } from '../../utils/Console';
 import {
   escapableSelect,
   ESCAPE,
 } from '../../utils/interactive/EscapableSelectPrompt';
 import { EXIT_ALL_SIGNAL } from '../../utils/interactive/ExitAll';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
+import { errorMessage } from '../../utils/terminal/Console';
 import { FrodoStubCommand, STEP_BACK_FROM_ACTION } from '../FrodoCommand';
 import AirGapCmd from './settings-airgap';
 import ConfigManagerLayoutCmd from './settings-config-manager-layout';

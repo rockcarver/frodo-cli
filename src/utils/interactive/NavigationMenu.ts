@@ -1,4 +1,4 @@
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
 import { truncate } from '../TextLayout';
 
 /**

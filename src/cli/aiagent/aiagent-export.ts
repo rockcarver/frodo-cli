@@ -6,8 +6,8 @@ import {
   exportAIAgentToFile,
 } from '../../ops/AgentOps.js';
 import { getTokens } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console.js';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 /**

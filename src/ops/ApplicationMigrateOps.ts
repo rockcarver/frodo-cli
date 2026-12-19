@@ -2,15 +2,17 @@ import fs from 'fs';
 import path from 'path';
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { existingConfigFile } from '../configManagerOps/ConfigFileStep';
+import { causeOf } from '../utils/advice/ErrorCause';
+import {
+  realmList,
+  safeFileNameUnderscore,
+} from '../utils/configtree/FrConfig';
 import {
   nameInFolder,
   pulledFilePath,
   realmFolderOf,
   sameOnAnyFileSystem,
 } from '../utils/ConfigTreePath';
-import { printError, printMessage, verboseMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { realmList, safeFileNameUnderscore } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
 import {
   applicationFolderName,
@@ -18,7 +20,12 @@ import {
   readTreeMarker,
   TREE_LAYOUT_MARKER_FILE,
   writeTreeMarker,
-} from '../utils/TreeLayout';
+} from '../utils/settings/TreeLayout';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../utils/terminal/Console';
 import { applicationFolderPath, pullApplication } from './ApplicationConfigOps';
 
 const { getWorkingDirectory } = frodo.utils;

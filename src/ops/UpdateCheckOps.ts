@@ -1,8 +1,12 @@
-import { errorMessage, printMessage, successMessage } from '../utils/Console';
 import {
   getUpdateCheckStatus,
   setUpdateCheckEnabled,
-} from '../utils/UpdateCheckConfig';
+} from '../utils/settings/UpdateCheckConfig';
+import {
+  errorMessage,
+  printMessage,
+  successMessage,
+} from '../utils/terminal/Console';
 
 export function showUpdateCheck(): boolean {
   const { enabled, source } = getUpdateCheckStatus();

@@ -1,8 +1,12 @@
 import { frodo } from '@rockcarver/frodo-lib';
 import { pushFromFolder } from '../ops/FileSetRuns';
-import { printError, printMessage, verboseMessage } from '../utils/Console';
-import { causeOf, isNotFoundError } from '../utils/ErrorCause';
+import { causeOf, isNotFoundError } from '../utils/advice/ErrorCause';
 import { OperationRun } from '../utils/OperationRun';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../utils/terminal/Console';
 
 const { readConfigEntity, updateConfigEntity } = frodo.idm.config;
 

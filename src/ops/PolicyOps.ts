@@ -8,7 +8,9 @@ import {
   type PolicyImportOptions,
   type PolicySkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createObjectTable,
   createProgressIndicator,
@@ -22,9 +24,7 @@ import {
   succeedSpinner,
   updateProgressIndicator,
   warnSpinner,
-} from '../utils/Console';
-import { countItems, recordImportOfFile } from '../utils/ImportItems';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 
 const {
   getRealmName,

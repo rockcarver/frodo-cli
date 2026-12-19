@@ -67,7 +67,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error, message) =>
     printed.push({
@@ -78,7 +78,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   stopProgressIndicator: () => {},
 }));
 
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({
   fileFilter: () => true,
 }));
 

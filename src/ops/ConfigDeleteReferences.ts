@@ -1,5 +1,5 @@
 import { frodo, type JourneyReference } from '@rockcarver/frodo-lib';
-import { unreadableSources } from '../utils/ReferenceDelete';
+import { unreadableSources } from '../utils/operation/ReferenceDelete';
 import type { SelfIdentity } from './ConfigDeleteSelf';
 import { describeReference, HOLDER_RULES } from './JourneyReferenceClearing';
 

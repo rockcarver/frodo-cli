@@ -3,8 +3,8 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { listJourneys } from '../../ops/JourneyOps';
-import c from '../../utils/ColorTheme';
-import { verboseMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

@@ -10,7 +10,7 @@ import {
   errorHintFor,
   isServiceUnavailable,
   SERVICE_UNAVAILABLE_HINT,
-} from '../../src/utils/ErrorCodeHints.ts';
+} from '../../src/utils/terminal/ErrorCodeHints.ts';
 import { startFakeAm } from '../utils/StartFakeAm.js';
 
 const require = createRequire(import.meta.url);

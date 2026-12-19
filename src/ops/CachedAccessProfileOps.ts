@@ -4,7 +4,7 @@ import {
   type AccessProfile,
   type AccessTokenMetaType,
 } from '@rockcarver/frodo-lib';
-import { debugMessage } from '../utils/Console';
+import { debugMessage } from '../utils/terminal/Console';
 
 /**
  * The access profile of the browser or device session that the token cache

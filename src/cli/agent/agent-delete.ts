@@ -3,14 +3,14 @@ import { Option } from 'commander';
 import { deleteAgent, deleteAgents } from '../../ops/AgentOps';
 import { getTokens } from '../../ops/AuthenticateOps';
 import {
-  NOT_AGENTS_OF_THIS_COMMAND,
-  notAgentsOfBulkOption,
-} from '../../utils/AgentHelpText';
-import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import { printMessage, verboseMessage } from '../../utils/Console.js';
+import {
+  NOT_AGENTS_OF_THIS_COMMAND,
+  notAgentsOfBulkOption,
+} from '../../utils/domain/AgentHelpText';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 /** What a delete of all agents leaves alone, for the question and the help. */

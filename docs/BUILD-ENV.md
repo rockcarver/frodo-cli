@@ -175,7 +175,7 @@ about 120 MB of that back (327 MB), because Node then loads the maps.
   requires `./app.cjs` through a variable, so that the build emits one small
   file and does not bundle the app into it (`test/unit/LauncherCommandLine.test.js`
   pins the size and the `require` targets). The opt-in test is written out in
-  it and is the same test as `isTruthyOptInValue` in `src/utils/EnvFlags.ts`.
+  it and is the same test as `isTruthyOptInValue` in `src/utils/settings/EnvFlags.ts`.
 - **`require('@rockcarver/frodo-cli')`** (`main`; not a supported use) runs the
   CLI inside the importing program's process: the entry overwrites the
   importer's `process.argv[1]`.

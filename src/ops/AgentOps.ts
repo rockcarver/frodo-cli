@@ -5,7 +5,9 @@ import {
   state,
   type AgentExportInterface,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { causeOf, isNotFoundError } from '../utils/advice/ErrorCause';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -13,9 +15,7 @@ import {
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/Console';
-import { causeOf, isNotFoundError } from '../utils/ErrorCause';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 
 const {
   getRealmName,

@@ -16,11 +16,11 @@ import {
   type FilesSeen,
 } from '../ops/FlatFileNarrowing';
 import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
+import { realmList } from '../utils/configtree/FrConfig';
 import { realmFolderOf } from '../utils/ConfigTreePath';
-import { printMessage, verboseMessage } from '../utils/Console';
-import { realmList } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
+import { printMessage, verboseMessage } from '../utils/terminal/Console';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY, DEFAULT_REALM_KEY } = frodo.utils.constants;
 

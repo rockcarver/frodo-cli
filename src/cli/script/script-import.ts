@@ -6,8 +6,8 @@ import {
   importScriptsFromFile,
   importScriptsFromFiles,
 } from '../../ops/ScriptOps';
-import c from '../../utils/ColorTheme';
-import { printError, verboseMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { printError, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

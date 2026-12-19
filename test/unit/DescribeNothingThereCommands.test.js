@@ -44,10 +44,10 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),
 }));

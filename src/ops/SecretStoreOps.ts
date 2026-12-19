@@ -5,7 +5,10 @@ import {
   state,
   type SecretStoreMappingSkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { refuseListedId } from '../utils/ListedId';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createProgressIndicator,
@@ -15,10 +18,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 
 const {
   readSecretStore,

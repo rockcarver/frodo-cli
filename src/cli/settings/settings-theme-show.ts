@@ -1,5 +1,10 @@
 import * as s from '../../help/SampleData';
-import c, { type CliIntent } from '../../utils/ColorTheme';
+import {
+  getActiveBackground,
+  getActiveContrast,
+  getActiveThemeDefinition,
+} from '../../utils/settings/ThemeConfig';
+import c, { type CliIntent } from '../../utils/terminal/ColorTheme';
 import {
   createObjectTable,
   createTable,
@@ -8,12 +13,7 @@ import {
   printMessage,
   successMessage,
   warnMessage,
-} from '../../utils/Console';
-import {
-  getActiveBackground,
-  getActiveContrast,
-  getActiveThemeDefinition,
-} from '../../utils/ThemeConfig';
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const PREVIEW_INTENTS: CliIntent[] = [

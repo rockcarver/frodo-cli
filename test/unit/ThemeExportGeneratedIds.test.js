@@ -43,14 +43,14 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     },
   },
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractDataToFile: jest.fn(),
   getExtractedData: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createProgressIndicator: jest.fn(() => 'indicator'),
   createTable: jest.fn(),
   printError: jest.fn(),

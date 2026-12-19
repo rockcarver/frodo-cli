@@ -221,8 +221,8 @@ const modulesUnderTest = new Set(
 );
 const realModules = [
   '/utils/OperationRun',
-  '/utils/ErrorCause',
-  '/utils/ImportItems',
+  '/utils/advice/ErrorCause',
+  '/utils/operation/ImportItems',
 ];
 const mocked = new Map();
 for (const { file } of CASES) {
@@ -252,7 +252,7 @@ for (const { file } of CASES) {
   }
 }
 // the real modules print and show progress through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([
@@ -269,7 +269,7 @@ for (const [target, names] of mocked) {
   const exports = {};
   for (const name of names) exports[name] = jest.fn();
   // the colour theme only decorates text
-  if (target.endsWith('/utils/ColorTheme')) {
+  if (target.endsWith('/utils/terminal/ColorTheme')) {
     exports.default = new Proxy({}, { get: () => (text) => text });
   }
   spies.set(target, exports);

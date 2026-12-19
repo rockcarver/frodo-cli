@@ -33,14 +33,14 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 // the colour theme reads the terminal theme of the library
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 
 const printError = jest.fn();
 const printMessage = jest.fn();
 const stopProgressIndicator = jest.fn();
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printError,
   printMessage,
   createProgressIndicator: jest.fn(() => 'spinner'),

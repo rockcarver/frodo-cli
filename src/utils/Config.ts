@@ -25,7 +25,7 @@ import { getScriptExportByScriptFile } from '../ops/ScriptOps';
 import { getThemeExportFromFile } from '../ops/ThemeOps';
 import { errorHandler } from '../ops/utils/OpsUtils';
 import { pulledFilePath, type PulledPaths } from './ConfigTreePath';
-import { printMessage } from './Console';
+import { printMessage } from './terminal/Console';
 
 const { getFilePath, readFiles, saveTextToFile, saveJsonToFile } = frodo.utils;
 

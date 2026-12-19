@@ -272,7 +272,7 @@ const CASES = [
 const modulesUnderTest = new Set(
   CASES.map((c) => path.resolve(root, c.file).replace(/\.ts$/, ''))
 );
-const realModules = new Set(['/utils/OperationRun', '/utils/ErrorCause']);
+const realModules = new Set(['/utils/OperationRun', '/utils/advice/ErrorCause']);
 const mocked = new Map();
 for (const { file } of CASES) {
   const source = fs.readFileSync(path.resolve(root, file), 'utf8');
@@ -301,7 +301,7 @@ for (const { file } of CASES) {
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([
@@ -318,7 +318,7 @@ for (const [target, names] of mocked) {
   const exports = {};
   for (const name of names) exports[name] = jest.fn();
   // the colour theme only decorates text
-  if (target.endsWith('/utils/ColorTheme')) {
+  if (target.endsWith('/utils/terminal/ColorTheme')) {
     exports.default = new Proxy({}, { get: () => (text) => text });
   }
   spies.set(target, exports);

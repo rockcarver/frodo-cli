@@ -1,5 +1,5 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { printError } from '../../utils/Console';
+import { printError } from '../../utils/terminal/Console';
 import { FrodoCommand, hostArgument } from '../FrodoCommand';
 
 export default function setup() {

@@ -9,8 +9,9 @@ import {
   type MappingSkeleton,
   type SyncSkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
 import { extractDataToFile, getExtractedJsonData } from '../utils/Config';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -19,8 +20,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 import {
   findIdmScripts,
   getLastString,

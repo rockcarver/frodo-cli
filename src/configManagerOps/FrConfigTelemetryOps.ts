@@ -5,21 +5,21 @@ import {
   type TelemetryExporterCategory,
   type TelemetryExportInterface,
 } from '@rockcarver/frodo-lib';
+import { causeOf } from '../utils/advice/ErrorCause';
 import {
   nameInFolder,
   pulledFilePath,
   PulledPaths,
 } from '../utils/ConfigTreePath';
+import { refuseListedId } from '../utils/ListedId';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 
 const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
 const { exportTelemetry, importTelemetry, readTelemetry, deleteTelemetry } =

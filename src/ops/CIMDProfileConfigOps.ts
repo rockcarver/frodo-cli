@@ -17,8 +17,8 @@
  *   invalid, so the push warns about such an id.
  */
 import { frodo } from '@rockcarver/frodo-lib';
-import { printMessage } from '../utils/Console';
 import { shownIdInSingleQuotes } from '../utils/PlainName';
+import { printMessage } from '../utils/terminal/Console';
 import {
   agentKindFilePath,
   pullAgentKindFileSet,
@@ -119,7 +119,7 @@ function warnAboutUnusualId(realm: string, file: string, text: string): void {
  * created and one that does is replaced by exactly what the file holds (what the file leaves out is
  * removed). A profile is never deleted. The id is the `_id` of the file (a file without one fails:
  * an id is never read from the name of a file); `${NAME}` is filled from `-E/--env`, else from `--env-file`, else from the environment variable of
- * the process (see `src/utils/PlaceholderValues.ts`); plain and wrapped values are sent as they are. The
+ * the process (see `src/utils/domain/PlaceholderValues.ts`); plain and wrapped values are sent as they are. The
  * library refuses an id the server cannot hold and a file of another `_type`, and writes a created
  * profile a second time when the server completed it with its defaults, so that it equals the file.
  *

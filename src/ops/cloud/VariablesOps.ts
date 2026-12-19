@@ -8,8 +8,15 @@ import {
   type VariableSkeleton,
 } from '@rockcarver/frodo-lib';
 import { configManagerDeleteVariables } from '../../configManagerOps/FrConfigVariableOps';
-import c from '../../utils/ColorTheme';
 import { getFullExportConfig, getIdLocations } from '../../utils/Config';
+import { refuseListedId } from '../../utils/ListedId';
+import {
+  countItems,
+  recordImportOfFile,
+} from '../../utils/operation/ImportItems';
+import { OperationRun } from '../../utils/OperationRun';
+import { printable } from '../../utils/PlainName';
+import c from '../../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createProgressIndicator,
@@ -23,11 +30,7 @@ import {
   succeedSpinner,
   updateProgressIndicator,
   warnSpinner,
-} from '../../utils/Console';
-import { countItems, recordImportOfFile } from '../../utils/ImportItems';
-import { refuseListedId } from '../../utils/ListedId';
-import { OperationRun } from '../../utils/OperationRun';
-import { printable } from '../../utils/PlainName';
+} from '../../utils/terminal/Console';
 import wordwrap from '../utils/Wordwrap';
 
 const {

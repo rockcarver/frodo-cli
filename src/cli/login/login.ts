@@ -6,8 +6,8 @@ import {
   getTokensInteractive,
   printAccessNotice,
 } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import {
   AUTHENTICATION_OPTIONS_HEADING,
   FrodoCommand,

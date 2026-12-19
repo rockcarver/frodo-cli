@@ -13,7 +13,7 @@ import {
   useState,
 } from '@inquirer/core';
 import type { InquirerReadline } from '@inquirer/type';
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
 import {
   buildSectionRows,
   initialExpanded,

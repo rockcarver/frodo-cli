@@ -4,7 +4,7 @@ import {
   ERROR_CODE_HINTS,
   errorCodeOf,
   errorHintFor,
-} from '../../src/utils/ErrorCodeHints.ts';
+} from '../../src/utils/terminal/ErrorCodeHints.ts';
 import {
   fullName,
   loadCommandTree,

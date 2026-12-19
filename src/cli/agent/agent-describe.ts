@@ -2,7 +2,7 @@ import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { describeAgent, describeAgents } from '../../ops/AgentOps.js';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { NOT_AGENTS_OF_THIS_COMMAND } from '../../utils/AgentHelpText';
+import { NOT_AGENTS_OF_THIS_COMMAND } from '../../utils/domain/AgentHelpText';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLASSIC_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =

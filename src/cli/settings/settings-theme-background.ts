@@ -1,10 +1,10 @@
-import { errorMessage, successMessage } from '../../utils/Console';
 import {
   activatePersistedTheme,
   BACKGROUNDS,
   setActiveBackground,
   type Background,
-} from '../../utils/ThemeConfig';
+} from '../../utils/settings/ThemeConfig';
+import { errorMessage, successMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

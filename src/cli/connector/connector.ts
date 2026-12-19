@@ -1,4 +1,4 @@
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoStubCommand } from '../FrodoCommand';
 import DeleteCmd from './connector-delete.js';
 import DescribeCmd from './connector-describe.js';

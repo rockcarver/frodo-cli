@@ -7,6 +7,11 @@ import {
   type PolicySkeleton,
   type ResourceTypeSkeleton,
 } from '@rockcarver/frodo-lib';
+import { causeOf } from '../utils/advice/ErrorCause';
+import {
+  clearOperationalAttributes,
+  realmList,
+} from '../utils/configtree/FrConfig';
 import {
   isOneSafeSegment,
   nameInFolder,
@@ -14,16 +19,14 @@ import {
   PulledPaths,
   realmFolderOf,
 } from '../utils/ConfigTreePath';
+import { OperationRun } from '../utils/OperationRun';
 import {
   createProgressIndicator,
   printError,
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 
 const { getFilePath, saveJsonToFile, getWorkingDirectory, readJsonFile } =
   frodo.utils;

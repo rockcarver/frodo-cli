@@ -15,7 +15,7 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
 const printMessage = jest.fn();
 const successMessage = jest.fn();
 const errorMessage = jest.fn();
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   successMessage,
   errorMessage,

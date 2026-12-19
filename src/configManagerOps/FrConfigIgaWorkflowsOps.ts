@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { frodo, type ScriptTask } from '@rockcarver/frodo-lib';
+import { causeOf } from '../utils/advice/ErrorCause';
 import { extractFrConfigDataToFile } from '../utils/Config';
 import {
   encodedName,
@@ -9,9 +10,8 @@ import {
   PulledPaths,
   referencedFilePath,
 } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
 import { OperationRun } from '../utils/OperationRun';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { saveJsonToFile, getFilePath, readJsonFile, getWorkingDirectory } =
   frodo.utils;

@@ -1,6 +1,6 @@
 import { frodo, type TelemetryExporterCategory } from '@rockcarver/frodo-lib';
 import { configManagerDeleteTelemetry } from '../configManagerOps/FrConfigTelemetryOps';
-import { printError, printMessage } from '../utils/Console';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 /**
  * The categories of the tenant that hold an exporter with this id.

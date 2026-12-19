@@ -30,7 +30,7 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
   getFullExportConfig,
   getFullExportConfigFromDirectory,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   cleanupProgressIndicators: jest.fn(),
   printError: jest.fn(),
   printMessage: jest.fn(),

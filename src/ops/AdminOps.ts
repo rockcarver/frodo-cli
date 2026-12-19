@@ -12,7 +12,8 @@ import {
   type Readable,
   type Writable,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   cleanupProgressIndicators,
   createKeyValueTable,
@@ -21,8 +22,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 import GENERIC_EXTENSION_ATTRIBUTES from './templates/GenericExtensionAttributesTemplate.json' with { type: 'json' };
 import OAUTH2_CLIENT from './templates/OAuth2ClientTemplate.json' with { type: 'json' };
 import { cloneDeep } from './utils/OpsUtils';

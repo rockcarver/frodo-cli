@@ -33,9 +33,9 @@ import { ignoresCase } from './FsFileSetFixtures.js';
  */
 
 // what the runner prints goes through the real Console, and every call of `printMessage` is told here with its level
-const actualConsole = await import('../../src/utils/Console.ts');
+const actualConsole = await import('../../src/utils/terminal/Console.ts');
 const printed = [];
-jest.unstable_mockModule('../../src/utils/Console.ts', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console.ts', () => ({
   ...actualConsole,
   printMessage: (message, type, newline) => {
     printed.push([message, type ?? 'text']);
@@ -43,9 +43,9 @@ jest.unstable_mockModule('../../src/utils/Console.ts', () => ({
   },
 }));
 // the reader that the runner makes is the real one, and each of its calls is told here
-const actualReader = await import('../../src/utils/FsFileSetReader.ts');
+const actualReader = await import('../../src/utils/configtree/FsFileSetReader.ts');
 const readers = [];
-jest.unstable_mockModule('../../src/utils/FsFileSetReader.ts', () => ({
+jest.unstable_mockModule('../../src/utils/configtree/FsFileSetReader.ts', () => ({
   ...actualReader,
   fsFileSetReader: (root) => {
     const real = actualReader.fsFileSetReader(root);

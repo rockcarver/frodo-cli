@@ -12,9 +12,9 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console';
 import { PLAIN_NAME_RULE } from '../../utils/PlainName';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 import { selectorOption } from '../SelectorOption';
 

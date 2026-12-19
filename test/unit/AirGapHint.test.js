@@ -4,12 +4,12 @@ import {
   AIR_GAPPED_HINT,
   airGappedHintFor,
   isAirGappedError,
-} from '../../src/utils/AirGapHint.ts';
-import { printError } from '../../src/utils/Console.ts';
+} from '../../src/utils/advice/AirGapHint.ts';
+import { printError } from '../../src/utils/terminal/Console.ts';
 import {
   ERROR_CODE_HINTS,
   errorHintFor,
-} from '../../src/utils/ErrorCodeHints.ts';
+} from '../../src/utils/terminal/ErrorCodeHints.ts';
 
 // frodo-lib refuses a request to a host that the caller did not name while
 // air-gapped mode is on and tags the error with the code AIR_GAPPED. The

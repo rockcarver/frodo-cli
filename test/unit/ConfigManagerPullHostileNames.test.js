@@ -82,19 +82,19 @@ const printed = [];
 const consoleNames = [
   ...fs
     .readFileSync(
-      new URL('../../src/utils/Console.ts', import.meta.url),
+      new URL('../../src/utils/terminal/Console.ts', import.meta.url),
       'utf8'
     )
     .matchAll(/^export (?:async )?(?:function|const) (\w+)/gm),
 ].map((match) => match[1]);
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...Object.fromEntries(consoleNames.map((name) => [name, () => {}])),
   createProgressIndicator: () => 'indicator',
   printMessage: (msg) => printed.push(String(msg)),
   printError: (error, message) =>
     printed.push(`${message ?? ''} ${error?.message ?? error}`.trim()),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 

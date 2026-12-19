@@ -1,7 +1,7 @@
 import confirm from '@inquirer/confirm';
 import { state } from '@rockcarver/frodo-lib';
-import { printMessage } from './Console';
 import { canPrompt } from './interactive/PromptGateState';
+import { printMessage } from './terminal/Console';
 
 /** What to do with a bulk delete: nothing is deleted by a dry run, `--yes` proceeds, a terminal is asked, and anything else is refused. */
 export type BulkDeleteGate = 'dry-run' | 'proceed' | 'ask' | 'refuse';

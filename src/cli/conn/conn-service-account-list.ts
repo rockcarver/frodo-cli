@@ -1,5 +1,9 @@
 import { frodo } from '@rockcarver/frodo-lib';
-import { createTable, printError, printMessage } from '../../utils/Console';
+import {
+  createTable,
+  printError,
+  printMessage,
+} from '../../utils/terminal/Console';
 import { FrodoCommand, hostArgument } from '../FrodoCommand';
 
 export default function setup() {

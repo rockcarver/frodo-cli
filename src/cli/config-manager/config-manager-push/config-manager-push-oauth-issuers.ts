@@ -1,11 +1,11 @@
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { configManagerImportTrustedJwtIssuers } from '../../../ops/OAuth2TrustedJwtIssuerConfigOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
-import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/EsvPlaceholderHint';
+import { ESV_OVERRIDE_EXAMPLE } from '../../../utils/advice/EsvPlaceholderHint';
+import { KEY_SET_PUSH_SENTENCE } from '../../../utils/domain/PlaceholderValues';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
-import { KEY_SET_PUSH_SENTENCE } from '../../../utils/PlaceholderValues';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

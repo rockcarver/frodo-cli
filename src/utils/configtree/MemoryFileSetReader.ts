@@ -3,7 +3,7 @@ import {
   type FileSetEntry,
   type FileSetReader,
 } from '@rockcarver/frodo-lib';
-import { shownIdInSingleQuotes } from './PlainName';
+import { shownIdInSingleQuotes } from '../PlainName';
 
 /**
  * A reader of a file set that holds its files in memory: the `FileSetReader` that a push is given when the files are a

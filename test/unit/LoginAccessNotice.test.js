@@ -43,8 +43,8 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokensInteractive,
   printAccessNotice,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({ printMessage }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({ printMessage }));
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: new Proxy({}, { get: () => (text) => text }),
 }));
 

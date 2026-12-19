@@ -46,12 +46,12 @@ const HUES = [
   'dim',
   'none',
 ];
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   applyCustomThemeOverrides,
   HUE_NAME_TO_FUNCTION: Object.fromEntries(HUES.map((h) => [h, () => ''])),
 }));
 
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: () => undefined,
 }));
 
@@ -61,7 +61,7 @@ jest.unstable_mockModule('../../src/utils/Config', () => ({
     process.env.FRODO_CONFIG_PATH || `${os.homedir()}/.frodo`,
 }));
 
-const { activatePersistedTheme } = await import('../../src/utils/ThemeConfig');
+const { activatePersistedTheme } = await import('../../src/utils/settings/ThemeConfig');
 
 /**
  * `activatePersistedTheme` is how the saved colour theme reaches the output: it

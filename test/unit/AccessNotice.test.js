@@ -25,7 +25,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
 }));
 jest.unstable_mockModule('open', () => ({ default: jest.fn(async () => {}) }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   printError: jest.fn(),
   verboseMessage: jest.fn(),
@@ -51,7 +51,7 @@ const {
   printAccessNotice,
   resetAccessNoticeForTests,
 } = await import('../../src/ops/AuthenticateOps.ts');
-const { setMachineOutput } = await import('../../src/utils/MachineOutput.ts');
+const { setMachineOutput } = await import('../../src/utils/terminal/MachineOutput.ts');
 
 const area = (id, title, reachable, reason) => ({
   id,

@@ -13,8 +13,8 @@ import {
   test,
 } from '@jest/globals';
 import { FrodoError } from '@rockcarver/frodo-lib';
-import { fsFileSetReader } from '../../src/utils/FsFileSetReader.ts';
-import { fsFileSetWriter } from '../../src/utils/FsFileSetWriter.ts';
+import { fsFileSetReader } from '../../src/utils/configtree/FsFileSetReader.ts';
+import { fsFileSetWriter } from '../../src/utils/configtree/FsFileSetWriter.ts';
 import {
   BAD_PATHS,
   ignoresCase,
@@ -29,7 +29,7 @@ import {
 } from './FsFileSetFixtures.js';
 
 /**
- * The writer that a pull is given when the files go to a folder (src/utils/FsFileSetWriter.ts).
+ * The writer that a pull is given when the files go to a folder (src/utils/configtree/FsFileSetWriter.ts).
  * Every test runs in a folder of its own below the temporary folder of the machine, next to a
  * folder `outside` with a sentinel file, and every test checks afterwards that the sentinel is as it
  * was and that no temporary file of the writer is left in the root.

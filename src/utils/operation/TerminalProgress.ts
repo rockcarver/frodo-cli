@@ -1,10 +1,10 @@
 import { state } from '@rockcarver/frodo-lib';
+import { printable } from '../PlainName';
 import {
   createProgressIndicator,
   stopProgressIndicator,
   updateProgressIndicator,
-} from './Console';
-import { printable } from './PlainName';
+} from '../terminal/Console';
 
 /** A progress indicator that is drawn only at a terminal, and the two calls to drive it. */
 export interface TerminalProgress {

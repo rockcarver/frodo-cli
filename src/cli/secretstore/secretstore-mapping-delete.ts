@@ -11,9 +11,9 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import c from '../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../utils/Console';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 import { selectorOption } from '../SelectorOption';
 

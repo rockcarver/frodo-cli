@@ -1,14 +1,14 @@
 import { Option } from 'commander';
 import {
-  errorMessage,
-  printMessage,
-  successMessage,
-} from '../../utils/Console';
-import {
   clearDefaultsByPath,
   isConfirmationBypassAttribute,
   readDefaultsStore,
 } from '../../utils/interactive/DefaultsStore';
+import {
+  errorMessage,
+  printMessage,
+  successMessage,
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 /**

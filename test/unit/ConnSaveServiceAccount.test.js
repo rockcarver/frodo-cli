@@ -71,7 +71,7 @@ jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
 jest.unstable_mockModule('../../src/ops/LogOps', () => ({ provisionCreds }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage,
   printError: jest.fn(),
   verboseMessage: jest.fn(),
@@ -82,7 +82,7 @@ jest.unstable_mockModule('../../src/utils/Console', () => ({
   showSpinner: jest.fn(),
   succeedSpinner: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
 }));
 

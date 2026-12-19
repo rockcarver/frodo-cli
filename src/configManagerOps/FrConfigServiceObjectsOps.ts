@@ -1,14 +1,14 @@
 import fs from 'fs';
 import { frodo, type IdObjectSkeletonInterface } from '@rockcarver/frodo-lib';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { lodashMerge } from '../utils/configtree/FrConfig';
 import {
   nameInFolder,
   pulledFilePath,
   PulledPaths,
 } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { lodashMerge } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { getFilePath, saveJsonToFile, readJsonFile, escapePlaceholders } =
   frodo.utils;

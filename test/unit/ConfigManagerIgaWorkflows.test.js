@@ -36,11 +36,11 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
 jest.unstable_mockModule('../../src/utils/Config', () => ({
   extractFrConfigDataToFile: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printError: jest.fn(),
   printMessage: jest.fn(),
 }));
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({}));
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({}));
 
 const { configManagerExportIgaWorkflows, configManagerImportIgaWorkflows } =
   await import('../../src/configManagerOps/FrConfigIgaWorkflowsOps');

@@ -271,8 +271,8 @@ const console_ = {
   updateProgressIndicator: jest.fn(),
   stopProgressIndicator: jest.fn(),
 };
-jest.unstable_mockModule(src('utils/Console'), () => console_);
-jest.unstable_mockModule(src('utils/SettingsStore'), () => ({
+jest.unstable_mockModule(src('utils/terminal/Console'), () => console_);
+jest.unstable_mockModule(src('utils/settings/SettingsStore'), () => ({
   CONFIG_MANAGER_APPLICATION_LAYOUTS: ['folders', 'kind-paths'],
   getConfigManagerApplicationLayout: () => 'folders',
 }));

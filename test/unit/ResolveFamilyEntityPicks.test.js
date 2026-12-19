@@ -41,7 +41,7 @@ jest.unstable_mockModule(
     authSucceededForFlush: () => false,
   })
 );
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printError,
   printMessage: jest.fn(),
   verboseMessage: jest.fn(),

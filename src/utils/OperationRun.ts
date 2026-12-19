@@ -1,7 +1,7 @@
 import type { FrodoError } from '@rockcarver/frodo-lib';
-import { printError, printMessage } from './Console';
-import { causeOf } from './ErrorCause';
+import { causeOf } from './advice/ErrorCause';
 import { printable } from './PlainName';
+import { printError, printMessage } from './terminal/Console';
 
 /**
  * Decision record 0040: a command that performs several operations (the items

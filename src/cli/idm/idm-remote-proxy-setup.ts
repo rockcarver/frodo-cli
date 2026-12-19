@@ -7,7 +7,7 @@ import {
   DEFAULT_TIMEOUT_SECONDS,
   setupRemoteProxy,
 } from '../../ops/RemoteProxyWorkflowOps';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

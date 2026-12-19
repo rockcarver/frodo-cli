@@ -20,7 +20,7 @@ const {
   readAirGapEnvironment,
   readAirGapSetting,
   setAirGapSetting,
-} = await import('../../src/utils/AirGapConfig');
+} = await import('../../src/utils/settings/AirGapConfig');
 
 const originalEnv = process.env.FRODO_AIRGAPPED;
 let directory;

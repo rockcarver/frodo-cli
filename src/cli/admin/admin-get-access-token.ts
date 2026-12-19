@@ -1,7 +1,7 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { printMessage } from '../../utils/Console.js';
+import { printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand, SecretOption } from '../FrodoCommand';
 
 const { clientCredentialsGrant } = frodo.oauth2oidc.endpoint;

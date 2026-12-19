@@ -6,7 +6,7 @@ import {
   exportAdminFederationProvidersToFiles,
   exportAdminFederationProviderToFile,
 } from '../../ops/cloud/AdminFederationOps';
-import { verboseMessage } from '../../utils/Console';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

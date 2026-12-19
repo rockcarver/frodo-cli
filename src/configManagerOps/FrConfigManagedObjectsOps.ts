@@ -19,9 +19,13 @@ import {
   type ObjectFolderSeen,
 } from '../ops/ObjectFolderNarrowing';
 import { objectFilePath, objectFolderPath } from '../utils/ConfigTreePath';
-import { debugMessage, printError, printMessage } from '../utils/Console';
 import { OperationRun, type RunSettings } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
+import {
+  debugMessage,
+  printError,
+  printMessage,
+} from '../utils/terminal/Console';
 
 const { getFilePath } = frodo.utils;
 

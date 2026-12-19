@@ -30,7 +30,7 @@ const actualSelect =
   await import('../../src/utils/interactive/EscapableSelectPrompt.ts');
 const actualPrint =
   await import('../../src/utils/interactive/AuthoringPrintState.ts');
-const actualConsole = await import('../../src/utils/Console.ts');
+const actualConsole = await import('../../src/utils/terminal/Console.ts');
 const actualPromptGate =
   await import('../../src/utils/interactive/PromptGate.ts');
 
@@ -54,7 +54,7 @@ jest.unstable_mockModule(
     authSucceededForFlush: () => false,
   })
 );
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...actualConsole,
   printError,
   verboseMessage,

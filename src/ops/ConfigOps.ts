@@ -21,12 +21,12 @@ import {
   getFullExportConfig,
   getFullExportConfigFromDirectory,
 } from '../utils/Config';
+import { OperationRun, printSkippedBuiltInRoles } from '../utils/OperationRun';
 import {
   cleanupProgressIndicators,
   printError,
   printMessage,
-} from '../utils/Console';
-import { OperationRun, printSkippedBuiltInRoles } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 import { saveServersToFiles } from './classic/ServerOps';
 import { extractWorkflowScriptsToFiles } from './cloud/iga/IgaWorkflowOps';
 import {

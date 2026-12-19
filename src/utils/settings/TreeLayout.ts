@@ -1,10 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { FrodoError } from '@rockcarver/frodo-lib';
-import { OAUTH2_CLIENT_AGENT_TYPE } from '../ops/AgentFamilies';
-import { DEDICATED_AGENT_KINDS } from '../ops/DedicatedAgentKinds';
-import { sameOnAnyFileSystem } from './ConfigTreePath';
-import { safeFileNameUnderscore } from './FrConfig';
+import { OAUTH2_CLIENT_AGENT_TYPE } from '../../ops/AgentFamilies';
+import { DEDICATED_AGENT_KINDS } from '../../ops/DedicatedAgentKinds';
+import { safeFileNameUnderscore } from '../configtree/FrConfig';
+import { sameOnAnyFileSystem } from '../ConfigTreePath';
 import {
   CONFIG_MANAGER_APPLICATION_LAYOUTS,
   ConfigManagerApplicationLayout,

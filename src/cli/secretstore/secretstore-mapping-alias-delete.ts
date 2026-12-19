@@ -9,8 +9,8 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import { printMessage, verboseMessage } from '../../utils/Console';
 import { canPrompt } from '../../utils/interactive/PromptGateState';
+import { printMessage, verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const {

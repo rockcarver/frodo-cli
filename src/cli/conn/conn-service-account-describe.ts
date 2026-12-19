@@ -4,7 +4,7 @@ import {
   createObjectTable,
   printError,
   printMessage,
-} from '../../utils/Console';
+} from '../../utils/terminal/Console';
 import { FrodoCommand, hostArgument } from '../FrodoCommand';
 
 export default function setup() {

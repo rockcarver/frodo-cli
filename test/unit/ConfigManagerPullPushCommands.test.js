@@ -79,13 +79,13 @@ jest.unstable_mockModule('../../src/cli/FrodoCommand', () => ({
   },
 }));
 // the theme reads the terminal helpers of the library; the colours do not matter here
-jest.unstable_mockModule('../../src/utils/ColorTheme', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/ColorTheme', () => ({
   default: { command: (text) => text },
 }));
 jest.unstable_mockModule('../../src/ops/AuthenticateOps', () => ({
   getTokens,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   verboseMessage: jest.fn(),
 }));
 jest.unstable_mockModule(

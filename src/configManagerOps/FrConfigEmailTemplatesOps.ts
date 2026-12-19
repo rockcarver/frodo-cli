@@ -11,12 +11,12 @@ import {
   readerOfObjectFolders,
   withoutNotOfType,
 } from '../ops/ObjectFolderNarrowing';
+import { causeOf } from '../utils/advice/ErrorCause';
 import { nameInFolder } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { getWorkingDirectory } = frodo.utils;
 const { readEmailTemplates, deleteEmailTemplate } = frodo.email.template;

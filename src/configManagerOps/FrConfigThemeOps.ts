@@ -21,13 +21,13 @@ import {
   type JsonObject,
   type ObjectFolderSeen,
 } from '../ops/ObjectFolderNarrowing';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { realmList } from '../utils/configtree/FrConfig';
+import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { realmFolderOf } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { realmList } from '../utils/FrConfig';
-import { fsFileSetReader } from '../utils/FsFileSetReader';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 const { getWorkingDirectory } = frodo.utils;

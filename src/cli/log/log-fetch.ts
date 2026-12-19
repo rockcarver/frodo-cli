@@ -3,7 +3,11 @@ import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
 import { fetchLogs, provisionCreds } from '../../ops/LogOps';
 import * as config from '../../utils/Config';
-import { printError, printMessage, verboseMessage } from '../../utils/Console';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 import { sourcesOptionM } from './log';
 

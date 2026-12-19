@@ -9,6 +9,8 @@ import {
   type PolicySetSkeleton,
   type PolicySkeleton,
 } from '@rockcarver/frodo-lib';
+import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
+import { OperationRun } from '../utils/OperationRun';
 import {
   createObjectTable,
   createProgressIndicator,
@@ -17,9 +19,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { countItems, recordImportOfFile } from '../utils/ImportItems';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 
 const {
   getRealmName,

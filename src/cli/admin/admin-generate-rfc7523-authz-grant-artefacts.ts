@@ -5,8 +5,8 @@ import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { generateRfc7523AuthZGrantArtefacts } from '../../ops/AdminOps.js';
 import { getTokens } from '../../ops/AuthenticateOps';
-import c from '../../utils/ColorTheme';
-import { printMessage } from '../../utils/Console.js';
+import c from '../../utils/terminal/ColorTheme';
+import { printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand.js';
 
 export default function setup() {

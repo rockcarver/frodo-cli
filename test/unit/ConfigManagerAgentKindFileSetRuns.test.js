@@ -30,8 +30,8 @@ import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
  */
 
 const printed = [];
-const actualConsole = await import('../../src/utils/Console.ts');
-jest.unstable_mockModule('../../src/utils/Console.ts', () => ({
+const actualConsole = await import('../../src/utils/terminal/Console.ts');
+jest.unstable_mockModule('../../src/utils/terminal/Console.ts', () => ({
   ...actualConsole,
   printMessage: (message, type) => {
     printed.push([String(message), type ?? 'text']);
@@ -49,12 +49,12 @@ jest.unstable_mockModule('../../src/utils/Console.ts', () => ({
 
 // the realm list of the tenant: the names that the test gives
 let realmNames;
-const actualFrConfig = await import('../../src/utils/FrConfig.ts');
-jest.unstable_mockModule('../../src/utils/FrConfig.ts', () => ({
+const actualFrConfig = await import('../../src/utils/configtree/FrConfig.ts');
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig.ts', () => ({
   ...actualFrConfig,
   realmList: jest.fn(async () => realmNames),
 }));
-const { realmList } = await import('../../src/utils/FrConfig.ts');
+const { realmList } = await import('../../src/utils/configtree/FrConfig.ts');
 
 const { configManagerExportCIMDProfiles, configManagerImportCIMDProfiles } =
   await import('../../src/ops/CIMDProfileConfigOps.ts');

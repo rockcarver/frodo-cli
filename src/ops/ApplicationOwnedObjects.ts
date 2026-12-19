@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import { frodo, FrodoError, state } from '@rockcarver/frodo-lib';
-import { realmList } from '../utils/FrConfig';
+import { realmList } from '../utils/configtree/FrConfig';
 import {
   readTreeLayout,
   type ApplicationLayoutDecision,
-} from '../utils/TreeLayout';
+} from '../utils/settings/TreeLayout';
 
 const { getWorkingDirectory } = frodo.utils;
 const { CLOUD_DEPLOYMENT_TYPE_KEY, FORGEOPS_DEPLOYMENT_TYPE_KEY } =

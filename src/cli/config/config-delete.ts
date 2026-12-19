@@ -24,12 +24,16 @@ import {
   checkBulkDelete,
   confirmBulkDelete,
 } from '../../utils/BulkDeleteGuard';
-import c from '../../utils/ColorTheme';
-import { printError, printMessage, verboseMessage } from '../../utils/Console';
-import { formerConfigDeleteReplacement } from '../../utils/FormerConfigDeleteLeaves';
-import { realmList } from '../../utils/FrConfig';
+import { realmList } from '../../utils/configtree/FrConfig';
+import { formerConfigDeleteReplacement } from '../../utils/domain/FormerConfigDeleteLeaves';
 import { markNeverSaved } from '../../utils/interactive/DefaultsStore';
-import { planAfterHeading } from '../../utils/PlanHeading';
+import { planAfterHeading } from '../../utils/operation/PlanHeading';
+import c from '../../utils/terminal/ColorTheme';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 const {

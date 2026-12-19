@@ -5,7 +5,9 @@ import {
   type LogEventPayloadSkeleton,
   type LogTailStream,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { isNotFoundError } from '../utils/advice/ErrorCause';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createTable,
@@ -16,9 +18,7 @@ import {
   showSpinner,
   succeedSpinner,
   verboseMessage,
-} from '../utils/Console';
-import { isNotFoundError } from '../utils/ErrorCause';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 import { getTokens } from './AuthenticateOps';
 
 const {

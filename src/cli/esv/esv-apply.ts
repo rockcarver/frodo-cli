@@ -2,7 +2,7 @@ import confirm from '@inquirer/confirm';
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import { getTokens } from '../../ops/AuthenticateOps';
-import { createTable, printMessage } from '../../utils/Console.js';
+import { createTable, printMessage } from '../../utils/terminal/Console.js';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { checkForUpdates, applyUpdates } = frodo.cloud.startup;

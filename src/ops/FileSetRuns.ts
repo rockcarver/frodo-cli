@@ -7,18 +7,18 @@ import {
   type PushOutcome,
   type VirtualFileSet,
 } from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
+import { causeOf } from '../utils/advice/ErrorCause';
 import {
   fsFileSetReader,
   isLinkThatCannotBeFollowed,
-} from '../utils/FsFileSetReader';
+} from '../utils/configtree/FsFileSetReader';
 import {
   fsFileSetWriter,
   type FileSetWriteResult,
-} from '../utils/FsFileSetWriter';
+} from '../utils/configtree/FsFileSetWriter';
 import { OperationRun, type OperationRunOptions } from '../utils/OperationRun';
 import { printable, shownIdInSingleQuotes } from '../utils/PlainName';
+import { printError, printMessage } from '../utils/terminal/Console';
 import { type PushSurroundings } from './ObjectFolderNarrowing';
 
 /**

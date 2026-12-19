@@ -2,14 +2,14 @@ import fs from 'fs';
 import { frodo } from '@rockcarver/frodo-lib';
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import {
   failSpinner,
   printError,
   printMessage,
   showSpinner,
   succeedSpinner,
-} from '../../utils/Console';
+} from '../../utils/terminal/Console';
 import { FrodoCommand, hostArgument } from '../FrodoCommand';
 
 const { validateServiceAccount } = frodo.cloud.serviceAccount;

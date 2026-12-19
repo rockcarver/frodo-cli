@@ -2,9 +2,9 @@ import { Option } from 'commander';
 import { configManagerImportAllStatic } from '../../../configManagerOps/FrConfigAllOps';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
-import c from '../../../utils/ColorTheme';
-import { verboseMessage } from '../../../utils/Console';
 import { realmOfRun } from '../../../utils/interactive/PositionalArgs';
+import c from '../../../utils/terminal/ColorTheme';
+import { verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand, ObjectOption } from '../../FrodoCommand';
 
 /**

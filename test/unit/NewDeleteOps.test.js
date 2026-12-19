@@ -61,7 +61,7 @@ const { deleteTermsAndConditions } =
   await import('../../src/ops/TermsAndConditionsOps.ts');
 const { deleteEndpoints } = await import('../../src/ops/EndpointOps.ts');
 const { isDeletableEndpoint } =
-  await import('../../src/utils/EndpointSelection.ts');
+  await import('../../src/utils/domain/EndpointSelection.ts');
 const { deleteSchedules } = await import('../../src/ops/ScheduleOps.ts');
 
 beforeEach(() => {

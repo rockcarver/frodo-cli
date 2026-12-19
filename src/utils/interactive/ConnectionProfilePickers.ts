@@ -17,7 +17,7 @@
 
 import fs from 'fs';
 import { frodo, state } from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../Console';
+import { printError, printMessage } from '../terminal/Console';
 import {
   escapableSelect,
   ESCAPE,

@@ -4,7 +4,7 @@ import {
   REDACTED,
   scrubKnownValues,
   WITHHELD,
-} from '../../src/utils/McpResultScrub.ts';
+} from '../../src/utils/domain/McpResultScrub.ts';
 
 /**
  * The large texts that the tests of the scrub (test/unit/McpResultScrub.timing.test.js) run, and what is

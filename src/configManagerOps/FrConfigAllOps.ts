@@ -12,12 +12,12 @@ import {
 } from '../ops/RemoteProxyOps';
 import { configManagerExportSoftwarePublishers } from '../ops/SoftwarePublisherConfigOps';
 import { realmFolderOf } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
 import { OperationRun } from '../utils/OperationRun';
 import {
   decideApplicationLayout,
   type ApplicationLayoutDecision,
-} from '../utils/TreeLayout';
+} from '../utils/settings/TreeLayout';
+import { printError, printMessage } from '../utils/terminal/Console';
 import {
   configFileOf,
   configFileStep,

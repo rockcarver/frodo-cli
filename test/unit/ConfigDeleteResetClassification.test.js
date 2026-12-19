@@ -35,7 +35,7 @@ jest.unstable_mockModule('../../src/ops/ConfigDeleteReset.ts', () => ({
   ...real,
   deploymentMapReset: flippedTable,
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   printMessage: (msg, type) => printed.push({ msg: String(msg), type }),
   printError: (error) => printed.push({ msg: String(error), type: 'error' }),
   debugMessage: () => undefined,

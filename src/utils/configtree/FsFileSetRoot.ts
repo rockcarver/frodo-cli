@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { assertInside, sameOnAnyFileSystem } from './ConfigTreePath';
+import { assertInside, sameOnAnyFileSystem } from '../ConfigTreePath';
 
 /**
  * The part that the file-system reader and writer of a file set (FsFileSetReader.ts and

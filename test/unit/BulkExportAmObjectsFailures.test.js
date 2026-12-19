@@ -72,7 +72,7 @@ const FILES = [
 const modulesUnderTest = new Set(
   FILES.map((file) => path.resolve(root, file).replace(/\.ts$/, ''))
 );
-const realModules = new Set(['/utils/OperationRun', '/utils/ErrorCause']);
+const realModules = new Set(['/utils/OperationRun', '/utils/advice/ErrorCause']);
 const mocked = new Map();
 for (const file of FILES) {
   const source = fs.readFileSync(path.resolve(root, file), 'utf8');
@@ -101,7 +101,7 @@ for (const file of FILES) {
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([

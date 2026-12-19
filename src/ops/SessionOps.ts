@@ -1,10 +1,10 @@
 import { frodo, state, type CachedSessionSummary } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import c from '../utils/terminal/ColorTheme';
 import {
   createKeyValueTable,
   createTable,
   printMessage,
-} from '../utils/Console';
+} from '../utils/terminal/Console';
 
 const { getConnectionProfileByHost } = frodo.conn;
 const { isValidUrl } = frodo.utils;

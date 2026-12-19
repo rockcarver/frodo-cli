@@ -7,7 +7,10 @@ import {
   type Saml2ExportInterface,
   type Saml2ProviderSkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { importItemsOfFile } from '../utils/operation/ImportItems';
+import { OperationRun } from '../utils/OperationRun';
+import c from '../utils/terminal/ColorTheme';
 import {
   createObjectTable,
   createProgressIndicator,
@@ -17,10 +20,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { importItemsOfFile } from '../utils/ImportItems';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 
 const { decodeBase64, saveTextToFile, getFilePath, getWorkingDirectory } =
   frodo.utils;

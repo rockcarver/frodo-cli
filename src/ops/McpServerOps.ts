@@ -60,13 +60,13 @@ import {
 } from '@rockcarver/frodo-lib';
 import { z } from 'zod';
 import packageJson from '../../package.json' with { type: 'json' };
-import { printMessage } from '../utils/Console.js';
-import { errorHintFor } from '../utils/ErrorCodeHints.js';
 import {
   liveSecrets,
   scrubKnownValues,
   sensitiveNames,
-} from '../utils/McpResultScrub.js';
+} from '../utils/domain/McpResultScrub.js';
+import { printMessage } from '../utils/terminal/Console.js';
+import { errorHintFor } from '../utils/terminal/ErrorCodeHints.js';
 import { getUseDeviceFlow } from './AuthenticateOps.js';
 import {
   resolveServiceAccountForClaims,
@@ -3067,7 +3067,7 @@ function requestSecrets(authInfo?: AuthInfo): unknown[] {
 /**
  * The last step before a tool result leaves the process: the known values of
  * the connection and of the request, and `Bearer` values, are replaced by
- * `<redacted>` (see `utils/McpResultScrub.ts`).
+ * `<redacted>` (see `utils/domain/McpResultScrub.ts`).
  * @param {string} text the text of the result
  * @param {readonly unknown[]} secrets the values of the request, besides the state
  * @returns {string} the text that may be sent

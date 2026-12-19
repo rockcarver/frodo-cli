@@ -55,7 +55,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     rawConfig: { exportRawConfig, importRawConfig },
   },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createProgressIndicator: jest.fn(() => 'id'),
   printError,
   printMessage,

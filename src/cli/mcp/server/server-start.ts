@@ -31,10 +31,10 @@ import {
   type McpOAuthResourceServerOptions,
 } from '../../../ops/McpServerOps.js';
 import { createMcpSessionKeeper } from '../../../ops/McpSessionKeeper.js';
-import c from '../../../utils/ColorTheme';
-import { printMessage } from '../../../utils/Console';
 import { setNeverPrompt } from '../../../utils/interactive/PromptGate';
-import { unresolvedEsvServerOption } from '../../../utils/UnresolvedEsvOption';
+import { unresolvedEsvServerOption } from '../../../utils/operation/UnresolvedEsvOption';
+import c from '../../../utils/terminal/ColorTheme';
+import { printMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { resolveMcpAuthTokenValue } from './server-auth';
 import {

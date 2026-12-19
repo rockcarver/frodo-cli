@@ -8,8 +8,10 @@ import {
   type EventImportOptions,
   type EventSkeleton,
 } from '@rockcarver/frodo-lib';
-import c from '../../../utils/ColorTheme';
 import { sameOnAnyFileSystem } from '../../../utils/ConfigTreePath';
+import { OperationRun } from '../../../utils/OperationRun';
+import { printable } from '../../../utils/PlainName';
+import c from '../../../utils/terminal/ColorTheme';
 import {
   buildConditionFilterTreeOutput,
   createKeyValueTable,
@@ -20,9 +22,7 @@ import {
   printMessage,
   stopProgressIndicator,
   updateProgressIndicator,
-} from '../../../utils/Console';
-import { OperationRun } from '../../../utils/OperationRun';
-import { printable } from '../../../utils/PlainName';
+} from '../../../utils/terminal/Console';
 import * as EmailTemplate from '../../EmailTemplateOps';
 
 const {

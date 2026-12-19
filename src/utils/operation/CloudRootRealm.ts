@@ -1,5 +1,5 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
-import { printMessage } from './Console';
+import { printMessage } from '../terminal/Console';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 

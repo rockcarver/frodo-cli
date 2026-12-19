@@ -13,7 +13,7 @@ import {
   printMessage,
   showSpinner,
   succeedSpinner,
-} from '../utils/Console';
+} from '../utils/terminal/Console';
 import { readCachedAccessProfile } from './CachedAccessProfileOps';
 
 const { validateServiceAccount } = frodo.cloud.serviceAccount;

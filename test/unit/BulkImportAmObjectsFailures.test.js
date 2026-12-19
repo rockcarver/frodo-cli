@@ -76,7 +76,7 @@ const modulesUnderTest = new Set(
 );
 const realModules = [
   '/utils/OperationRun',
-  '/utils/ErrorCause',
+  '/utils/advice/ErrorCause',
   '/utils/JourneyExportUtils',
 ];
 const mocked = new Map();
@@ -107,7 +107,7 @@ for (const file of FILES) {
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([

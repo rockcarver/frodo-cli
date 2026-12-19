@@ -33,16 +33,22 @@ import {
   type WorkflowGroup,
 } from '@rockcarver/frodo-lib';
 import type { Command } from 'commander';
-import { catalogOptionsOf } from '../ApplicationTemplateSource';
-import { displayNameOf, groupTemplates } from '../ApplicationTemplateView';
-import { ENDPOINT_ID_PREFIX, isDeletableEndpoint } from '../EndpointSelection';
-import { isNotFoundError } from '../ErrorCause';
-import { isPlainName } from '../PlainName';
+import { isNotFoundError } from '../advice/ErrorCause';
 import {
   sameHost,
   savedConnectionProfiles,
   type SavedProfile,
-} from '../SavedProfiles';
+} from '../connection/SavedProfiles';
+import { catalogOptionsOf } from '../domain/ApplicationTemplateSource';
+import {
+  displayNameOf,
+  groupTemplates,
+} from '../domain/ApplicationTemplateView';
+import {
+  ENDPOINT_ID_PREFIX,
+  isDeletableEndpoint,
+} from '../domain/EndpointSelection';
+import { isPlainName } from '../PlainName';
 import { getActiveActionCommand } from './ActiveActionCommandState';
 import { entityPick } from './EntityPickers';
 import { commandPathOf, registerEntityPickFamily } from './EntityPickRegistry';

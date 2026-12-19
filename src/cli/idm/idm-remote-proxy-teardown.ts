@@ -7,7 +7,7 @@ import {
   DEFAULT_TEARDOWN_TIMEOUT_SECONDS,
   teardownRemoteProxy,
 } from '../../ops/RemoteProxyWorkflowOps';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 
 const { CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;

@@ -4,7 +4,7 @@ import {
   printError,
   printMessage,
   stopProgressIndicator,
-} from '../utils/Console';
+} from '../utils/terminal/Console';
 
 const { readConfigEntity, importConfigEntities } = frodo.idm.config;
 

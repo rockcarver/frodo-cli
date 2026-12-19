@@ -15,18 +15,6 @@ import {
 } from '../ops/AuthenticateOps.js';
 import { accessFootnote } from '../utils/AccessCommandAreas.js';
 import { realmFolderOf } from '../utils/ConfigTreePath.js';
-import {
-  cleanupProgressIndicators,
-  createProgressIndicator,
-  curlirizeMessage,
-  debugMessage,
-  printError,
-  printMessage,
-  stopProgressIndicator,
-  updateProgressIndicator,
-  verboseMessage,
-} from '../utils/Console.js';
-import { isTruthyOptInValue } from '../utils/EnvFlags.js';
 import { flushAuthoringPrint } from '../utils/interactive/AuthoringPrintState.js';
 // Type-only: the credential vocabulary lives in the interactive layer
 // (see docs/INTERACTIVE-COMMANDS.md, layering).
@@ -53,17 +41,29 @@ import {
   markSecret,
   SECRET_OPTION_HELP,
 } from '../utils/interactive/SecretOptions.js';
-import { setMachineOutput } from '../utils/MachineOutput.js';
-import {
-  ALLOW_FAILURES_HELP,
-  ALLOW_FAILURES_OPTION,
-} from '../utils/OperationRun.js';
 import {
   ALLOW_UNRESOLVED_ESV_ATTRIBUTE,
   allowFailuresHelpWithEsv,
   esvPlaceholderTexts,
   unresolvedEsvOption,
-} from '../utils/UnresolvedEsvOption.js';
+} from '../utils/operation/UnresolvedEsvOption.js';
+import {
+  ALLOW_FAILURES_HELP,
+  ALLOW_FAILURES_OPTION,
+} from '../utils/OperationRun.js';
+import { isTruthyOptInValue } from '../utils/settings/EnvFlags.js';
+import {
+  cleanupProgressIndicators,
+  createProgressIndicator,
+  curlirizeMessage,
+  debugMessage,
+  printError,
+  printMessage,
+  stopProgressIndicator,
+  updateProgressIndicator,
+  verboseMessage,
+} from '../utils/terminal/Console.js';
+import { setMachineOutput } from '../utils/terminal/MachineOutput.js';
 import { assertAliasesFree, copyOptionAliases } from './OptionAlias.js';
 import {
   deferMissingMandatoryOption,
@@ -4272,7 +4272,7 @@ export class FrodoCommand extends FrodoStubCommand {
    * a command that pushes a file set (`files: true`) says script text or
    * configuration file. A command that pushes one object has no
    * `--allow-failures`, so its help does not speak of other items (the texts
-   * are `esvPlaceholderTexts` in `src/utils/UnresolvedEsvOption.ts`).
+   * are `esvPlaceholderTexts` in `src/utils/operation/UnresolvedEsvOption.ts`).
    *
    * A command that reaches the guard on some of its paths only (`config push
    * all-static`, `config push oauth2-agents`) keeps the words of its class and

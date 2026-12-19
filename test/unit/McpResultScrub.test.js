@@ -4,7 +4,7 @@
  *        npm run test:only -- test/unit/McpResultScrub.test.js
  *
  * Scrubbing known values from the text of an MCP tool result
- * (src/utils/McpResultScrub.ts): the values that the connection holds, the lines
+ * (src/utils/domain/McpResultScrub.ts): the values that the connection holds, the lines
  * of the sensitive headers and a few shapes of value are replaced by
  * `<redacted>`. The values in these tests are made up.
  */
@@ -34,7 +34,7 @@ import {
   STATE_TEXT_GETTERS,
   STATE_URL_GETTERS,
   WITHHELD,
-} from '../../src/utils/McpResultScrub.ts';
+} from '../../src/utils/domain/McpResultScrub.ts';
 
 const VALUE_A = 'MARKER-A-000000001';
 const VALUE_B = 'MARKER-B-000000001';

@@ -224,7 +224,7 @@ for (const { file } of CASES) {
     if (
       modulesUnderTest.has(target) ||
       target.endsWith('/utils/OperationRun') ||
-      target.endsWith('/utils/ErrorCause') ||
+      target.endsWith('/utils/advice/ErrorCause') ||
       // pure text functions (`printable` writes a name out for a message): the message holds what they return
       target.endsWith('/utils/PlainName')
     ) {
@@ -244,7 +244,7 @@ for (const { file } of CASES) {
   }
 }
 // the real OperationRun prints through these
-const consoleTarget = path.resolve(root, 'src/utils/Console');
+const consoleTarget = path.resolve(root, 'src/utils/terminal/Console');
 mocked.set(
   consoleTarget,
   new Set([...(mocked.get(consoleTarget) ?? []), 'printError', 'printMessage'])

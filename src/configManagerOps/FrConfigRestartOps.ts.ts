@@ -1,6 +1,6 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
 import { confirmProceed } from '../utils/BulkDeleteGuard';
-import { printError, printMessage } from '../utils/Console';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { checkForUpdates, applyUpdates, readStatus } = frodo.cloud.startup;
 

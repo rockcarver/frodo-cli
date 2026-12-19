@@ -6,7 +6,7 @@ import {
   exportCirclesOfTrustToFile,
   exportCirclesOfTrustToFiles,
 } from '../../ops/CirclesOfTrustOps';
-import { verboseMessage } from '../../utils/Console';
+import { verboseMessage } from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 export default function setup() {

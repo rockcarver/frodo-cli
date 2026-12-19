@@ -15,8 +15,8 @@ import { frodo } from '@rockcarver/frodo-lib';
 const printError = jest.fn();
 const printMessage = jest.fn();
 // everything of the console as it is, except what the test listens to
-const actualConsole = await import('../../src/utils/Console');
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+const actualConsole = await import('../../src/utils/terminal/Console');
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   ...actualConsole,
   cleanupProgressIndicators: jest.fn(),
   printError,

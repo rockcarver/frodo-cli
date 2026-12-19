@@ -17,6 +17,11 @@ import {
   exportScriptToFiles,
   importScriptFromFiles,
 } from '../configManagerOps/FrConfigScriptOps';
+import { causeOf } from '../utils/advice/ErrorCause';
+import {
+  clearOperationalAttributes,
+  realmList,
+} from '../utils/configtree/FrConfig';
 import {
   objectFilePath,
   objectFolderPath,
@@ -26,16 +31,18 @@ import {
   referencedFilePath,
   sameOnAnyFileSystem,
 } from '../utils/ConfigTreePath';
-import { printError, printMessage, verboseMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { clearOperationalAttributes, realmList } from '../utils/FrConfig';
 import { OperationRun } from '../utils/OperationRun';
 import {
   applicationFolderName,
   decideApplicationLayout,
   writeTreeMarker,
   type ApplicationLayoutDecision,
-} from '../utils/TreeLayout';
+} from '../utils/settings/TreeLayout';
+import {
+  printError,
+  printMessage,
+  verboseMessage,
+} from '../utils/terminal/Console';
 import { leftOutMessage, toPlainShape } from './AgentFileShape';
 import {
   readAgentFile,

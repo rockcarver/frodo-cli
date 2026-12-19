@@ -19,7 +19,10 @@ import {
 } from '../ops/FlatFileNarrowing';
 import { leftAloneWords, withoutNotOfType } from '../ops/ObjectFolderNarrowing';
 import { nameInFolder } from '../utils/ConfigTreePath';
-import { printError, printMessage } from '../utils/Console';
+import {
+  reasonOf,
+  unreadableSources,
+} from '../utils/operation/ReferenceDelete';
 import { OperationRun } from '../utils/OperationRun';
 import {
   isPlainName,
@@ -27,8 +30,8 @@ import {
   printable,
   shownId,
 } from '../utils/PlainName';
-import { reasonOf, unreadableSources } from '../utils/ReferenceDelete';
-import type { ApplicationLayoutDecision } from '../utils/TreeLayout';
+import type { ApplicationLayoutDecision } from '../utils/settings/TreeLayout';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { getWorkingDirectory } = frodo.utils;
 

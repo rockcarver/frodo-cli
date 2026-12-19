@@ -2,7 +2,7 @@ import infoSetup from '../../src/cli/info/info.ts';
 import {
   isMachineOutput,
   setMachineOutput,
-} from '../../src/utils/MachineOutput.ts';
+} from '../../src/utils/terminal/MachineOutput.ts';
 
 // The notes meant for a person stay silent when the command prints for a
 // program: the framework records it from the options of the command that runs.

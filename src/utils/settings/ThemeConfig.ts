@@ -1,9 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import { frodo, state, type BackgroundPreset } from '@rockcarver/frodo-lib';
-import { applyCustomThemeOverrides, HUE_NAME_TO_FUNCTION } from './ColorTheme';
-import { getConfigPath } from './Config';
-import { printMessage } from './Console';
+import { getConfigPath } from '../Config';
+import {
+  applyCustomThemeOverrides,
+  HUE_NAME_TO_FUNCTION,
+} from '../terminal/ColorTheme';
+import { printMessage } from '../terminal/Console';
 
 const {
   detectTerminalBackgroundRgb,

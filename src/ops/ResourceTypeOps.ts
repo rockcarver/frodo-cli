@@ -6,6 +6,8 @@ import {
   type ResourceTypeExportInterface,
   type ResourceTypeSkeleton,
 } from '@rockcarver/frodo-lib';
+import { countItems, recordImportOfFile } from '../utils/operation/ImportItems';
+import { OperationRun } from '../utils/OperationRun';
 import {
   createObjectTable,
   createProgressIndicator,
@@ -19,9 +21,7 @@ import {
   succeedSpinner,
   updateProgressIndicator,
   warnSpinner,
-} from '../utils/Console';
-import { countItems, recordImportOfFile } from '../utils/ImportItems';
-import { OperationRun } from '../utils/OperationRun';
+} from '../utils/terminal/Console';
 
 const {
   getRealmName,

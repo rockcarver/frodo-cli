@@ -1,7 +1,7 @@
 import { Option } from 'commander';
 import * as s from '../../help/SampleData';
 import { listSecurityChecks } from '../../ops/SecurityOps';
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoCommand } from '../FrodoCommand';
 import { securityDescription } from './SecurityWorkflowHelp.js';
 

@@ -8,7 +8,11 @@ import {
   type OAuth2ClientImportOptions,
   type Readable,
 } from '@rockcarver/frodo-lib';
-import c from '../utils/ColorTheme';
+import { refuseListedId } from '../utils/ListedId';
+import { importItemsOfFile } from '../utils/operation/ImportItems';
+import { OperationRun } from '../utils/OperationRun';
+import { printable } from '../utils/PlainName';
+import c from '../utils/terminal/ColorTheme';
 import {
   createProgressIndicator,
   createTable,
@@ -20,11 +24,7 @@ import {
   stopProgressIndicator,
   succeedSpinner,
   updateProgressIndicator,
-} from '../utils/Console';
-import { importItemsOfFile } from '../utils/ImportItems';
-import { refuseListedId } from '../utils/ListedId';
-import { OperationRun } from '../utils/OperationRun';
-import { printable } from '../utils/PlainName';
+} from '../utils/terminal/Console';
 import { formatOptionalStringArray } from './utils/ArrayFormat.js';
 
 const {

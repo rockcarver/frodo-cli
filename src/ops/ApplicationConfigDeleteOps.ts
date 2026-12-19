@@ -1,10 +1,10 @@
 import { frodo, state } from '@rockcarver/frodo-lib';
-import { printError, printMessage } from '../utils/Console';
-import { causeOf } from '../utils/ErrorCause';
-import { realmList } from '../utils/FrConfig';
+import { causeOf } from '../utils/advice/ErrorCause';
+import { realmList } from '../utils/configtree/FrConfig';
 import { refuseListedId } from '../utils/ListedId';
 import { OperationRun } from '../utils/OperationRun';
 import { printable } from '../utils/PlainName';
+import { printError, printMessage } from '../utils/terminal/Console';
 
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 

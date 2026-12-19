@@ -95,7 +95,7 @@ export async function configManagerExportTrustedJwtIssuers(
  * is ever deleted. The id is the `_id` of the file (a file without one fails: an id is never read from
  * the name of a file); `${NAME}` is filled from
  * `-E/--env`, else from `--env-file`, else from the environment variable of the process (see
- * `src/utils/PlaceholderValues.ts`); a file of another `_type` is refused before anything is sent
+ * `src/utils/domain/PlaceholderValues.ts`); a file of another `_type` is refused before anything is sent
  * for it, and a file without `_type` is accepted.
  *
  * The server completes an object it creates with its defaults, so an issuer that did not exist is

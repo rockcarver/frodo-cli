@@ -259,8 +259,8 @@ const console_ = {
   updateProgressIndicator: jest.fn(),
   stopProgressIndicator: jest.fn(),
 };
-jest.unstable_mockModule(src('utils/Console'), () => console_);
-jest.unstable_mockModule(src('utils/SettingsStore'), () => ({
+jest.unstable_mockModule(src('utils/terminal/Console'), () => console_);
+jest.unstable_mockModule(src('utils/settings/SettingsStore'), () => ({
   IS_THE_FAKE_SETTINGS_STORE: true,
   CONFIG_MANAGER_APPLICATION_LAYOUTS: ['folders', 'kind-paths'],
   getConfigManagerApplicationLayout: () => 'folders',
@@ -284,7 +284,7 @@ const { configManagerImportMappings } = await import(
 const { OwnedObjects, ownedObjectMessage } = await import(
   src('ops/ApplicationOwnedObjects.ts')
 );
-const settingsStore = await import(src('utils/SettingsStore.ts'));
+const settingsStore = await import(src('utils/settings/SettingsStore.ts'));
 const { frodo } = await import('@rockcarver/frodo-lib');
 
 beforeAll(() => {

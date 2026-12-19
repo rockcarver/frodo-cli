@@ -6,7 +6,7 @@ import {
   type FileSetEntry,
   type FileSetReader,
 } from '@rockcarver/frodo-lib';
-import { assertInside } from './ConfigTreePath';
+import { assertInside } from '../ConfigTreePath';
 import {
   asSetError,
   codeOf,

@@ -2,8 +2,8 @@ import { frodo, state } from '@rockcarver/frodo-lib';
 import * as s from '../../../help/SampleData';
 import { getTokens } from '../../../ops/AuthenticateOps';
 import { describeEvent } from '../../../ops/cloud/iga/IgaEventOps';
-import c from '../../../utils/ColorTheme';
-import { printMessage, verboseMessage } from '../../../utils/Console';
+import c from '../../../utils/terminal/ColorTheme';
+import { printMessage, verboseMessage } from '../../../utils/terminal/Console';
 import { FrodoCommand } from '../../FrodoCommand';
 import { selectorOption } from '../../SelectorOption';
 

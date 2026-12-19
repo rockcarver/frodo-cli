@@ -41,7 +41,7 @@ import {
   type JourneySession,
   type JourneySessionStatus,
 } from '../../ops/JourneyDebugAggregator';
-import c from '../ColorTheme';
+import c from '../terminal/ColorTheme';
 import { padCell, singleLine, truncate } from '../TextLayout';
 import { armEscapeGrace, EXIT_ALL, EXIT_ALL_SIGNAL } from './ExitAll';
 import {

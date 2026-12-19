@@ -1,16 +1,16 @@
 import { Option } from 'commander';
-import c from '../../utils/ColorTheme';
-import {
-  errorMessage,
-  printMessage,
-  successMessage,
-} from '../../utils/Console';
 import {
   ConfigManagerApplicationLayout,
   getConfigManagerApplicationLayout,
   setConfigManagerApplicationLayout,
-} from '../../utils/SettingsStore';
-import { TREE_LAYOUT_MARKER_FILE } from '../../utils/TreeLayout';
+} from '../../utils/settings/SettingsStore';
+import { TREE_LAYOUT_MARKER_FILE } from '../../utils/settings/TreeLayout';
+import c from '../../utils/terminal/ColorTheme';
+import {
+  errorMessage,
+  printMessage,
+  successMessage,
+} from '../../utils/terminal/Console';
 import { FrodoCommand } from '../FrodoCommand';
 
 function describeLayout(layout: ConfigManagerApplicationLayout): string {

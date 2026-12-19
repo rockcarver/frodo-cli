@@ -68,7 +68,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
     getDeploymentType: () => deployment,
   },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createProgressIndicator: jest.fn(),
   printError,
   printMessage,
@@ -97,7 +97,7 @@ jest.unstable_mockModule('../../src/utils/ConfigTreePath', () => ({
     return realm === '/' ? 'root' : parts.join('/');
   }),
 }));
-jest.unstable_mockModule('../../src/utils/FrConfig', () => ({ realmList }));
+jest.unstable_mockModule('../../src/utils/configtree/FrConfig', () => ({ realmList }));
 
 const { configManagerDeleteServices, EXCLUDE_SERVICES } =
   await import('../../src/configManagerOps/FrConfigServiceOps');

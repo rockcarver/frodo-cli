@@ -1,4 +1,4 @@
-import c from '../../utils/ColorTheme';
+import c from '../../utils/terminal/ColorTheme';
 import { FrodoStubCommand } from '../FrodoCommand';
 import DisableCmd from './settings-update-check-disable';
 import EnableCmd from './settings-update-check-enable';

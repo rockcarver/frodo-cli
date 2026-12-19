@@ -84,7 +84,7 @@ jest.unstable_mockModule('@rockcarver/frodo-lib', () => ({
   },
   state: { getDeploymentType: () => deployment },
 }));
-jest.unstable_mockModule('../../src/utils/Console', () => ({
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => ({
   createProgressIndicator: jest.fn(),
   printError,
   printMessage,

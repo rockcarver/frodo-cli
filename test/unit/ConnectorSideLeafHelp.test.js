@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { ESV_OVERRIDE_EXAMPLE } from '../../src/utils/EsvPlaceholderHint.ts';
+import { ESV_OVERRIDE_EXAMPLE } from '../../src/utils/advice/EsvPlaceholderHint.ts';
 import {
   extractExamples,
   fullName,

@@ -11,11 +11,11 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
  * delete does to the federation between the providers. A request against a
  * tenant is in CircleOfTrustDeleteFakeTenant.test.js.
  */
-const realConsole = await import('../../src/utils/Console.ts');
+const realConsole = await import('../../src/utils/terminal/Console.ts');
 const consoleMocks = Object.fromEntries(
   Object.keys(realConsole).map((key) => [key, jest.fn()])
 );
-jest.unstable_mockModule('../../src/utils/Console', () => consoleMocks);
+jest.unstable_mockModule('../../src/utils/terminal/Console', () => consoleMocks);
 const { printMessage, printError } = consoleMocks;
 
 const { frodo, FrodoError } = await import('@rockcarver/frodo-lib');
