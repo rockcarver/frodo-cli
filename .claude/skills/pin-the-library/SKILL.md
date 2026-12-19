@@ -7,7 +7,7 @@ description: Use when frodo-cli has to move to a new exact version of frodo-lib,
 
 The CLI pins an exact version of `@rockcarver/frodo-lib` in `devDependencies` (a bundled package; `dependencies` stays empty, see `docs/BUILD-ENV.md` section 2.2.1). The pin is deliberate: CLI CI always validates against the library version it ships with. A CLI change that needs library behaviour waits for the library release and for this pin. Releasing the library is the `release-the-lib` skill of [frodo-lib](https://github.com/rockcarver/frodo-lib/blob/main/.claude/skills/release-the-lib/SKILL.md) (a maintainer's job); using the new version in a release of the CLI is [release-the-cli](../release-the-cli/SKILL.md).
 
-This pull request changes two files, `package.json` and `package-lock.json`. The only other change it may carry is the one adaptation that the type check forces, as a third file (step 5); everything else stays out. **You open it and report; the maintainer merges** (core 0002, [a maintainer stays the last lever on agent work](../../../docs/decisions/core/0002-a-maintainer-stays-the-last-lever-on-agent-work.md)).
+The pin is the first commit of this pull request and changes two files, `package.json` and `package-lock.json`. When the new library forces an adaptation (step 5), it goes into the same pull request as one or more commits after the pin, so the number of files is not fixed at two; everything else stays out. **You open it and report; the maintainer merges** (core 0002, [a maintainer stays the last lever on agent work](../../../docs/decisions/core/0002-a-maintainer-stays-the-last-lever-on-agent-work.md)).
 
 ## Before you start
 
@@ -32,19 +32,24 @@ This pull request changes two files, `package.json` and `package-lock.json`. The
    npm install --save-dev --save-exact --ignore-scripts @rockcarver/frodo-lib@<version>
    ```
 
-3. `git diff --stat` must show `package.json` and `package-lock.json` (before any adaptation of step 5) and about five changed lines: the version in `devDependencies`, the same in the lockfile's root entry, and `version`, `resolved` and `integrity` of the library's own entry. The library's own lockfile entry can also change its `engines` or `hasInstallScript` when the new release changes them (the pin to 5.0.0-50 dropped `hasInstallScript` and raised `engines.node` to `>=22.12`). Anything more (another package moved, a different registry URL) means something is wrong: stop and look.
+3. `git diff --stat` of the pin commit must show `package.json` and `package-lock.json` and about five changed lines: the version in `devDependencies`, the same in the lockfile's root entry, and `version`, `resolved` and `integrity` of the library's own entry. The library's own lockfile entry can also change its `engines` or `hasInstallScript` when the new release changes them (the pin to 5.0.0-50 dropped `hasInstallScript` and raised `engines.node` to `>=22.12`). Anything more (another package moved, a different registry URL) means something is wrong: stop and look.
 4. **The lockfile integrity is the registry's.** The `integrity` line in `package-lock.json` must equal `npm view @rockcarver/frodo-lib@<version> dist.integrity`.
 5. Run the checks:
 
    ```console
    npx tsc --noEmit
    npm run check
+   npm run test:only -- test/unit/ErrorCodeHints.test.js --ci
+   npm run test:only -- test/unit --ci
    ```
 
-   A pin alone should pass both, and the unit tests that CI runs. If it does not, find out which library change broke it.
+   The third line is the guard test of the hints, the fourth the whole unit suite, where the other guard tests live; CI runs the whole test suite for a pin. A pin alone should pass all four. If one fails, find out which library change broke it.
 
-   - **One adaptation goes into the pin pull request: the one that something the CLI is typed by forces, and that cannot land first.** The new library adds an error code, and `ERROR_CODE_HINTS` in `src/utils/terminal/ErrorCodeHints.ts` is typed by the library's codes, so `tsc` fails (TS2741) and so does the test that wants one hint line for every code (`test/unit/ErrorCodeHints.test.js`, test 1). The same holds for a new type or any list that a guard test compares with the library's. Such an adaptation cannot come before the pin, because it would not compile against the old library. Make the smallest change that makes `npx tsc --noEmit` and that test pass, and put it in the same pull request as a third file. For a new error code that is one hint line in the style of its neighbours: one line of advice, and it names no option, command or environment variable that does not exist.
-   - **Everything else that breaks stays out of the pin pull request.** A changed behaviour, an output that differs, a snapshot or recording, a test that needs more than the adaptation above: do not fix it here. Say which it is and report it, so that it gets a pull request of its own.
+   - **An adaptation may go into the pin pull request when it is the smallest change that makes the type check or a guard test of the new library pass again, cannot land before the pin (it would not compile against the old library), and changes no behaviour and no output for today's data.** Put each in a commit of its own after the pin commit. Two shapes have happened:
+     - **A typed table gets one entry for each new item of the library.** When the new library adds an error code, `ERROR_CODE_HINTS` in `src/utils/terminal/ErrorCodeHints.ts` is typed by the library's codes: `tsc` fails (TS2741) and so does the test "there is a hint for every code of the library, and for no other". The adaptation is one hint line for each new code, in the style of its neighbours: one line of advice that names no option, command or environment variable that does not exist (the same test file checks that). The pin to 5.0.0-81 (https://github.com/rockcarver/frodo-cli/pull/1741) was this. So was the part of the pin to 5.0.0-79 (https://github.com/rockcarver/frodo-cli/pull/1724) for a new access area: one entry in `src/utils/AccessCommandAreas.ts` and the row of `docs/BROWSER_LOGIN.md` that its guard test reads.
+     - **A call site follows a type that the library changed.** The same pin to 5.0.0-79 made the mitigation of a finding a list of plans, and `src/ops/SecurityOps.ts` had to read the plan of level 1, with the lines that `security describe` printed before.
+   - **Everything else stays out of the pin pull request and is reported.** A behaviour or an output that differs, a snapshot or a recording, the entry of `MIGRATION.md` for what the library now does, a test that needs more than the adaptation: do not add it. If the pin is red without it, stop and say so; the maintainer decides whether it goes into this pull request or waits for one of its own (the pins to 5.0.0-67, 5.0.0-79 and 5.0.0-80 carried such changes together with the pin).
+   - If the pin commit does not compile alone, say in the body that the pull request is meant to be squash-merged, as the pin to 5.0.0-79 did.
 
 6. `npm ci` (npm 12) must not name `@rockcarver/frodo-lib` in its "install scripts blocked" warning. If it does, the library has an install script again: say so and do not add an `allowScripts` key without a maintainer.
 
@@ -52,7 +57,7 @@ This pull request changes two files, `package.json` and `package-lock.json`. The
 
 - **Title:** `fix(deps): bump frodo-lib to <version>`. The title feeds the generated changelog. Do not edit `CHANGELOG.md`.
 - **Label:** `no-auto-processing`.
-- **Body:** which library release it pins, with the link; what the release brings and which open CLI pull requests need it (full links to the library pull requests); which files change (normally only `package.json` and `package-lock.json`; if step 5 added a third, why it exists, what fails without it, and the full link to the library pull request that caused it); that the lockfile integrity was checked against `npm view`; that `tsc` and `npm run check` pass. End it the way your other pull request bodies end.
+- **Body:** which library release it pins, with the link; what the release brings and which open CLI pull requests need it (full links to the library pull requests); that the pin commit changes only `package.json` and `package-lock.json`; for each commit after it, which library change forced it, what fails without it (the `tsc` error or the guard test) and the full link to the library pull request that caused it; that the lockfile integrity was checked against `npm view`; that `tsc`, `npm run check`, the guard test and the `test/unit` suite pass. End it the way your other pull request bodies end.
 - Wait for the checks. Report the link and the state. The maintainer merges, or tells you to.
 
 ## After the merge
