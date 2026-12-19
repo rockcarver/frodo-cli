@@ -37,8 +37,8 @@ describe('printDocument', () => {
     logged = [];
     errors = [];
     saved = {
-      isTTY: process.stdout.isTTY,
-      columns: process.stdout.columns,
+      isTTY: Object.getOwnPropertyDescriptor(process.stdout, 'isTTY'),
+      columns: Object.getOwnPropertyDescriptor(process.stdout, 'columns'),
       outputFile: state.getOutputFile(),
     };
     jest.spyOn(console, 'log').mockImplementation((text) => {
@@ -51,7 +51,13 @@ describe('printDocument', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
-    setTerminal(saved.isTTY, saved.columns);
+    // Put each flag back as it was, or take it away again when stdout had none:
+    // assigning the old value would leave an own property behind for every later
+    // test file in the same Jest worker.
+    for (const key of ['isTTY', 'columns']) {
+      if (saved[key]) Object.defineProperty(process.stdout, key, saved[key]);
+      else delete process.stdout[key];
+    }
     state.setOutputFile(saved.outputFile);
   });
 

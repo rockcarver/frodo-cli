@@ -117,7 +117,7 @@ const mitigationTitles = (text) =>
  */
 const asTerminal = async (columns, run) => {
   const saved = {
-    isTTY: process.stdout.isTTY,
+    isTTY: Object.getOwnPropertyDescriptor(process.stdout, 'isTTY'),
     columns: Object.getOwnPropertyDescriptor(process.stdout, 'columns'),
   };
   process.stdout.isTTY = columns !== undefined;
@@ -131,7 +131,9 @@ const asTerminal = async (columns, run) => {
   try {
     return await run();
   } finally {
-    process.stdout.isTTY = saved.isTTY;
+    if (saved.isTTY)
+      Object.defineProperty(process.stdout, 'isTTY', saved.isTTY);
+    else delete process.stdout.isTTY;
     if (saved.columns)
       Object.defineProperty(process.stdout, 'columns', saved.columns);
     else delete process.stdout.columns;
@@ -2912,7 +2914,7 @@ describe('what describe prints keeps its promises', () => {
   ) => {
     clear();
     const saved = {
-      isTTY: process.stderr.isTTY,
+      isTTY: Object.getOwnPropertyDescriptor(process.stderr, 'isTTY'),
       columns: Object.getOwnPropertyDescriptor(process.stderr, 'columns'),
     };
     // the scan draws a spinner on a terminal: stderr is one only from the moment the document is printed
@@ -2928,7 +2930,9 @@ describe('what describe prints keeps its promises', () => {
     try {
       await expect(describeSecurityFinding(given)).resolves.toBe(true);
     } finally {
-      process.stderr.isTTY = saved.isTTY;
+      if (saved.isTTY)
+        Object.defineProperty(process.stderr, 'isTTY', saved.isTTY);
+      else delete process.stderr.isTTY;
       if (saved.columns)
         Object.defineProperty(process.stderr, 'columns', saved.columns);
       else delete process.stderr.columns;
