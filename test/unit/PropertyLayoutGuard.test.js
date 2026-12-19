@@ -261,6 +261,7 @@ describe('the old property helpers of Console.ts', () => {
       'const xcreateObjectTable = 2;',
       'obj.other.getTableRowsFromArrays();',
       "obj['getTableRowsFromArrays']();",
+      "'createObjectTable'[0];",
     ].join('\n');
     expect(problemsOfSynthetic({ 'src/ops/Quiet.ts': quiet })).toEqual([]);
     expect(

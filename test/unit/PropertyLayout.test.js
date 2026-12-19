@@ -768,8 +768,11 @@ describe('hostile input', () => {
     ).toBe('a│{"b": [{"c": "x,y"}, "p:q"]}');
     // an escaped quote does not end the string
     expect(
-      renderProperties({ a: { b: 'say "hi", ok: yes' } }, { maxDepth: 0 })
-    ).toBe('a│{"b": "say \\"hi\\", ok: yes"}');
+      renderProperties(
+        { a: { b: 'say "hi, there": ok, yes' } },
+        { maxDepth: 0 }
+      )
+    ).toBe('a│{"b": "say \\"hi, there\\": ok, yes"}');
   });
 
   it('survives a nesting of a hundred thousand levels, in objects and in arrays', () => {
@@ -1196,11 +1199,18 @@ describe('edges of the document', () => {
       renderDocument([{ heading: '   ' }, { section: 'S', rows: { a: 1 } }])
     ).toBe('S\na│1');
     expect(renderProperties({ k: 'x\n' })).toBe('k│x');
+    expect(renderProperties({ k: '   ' })).toBe('k│');
+    expect(renderProperties({ k: ' \n \n' }, { width: 40 })).toBe('k│');
     expect(renderProperties({ k: 'x\n\n  \n' }, { width: 40 })).toBe('k│x');
     expect(renderProperties({ k: 'x\n\ny' })).toBe('k│x\n │\n │y');
     expect(renderDocument([{ section: 'L', items: ['a\n', 'b'] }])).toBe(
       'L\n  a\n  b'
     );
+    // an item of nothing but blanks is no item
+    expect(
+      renderDocument([{ section: 'L', items: ['a', ' ', '\n', '  \n ', 'b'] }])
+    ).toBe('L\n  a\n  b');
+    expect(renderDocument([{ section: 'L', items: [' ', '\n'] }])).toBe('');
   });
 
   it('keeps a label column of at least 12 and a value column of at least 10 columns, so that a row is never narrower than that', () => {

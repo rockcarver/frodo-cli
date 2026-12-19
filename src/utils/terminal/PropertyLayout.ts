@@ -359,8 +359,8 @@ function spaceJson(json: string): string {
   for (let i = 0; i < json.length; i += 1) {
     const code = json.charCodeAt(i);
     if (inString) {
-      if (code === 92)
-        i += 1; // a backslash: the next character is escaped
+      // a backslash escapes the next character, a quote ends the string
+      if (code === 92) i += 1;
       else if (code === 34) inString = false;
     } else if (code === 34) {
       inString = true;
@@ -661,7 +661,8 @@ function prepare(parts: unknown, context: Context): Prepared[] {
           .filter(([, item]) => !isEmptyValue(item))
           .map(([, item]) =>
             item === UNREADABLE ? [CANNOT_BE_SHOWN] : valueLines(item)
-          );
+          )
+          .filter((lines) => lines.some((line) => line.trim() !== ''));
         if (found.length > 0)
           prepared.push({ sort: 'section', title, items: found });
       }
