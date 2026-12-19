@@ -249,7 +249,7 @@ describe('the module', () => {
       ...source.matchAll(/^import [^;]*? from '([^']+)';$/gm),
     ].map(([, specifier]) => specifier);
 
-    expect(specifiers).toEqual(['node:util', './ErrorCause']);
+    expect(specifiers).toEqual(['node:util', '../advice/ErrorCause']);
     expect(source).not.toMatch(/^import '/m);
     expect(source).not.toMatch(/^export [^;]*? from /m);
     expect(source).not.toMatch(/\brequire\(|\bimport\(/);
