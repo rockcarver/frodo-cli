@@ -68,6 +68,7 @@ export const ERROR_CODE_HINTS: Record<FrodoErrorCode, string> = {
   OPERATION_NOT_AVAILABLE: `PingOne Advanced Identity Cloud does not offer this operation in this realm, for example SAML2 providers, agents or OAuth2 clients in the root realm. The realm is not empty and your credential is not at fault: choose another realm, or leave this type out.`,
   ESV_PLACEHOLDER_UNRESOLVED: ESV_PLACEHOLDER_UNRESOLVED_MCP_HINT,
   ESV_PLACEHOLDER_UNVERIFIED: ESV_PLACEHOLDER_UNVERIFIED_MCP_HINT,
+  NODE_VERSION_INVALID: `The node type version is not a version, and nothing was sent. Give it as two or three numbers joined by dots, such as 2.0 (at most 12 characters), or leave it out, or give latest, to use the default version.`,
 };
 
 /** How deep to look through the errors that wrap errors. */
