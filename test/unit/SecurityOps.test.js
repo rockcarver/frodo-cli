@@ -4648,7 +4648,8 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
       versions: { lib: RUNTIME_LIB },
     });
     expect(loaded.checks.length).toBeGreaterThanOrEqual(22);
-    let longKeys = 0;
+    // each key longer than a label can be, once for the check it belongs to (not once for each width)
+    const longKeys = new Set();
     for (const check of loaded.checks) {
       const data =
         DATA[check.id] ??
@@ -4670,12 +4671,28 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
           expect([check.id, columns, key, out.includes(key)].join(' ')).toBe(
             [check.id, columns, key, true].join(' ')
           );
-          if (key.length > 16) longKeys += 1;
+          if (key.length > 16) longKeys.add(`${check.id} ${key}`);
         }
       }
     }
-    // the six checks of the catalogue whose evidence keys are longer than a label can be
-    expect(longKeys).toBeGreaterThanOrEqual(6 * 6);
+    // the real keys of the catalogue of the pinned library (5.0.0-80) that are longer than a label can be: 10 keys of 9
+    // checks, up to 50 characters. MIGRATION.md and the description of the pull request say "9 of the 22": when the
+    // library moves and these numbers change, they change with them.
+    expect([...longKeys].sort()).toEqual([
+      'authn.demo-key-alias security.keyAlias',
+      'authn.lockout-disabled accountlockout.loginFailureCount',
+      'authn.lockout-disabled accountlockout.loginFailureLockoutMode',
+      'authn.tree-cookie-not-httponly trees.authenticationTreeCookieHttpOnly',
+      'journey.gate-outcome-reaches-success denyReachesSuccess',
+      'oauth2.client.idtoken-not-encrypted signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
+      'oauth2.client.implicit-grant advancedOAuth2ClientConfig.grantTypes',
+      'oauth2.client.password-grant advancedOAuth2ClientConfig.grantTypes',
+      'oauth2.pkce-not-enforced advancedOAuth2Config.codeVerifierEnforced',
+      'password.min-length minPasswordLength',
+    ]);
+    expect(
+      new Set([...longKeys].map((entry) => entry.split(' ')[0])).size
+    ).toBe(9);
   });
 });
 
@@ -4733,6 +4750,32 @@ describe('the evidence, the steps, the guides and the check of a description', (
     );
     expect(out.split('\n')[2].indexOf('│')).toBe(14);
     expect(out).not.toMatch(/\u001b/);
+  });
+
+  test('a key with a line break is one line in the list form, written out, and cannot start a line of its own', async () => {
+    // the layout splits a text at a line break before it writes it out, so the key must be written out first
+    const key = 'key\u001b[31m\nforged│Check';
+    const out = await describeWith(evidenceOf({ [key]: 'x' }), 80);
+    expect(sectionOf(out, 'Evidence')).toBe(
+      '  key\\x1b[31m\\x0aforged│Check\n    x'
+    );
+    // the forged part is not a line of its own, at the indentation of a value or at the left edge
+    expect(out.split('\n').filter((line) => line.includes('forged'))).toEqual([
+      '  key\\x1b[31m\\x0aforged│Check',
+    ]);
+    expect(out).not.toMatch(/[\u001b\n]forged/);
+  });
+
+  test('the limit of a label is a width in columns, not a number of characters: eight wide characters are rows, nine are a list', async () => {
+    // each of these characters is two columns wide: 8 of them are 16 columns, 9 are 18
+    const eight = '日本語日本語日本';
+    const nine = `${eight}語`;
+    const asRows = await describeWith(evidenceOf({ [eight]: 'x' }), 80);
+    expect(sectionOf(asRows, 'Evidence')).toBe(`${eight}│x`);
+    expect(asRows.split('\n')[2].indexOf('│')).toBe(16);
+    const asList = await describeWith(evidenceOf({ [nine]: 'x' }), 80);
+    expect(sectionOf(asList, 'Evidence')).toBe(`  ${nine}\n    x`);
+    expect(asList.split('\n')[2].indexOf('│')).toBe(14);
   });
 
   test('a list of evidence shows every sort of value, in the order of the library, as the rows show it', async () => {

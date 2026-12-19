@@ -1409,6 +1409,27 @@ describe('colour', () => {
     ]);
   });
 
+  it('does not give paint.value an empty line of an item or of a row, whatever its place', () => {
+    const value = jest.fn((line) => `<${line}>`);
+    renderDocument(
+      [
+        { block: { a: 'first\n\nlast' } },
+        { section: 'L', items: ['first\n\nlast', '\nsecond', 'x\n'] },
+      ],
+      { paint: { value } }
+    );
+    // the lines of the texts above, in order, without one empty line
+    expect(value.mock.calls.map(([line]) => line)).toEqual([
+      'first',
+      'last',
+      'first',
+      'last',
+      'second',
+      'x',
+    ]);
+    expect(value.mock.calls.filter(([line]) => line === '')).toEqual([]);
+  });
+
   it('gives paint.value the text as the layout wraps it, and paints each line of a wrapped value by itself', () => {
     const value = (line) => `${ESC}[31m${line}${ESC}[39m`;
     const out = renderProperties(

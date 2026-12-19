@@ -1075,6 +1075,11 @@ function riskText(risk: SecurityRisk, overriddenBy?: string): string {
  * paints labels, bar, heading and section titles itself): the word of the risk, as `scan` paints it, on the first line
  * of the `Risk` row only, and the note about a custom layer stays plain; and the URL of a guide, as `scan --references`
  * paints it. What a tenant says never reaches this as a colour: the layout has written it out as text already.
+ *
+ * The hook is given the label of a row, not the section it is in, so an evidence row whose key is `Risk` is painted like
+ * the real `Risk` row (and one whose key is `Guides` and whose value is a URL like a guide). This is accepted: it is a
+ * colour and nothing else (no text changes, the layout has written the value out already), and no bundled check has
+ * such a key.
  */
 function describePaint(risk: SecurityRisk): Paint['value'] {
   const word = risk.toUpperCase();
