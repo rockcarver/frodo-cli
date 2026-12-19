@@ -62,7 +62,10 @@ function sourceFiles() {
 /**
  * Whether a node names a helper: an identifier, or a string that is used as a
  * name (`C['createObjectTable']`, `const { 'createObjectTable': t } = C`,
- * `import { 'createObjectTable' as t }`). A string anywhere else is only text.
+ * `const { ['createObjectTable']: t } = C`, `import { 'createObjectTable' as t }`,
+ * `export { 'createObjectTable' as t } from 'x'`). A string anywhere else is only
+ * text: a default value (`const { a = 'createObjectTable' } = C`) and the name
+ * that something is exported as (`export { y as 'createObjectTable' }`) use no helper.
  */
 function namesAHelper(node) {
   if (ts.isIdentifier(node)) return OLD_HELPERS.includes(node.text);
@@ -70,17 +73,32 @@ function namesAHelper(node) {
     return false;
   }
   const parent = node.parent;
-  return (
-    (ts.isElementAccessExpression(parent) &&
-      parent.argumentExpression === node) ||
-    ts.isBindingElement(parent) ||
-    ts.isImportSpecifier(parent) ||
-    ts.isExportSpecifier(parent)
-  );
+  if (ts.isElementAccessExpression(parent)) {
+    return parent.argumentExpression === node;
+  }
+  // `{ [expression]: name }` of a destructuring is the property that is read
+  if (ts.isComputedPropertyName(parent)) {
+    return (
+      ts.isBindingElement(parent.parent) &&
+      parent.parent.propertyName === parent
+    );
+  }
+  if (ts.isBindingElement(parent) || ts.isImportSpecifier(parent)) {
+    return parent.propertyName === node;
+  }
+  if (ts.isExportSpecifier(parent)) {
+    // `export { 'x' as y }` reads x; `export { 'x' }` too; in `export { y as 'x' }` the string is the new name
+    return parent.propertyName === node || parent.propertyName === undefined;
+  }
+  return false;
 }
 
-/** The old helpers that the names in a source text use, in the order of first use. */
-function helpersUsedBy(text) {
+/**
+ * The old helpers that the names in a source text use, in the order of first
+ * use. The file name says how to read the text: `.tsx` and `.jsx` have markup,
+ * where the words between tags are text and not names.
+ */
+function helpersUsedBy(text, file = 'file.ts') {
   // a cheap look first: the parser only reads the few files that name a helper
   if (!OLD_HELPERS.some((helper) => text.includes(helper))) return [];
   const used = [];
@@ -88,7 +106,7 @@ function helpersUsedBy(text) {
     if (namesAHelper(node) && !used.includes(node.text)) used.push(node.text);
     ts.forEachChild(node, visit);
   };
-  visit(ts.createSourceFile('file.ts', text, ts.ScriptTarget.Latest, true));
+  visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true));
   return used;
 }
 
@@ -101,7 +119,7 @@ function problemsOf(
   const users = new Set();
   for (const [file, text] of Object.entries(files)) {
     if (file === DEFINITION) continue;
-    const used = helpersUsedBy(text);
+    const used = helpersUsedBy(text, file);
     if (used.length === 0) continue;
     users.add(file);
     if (!legacy.includes(file)) {
@@ -214,6 +232,49 @@ describe('the old property helpers of Console.ts', () => {
       expect(problems).toHaveLength(1);
       expect(problems[0]).toContain(`${file} uses`);
     }
+  });
+
+  it('fail a helper that is named by a computed string key of a destructuring', () => {
+    const computed = {
+      'src/ops/A.ts': "const { ['createObjectTable']: t } = C;\n",
+      'src/ops/B.ts': 'const { [`createKeyValueTable`]: t } = C;\n',
+      'src/ops/C.ts': "function f({ ['getTableRowsFromArray']: t }) {}\n",
+    };
+    for (const [file, text] of Object.entries(computed)) {
+      const problems = problemsOfSynthetic({ [file]: text });
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain(`${file} uses`);
+    }
+  });
+
+  it('do not fail a string that is a default value, the name that something is exported as, or the key of an object that is made', () => {
+    const quiet = [
+      "const { a = 'createObjectTable' } = C;",
+      "const [b = 'createKeyValueTable'] = C;",
+      "function f({ c = 'getTableRowsFromArray' }) {}",
+      "const y = 1; export { y as 'createObjectTable' };",
+      "const made = { ['createKeyValueTable']: 1, 'getTableRowsFromArray': 2 };",
+      "class K { ['createObjectTable']() {} }",
+    ].join('\n');
+    expect(problemsOfSynthetic({ 'src/ops/Quiet.ts': quiet })).toEqual([]);
+    // a name that is read from a module is still a use
+    expect(
+      problemsOfSynthetic({
+        'src/ops/Reexport.ts': "export { 'createObjectTable' } from 'x';\n",
+      })
+    ).toHaveLength(1);
+  });
+
+  it('read the words between the tags of a .tsx or .jsx file as text, and still see a call inside them', () => {
+    const markup = 'export const view = <div>createObjectTable</div>;\n';
+    expect(problemsOfSynthetic({ 'src/ui/View.tsx': markup })).toEqual([]);
+    expect(problemsOfSynthetic({ 'src/ui/View.jsx': markup })).toEqual([]);
+    expect(
+      problemsOfSynthetic({
+        'src/ui/Real.tsx':
+          'export const view = <div>{createObjectTable({})}</div>;\n',
+      })
+    ).toHaveLength(1);
   });
 
   it('read a .mts, .cts, .tsx, .jsx, .mjs and .cjs file as source, and no other file', () => {

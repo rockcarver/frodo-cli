@@ -43,6 +43,7 @@ import {
 import {
   displayWidth,
   neutralise,
+  wrapToWidth,
   type DocumentPart,
   type Paint,
 } from '../utils/terminal/PropertyLayout';
@@ -1073,13 +1074,17 @@ function riskText(risk: SecurityRisk, overriddenBy?: string): string {
 /**
  * The colours that `describe` asks of the layout for the lines of a value, after it has laid the text out (the layout
  * paints labels, bar, heading and section titles itself): the word of the risk, as `scan` paints it, on the first line
- * of the `Risk` row only, and the note about a custom layer stays plain; and the URL of a guide, as `scan --references`
- * paints it. What a tenant says never reaches this as a colour: the layout has written it out as text already.
+ * of the `Risk` row only, and the note about a custom layer stays plain; the URL of a guide, as `scan --references`
+ * paints it; and the key of an evidence entry in the list form, which is the first line of its item, with the colour
+ * that the layout gives a label. What a tenant says never reaches this as a colour: the layout has written it out as
+ * text already.
  *
- * The hook is given the label of a row, not the section it is in, so an evidence row whose key is `Risk` is painted like
- * the real `Risk` row (and one whose key is `Guides` and whose value is a URL like a guide). This is accepted: it is a
- * colour and nothing else (no text changes, the layout has written the value out already), and no bundled check has
- * such a key.
+ * The hook is given the label of a row (the title of the section for the items of a section), not the section itself,
+ * so an evidence row whose key is `Risk` is painted like the real `Risk` row, one whose key is `Guides` and whose value
+ * is a URL like a guide, and one whose key is `Evidence` gets the colour of a key on its first line. This is accepted:
+ * it is a colour and nothing else (no text changes, the layout has written the value out already), and no bundled check
+ * has such a key. A key so long that it wraps (on a terminal narrower than the key) has the colour on its first line
+ * only: the hook cannot tell the other lines of the key from the lines of the value.
  */
 function describePaint(risk: SecurityRisk): Paint['value'] {
   const word = risk.toUpperCase();
@@ -1088,6 +1093,7 @@ function describePaint(risk: SecurityRisk): Paint['value'] {
       return index === 0 && (line === word || line.startsWith(`${word} (`))
         ? `${formatRisk(risk, word)}${line.slice(word.length)}`
         : line;
+    if (label === 'Evidence') return index === 0 ? c.heading(line) : line;
     return label === 'Guides' && /^https?:\/\/\S+$/.test(line)
       ? c.command(line)
       : line;
@@ -1195,6 +1201,9 @@ function guidesSection(
  */
 const EVIDENCE_LABEL_LIMIT = 16;
 
+/** What a value that cannot be written as text is shown as: the layout says the same for a getter that throws. */
+const CANNOT_BE_SHOWN = '[cannot be shown]';
+
 /**
  * The value of one evidence entry as lines of text (an empty value has none): what the layout shows on a row. What
  * the library describes is a copy of plain data (a function, a getter or a revoked proxy never gets here), but a
@@ -1211,27 +1220,83 @@ function evidenceLines(value: unknown): string[] {
       value.every((item) => item === null || typeof item !== 'object')
     )
       return value.map((item) => (item === null ? '' : String(item)));
-    return [spacedJson(value) ?? '[cannot be shown]'];
+    return [spacedJson(value) ?? CANNOT_BE_SHOWN];
   } catch {
-    return ['[cannot be shown]'];
+    return [CANNOT_BE_SHOWN];
+  }
+}
+
+/**
+ * An evidence key as it is written: the control characters written out as the layout writes them, the spaces at its
+ * start written as `\x20` (a key that starts with spaces would print at the indentation of a value, or of a nested
+ * row), and a key of nothing as `""`, so that it is a key and not a gap.
+ */
+function evidenceKey(key: string): string {
+  const written = neutralise(key).replace(/^ +/, (spaces) =>
+    '\\x20'.repeat(spaces.length)
+  );
+  return written === '' ? '""' : written;
+}
+
+/** Whether an item of a list of evidence has no text: it prints as an empty line. */
+const hasNoText = (item: unknown): boolean =>
+  item === undefined ||
+  item === null ||
+  (typeof item === 'string' && item.trim() === '');
+
+/**
+ * A list without the items at its end that have no text. The layout drops the blank lines at the end of a value, so
+ * the list form cannot show them: the rows form leaves them out too, and both forms say the same.
+ */
+function withoutTrailingEmpty(value: unknown): unknown {
+  try {
+    if (!Array.isArray(value)) return value;
+    let end = value.length;
+    while (end > 0 && hasNoText(value[end - 1])) end -= 1;
+    return end === value.length ? value : value.slice(0, end);
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * The entries of the evidence, in the order of the library, as the two forms of the section show them: the key as it is
+ * written and the value that is read once, in one place, for both forms. A value that cannot be read (a getter that
+ * throws) is `[cannot be shown]` in both.
+ */
+function evidenceEntries(
+  evidence: SecurityFinding['evidence']
+): Array<[string, unknown]> {
+  try {
+    return Object.keys(evidence).map((key): [string, unknown] => {
+      try {
+        return [evidenceKey(key), withoutTrailingEmpty(evidence[key])];
+      } catch {
+        return [evidenceKey(key), CANNOT_BE_SHOWN];
+      }
+    });
+  } catch {
+    // an object that cannot be read has no keys: nothing is shown for it
+    return [];
   }
 }
 
 /** The evidence of a finding: rows with the rest of the document, or a list when a key is too long for a label. */
 function evidenceSection(evidence: SecurityFinding['evidence']): DocumentPart {
-  let keys: string[] = [];
-  try {
-    keys = Object.keys(evidence);
-  } catch {
-    // an object that cannot be read has no keys: the layout shows what it can
-  }
-  const written = keys.map((key) => neutralise(key));
-  if (!written.some((key) => displayWidth(key) > EVIDENCE_LABEL_LIMIT))
+  // what is no object (the library gives none) is left to the layout, which shows nothing for a scalar
+  if (
+    typeof evidence !== 'object' ||
+    evidence === null ||
+    Array.isArray(evidence)
+  )
     return { section: 'Evidence', rows: evidence };
+  const entries = evidenceEntries(evidence);
+  if (!entries.some(([key]) => displayWidth(key) > EVIDENCE_LABEL_LIMIT))
+    return { section: 'Evidence', rows: entries };
   return {
     section: 'Evidence',
-    items: keys.map((key, index) =>
-      [written[index], ...evidenceLines(evidence[key])].join('\n')
+    items: entries.map(([key, value]) =>
+      [key, ...evidenceLines(value)].join('\n')
     ),
   };
 }
@@ -1319,7 +1384,12 @@ function printDescription(
     maxDepth: 0,
     paint: { value: describePaint(risk) },
   });
-  for (const warning of warnings) printMessage(warning, 'warn');
+  // stderr is a terminal of its own width, which is not the width of stdout: a warning is broken at its spaces there, as
+  // the document is, and written whole when stderr is a file or a pipe
+  const columns = process.stderr.isTTY ? process.stderr.columns : undefined;
+  for (const warning of warnings)
+    for (const line of wrapToWidth(warning, columns))
+      printMessage(line, 'warn');
 }
 
 /**

@@ -201,6 +201,25 @@ describe('with colour on', () => {
       expect(line.endsWith(value(line))).toBe(true);
   });
 
+  test('the keys of the list form of the evidence have the colour of a label, and their values are plain', async () => {
+    const key = 'a.key.that.is.longer.than.sixteen';
+    await describeChanged(() => ({
+      evidence: { [key]: 'value one', other: ['x', 'y'] },
+    }));
+    const lines = stdout().split('\n');
+    const at = lines.findIndex((line) => strip(line) === 'Evidence');
+    expect(at).toBeGreaterThan(0);
+    expect(lines.slice(at + 1, at + 6)).toEqual([
+      `  ${c.heading(key)}`,
+      '    value one',
+      `  ${c.heading('other')}`,
+      '    x',
+      '    y',
+    ]);
+    // the colour is the one that the layout gives the label of a row
+    expect(lines[at + 1]).toMatch(new RegExp(`^  ${codes}${key}${codes}$`));
+  });
+
   test('a document without a hook for the values has them plain, with colour on', async () => {
     const { renderDocument } =
       await import('../../src/utils/terminal/PropertyLayout.ts');

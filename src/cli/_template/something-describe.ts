@@ -63,7 +63,10 @@ export default function setup() {
           // or an id, so one that does not fit runs past the edge.
           // For --json add .addOption(new Option('--json', 'Output in JSON
           // format.')) above (see src/cli/idm/idm-remote-proxy-describe.ts)
-          // and print the library's object with printMessage(thing, 'data').
+          // and print the library's object as text, with
+          // printMessage(JSON.stringify(thing, null, 2), 'data'): an object
+          // given to printMessage itself is dumped as a JavaScript value, not
+          // written as JSON.
         } else {
           process.exitCode = 1;
         }

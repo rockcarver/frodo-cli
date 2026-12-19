@@ -5,6 +5,7 @@ import {
   partsOfObject,
   renderDocument,
   renderProperties,
+  wrapToWidth,
 } from '../../src/utils/terminal/PropertyLayout';
 import {
   EXPECTED,
@@ -1183,17 +1184,33 @@ describe('edges of the document', () => {
     ).toBe('undefined');
   });
 
-  it('keeps the label column at least twelve wide, however narrow the terminal', () => {
+  it('keeps the label column at least fourteen wide, however narrow the terminal', () => {
     const out = renderProperties(
-      { 'twelve chars': 'v', 'a longer label': 'w' },
+      { 'fourteen chars': 'v', 'a longer label too': 'w' },
       { width: 20 }
     );
     expect(new Set(lines(out).map((line) => line.indexOf('│')))).toEqual(
-      new Set([12])
+      new Set([14])
     );
     expect(out).toBe(
-      ['twelve chars│v', 'a longer    │w', 'label       │'].join('\n')
+      ['fourteen chars│v', 'a longer label│w', 'too           │'].join('\n')
     );
+  });
+
+  it('cuts no word of the labels that the commands have today, at 20 and 30 columns: Configuration and Preconditions are 13 characters', () => {
+    for (const width of [20, 30]) {
+      const out = renderProperties(
+        { 'Configuration source': 'oauth2-clients', Preconditions: 'confirm' },
+        { width }
+      );
+      expect(out).toBe(
+        [
+          'Configuration │oauth2-clients',
+          'source        │',
+          'Preconditions │confirm',
+        ].join('\n')
+      );
+    }
   });
 
   it('leaves room for a readable label at the deepest level of a nesting', () => {
@@ -1251,20 +1268,20 @@ describe('edges of the document', () => {
     expect(renderDocument([{ section: 'L', items: [' ', '\n'] }])).toBe('');
   });
 
-  it('keeps a label column of at least 12 and a value column of at least 10 columns, so that a row is never narrower than that', () => {
+  it('keeps a label column of at least 14 and a value column of at least 10 columns, so that a row is never narrower than that', () => {
     expect(
-      renderProperties({ 'twelve chars': 'ab cd ef gh ij' }, { width: 20 })
-    ).toBe(['twelve chars│ab cd ef', '            │gh ij'].join('\n'));
+      renderProperties({ 'fourteen chars': 'ab cd ef gh ij' }, { width: 20 })
+    ).toBe(['fourteen chars│ab cd ef', '              │gh ij'].join('\n'));
     expect(
-      renderProperties({ 'twelve chars': 'ab cd ef gh ij' }, { width: 20 })
+      renderProperties({ 'fourteen chars': 'ab cd ef gh ij' }, { width: 20 })
     ).not.toContain('ab cd ef gh');
     // a line of exactly 10 columns fits the value column; of 11, it does not
     expect(
-      renderProperties({ 'twelve chars': 'abcd efghi jk' }, { width: 20 })
-    ).toBe(['twelve chars│abcd efghi', '            │jk'].join('\n'));
+      renderProperties({ 'fourteen chars': 'abcd efghi jk' }, { width: 20 })
+    ).toBe(['fourteen chars│abcd efghi', '              │jk'].join('\n'));
   });
 
-  it('prints the same text at every width from 1 to 24: the floors decide, nothing is lost, no line is wider than 12 + bar + 10', () => {
+  it('prints the same text at every width from 1 to 24: the floors decide, nothing is lost, no line is wider than 14 + bar + 10', () => {
     const pairs = { name: 'one two three', 'other label': 'four five' };
     const narrowest = renderProperties(pairs, { width: 1 });
     expect(narrowest).toBe(
@@ -1286,7 +1303,7 @@ describe('edges of the document', () => {
         { 'a long label of words': 'one two three four five six seven' },
         { width }
       );
-      expect(widest(out)).toBeLessThanOrEqual(12 + 1 + 10);
+      expect(widest(out)).toBeLessThanOrEqual(14 + 1 + 10);
       const values = lines(out).map((line) =>
         line.slice(line.indexOf('│') + 1)
       );
@@ -1761,5 +1778,112 @@ describe('the property: nothing a value says is lost', () => {
       );
       expect(overWide(out, width)).toEqual([]);
     }
+  });
+});
+
+describe('what the mutants of the second review showed that no test pinned', () => {
+  it('ends a string of the JSON at its quote when the string ends in an escaped backslash', () => {
+    // the JSON text is {"p":"end\\","q":1}: the second backslash escapes the first, so the quote after it ends the string
+    expect(renderProperties({ a: { p: 'end\\', q: 1 } }, { maxDepth: 0 })).toBe(
+      'a│{"p": "end\\\\", "q": 1}'
+    );
+    // a backslash and then a quote inside a string: the quote is escaped and does not end it
+    expect(
+      renderProperties({ a: { p: 'x\\"y, z', q: 1 } }, { maxDepth: 0 })
+    ).toBe('a│{"p": "x\\\\\\"y, z", "q": 1}');
+  });
+
+  it('leaves 8 columns of text for a label at the deepest level of a nesting, however narrow the terminal', () => {
+    let deep = { abcdefghijklmnop: 'v' };
+    for (let i = 0; i < 8; i += 1) deep = { g: deep };
+    const out = lines(renderProperties(deep, { width: 40 }));
+    // the deepest label starts at column 16; the 40% of 40 columns would end the column at 16, the 8 columns of text end it at 24
+    expect(out.slice(-2)).toEqual([
+      `${' '.repeat(16)}abcdefgh│v`,
+      `${' '.repeat(16)}ijklmnop│`,
+    ]);
+    expect(new Set(out.map((line) => line.indexOf('│')))).toEqual(
+      new Set([24])
+    );
+  });
+
+  it('reads a fractional maxDepth as its whole part', () => {
+    const value = { a: { b: { c: { d: 1 } } } };
+    expect(renderProperties(value, { maxDepth: 2.5 })).toBe(
+      renderProperties(value, { maxDepth: 2 })
+    );
+    expect(renderProperties(value, { maxDepth: 2.5 })).toBe(
+      ['a    │', '  b  │', '    c│{"d": 1}'].join('\n')
+    );
+  });
+
+  it('fits an item that is exactly as wide as its room, and wraps one that is a column wider', () => {
+    // width 30: a line is at most 29 columns, an item is indented by 2 and its continuation by 4, so its room is 25
+    const fits = `${'a'.repeat(12)} ${'b'.repeat(12)}`;
+    const wider = `${'a'.repeat(12)} ${'b'.repeat(13)}`;
+    expect(
+      renderDocument([{ section: 'L', items: [fits] }], { width: 30 })
+    ).toBe(`L\n  ${fits}`);
+    expect(
+      renderDocument([{ section: 'L', items: [wider] }], { width: 30 })
+    ).toBe(`L\n  ${'a'.repeat(12)}\n    ${'b'.repeat(13)}`);
+  });
+
+  it('keeps a blank item of a list in a row as an empty line, the last one too', () => {
+    expect(renderProperties({ b: ['\n', ' '] })).toBe('b│\n │');
+    expect(renderProperties({ b: [' '] })).toBe('b│');
+    expect(renderProperties({ b: [' ', 'x', ' '] })).toBe('b│\n │x\n │');
+  });
+});
+
+describe('wrapToWidth: a line of a message, broken the way the layout breaks a value', () => {
+  const url = `https://docs.example.org/${'x'.repeat(40)}`;
+
+  it('leaves every line as it is without a width, or with one that is no positive finite number', () => {
+    const text = `a line ${'word '.repeat(40)}end\nsecond line`;
+    for (const width of [undefined, 0, -5, NaN, Infinity, '80', null]) {
+      expect(wrapToWidth(text, width)).toEqual(text.split('\n'));
+    }
+  });
+
+  it('breaks at spaces so that no line is wider than the width minus one', () => {
+    const text = 'one two three four five six seven eight nine ten eleven';
+    const lines = wrapToWidth(text, 20);
+    expect(lines).toEqual([
+      'one two three four',
+      'five six seven',
+      'eight nine ten',
+      'eleven',
+    ]);
+    expect(Math.max(...lines.map((line) => line.length))).toBeLessThan(20);
+    expect(lines.join(' ')).toBe(text);
+  });
+
+  it('never cuts a word: a URL longer than the width stands on a line of its own', () => {
+    expect(wrapToWidth(`see ${url} now`, 30)).toEqual(['see', url, 'now']);
+  });
+
+  it('keeps the line breaks of the text and breaks each line on its own', () => {
+    expect(wrapToWidth('aaa bbb ccc\n\nddd eee', 8)).toEqual([
+      'aaa bbb',
+      'ccc',
+      '',
+      'ddd eee',
+    ]);
+  });
+
+  it('writes out control characters as the layout does, so that none reaches the terminal', () => {
+    expect(wrapToWidth('bad \u001b[31mred\u001b[0m text', 80)).toEqual([
+      'bad \\x1b[31mred\\x1b[0m text',
+    ]);
+  });
+
+  it('puts each word on a line of its own at a width of 1 or 2, and loops on none', () => {
+    expect(wrapToWidth('ab cd ef', 1)).toEqual(['ab', 'cd', 'ef']);
+    expect(wrapToWidth('ab cd ef', 2)).toEqual(['ab', 'cd', 'ef']);
+  });
+
+  it('returns the one empty line of an empty text', () => {
+    expect(wrapToWidth('', 40)).toEqual(['']);
   });
 });

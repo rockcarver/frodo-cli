@@ -210,6 +210,45 @@ describe('the label column with no width', () => {
   }
 });
 
+describe('the label column with an absurd width', () => {
+  // the width comes from the terminal or from a command author, never from a tenant, but a finite number is a width:
+  // a label column of 40% of it and every row padded to it was a string longer than a string can be
+  const object = () => {
+    const rows = { ['L'.repeat(1000000)]: 'v' };
+    for (let i = 0; i < 2000; i += 1) rows[`k${i}`] = i;
+    return rows;
+  };
+
+  it('never throws, for a width of a million or more, a label of a million characters and 2,000 rows', () => {
+    for (const width of [1e6, 1e7, 1e9, Number.MAX_SAFE_INTEGER, 1e300]) {
+      expect(() => renderProperties(object(), { width })).not.toThrow();
+    }
+  });
+
+  it('breaks the label at 200 columns, however wide the terminal is said to be', () => {
+    const out = renderProperties(object(), { width: 1e9 });
+    expect(lines(out)).toHaveLength(5000 + 2000);
+    expect(new Set(lines(out).map((line) => line.indexOf('│')))).toEqual(
+      new Set([200])
+    );
+    expect(lines(out)[0]).toBe(`${'L'.repeat(200)}│v`);
+  });
+
+  it('leaves the column at 40% of the width up to a width of 500, as it was', () => {
+    const label = 'x'.repeat(300);
+    for (const [width, column] of [
+      [100, 40],
+      [183, 73],
+      [500, 200],
+      [501, 200],
+      [5000, 200],
+    ]) {
+      const first = renderProperties({ [label]: 'v' }, { width }).split('\n')[0];
+      expect(first.indexOf('│')).toBe(column);
+    }
+  });
+});
+
 describe('the classes of hostile input that the layout covers', () => {
   it('never throws, whatever it is given: sizes, depth, sharing, labels, options', () => {
     const inputs = [
