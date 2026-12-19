@@ -26,7 +26,7 @@ export const NESTED = {
   location: 'hosted',
   roles: ['SP', 'IDP'],
   metadataUrl:
-    'https://openam-frodo-dev.forgeblocks.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha',
+    'https://openam-alpha-tenants.example.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha',
   serviceProvider: {
     assertionContent: {
       assertionTimeSkew: 300,
@@ -123,7 +123,7 @@ description│The hovercraft theme is used by the demo realm. It carries the log
 location           │hosted
 roles              │SP
                    │IDP
-metadataUrl        │https://openam-frodo-dev.forgeblocks.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
+metadataUrl        │https://openam-alpha-tenants.example.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
 notes              │
 
 serviceProvider
@@ -145,7 +145,7 @@ assertionProcessing│
 location             │hosted
 roles                │SP
                      │IDP
-metadataUrl          │https://openam-frodo-dev.forgeblocks.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
+metadataUrl          │https://openam-alpha-tenants.example.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
 notes                │
 
 serviceProvider      │
@@ -213,7 +213,7 @@ description│The hovercraft theme is used by the demo realm. It carries the log
 location           │hosted
 roles              │SP
                    │IDP
-metadataUrl        │https://openam-frodo-dev.forgeblocks.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
+metadataUrl        │https://openam-alpha-tenants.example.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
 notes              │
 
 serviceProvider
@@ -235,7 +235,7 @@ assertionProcessing│
 location             │hosted
 roles                │SP
                      │IDP
-metadataUrl          │https://openam-frodo-dev.forgeblocks.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
+metadataUrl          │https://openam-alpha-tenants.example.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
 notes                │
 
 serviceProvider      │
@@ -298,7 +298,7 @@ description│The hovercraft theme is used by the demo realm. It carries the log
 location           │hosted
 roles              │SP
                    │IDP
-metadataUrl        │https://openam-frodo-dev.forgeblocks.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
+metadataUrl        │https://openam-alpha-tenants.example.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
 notes              │
 
 serviceProvider
@@ -320,7 +320,7 @@ assertionProcessing│
 location             │hosted
 roles                │SP
                      │IDP
-metadataUrl          │https://openam-frodo-dev.forgeblocks.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
+metadataUrl          │https://openam-alpha-tenants.example.com/am/saml2/jsp/exportmetadata.jsp?entityid=iSPAzure&realm=%2Falpha
 notes                │
 
 serviceProvider      │

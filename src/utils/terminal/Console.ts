@@ -621,7 +621,7 @@ export function createTable(head) {
 /**
  * Create a new key/value table
  * @returns {any} an empty key/value table
- * @deprecated Print the properties with `printDocument` (parts: `PropertyLayout.ts`). Kept for the commands that still call it.
+ * @deprecated Use `printDocument`.
  */
 export function createKeyValueTable() {
   const table = new Table({
@@ -731,7 +731,8 @@ function addRows(object, depth, level, table, keyMap) {
  * @param {Object} object JSON object to create
  * @param {Object} keyMap optional JSON map to map raw config names to human readable names {'raw': 'readable'}
  * @returns {any} a table that can be printed to the console
- * @deprecated Print the object with `printDocument(partsOfObject(object))` (`PropertyLayout.ts`). Kept for the commands that still call it. The layout has no `keyMap` yet: the first command that needs one adds a `labels` option.
+ * The layout of `printDocument` has no `keyMap` equivalent yet: the first command that needs one adds a `labels` option.
+ * @deprecated Use `printDocument(partsOfObject(object))`.
  */
 export function createObjectTable(object, keyMap = {}) {
   const depth = getObjectDepth(object);
@@ -767,7 +768,7 @@ export function createObjectTable(object, keyMap = {}) {
  * @param table The table to push the rows to
  * @param rowName The name of the first row
  * @param array The array of data
- * @deprecated A list of scalars is one row of `printDocument`, one line per item. Kept for the commands that still call it.
+ * @deprecated Use `printDocument` (a list of scalars is one row, one line per item).
  */
 export function getTableRowsFromArray(
   table: TableType,
