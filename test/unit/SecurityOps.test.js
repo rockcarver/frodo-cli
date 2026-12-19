@@ -72,6 +72,72 @@ const options = () => ({
 const stdout = () => logSpy.mock.calls.map((call) => call[0]).join('\n');
 const stderr = () => errorSpy.mock.calls.map((call) => call[0]).join('\n');
 
+/**
+ * The rows of a printed document as `[label, lines of its value]`. A line with an empty label continues the row
+ * above it. The width of the label column is not part of what a test asks: it depends on every label of the document.
+ */
+const rowsOf = (text) => {
+  const rows = [];
+  for (const line of text.split('\n')) {
+    const bar = line.indexOf('│');
+    if (bar < 0) continue;
+    const label = line.slice(0, bar).trim();
+    const value = line.slice(bar + 1);
+    if (label === '' && rows.length > 0) rows[rows.length - 1][1].push(value);
+    else rows.push([label, [value]]);
+  }
+  return rows;
+};
+
+/** The value of the first row with this label, its lines joined with a space; undefined when there is no such row. */
+const valueOf = (text, label) =>
+  rowsOf(text)
+    .find(([name]) => name === label)?.[1]
+    .join(' ');
+
+/** The lines from a section title to the blank line that ends the section, as text; undefined when there is none. */
+const sectionOf = (text, title) => {
+  const lines = text.split('\n');
+  const start = lines.indexOf(title);
+  if (start < 0) return undefined;
+  const end = lines.indexOf('', start);
+  return lines.slice(start + 1, end < 0 ? lines.length : end).join('\n');
+};
+
+/** The rows of a section, as `rowsOf` gives them. */
+const sectionRows = (text, title) => rowsOf(sectionOf(text, title) ?? '');
+
+/** The titles of the sections of a printed document that are mitigations, in the order they are printed. */
+const mitigationTitles = (text) =>
+  text.split('\n').filter((line) => /^Mitigation( \(.*\))?$/.test(line));
+
+/**
+ * Runs a describe as a terminal of this width (a number) or as stdout that is not a terminal (undefined), and puts the
+ * terminal back. The layout wraps only for a terminal that says its width.
+ */
+const asTerminal = async (columns, run) => {
+  const saved = {
+    isTTY: process.stdout.isTTY,
+    columns: Object.getOwnPropertyDescriptor(process.stdout, 'columns'),
+  };
+  process.stdout.isTTY = columns !== undefined;
+  if (columns === undefined) delete process.stdout.columns;
+  else
+    Object.defineProperty(process.stdout, 'columns', {
+      value: columns,
+      configurable: true,
+      writable: true,
+    });
+  try {
+    return await run();
+  } finally {
+    process.stdout.isTTY = saved.isTTY;
+    if (saved.columns)
+      Object.defineProperty(process.stdout, 'columns', saved.columns);
+    else delete process.stdout.columns;
+  }
+};
+
 const realmList = [
   { name: 'alpha', parentPath: '/' },
   { name: 'bravo', parentPath: '/' },
@@ -274,10 +340,27 @@ test('describe obtains the current stable finding id', async () => {
   await expect(
     describeSecurityFinding({ ...options(), findingId: id })
   ).resolves.toBe(true);
-  expect(stdout()).toContain('Impact: This realm does not lock accounts');
-  expect(stdout()).toContain('Severity:');
-  expect(stdout()).toContain('Evidence:');
-  expect(stdout()).toContain('Mitigation:');
+  const output = stdout();
+  expect(output.split('\n')[0]).toBe(
+    `${id}: Account lockout is not enabled for the realm`
+  );
+  expect(valueOf(output, 'Impact')).toMatch(
+    /^This realm does not lock accounts/
+  );
+  expect(valueOf(output, 'Severity')).toBeDefined();
+  // the evidence is a section of its own, and the mitigation another; its keys are too long to be labels,
+  // so each is a line of its own with its value below
+  expect(sectionOf(output, 'Evidence')).toBe(
+    [
+      '  accountlockout.loginFailureLockoutMode',
+      '    false',
+      '  accountlockout.loginFailureCount',
+      '    5',
+    ].join('\n')
+  );
+  expect(sectionRows(output, 'Mitigation')[0][0]).toBe('Summary');
+  expect(output).not.toContain('Evidence:');
+  expect(output).not.toContain('Mitigation:');
 });
 
 describe('describe prints the plan of every level of a finding', () => {
@@ -306,9 +389,11 @@ describe('describe prints the plan of every level of a finding', () => {
       { ...plan, level: 1, summary: 'Summary of level one.' },
     ]);
     const output = await describeFirstFinding();
-    expect(output).toContain('Mitigation: Summary of level one.');
+    expect(mitigationTitles(output)).toEqual(['Mitigation']);
+    const rows = sectionRows(output, 'Mitigation');
+    expect(rows[0]).toEqual(['Summary', ['Summary of level one.']]);
+    expect(rows.map(([label]) => label)).not.toContain('Strategy');
     expect(output).not.toContain('Mitigation (');
-    expect(output).not.toContain('Strategy:');
   });
 
   test('every plan, one after the other from the lowest level, each under its level', async () => {
@@ -334,25 +419,23 @@ describe('describe prints the plan of every level of a finding', () => {
       },
     ]);
     const output = await describeFirstFinding();
-    expect(output).toContain(
-      [
-        'Mitigation (level 1): Summary of level one.',
-        '  Strategy: manual',
-      ].join('\n')
-    );
-    expect(output).toContain(
-      [
-        'Mitigation (level 2): Summary of level two.',
-        '  Strategy: guarded',
-        '  confirm: Ask the owner of the realm first.',
-        '  Console route: Realm > Authentication > Settings',
-      ].join('\n')
-    );
-    expect(output.indexOf('Mitigation (level 1)')).toBeLessThan(
-      output.indexOf('Mitigation (level 2)')
-    );
-    // the warning is a warning: it goes to the error stream
-    expect(stderr()).toContain('Warning: Warning of level two.');
+    expect(mitigationTitles(output)).toEqual([
+      'Mitigation (level 1)',
+      'Mitigation (level 2)',
+    ]);
+    expect(sectionRows(output, 'Mitigation (level 1)').slice(0, 2)).toEqual([
+      ['Summary', ['Summary of level one.']],
+      ['Strategy', ['manual']],
+    ]);
+    expect(sectionRows(output, 'Mitigation (level 2)')).toEqual([
+      ['Summary', ['Summary of level two.']],
+      ['Strategy', ['guarded']],
+      ['Preconditions', ['confirm: Ask the owner of the realm first.']],
+      ['In the console', ['Realm > Authentication > Settings']],
+    ]);
+    // the warning is a warning: it goes to the error stream, outside the document, and says which level it is for
+    expect(stderr()).toContain('Warning (level 2): Warning of level two.');
+    expect(output).not.toContain('Warning');
   });
 
   test('the hard stop is named by its word and has no number, and the sentence of the library is printed as the library gives it', async () => {
@@ -376,13 +459,16 @@ describe('describe prints the plan of every level of a finding', () => {
       },
     ]);
     const output = await describeFirstFinding();
-    expect(output).toContain(
-      [
-        'Mitigation (hard stop): Summary of the hard stop.',
-        '  Strategy: manual',
-        `  confirm: ${sentence}`,
-      ].join('\n')
-    );
+    expect(mitigationTitles(output)).toEqual([
+      'Mitigation (level 1)',
+      'Mitigation (hard stop)',
+    ]);
+    // the plan of the library of the check also has its manual route: not what this test asks
+    expect(sectionRows(output, 'Mitigation (hard stop)').slice(0, 3)).toEqual([
+      ['Summary', ['Summary of the hard stop.']],
+      ['Strategy', ['manual']],
+      ['Preconditions', [`confirm: ${sentence}`]],
+    ]);
     expect(output).not.toContain('level 3');
     expect(output).not.toContain('Level 3');
   });
@@ -392,8 +478,14 @@ describe('describe prints the plan of every level of a finding', () => {
       { ...plan, level: 2, summary: 'Summary of level two.', steps: [] },
     ]);
     const output = await describeFirstFinding();
-    expect(output).toContain('Impact: This realm does not lock accounts');
-    expect(output).toContain('Mitigation (level 2): Summary of level two.');
+    expect(valueOf(output, 'Impact')).toMatch(
+      /^This realm does not lock accounts/
+    );
+    expect(mitigationTitles(output)).toEqual(['Mitigation (level 2)']);
+    expect(sectionRows(output, 'Mitigation (level 2)')[0]).toEqual([
+      'Summary',
+      ['Summary of level two.'],
+    ]);
   });
 
   test('a single plan that is the hard stop says so, whatever its level is', async () => {
@@ -407,10 +499,11 @@ describe('describe prints the plan of every level of a finding', () => {
       },
     ]);
     const output = await describeFirstFinding();
-    expect(output).toContain(
-      'Mitigation (hard stop): Summary of the hard stop.'
-    );
-    expect(output).not.toContain('Mitigation:');
+    expect(mitigationTitles(output)).toEqual(['Mitigation (hard stop)']);
+    expect(sectionRows(output, 'Mitigation (hard stop)')[0]).toEqual([
+      'Summary',
+      ['Summary of the hard stop.'],
+    ]);
     expect(output).not.toContain('level 1');
   });
 
@@ -433,23 +526,32 @@ describe('describe prints the plan of every level of a finding', () => {
       },
     ]);
     const output = await describeFirstFinding();
-    expect(output).toContain(
+    expect(sectionRows(output, 'Mitigation')).toEqual([
+      ['Summary', ['Summary of level one.']],
       [
-        'Mitigation: Summary of level one.',
-        '  confirm: Ask the owner of the realm first.',
-        '  traffic: Do it outside office hours.',
-        '  Console route: Realm > Authentication > Settings',
-        '  REST route: PUT /json/realms/root/realms/alpha/realm-config/authentication',
-      ].join('\n')
-    );
-    // the warning is a warning: it goes to the error stream
+        'Preconditions',
+        [
+          'confirm: Ask the owner of the realm first.',
+          'traffic: Do it outside office hours.',
+        ],
+      ],
+      ['In the console', ['Realm > Authentication > Settings']],
+      [
+        'Via REST',
+        ['PUT /json/realms/root/realms/alpha/realm-config/authentication'],
+      ],
+    ]);
+    // the warning is a warning: it goes to the error stream, outside the document
     expect(stderr()).toContain('Warning: Sessions of the realm end.');
+    expect(output).not.toContain('Sessions of the realm end.');
   });
 
   test('no mitigation line, and the rest of the description, when the finding lists no plan', async () => {
     withPlans(() => []);
     const output = await describeFirstFinding();
-    expect(output).toContain('Impact: This realm does not lock accounts');
+    expect(valueOf(output, 'Impact')).toMatch(
+      /^This realm does not lock accounts/
+    );
     expect(output).not.toContain('Mitigation');
   });
 });
@@ -577,22 +679,30 @@ describe('a check that lists levels', () => {
     await expect(
       describeSecurityCheck('acme.lockout-levels', levelsOptions())
     ).resolves.toBe(true);
-    expect(stdout()).toContain(
-      [
-        'Mitigation (level 1): Review the lockout setting.',
-        '  Strategy: manual',
-        '  Console route: Realm > Authentication > Settings',
-        'Mitigation (level 2): Turn the lockout on.',
-        '  Strategy: guarded',
-        '  confirm: Ask the owner of the realm.',
-        '  REST route: PUT the realm authentication settings',
-        'Mitigation (hard stop): Stop the use of the setting.',
-        '  Strategy: manual',
-        '  traffic: Do it outside office hours.',
-        '  Console route: Realm > Authentication > Hard stop',
-      ].join('\n')
-    );
-    expect(stdout()).not.toContain('level 3');
+    const output = stdout();
+    expect(mitigationTitles(output)).toEqual([
+      'Mitigation (level 1)',
+      'Mitigation (level 2)',
+      'Mitigation (hard stop)',
+    ]);
+    expect(sectionRows(output, 'Mitigation (level 1)')).toEqual([
+      ['Summary', ['Review the lockout setting.']],
+      ['Strategy', ['manual']],
+      ['In the console', ['Realm > Authentication > Settings']],
+    ]);
+    expect(sectionRows(output, 'Mitigation (level 2)')).toEqual([
+      ['Summary', ['Turn the lockout on.']],
+      ['Strategy', ['guarded']],
+      ['Preconditions', ['confirm: Ask the owner of the realm.']],
+      ['Via REST', ['PUT the realm authentication settings']],
+    ]);
+    expect(sectionRows(output, 'Mitigation (hard stop)')).toEqual([
+      ['Summary', ['Stop the use of the setting.']],
+      ['Strategy', ['manual']],
+      ['Preconditions', ['traffic: Do it outside office hours.']],
+      ['In the console', ['Realm > Authentication > Hard stop']],
+    ]);
+    expect(output).not.toContain('level 3');
   });
 
   test('check describe with --json lists the levels as the library gives them', async () => {
@@ -615,11 +725,13 @@ describe('a check that lists levels', () => {
     await expect(
       describeSecurityCheck('authn.lockout-disabled', options())
     ).resolves.toBe(true);
-    const lines = stdout().split('\n');
-    const mitigation = lines.findIndex((line) => line.startsWith('Mitigation'));
-    expect(lines[mitigation]).toMatch(/^Mitigation: \S/);
+    expect(mitigationTitles(stdout())).toEqual(['Mitigation']);
+    const rows = sectionRows(stdout(), 'Mitigation');
+    expect(rows[0][0]).toBe('Summary');
+    expect(rows[0][1][0]).toMatch(/^Enable lockout/);
+    // no level and no strategy: the lines of a check that has one level did not change
+    expect(rows.map(([label]) => label)).not.toContain('Strategy');
     expect(stdout()).not.toContain('Mitigation (');
-    expect(stdout()).not.toContain('Strategy:');
   });
 
   test('a layer that holds the mitigation of a check as one object is refused, once, as the migration guide says', async () => {
@@ -676,50 +788,49 @@ describe('a check that lists levels', () => {
       describeSecurityFinding({ ...withLevels, findingId: finding.id })
     ).resolves.toBe(true);
     const output = stdout();
-    expect(output).toContain(
-      'Mitigation (level 1): Review the lockout setting.'
-    );
-    expect(output).toContain('Mitigation (level 2): Turn the lockout on.');
-    expect(output).toContain(
-      'Mitigation (hard stop): Stop the use of the setting.'
-    );
+    expect(mitigationTitles(output)).toEqual([
+      'Mitigation (level 1)',
+      'Mitigation (level 2)',
+      'Mitigation (hard stop)',
+    ]);
+    expect(sectionRows(output, 'Mitigation (level 1)')[0]).toEqual([
+      'Summary',
+      ['Review the lockout setting.'],
+    ]);
+    expect(sectionRows(output, 'Mitigation (level 2)')[0]).toEqual([
+      'Summary',
+      ['Turn the lockout on.'],
+    ]);
+    expect(sectionRows(output, 'Mitigation (hard stop)')[0]).toEqual([
+      'Summary',
+      ['Stop the use of the setting.'],
+    ]);
     expect(output).not.toContain('level 3');
-    // printed as the library gives it, only wrapped to the width of the terminal
-    expect(output.replace(/\s+/g, ' ')).toContain(sentence);
-    expect(output.indexOf('Mitigation (level 1)')).toBeLessThan(
-      output.indexOf('Mitigation (level 2)')
+    // printed as the library gives it, among the preconditions of the level
+    const preconditions = sectionRows(output, 'Mitigation (hard stop)').find(
+      ([label]) => label === 'Preconditions'
     );
-    expect(output.indexOf('Mitigation (level 2)')).toBeLessThan(
-      output.indexOf('Mitigation (hard stop)')
-    );
+    expect(preconditions[1]).toEqual([
+      `confirm: ${sentence}`,
+      'traffic: Do it outside office hours.',
+    ]);
   });
 });
 
-test('local check descriptions wrap text and resolve documentation references', async () => {
-  const previousColumns = Object.getOwnPropertyDescriptor(
-    process.stdout,
-    'columns'
-  );
-  Object.defineProperty(process.stdout, 'columns', {
-    value: 60,
-    configurable: true,
-  });
-  try {
-    await expect(
+test('local check descriptions wrap text to the terminal and resolve documentation references', async () => {
+  await asTerminal(60, () =>
+    expect(
       describeSecurityCheck('authn.lockout-disabled', options())
-    ).resolves.toBe(true);
-  } finally {
-    if (previousColumns)
-      Object.defineProperty(process.stdout, 'columns', previousColumns);
-    else delete process.stdout.columns;
-  }
+    ).resolves.toBe(true)
+  );
   const output = stdout();
   const lines = output.split('\n');
-  const impact = lines.findIndex((line) => line.startsWith('Impact:'));
+  // a value wraps inside its column: the lines that follow its first line have no label
+  const impact = lines.findIndex((line) => /^Impact\s*│/.test(line));
   expect(impact).toBeGreaterThanOrEqual(0);
-  expect(lines[impact].length).toBeLessThanOrEqual(60);
-  expect(lines[impact + 1]).toMatch(/^ {8}\S/);
-  expect(lines[impact + 1].length).toBeLessThanOrEqual(60);
+  expect(lines[impact].length).toBeLessThanOrEqual(59);
+  expect(lines[impact + 1]).toMatch(/^\s+│\S/);
+  expect(lines[impact + 1].length).toBeLessThanOrEqual(59);
   expect(lines[impact]).not.toContain('increasing');
   expect(output).toContain('Advanced Identity Cloud — Account lockout');
   expect(output).toContain('PingAM 8 — Account lockout');
@@ -731,11 +842,18 @@ test('local check descriptions wrap text and resolve documentation references', 
   );
   expect(output).not.toContain('Guide: aic:');
   expect(output).not.toContain('Guide: am:');
+  // every line holds at most the width minus one columns, except a URL, which is kept whole to be copied
   expect(
     lines
       .filter((line) => !line.includes('https://'))
-      .every((line) => line.length <= 60)
+      .every((line) => line.length <= 59)
   ).toBe(true);
+  // the guides: the title, then the URL on a line of its own
+  const guides = lines.slice(lines.indexOf('Guides') + 1);
+  expect(guides[0]).toBe('  Advanced Identity Cloud — Account lockout');
+  expect(guides[1]).toBe(
+    '    https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#account-lockout'
+  );
 });
 
 test('local check descriptions explain the issue or expose complete JSON', async () => {
@@ -743,19 +861,30 @@ test('local check descriptions explain the issue or expose complete JSON', async
     describeSecurityCheck('authn.lockout-disabled', options())
   ).resolves.toBe(true);
   const text = stdout();
-  expect(text).toContain('Account lockout disabled');
-  expect(text).toContain('Check: authn.lockout-disabled');
-  expect(text).toContain('Impact: This realm does not lock accounts');
-  expect(text).toContain('Severity:');
-  expect(text).toContain('Configuration source: authn-settings');
-  expect(text).not.toContain('Inline tests:');
-  expect(text).toContain('Requires: frodo-lib >= 5.0.0-71');
-  expect(text.indexOf('Severity:')).toBeLessThan(text.indexOf('Impact:'));
-  expect(text.indexOf('Impact:')).toBeLessThan(text.indexOf('Mitigation:'));
-  expect(text).toContain('Family: Authentication (ATH)');
-  expect(text).toContain('Risk: HIGH');
-  expect(text).toContain('Definition: Bundled with Frodo');
+  // the name of the check is the heading, then one block of rows in this order
+  expect(text.split('\n')[0]).toBe('Account lockout disabled');
+  expect(rowsOf(text.split('\n\n')[1]).map(([label]) => label)).toEqual([
+    'Check',
+    'Family',
+    'Risk',
+    'Definition',
+    'Configuration source',
+    'Deployments',
+    'Requires',
+    'Severity',
+    'Impact',
+  ]);
+  expect(valueOf(text, 'Check')).toBe('authn.lockout-disabled');
+  expect(valueOf(text, 'Impact')).toMatch(/^This realm does not lock accounts/);
+  expect(valueOf(text, 'Severity')).toBeDefined();
+  expect(valueOf(text, 'Configuration source')).toBe('authn-settings');
+  expect(text).not.toContain('Inline tests');
+  expect(valueOf(text, 'Requires')).toBe('frodo-lib >= 5.0.0-71');
+  expect(valueOf(text, 'Family')).toBe('Authentication (ATH)');
+  expect(valueOf(text, 'Risk')).toBe('HIGH');
+  expect(valueOf(text, 'Definition')).toBe('Bundled with Frodo');
   expect(text).not.toContain('origin: frodo');
+  expect(mitigationTitles(text)).toEqual(['Mitigation']);
 
   logSpy.mockClear();
   await expect(
@@ -848,13 +977,15 @@ test('custom origins survive warning suppression and JSON output', async () => {
       catalogue: [layerFile],
     })
   ).resolves.toBe(true);
-  expect(stdout()).toContain(
-    'Unresolved documentation reference: acme:internal-guide'
+  expect(sectionOf(stdout(), 'Guides')).toBe(
+    [
+      '  Unresolved documentation reference: acme:internal-guide',
+      '    No URL is registered for this reference.',
+    ].join('\n')
   );
-  expect(stdout()).toContain('No URL is registered for this reference.');
-  expect(stdout()).toContain('Definition: Custom (customer-provided)');
-  expect(stdout()).not.toContain('Inline tests:');
-  expect(stdout()).toContain('Family: Custom (XAT)');
+  expect(valueOf(stdout(), 'Definition')).toBe('Custom (customer-provided)');
+  expect(stdout()).not.toContain('Inline tests');
+  expect(valueOf(stdout(), 'Family')).toBe('Custom (XAT)');
   expect(stdout()).not.toContain('https://acme');
 
   const defaultLayer = join(work, '.frodo', 'security-scan', 'layers');
@@ -2134,6 +2265,773 @@ describe('the realms of the tenant, as the library lists them', () => {
   });
 });
 
+/**
+ * A check of a customer layer, with every text that describe prints written here, so that the exact outputs below do
+ * not move with the texts of the library. `change` may edit the check before it is written.
+ */
+const writeDescribedLayer = (change = () => {}) => {
+  const layerFile = join(work, 'described.json');
+  const layer = JSON.parse(readFileSync(writeLevelsLayer(), 'utf8'));
+  const [check] = layer.checks;
+  Object.assign(check, {
+    title: 'Lockout is off for the realm',
+    explanation:
+      'Accounts of this realm are never locked, whatever the number of wrong passwords, so a password can be guessed for as long as the attacker likes.',
+    riskRationale:
+      'A missing lockout makes guessing a password a matter of time, not of skill.',
+    basis: 'Checked against the guide of the vendor, December 2026.',
+    guide: ['acme:internal-guide'],
+  });
+  change(check);
+  writeFileSync(layerFile, JSON.stringify(layer));
+  return layerFile;
+};
+
+/** A level of the mitigation that writes: a step, an assertion, a precondition and both routes by hand. */
+const guardedLevel = () => ({
+  level: 1,
+  strategy: 'guarded',
+  summary:
+    'Turn the lockout on for the realm, and set the number of failed logins after which an account is locked. Tell the helpdesk before you do.',
+  reversible: true,
+  preconditions: [
+    {
+      kind: 'confirm',
+      message:
+        'Ask the owner of the realm whether a service logs in with a wrong password.',
+    },
+  ],
+  script: [
+    { op: 'set', path: 'accountlockout.loginFailureLockoutMode', to: true },
+    {
+      op: 'assert',
+      that: {
+        path: 'accountlockout.loginFailureLockoutMode',
+        op: 'eq',
+        value: true,
+      },
+    },
+  ],
+  manual: {
+    console: 'Realm > Authentication > Settings > Account Lockout',
+    rest: 'PUT /json/realms/root/realms/alpha/realm-config/authentication',
+  },
+});
+
+/** What the scan of the finding says, as a library of the same shape would say it: the fixed id and the evidence of every sort. */
+const evidenceOfEverySort = {
+  path: [
+    'Platform Username[ValidatedUsernameNode]outcome',
+    'Timer Start[TimerStartNode]outcome',
+    'Identify Existing User[IdentifyExistingUserNode]false',
+    'Not Found[MessageNode]true',
+  ],
+  verdict: 'UNGATED_DEFINITE',
+  identitySource: true,
+  callers: 0,
+  limits: { failures: 5, windowMinutes: [10, 60] },
+  nodes: [{ name: 'Not Found', outcome: true }],
+};
+
+/**
+ * Describes a finding of the check of a layer, as a library would report it: the scan runs for real, to give the id that
+ * the describe looks for, and then every finding it reports gets the id and the evidence of this test, and what `shape`
+ * says. `scanSpy` is put back by the `afterEach` of this file.
+ */
+const describedFinding = async (layerFile, shape = () => ({})) => {
+  const run = {
+    ...options(),
+    checks: ['acme.lockout-levels'],
+    catalogue: [layerFile],
+    customLayerWarning: false,
+  };
+  clear();
+  await scanSecurity({ ...run, json: true });
+  const found = JSON.parse(stdout()).findings[0];
+  libraryReports((report) => ({
+    ...report,
+    findings: report.findings.map((finding) => ({
+      ...finding,
+      id: 'SEC-XAT-1CDA7C61',
+      evidence: evidenceOfEverySort,
+      ...shape(finding),
+    })),
+  }));
+  clear();
+  return { ...run, findingId: found.id };
+};
+
+/** The plans of the levels of the layer above, without the texts of the library: its warning and its sentence for the hard stop. */
+const withoutLibraryTexts = (finding) => ({
+  mitigation: finding.mitigation.map((plan) => ({
+    ...plan,
+    warning:
+      plan.level === 2
+        ? 'The lockout ends the session of a locked account.'
+        : undefined,
+    preconditions: plan.hardStop
+      ? [
+          {
+            kind: 'confirm',
+            message: 'Stand-in for the sentence of the library.',
+          },
+          ...plan.preconditions.filter((entry) => entry.kind !== 'confirm'),
+        ]
+      : plan.preconditions,
+  })),
+});
+
+/** The plans of a finding, with the warning that this test gives them in place of the one of the library. */
+const withWarning = (warning) => (finding) => ({
+  mitigation: finding.mitigation.map((plan) => ({ ...plan, warning })),
+});
+
+describe('what describe prints is one document', () => {
+  const singleLevel = () =>
+    writeDescribedLayer((check) => {
+      check.mitigation = [guardedLevel()];
+    });
+
+  /** The finding of the layer above, as the pinned outputs show it. */
+  const FINDING_80 = [
+    'SEC-XAT-1CDA7C61: Lockout is off for the realm',
+    '',
+    'Check         │acme.lockout-levels',
+    'Family        │Custom (XAT)',
+    'Risk          │LOW',
+    'Definition    │Custom (customer-provided)',
+    'Subject       │authn-settings/alpha',
+    'Severity      │A missing lockout makes guessing a password a matter of time,',
+    '              │not of skill.',
+    'Impact        │Accounts of this realm are never locked, whatever the number of',
+    '              │wrong passwords, so a password can be guessed for as long as the',
+    '              │attacker likes.',
+    '',
+    'Evidence',
+    'path          │Platform Username[ValidatedUsernameNode]outcome',
+    '              │Timer Start[TimerStartNode]outcome',
+    '              │Identify Existing User[IdentifyExistingUserNode]false',
+    '              │Not Found[MessageNode]true',
+    'verdict       │UNGATED_DEFINITE',
+    'identitySource│true',
+    'callers       │0',
+    'limits        │{"failures": 5, "windowMinutes": [10, 60]}',
+    'nodes         │[{"name": "Not Found", "outcome": true}]',
+    '',
+    'Mitigation',
+    'Summary       │Turn the lockout on for the realm, and set the number of failed',
+    '              │logins after which an account is locked. Tell the helpdesk',
+    '              │before you do.',
+    'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
+    '              │assert: accountlockout.loginFailureLockoutMode eq true',
+    'Preconditions │confirm: Ask the owner of the realm whether a service logs in',
+    '              │with a wrong password.',
+    'In the console│Realm > Authentication > Settings > Account Lockout',
+    'Via REST      │PUT /json/realms/root/realms/alpha/realm-config/authentication',
+    '',
+    'Guides',
+    '  Unresolved documentation reference: acme:internal-guide',
+    '    No URL is registered for this reference.',
+  ].join('\n');
+
+  const FINDING_120 = [
+    'SEC-XAT-1CDA7C61: Lockout is off for the realm',
+    '',
+    'Check         │acme.lockout-levels',
+    'Family        │Custom (XAT)',
+    'Risk          │LOW',
+    'Definition    │Custom (customer-provided)',
+    'Subject       │authn-settings/alpha',
+    'Severity      │A missing lockout makes guessing a password a matter of time, not of skill.',
+    'Impact        │Accounts of this realm are never locked, whatever the number of wrong passwords, so a password can be',
+    '              │guessed for as long as the attacker likes.',
+    '',
+    'Evidence',
+    'path          │Platform Username[ValidatedUsernameNode]outcome',
+    '              │Timer Start[TimerStartNode]outcome',
+    '              │Identify Existing User[IdentifyExistingUserNode]false',
+    '              │Not Found[MessageNode]true',
+    'verdict       │UNGATED_DEFINITE',
+    'identitySource│true',
+    'callers       │0',
+    'limits        │{"failures": 5, "windowMinutes": [10, 60]}',
+    'nodes         │[{"name": "Not Found", "outcome": true}]',
+    '',
+    'Mitigation',
+    'Summary       │Turn the lockout on for the realm, and set the number of failed logins after which an account is locked.',
+    '              │Tell the helpdesk before you do.',
+    'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
+    '              │assert: accountlockout.loginFailureLockoutMode eq true',
+    'Preconditions │confirm: Ask the owner of the realm whether a service logs in with a wrong password.',
+    'In the console│Realm > Authentication > Settings > Account Lockout',
+    'Via REST      │PUT /json/realms/root/realms/alpha/realm-config/authentication',
+    '',
+    'Guides',
+    '  Unresolved documentation reference: acme:internal-guide',
+    '    No URL is registered for this reference.',
+  ].join('\n');
+
+  /** Not a terminal: no wrapping at all, one line for each value. */
+  const FINDING_PIPE = [
+    'SEC-XAT-1CDA7C61: Lockout is off for the realm',
+    '',
+    'Check         │acme.lockout-levels',
+    'Family        │Custom (XAT)',
+    'Risk          │LOW',
+    'Definition    │Custom (customer-provided)',
+    'Subject       │authn-settings/alpha',
+    'Severity      │A missing lockout makes guessing a password a matter of time, not of skill.',
+    'Impact        │Accounts of this realm are never locked, whatever the number of wrong passwords, so a password can be guessed for as long as the attacker likes.',
+    '',
+    'Evidence',
+    'path          │Platform Username[ValidatedUsernameNode]outcome',
+    '              │Timer Start[TimerStartNode]outcome',
+    '              │Identify Existing User[IdentifyExistingUserNode]false',
+    '              │Not Found[MessageNode]true',
+    'verdict       │UNGATED_DEFINITE',
+    'identitySource│true',
+    'callers       │0',
+    'limits        │{"failures": 5, "windowMinutes": [10, 60]}',
+    'nodes         │[{"name": "Not Found", "outcome": true}]',
+    '',
+    'Mitigation',
+    'Summary       │Turn the lockout on for the realm, and set the number of failed logins after which an account is locked. Tell the helpdesk before you do.',
+    'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
+    '              │assert: accountlockout.loginFailureLockoutMode eq true',
+    'Preconditions │confirm: Ask the owner of the realm whether a service logs in with a wrong password.',
+    'In the console│Realm > Authentication > Settings > Account Lockout',
+    'Via REST      │PUT /json/realms/root/realms/alpha/realm-config/authentication',
+    '',
+    'Guides',
+    '  Unresolved documentation reference: acme:internal-guide',
+    '    No URL is registered for this reference.',
+  ].join('\n');
+
+  const describeAt = async (columns, run) => {
+    clear();
+    await asTerminal(columns, () =>
+      expect(describeSecurityFinding(run)).resolves.toBe(true)
+    );
+    return stdout();
+  };
+
+  test.each([
+    ['80 columns', 80, FINDING_80],
+    ['120 columns', 120, FINDING_120],
+    ['stdout that is not a terminal', undefined, FINDING_PIPE],
+  ])(
+    'a finding prints exactly this at %s',
+    async (_name, columns, expected) => {
+      const run = await describedFinding(
+        singleLevel(),
+        withWarning('Sessions of the realm end.')
+      );
+      expect(await describeAt(columns, run)).toBe(expected);
+      // the warning is not in the document: it is a line of the error stream, after it
+      expect(stderr().split('\n').slice(-1)).toEqual([
+        'Warning: Sessions of the realm end.',
+      ]);
+    }
+  );
+
+  test('the document is written in one piece, to stdout, and nothing else is', async () => {
+    const run = await describedFinding(singleLevel());
+    await describeAt(80, run);
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    expect(logSpy.mock.calls[0]).toHaveLength(1);
+    expect(stderr()).not.toContain('Check');
+  });
+
+  const LEVELS_80 = [
+    'SEC-XAT-1CDA7C61: Lockout is off for the realm',
+    '',
+    'Check         │acme.lockout-levels',
+    'Family        │Custom (XAT)',
+    'Risk          │LOW',
+    'Definition    │Custom (customer-provided)',
+    'Subject       │authn-settings/alpha',
+    'Severity      │A missing lockout makes guessing a password a matter of time,',
+    '              │not of skill.',
+    'Impact        │Accounts of this realm are never locked, whatever the number of',
+    '              │wrong passwords, so a password can be guessed for as long as the',
+    '              │attacker likes.',
+    '',
+    'Evidence',
+    'path          │Platform Username[ValidatedUsernameNode]outcome',
+    '              │Timer Start[TimerStartNode]outcome',
+    '              │Identify Existing User[IdentifyExistingUserNode]false',
+    '              │Not Found[MessageNode]true',
+    'verdict       │UNGATED_DEFINITE',
+    'identitySource│true',
+    'callers       │0',
+    'limits        │{"failures": 5, "windowMinutes": [10, 60]}',
+    'nodes         │[{"name": "Not Found", "outcome": true}]',
+    '',
+    'Mitigation (level 1)',
+    'Summary       │Review the lockout setting.',
+    'Strategy      │manual',
+    'In the console│Realm > Authentication > Settings',
+    '',
+    'Mitigation (level 2)',
+    'Summary       │Turn the lockout on.',
+    'Strategy      │guarded',
+    'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
+    'Preconditions │confirm: Ask the owner of the realm.',
+    'Via REST      │PUT the realm authentication settings',
+    '',
+    'Mitigation (hard stop)',
+    'Summary       │Stop the use of the setting.',
+    'Strategy      │manual',
+    'Preconditions │confirm: Stand-in for the sentence of the library.',
+    '              │traffic: Do it outside office hours.',
+    'In the console│Realm > Authentication > Hard stop',
+    '',
+    'Guides',
+    '  Unresolved documentation reference: acme:internal-guide',
+    '    No URL is registered for this reference.',
+  ].join('\n');
+
+  test('a finding with levels prints exactly this at 80 columns, and says on the error stream which level a warning is for', async () => {
+    const run = await describedFinding(
+      writeDescribedLayer(),
+      withoutLibraryTexts
+    );
+    expect(await describeAt(80, run)).toBe(LEVELS_80);
+    expect(stderr().split('\n').slice(-1)).toEqual([
+      'Warning (level 2): The lockout ends the session of a locked account.',
+    ]);
+  });
+
+  const CHECK_80 = [
+    'Lockout is off for the realm',
+    '',
+    'Check               │acme.lockout-levels',
+    'Family              │Custom (XAT)',
+    'Risk                │LOW',
+    'Definition          │Custom (customer-provided)',
+    'Configuration source│authn-settings',
+    'Deployments         │cloud',
+    'Requires            │frodo-lib >= 5.0.0-71',
+    'Severity            │A missing lockout makes guessing a password a matter of',
+    '                    │time, not of skill.',
+    'Impact              │Accounts of this realm are never locked, whatever the',
+    '                    │number of wrong passwords, so a password can be guessed',
+    '                    │for as long as the attacker likes.',
+    'Review note         │Checked against the guide of the vendor, December 2026.',
+    '',
+    'Mitigation (level 1)',
+    'Summary             │Review the lockout setting.',
+    'Strategy            │manual',
+    'In the console      │Realm > Authentication > Settings',
+    '',
+    'Mitigation (level 2)',
+    'Summary             │Turn the lockout on.',
+    'Strategy            │guarded',
+    'Preconditions       │confirm: Ask the owner of the realm.',
+    'Via REST            │PUT the realm authentication settings',
+    '',
+    'Mitigation (hard stop)',
+    'Summary             │Stop the use of the setting.',
+    'Strategy            │manual',
+    'Preconditions       │traffic: Do it outside office hours.',
+    'In the console      │Realm > Authentication > Hard stop',
+    '',
+    'Guides',
+    '  Unresolved documentation reference: acme:internal-guide',
+    '    No URL is registered for this reference.',
+  ].join('\n');
+
+  const CHECK_PIPE = [
+    'Lockout is off for the realm',
+    '',
+    'Check               │acme.lockout-levels',
+    'Family              │Custom (XAT)',
+    'Risk                │LOW',
+    'Definition          │Custom (customer-provided)',
+    'Configuration source│authn-settings',
+    'Deployments         │cloud',
+    'Requires            │frodo-lib >= 5.0.0-71',
+    'Severity            │A missing lockout makes guessing a password a matter of time, not of skill.',
+    'Impact              │Accounts of this realm are never locked, whatever the number of wrong passwords, so a password can be guessed for as long as the attacker likes.',
+    'Review note         │Checked against the guide of the vendor, December 2026.',
+    '',
+    'Mitigation (level 1)',
+    'Summary             │Review the lockout setting.',
+    'Strategy            │manual',
+    'In the console      │Realm > Authentication > Settings',
+    '',
+    'Mitigation (level 2)',
+    'Summary             │Turn the lockout on.',
+    'Strategy            │guarded',
+    'Preconditions       │confirm: Ask the owner of the realm.',
+    'Via REST            │PUT the realm authentication settings',
+    '',
+    'Mitigation (hard stop)',
+    'Summary             │Stop the use of the setting.',
+    'Strategy            │manual',
+    'Preconditions       │traffic: Do it outside office hours.',
+    'In the console      │Realm > Authentication > Hard stop',
+    '',
+    'Guides',
+    '  Unresolved documentation reference: acme:internal-guide',
+    '    No URL is registered for this reference.',
+  ].join('\n');
+
+  const describeCheckAt = async (columns, extra = {}) => {
+    clear();
+    await asTerminal(columns, () =>
+      expect(
+        describeSecurityCheck('acme.lockout-levels', {
+          ...options(),
+          checks: ['acme.lockout-levels'],
+          catalogue: [writeDescribedLayer()],
+          customLayerWarning: false,
+          ...extra,
+        })
+      ).resolves.toBe(true)
+    );
+    return stdout();
+  };
+
+  test.each([
+    ['80 columns', 80, CHECK_80],
+    ['stdout that is not a terminal', undefined, CHECK_PIPE],
+  ])('a check prints exactly this at %s', async (_name, columns, expected) => {
+    expect(await describeCheckAt(columns)).toBe(expected);
+    // the check has no explanation to warn about on stderr: it has its Impact
+    expect(stderr()).toBe('');
+  });
+
+  describe('width', () => {
+    const widthOf = (line) => [...line].length;
+
+    test('a terminal wraps the values and never cuts a word, a URL or a label; nothing is lost', async () => {
+      const run = await describedFinding(singleLevel());
+      const piped = await describeAt(undefined, run);
+      for (const columns of [40, 60, 80, 120, 200]) {
+        const wrapped = await describeAt(columns, run);
+        // every row says what it said without a terminal, with its lines joined by a space
+        expect(
+          rowsOf(wrapped).map(([label, value]) => [
+            label,
+            value.map((line) => line.trim()).join(' '),
+          ])
+        ).toEqual(
+          rowsOf(piped).map(([label, value]) => [
+            label,
+            value.map((line) => line.trim()).join(' '),
+          ])
+        );
+        // no line is as wide as the terminal, except one that holds a word that is wider than its column
+        const tooWide = wrapped
+          .split('\n')
+          .filter((line) => widthOf(line) > columns - 1)
+          .filter((line) => !/│\S{10,}$/.test(line));
+        expect(tooWide).toEqual([]);
+      }
+    });
+
+    test('a URL of a guide is on a line of its own and is never cut, whatever the width', async () => {
+      const url =
+        'https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#account-lockout';
+      for (const columns of [20, 40, 80, undefined]) {
+        clear();
+        await asTerminal(columns, () =>
+          expect(
+            describeSecurityCheck('authn.lockout-disabled', options())
+          ).resolves.toBe(true)
+        );
+        expect(stdout().split('\n')).toContain(`    ${url}`);
+      }
+    });
+
+    test('no width, no wrapping: a check on stdout that is not a terminal has one line for each value', async () => {
+      const lines = (await describeCheckAt(undefined)).split('\n');
+      expect(lines.filter((line) => /^\s+│/.test(line))).toEqual([]);
+    });
+
+    test('120 columns wrap later than 80, and no line is as wide as the terminal', async () => {
+      const run = await describedFinding(singleLevel());
+      const at80 = await describeAt(80, run);
+      const at120 = await describeAt(120, run);
+      expect(at120.split('\n').length).toBeLessThan(at80.split('\n').length);
+      for (const [text, width] of [
+        [at80, 80],
+        [at120, 120],
+      ]) {
+        expect(Math.max(...text.split('\n').map(widthOf))).toBeLessThan(width);
+      }
+    });
+  });
+});
+
+describe('what describe prints keeps its promises', () => {
+  const ESC = '\u001b';
+  /** A character that is not a line break and must never reach the terminal as it is. */
+  const RAW =
+    /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/u;
+  const singleLevel = () =>
+    writeDescribedLayer((check) => {
+      check.mitigation = [guardedLevel()];
+    });
+
+  const long = 'W'.repeat(300);
+  const url = `https://example.invalid/${'a'.repeat(200)}`;
+  // a key of more than 18 characters turns the evidence into a list; a short one keeps it in rows
+  const hostileFinding = (key) => (finding) => ({
+    title: `Title${ESC}]0;owned\u0007\r\nCheck│forged row`,
+    subject: { type: 'authn-settings', id: `/al${ESC}[2Jpha\u202Ebravo` },
+    riskOverriddenBy: `acme${ESC}[31m\u200b`,
+    evidence: {
+      [`${key}${ESC}[31m\nforged`]: 'x',
+      plain: `value${ESC}[2Jcleared \u202Ereversed\u200bzero\r\nCheck│forged│row`,
+      long,
+      url,
+      list: ['a\u0007', `b${ESC}`, 'ok'],
+      nested: { deep: `${ESC}[0m`, b: 'ok' },
+    },
+    mitigation: finding.mitigation.map((plan) => ({
+      ...plan,
+      summary: `Do${ESC}[31m it\nnow \u202e`,
+      warning: `Careful${ESC}[1m\nSEC-ATH-DEADBEEF [LOW/new] injected`,
+      preconditions: [{ kind: `confirm${ESC}`, message: `x\u202ey ${long}` }],
+      manual: { console: `Realm${ESC}[1m > Settings`, rest: `PUT ${url}` },
+    })),
+  });
+
+  test.each([
+    ['80 columns, the evidence in rows', 80, 'key'],
+    ['stdout that is not a terminal, the evidence in rows', undefined, 'key'],
+    ['80 columns, the evidence as a list', 80, 'a long key of the evidence'],
+    [
+      'stdout that is not a terminal, the evidence as a list',
+      undefined,
+      'a long key of the evidence',
+    ],
+  ])(
+    'text that a tenant or a layer gives is written out, never raw, at %s',
+    async (_name, columns, key) => {
+      const run = await describedFinding(singleLevel(), hostileFinding(key));
+      clear();
+      await asTerminal(columns, () =>
+        expect(describeSecurityFinding(run)).resolves.toBe(true)
+      );
+      const out = stdout();
+      expect(out).not.toMatch(RAW);
+      expect(stderr()).not.toMatch(RAW);
+      // what was said is there, as text
+      const lines = out.split('\n');
+      expect(lines[0]).toBe(
+        'SEC-XAT-1CDA7C61: Title\\x1b]0;owned\\x07\\x0d\\x0aCheck│forged row'
+      );
+      expect(valueOf(out, 'Subject')).toBe(
+        'authn-settings/al\\x1b[2Jpha\\u{202e}bravo'
+      );
+      expect(valueOf(out, 'Risk')).toBe(
+        'LOW (risk set by custom layer acme\\x1b[31m\\u{200b})'
+      );
+      expect(out).toContain(`${key}\\x1b[31m`);
+      expect(out).toContain(
+        'value\\x1b[2Jcleared \\u{202e}reversed\\u{200b}zero'
+      );
+      expect(out).toContain('b\\x1b');
+      expect(stderr()).toContain(
+        'Warning: Careful\\x1b[1m\\x0aSEC-ATH-DEADBEEF [LOW/new] injected'
+      );
+      // an escaped line break cannot start a row of its own: the real rows are still the only ones
+      for (const label of ['Check', 'Family', 'Subject', 'Risk']) {
+        expect(
+          lines.filter((line) => new RegExp(`^${label} *│`).test(line))
+        ).toHaveLength(1);
+      }
+      expect(valueOf(out, 'Check')).toBe('acme.lockout-levels');
+      // a word that is wider than its column is kept whole, so that it can be copied
+      expect(lines.some((line) => line.includes(long))).toBe(true);
+      expect(lines.some((line) => line.includes(url))).toBe(true);
+    }
+  );
+
+  test('a check of a layer with text that holds control characters is written out too', async () => {
+    clear();
+    await expect(
+      describeSecurityCheck('acme.lockout-levels', {
+        ...options(),
+        checks: ['acme.lockout-levels'],
+        catalogue: [
+          writeDescribedLayer((check) => {
+            check.title = `Name${ESC}[31m\r\nnext \u202eline`;
+            check.explanation = `Impact${ESC}[2J\u0007 ${long}`;
+            check.basis = `Basis\u200b${ESC}]0;t\u0007`;
+            check.mitigation[0].manual.console = `Realm${ESC}[1m`;
+          }),
+        ],
+        customLayerWarning: false,
+      })
+    ).resolves.toBe(true);
+    const out = stdout();
+    expect(out).not.toMatch(RAW);
+    expect(out.split('\n')[0]).toBe(
+      'Name\\x1b[31m\\x0d\\x0anext \\u{202e}line'
+    );
+    expect(valueOf(out, 'Review note')).toBe('Basis\\u{200b}\\x1b]0;t\\x07');
+    expect(out).toContain(long);
+    expect(valueOf(out, 'In the console')).toBe('Realm\\x1b[1m');
+  });
+
+  test('the missing explanation and the warnings are lines of the error stream, after the document and outside it', async () => {
+    const run = await describedFinding(singleLevel(), (finding) => ({
+      explanation: undefined,
+      riskRationale: undefined,
+      ...withWarning('Sessions of the realm end.')(finding),
+    }));
+    await expect(describeSecurityFinding(run)).resolves.toBe(true);
+    expect(stderr().split('\n').slice(-2)).toEqual([
+      "Impact: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
+      'Warning: Sessions of the realm end.',
+    ]);
+    const out = stdout();
+    expect(out).not.toContain('No explanation');
+    expect(out).not.toContain('Sessions of the realm end');
+    expect(rowsOf(out).map(([label]) => label)).not.toContain('Severity');
+    expect(rowsOf(out).map(([label]) => label)).not.toContain('Impact');
+    // the document is printed first
+    const [document] = logSpy.mock.invocationCallOrder;
+    const warnings = errorSpy.mock.calls
+      .map((call, index) => [call[0], errorSpy.mock.invocationCallOrder[index]])
+      .filter(([text]) => /^(Impact|Warning)/.test(text))
+      .map(([, order]) => order);
+    expect(warnings).toHaveLength(2);
+    expect(Math.min(...warnings)).toBeGreaterThan(document);
+  });
+
+  test('a check without an explanation says so on the error stream and has no Impact row', async () => {
+    clear();
+    await expect(
+      describeSecurityCheck('acme.lockout-levels', {
+        ...options(),
+        checks: ['acme.lockout-levels'],
+        catalogue: [writeLevelsLayer()],
+        customLayerWarning: false,
+      })
+    ).resolves.toBe(true);
+    expect(stderr()).toBe(
+      "Impact: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition."
+    );
+    expect(stdout()).not.toContain('No explanation');
+    expect(rowsOf(stdout()).map(([label]) => label)).not.toContain('Impact');
+  });
+
+  test('a check that needs a version of the CLI says so on its own row, after the one of the library', async () => {
+    clear();
+    await expect(
+      describeSecurityCheck('acme.lockout-levels', {
+        ...options(),
+        checks: ['acme.lockout-levels'],
+        catalogue: [
+          writeDescribedLayer((check) => {
+            check.requires = { lib: '5.0.0-71', cli: '5.0.0-1' };
+          }),
+        ],
+        customLayerWarning: false,
+      })
+    ).resolves.toBe(true);
+    expect(
+      rowsOf(stdout())
+        .filter(([label]) => label === 'Requires')
+        .map(([, value]) => value)
+    ).toEqual([['frodo-lib >= 5.0.0-71'], ['frodo-cli >= 5.0.0-1']]);
+  });
+
+  test('the guides of a finding are the resolved documentation when there is some, and a guide without a URL says so', async () => {
+    const run = await describedFinding(singleLevel(), () => ({
+      documentation: [
+        {
+          reference: 'acme:one',
+          title: 'Lockout in the realm',
+          url: 'https://docs.example.invalid/lockout',
+        },
+        { reference: 'acme:two', title: 'A guide with an empty URL', url: '' },
+      ],
+    }));
+    await expect(describeSecurityFinding(run)).resolves.toBe(true);
+    expect(stdout().split('\n').slice(-5)).toEqual([
+      'Guides',
+      '  Lockout in the realm',
+      '    https://docs.example.invalid/lockout',
+      '  A guide with an empty URL',
+      '    No URL is registered for this reference.',
+    ]);
+    expect(stdout()).not.toContain('Unresolved documentation reference');
+  });
+
+  test('a step that has nothing but its operation is shown by that word alone', async () => {
+    const run = await describedFinding(singleLevel(), (finding) => ({
+      mitigation: finding.mitigation.map((plan) => ({
+        ...plan,
+        steps: [{ op: 'restart' }, ...plan.steps],
+      })),
+    }));
+    await expect(describeSecurityFinding(run)).resolves.toBe(true);
+    expect(sectionRows(stdout(), 'Mitigation')[1]).toEqual([
+      'Steps',
+      [
+        'restart',
+        'set: accountlockout.loginFailureLockoutMode: false -> true',
+        'assert: accountlockout.loginFailureLockoutMode eq true',
+      ],
+    ]);
+  });
+
+  test('a finding without a family label, evidence or guide has no row and no section for them', async () => {
+    const run = await describedFinding(
+      writeDescribedLayer((check) => {
+        delete check.guide;
+      }),
+      () => ({ familyLabel: undefined, evidence: {} })
+    );
+    await expect(describeSecurityFinding(run)).resolves.toBe(true);
+    const out = stdout();
+    expect(rowsOf(out).map(([label]) => label)).not.toContain('Family');
+    expect(out.split('\n')).not.toContain('Evidence');
+    expect(out.split('\n')).not.toContain('Guides');
+  });
+
+  test('--json prints the object of the library as it did, and no document, and no warning line', async () => {
+    const run = await describedFinding(
+      singleLevel(),
+      withWarning('Sessions of the realm end.')
+    );
+    await expect(describeSecurityFinding({ ...run, json: true })).resolves.toBe(
+      true
+    );
+    const printed = stdout();
+    const finding = JSON.parse(printed);
+    expect(printed).toBe(JSON.stringify(finding, null, 2));
+    expect(finding.id).toBe('SEC-XAT-1CDA7C61');
+    expect(finding.evidence).toEqual(evidenceOfEverySort);
+    expect(finding.mitigation[0].warning).toBe('Sessions of the realm end.');
+    expect(printed).not.toContain('│');
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    expect(stderr()).not.toContain('Warning');
+
+    clear();
+    await expect(
+      describeSecurityCheck('acme.lockout-levels', {
+        ...options(),
+        checks: ['acme.lockout-levels'],
+        catalogue: [writeDescribedLayer()],
+        customLayerWarning: false,
+        json: true,
+      })
+    ).resolves.toBe(true);
+    const check = JSON.parse(stdout());
+    expect(stdout()).toBe(JSON.stringify(check, null, 2));
+    expect(check.id).toBe('acme.lockout-levels');
+    expect(check.mitigation.map((entry) => entry.level)).toEqual([1, 2, 3]);
+    expect(stdout()).not.toContain('│');
+  });
+});
+
 describe('what describe prints', () => {
   const describeText = async () => {
     await scanSecurity({ ...options(), json: true });
@@ -2147,17 +3045,18 @@ describe('what describe prints', () => {
 
   test('names the subject with one slash, though its id starts with the slash of a realm path', async () => {
     const lines = await describeText();
-    expect(lines).toContain('Subject: authn-settings/alpha');
+    expect(valueOf(lines.join('\n'), 'Subject')).toBe('authn-settings/alpha');
   });
 
   test('prints a step with the parts it has: a condition is a condition, not a change from nothing to nothing', async () => {
     const lines = await describeText();
-    expect(lines).toContain(
-      '  set: accountlockout.loginFailureLockoutMode: false -> true'
+    const steps = rowsOf(sectionOf(lines.join('\n'), 'Mitigation') ?? '').find(
+      ([label]) => label === 'Steps'
     );
-    expect(lines).toContain(
-      '  assert: accountlockout.loginFailureLockoutMode eq true'
-    );
+    expect(steps[1]).toEqual([
+      'set: accountlockout.loginFailureLockoutMode: false -> true',
+      'assert: accountlockout.loginFailureLockoutMode eq true',
+    ]);
     expect(stdout()).not.toContain('undefined');
   });
 });
@@ -2427,8 +3326,8 @@ describe('what the library reports beyond the findings', () => {
       await expect(
         describeSecurityFinding({ ...options(), findingId: id })
       ).resolves.toBe(true);
-      expect(stdout().split('\n')).toContain(
-        'Risk: LOW (risk set by custom layer acme-policy)'
+      expect(valueOf(stdout(), 'Risk')).toBe(
+        'LOW (risk set by custom layer acme-policy)'
       );
     });
 
@@ -2881,6 +3780,38 @@ describe('the risk filter leaves no heading without a line under it', () => {
     expect(count(shown, /Guides:/g)).toBe(1);
   });
 
+  test('the guides of `scan --references` are a block headed `Guides:`: each a title and, below it, its URL or the sentence that there is none', async () => {
+    libraryReports((report) => ({
+      ...report,
+      findings: report.findings.map((finding) => ({
+        ...finding,
+        documentation: [
+          {
+            reference: 'acme:one',
+            title: 'Lockout in the realm',
+            url: 'https://docs.example.invalid/lockout',
+          },
+          { reference: 'acme:two', title: 'A guide without a link' },
+          { reference: 'acme:three' },
+        ],
+      })),
+    }));
+    await expect(
+      scanSecurity({ ...options(), references: true })
+    ).resolves.toBe(1);
+    const lines = stdout().split('\n');
+    const at = lines.indexOf('Guides:');
+    expect(lines.slice(at, at + 7)).toEqual([
+      'Guides:',
+      '  Lockout in the realm',
+      '    https://docs.example.invalid/lockout',
+      '  A guide without a link',
+      '    No URL is registered for this reference.',
+      '  Unresolved documentation reference: acme:three',
+      '    No URL is registered for this reference.',
+    ]);
+  });
+
   test('with a risk that hides every finding no heading is left at all', async () => {
     await expect(
       scanSecurity({ ...options(), risk: 'critical', references: true })
@@ -3203,7 +4134,7 @@ describe('the heading of a group of findings shows the id of its check', () => {
     await expect(
       describeSecurityFinding({ ...options(), findingId: id })
     ).resolves.toBe(true);
-    expect(lines()).toContain('Check: authn.lockout-disabled');
+    expect(valueOf(stdout(), 'Check')).toBe('authn.lockout-disabled');
   });
 
   test('a check without a name is shown by its id alone, once', async () => {
@@ -3244,5 +4175,861 @@ describe('the heading of a group of findings shows the id of its check', () => {
     ]);
     expect(lines().filter((line) => line.includes('injected'))).toHaveLength(1);
     expect(lines().filter((line) => row.test(line))).toHaveLength(1);
+  });
+});
+
+describe('the findings of the bundled checks, whose evidence keys are long', () => {
+  /** What each check reads, as its own inline tests have it (two of the checks have none), so that a finding is real. */
+  const DATA = {
+    'authn.lockout-disabled': {
+      accountlockout: { loginFailureLockoutMode: false, loginFailureCount: 5 },
+    },
+    'oauth2.client.idtoken-not-encrypted': [
+      {
+        _id: 'c1',
+        coreOAuth2ClientConfig: { scopes: ['openid', 'profile'] },
+        signEncOAuth2ClientConfig: { idTokenEncryptionEnabled: false },
+      },
+    ],
+    'oauth2.client.implicit-grant': [
+      {
+        _id: 'c1',
+        advancedOAuth2ClientConfig: {
+          grantTypes: ['authorization_code', 'implicit'],
+        },
+      },
+    ],
+    'authn.demo-key-alias': { security: { keyAlias: 'test' } },
+  };
+
+  /**
+   * What frodo-lib 5.0.0-80 says of these three findings, kept here so that the next text of the library (the route
+   * texts of the next release are already merged) does not move the pins below. Everything else of a finding (its id,
+   * its check, its family, its risk, its subject, its evidence, its steps) is the library's own.
+   */
+  const TEXT = {
+    'authn.lockout-disabled': {
+      title: 'Account lockout is not enabled for the realm',
+      riskRationale:
+        'Loss of this protection applies to accounts across the realm. Other controls such as MFA, password policy, and upstream rate limiting affect the remaining exposure.',
+      explanation:
+        'This realm does not lock accounts after repeated failed logins. An attacker can therefore keep making online password guesses without triggering this realm-level protection, increasing the chance of account takeover when passwords are weak or reused.',
+      summary:
+        'Enable lockout. With the duration left at 0 this is persistent lockout, which the guide recommends (a positive duration of at least 15 minutes is the alternative).',
+      preconditions: [
+        'Persistent lockout sets the account to inactive until an administrator unlocks it. Is the helpdesk process ready?',
+        'Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether a duration lockout fits better.',
+      ],
+      console: 'Realm > Authentication > Settings > Account Lockout',
+      documentation: [
+        {
+          title: 'Advanced Identity Cloud — Account lockout',
+          url: 'https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#account-lockout',
+        },
+        {
+          title: 'PingAM 8 — Account lockout',
+          url: 'https://docs.pingidentity.com/pingam/8/security/account-lockout.html',
+        },
+      ],
+    },
+    'oauth2.client.idtoken-not-encrypted': {
+      title: 'OIDC client "c1" receives unencrypted ID tokens',
+      riskRationale:
+        'This is an information-exposure risk, not proof of an authentication bypass. TLS protects transport, but it does not protect claims after a token reaches a client, log, or other storage.',
+      explanation:
+        'An OpenID Connect ID token can contain identity claims and other personal or authorization-related information. Without token encryption, any party that obtains the token can read those claims, rather than only the intended recipient.',
+      summary:
+        "Enable ID token encryption and give the client a public key it can decrypt with; enabling it without the client's key breaks sign-in.",
+      preconditions: [],
+      console: 'Applications > client > Advanced > ID Token Encryption',
+      documentation: [
+        {
+          title: 'Advanced Identity Cloud — Encrypt OIDC ID tokens',
+          url: 'https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#encrypt-oidc-id-tokens',
+        },
+      ],
+    },
+    'oauth2.client.implicit-grant': {
+      title: 'Client c1 allows the implicit grant',
+      riskRationale:
+        'The grant creates a weaker delivery path for bearer tokens, but the practical exposure depends on the client and its token lifetimes and browser environment.',
+      explanation:
+        'The implicit grant returns tokens through the browser’s redirect response rather than through a code exchange with client authentication and PKCE. This expands token exposure in browser-controlled contexts and lacks the protections of the recommended authorization-code flow.',
+      summary:
+        'Remove the implicit grant from the client. Applications that still use it must move to the authorization code grant with PKCE first.',
+      preconditions: [
+        'Confirm the client does not use the grant; the client stops working if it does.',
+      ],
+      console: 'Applications > client > Advanced > Grant types',
+      documentation: [
+        {
+          title: 'PingAM 8 — Implicit grant',
+          url: 'https://docs.pingidentity.com/pingam/8/am-oauth2/oauth2-implicit-grant.html',
+        },
+      ],
+    },
+  };
+
+  /** The finding of the check, as the library reports it, with its texts as they are kept above. */
+  const withTheirText = (finding) => {
+    const text = TEXT[finding.check];
+    return {
+      title: text.title,
+      riskRationale: text.riskRationale,
+      explanation: text.explanation,
+      mitigation: finding.mitigation.map((plan) => ({
+        ...plan,
+        summary: text.summary,
+        preconditions: plan.preconditions.map((precondition, index) => ({
+          ...precondition,
+          message: text.preconditions[index],
+        })),
+        manual: { ...plan.manual, console: text.console },
+      })),
+      documentation: finding.documentation.map((guide, index) => ({
+        ...guide,
+        ...text.documentation[index],
+      })),
+    };
+  };
+
+  const scanned = async (checkId, data) => {
+    const run = {
+      ...options(),
+      checks: [checkId],
+      readSource: () => data,
+      customLayerWarning: false,
+    };
+    clear();
+    await scanSecurity({ ...run, json: true });
+    return { run, found: JSON.parse(stdout()).findings[0] };
+  };
+
+  /** What `describe` prints of the finding of a check at a terminal of that width (none: stdout is not one). */
+  const describeReal = async (
+    checkId,
+    columns,
+    texts = true,
+    data = DATA[checkId]
+  ) => {
+    const { run, found } = await scanned(checkId, data);
+    libraryReports((report) => ({
+      ...report,
+      findings: report.findings.map((finding) => ({
+        ...finding,
+        ...(texts ? withTheirText(finding) : {}),
+      })),
+    }));
+    clear();
+    await asTerminal(columns, () =>
+      expect(
+        describeSecurityFinding({ ...run, findingId: found.id })
+      ).resolves.toBe(true)
+    );
+    return stdout();
+  };
+
+  const LOCKOUT_80 = [
+    'SEC-ATH-5A9D4C1D: Account lockout is not enabled for the realm',
+    '',
+    'Check         │authn.lockout-disabled',
+    'Family        │Authentication (ATH)',
+    'Risk          │HIGH',
+    'Definition    │Bundled with Frodo',
+    'Subject       │authn-settings/alpha',
+    'Severity      │Loss of this protection applies to accounts across the realm.',
+    '              │Other controls such as MFA, password policy, and upstream rate',
+    '              │limiting affect the remaining exposure.',
+    'Impact        │This realm does not lock accounts after repeated failed logins.',
+    '              │An attacker can therefore keep making online password guesses',
+    '              │without triggering this realm-level protection, increasing the',
+    '              │chance of account takeover when passwords are weak or reused.',
+    '',
+    'Evidence',
+    '  accountlockout.loginFailureLockoutMode',
+    '    false',
+    '  accountlockout.loginFailureCount',
+    '    5',
+    '',
+    'Mitigation',
+    'Summary       │Enable lockout. With the duration left at 0 this is persistent',
+    '              │lockout, which the guide recommends (a positive duration of at',
+    '              │least 15 minutes is the alternative).',
+    'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
+    '              │assert: accountlockout.loginFailureLockoutMode eq true',
+    'Preconditions │confirm: Persistent lockout sets the account to inactive until',
+    '              │an administrator unlocks it. Is the helpdesk process ready?',
+    '              │confirm: Persistent lockout lets an attacker lock a known user',
+    '              │out with failed attempts. Decide whether a duration lockout fits',
+    '              │better.',
+    'In the console│Realm > Authentication > Settings > Account Lockout',
+    '',
+    'Guides',
+    '  Advanced Identity Cloud — Account lockout',
+    '    https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#account-lockout',
+    '  PingAM 8 — Account lockout',
+    '    https://docs.pingidentity.com/pingam/8/security/account-lockout.html',
+  ].join('\n');
+
+  const LOCKOUT_120 = [
+    'SEC-ATH-5A9D4C1D: Account lockout is not enabled for the realm',
+    '',
+    'Check         │authn.lockout-disabled',
+    'Family        │Authentication (ATH)',
+    'Risk          │HIGH',
+    'Definition    │Bundled with Frodo',
+    'Subject       │authn-settings/alpha',
+    'Severity      │Loss of this protection applies to accounts across the realm. Other controls such as MFA, password',
+    '              │policy, and upstream rate limiting affect the remaining exposure.',
+    'Impact        │This realm does not lock accounts after repeated failed logins. An attacker can therefore keep making',
+    '              │online password guesses without triggering this realm-level protection, increasing the chance of account',
+    '              │takeover when passwords are weak or reused.',
+    '',
+    'Evidence',
+    '  accountlockout.loginFailureLockoutMode',
+    '    false',
+    '  accountlockout.loginFailureCount',
+    '    5',
+    '',
+    'Mitigation',
+    'Summary       │Enable lockout. With the duration left at 0 this is persistent lockout, which the guide recommends (a',
+    '              │positive duration of at least 15 minutes is the alternative).',
+    'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
+    '              │assert: accountlockout.loginFailureLockoutMode eq true',
+    'Preconditions │confirm: Persistent lockout sets the account to inactive until an administrator unlocks it. Is the',
+    '              │helpdesk process ready?',
+    '              │confirm: Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether',
+    '              │a duration lockout fits better.',
+    'In the console│Realm > Authentication > Settings > Account Lockout',
+    '',
+    'Guides',
+    '  Advanced Identity Cloud — Account lockout',
+    '    https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#account-lockout',
+    '  PingAM 8 — Account lockout',
+    '    https://docs.pingidentity.com/pingam/8/security/account-lockout.html',
+  ].join('\n');
+
+  const LOCKOUT_PIPE = [
+    'SEC-ATH-5A9D4C1D: Account lockout is not enabled for the realm',
+    '',
+    'Check         │authn.lockout-disabled',
+    'Family        │Authentication (ATH)',
+    'Risk          │HIGH',
+    'Definition    │Bundled with Frodo',
+    'Subject       │authn-settings/alpha',
+    'Severity      │Loss of this protection applies to accounts across the realm. Other controls such as MFA, password policy, and upstream rate limiting affect the remaining exposure.',
+    'Impact        │This realm does not lock accounts after repeated failed logins. An attacker can therefore keep making online password guesses without triggering this realm-level protection, increasing the chance of account takeover when passwords are weak or reused.',
+    '',
+    'Evidence',
+    '  accountlockout.loginFailureLockoutMode',
+    '    false',
+    '  accountlockout.loginFailureCount',
+    '    5',
+    '',
+    'Mitigation',
+    'Summary       │Enable lockout. With the duration left at 0 this is persistent lockout, which the guide recommends (a positive duration of at least 15 minutes is the alternative).',
+    'Steps         │set: accountlockout.loginFailureLockoutMode: false -> true',
+    '              │assert: accountlockout.loginFailureLockoutMode eq true',
+    'Preconditions │confirm: Persistent lockout sets the account to inactive until an administrator unlocks it. Is the helpdesk process ready?',
+    '              │confirm: Persistent lockout lets an attacker lock a known user out with failed attempts. Decide whether a duration lockout fits better.',
+    'In the console│Realm > Authentication > Settings > Account Lockout',
+    '',
+    'Guides',
+    '  Advanced Identity Cloud — Account lockout',
+    '    https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#account-lockout',
+    '  PingAM 8 — Account lockout',
+    '    https://docs.pingidentity.com/pingam/8/security/account-lockout.html',
+  ].join('\n');
+
+  const IDTOKEN_80 = [
+    'SEC-OA2-19B516F6: OIDC client "c1" receives unencrypted ID tokens',
+    '',
+    'Check         │oauth2.client.idtoken-not-encrypted',
+    'Family        │OAuth 2.0 / OpenID Connect (OA2)',
+    'Risk          │LOW',
+    'Definition    │Bundled with Frodo',
+    'Subject       │oauth2-client/c1',
+    'Severity      │This is an information-exposure risk, not proof of an',
+    '              │authentication bypass. TLS protects transport, but it does not',
+    '              │protect claims after a token reaches a client, log, or other',
+    '              │storage.',
+    'Impact        │An OpenID Connect ID token can contain identity claims and other',
+    '              │personal or authorization-related information. Without token',
+    '              │encryption, any party that obtains the token can read those',
+    '              │claims, rather than only the intended recipient.',
+    '',
+    'Evidence',
+    '  signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
+    '    false',
+    '',
+    'Mitigation',
+    'Summary       │Enable ID token encryption and give the client a public key it',
+    "              │can decrypt with; enabling it without the client's key breaks",
+    '              │sign-in.',
+    'In the console│Applications > client > Advanced > ID Token Encryption',
+    '',
+    'Guides',
+    '  Advanced Identity Cloud — Encrypt OIDC ID tokens',
+    '    https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#encrypt-oidc-id-tokens',
+  ].join('\n');
+
+  const IDTOKEN_120 = [
+    'SEC-OA2-19B516F6: OIDC client "c1" receives unencrypted ID tokens',
+    '',
+    'Check         │oauth2.client.idtoken-not-encrypted',
+    'Family        │OAuth 2.0 / OpenID Connect (OA2)',
+    'Risk          │LOW',
+    'Definition    │Bundled with Frodo',
+    'Subject       │oauth2-client/c1',
+    'Severity      │This is an information-exposure risk, not proof of an authentication bypass. TLS protects transport, but',
+    '              │it does not protect claims after a token reaches a client, log, or other storage.',
+    'Impact        │An OpenID Connect ID token can contain identity claims and other personal or authorization-related',
+    '              │information. Without token encryption, any party that obtains the token can read those claims, rather',
+    '              │than only the intended recipient.',
+    '',
+    'Evidence',
+    '  signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
+    '    false',
+    '',
+    'Mitigation',
+    'Summary       │Enable ID token encryption and give the client a public key it can decrypt with; enabling it without the',
+    "              │client's key breaks sign-in.",
+    'In the console│Applications > client > Advanced > ID Token Encryption',
+    '',
+    'Guides',
+    '  Advanced Identity Cloud — Encrypt OIDC ID tokens',
+    '    https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#encrypt-oidc-id-tokens',
+  ].join('\n');
+
+  const IDTOKEN_PIPE = [
+    'SEC-OA2-19B516F6: OIDC client "c1" receives unencrypted ID tokens',
+    '',
+    'Check         │oauth2.client.idtoken-not-encrypted',
+    'Family        │OAuth 2.0 / OpenID Connect (OA2)',
+    'Risk          │LOW',
+    'Definition    │Bundled with Frodo',
+    'Subject       │oauth2-client/c1',
+    'Severity      │This is an information-exposure risk, not proof of an authentication bypass. TLS protects transport, but it does not protect claims after a token reaches a client, log, or other storage.',
+    'Impact        │An OpenID Connect ID token can contain identity claims and other personal or authorization-related information. Without token encryption, any party that obtains the token can read those claims, rather than only the intended recipient.',
+    '',
+    'Evidence',
+    '  signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
+    '    false',
+    '',
+    'Mitigation',
+    "Summary       │Enable ID token encryption and give the client a public key it can decrypt with; enabling it without the client's key breaks sign-in.",
+    'In the console│Applications > client > Advanced > ID Token Encryption',
+    '',
+    'Guides',
+    '  Advanced Identity Cloud — Encrypt OIDC ID tokens',
+    '    https://docs.pingidentity.com/pingoneaic/planning/plan-security.html#encrypt-oidc-id-tokens',
+  ].join('\n');
+
+  const IMPLICIT_80 = [
+    'SEC-OA2-57F0B9CB: Client c1 allows the implicit grant',
+    '',
+    'Check         │oauth2.client.implicit-grant',
+    'Family        │OAuth 2.0 / OpenID Connect (OA2)',
+    'Risk          │MEDIUM',
+    'Definition    │Bundled with Frodo',
+    'Subject       │oauth2-client/c1',
+    'Severity      │The grant creates a weaker delivery path for bearer tokens, but',
+    '              │the practical exposure depends on the client and its token',
+    '              │lifetimes and browser environment.',
+    'Impact        │The implicit grant returns tokens through the browser’s redirect',
+    '              │response rather than through a code exchange with client',
+    '              │authentication and PKCE. This expands token exposure in',
+    '              │browser-controlled contexts and lacks the protections of the',
+    '              │recommended authorization-code flow.',
+    '',
+    'Evidence',
+    '  advancedOAuth2ClientConfig.grantTypes',
+    '    authorization_code',
+    '    implicit',
+    '',
+    'Mitigation',
+    'Summary       │Remove the implicit grant from the client. Applications that',
+    '              │still use it must move to the authorization code grant with PKCE',
+    '              │first.',
+    'Steps         │remove-values: advancedOAuth2ClientConfig.grantTypes:',
+    '              │["authorization_code", "implicit"] -> ["authorization_code"]',
+    '              │assert: {"not": {"op": "containsAny", "path":',
+    '              │"advancedOAuth2ClientConfig.grantTypes", "value": ["implicit"]}}',
+    'Preconditions │traffic: Confirm the client does not use the grant; the client',
+    '              │stops working if it does.',
+    'In the console│Applications > client > Advanced > Grant types',
+    '',
+    'Guides',
+    '  PingAM 8 — Implicit grant',
+    '    https://docs.pingidentity.com/pingam/8/am-oauth2/oauth2-implicit-grant.html',
+  ].join('\n');
+
+  const IMPLICIT_120 = [
+    'SEC-OA2-57F0B9CB: Client c1 allows the implicit grant',
+    '',
+    'Check         │oauth2.client.implicit-grant',
+    'Family        │OAuth 2.0 / OpenID Connect (OA2)',
+    'Risk          │MEDIUM',
+    'Definition    │Bundled with Frodo',
+    'Subject       │oauth2-client/c1',
+    'Severity      │The grant creates a weaker delivery path for bearer tokens, but the practical exposure depends on the',
+    '              │client and its token lifetimes and browser environment.',
+    'Impact        │The implicit grant returns tokens through the browser’s redirect response rather than through a code',
+    '              │exchange with client authentication and PKCE. This expands token exposure in browser-controlled contexts',
+    '              │and lacks the protections of the recommended authorization-code flow.',
+    '',
+    'Evidence',
+    '  advancedOAuth2ClientConfig.grantTypes',
+    '    authorization_code',
+    '    implicit',
+    '',
+    'Mitigation',
+    'Summary       │Remove the implicit grant from the client. Applications that still use it must move to the authorization',
+    '              │code grant with PKCE first.',
+    'Steps         │remove-values: advancedOAuth2ClientConfig.grantTypes: ["authorization_code", "implicit"] ->',
+    '              │["authorization_code"]',
+    '              │assert: {"not": {"op": "containsAny", "path": "advancedOAuth2ClientConfig.grantTypes", "value":',
+    '              │["implicit"]}}',
+    'Preconditions │traffic: Confirm the client does not use the grant; the client stops working if it does.',
+    'In the console│Applications > client > Advanced > Grant types',
+    '',
+    'Guides',
+    '  PingAM 8 — Implicit grant',
+    '    https://docs.pingidentity.com/pingam/8/am-oauth2/oauth2-implicit-grant.html',
+  ].join('\n');
+
+  const IMPLICIT_PIPE = [
+    'SEC-OA2-57F0B9CB: Client c1 allows the implicit grant',
+    '',
+    'Check         │oauth2.client.implicit-grant',
+    'Family        │OAuth 2.0 / OpenID Connect (OA2)',
+    'Risk          │MEDIUM',
+    'Definition    │Bundled with Frodo',
+    'Subject       │oauth2-client/c1',
+    'Severity      │The grant creates a weaker delivery path for bearer tokens, but the practical exposure depends on the client and its token lifetimes and browser environment.',
+    'Impact        │The implicit grant returns tokens through the browser’s redirect response rather than through a code exchange with client authentication and PKCE. This expands token exposure in browser-controlled contexts and lacks the protections of the recommended authorization-code flow.',
+    '',
+    'Evidence',
+    '  advancedOAuth2ClientConfig.grantTypes',
+    '    authorization_code',
+    '    implicit',
+    '',
+    'Mitigation',
+    'Summary       │Remove the implicit grant from the client. Applications that still use it must move to the authorization code grant with PKCE first.',
+    'Steps         │remove-values: advancedOAuth2ClientConfig.grantTypes: ["authorization_code", "implicit"] -> ["authorization_code"]',
+    '              │assert: {"not": {"op": "containsAny", "path": "advancedOAuth2ClientConfig.grantTypes", "value": ["implicit"]}}',
+    'Preconditions │traffic: Confirm the client does not use the grant; the client stops working if it does.',
+    'In the console│Applications > client > Advanced > Grant types',
+    '',
+    'Guides',
+    '  PingAM 8 — Implicit grant',
+    '    https://docs.pingidentity.com/pingam/8/am-oauth2/oauth2-implicit-grant.html',
+  ].join('\n');
+
+  test.each([
+    ['authn.lockout-disabled', '80', 80, LOCKOUT_80],
+    ['authn.lockout-disabled', '120', 120, LOCKOUT_120],
+    ['authn.lockout-disabled', 'no', undefined, LOCKOUT_PIPE],
+    ['oauth2.client.idtoken-not-encrypted', '80', 80, IDTOKEN_80],
+    ['oauth2.client.idtoken-not-encrypted', '120', 120, IDTOKEN_120],
+    ['oauth2.client.idtoken-not-encrypted', 'no', undefined, IDTOKEN_PIPE],
+    ['oauth2.client.implicit-grant', '80', 80, IMPLICIT_80],
+    ['oauth2.client.implicit-grant', '120', 120, IMPLICIT_120],
+    ['oauth2.client.implicit-grant', 'no', undefined, IMPLICIT_PIPE],
+  ])(
+    'the finding of %s prints exactly this at %s columns',
+    async (checkId, _label, columns, expected) => {
+      expect(await describeReal(checkId, columns)).toBe(expected);
+    }
+  );
+
+  test('no evidence key of any bundled check is cut, at any width, and the label column of the other rows stays short', async () => {
+    const loaded = frodo.security.checks.load({
+      versions: { lib: RUNTIME_LIB },
+    });
+    expect(loaded.checks.length).toBeGreaterThanOrEqual(22);
+    // each key longer than a label can be, once for the check it belongs to (not once for each width)
+    const longKeys = new Set();
+    for (const check of loaded.checks) {
+      const data =
+        DATA[check.id] ??
+        check.tests?.find((entry) => entry.expect === 'finding')?.data;
+      // a check without data of its own would be a check that this test does not look at
+      expect([check.id, data === undefined]).toEqual([check.id, false]);
+      const { found } = await scanned(check.id, data);
+      expect([check.id, found === undefined]).toEqual([check.id, false]);
+      for (const columns of [40, 60, 80, 120, 183, undefined]) {
+        const out = await describeReal(check.id, columns, false, data);
+        const lines = out.split('\n');
+        // the heading (it wraps at a narrow terminal), a blank line, then the rows of the block
+        const blank = lines.indexOf('');
+        expect(lines[blank + 1]).toMatch(/^Check +│/);
+        // the label column is short, whatever the evidence keys are
+        expect(lines[blank + 1].indexOf('│')).toBeLessThanOrEqual(16);
+        for (const key of Object.keys(found.evidence)) {
+          // the whole key is there, on a line of its own or as a label
+          expect([check.id, columns, key, out.includes(key)].join(' ')).toBe(
+            [check.id, columns, key, true].join(' ')
+          );
+          if (key.length > 16) longKeys.add(`${check.id} ${key}`);
+        }
+      }
+    }
+    // the real keys of the catalogue of the pinned library (5.0.0-80) that are longer than a label can be: 10 keys of 9
+    // checks, up to 50 characters. MIGRATION.md and the description of the pull request say "9 of the 22": when the
+    // library moves and these numbers change, they change with them.
+    expect([...longKeys].sort()).toEqual([
+      'authn.demo-key-alias security.keyAlias',
+      'authn.lockout-disabled accountlockout.loginFailureCount',
+      'authn.lockout-disabled accountlockout.loginFailureLockoutMode',
+      'authn.tree-cookie-not-httponly trees.authenticationTreeCookieHttpOnly',
+      'journey.gate-outcome-reaches-success denyReachesSuccess',
+      'oauth2.client.idtoken-not-encrypted signEncOAuth2ClientConfig.idTokenEncryptionEnabled',
+      'oauth2.client.implicit-grant advancedOAuth2ClientConfig.grantTypes',
+      'oauth2.client.password-grant advancedOAuth2ClientConfig.grantTypes',
+      'oauth2.pkce-not-enforced advancedOAuth2Config.codeVerifierEnforced',
+      'password.min-length minPasswordLength',
+    ]);
+    expect(
+      new Set([...longKeys].map((entry) => entry.split(' ')[0])).size
+    ).toBe(9);
+  });
+});
+
+describe('the evidence, the steps, the guides and the check of a description', () => {
+  const singleLevel = () =>
+    writeDescribedLayer((check) => {
+      check.mitigation = [guardedLevel()];
+    });
+
+  const describeWith = async (shape, columns) => {
+    // a second call in a test must find the finding by the id that the library gives, not by the one of the first
+    scanSpy?.mockRestore();
+    scanSpy = undefined;
+    const run = await describedFinding(singleLevel(), shape);
+    clear();
+    await asTerminal(columns, async () => {
+      const described = await describeSecurityFinding(run);
+      // what the command said on stderr is the message of a failure
+      expect([described, described ? '' : stderr()]).toEqual([true, '']);
+    });
+    return stdout();
+  };
+
+  const evidenceOf = (evidence) => () => ({ evidence });
+
+  test('the evidence is rows when every key fits the label column, and a list when one is longer than 16 characters', async () => {
+    const short = 'k'.repeat(16);
+    const long = 'k'.repeat(17);
+    const asRows = await describeWith(
+      evidenceOf({ [short]: 'x', other: ['y', 'z'] }),
+      80
+    );
+    expect(sectionOf(asRows, 'Evidence')).toBe(
+      [`${short}│x`, 'other           │y', '                │z'].join('\n')
+    );
+    // the label column of the rest of the document is the one of the evidence, as it always was
+    expect(asRows.split('\n')[2].indexOf('│')).toBe(16);
+    const asList = await describeWith(
+      evidenceOf({ [long]: 'x', other: ['y', 'z'] }),
+      80
+    );
+    expect(sectionOf(asList, 'Evidence')).toBe(
+      [`  ${long}`, '    x', '  other', '    y', '    z'].join('\n')
+    );
+    // the label column of the rest of the document does not follow a long key: it is the one of the longest label
+    expect(asList.split('\n')[2].indexOf('│')).toBe(14);
+  });
+
+  test('the width of an evidence key is the width of what is printed: a short key that is written out as a long one makes a list', async () => {
+    // seven characters, each control character is written out as four (`\x1b`): the key is 21 columns wide as printed
+    const key = 'a\u001bb\u001bc\u001bd\u001be';
+    const out = await describeWith(evidenceOf({ [key]: 'x' }), 80);
+    expect(sectionOf(out, 'Evidence')).toBe(
+      '  a\\x1bb\\x1bc\\x1bd\\x1be\n    x'
+    );
+    expect(out.split('\n')[2].indexOf('│')).toBe(14);
+    expect(out).not.toMatch(/\u001b/);
+  });
+
+  test('a key with a line break is one line in the list form, written out, and cannot start a line of its own', async () => {
+    // the layout splits a text at a line break before it writes it out, so the key must be written out first
+    const key = 'key\u001b[31m\nforged│Check';
+    const out = await describeWith(evidenceOf({ [key]: 'x' }), 80);
+    expect(sectionOf(out, 'Evidence')).toBe(
+      '  key\\x1b[31m\\x0aforged│Check\n    x'
+    );
+    // the forged part is not a line of its own, at the indentation of a value or at the left edge
+    expect(out.split('\n').filter((line) => line.includes('forged'))).toEqual([
+      '  key\\x1b[31m\\x0aforged│Check',
+    ]);
+    expect(out).not.toMatch(/[\u001b\n]forged/);
+  });
+
+  test('the limit of a label is a width in columns, not a number of characters: eight wide characters are rows, nine are a list', async () => {
+    // each of these characters is two columns wide: 8 of them are 16 columns, 9 are 18
+    const eight = '日本語日本語日本';
+    const nine = `${eight}語`;
+    const asRows = await describeWith(evidenceOf({ [eight]: 'x' }), 80);
+    expect(sectionOf(asRows, 'Evidence')).toBe(`${eight}│x`);
+    expect(asRows.split('\n')[2].indexOf('│')).toBe(16);
+    const asList = await describeWith(evidenceOf({ [nine]: 'x' }), 80);
+    expect(sectionOf(asList, 'Evidence')).toBe(`  ${nine}\n    x`);
+    expect(asList.split('\n')[2].indexOf('│')).toBe(14);
+  });
+
+  test('a list of evidence shows every sort of value, in the order of the library, as the rows show it', async () => {
+    const evidence = {
+      'a key that is far too long to be a label': 'text',
+      nothing: null,
+      empty: '',
+      emptyList: [],
+      number: 5,
+      zero: 0,
+      flag: false,
+      list: ['a', 'b'],
+      lines: 'one\ntwo',
+      object: { a: 1, b: [1, 2], c: 'x, y: z' },
+      objects: [{ a: 1 }, { b: 2 }],
+    };
+    const expected = [
+      '  a key that is far too long to be a label',
+      '    text',
+      '  nothing',
+      '  empty',
+      '  emptyList',
+      '  number',
+      '    5',
+      '  zero',
+      '    0',
+      '  flag',
+      '    false',
+      '  list',
+      '    a',
+      '    b',
+      '  lines',
+      '    one',
+      '    two',
+      '  object',
+      '    {"a": 1, "b": [1, 2], "c": "x, y: z"}',
+      '  objects',
+      '    [{"a": 1}, {"b": 2}]',
+    ].join('\n');
+    for (const columns of [80, undefined])
+      expect(
+        sectionOf(await describeWith(evidenceOf(evidence), columns), 'Evidence')
+      ).toBe(expected);
+  });
+
+  test('a value reads the same in the list form as in a row: every sort, one at a time', async () => {
+    const cycle = {};
+    cycle.self = cycle;
+    const values = [
+      'text',
+      '',
+      null,
+      undefined,
+      0,
+      5,
+      false,
+      true,
+      [],
+      ['a', 'b'],
+      ['a', null, 'b'],
+      [1, false, 'x'],
+      'one\ntwo\r\nthree',
+      { a: 1, b: [1, 2], c: 'x, y: z' },
+      [{ a: 1 }, { b: 2 }],
+      [['a'], ['b']],
+      ['x', { a: 1 }],
+      cycle,
+      10n,
+      NaN,
+      -0,
+      Infinity,
+      Number.MAX_SAFE_INTEGER,
+      'tab\there \u001b[31m \u202e end',
+    ];
+    for (const value of values) {
+      const label = (() => {
+        try {
+          return JSON.stringify(value) ?? String(value);
+        } catch {
+          return String(value);
+        }
+      })();
+      const asRow = await describeWith(evidenceOf({ key: value }), undefined);
+      const asItem = await describeWith(
+        evidenceOf({ 'a key that is far too long to be a label': value }),
+        undefined
+      );
+      // the lines of the Evidence section: up to the next title, without the blank line that separates them
+      const evidenceLinesOf = (out) => {
+        const all = out.split('\n');
+        const from = all.indexOf('Evidence') + 1;
+        let to = all.findIndex(
+          (line, i) => i >= from && /^(Mitigation|Guides)/.test(line)
+        );
+        if (to < 0) to = all.length;
+        // the last line is the blank line that separates the section from the next
+        return all.slice(from, to - 1);
+      };
+      const trimmed = (lines) => {
+        while (lines.length && lines[lines.length - 1] === '') lines.pop();
+        return lines;
+      };
+      const fromRow = trimmed(
+        evidenceLinesOf(asRow).map((line) => line.split('│')[1])
+      );
+      const fromItem = trimmed(
+        evidenceLinesOf(asItem)
+          .slice(1)
+          .map((line) => line.replace(/^ {4}/, ''))
+      );
+      // the label of the case says which sort of value it was when this fails
+      expect([label, fromItem]).toEqual([label, fromRow]);
+      expect(asItem).not.toMatch(/[\u001b\u202e\t]/);
+    }
+  });
+
+  test.each([
+    ['no evidence', {}],
+    ['evidence that is null', null],
+    ['evidence that is not an object', 'text'],
+  ])(
+    '%s has no Evidence section and does not stop the description',
+    async (_title, evidence) => {
+      const out = await describeWith(evidenceOf(evidence), 80);
+      expect(out).not.toContain('Evidence');
+      expect(out.split('\n')[1]).toBe('');
+      expect(out).toContain('\nMitigation\n');
+    }
+  );
+
+  test('a lone carriage return is written out in the heading and in a row alike, and never starts a line', async () => {
+    const out = await describeWith(
+      () => ({ title: 'First\rSecond', riskRationale: 'Why\rnot' }),
+      80
+    );
+    expect(out.split('\n')[0]).toBe('SEC-XAT-1CDA7C61: First\\x0dSecond');
+    expect(valueOf(out, 'Severity')).toBe('Why\\x0dnot');
+    expect(out).not.toContain('\r');
+  });
+
+  test('the steps are written with a space after each comma and colon of their JSON, so that they wrap, and a string keeps its own', async () => {
+    const shape = (finding) => ({
+      mitigation: finding.mitigation.map((plan) => ({
+        ...plan,
+        steps: [
+          {
+            op: 'remove-values',
+            path: 'a.b',
+            from: ['x', 'y'],
+            to: ['x'],
+            writes: true,
+          },
+          {
+            op: 'assert',
+            that: { not: { op: 'containsAny', path: 'a.b', value: ['y'] } },
+            writes: false,
+          },
+          {
+            op: 'assert',
+            that: { path: 'p', op: 'eq', value: { a: 'b, c: d "e, f"' } },
+            writes: false,
+          },
+          { op: 'set', path: 'q', from: undefined, to: 7, writes: true },
+        ],
+      })),
+    });
+    const out = await describeWith(shape, undefined);
+    expect(
+      sectionRows(out, 'Mitigation').find(([label]) => label === 'Steps')[1]
+    ).toEqual([
+      'remove-values: a.b: ["x", "y"] -> ["x"]',
+      'assert: {"not": {"op": "containsAny", "path": "a.b", "value": ["y"]}}',
+      'assert: p eq {"a": "b, c: d \\"e, f\\""}',
+      'set: q: undefined -> 7',
+    ]);
+    // a long predicate wraps at its spaces at 40 columns, and says all of it (here without its spaces)
+    const narrow = await describeWith(shape, 40);
+    const lines = sectionOf(narrow, 'Mitigation').split('\n');
+    // (the one word that is wider than the terminal is the path of the REST route, which is kept whole)
+    expect(
+      lines.filter((line) => line.length > 40 && !line.includes('/json/'))
+    ).toEqual([]);
+    expect(narrow.replace(/\s+│?\s*/g, '')).toContain(
+      'assert:{"not":{"op":"containsAny","path":"a.b","value":["y"]}}'
+    );
+  });
+
+  test('a finding without resolved documentation lists the references of its guide, each as unresolved', async () => {
+    const out = await describeWith(
+      () => ({ documentation: undefined, guide: ['acme:one', 'acme:two'] }),
+      80
+    );
+    expect(out.split('\n').slice(-5)).toEqual([
+      'Guides',
+      '  Unresolved documentation reference: acme:one',
+      '    No URL is registered for this reference.',
+      '  Unresolved documentation reference: acme:two',
+      '    No URL is registered for this reference.',
+    ]);
+  });
+
+  test('a check that has several deployments lists them, separated by a comma and a space', async () => {
+    clear();
+    await expect(
+      describeSecurityCheck('acme.lockout-levels', {
+        ...options(),
+        checks: ['acme.lockout-levels'],
+        catalogue: [
+          writeDescribedLayer((check) => {
+            check.applies.deployments = ['cloud', 'forgeops', 'classic'];
+          }),
+        ],
+        customLayerWarning: false,
+      })
+    ).resolves.toBe(true);
+    expect(valueOf(stdout(), 'Deployments')).toBe('cloud, forgeops, classic');
+  });
+
+  test('a check whose risk a custom layer changed says who set it, as its findings do', async () => {
+    const real = frodo.security.checks.load;
+    const loadSpy = jest
+      .spyOn(frodo.security.checks, 'load')
+      .mockImplementation((loadOptions) => {
+        const loaded = real(loadOptions);
+        return {
+          ...loaded,
+          checks: loaded.checks.map((check) => ({
+            ...check,
+            risk: 'low',
+            riskOverriddenBy: 'acme-policy',
+          })),
+        };
+      });
+    try {
+      clear();
+      await expect(
+        describeSecurityCheck('authn.lockout-disabled', options())
+      ).resolves.toBe(true);
+    } finally {
+      loadSpy.mockRestore();
+    }
+    expect(valueOf(stdout(), 'Risk')).toBe(
+      'LOW (risk set by custom layer acme-policy)'
+    );
+  });
+
+  test('a check has the blank line under its name, as a finding has under its heading', async () => {
+    clear();
+    await expect(
+      describeSecurityCheck('authn.lockout-disabled', options())
+    ).resolves.toBe(true);
+    const lines = stdout().split('\n');
+    expect(lines[0]).toBe('Account lockout disabled');
+    expect(lines[1]).toBe('');
+    expect(lines[2]).toMatch(/^Check +│authn\.lockout-disabled$/);
   });
 });

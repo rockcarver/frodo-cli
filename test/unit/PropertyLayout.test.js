@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import {
   displayWidth,
   neutralise,
@@ -139,9 +139,29 @@ describe('the rules of a block', () => {
     );
   });
 
-  it('keeps the line breaks of a text, CRLF and a lone CR included, and strips the trailing blanks', () => {
+  it('keeps the line breaks of a text (LF and CRLF), writes a lone CR out as in a heading, and strips the trailing blanks', () => {
     expect(renderProperties({ a: 'one\r\ntwo  \nthree\rfour\n\nsix' })).toBe(
-      ['a│one', ' │two', ' │three', ' │four', ' │', ' │six'].join('\n')
+      ['a│one', ' │two', ' │three\\x0dfour', ' │', ' │six'].join('\n')
+    );
+    // the same character reads the same in a heading, a label, a row, a text and an item
+    expect(
+      renderDocument([
+        { heading: 'h\rh' },
+        { block: { 'l\rl': 'v\rv' } },
+        { section: 's', text: 't\rt' },
+        { section: 'i', items: ['i\ri'] },
+      ])
+    ).toBe(
+      [
+        'h\\x0dh',
+        'l\\x0dl│v\\x0dv',
+        '',
+        's',
+        '  t\\x0dt',
+        '',
+        'i',
+        '  i\\x0di',
+      ].join('\n')
     );
   });
 
@@ -1343,6 +1363,154 @@ describe('colour', () => {
     );
   });
 
+  it('paints the lines of a value and of the items of a section, and only those, when the caller gives paint.value: each line after the layout, with its label and its index', () => {
+    const value = jest.fn(
+      (line, label, index) => `<${label}:${index}:${line}>`
+    );
+    expect(
+      renderDocument(
+        [
+          { heading: 'H' },
+          { block: { a: 'x', bb: ['y', 'z'], c: '', g: { k: 'v' } } },
+          { section: 'T', text: 'not a row' },
+          { section: 'L', items: ['an item\nits second line', 'another'] },
+        ],
+        { paint: { value } }
+      )
+    ).toBe(
+      [
+        'H',
+        'a  │<a:0:x>',
+        'bb │<bb:0:y>',
+        '   │<bb:1:z>',
+        'c  │',
+        '',
+        'g  │',
+        '  k│<k:0:v>',
+        '',
+        'T',
+        '  not a row',
+        '',
+        'L',
+        '  <L:0:an item>',
+        '    <L:1:its second line>',
+        '  <L:0:another>',
+      ].join('\n')
+    );
+    // an empty cell, a group and the text of a section are not painted: their lines are not given to it
+    expect(value.mock.calls).toEqual([
+      ['x', 'a', 0],
+      ['y', 'bb', 0],
+      ['z', 'bb', 1],
+      ['v', 'k', 0],
+      ['an item', 'L', 0],
+      ['its second line', 'L', 1],
+      ['another', 'L', 0],
+    ]);
+  });
+
+  it('does not give paint.value an empty line of an item or of a row, whatever its place', () => {
+    const value = jest.fn((line) => `<${line}>`);
+    renderDocument(
+      [
+        { block: { a: 'first\n\nlast' } },
+        { section: 'L', items: ['first\n\nlast', '\nsecond', 'x\n'] },
+      ],
+      { paint: { value } }
+    );
+    // the lines of the texts above, in order, without one empty line
+    expect(value.mock.calls.map(([line]) => line)).toEqual([
+      'first',
+      'last',
+      'first',
+      'last',
+      'second',
+      'x',
+    ]);
+    expect(value.mock.calls.filter(([line]) => line === '')).toEqual([]);
+  });
+
+  it('gives paint.value the text as the layout wraps it, and paints each line of a wrapped value by itself', () => {
+    const value = (line) => `${ESC}[31m${line}${ESC}[39m`;
+    const out = renderProperties(
+      { risk: 'one two three four five six seven eight' },
+      { paint: { value }, width: 24 }
+    );
+    expect(lines(out).length).toBeGreaterThan(1);
+    for (const line of lines(out)) {
+      expect((line.match(/\u001b\[31m/g) ?? []).length).toBe(1);
+      expect((line.match(/\u001b\[39m/g) ?? []).length).toBe(1);
+    }
+    expect(strip(out).replace(/\u001b\[39m/g, '')).toBe(
+      renderProperties(
+        { risk: 'one two three four five six seven eight' },
+        { width: 24 }
+      )
+    );
+  });
+
+  it('writes what a tenant says as text before paint.value sees it, so that a value cannot paint itself', () => {
+    const seen = [];
+    renderProperties(
+      { a: `x${ESC}[31mred\u202e` },
+      {
+        paint: {
+          value: (line) => {
+            seen.push(line);
+            return line;
+          },
+        },
+      }
+    );
+    expect(seen).toEqual(['x\\x1b[31mred\\u{202e}']);
+  });
+
+  it('prints the text as it is when paint.value throws, is no function, or gives anything but a string', () => {
+    const throwing = () => {
+      throw new Error('no colour');
+    };
+    const as = (value) =>
+      renderProperties({ a: 'x', b: ['y', 'z'] }, { paint: { value } });
+    const plain = renderProperties({ a: 'x', b: ['y', 'z'] });
+    expect(plain).toBe(['a│x', 'b│y', ' │z'].join('\n'));
+    for (const given of [
+      throwing,
+      'red',
+      undefined,
+      () => undefined,
+      () => null,
+      () => 5,
+      () => true,
+      () => Symbol('s'),
+      () => ({ toString: () => 'object' }),
+      () => ['array'],
+      () => Promise.resolve('x'),
+      async (line) => line,
+    ])
+      expect(as(given)).toBe(plain);
+    // a string replaces the line, even the empty one, and so does one with a line break (the contract says to add only colour)
+    expect(as(() => '')).toBe(['a│', 'b│', ' │'].join('\n'));
+    expect(as((line) => `<${line}>`)).toBe(
+      ['a│<x>', 'b│<y>', ' │<z>'].join('\n')
+    );
+    const revoked = Proxy.revocable({}, {});
+    revoked.revoke();
+    expect(renderProperties({ a: 'x' }, { paint: revoked.proxy })).toBe('a│x');
+    // a getter that throws is no hook
+    expect(
+      renderProperties(
+        { a: 'x' },
+        {
+          paint: {
+            get value() {
+              throw new Error('no hook');
+            },
+          },
+        }
+      )
+    ).toBe('a│x');
+  });
+
   it('paints each line of a wrapped label and heading by itself, so that a colour never spans a line break', () => {
     const out = renderDocument(
       [
@@ -1426,7 +1594,7 @@ describe('the property: nothing a value says is lost', () => {
 
   const expectedOf = (text) =>
     text
-      .split(/\r\n|\r|\n/)
+      .split(/\r\n|\n/)
       .map(neutralise)
       .join('')
       .replace(/ /g, '');
@@ -1451,7 +1619,7 @@ describe('the property: nothing a value says is lost', () => {
       }
       expect(out).not.toMatch(/ +$/m);
       // no width: one line for each line of the text
-      const written = value.split(/\r\n|\r|\n/);
+      const written = value.split(/\r\n|\n/);
       while (written.length > 1 && written[written.length - 1].trim() === '') {
         written.pop();
       }
@@ -1571,7 +1739,7 @@ describe('the property: nothing a value says is lost', () => {
       const expectedTexts = [
         neutralise(document[0].heading),
         document[2].text
-          .split(/\r\n|\r|\n/)
+          .split(/\r\n|\n/)
           .map(neutralise)
           .join(''),
       ];
