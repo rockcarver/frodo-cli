@@ -31,11 +31,14 @@
  *   except such a word, which takes a line of its own and runs past the edge,
  *   so that it can still be copied. (A label is hard-broken at its column.)
  * - **The columns have floors**, so that a very narrow terminal still shows
- *   everything: the label column is at least 12 and the value column at least
- *   10 wide. Below a width of about 24 a row is therefore wider than the
- *   terminal and the terminal wraps it; nothing is lost, and nothing is
- *   printed that is not in the data. The label column is also capped when there
- *   is no width: a label longer than 80 columns is broken at 80.
+ *   everything: the label column is at least 14 (the longest word of a label
+ *   that a command has today fits) and the value column at least 10 wide.
+ *   Below a width of about 26 a row is therefore wider than the terminal and
+ *   the terminal wraps it; nothing is lost, and nothing is printed that is not
+ *   in the data. The label column is also capped: a label longer than 80
+ *   columns is broken at 80 when there is no width, and at 200 whatever the
+ *   width, so that no number a caller gives makes the padding of every row
+ *   longer than a string can be.
  * - A text keeps its line breaks (`\n` and `\r\n`; a lone `\r` is written as
  *   `\x0d`). `false` and `0` are shown. `null`,
  *   `undefined` and `''` are an empty cell (no row with `empty: 'omit'`).
@@ -70,8 +73,13 @@ import c from './ColorTheme';
 export type PropertyRows =
   Record<string, unknown> | ReadonlyArray<readonly [unknown, unknown]>;
 
-/** The keys that a part must not have: a part is one shape, never two at once. */
-type Without<Keys extends string> = { [Key in Keys]?: never };
+/**
+ * The keys that a part must not have: a part is one shape, never two at once. `undefined` and not `never`: for a list of
+ * mixed shapes that is held in a variable or returned from a function, TypeScript infers `{ heading: string; block?:
+ * undefined } | ...`, and in a project that compiles with `strictNullChecks: false` (this one) that `undefined` is
+ * widened to `any`, which `never` does not take: the list would not compile unless it were annotated `DocumentPart[]`.
+ */
+type Without<Keys extends string> = { [Key in Keys]?: undefined };
 
 /** One part of a document: exactly one of these shapes (the type rejects a mix, which would silently lose half of it). */
 export type DocumentPart =
@@ -128,9 +136,12 @@ const INDENT = 2;
 const DEFAULT_MAX_DEPTH = 8;
 const MAX_DEPTH_LIMIT = 64;
 const LABEL_SHARE_OF_WIDTH = 0.4;
-const MIN_LABEL_CAP = 12;
+/** The label column is never narrower than this (unless its labels are): 14 holds the longest word of a label that a command has today, `Configuration` and `Preconditions`. */
+const MIN_LABEL_CAP = 14;
 /** The cap of the label column when there is no width: what 40% of a 200 column terminal would be. */
 const NO_WIDTH_LABEL_CAP = 80;
+/** The cap of the label column whatever the width: what 40% of a 500 column terminal would be, wider than any terminal. */
+const MAX_LABEL_CAP = 200;
 const MIN_LABEL_TEXT = 8;
 const MIN_VALUE_WIDTH = 10;
 const CANNOT_BE_SHOWN = '[cannot be shown]';
@@ -810,7 +821,10 @@ export function renderDocument(
     Math.max(
       width === undefined
         ? NO_WIDTH_LABEL_CAP
-        : Math.max(MIN_LABEL_CAP, Math.floor(width * LABEL_SHARE_OF_WIDTH)),
+        : Math.min(
+            MAX_LABEL_CAP,
+            Math.max(MIN_LABEL_CAP, Math.floor(width * LABEL_SHARE_OF_WIDTH))
+          ),
       deepest + MIN_LABEL_TEXT
     )
   );
@@ -868,6 +882,26 @@ export function renderProperties(
   options: LayoutOptions = {}
 ): string {
   return renderDocument([{ block: properties }], options);
+}
+
+/**
+ * Breaks a text the way the layout breaks a value, for the few lines that are no part of a document but must read like
+ * one (a warning on stderr): at its spaces, never inside a word (a URL runs past the edge), no line wider than `width -
+ * 1` columns except such a word, and the line breaks of the text kept. No width, or one that is no positive finite
+ * number, leaves every line as it is. The text is written out as the layout writes it (`neutralise`). A value that is
+ * no string is read as the layout reads the value of a row (`[cannot be shown]` for one that cannot be read), so
+ * nothing that is given here throws.
+ *
+ * @param text the text, which may hold line breaks
+ * @param width the width of the terminal, or nothing when it is not one
+ * @returns the lines
+ */
+export function wrapToWidth(text: string, width?: number): string[] {
+  const usable = validWidth(width);
+  return wrapText(
+    typeof text === 'string' ? linesOfText(text) : valueLines(text),
+    usable === undefined ? undefined : Math.max(1, usable - 1)
+  );
 }
 
 function isPartShaped(part: unknown): boolean {

@@ -2904,6 +2904,93 @@ describe('what describe prints keeps its promises', () => {
     expect(Math.min(...warnings)).toBeGreaterThan(document);
   });
 
+  /** The lines of the error stream after the document, with stderr a terminal of that width (a file or a pipe: none). */
+  const errorStreamAfterTheDocument = async (
+    given,
+    columns,
+    isTTY = columns !== undefined
+  ) => {
+    clear();
+    const saved = {
+      isTTY: process.stderr.isTTY,
+      columns: Object.getOwnPropertyDescriptor(process.stderr, 'columns'),
+    };
+    // the scan draws a spinner on a terminal: stderr is one only from the moment the document is printed
+    logSpy.mockImplementationOnce(() => {
+      process.stderr.isTTY = isTTY;
+      if (columns !== undefined)
+        Object.defineProperty(process.stderr, 'columns', {
+          value: columns,
+          configurable: true,
+          writable: true,
+        });
+    });
+    try {
+      await expect(describeSecurityFinding(given)).resolves.toBe(true);
+    } finally {
+      process.stderr.isTTY = saved.isTTY;
+      if (saved.columns)
+        Object.defineProperty(process.stderr, 'columns', saved.columns);
+      else delete process.stderr.columns;
+    }
+    const document = logSpy.mock.invocationCallOrder[0];
+    return errorSpy.mock.calls
+      .filter((_call, i) => errorSpy.mock.invocationCallOrder[i] > document)
+      .map((call) => call[0]);
+  };
+
+  test('on a terminal the lines of the error stream are broken at its width, at spaces, and a URL stays whole; to a file or a pipe each is one line', async () => {
+    const url = `https://docs.example.org/${'x'.repeat(70)}`;
+    const run = await describedFinding(singleLevel(), (finding) => ({
+      explanation: undefined,
+      riskRationale: undefined,
+      ...withWarning(`Sessions of the realm end. See ${url} and read it.`)(
+        finding
+      ),
+    }));
+    const afterTheDocument = (columns, isTTY) =>
+      errorStreamAfterTheDocument(run, columns, isTTY);
+    expect(await afterTheDocument(60)).toEqual([
+      "Impact: No explanation supplied by this check's author.",
+      'Provide explanation and riskRationale in its JSON',
+      'definition.',
+      'Warning: Sessions of the realm end. See',
+      url,
+      'and read it.',
+    ]);
+    expect(await afterTheDocument(200)).toEqual([
+      "Impact: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
+      `Warning: Sessions of the realm end. See ${url} and read it.`,
+    ]);
+    // stderr is no terminal: nothing is broken, a width that is left over on the stream included
+    expect(await afterTheDocument(60, false)).toEqual([
+      "Impact: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
+      `Warning: Sessions of the realm end. See ${url} and read it.`,
+    ]);
+    expect(await afterTheDocument(undefined)).toEqual([
+      "Impact: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
+      `Warning: Sessions of the realm end. See ${url} and read it.`,
+    ]);
+  });
+
+  test('a line of the error stream that is as wide as the terminal minus one stays whole, one column more is broken', async () => {
+    // the layout of the document leaves the last column free; so does the error stream
+    const edge = `Warning: ${'a'.repeat(24)} ${'b'.repeat(25)}`;
+    expect(edge).toHaveLength(59);
+    const run = await describedFinding(singleLevel(), (finding) => ({
+      explanation: undefined,
+      riskRationale: undefined,
+      ...withWarning(edge.slice('Warning: '.length))(finding),
+    }));
+    expect((await errorStreamAfterTheDocument(run, 60)).slice(-1)).toEqual([
+      edge,
+    ]);
+    expect((await errorStreamAfterTheDocument(run, 59)).slice(-2)).toEqual([
+      `Warning: ${'a'.repeat(24)}`,
+      'b'.repeat(25),
+    ]);
+  });
+
   test('a check without an explanation says so on the error stream and has no Impact row', async () => {
     clear();
     await expect(
@@ -4643,6 +4730,23 @@ describe('the findings of the bundled checks, whose evidence keys are long', () 
     }
   );
 
+  test.each([20, 30])(
+    'no label of a finding is cut inside a word at %i columns: the label column is 14 wide',
+    async (columns) => {
+      const out = await describeReal('authn.lockout-disabled', columns);
+      const labels = out
+        .split('\n')
+        .filter((line) => line.includes('│'))
+        .map((line) => line.slice(0, line.indexOf('│')));
+      expect(new Set(labels.map((label) => label.length))).toEqual(
+        new Set([14])
+      );
+      // `Preconditions` has 13 characters and `In the console` 14: both stand whole in the column
+      expect(labels).toContain('Preconditions ');
+      expect(labels).toContain('In the console');
+    }
+  );
+
   test('no evidence key of any bundled check is cut, at any width, and the label column of the other rows stays short', async () => {
     const loaded = frodo.security.checks.load({
       versions: { lib: RUNTIME_LIB },
@@ -4906,6 +5010,283 @@ describe('the evidence, the steps, the guides and the check of a description', (
     }
   );
 
+  /** A key of 17 characters: with it in the evidence, the whole section is the list form. */
+  const LONG_KEY = 'k'.repeat(17);
+
+  /**
+   * The description of a finding whose evidence is the one given, handed to the glue as it is: the library describes a
+   * copy of plain data, in which a getter, a revoked proxy or an object that cannot be read never is.
+   */
+  const describeGivenEvidence = async (given, columns = 80) => {
+    const real = frodo.security.describe;
+    const spy = jest
+      .spyOn(frodo.security, 'describe')
+      .mockImplementation((finding) => ({
+        ...real(finding),
+        evidence: given,
+      }));
+    try {
+      return await describeWith(evidenceOf({}), columns);
+    } finally {
+      spy.mockRestore();
+    }
+  };
+
+  test('a key that starts with spaces is written with them as \\x20 in both forms, so that it is never read as an indentation', async () => {
+    const asRows = await describeWith(
+      evidenceOf({ '  two': 'w', ' ': 'x', other: 1 }),
+      80
+    );
+    expect(sectionRows(asRows, 'Evidence')).toEqual([
+      ['\\x20\\x20two', ['w']],
+      ['\\x20', ['x']],
+      ['other', ['1']],
+    ]);
+    const asList = await describeWith(
+      evidenceOf({ '  two': 'w', ' ': 'x', [LONG_KEY]: 'z' }),
+      80
+    );
+    expect(sectionOf(asList, 'Evidence')).toBe(
+      [
+        '  \\x20\\x20two',
+        '    w',
+        '  \\x20',
+        '    x',
+        `  ${LONG_KEY}`,
+        '    z',
+      ].join('\n')
+    );
+    // a space inside or at the end of a key is the key's own, and a tab is a space like anywhere else
+    const inside = await describeWith(evidenceOf({ 'a  b ': 'w' }), 80);
+    expect(sectionRows(inside, 'Evidence')).toEqual([['a  b', ['w']]]);
+    const tab = await describeWith(evidenceOf({ '\tt': 'w' }), 80);
+    expect(sectionRows(tab, 'Evidence')).toEqual([['\\x20t', ['w']]]);
+  });
+
+  test('a key of nothing is written as two quotes in both forms, so that it is a key and not a gap', async () => {
+    const asRows = await describeWith(evidenceOf({ '': 'v', other: 1 }), 80);
+    expect(sectionRows(asRows, 'Evidence')).toEqual([
+      ['""', ['v']],
+      ['other', ['1']],
+    ]);
+    const asList = await describeWith(
+      evidenceOf({ '': 'v', [LONG_KEY]: 'z' }),
+      80
+    );
+    expect(sectionOf(asList, 'Evidence')).toBe(
+      ['  ""', '    v', `  ${LONG_KEY}`, '    z'].join('\n')
+    );
+  });
+
+  test('a value that cannot be read is [cannot be shown] in both forms, and the description goes on', async () => {
+    // the library describes a copy of plain data, in which a getter cannot be: this is the glue, given one anyway
+    const evidence = (extra) => {
+      const object = { other: 1, ...extra };
+      Object.defineProperty(object, 'bad', {
+        enumerable: true,
+        get() {
+          throw new Error('a getter that throws');
+        },
+      });
+      return object;
+    };
+    const asRows = await describeGivenEvidence(evidence({}));
+    expect(sectionRows(asRows, 'Evidence')).toEqual([
+      ['other', ['1']],
+      ['bad', ['[cannot be shown]']],
+    ]);
+    const asList = await describeGivenEvidence(evidence({ [LONG_KEY]: 'z' }));
+    expect(sectionOf(asList, 'Evidence')).toBe(
+      [
+        '  other',
+        '    1',
+        `  ${LONG_KEY}`,
+        '    z',
+        '  bad',
+        '    [cannot be shown]',
+      ].join('\n')
+    );
+  });
+
+  describe('evidence that is no object with keys to read', () => {
+    const revoked = () => {
+      const { proxy, revoke } = Proxy.revocable({ a: 1 }, {});
+      revoke();
+      return proxy;
+    };
+    const keysThrow = () =>
+      new Proxy(
+        { a: 1 },
+        {
+          ownKeys() {
+            throw new Error('keys that throw');
+          },
+        }
+      );
+
+    // the rest of the finding is printed whatever the evidence is (the library gives a copy of plain data, so none of
+    // this comes from a tenant): an object that cannot be read is one line that says so, what is no object with keys
+    // (null, a list, a scalar) is left to the layout, which shows no section for it, as before
+    test.each([
+      ['a revoked proxy', revoked],
+      ['an object whose keys cannot be read', keysThrow],
+    ])(
+      '%s is one line that says so, and the rest is printed',
+      async (_title, make) => {
+        for (const columns of [80, 30]) {
+          const out = await describeGivenEvidence(make(), columns);
+          expect(sectionOf(out, 'Evidence')).toBe('  [cannot be shown]');
+          expect(out).toContain('Mitigation');
+          expect(out).toContain('Severity');
+        }
+      }
+    );
+
+    test.each([
+      ['null', () => null],
+      ['a list', () => ['a', 'b']],
+      ['a number', () => 5],
+      ['a string', () => 'text'],
+    ])('%s has no section, and the rest is printed', async (_title, make) => {
+      const out = await describeGivenEvidence(make());
+      expect(out).not.toContain('Evidence');
+      expect(out).toContain('Mitigation');
+    });
+  });
+
+  test.each([
+    ['a trailing undefined item', ['a', undefined], ['a']],
+    ['several trailing undefined items', ['a', undefined, null], ['a']],
+    ['a trailing carriage return', ['a', '\r'], ['a', '\\x0d']],
+    ['a trailing vertical tab', ['a', '\x0b'], ['a', '\\x0b']],
+    ['a trailing byte order mark', ['a', '\ufeff'], ['a', '\\u{feff}']],
+    ['a trailing line separator', ['a', '\u2028'], ['a', '\\u{2028}']],
+    ['a tab, which is a space', ['a', '\t', ' '], ['a']],
+    ['a last item with text and a line break', ['a', 'b\n'], ['a', 'b']],
+    ['spaces and line breaks', ['a', ' \n  \r\n'], ['a']],
+    ['a carriage return before an empty one', ['a', '\r', ''], ['a', '\\x0d']],
+  ])(
+    'the items at the end of a list that have no text are left out of both forms: %s',
+    async (_title, value, shown) => {
+      const asRows = await describeWith(evidenceOf({ l: value }), 80);
+      expect(sectionRows(asRows, 'Evidence')).toEqual([['l', shown]]);
+      const asList = await describeWith(
+        evidenceOf({ l: value, [LONG_KEY]: 'z' }),
+        80
+      );
+      expect(sectionOf(asList, 'Evidence')).toBe(
+        [
+          '  l',
+          ...shown.map((line) => `    ${line}`),
+          `  ${LONG_KEY}`,
+          '    z',
+        ].join('\n')
+      );
+    }
+  );
+
+  test.each([
+    ['an object and a blank string', [{ a: 1 }, ' '], '[{"a": 1}, " "]'],
+    ['an object and an empty string', [{ a: 1 }, ''], '[{"a": 1}, ""]'],
+    ['an object and null', [{ a: 1 }, null], '[{"a": 1}, null]'],
+    ['a list and a blank string', [[1], ' '], '[[1], " "]'],
+  ])(
+    'a list that holds an object is one JSON text with all its items, as --json has them: %s',
+    async (_title, value, json) => {
+      const asRows = await describeWith(evidenceOf({ l: value }), 120);
+      expect(sectionRows(asRows, 'Evidence')).toEqual([['l', [json]]]);
+      const asList = await describeWith(
+        evidenceOf({ l: value, [LONG_KEY]: 'z' }),
+        120
+      );
+      expect(sectionOf(asList, 'Evidence')).toBe(
+        ['  l', `    ${json}`, `  ${LONG_KEY}`, '    z'].join('\n')
+      );
+    }
+  );
+
+  test('a value that is a cycle is [cannot be shown] in both forms, and the description goes on', async () => {
+    const cycle = () => {
+      const object = { name: 'x' };
+      object.me = object;
+      return object;
+    };
+    const asRows = await describeGivenEvidence(cycle());
+    expect(sectionRows(asRows, 'Evidence')).toEqual([
+      ['name', ['x']],
+      ['me', ['[cannot be shown]']],
+    ]);
+    const asList = await describeGivenEvidence({
+      [LONG_KEY]: 'z',
+      me: cycle(),
+    });
+    expect(sectionOf(asList, 'Evidence')).toBe(
+      ['  ' + LONG_KEY, '    z', '  me', '    [cannot be shown]'].join('\n')
+    );
+  });
+
+  test.each([
+    ['a trailing empty item', ['x', '']],
+    ['a trailing null', ['x', null]],
+    ['several trailing items with no text', ['x', null, '', ' ', '\n']],
+    ['a list of nothing but empty items', [null, '']],
+    ['an empty item in the middle', ['x', '', 'y']],
+    ['an item that is a number between empty ones', [null, 0, null]],
+  ])('the two forms of the evidence agree on %s', async (_title, value) => {
+    const asRows = await describeWith(evidenceOf({ list: value }), 80);
+    const asList = await describeWith(
+      evidenceOf({ list: value, [LONG_KEY]: 'z' }),
+      80
+    );
+    // an empty cell of a row (one empty line) is a key with nothing below it in the list form
+    const row = sectionRows(asRows, 'Evidence')[0][1];
+    const fromRow = row.length === 1 && row[0] === '' ? [] : row;
+    // the lines of the item of `list` in the list form, below its key, without the indentation of a value; a blank
+    // line inside the item does not end the section here
+    const lines = asList.split('\n');
+    const from = lines.indexOf('Evidence') + 1;
+    const fromItem = lines
+      .slice(from + 1, lines.indexOf(`  ${LONG_KEY}`))
+      .map((line) => line.replace(/^ {4}/, ''));
+    expect(fromItem).toEqual(fromRow);
+  });
+
+  test.each([
+    ['a no-break space', 'a\u00a0', 'a\u00a0'],
+    ['a line separator', 'a\u2028', 'a\\u{2028}'],
+    ['a paragraph separator', 'a\u2029', 'a\\u{2029}'],
+  ])(
+    'a string that ends in %s is written out in both forms, and no character of it is dropped',
+    async (_title, value, written) => {
+      const asRows = await describeWith(evidenceOf({ s: value }), 80);
+      expect(sectionRows(asRows, 'Evidence')).toEqual([['s', [written]]]);
+      const asList = await describeWith(
+        evidenceOf({ s: value, [LONG_KEY]: 'z' }),
+        80
+      );
+      expect(sectionOf(asList, 'Evidence')).toBe(
+        ['  s', `    ${written}`, `  ${LONG_KEY}`, '    z'].join('\n')
+      );
+    }
+  );
+
+  test('a list that ends in empty items shows the items before them in both forms, and none of them', async () => {
+    const asRows = await describeWith(
+      evidenceOf({ list: ['x', null, ''] }),
+      80
+    );
+    expect(sectionRows(asRows, 'Evidence')).toEqual([['list', ['x']]]);
+    const asEmpty = await describeWith(evidenceOf({ list: [null, ''] }), 80);
+    expect(sectionRows(asEmpty, 'Evidence')).toEqual([['list', ['']]]);
+    const asList = await describeWith(
+      evidenceOf({ list: ['x', null, ''], [LONG_KEY]: 'z' }),
+      80
+    );
+    expect(sectionOf(asList, 'Evidence')).toBe(
+      ['  list', '    x', `  ${LONG_KEY}`, '    z'].join('\n')
+    );
+  });
+
   test('a lone carriage return is written out in the heading and in a row alike, and never starts a line', async () => {
     const out = await describeWith(
       () => ({ title: 'First\rSecond', riskRationale: 'Why\rnot' }),
@@ -5021,6 +5402,23 @@ describe('the evidence, the steps, the guides and the check of a description', (
       'LOW (risk set by custom layer acme-policy)'
     );
   });
+
+  test.each([20, 30])(
+    '`Configuration source` of a check wraps at its space at %i columns, and Configuration is not cut',
+    async (columns) => {
+      clear();
+      await asTerminal(columns, () =>
+        expect(
+          describeSecurityCheck('authn.lockout-disabled', options())
+        ).resolves.toBe(true)
+      );
+      const lines = stdout().split('\n');
+      const at = lines.findIndex((line) => line.startsWith('Configuration '));
+      expect(lines[at].indexOf('│')).toBe(14);
+      expect(lines[at].startsWith('Configuration │')).toBe(true);
+      expect(lines[at + 1].startsWith(`${'source'.padEnd(14)}│`)).toBe(true);
+    }
+  );
 
   test('a check has the blank line under its name, as a finding has under its heading', async () => {
     clear();
