@@ -64,6 +64,14 @@ export default function setup() {
       purpose: 'what to export',
     })
     .multiOp()
+    .addHelpText(
+      'after',
+      `\nUsage Examples:\n` +
+        `  Export the global authentication service:\n` +
+        `  $ frodo service export -g -i authentication https://am.example.com/am\n\n` +
+        `  Export all services to separate files in the current directory:\n` +
+        `  $ frodo service export -A https://am.example.com/am alpha\n`
+    )
     .action(
       async (
         host: string,
