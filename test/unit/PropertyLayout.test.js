@@ -1094,6 +1094,26 @@ describe('edges of the document', () => {
     expect(out).toContain('leaf');
   });
 
+  it('prints a list that holds objects as JSON at the depth limit, like an object', () => {
+    expect(renderProperties({ a: [{ b: 1 }, 'x'] }, { maxDepth: 0 })).toBe(
+      'a│[{"b":1},"x"]'
+    );
+    expect(renderProperties({ a: [{ b: 1 }, 'x'] }, { maxDepth: 1 })).toBe(
+      ['a 1│', '  b│1', 'a 2│x'].join('\n')
+    );
+  });
+
+  it('keeps the bar in one column when the label of a nested row is wrapped', () => {
+    const out = renderProperties(
+      { g: { 'abcdefghijklmno pqr': 'v' } },
+      { width: 40 }
+    );
+    expect(new Set(lines(out).map((line) => line.indexOf('│')))).toEqual(
+      new Set([16])
+    );
+    expect(out.replace(/[│\sv]/g, '')).toBe('gabcdefghijklmnopqr');
+  });
+
   it('measures a control character as nothing, and a plain character as one column', () => {
     expect(displayWidth('a\u0007b\u007f')).toBe(2);
     expect(displayWidth('~')).toBe(1);
@@ -1109,6 +1129,61 @@ describe('edges of the document', () => {
     );
     expect(narrow.split('\n').length).toBeGreaterThan(1);
     expect(narrow.replace(/[│\sv]/g, '')).toBe('日日日日日日日日日日日日日日');
+  });
+});
+
+describe('colour', () => {
+  it('paints the labels, the bar, the heading and the titles of the sections, and nothing else', () => {
+    expect(renderProperties({ a: 1, bb: 'x' }, { paint })).toBe(
+      [
+        `${paint.heading('a')} ${paint.muted('│')}1`,
+        `${paint.heading('bb')}${paint.muted('│')}x`,
+      ].join('\n')
+    );
+    expect(
+      renderDocument(
+        [
+          { heading: 'H one' },
+          { section: 'S', text: 't' },
+          { section: 'L', items: ['i'] },
+        ],
+        { paint }
+      )
+    ).toBe(
+      [
+        paint.heading('H one'),
+        '',
+        paint.heading('S'),
+        '  t',
+        '',
+        paint.heading('L'),
+        '  i',
+      ].join('\n')
+    );
+  });
+
+  it('paints each line of a wrapped label and heading by itself, so that a colour never spans a line break', () => {
+    const out = renderDocument(
+      [
+        { heading: 'one two three four five six' },
+        { block: { 'first second third fourth fifth': 'v' } },
+      ],
+      { paint, width: 20 }
+    );
+    for (const line of lines(out)) {
+      const opened = (line.match(/\u001b\[1;94m/g) ?? []).length;
+      const closed = (line.match(/\u001b\[0m/g) ?? []).length;
+      expect(opened).toBe(closed);
+    }
+    expect(strip(out)).toBe(
+      renderDocument(
+        [
+          { heading: 'one two three four five six' },
+          { block: { 'first second third fourth fifth': 'v' } },
+        ],
+        { width: 20 }
+      )
+    );
   });
 });
 
