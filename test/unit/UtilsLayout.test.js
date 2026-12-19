@@ -150,10 +150,27 @@ const NOT_JUDGED_AT_THE_ROOT = ['.DS_Store'];
 
 // ---- reading the source text
 
-const isTest = (file) => /\.test\.(ts|js)$/.test(file);
+/** The extensions of a source file, in the order in which an import is tried. The one place that names them. */
+const SOURCE_EXTENSIONS = [
+  'ts',
+  'tsx',
+  'mts',
+  'cts',
+  'js',
+  'jsx',
+  'mjs',
+  'cjs',
+];
+const SOURCE_EXTENSION = new RegExp(`\\.(?:${SOURCE_EXTENSIONS.join('|')})$`);
 
-/** A source file that the import rules read: TypeScript or JavaScript, not a test. */
-const isModule = (file) => /\.(ts|js|mjs|cjs)$/.test(file) && !isTest(file);
+/** A TypeScript or JavaScript source file, a test or not. */
+const isSource = (file) => SOURCE_EXTENSION.test(file);
+
+const isTest = (file) =>
+  new RegExp(`\\.test\\.(?:${SOURCE_EXTENSIONS.join('|')})$`).test(file);
+
+/** A source file that the import rules read for the folders of src/utils: not a test. */
+const isModule = (file) => isSource(file) && !isTest(file);
 
 /** The source files below `dir` as paths relative to it, with `/`, sorted. */
 function filesBelow(dir) {
@@ -170,20 +187,65 @@ function filesBelow(dir) {
 }
 
 /**
- * Every module specifier of a file: `import`, `export ... from`, `import()`,
- * `require()` and `import x = require()`. The TypeScript scanner reads the
- * text, so a comment or a string that looks like an import is not one, and a
- * `/*` inside a string does not hide the code after it.
+ * Every module specifier of a file: `import`, `export ... from` (also
+ * `export * as ns from`), `import()`, `require()`, `import x = require()` and
+ * `import('x').T` in a type. The TypeScript parser reads the text, so a
+ * comment, a string or a regular expression that looks like an import is not
+ * one, and none of them hides the code after it. `fileName` tells the parser
+ * which language the text is (TypeScript, JavaScript, JSX).
  */
-const specifiersOf = (text) =>
-  ts.preProcessFile(text, true, true).importedFiles.map((one) => one.fileName);
+function specifiersOf(text, fileName = 'module.ts') {
+  const source = ts.createSourceFile(
+    fileName,
+    text,
+    ts.ScriptTarget.Latest,
+    false
+  );
+  const specifiers = [];
+  const add = (node) => {
+    if (node !== undefined && ts.isStringLiteralLike(node)) {
+      specifiers.push(node.text);
+    }
+  };
+  const visit = (node) => {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier !== undefined
+    ) {
+      add(node.moduleSpecifier);
+    } else if (
+      ts.isImportEqualsDeclaration(node) &&
+      ts.isExternalModuleReference(node.moduleReference)
+    ) {
+      add(node.moduleReference.expression);
+    } else if (
+      ts.isCallExpression(node) &&
+      node.arguments.length > 0 &&
+      ['import', 'require'].includes(node.expression.getText(source))
+    ) {
+      add(node.arguments[0]);
+    } else if (
+      ts.isImportTypeNode(node) &&
+      ts.isLiteralTypeNode(node.argument)
+    ) {
+      add(node.argument.literal);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return specifiers;
+}
 
 /** The file that a relative specifier names (`.js` for `.ts` is the way the sources spell it), as an absolute path, or undefined. */
 function resolveSpecifier(fromFile, specifier) {
   if (!specifier.startsWith('.')) return undefined;
   const target = path.resolve(path.dirname(fromFile), specifier);
-  const stem = target.replace(/\.(js|ts)$/, '');
-  return [`${stem}.ts`, `${stem}.js`, target, path.join(stem, 'index.ts')].find(
+  const stem = target.replace(SOURCE_EXTENSION, '');
+  return [
+    ...SOURCE_EXTENSIONS.map((extension) => `${stem}.${extension}`),
+    target,
+    path.join(stem, 'index.ts'),
+  ].find(
     (candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile()
   );
 }
@@ -198,7 +260,7 @@ function readImports(modules) {
   const leaving = [];
   for (const module of modules) {
     const file = path.join(UTILS, module);
-    for (const specifier of specifiersOf(fs.readFileSync(file, 'utf8'))) {
+    for (const specifier of specifiersOf(fs.readFileSync(file, 'utf8'), file)) {
       const target = resolveSpecifier(file, specifier);
       if (target === undefined) continue;
       const inUtils = path.relative(UTILS, target).split(path.sep).join('/');
@@ -334,7 +396,7 @@ function tableProblems(files) {
   const problems = [];
   for (const [file, text] of Object.entries(files)) {
     if (file.startsWith('src/utils/terminal/')) continue;
-    const imports = specifiersOf(text).some(
+    const imports = specifiersOf(text, file).some(
       (specifier) =>
         specifier === 'cli-table3' || specifier.startsWith('cli-table3/')
     );
@@ -631,18 +693,96 @@ describe('what the folders import', () => {
     ).toEqual([]);
   });
 
-  it('reads the source files of a folder: TypeScript and JavaScript, not tests', () => {
-    for (const file of ['advice/Zzz.ts', 'advice/Zzz.js', 'Zzz.mjs']) {
+  it('reads the source files of a folder: every TypeScript and JavaScript extension, not tests', () => {
+    for (const file of [
+      'advice/Zzz.ts',
+      'advice/Zzz.d.ts',
+      'advice/Zzz.mts',
+      'advice/Zzz.cts',
+      'advice/Zzz.tsx',
+      'advice/Zzz.js',
+      'advice/Zzz.mjs',
+      'advice/Zzz.cjs',
+      'advice/Zzz.jsx',
+      'Zzz.mjs',
+    ]) {
+      expect(isSource(file)).toBe(true);
       expect(isModule(file)).toBe(true);
     }
     for (const file of [
       'advice/Zzz.test.ts',
       'advice/Zzz.test.js',
-      'advice/Zzz.json',
-      'advice/Zzz.md',
+      'advice/Zzz.test.mts',
+      'advice/Zzz.unit.test.tsx',
     ]) {
+      expect(isSource(file)).toBe(true);
       expect(isModule(file)).toBe(false);
     }
+    for (const file of [
+      'advice/Zzz.json',
+      'advice/Zzz.md',
+      'advice/.DS_Store',
+    ]) {
+      expect(isSource(file)).toBe(false);
+      expect(isModule(file)).toBe(false);
+    }
+  });
+
+  it.each([
+    ['import', "import a from '../terminal/Console';"],
+    ['import type', "import type { A } from '../terminal/Console';"],
+    [
+      'import with an inline type',
+      "import { type A, B } from '../terminal/Console';",
+    ],
+    ['import of nothing but the effect', "import '../terminal/Console';"],
+    [
+      'import in the stage-3 defer form',
+      "import defer * as ns from '../terminal/Console';",
+    ],
+    ['export from', "export { a } from '../terminal/Console';"],
+    ['export type from', "export type { A } from '../terminal/Console';"],
+    ['export star', "export * from '../terminal/Console';"],
+    ['export star as a name', "export * as ns from '../terminal/Console';"],
+    ['export type star', "export type * from '../terminal/Console';"],
+    [
+      'export type star as a name',
+      "export type * as ns from '../terminal/Console';",
+    ],
+    ['dynamic import', "const m = await import('../terminal/Console');"],
+    [
+      'dynamic import without a substitution',
+      'const m = await import(`../terminal/Console`);',
+    ],
+    ['require', "const m = require('../terminal/Console');"],
+    ['import equals require', "import m = require('../terminal/Console');"],
+    ['import in a type', "let m: import('../terminal/Console').A;"],
+    [
+      'import after a regular expression with a quote',
+      "const re = /'/; const m = await import('../terminal/Console');",
+    ],
+    [
+      'import after a regular expression with a backtick',
+      "const re = /`/;\nconst m = await import('../terminal/Console');\nconst t = `a`;",
+    ],
+    [
+      'import after a regular expression with two slashes',
+      "const re = /\\//; const m = await import('../terminal/Console');",
+    ],
+  ])('reads %s', (_name, text) => {
+    expect(specifiersOf(text)).toEqual(['../terminal/Console']);
+  });
+
+  it('reads JavaScript and JSX as what they are', () => {
+    expect(specifiersOf("const a = require('./A');", 'advice/Zzz.cjs')).toEqual(
+      ['./A']
+    );
+    expect(
+      specifiersOf(
+        "import B from './B';\nexport const x = <B prop='it&apos;s' />;",
+        'advice/Zzz.jsx'
+      )
+    ).toEqual(['./B']);
   });
 
   it('reads an import in each of the forms that the sources use', () => {
@@ -678,7 +818,7 @@ describe('what the folders import', () => {
 describe('cli-table3', () => {
   const sources = Object.fromEntries(
     filesBelow(path.join(ROOT, 'src'))
-      .filter((file) => file.endsWith('.ts'))
+      .filter(isSource)
       .map((file) => [
         `src/${file}`,
         fs.readFileSync(path.join(ROOT, 'src', file), 'utf8'),
@@ -691,7 +831,7 @@ describe('cli-table3', () => {
 
   it('is imported there, so that the rule reads something', () => {
     const importers = Object.entries(sources)
-      .filter(([, text]) => specifiersOf(text).includes('cli-table3'))
+      .filter(([file, text]) => specifiersOf(text, file).includes('cli-table3'))
       .map(([file]) => file);
     expect(importers.length).toBeGreaterThan(0);
     expect(
