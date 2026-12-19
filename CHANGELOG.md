@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v5.0.0-43] - 2026-12-19
+
+### Security
+- Updated `frodo-lib` to version 5.0.0-81, which includes enhancements such as the experimental security lookup `find`, improving the ability to return findings for specific IDs. This update ensures compatibility and addresses potential issues. (#1741)
+
 ## [v5.0.0-42] - 2026-12-18
 
 ### Added
@@ -3545,6 +3550,7 @@ Frodo CLI 2.x automatically refreshes session and access tokens before they expi
 - Fixed problem with adding connection profiles
 - Miscellaneous bug fixes
 
+[v5.0.0-43]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-42...v5.0.0-43
 [v5.0.0-42]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-41...v5.0.0-42
 [v5.0.0-41]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-40...v5.0.0-41
 [v5.0.0-40]: https://github.com/rockcarver/frodo-cli/compare/v5.0.0-39...v5.0.0-40
