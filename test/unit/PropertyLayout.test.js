@@ -327,9 +327,9 @@ describe('the rules of a document', () => {
     expect(out).toBe(
       [
         'L',
-        '  one two three four five six',
-        '    seven eight nine ten eleven',
-        '    twelve',
+        '  one two three four five',
+        '    six seven eight nine ten',
+        '    eleven twelve',
         '  u',
       ].join('\n')
     );
@@ -451,9 +451,42 @@ describe('width', () => {
     );
   });
 
-  it('does not wrap with no width, and leaves the spaces inside a line of a value as they are', () => {
+  it('leaves a line that fits as it is, with or without a width: spaces inside it, blanks before it', () => {
     expect(renderProperties({ a: 'x   y' })).toBe('a│x   y');
-    expect(renderProperties({ a: 'x   y' }, { width: 40 })).toBe('a│x y');
+    expect(renderProperties({ a: 'x   y' }, { width: 40 })).toBe('a│x   y');
+    const code = 'function f() {\n    return  a  +  1;\n}';
+    expect(renderProperties({ a: code }, { width: 80 })).toBe(
+      renderProperties({ a: code })
+    );
+    expect(renderProperties({ a: code }, { width: 80 })).toBe(
+      ['a│function f() {', ' │    return  a  +  1;', ' │}'].join('\n')
+    );
+    expect(renderDocument([{ section: 'S', text: code }], { width: 80 })).toBe(
+      renderDocument([{ section: 'S', text: code }])
+    );
+  });
+
+  it('breaks a line that does not fit at its spaces: its runs of spaces and its leading blanks become single spaces', () => {
+    expect(
+      renderProperties({ a: '    aaaa   bbbb   cccc' }, { width: 16 })
+    ).toBe(['a│aaaa bbbb', ' │cccc'].join('\n'));
+    // the same line without a width is kept as it is
+    expect(renderProperties({ a: '    aaaa   bbbb   cccc' })).toBe(
+      'a│    aaaa   bbbb   cccc'
+    );
+  });
+
+  it('strips the spaces at the end of a line, with or without a width', () => {
+    expect(renderProperties({ a: 'x   ' })).toBe('a│x');
+    expect(renderProperties({ a: 'x   ' }, { width: 40 })).toBe('a│x');
+  });
+
+  it('takes no time for a long run of spaces in front of a letter (no regular expression with ` +$`)', () => {
+    const value = `x${' '.repeat(200000)}y`;
+    const started = Date.now();
+    expect(renderProperties({ a: value })).toBe(`a│${value}`);
+    expect(renderProperties({ a: value }, { width: 80 })).toBe('a│x y');
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 
   it('keeps the label column readable at the deepest level of a nesting', () => {
@@ -582,7 +615,7 @@ describe('what a value may not do to the terminal', () => {
 
   it('neutralises the JSON of a value too', () => {
     expect(renderProperties({ a: { 'k\u202E': 1 } }, { maxDepth: 0 })).toBe(
-      'a│{"k\\u{202e}":1}'
+      'a│{"k\\u{202e}": 1}'
     );
   });
 
@@ -676,16 +709,16 @@ describe('hostile input', () => {
 
   it('prints the rest of a structure that is deeper than maxDepth as one JSON value, wrapped, never as an ellipsis', () => {
     expect(renderProperties({ a: { b: { c: 1 } } }, { maxDepth: 1 })).toBe(
-      ['a  │', '  b│{"c":1}'].join('\n')
+      ['a  │', '  b│{"c": 1}'].join('\n')
     );
     expect(renderProperties({ a: { b: 1 } }, { maxDepth: 0 })).toBe(
-      'a│{"b":1}'
+      'a│{"b": 1}'
     );
     let deep = { end: 'e' };
     for (let i = 0; i < 12; i += 1) deep = { n: deep };
     const out = renderProperties(deep);
     expect(lines(out).filter((line) => /^ *n *│$/.test(line))).toHaveLength(8);
-    expect(out).toContain('n│{"n":{"n":{"n":{"end":"e"}}}}');
+    expect(out).toContain('n│{"n": {"n": {"n": {"end": "e"}}}}');
     expect(out).not.toContain('…');
     const wrapped = renderProperties(
       { a: { b: { word: 'one two three four five six seven' } } },
@@ -694,11 +727,49 @@ describe('hostile input', () => {
     expect(wrapped).toBe(
       [
         'a  │',
-        '  b│{"word":"one two',
+        '  b│{"word": "one two',
         '   │three four five six',
         '   │seven"}',
       ].join('\n')
     );
+  });
+
+  it('wraps the JSON of the rest of a structure at its commas and colons, and keeps the text of its strings', () => {
+    const value = {
+      a: {
+        b: {
+          c: 'one',
+          d: [1, 2, 3],
+          e: { f: 'x', g: null },
+          h: true,
+          i: 'two words',
+        },
+      },
+    };
+    const out = renderProperties(value, { width: 30, maxDepth: 1 });
+    expect(out).toBe(
+      [
+        'a  │',
+        '  b│{"c": "one", "d": [1, 2,',
+        '   │3], "e": {"f": "x", "g":',
+        '   │null}, "h": true, "i":',
+        '   │"two words"}',
+      ].join('\n')
+    );
+    for (const line of lines(out)) {
+      expect(displayWidth(line)).toBeLessThanOrEqual(29);
+    }
+    // a comma or a colon inside a string gets no space
+    expect(
+      renderProperties({ a: { b: ['x,y', 'p:q "z"'] } }, { maxDepth: 1 })
+    ).toBe(['a  │', '  b│x,y', '   │p:q "z"'].join('\n'));
+    expect(
+      renderProperties({ a: { b: [{ c: 'x,y' }, 'p:q'] } }, { maxDepth: 0 })
+    ).toBe('a│{"b": [{"c": "x,y"}, "p:q"]}');
+    // an escaped quote does not end the string
+    expect(
+      renderProperties({ a: { b: 'say "hi", ok: yes' } }, { maxDepth: 0 })
+    ).toBe('a│{"b": "say \\"hi\\", ok: yes"}');
   });
 
   it('survives a nesting of a hundred thousand levels, in objects and in arrays', () => {
@@ -1039,7 +1110,7 @@ describe('edges of the document', () => {
     expect(renderDocument([{ section: 'L', items: ['', null] }])).toBe('');
     expect(
       renderDocument([{ section: 'L', items: [{ k: 1 }, 2, true, 0] }])
-    ).toBe('L\n  {"k":1}\n  2\n  true\n  0');
+    ).toBe('L\n  {"k": 1}\n  2\n  true\n  0');
   });
 
   it('reads only the elements of an array, not its other properties or an index that is not canonical', () => {
@@ -1096,7 +1167,7 @@ describe('edges of the document', () => {
 
   it('prints a list that holds objects as JSON at the depth limit, like an object', () => {
     expect(renderProperties({ a: [{ b: 1 }, 'x'] }, { maxDepth: 0 })).toBe(
-      'a│[{"b":1},"x"]'
+      'a│[{"b": 1}, "x"]'
     );
     expect(renderProperties({ a: [{ b: 1 }, 'x'] }, { maxDepth: 1 })).toBe(
       ['a 1│', '  b│1', 'a 2│x'].join('\n')
@@ -1112,6 +1183,84 @@ describe('edges of the document', () => {
       new Set([16])
     );
     expect(out.replace(/[│\sv]/g, '')).toBe('gabcdefghijklmnopqr');
+  });
+
+  it('prints no blank line at the start or the end of a text, none for a heading of blanks, and no bar-only line for a value that ends in a line break', () => {
+    expect(renderDocument([{ section: 'S', text: 'para\n\n' }])).toBe(
+      'S\n  para'
+    );
+    expect(
+      renderDocument([{ section: 'S', text: '\n\n  para\nmore\n \n' }])
+    ).toBe('S\n    para\n  more');
+    expect(
+      renderDocument([{ heading: '   ' }, { section: 'S', rows: { a: 1 } }])
+    ).toBe('S\na│1');
+    expect(renderProperties({ k: 'x\n' })).toBe('k│x');
+    expect(renderProperties({ k: 'x\n\n  \n' }, { width: 40 })).toBe('k│x');
+    expect(renderProperties({ k: 'x\n\ny' })).toBe('k│x\n │\n │y');
+    expect(renderDocument([{ section: 'L', items: ['a\n', 'b'] }])).toBe(
+      'L\n  a\n  b'
+    );
+  });
+
+  it('keeps a label column of at least 12 and a value column of at least 10 columns, so that a row is never narrower than that', () => {
+    expect(
+      renderProperties({ 'twelve chars': 'ab cd ef gh ij' }, { width: 20 })
+    ).toBe(['twelve chars│ab cd ef', '            │gh ij'].join('\n'));
+    expect(
+      renderProperties({ 'twelve chars': 'ab cd ef gh ij' }, { width: 20 })
+    ).not.toContain('ab cd ef gh');
+  });
+
+  it('prints the same text at every width from 1 to 24: the floors decide, nothing is lost, no line is wider than 12 + bar + 10', () => {
+    const pairs = { name: 'one two three', 'other label': 'four five' };
+    const narrowest = renderProperties(pairs, { width: 1 });
+    expect(narrowest).toBe(
+      [
+        'name       │one two',
+        '           │three',
+        'other label│four five',
+      ].join('\n')
+    );
+    for (let width = 2; width <= 24; width += 1) {
+      expect(renderProperties(pairs, { width })).toBe(narrowest);
+    }
+    // from 25 columns on, the value column grows with the width
+    expect(renderProperties(pairs, { width: 40 })).toBe(
+      ['name       │one two three', 'other label│four five'].join('\n')
+    );
+    for (const width of [1, 3, 8, 15, 23]) {
+      const out = renderProperties(
+        { 'a long label of words': 'one two three four five six seven' },
+        { width }
+      );
+      expect(widest(out)).toBeLessThanOrEqual(12 + 1 + 10);
+      const values = lines(out).map((line) =>
+        line.slice(line.indexOf('│') + 1)
+      );
+      expect(values.join(' ')).toBe('one two three four five six seven');
+    }
+  });
+
+  it('escapes a zero-width joiner next to a letter, on either side, and keeps it between two emoji', () => {
+    expect(neutralise('\u{1F600}\u200Dx')).toBe('\u{1F600}\\u{200d}x');
+    expect(neutralise('x\u200D\u{1F600}')).toBe('x\\u{200d}\u{1F600}');
+    expect(neutralise('a\u200Db')).toBe('a\\u{200d}b');
+    expect(neutralise('\u{1F468}\u200D\u{1F469}')).toBe(
+      '\u{1F468}\u200D\u{1F469}'
+    );
+  });
+
+  it('takes a list of data objects that have a text, rows or items key for data, not for parts of a document', () => {
+    expect(renderDocument(partsOfObject([{ text: 'a' }, { text: 'b' }]))).toBe(
+      '1\ntext│a\n\n2\ntext│b'
+    );
+    expect(
+      renderDocument(partsOfObject([{ rows: { x: 1 } }, { items: [1] }]))
+    ).toBe('1\nrows │\n  x  │1\n\n2\nitems│1');
+    // a list of parts that has one real part and one data object is data too
+    const mixed = [{ heading: 'H' }, { text: 'b' }];
+    expect(partsOfObject(mixed)).not.toBe(mixed);
   });
 
   it('measures a control character as nothing, and a plain character as one column', () => {
@@ -1220,12 +1369,12 @@ describe('the property: nothing a value says is lost', () => {
     const parts = [];
     const count = 1 + Math.floor(rnd() * 40);
     for (let i = 0; i < count; i += 1) {
-      const kind = rnd();
-      if (kind < 0.05)
+      const roll = rnd();
+      if (roll < 0.05)
         parts.push(
           `https://example.org/${'p'.repeat(1 + Math.floor(rnd() * 90))}`
         );
-      else if (kind < 0.08) parts.push(`${ESC}[31m`);
+      else if (roll < 0.08) parts.push(`${ESC}[31m`);
       else parts.push(pick(rnd, WORDS));
       const gap = rnd();
       parts.push(
@@ -1270,8 +1419,12 @@ describe('the property: nothing a value says is lost', () => {
       }
       expect(out).not.toMatch(/ +$/m);
       // no width: one line for each line of the text
+      const written = value.split(/\r\n|\r|\n/);
+      while (written.length > 1 && written[written.length - 1].trim() === '') {
+        written.pop();
+      }
       expect(renderProperties({ k: value }).split('\n')).toHaveLength(
-        value.split(/\r\n|\r|\n/).length
+        written.length
       );
     }
   });
@@ -1285,12 +1438,12 @@ describe('the property: nothing a value says is lost', () => {
       const size = 1 + Math.floor(rnd() * 5);
       for (let i = 0; i < size; i += 1) {
         const key = `K${(counter += 1)}`;
-        const kind = rnd();
-        if (kind < 0.45 || depth >= 3) {
+        const roll = rnd();
+        if (roll < 0.45 || depth >= 3) {
           const text = `v${counter}${randomWords(rnd)}`;
           leaves.push([text]);
           object[key] = text;
-        } else if (kind < 0.6) {
+        } else if (roll < 0.6) {
           const items = Array.from(
             { length: 1 + Math.floor(rnd() * 4) },
             () => {
@@ -1300,7 +1453,7 @@ describe('the property: nothing a value says is lost', () => {
           );
           leaves.push(items);
           object[key] = items;
-        } else if (kind < 0.8) {
+        } else if (roll < 0.8) {
           object[key] = make(depth + 1);
         } else {
           object[key] = Array.from({ length: 1 + Math.floor(rnd() * 3) }, () =>
@@ -1342,6 +1495,71 @@ describe('the property: nothing a value says is lost', () => {
           expect(out).not.toContain('…');
         }
       }
+    }
+  });
+
+  // the one promise about the width: a line holds at most width - 1 columns,
+  // except one word that cannot be broken (it runs past the edge)
+  function overWide(out, width) {
+    const bad = [];
+    for (const line of lines(out)) {
+      if (displayWidth(line) <= width - 1) continue;
+      const after = line.includes('\u2502')
+        ? line.slice(line.indexOf('\u2502') + 1)
+        : line;
+      if (after.trim().includes(' ')) bad.push(line);
+    }
+    return bad;
+  }
+
+  it('never prints a line wider than the width minus one, except one word that cannot be broken: headings, rows, texts and items', () => {
+    const rnd = random(1218);
+    for (let round = 0; round < 300; round += 1) {
+      const width = 40 + Math.floor(rnd() * 100);
+      const value = () => randomText(rnd);
+      const document = [
+        { heading: value() },
+        { block: { [`k${round}`]: value(), other: value() } },
+        { section: value(), text: value() },
+        { section: value(), items: [value(), value(), value()] },
+        {
+          section: value(),
+          rows: {
+            first: value(),
+            nested: { second: value() },
+            list: [value()],
+          },
+        },
+      ];
+      const out = renderDocument(document, { width });
+      expect(overWide(out, width)).toEqual([]);
+      // and nothing is lost: every word of every value is there, in order
+      const plain = out.replace(/[\u2502\s]/g, '');
+      let from = 0;
+      const expectedTexts = [
+        neutralise(document[0].heading),
+        document[2].text
+          .split(/\r\n|\r|\n/)
+          .map(neutralise)
+          .join(''),
+      ];
+      for (const text of expectedTexts) {
+        const at = plain.indexOf(text.replace(/\s/g, ''), from);
+        expect(at).toBeGreaterThanOrEqual(0);
+        from = at;
+      }
+    }
+  });
+
+  it('does the same for the items of a list at any width down to 6 (they have no label column)', () => {
+    const rnd = random(77);
+    for (let round = 0; round < 200; round += 1) {
+      const width = 6 + Math.floor(rnd() * 60);
+      const out = renderDocument(
+        [{ section: 'L', items: [randomText(rnd), randomText(rnd)] }],
+        { width }
+      );
+      expect(overWide(out, width)).toEqual([]);
     }
   });
 });

@@ -19,24 +19,42 @@
  *   (indent included), at most 40% of the width, so every value starts in the
  *   same column.
  * - **Values wrap without loss, and only when a width is given.** Nothing is
- *   cut and nothing ends in an ellipsis. A word wider than the column (a URL,
- *   an id) is never broken: it takes a line of its own and may run past the
- *   edge, so that it can still be copied. No width (a pipe, a file) means no
- *   wrapping at all.
+ *   cut and nothing ends in an ellipsis. No width (a pipe, a file) means no
+ *   wrapping at all. A line that fits keeps its spaces and its indentation (a
+ *   pasted script or an aligned list stays as it is); a line that does not fit
+ *   is broken at its spaces, and runs of spaces and leading blanks of THAT line
+ *   become single spaces. So a terminal and a pipe print the same text for
+ *   every line that fits.
+ * - **A word that cannot be broken is the one exception to the width.** A word
+ *   wider than its column (a URL, an id, a sentence in a language written
+ *   without spaces) is never cut: a line holds at most `width - 1` columns
+ *   except such a word, which takes a line of its own and runs past the edge,
+ *   so that it can still be copied. (A label is hard-broken at its column.)
+ * - **The columns have floors**, so that a very narrow terminal still shows
+ *   everything: the label column is at least 12 and the value column at least
+ *   10 wide. Below a width of about 24 a row is therefore wider than the
+ *   terminal and the terminal wraps it; nothing is lost, and nothing is
+ *   printed that is not in the data. The label column is also capped when there
+ *   is no width: a label longer than 80 columns is broken at 80.
  * - A text keeps its line breaks. `false` and `0` are shown. `null`,
  *   `undefined` and `''` are an empty cell (no row with `empty: 'omit'`).
  *   A list of scalars is one line per item, the label on the first line.
  *   A nested object is an indented group, an array of objects one group per
  *   element headed `label 1`, `label 2`. An empty object prints nothing, not
- *   even a heading. Anything else is shown as JSON, wrapped.
+ *   even a heading. Anything else is shown as JSON on one line with spaces
+ *   after its commas and colons, so that it wraps.
  * - **Nothing a tenant gives can move the cursor or colour the terminal**:
  *   control characters, escape sequences, line and paragraph separators and
  *   invisible format characters (zero width, bidi, byte order mark) are
  *   printed as `\xNN` or `\u{...}`.
- * - Hostile input never throws: only own properties are read, a cycle prints
- *   `[circular]`, a getter that throws or a revoked Proxy prints
- *   `[cannot be shown]`, and a structure deeper than `maxDepth` prints as one
- *   wrapped JSON value.
+ * - **Hostile input never throws.** Only own properties are read; a cycle
+ *   prints `[circular]`; a getter that throws or a revoked Proxy prints
+ *   `[cannot be shown]`; a structure deeper than `maxDepth` (at most 64, never
+ *   more) prints as one JSON value; a part, a block, a text or a list of any
+ *   size is drawn with loops, never with a spread of its lines into a call, so
+ *   the size of the output is limited by memory, not by the stack. An object
+ *   that is reached twice and is no cycle prints twice, as `JSON.stringify`
+ *   does (data from a tenant is a tree and cannot share anything).
  * - Widths are DISPLAY widths (wide characters take two columns, combining
  *   marks none). Colours come from `ColorTheme.ts` and are added after the
  *   layout, so colour never changes it.
@@ -47,13 +65,26 @@ import c from './ColorTheme';
 export type PropertyRows =
   Record<string, unknown> | ReadonlyArray<readonly [unknown, unknown]>;
 
-/** One part of a document. */
+/** The keys that a part must not have: a part is one shape, never two at once. */
+type Without<Keys extends string> = { [Key in Keys]?: never };
+
+/** One part of a document: exactly one of these shapes (the type rejects a mix, which would silently lose half of it). */
 export type DocumentPart =
-  | { heading: string }
-  | { block: PropertyRows }
-  | { section: string; rows: PropertyRows }
-  | { section: string; text: string }
-  | { section: string; items: readonly unknown[] };
+  | ({ heading: string } & Without<
+      'block' | 'section' | 'rows' | 'text' | 'items'
+    >)
+  | ({ block: PropertyRows } & Without<
+      'heading' | 'section' | 'rows' | 'text' | 'items'
+    >)
+  | ({ section: string; rows: PropertyRows } & Without<
+      'heading' | 'block' | 'text' | 'items'
+    >)
+  | ({ section: string; text: string } & Without<
+      'heading' | 'block' | 'rows' | 'items'
+    >)
+  | ({ section: string; items: readonly unknown[] } & Without<
+      'heading' | 'block' | 'rows' | 'text'
+    >);
 
 /** The two colours of the layout. */
 export interface Paint {
@@ -68,7 +99,7 @@ export interface LayoutOptions {
   width?: number;
   /** What to do with a `null`, `undefined` or `''` value: an empty cell (`show`, the default) or no row (`omit`). */
   empty?: 'show' | 'omit';
-  /** How many levels of nested objects become groups before the rest is printed as one JSON value. Defaults to 8. */
+  /** How many levels of nested objects become groups before the rest is printed as one JSON value. Defaults to 8; more than 64 counts as 64. */
   maxDepth?: number;
   /** Colours. Default: `ColorTheme.ts`. */
   paint?: Partial<Paint>;
@@ -77,8 +108,11 @@ export interface LayoutOptions {
 const BAR = '│';
 const INDENT = 2;
 const DEFAULT_MAX_DEPTH = 8;
+const MAX_DEPTH_LIMIT = 64;
 const LABEL_SHARE_OF_WIDTH = 0.4;
 const MIN_LABEL_CAP = 12;
+/** The cap of the label column when there is no width: what 40% of a 200 column terminal would be. */
+const NO_WIDTH_LABEL_CAP = 80;
 const MIN_LABEL_TEXT = 8;
 const MIN_VALUE_WIDTH = 10;
 const CANNOT_BE_SHOWN = '[cannot be shown]';
@@ -93,6 +127,18 @@ function attempt<T>(read: () => T, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+/** Appends every item of `source` to `target`. A loop, never `push(...source)`: a spread of a long list overflows the stack. */
+function pushAll<T>(target: T[], source: readonly T[]): void {
+  for (const item of source) target.push(item);
+}
+
+/** The text without the spaces at its end. A loop: the regular expression ` +$` takes quadratic time on a long run of spaces. */
+function trimEndSpaces(text: string): string {
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 32) end -= 1;
+  return end === text.length ? text : text.slice(0, end);
 }
 
 function readOwn(source: unknown, key: string): unknown {
@@ -222,17 +268,20 @@ function splitByWidth(word: string, limit: number): string[] {
 }
 
 /**
- * Breaks one line of text at its spaces into lines of at most `limit`
- * columns; nothing is lost but the extra spaces at a break. A word that is
- * wider than `limit` takes a line of its own: it is cut into pieces only when
- * `breakLongWords` is set (a label has to stay inside its column; a value
- * that someone copies does not).
+ * Breaks one line of text into lines of at most `limit` columns. A line that
+ * fits is returned as it is, without the spaces at its end. A line that does
+ * not fit is broken at its spaces and its runs of spaces and leading blanks
+ * become single spaces. A word that is wider than `limit` takes a line of its
+ * own: it is cut into pieces only when `breakLongWords` is set (a label has to
+ * stay inside its column; a value that someone copies does not).
  */
 function wrapLine(
   text: string,
   limit: number,
   breakLongWords: boolean
 ): string[] {
+  const whole = trimEndSpaces(text);
+  if (displayWidth(whole) <= limit) return [whole];
   const lines: string[] = [];
   let line = '';
   let lineWidth = 0;
@@ -247,7 +296,7 @@ function wrapLine(
     if (wordWidth > limit) {
       flush();
       const pieces = breakLongWords ? splitByWidth(word, limit) : [word];
-      lines.push(...pieces.slice(0, -1));
+      for (let i = 0; i < pieces.length - 1; i += 1) lines.push(pieces[i]);
       line = pieces[pieces.length - 1];
       lineWidth = displayWidth(line);
       continue;
@@ -262,18 +311,19 @@ function wrapLine(
 
 /** The lines of a text that may hold line breaks: kept, each line wrapped when a limit is given. */
 function wrapText(lines: string[], limit: number | undefined): string[] {
-  return lines.flatMap((line) =>
-    limit === undefined
-      ? [line.replace(/ +$/, '')]
-      : wrapLine(line, limit, false)
-  );
+  const wrapped: string[] = [];
+  for (const line of lines) {
+    if (limit === undefined) wrapped.push(trimEndSpaces(line));
+    else pushAll(wrapped, wrapLine(line, limit, false));
+  }
+  return wrapped;
 }
 
 // ---- reading the values
 
-type Kind = 'scalar' | 'date' | 'list' | 'object' | 'opaque';
+type Sort = 'scalar' | 'date' | 'list' | 'object' | 'opaque';
 
-function classify(value: unknown): Kind {
+function classify(value: unknown): Sort {
   if (value === null || typeof value !== 'object') return 'scalar';
   try {
     if (Array.isArray(value)) return 'list';
@@ -298,12 +348,53 @@ function labelText(label: unknown): string {
 const linesOfText = (text: string): string[] =>
   text.split(/\r\n|\r|\n/).map(neutralise);
 
+/**
+ * Compact JSON with a space after each comma and colon that is outside a
+ * string, so that it can wrap at them. One pass: the nesting is not followed.
+ */
+function spaceJson(json: string): string {
+  const parts: string[] = [];
+  let from = 0;
+  let inString = false;
+  for (let i = 0; i < json.length; i += 1) {
+    const code = json.charCodeAt(i);
+    if (inString) {
+      if (code === 92)
+        i += 1; // a backslash: the next character is escaped
+      else if (code === 34) inString = false;
+    } else if (code === 34) {
+      inString = true;
+    } else if (code === 44 || code === 58) {
+      parts.push(json.slice(from, i + 1), ' ');
+      from = i + 1;
+    }
+  }
+  parts.push(json.slice(from));
+  return parts.join('');
+}
+
 function jsonLines(value: unknown): string[] {
   const json = attempt(
     () => JSON.stringify(value) as string | undefined,
     undefined
   );
-  return [json === undefined ? CANNOT_BE_SHOWN : neutralise(json)];
+  return [json === undefined ? CANNOT_BE_SHOWN : neutralise(spaceJson(json))];
+}
+
+/** The lines without the blank lines at their end (one line stays). */
+function withoutTrailingBlankLines(lines: string[]): string[] {
+  let end = lines.length;
+  while (end > 1 && lines[end - 1].trim() === '') end -= 1;
+  return end === lines.length ? lines : lines.slice(0, end);
+}
+
+/** The lines without the blank lines at their start and at their end. */
+function withoutOuterBlankLines(lines: string[]): string[] {
+  let start = 0;
+  while (start < lines.length && lines[start].trim() === '') start += 1;
+  let end = lines.length;
+  while (end > start && lines[end - 1].trim() === '') end -= 1;
+  return lines.slice(start, end);
 }
 
 /** The logical lines of one value that is not a group of rows. */
@@ -311,7 +402,7 @@ function valueLines(value: unknown): string[] {
   if (value === undefined || value === null || value === '') return [''];
   switch (typeof value) {
     case 'string':
-      return linesOfText(value);
+      return withoutTrailingBlankLines(linesOfText(value));
     case 'number':
     case 'boolean':
     case 'bigint':
@@ -323,13 +414,13 @@ function valueLines(value: unknown): string[] {
     default:
       break;
   }
-  const kind = classify(value);
-  if (kind === 'date') {
+  const sort = classify(value);
+  if (sort === 'date') {
     return [
       attempt(() => Date.prototype.toISOString.call(value), 'Invalid Date'),
     ];
   }
-  if (kind === 'opaque') return [CANNOT_BE_SHOWN];
+  if (sort === 'opaque') return [CANNOT_BE_SHOWN];
   return jsonLines(value);
 }
 
@@ -369,9 +460,9 @@ function entriesOfObject(object: unknown): Entry[] {
 
 /** The entries of a rows value: a plain object, or a list of `[label, value]` pairs. */
 function entriesOfRows(rows: unknown): Entry[] {
-  const kind = classify(rows);
-  if (kind === 'object') return entriesOfObject(rows);
-  if (kind !== 'list') return [];
+  const sort = classify(rows);
+  if (sort === 'object') return entriesOfObject(rows);
+  if (sort !== 'list') return [];
   const entries: Entry[] = [];
   for (const [, pair] of itemsOf(rows)) {
     if (pair === UNREADABLE || classify(pair) !== 'list') continue;
@@ -399,13 +490,13 @@ interface Context {
 /** A value that fits on its row: a scalar, a date, or a list that holds no object or list. */
 function isSimple(value: unknown): boolean {
   if (value === UNREADABLE) return true;
-  const kind = classify(value);
-  if (kind === 'scalar' || kind === 'date' || kind === 'opaque') return true;
-  if (kind !== 'list') return false;
+  const sort = classify(value);
+  if (sort === 'scalar' || sort === 'date' || sort === 'opaque') return true;
+  if (sort !== 'list') return false;
   return itemsOf(value).every(([, item]) => {
-    const itemKind = item === UNREADABLE ? 'scalar' : classify(item);
+    const itemSort = item === UNREADABLE ? 'scalar' : classify(item);
     return (
-      itemKind === 'scalar' || itemKind === 'date' || itemKind === 'opaque'
+      itemSort === 'scalar' || itemSort === 'date' || itemSort === 'opaque'
     );
   });
 }
@@ -424,8 +515,8 @@ function rowsOfValue(
     into.push({ type: 'value', label, indent, lines: [CANNOT_BE_SHOWN] });
     return;
   }
-  const kind = classify(value);
-  if (kind === 'object') {
+  const sort = classify(value);
+  if (sort === 'object') {
     if (ancestors.includes(value)) {
       into.push({ type: 'value', label, indent, lines: [CIRCULAR] });
       return;
@@ -443,10 +534,11 @@ function rowsOfValue(
     );
     if (kids.length === 0) return;
     if (indent === 0 && into.length > 0) into.push({ type: 'spacer' });
-    into.push({ type: 'group', label, indent }, ...kids);
+    into.push({ type: 'group', label, indent });
+    pushAll(into, kids);
     return;
   }
-  if (kind === 'list') {
+  if (sort === 'list') {
     const items = itemsOf(value);
     if (items.length === 0) {
       if (context.empty !== 'omit') {
@@ -526,7 +618,7 @@ function rowsOfPart(rows: unknown, context: Context): Row[] {
 // ---- the document
 
 interface Prepared {
-  kind: 'heading' | 'block' | 'section';
+  sort: 'heading' | 'block' | 'section';
   title?: string;
   rows?: Row[];
   text?: string[];
@@ -546,10 +638,10 @@ function prepare(parts: unknown, context: Context): Prepared[] {
     const section = readOwn(part, 'section');
     if (typeof heading === 'string') {
       const title = labelText(heading);
-      if (title !== '') prepared.push({ kind: 'heading', title });
+      if (title.trim() !== '') prepared.push({ sort: 'heading', title });
     } else if (block !== undefined) {
       const rows = rowsOfPart(block, context);
-      if (rows.length > 0) prepared.push({ kind: 'block', rows });
+      if (rows.length > 0) prepared.push({ sort: 'block', rows });
     } else if (typeof section === 'string') {
       const title = labelText(section);
       const rows = readOwn(part, 'rows');
@@ -558,11 +650,11 @@ function prepare(parts: unknown, context: Context): Prepared[] {
       if (rows !== undefined) {
         const found = rowsOfPart(rows, context);
         if (found.length > 0)
-          prepared.push({ kind: 'section', title, rows: found });
+          prepared.push({ sort: 'section', title, rows: found });
       } else if (typeof text === 'string') {
-        const lines = linesOfText(text);
-        if (lines.some((line) => line.trim() !== '')) {
-          prepared.push({ kind: 'section', title, text: lines });
+        const lines = withoutOuterBlankLines(linesOfText(text));
+        if (lines.length > 0) {
+          prepared.push({ sort: 'section', title, text: lines });
         }
       } else if (items !== undefined && classify(items) === 'list') {
         const found = itemsOf(items)
@@ -571,7 +663,7 @@ function prepare(parts: unknown, context: Context): Prepared[] {
             item === UNREADABLE ? [CANNOT_BE_SHOWN] : valueLines(item)
           );
         if (found.length > 0)
-          prepared.push({ kind: 'section', title, items: found });
+          prepared.push({ sort: 'section', title, items: found });
       }
     }
   }
@@ -617,10 +709,11 @@ function drawRows(
       out.push('');
       continue;
     }
-    const labelLines =
-      width === undefined
-        ? [row.label]
-        : wrapLine(row.label, Math.max(1, labelWidth - row.indent), true);
+    const labelLines = wrapLine(
+      row.label,
+      Math.max(1, labelWidth - row.indent),
+      true
+    );
     const valueLines =
       row.type === 'group' ? [''] : wrapText(row.lines, valueWidth);
     const count = Math.max(labelLines.length, valueLines.length);
@@ -660,38 +753,31 @@ export function renderDocument(
     maxDepth: (() => {
       const depth = attempt(() => options.maxDepth, undefined);
       return typeof depth === 'number' && depth >= 0
-        ? Math.floor(depth)
+        ? Math.min(Math.floor(depth), MAX_DEPTH_LIMIT)
         : DEFAULT_MAX_DEPTH;
     })(),
   };
   const width = validWidth(attempt(() => options.width, undefined));
   const paint = resolvePaint(attempt(() => options.paint, undefined));
   const prepared = prepare(parts, context);
-  const needed = Math.max(
-    0,
-    ...prepared
-      .flatMap((part) => part.rows ?? [])
-      .map((row) =>
-        row.type === 'spacer' ? 0 : row.indent + displayWidth(row.label)
-      )
+  let needed = 0;
+  let deepest = 0;
+  for (const part of prepared) {
+    for (const row of part.rows ?? []) {
+      if (row.type === 'spacer') continue;
+      needed = Math.max(needed, row.indent + displayWidth(row.label));
+      deepest = Math.max(deepest, row.indent);
+    }
+  }
+  const labelWidth = Math.min(
+    needed,
+    Math.max(
+      width === undefined
+        ? NO_WIDTH_LABEL_CAP
+        : Math.max(MIN_LABEL_CAP, Math.floor(width * LABEL_SHARE_OF_WIDTH)),
+      deepest + MIN_LABEL_TEXT
+    )
   );
-  const deepest = Math.max(
-    0,
-    ...prepared
-      .flatMap((part) => part.rows ?? [])
-      .map((row) => (row.type === 'spacer' ? 0 : row.indent))
-  );
-  const labelWidth =
-    width === undefined
-      ? needed
-      : Math.min(
-          needed,
-          Math.max(
-            MIN_LABEL_CAP,
-            Math.floor(width * LABEL_SHARE_OF_WIDTH),
-            deepest + MIN_LABEL_TEXT
-          )
-        );
   const usable = width === undefined ? undefined : width - 1;
   const titleLines = (title: string) =>
     wrapLine(title, usable ?? Infinity, false)
@@ -707,23 +793,27 @@ export function renderDocument(
   for (const part of prepared) {
     if (
       previous !== undefined &&
-      !(previous.kind === 'heading' && part.kind === 'block')
+      !(previous.sort === 'heading' && part.sort === 'block')
     ) {
       out.push('');
     }
     previous = part;
-    if (part.kind === 'heading') {
-      out.push(...titleLines(part.title ?? ''));
+    if (part.sort === 'heading') {
+      pushAll(out, titleLines(part.title ?? ''));
       continue;
     }
-    if (part.kind === 'section') out.push(...titleLines(part.title ?? ''));
-    if (part.rows) out.push(...drawRows(part.rows, labelWidth, width, paint));
+    if (part.sort === 'section') pushAll(out, titleLines(part.title ?? ''));
+    if (part.rows) pushAll(out, drawRows(part.rows, labelWidth, width, paint));
     const room =
       usable === undefined ? undefined : Math.max(1, usable - INDENT);
-    if (part.text) out.push(...indented(wrapText(part.text, room)));
+    if (part.text) pushAll(out, indented(wrapText(part.text, room)));
+    // an item is indented by one level, its continuation lines by two
+    const itemRoom =
+      room === undefined ? undefined : Math.max(1, room - INDENT);
     for (const item of part.items ?? []) {
-      const lines = wrapText(item, room);
-      out.push(...indented(lines.slice(0, 1)), ...indented(lines.slice(1), 2));
+      const lines = wrapText(item, itemRoom);
+      pushAll(out, indented(lines.slice(0, 1)));
+      pushAll(out, indented(lines.slice(1), 2));
     }
   }
   return out.join('\n');
@@ -763,18 +853,18 @@ function isPartShaped(part: unknown): boolean {
  * @param object the object to show
  */
 export function partsOfObject(object: unknown): DocumentPart[] {
-  const kind = classify(object);
+  const sort = classify(object);
   if (
-    kind === 'list' &&
+    sort === 'list' &&
     itemsOf(object).length > 0 &&
     itemsOf(object).every(([, part]) => isPartShaped(part))
   ) {
     return object as DocumentPart[];
   }
   const entries: Entry[] =
-    kind === 'object'
+    sort === 'object'
       ? entriesOfObject(object)
-      : kind === 'list'
+      : sort === 'list'
         ? itemsOf(object).map(([index, value]) => ({
             label: String(index + 1),
             value,

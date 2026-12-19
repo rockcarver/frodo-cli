@@ -120,7 +120,7 @@ describe('printDocument', () => {
       empty: 'omit',
       maxDepth: 0,
     });
-    expect(logged).toEqual(['a│1\nc│{"d":{"e":1}}']);
+    expect(logged).toEqual(['a│1\nc│{"d": {"e": 1}}']);
   });
 
   it('prints nothing for a document with nothing in it', () => {
