@@ -478,6 +478,8 @@ module.exports = class extends Sequencer { sort(tests) { return [...tests].sort(
           testEnvironment: ENVIRONMENT,
           testMatch: ['**/*.test.js'],
           testSequencer: path.join(dir, 'sequencer.cjs'),
+          // not 'default': that reporter wraps process.stdout.write and process.stderr.write for its status line (and Jest picks another one when it runs under a coding agent), so the fixtures would not start from the same streams everywhere
+          reporters: ['summary'],
           testTimeout: 60000,
         })
       );
