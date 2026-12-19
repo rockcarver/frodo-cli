@@ -37,15 +37,19 @@ function failingLines(lines) {
       ),
     ].join('\n');
     fs.writeFileSync(file, text);
-    const program = ts.createProgram([file], {
-      strict: true,
-      noEmit: true,
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      skipLibCheck: true,
-      types: [],
-    });
+    const { options } = ts.convertCompilerOptionsFromJson(
+      {
+        strict: true,
+        noEmit: true,
+        target: 'es2022',
+        module: 'esnext',
+        moduleResolution: 'bundler',
+        skipLibCheck: true,
+        types: [],
+      },
+      folder
+    );
+    const program = ts.createProgram([file], options);
     const source = program.getSourceFile(file);
     return ts
       .getPreEmitDiagnostics(program, source)
