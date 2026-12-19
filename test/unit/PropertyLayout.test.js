@@ -476,6 +476,24 @@ describe('width', () => {
     );
   });
 
+  it('leaves a line that fills its column exactly as it is, and breaks it one column more', () => {
+    // width 13: the label column is 1 wide and the value column 10
+    expect(renderProperties({ a: 'ab  cd  ef' }, { width: 13 })).toBe(
+      'a│ab  cd  ef'
+    );
+    expect(renderProperties({ a: 'ab  cd  efg' }, { width: 13 })).toBe(
+      'a│ab cd efg'
+    );
+    expect(renderProperties({ a: 'ab  cd  efghi' }, { width: 13 })).toBe(
+      ['a│ab cd', ' │efghi'].join('\n')
+    );
+  });
+
+  it('keeps a leading blank line of a value, and drops only the trailing ones', () => {
+    expect(renderProperties({ k: '\nx' })).toBe('k│\n │x');
+    expect(renderProperties({ k: '\nx\n\n' }, { width: 40 })).toBe('k│\n │x');
+  });
+
   it('strips the spaces at the end of a line, with or without a width', () => {
     expect(renderProperties({ a: 'x   ' })).toBe('a│x');
     expect(renderProperties({ a: 'x   ' }, { width: 40 })).toBe('a│x');
@@ -1220,6 +1238,10 @@ describe('edges of the document', () => {
     expect(
       renderProperties({ 'twelve chars': 'ab cd ef gh ij' }, { width: 20 })
     ).not.toContain('ab cd ef gh');
+    // a line of exactly 10 columns fits the value column; of 11, it does not
+    expect(
+      renderProperties({ 'twelve chars': 'abcd efghi jk' }, { width: 20 })
+    ).toBe(['twelve chars│abcd efghi', '            │jk'].join('\n'));
   });
 
   it('prints the same text at every width from 1 to 24: the floors decide, nothing is lost, no line is wider than 12 + bar + 10', () => {

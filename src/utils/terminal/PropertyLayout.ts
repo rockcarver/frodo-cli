@@ -658,7 +658,6 @@ function prepare(parts: unknown, context: Context): Prepared[] {
         }
       } else if (items !== undefined && classify(items) === 'list') {
         const found = itemsOf(items)
-          .filter(([, item]) => !isEmptyValue(item))
           .map(([, item]) =>
             item === UNREADABLE ? [CANNOT_BE_SHOWN] : valueLines(item)
           )

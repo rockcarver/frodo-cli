@@ -22,15 +22,18 @@ const MODULE = path
   .split(path.sep)
   .join('/');
 
-/** The lines (1 based) of `lines` that the compiler reports an error on, each line one declaration. */
+/** The lines (0 is the import, the first snippet is line 1) of `lines` that the compiler reports an error on, each snippet one line. */
 function failingLines(lines) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'part-types-'));
   try {
     const file = path.join(folder, 'snippet.ts');
     const text = [
       `import type { DocumentPart } from '${MODULE}';`,
+      // through a variable: a part that is not a literal is not checked for extra
+      // properties, so only the type itself can reject a mixed part
       ...lines.map(
-        (line, i) => `export const part${i}: DocumentPart = ${line};`
+        (line, i) =>
+          `const raw${i} = ${line} as const; export const part${i}: DocumentPart = raw${i};`
       ),
     ].join('\n');
     fs.writeFileSync(file, text);
