@@ -916,8 +916,10 @@ none.
   consumer — so command implementations that prompt centralize HERE,
   next to the machinery they compose. These modules may import frodo-lib
   directly (RealmPickers' `state`, ConnectionProfilePickers'
-  `frodo.conn`) but NEVER import from `src/ops/` — the command/resolver
-  layer calls INTO them.
+  `frodo.conn`) but import from `src/ops/` or `src/cli/` ONLY in the
+  places that `INTERACTIVE_REACHES_OUT` lists in
+  `test/unit/UtilsLayout.test.js` (the test fails on a new one) — the
+  command/resolver layer calls INTO them.
 - `src/cli/` — command files reach the interactive layer with a plain
   import (conn.ts → ConnectionProfilePickers, debug-journey.ts →
   JourneyDebugPrompt) or not at all. Even a natively-interactive
