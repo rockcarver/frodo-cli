@@ -1022,6 +1022,96 @@ describe('partsOfObject', () => {
   });
 });
 
+describe('edges of the document', () => {
+  it('prints nothing for a heading with no text, and no heading line for a section with no title', () => {
+    expect(renderDocument([{ heading: '' }, { block: { a: 1 } }])).toBe('a│1');
+    expect(
+      renderDocument([{ heading: 'H' }, { heading: '' }, { block: { a: 1 } }])
+    ).toBe('H\na│1');
+    expect(renderDocument([{ section: '', text: 'x' }])).toBe('  x');
+    expect(renderDocument([{ section: '', rows: { a: 1 } }])).toBe('a│1');
+  });
+
+  it('leaves an empty item out of a list, and a list of nothing but empty items prints nothing', () => {
+    expect(
+      renderDocument([{ section: 'L', items: ['a', '', null, undefined, 'b'] }])
+    ).toBe('L\n  a\n  b');
+    expect(renderDocument([{ section: 'L', items: ['', null] }])).toBe('');
+    expect(
+      renderDocument([{ section: 'L', items: [{ k: 1 }, 2, true, 0] }])
+    ).toBe('L\n  {"k":1}\n  2\n  true\n  0');
+  });
+
+  it('reads only the elements of an array, not its other properties or an index that is not canonical', () => {
+    expect(
+      renderProperties({
+        a: Object.assign(['x'], { extra: 'no', '01': 'no', '-1': 'no' }),
+      })
+    ).toBe('a│x');
+  });
+
+  it('prints the text of a colour function that throws as it is, and uses the theme for a value that is no function', () => {
+    const throwing = () => {
+      throw new Error('no colour');
+    };
+    expect(
+      renderDocument([{ heading: 'H' }, { block: { a: 1 } }], {
+        paint: { heading: throwing, muted: throwing },
+      })
+    ).toBe('H\na│1');
+    expect(
+      renderDocument([{ heading: 'H' }, { block: { a: 1 } }], {
+        paint: { heading: 'red', muted: 5 },
+      })
+    ).toBe('H\na│1');
+    expect(
+      renderDocument([{ heading: 'H' }], {
+        paint: { heading: () => undefined },
+      })
+    ).toBe('undefined');
+  });
+
+  it('keeps the label column at least twelve wide, however narrow the terminal', () => {
+    const out = renderProperties(
+      { 'twelve chars': 'v', 'a longer label': 'w' },
+      { width: 20 }
+    );
+    expect(new Set(lines(out).map((line) => line.indexOf('│')))).toEqual(
+      new Set([12])
+    );
+    expect(out).toBe(
+      ['twelve chars│v', 'a longer    │w', 'label       │'].join('\n')
+    );
+  });
+
+  it('leaves room for a readable label at the deepest level of a nesting', () => {
+    let deep = { leaf: 'v' };
+    for (let i = 0; i < 8; i += 1) deep = { abcdefgh: deep };
+    const out = renderProperties(deep, { width: 40 });
+    expect(lines(out).filter((line) => line.includes('abcdefgh'))).toHaveLength(
+      8
+    );
+    expect(out).toContain('leaf');
+  });
+
+  it('measures a control character as nothing, and a plain character as one column', () => {
+    expect(displayWidth('a\u0007b\u007f')).toBe(2);
+    expect(displayWidth('~')).toBe(1);
+    expect(displayWidth(' ')).toBe(1);
+  });
+
+  it('makes a label of a cell that is only a grapheme wider than the column stand alone', () => {
+    const out = renderProperties({ 日本: 'v', abc: 'w' }, { width: 20 });
+    expect(out).toBe('日本│v\nabc │w');
+    const narrow = renderProperties(
+      { 日日日日日日日日日日日日日日: 'v' },
+      { width: 20 }
+    );
+    expect(narrow.split('\n').length).toBeGreaterThan(1);
+    expect(narrow.replace(/[│\sv]/g, '')).toBe('日日日日日日日日日日日日日日');
+  });
+});
+
 describe('the property: nothing a value says is lost', () => {
   // a small generator with a fixed seed, so that a failure can be replayed
   function random(seed) {
