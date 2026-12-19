@@ -132,7 +132,7 @@ const rowLine = (label) =>
 /** Runs `run` as if stdout were a terminal of that width. */
 const asTerminal = async (columns, run) => {
   const saved = {
-    isTTY: process.stdout.isTTY,
+    isTTY: Object.getOwnPropertyDescriptor(process.stdout, 'isTTY'),
     columns: Object.getOwnPropertyDescriptor(process.stdout, 'columns'),
   };
   process.stdout.isTTY = true;
@@ -144,7 +144,9 @@ const asTerminal = async (columns, run) => {
   try {
     return await run();
   } finally {
-    process.stdout.isTTY = saved.isTTY;
+    if (saved.isTTY)
+      Object.defineProperty(process.stdout, 'isTTY', saved.isTTY);
+    else delete process.stdout.isTTY;
     if (saved.columns)
       Object.defineProperty(process.stdout, 'columns', saved.columns);
     else delete process.stdout.columns;

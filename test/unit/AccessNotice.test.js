@@ -90,7 +90,11 @@ const setTty = (value) =>
     configurable: true,
   });
 
-const realTty = process.stdout.isTTY;
+// The descriptor stdout had before this file: none at all when stdout is not a
+// terminal (CI), so the fake above is an own property that must be taken away
+// again. Putting back only its value left a read-only `isTTY` behind for every
+// later test file in the same Jest worker that assigns `process.stdout.isTTY`.
+const realTty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
 
 beforeEach(() => {
   printMessage.mockClear();
@@ -105,7 +109,10 @@ beforeEach(() => {
   resetAccessNoticeForTests();
 });
 
-afterAll(() => setTty(realTty));
+afterAll(() => {
+  if (realTty) Object.defineProperty(process.stdout, 'isTTY', realTty);
+  else delete process.stdout.isTTY;
+});
 
 describe('the notice after an interactive login', () => {
   test('1: a session reused from the cache says whose it is and nothing about what it can do', async () => {
