@@ -888,7 +888,9 @@ export function renderProperties(
  * Breaks a text the way the layout breaks a value, for the few lines that are no part of a document but must read like
  * one (a warning on stderr): at its spaces, never inside a word (a URL runs past the edge), no line wider than `width -
  * 1` columns except such a word, and the line breaks of the text kept. No width, or one that is no positive finite
- * number, leaves every line as it is. The text is written out as the layout writes it (`neutralise`).
+ * number, leaves every line as it is. The text is written out as the layout writes it (`neutralise`). A value that is
+ * no string is read as the layout reads the value of a row (`[cannot be shown]` for one that cannot be read), so
+ * nothing that is given here throws.
  *
  * @param text the text, which may hold line breaks
  * @param width the width of the terminal, or nothing when it is not one
@@ -897,7 +899,7 @@ export function renderProperties(
 export function wrapToWidth(text: string, width?: number): string[] {
   const usable = validWidth(width);
   return wrapText(
-    linesOfText(text),
+    typeof text === 'string' ? linesOfText(text) : valueLines(text),
     usable === undefined ? undefined : Math.max(1, usable - 1)
   );
 }

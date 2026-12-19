@@ -3,6 +3,12 @@ import {
   renderDocument,
   renderProperties,
 } from '../../src/utils/terminal/PropertyLayout';
+import {
+  control,
+  FACTOR,
+  growth,
+  PIECES,
+} from './PropertyLayoutGrowthSupport.js';
 
 /**
  * `PropertyLayout.ts` promises that its work grows with the size of its input, never with the square of it (one pass
@@ -16,46 +22,11 @@ import {
  * `V / PIECES`. A linear layout needs about the same work for both (the one piece costs about as much as the sum of the
  * small ones); a quadratic one needs `PIECES` times more for the one piece. The work is the CPU time of this process,
  * which a busy machine does not stretch the way it stretches the wall clock, the least of three runs, after runs that
- * warm the code up. The limit is 8 times: a linear layout measures between 0.5 and 2.6, a quadratic one about 32 at
- * most (less when its quadratic part is small: the four that were planted to try this measured 11 to 53).
+ * warm the code up. The limit is 4 times: a linear layout measures between 0.1 and 2.4, a quadratic one up to about 32
+ * (less when its quadratic part is small, which is why the two cases that wrap and that build rows are big: a
+ * quadratic that copies the lines of a wrap, or the rows, at each step reads 4.7 and 5.4 at the size of the other
+ * cases, and 12 and more at the size of these).
  */
-
-const PIECES = 32;
-const FACTOR = 8;
-/** A case that has already taken this long stops being repeated: a layout that slow has failed already. */
-const ENOUGH_MS = 1500;
-
-/** The CPU time, in milliseconds, of this process while `run` runs. */
-const cpuMs = (run) => {
-  const before = process.cpuUsage();
-  run();
-  const after = process.cpuUsage(before);
-  return (after.user + after.system) / 1000;
-};
-
-/** The least CPU time of up to three runs of `run` (one run when it takes long). */
-const leastCpuMs = (run) => {
-  let least = Infinity;
-  let spent = 0;
-  for (let i = 0; i < 3 && spent < ENOUGH_MS; i += 1) {
-    const took = cpuMs(run);
-    spent += took;
-    least = Math.min(least, took);
-  }
-  return least;
-};
-
-/** What the work of one piece of size `volume` costs, as the ratio of one piece to the sum of `PIECES` smaller ones. */
-const growth = (render, volume) => {
-  // the code runs at the small size before it is measured: compiling it is no work of the input
-  render(Math.floor(volume / PIECES));
-  render(Math.floor(volume / PIECES));
-  const oneBig = leastCpuMs(() => render(volume));
-  const manySmall = leastCpuMs(() => {
-    for (let i = 0; i < PIECES; i += 1) render(Math.floor(volume / PIECES));
-  });
-  return { oneBig, manySmall, ratio: oneBig / manySmall };
-};
 
 /** The cases: what each one renders for a volume `n`, and a volume at which the work is tens of milliseconds. */
 const CASES = [
@@ -103,12 +74,12 @@ const CASES = [
   },
   {
     name: 'a value of many words that wraps at a width',
-    volume: 200000,
+    volume: 800000,
     render: (n) => renderProperties({ a: 'word '.repeat(n) }, { width: 80 }),
   },
   {
     name: 'a block of many rows',
-    volume: 30000,
+    volume: 120000,
     render: (n) => {
       const rows = {};
       for (let i = 0; i < n; i += 1) rows[`key${i}`] = `value ${i}`;
@@ -141,14 +112,8 @@ describe('the work of the layout grows with the size of its input, not with its 
 
   it('tells work that is quadratic from work that is linear, so that the check can fail', () => {
     // a quadratic loop does PIECES times more work in one piece, a linear one the same
-    const loop = (steps) => {
-      let sum = 0;
-      for (let i = 0; i < steps; i += 1) sum = (sum + i * 7) | 0;
-      return sum;
-    };
-    const quadratic = growth((n) => loop(n * n), 1600).ratio;
-    const linear = growth((n) => loop(n * 4000), 1600).ratio;
-    expect(quadratic).toBeGreaterThan(FACTOR);
+    const { quadratic, linear } = control();
+    expect(quadratic).toBeGreaterThan(FACTOR * 2);
     expect(linear).toBeLessThan(FACTOR);
   });
 });

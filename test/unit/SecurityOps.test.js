@@ -5013,6 +5013,25 @@ describe('the evidence, the steps, the guides and the check of a description', (
   /** A key of 17 characters: with it in the evidence, the whole section is the list form. */
   const LONG_KEY = 'k'.repeat(17);
 
+  /**
+   * The description of a finding whose evidence is the one given, handed to the glue as it is: the library describes a
+   * copy of plain data, in which a getter, a revoked proxy or an object that cannot be read never is.
+   */
+  const describeGivenEvidence = async (given, columns = 80) => {
+    const real = frodo.security.describe;
+    const spy = jest
+      .spyOn(frodo.security, 'describe')
+      .mockImplementation((finding) => ({
+        ...real(finding),
+        evidence: given,
+      }));
+    try {
+      return await describeWith(evidenceOf({}), columns);
+    } finally {
+      spy.mockRestore();
+    }
+  };
+
   test('a key that starts with spaces is written with them as \\x20 in both forms, so that it is never read as an indentation', async () => {
     const asRows = await describeWith(
       evidenceOf({ '  two': 'w', ' ': 'x', other: 1 }),
@@ -5071,26 +5090,12 @@ describe('the evidence, the steps, the guides and the check of a description', (
       });
       return object;
     };
-    const describeGiven = async (given) => {
-      const real = frodo.security.describe;
-      const spy = jest
-        .spyOn(frodo.security, 'describe')
-        .mockImplementation((finding) => ({
-          ...real(finding),
-          evidence: given,
-        }));
-      try {
-        return await describeWith(evidenceOf({}), 80);
-      } finally {
-        spy.mockRestore();
-      }
-    };
-    const asRows = await describeGiven(evidence({}));
+    const asRows = await describeGivenEvidence(evidence({}));
     expect(sectionRows(asRows, 'Evidence')).toEqual([
       ['other', ['1']],
       ['bad', ['[cannot be shown]']],
     ]);
-    const asList = await describeGiven(evidence({ [LONG_KEY]: 'z' }));
+    const asList = await describeGivenEvidence(evidence({ [LONG_KEY]: 'z' }));
     expect(sectionOf(asList, 'Evidence')).toBe(
       [
         '  other',
@@ -5100,6 +5105,123 @@ describe('the evidence, the steps, the guides and the check of a description', (
         '  bad',
         '    [cannot be shown]',
       ].join('\n')
+    );
+  });
+
+  describe('evidence that is no object with keys to read', () => {
+    const revoked = () => {
+      const { proxy, revoke } = Proxy.revocable({ a: 1 }, {});
+      revoke();
+      return proxy;
+    };
+    const keysThrow = () =>
+      new Proxy(
+        { a: 1 },
+        {
+          ownKeys() {
+            throw new Error('keys that throw');
+          },
+        }
+      );
+
+    // the rest of the finding is printed whatever the evidence is (the library gives a copy of plain data, so none of
+    // this comes from a tenant): an object that cannot be read is one line that says so, what is no object with keys
+    // (null, a list, a scalar) is left to the layout, which shows no section for it, as before
+    test.each([
+      ['a revoked proxy', revoked],
+      ['an object whose keys cannot be read', keysThrow],
+    ])(
+      '%s is one line that says so, and the rest is printed',
+      async (_title, make) => {
+        for (const columns of [80, 30]) {
+          const out = await describeGivenEvidence(make(), columns);
+          expect(sectionOf(out, 'Evidence')).toBe('  [cannot be shown]');
+          expect(out).toContain('Mitigation');
+          expect(out).toContain('Severity');
+        }
+      }
+    );
+
+    test.each([
+      ['null', () => null],
+      ['a list', () => ['a', 'b']],
+      ['a number', () => 5],
+      ['a string', () => 'text'],
+    ])('%s has no section, and the rest is printed', async (_title, make) => {
+      const out = await describeGivenEvidence(make());
+      expect(out).not.toContain('Evidence');
+      expect(out).toContain('Mitigation');
+    });
+  });
+
+  test.each([
+    ['a trailing undefined item', ['a', undefined], ['a']],
+    ['several trailing undefined items', ['a', undefined, null], ['a']],
+    ['a trailing carriage return', ['a', '\r'], ['a', '\\x0d']],
+    ['a trailing vertical tab', ['a', '\x0b'], ['a', '\\x0b']],
+    ['a trailing byte order mark', ['a', '\ufeff'], ['a', '\\u{feff}']],
+    ['a trailing line separator', ['a', '\u2028'], ['a', '\\u{2028}']],
+    ['a tab, which is a space', ['a', '\t', ' '], ['a']],
+    ['a last item with text and a line break', ['a', 'b\n'], ['a', 'b']],
+    ['spaces and line breaks', ['a', ' \n  \r\n'], ['a']],
+    ['a carriage return before an empty one', ['a', '\r', ''], ['a', '\\x0d']],
+  ])(
+    'the items at the end of a list that have no text are left out of both forms: %s',
+    async (_title, value, shown) => {
+      const asRows = await describeWith(evidenceOf({ l: value }), 80);
+      expect(sectionRows(asRows, 'Evidence')).toEqual([['l', shown]]);
+      const asList = await describeWith(
+        evidenceOf({ l: value, [LONG_KEY]: 'z' }),
+        80
+      );
+      expect(sectionOf(asList, 'Evidence')).toBe(
+        [
+          '  l',
+          ...shown.map((line) => `    ${line}`),
+          `  ${LONG_KEY}`,
+          '    z',
+        ].join('\n')
+      );
+    }
+  );
+
+  test.each([
+    ['an object and a blank string', [{ a: 1 }, ' '], '[{"a": 1}, " "]'],
+    ['an object and an empty string', [{ a: 1 }, ''], '[{"a": 1}, ""]'],
+    ['an object and null', [{ a: 1 }, null], '[{"a": 1}, null]'],
+    ['a list and a blank string', [[1], ' '], '[[1], " "]'],
+  ])(
+    'a list that holds an object is one JSON text with all its items, as --json has them: %s',
+    async (_title, value, json) => {
+      const asRows = await describeWith(evidenceOf({ l: value }), 120);
+      expect(sectionRows(asRows, 'Evidence')).toEqual([['l', [json]]]);
+      const asList = await describeWith(
+        evidenceOf({ l: value, [LONG_KEY]: 'z' }),
+        120
+      );
+      expect(sectionOf(asList, 'Evidence')).toBe(
+        ['  l', `    ${json}`, `  ${LONG_KEY}`, '    z'].join('\n')
+      );
+    }
+  );
+
+  test('a value that is a cycle is [cannot be shown] in both forms, and the description goes on', async () => {
+    const cycle = () => {
+      const object = { name: 'x' };
+      object.me = object;
+      return object;
+    };
+    const asRows = await describeGivenEvidence(cycle());
+    expect(sectionRows(asRows, 'Evidence')).toEqual([
+      ['name', ['x']],
+      ['me', ['[cannot be shown]']],
+    ]);
+    const asList = await describeGivenEvidence({
+      [LONG_KEY]: 'z',
+      me: cycle(),
+    });
+    expect(sectionOf(asList, 'Evidence')).toBe(
+      ['  ' + LONG_KEY, '    z', '  me', '    [cannot be shown]'].join('\n')
     );
   });
 

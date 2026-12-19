@@ -1883,6 +1883,34 @@ describe('wrapToWidth: a line of a message, broken the way the layout breaks a v
     expect(wrapToWidth('ab cd ef', 2)).toEqual(['ab', 'cd', 'ef']);
   });
 
+  it('reads what is no string as the layout reads the value of a row, and throws for none', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    const hostile = {
+      toString() {
+        throw new Error('no text');
+      },
+    };
+    expect(wrapToWidth(undefined, 40)).toEqual(['']);
+    expect(wrapToWidth(null, 40)).toEqual(['']);
+    expect(wrapToWidth(12, 40)).toEqual(['12']);
+    expect(wrapToWidth(true)).toEqual(['true']);
+    expect(wrapToWidth(Symbol('s'), 40)).toEqual(['Symbol(s)']);
+    expect(wrapToWidth(proxy, 40)).toEqual(['[cannot be shown]']);
+    expect(wrapToWidth(hostile, 40)).toEqual(['{}']);
+    expect(wrapToWidth({ a: 1 }, 40)).toEqual(['{"a": 1}']);
+    // the same text as a row has for a value that is one line
+    for (const value of [undefined, null, 12, proxy]) {
+      expect(`a│${wrapToWidth(value).join('')}`).toBe(
+        renderProperties({ a: value })
+      );
+    }
+  });
+
+  it('keeps the blank lines at the end of a string, as it keeps every line break of it', () => {
+    expect(wrapToWidth('a\n\n', 40)).toEqual(['a', '', '']);
+  });
+
   it('returns the one empty line of an empty text', () => {
     expect(wrapToWidth('', 40)).toEqual(['']);
   });

@@ -1229,7 +1229,8 @@ function evidenceLines(value: unknown): string[] {
 /**
  * An evidence key as it is written: the control characters written out as the layout writes them, the spaces at its
  * start written as `\x20` (a key that starts with spaces would print at the indentation of a value, or of a nested
- * row), and a key of nothing as `""`, so that it is a key and not a gap.
+ * row), and a key of nothing as `""`, so that it is a key and not a gap. A key that is written `\x20x` itself reads the
+ * same as the key ` x`: that is inherent to writing a character out, and `--json` tells them apart.
  */
 function evidenceKey(key: string): string {
   const written = neutralise(key).replace(/^ +/, (spaces) =>
@@ -1238,19 +1239,29 @@ function evidenceKey(key: string): string {
   return written === '' ? '""' : written;
 }
 
-/** Whether an item of a list of evidence has no text: it prints as an empty line. */
+/** Whether an item of a list is no object: such a list is shown one item to a line, any other as one JSON text. */
+const isScalar = (item: unknown): boolean =>
+  item === null || typeof item !== 'object';
+
+/**
+ * Whether an item of a list of scalars has no text: `null`, `undefined` and a string that the layout writes as nothing
+ * but spaces and line breaks. A control character is text, because the layout writes it out (`\x0d`, `\u{2028}`,
+ * `\u{feff}`): such an item is kept, as it is on a row.
+ */
 const hasNoText = (item: unknown): boolean =>
   item === undefined ||
   item === null ||
-  (typeof item === 'string' && item.trim() === '');
+  (typeof item === 'string' &&
+    item.split(/\r\n|\n/).every((line) => neutralise(line).trim() === ''));
 
 /**
- * A list without the items at its end that have no text. The layout drops the blank lines at the end of a value, so
- * the list form cannot show them: the rows form leaves them out too, and both forms say the same.
+ * A list of scalars without the items at its end that have no text. The layout drops the blank lines at the end of a
+ * value, so the list form cannot show them: the rows form leaves them out too, and both forms say the same. A list that
+ * holds an object is one JSON text, the same as `--json` has: it is left as it is, and so is anything that is no list.
  */
 function withoutTrailingEmpty(value: unknown): unknown {
   try {
-    if (!Array.isArray(value)) return value;
+    if (!Array.isArray(value) || !value.every(isScalar)) return value;
     let end = value.length;
     while (end > 0 && hasNoText(value[end - 1])) end -= 1;
     return end === value.length ? value : value.slice(0, end);
@@ -1262,35 +1273,42 @@ function withoutTrailingEmpty(value: unknown): unknown {
 /**
  * The entries of the evidence, in the order of the library, as the two forms of the section show them: the key as it is
  * written and the value that is read once, in one place, for both forms. A value that cannot be read (a getter that
- * throws) is `[cannot be shown]` in both.
+ * throws) is `[cannot be shown]` in both, and so is a value that is a cycle (the rows form printed `[circular]` for it
+ * before, the list form did not): the library describes a copy of plain data, so neither can come from a tenant, and the
+ * rows are cut apart from their object, which is where the layout knows what it has met. Nothing when there are no
+ * entries to read because the evidence is no object with keys (`null`, a list, a scalar): the layout shows what it can
+ * of that, as it did. Throws when the evidence is an object that cannot be read at all.
  */
 function evidenceEntries(
   evidence: SecurityFinding['evidence']
-): Array<[string, unknown]> {
-  try {
-    return Object.keys(evidence).map((key): [string, unknown] => {
-      try {
-        return [evidenceKey(key), withoutTrailingEmpty(evidence[key])];
-      } catch {
-        return [evidenceKey(key), CANNOT_BE_SHOWN];
-      }
-    });
-  } catch {
-    // an object that cannot be read has no keys: nothing is shown for it
-    return [];
-  }
-}
-
-/** The evidence of a finding: rows with the rest of the document, or a list when a key is too long for a label. */
-function evidenceSection(evidence: SecurityFinding['evidence']): DocumentPart {
-  // what is no object (the library gives none) is left to the layout, which shows nothing for a scalar
+): Array<[string, unknown]> | undefined {
   if (
     typeof evidence !== 'object' ||
     evidence === null ||
     Array.isArray(evidence)
   )
-    return { section: 'Evidence', rows: evidence };
-  const entries = evidenceEntries(evidence);
+    return undefined;
+  return Object.keys(evidence).map((key): [string, unknown] => {
+    try {
+      return [evidenceKey(key), withoutTrailingEmpty(evidence[key])];
+    } catch {
+      return [evidenceKey(key), CANNOT_BE_SHOWN];
+    }
+  });
+}
+
+/**
+ * The evidence of a finding: rows with the rest of the document, or a list when a key is too long for a label. Evidence
+ * that cannot be read (a revoked proxy, keys that throw) is one line that says so; the rest of the finding is printed.
+ */
+function evidenceSection(evidence: SecurityFinding['evidence']): DocumentPart {
+  let entries: Array<[string, unknown]> | undefined;
+  try {
+    entries = evidenceEntries(evidence);
+  } catch {
+    return { section: 'Evidence', text: CANNOT_BE_SHOWN };
+  }
+  if (entries === undefined) return { section: 'Evidence', rows: evidence };
   if (!entries.some(([key]) => displayWidth(key) > EVIDENCE_LABEL_LIMIT))
     return { section: 'Evidence', rows: entries };
   return {
