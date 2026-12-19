@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import {
   displayWidth,
   neutralise,
@@ -1341,6 +1341,98 @@ describe('colour', () => {
         '  i',
       ].join('\n')
     );
+  });
+
+  it('paints the lines of a value, and only those, when the caller gives paint.value: each line after the layout, with the label of its row', () => {
+    const value = jest.fn((line, label) => `<${label}:${line}>`);
+    expect(
+      renderDocument(
+        [
+          { heading: 'H' },
+          { block: { a: 'x', bb: ['y', 'z'], c: '', g: { k: 'v' } } },
+          { section: 'T', text: 'not a row' },
+          { section: 'L', items: ['not a row either'] },
+        ],
+        { paint: { value } }
+      )
+    ).toBe(
+      [
+        'H',
+        'a  │<a:x>',
+        'bb │<bb:y>',
+        '   │<bb:z>',
+        'c  │',
+        '',
+        'g  │',
+        '  k│<k:v>',
+        '',
+        'T',
+        '  not a row',
+        '',
+        'L',
+        '  not a row either',
+      ].join('\n')
+    );
+    // an empty cell, a group and the text and items of a section are not painted: their lines are not given to it
+    expect(value.mock.calls).toEqual([
+      ['x', 'a'],
+      ['y', 'bb'],
+      ['z', 'bb'],
+      ['v', 'k'],
+    ]);
+  });
+
+  it('gives paint.value the text as the layout wraps it, and paints each line of a wrapped value by itself', () => {
+    const value = (line) => `${ESC}[31m${line}${ESC}[39m`;
+    const out = renderProperties(
+      { risk: 'one two three four five six seven eight' },
+      { paint: { value }, width: 24 }
+    );
+    expect(lines(out).length).toBeGreaterThan(1);
+    for (const line of lines(out)) {
+      expect((line.match(/\u001b\[31m/g) ?? []).length).toBe(1);
+      expect((line.match(/\u001b\[39m/g) ?? []).length).toBe(1);
+    }
+    expect(strip(out).replace(/\u001b\[39m/g, '')).toBe(
+      renderProperties(
+        { risk: 'one two three four five six seven eight' },
+        { width: 24 }
+      )
+    );
+  });
+
+  it('writes what a tenant says as text before paint.value sees it, so that a value cannot paint itself', () => {
+    const seen = [];
+    renderProperties(
+      { a: `x${ESC}[31mred\u202e` },
+      {
+        paint: {
+          value: (line) => {
+            seen.push(line);
+            return line;
+          },
+        },
+      }
+    );
+    expect(seen).toEqual(['x\\x1b[31mred\\u{202e}']);
+  });
+
+  it('prints the text as it is when paint.value throws, is no function or gives no text', () => {
+    const throwing = () => {
+      throw new Error('no colour');
+    };
+    expect(renderProperties({ a: 'x' }, { paint: { value: throwing } })).toBe(
+      'a│x'
+    );
+    expect(renderProperties({ a: 'x' }, { paint: { value: 'red' } })).toBe(
+      'a│x'
+    );
+    expect(renderProperties({ a: 'x' }, { paint: { value: () => 5 } })).toBe(
+      'a│5'
+    );
+    const revoked = Proxy.revocable({}, {});
+    revoked.revoke();
+    expect(renderProperties({ a: 'x' }, { paint: revoked.proxy })).toBe('a│x');
   });
 
   it('paints each line of a wrapped label and heading by itself, so that a colour never spans a line break', () => {

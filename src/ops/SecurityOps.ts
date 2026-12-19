@@ -11,6 +11,7 @@ import {
   type SecurityComparedFinding,
   type SecurityComparisonStatus,
   type SecurityDocumentation,
+  type SecurityFinding,
   type SecurityMitigation,
   type SecurityMitigationEntry,
   type SecurityMitigationPlan,
@@ -34,11 +35,15 @@ import { printable, shownName } from '../utils/PlainName';
 import c from '../utils/terminal/ColorTheme';
 import {
   createTable,
+  printDocument,
   printError,
   printMessage,
   verboseMessage,
-  type MessageType,
 } from '../utils/terminal/Console';
+import {
+  neutralise,
+  type DocumentPart,
+} from '../utils/terminal/PropertyLayout';
 import { wrapText } from '../utils/TextLayout';
 
 const { getFilePath } = frodo.utils;
@@ -489,15 +494,19 @@ function publicScanReport(
   return output;
 }
 
+/**
+ * One line of the guides of `scan --references`, wrapped at the terminal (80 columns when there is none), with the
+ * hanging indent of its own prefix. The description of a finding or a check lays its guides out with the rest of
+ * the document (`guidesSection`), not with this.
+ */
 function printDetail(
   label: string,
   value: string,
-  options: { indent?: string; type?: MessageType; width?: number } = {}
+  options: { indent?: string } = {}
 ): void {
   const indent = options.indent ?? '';
-  const type = options.type ?? 'data';
   const prefix = `${indent}${label ? `${label}${value ? ': ' : ''}` : ''}`;
-  const width = options.width ?? process.stdout.columns ?? 80;
+  const width = process.stdout.columns ?? 80;
   // Measure uncolored text before Console applies any message styling.
   for (const [index, line] of wrapText(
     value,
@@ -505,10 +514,11 @@ function printDetail(
   ).entries())
     printMessage(
       `${index === 0 ? prefix : ' '.repeat(prefix.length)}${line}`,
-      type
+      'data'
     );
 }
 
+/** The `Guides:` block of `scan --references`. A description prints its guides through `guidesSection`. */
 function printGuides(guides: SecurityDocumentation[] | undefined): void {
   if (!guides?.length) return;
   printMessage('Guides:', 'data');
@@ -552,54 +562,6 @@ function mitigationLabel(mitigation: MitigationLevel, levels: boolean): string {
 }
 
 /**
- * Print each mitigation of a finding, one after the other, from the lowest level, with the lines that a single plan
- * always had: its summary, its steps, its preconditions, its warning and its manual route. The preconditions are
- * printed as the library gives them (the plan of a hard stop holds the sentence of the library among them).
- */
-function printMitigationPlans(plans: SecurityMitigationPlan[]): void {
-  const levels = showsLevels(plans);
-  for (const plan of plans) {
-    printDetail(mitigationLabel(plan, levels), plan.summary);
-    if (levels) printDetail('Strategy', plan.strategy, { indent: '  ' });
-    for (const step of plan.steps) {
-      const text = stepText(step);
-      if (text) printDetail(step.op, text, { indent: '  ' });
-      else printMessage(`  ${step.op}`, 'data');
-    }
-    for (const precondition of plan.preconditions ?? []) {
-      printDetail(precondition.kind, precondition.message, {
-        indent: '  ',
-      });
-    }
-    if (plan.warning) {
-      printDetail('Warning', plan.warning, {
-        indent: '',
-        type: 'warn',
-      });
-    }
-    printManualMitigationRoute(plan.manual);
-  }
-}
-
-/**
- * Print each mitigation of a check, one after the other, from the lowest level. A check that has one level prints its
- * summary and its manual route, as it did before levels; a check that has several prints, for each level, its strategy,
- * its summary, its preconditions and its manual route, as the check lists them.
- */
-function printCheckMitigations(mitigations: SecurityMitigationEntry[]): void {
-  const levels = showsLevels(mitigations);
-  for (const mitigation of mitigations) {
-    printDetail(mitigationLabel(mitigation, levels), mitigation.summary);
-    if (levels) {
-      printDetail('Strategy', mitigation.strategy, { indent: '  ' });
-      for (const precondition of mitigation.preconditions ?? [])
-        printDetail(precondition.kind, precondition.message, { indent: '  ' });
-    }
-    printManualMitigationRoute(mitigation.manual);
-  }
-}
-
-/**
  * The strategy of the mitigation of level 1 of a check, the level that every call uses unless it asks for another,
  * or a dash for a check that has no mitigation at that level.
  */
@@ -607,29 +569,6 @@ function levelOneStrategy(mitigations: SecurityMitigationEntry[]): string {
   return (
     mitigations.find((mitigation) => mitigation.level === 1)?.strategy ?? '-'
   );
-}
-
-function printManualMitigationRoute(
-  manual: SecurityMitigation['manual']
-): void {
-  if (!manual) return;
-  if (manual.console)
-    printDetail('Console route', manual.console, { indent: '  ' });
-  if (manual.rest) printDetail('REST route', manual.rest, { indent: '  ' });
-  // manual.docs and check.guide are already de-duplicated into documentation.
-}
-
-function printExplanation(
-  subject: Pick<SecurityCheck, 'explanation' | 'risk' | 'riskRationale'>
-): void {
-  if (subject.riskRationale) printDetail('Severity', subject.riskRationale);
-  if (subject.explanation) printDetail('Impact', subject.explanation);
-  else
-    printDetail(
-      'Impact',
-      "No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.",
-      { type: 'warn' }
-    );
 }
 
 function formatRisk(risk: SecurityRisk, label: string): string {
@@ -641,13 +580,6 @@ function formatRisk(risk: SecurityRisk, label: string): string {
 /** Names the custom layer that changed a risk, so that nobody reads it as the risk of the bundled catalogue. */
 function overrideMark(layer: string | undefined): string {
   return layer ? ` (risk set by custom layer ${layer})` : '';
-}
-
-function printRisk(risk: SecurityRisk, overriddenBy?: string): void {
-  printMessage(
-    `Risk: ${formatRisk(risk, risk.toUpperCase())}${overrideMark(overriddenBy)}`,
-    'data'
-  );
 }
 
 function definitionLabel(origin: SecurityCheck['origin']): string {
@@ -1104,6 +1036,216 @@ function subjectText(subject: { type: string; id: string }): string {
     : `${subject.type}/${subject.id}`;
 }
 
+// ---- what `describe` and `check describe` print
+//
+// Both commands build the parts of a document (a heading, a block of rows, a section for the evidence, one for each
+// level of the mitigation and one for the guides) and print them with `printDocument`, which wraps them to the
+// terminal, prints them whole when stdout is not one, and writes what a tenant says as text. The functions above
+// decide WHAT is said (`showsLevels`, `mitigationLabel`, `stepText`, `subjectText`, `definitionLabel`); the ones
+// below only put it into rows. A warning is not a row: it is a line of stderr after the document.
+
+/** The rows of a block or a section: a label and its value, in order. A list value is one line for each item. */
+type Rows = Array<[string, unknown]>;
+
+/** The line of a step or a precondition: what it is, and its text when it has one. */
+function labelledLine(label: string, text: string): string {
+  return text ? `${label}: ${text}` : label;
+}
+
+/** The text of the `Risk` row: the risk, and the custom layer that set it when one did. */
+function riskText(risk: SecurityRisk, overriddenBy?: string): string {
+  return `${risk.toUpperCase()}${overrideMark(overriddenBy)}`;
+}
+
+/**
+ * The colour of the `Risk` row, given to the layout to apply to a line of a value after it has laid the text out:
+ * the word of the risk is painted as `scan` paints it, the note about a custom layer stays plain.
+ */
+function riskPaint(
+  risk: SecurityRisk
+): (line: string, label: string) => string {
+  const word = risk.toUpperCase();
+  return (line, label) =>
+    label === 'Risk' && line.startsWith(word)
+      ? `${formatRisk(risk, word)}${line.slice(word.length)}`
+      : line;
+}
+
+/** The warning that a check without an explanation prints on stderr: the row `Impact` has nothing to say. */
+const NO_EXPLANATION =
+  "Impact: No explanation supplied by this check's author. Provide explanation and riskRationale in its JSON definition.";
+
+/** The rows `Severity` and `Impact` of a finding or a check. */
+function explanationRows(
+  subject: Pick<SecurityCheck, 'explanation' | 'riskRationale'>
+): Rows {
+  const rows: Rows = [];
+  if (subject.riskRationale) rows.push(['Severity', subject.riskRationale]);
+  if (subject.explanation) rows.push(['Impact', subject.explanation]);
+  return rows;
+}
+
+/** The rows for the ways to do a mitigation by hand. `manual.docs` and `check.guide` are already in the guides. */
+function routeRows(manual: SecurityMitigation['manual']): Rows {
+  const rows: Rows = [];
+  if (manual?.console) rows.push(['In the console', manual.console]);
+  if (manual?.rest) rows.push(['Via REST', manual.rest]);
+  return rows;
+}
+
+/**
+ * One section for each mitigation of a finding, from the lowest level, with the rows that a single plan always had: its
+ * summary, its steps, its preconditions and its manual routes, and its strategy when levels are shown. The
+ * preconditions are shown as the library gives them (the plan of a hard stop holds the sentence of the library among
+ * them).
+ */
+function planSections(plans: SecurityMitigationPlan[]): DocumentPart[] {
+  const levels = showsLevels(plans);
+  return plans.map((plan) => {
+    const rows: Rows = [['Summary', plan.summary]];
+    if (levels) rows.push(['Strategy', plan.strategy]);
+    if (plan.steps.length)
+      rows.push([
+        'Steps',
+        plan.steps.map((step) => labelledLine(step.op, stepText(step))),
+      ]);
+    if (plan.preconditions?.length)
+      rows.push([
+        'Preconditions',
+        plan.preconditions.map((precondition) =>
+          labelledLine(precondition.kind, precondition.message)
+        ),
+      ]);
+    rows.push(...routeRows(plan.manual));
+    return { section: mitigationLabel(plan, levels), rows };
+  });
+}
+
+/**
+ * One section for each mitigation of a check, from the lowest level. A check that has one level shows its summary and
+ * its manual routes, as it did before levels; a check that has several shows, for each level, its strategy and its
+ * preconditions too, as the check lists them.
+ */
+function entrySections(entries: SecurityMitigationEntry[]): DocumentPart[] {
+  const levels = showsLevels(entries);
+  return entries.map((entry) => {
+    const rows: Rows = [['Summary', entry.summary]];
+    if (levels) {
+      rows.push(['Strategy', entry.strategy]);
+      if (entry.preconditions?.length)
+        rows.push([
+          'Preconditions',
+          entry.preconditions.map((precondition) =>
+            labelledLine(precondition.kind, precondition.message)
+          ),
+        ]);
+    }
+    rows.push(...routeRows(entry.manual));
+    return { section: mitigationLabel(entry, levels), rows };
+  });
+}
+
+/**
+ * The guides: each one is its title and, on a line of its own below it, its URL, which the layout never cuts, so that it
+ * can be copied. A guide that has no title is named by its reference, and one that has no URL says so.
+ */
+function guidesSection(
+  guides: SecurityDocumentation[] | undefined
+): DocumentPart[] {
+  if (!guides?.length) return [];
+  return [
+    {
+      section: 'Guides',
+      items: guides.map(
+        (guide) =>
+          `${guide.title ?? `Unresolved documentation reference: ${guide.reference}`}\n${guide.url || 'No URL is registered for this reference.'}`
+      ),
+    },
+  ];
+}
+
+/** The document of a finding. */
+function findingParts(finding: SecurityFinding): DocumentPart[] {
+  const block: Rows = [['Check', finding.check]];
+  if (finding.familyLabel) block.push(['Family', finding.familyLabel]);
+  block.push(
+    ['Risk', riskText(finding.risk, finding.riskOverriddenBy)],
+    ['Definition', definitionLabel(finding.origin)],
+    ['Subject', subjectText(finding.subject)],
+    ...explanationRows(finding)
+  );
+  return [
+    { heading: `${finding.id}: ${finding.title}` },
+    { block },
+    { section: 'Evidence', rows: finding.evidence },
+    ...planSections(finding.mitigation),
+    ...guidesSection(
+      finding.documentation ??
+        finding.guide?.map((reference) => ({ reference }))
+    ),
+  ];
+}
+
+/** The document of a check. */
+function checkParts(check: SecurityCheck): DocumentPart[] {
+  const block: Rows = [
+    ['Check', check.id],
+    ['Family', check.familyLabel ?? check.family],
+    ['Risk', riskText(check.risk, check.riskOverriddenBy)],
+    ['Definition', definitionLabel(check.origin)],
+    ['Configuration source', check.read],
+    ['Deployments', check.applies.deployments.join(', ')],
+    ['Requires', `frodo-lib >= ${check.requires.lib}`],
+  ];
+  if (check.requires.cli)
+    block.push(['Requires', `frodo-cli >= ${check.requires.cli}`]);
+  block.push(...explanationRows(check));
+  if (check.basis) block.push(['Review note', check.basis]);
+  return [
+    { heading: check.name ?? check.title },
+    { block },
+    ...entrySections(check.mitigation),
+    ...guidesSection(
+      check.documentation ?? check.guide?.map((reference) => ({ reference }))
+    ),
+  ];
+}
+
+/**
+ * The lines that are not part of the document and go to stderr after it: the missing explanation, and the warning of
+ * each plan. When the plans are listed by level, a warning says which level it is for.
+ */
+function descriptionWarnings(
+  subject: Pick<SecurityCheck, 'explanation'>,
+  plans: SecurityMitigationPlan[] = []
+): string[] {
+  const levels = showsLevels(plans);
+  const warnings = subject.explanation ? [] : [NO_EXPLANATION];
+  for (const plan of plans) {
+    if (plan.warning) {
+      const label = mitigationLabel(plan, levels).replace(
+        /^Mitigation/,
+        'Warning'
+      );
+      warnings.push(`${label}: ${neutralise(plan.warning)}`);
+    }
+  }
+  return warnings;
+}
+
+/**
+ * Print the document of a finding or a check, and its warnings after it. Anything that is not a scalar or a list of
+ * scalars (an object in the evidence) is one wrapped JSON text on its row, never a group of rows: `maxDepth: 0`.
+ */
+function printDescription(
+  parts: DocumentPart[],
+  risk: SecurityRisk,
+  warnings: string[]
+): void {
+  printDocument(parts, { maxDepth: 0, paint: { value: riskPaint(risk) } });
+  for (const warning of warnings) printMessage(warning, 'warn');
+}
+
 /**
  * Describe one finding in full by rescanning the realm it belongs to: the realm that is named, or every
  * realm in turn when none is (a finding id does not say which realm it is in).
@@ -1142,25 +1284,10 @@ export async function describeSecurityFinding(
     if (options.json)
       printMessage(JSON.stringify(description, null, 2), 'data');
     else {
-      printDetail(description.id, description.title, { indent: '' });
-      printDetail('Check', description.check, { indent: '' });
-      if (description.familyLabel)
-        printDetail('Family', description.familyLabel, { indent: '' });
-      printRisk(description.risk, description.riskOverriddenBy);
-      printDetail('Definition', definitionLabel(description.origin), {
-        indent: '',
-      });
-      printDetail('Subject', subjectText(description.subject), {
-        indent: '',
-      });
-      printDetail('Evidence', JSON.stringify(description.evidence), {
-        indent: '',
-      });
-      printExplanation(description);
-      printMitigationPlans(description.mitigation);
-      printGuides(
-        description.documentation ??
-          description.guide?.map((reference) => ({ reference }))
+      printDescription(
+        findingParts(description),
+        description.risk,
+        descriptionWarnings(description, description.mitigation)
       );
     }
     return true;
@@ -1249,27 +1376,10 @@ export async function describeSecurityCheck(
     if (options.json) {
       printMessage(JSON.stringify(check, null, 2), 'data');
     } else {
-      printMessage(c.heading(check.name ?? check.title), 'data');
-      printDetail('Check', check.id, { indent: '' });
-      printDetail('Family', check.familyLabel ?? check.family, { indent: '' });
-      printRisk(check.risk, check.riskOverriddenBy);
-      printDetail('Definition', definitionLabel(check.origin), { indent: '' });
-      printDetail('Configuration source', check.read, { indent: '' });
-      printDetail('Deployments', check.applies.deployments.join(', '), {
-        indent: '',
-      });
-      printDetail('Requires', `frodo-lib >= ${check.requires.lib}`, {
-        indent: '',
-      });
-      if (check.requires.cli)
-        printDetail('Requires', `frodo-cli >= ${check.requires.cli}`, {
-          indent: '',
-        });
-      printExplanation(check);
-      printCheckMitigations(check.mitigation);
-      if (check.basis) printDetail('Review note', check.basis);
-      printGuides(
-        check.documentation ?? check.guide?.map((reference) => ({ reference }))
+      printDescription(
+        checkParts(check),
+        check.risk,
+        descriptionWarnings(check)
       );
     }
     printCatalogueWarnings(loaded, local.customLayerWarnings);

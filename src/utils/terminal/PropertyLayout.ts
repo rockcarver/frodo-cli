@@ -57,7 +57,10 @@
  *   does (data from a tenant is a tree and cannot share anything).
  * - Widths are DISPLAY widths (wide characters take two columns, combining
  *   marks none). Colours come from `ColorTheme.ts` and are added after the
- *   layout, so colour never changes it.
+ *   layout, so colour never changes it. The theme paints the labels, the bar,
+ *   the heading and the titles of the sections; a caller that wants a value
+ *   coloured (a risk) passes `paint.value`, which is given one line of a
+ *   value, already neutralised and wrapped, and the label of its row.
  */
 import c from './ColorTheme';
 
@@ -92,6 +95,14 @@ export interface Paint {
   heading: (text: string) => string;
   /** The bar between a label and its value. */
   muted: (text: string) => string;
+  /**
+   * One line of the value of a row, after the layout: the text is neutralised
+   * and wrapped already, so nothing a tenant gives reaches the terminal as a
+   * colour and a colour never spans a line break. It is given the label of the
+   * row too. Nothing is painted by default; it is not called for the lines of
+   * a section's text or items, which have no label.
+   */
+  value: (line: string, label: string) => string;
 }
 
 export interface LayoutOptions {
@@ -673,16 +684,22 @@ function prepare(parts: unknown, context: Context): Prepared[] {
 /** A colour function of the caller, or the theme's; one that throws prints the text as it is. */
 function resolvePaint(paint: Partial<Paint> | undefined): Paint {
   const colour = (
-    name: keyof Paint,
+    name: 'heading' | 'muted',
     theme: (text: string) => string
   ): ((text: string) => string) => {
     const given = attempt(() => paint?.[name], undefined);
     const use = typeof given === 'function' ? given : theme;
     return (text) => attempt(() => String(use(text)), text);
   };
+  const givenValue = attempt(() => paint?.value, undefined);
   return {
     heading: colour('heading', (text) => c.heading(text)),
     muted: colour('muted', (text) => c.muted(text)),
+    // nothing is painted unless the caller says how
+    value:
+      typeof givenValue === 'function'
+        ? (line, label) => attempt(() => String(givenValue(line, label)), line)
+        : (line) => line,
   };
 }
 
@@ -727,7 +744,10 @@ function drawRows(
             ' '.repeat(
               Math.max(0, labelWidth - row.indent - displayWidth(label))
             );
-      out.push(`${shown}${bar}${i < valueLines.length ? valueLines[i] : ''}`);
+      const line = i < valueLines.length ? valueLines[i] : '';
+      // a group has no value and an empty cell has nothing to paint
+      const painted = line === '' ? line : paint.value(line, row.label);
+      out.push(`${shown}${bar}${painted}`);
     }
   }
   return out;
