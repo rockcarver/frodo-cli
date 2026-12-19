@@ -32,6 +32,12 @@ cd frodo-cli
 npm ci
 ```
 
+To make `git blame` skip the commits that only moved code (listed in `.git-blame-ignore-revs`; GitHub does this without any setting), run once in your clone:
+
+```console
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 ### Build and install
 
 For how the build toolchain works — what each tool does and why, bundler
