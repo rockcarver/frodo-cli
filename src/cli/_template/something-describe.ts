@@ -50,6 +50,10 @@ export default function setup() {
         );
         if (await getTokens(false, true, deploymentTypes)) {
           // code goes here
+          // A describe prints a heading, a block of label and value rows and
+          // headed sections with printDocument (src/utils/terminal/Console.ts);
+          // the parts are in src/utils/terminal/PropertyLayout.ts. Wrap nothing
+          // by hand, and keep --json as the library's object.
         } else {
           process.exitCode = 1;
         }
