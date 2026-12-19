@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from '@jest/globals';
+import ts from 'typescript';
 
 /**
  * Keeps `src/utils` grouped by area, so that a shared helper has an obvious
@@ -12,7 +13,8 @@ import { describe, expect, it } from '@jest/globals';
  *    the `.DS_Store` of macOS). A new file goes into the folder that names
  *    its area.
  * 2. Every folder of `src/utils` is a row of FOLDERS with one line of purpose,
- *    so that a new folder is a decision and not an accident.
+ *    so that a new folder is a decision and not an accident. A folder inside
+ *    a folder is not allowed: the folders are one level deep.
  * 3. A folder imports only the folders that ALLOWED_IMPORTS lists for it.
  *    The imports that go "up" into `interactive/` today (UP_EDGES) and the
  *    imports of `interactive/` into `src/ops` and `src/cli`
@@ -92,7 +94,7 @@ const FOLDERS = {
   domain:
     'Code that only one command area uses; it moves next to its command when that area gets a folder of its own.',
   interactive:
-    'All prompt code. It never imports src/ops: the exceptions are INTERACTIVE_REACHES_OUT.',
+    'All prompt code. It imports src/ops and src/cli only in the places of INTERACTIVE_REACHES_OUT.',
 };
 
 /**
@@ -150,6 +152,9 @@ const NOT_JUDGED_AT_THE_ROOT = ['.DS_Store'];
 
 const isTest = (file) => /\.test\.(ts|js)$/.test(file);
 
+/** A source file that the import rules read: TypeScript or JavaScript, not a test. */
+const isModule = (file) => /\.(ts|js|mjs|cjs)$/.test(file) && !isTest(file);
+
 /** The source files below `dir` as paths relative to it, with `/`, sorted. */
 function filesBelow(dir) {
   return fs
@@ -164,30 +169,21 @@ function filesBelow(dir) {
     .sort();
 }
 
-/** The text without block comments and whole-line comments, so that a sentence that quotes an import is not read as one. */
-const withoutComments = (text) =>
-  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-
-/** Every module specifier of a file: `import`, `export ... from`, `import()` and `require()`. */
-function specifiersOf(text) {
-  const code = withoutComments(text);
-  const patterns = [
-    /(?:^|[^\w.])(?:import|export)\s+(?:type\s+)?[\w*{}\s,$]+?\s+from\s+(['"])([^'"\n]+)\1/gm,
-    /(?:^|[^\w.])import\s+(['"])([^'"\n]+)\1/gm,
-    /\bimport\(\s*(['"])([^'"\n]+)\1/g,
-    /\brequire\(\s*(['"])([^'"\n]+)\1/g,
-  ];
-  return patterns.flatMap((pattern) =>
-    [...code.matchAll(pattern)].map((match) => match[2])
-  );
-}
+/**
+ * Every module specifier of a file: `import`, `export ... from`, `import()`,
+ * `require()` and `import x = require()`. The TypeScript scanner reads the
+ * text, so a comment or a string that looks like an import is not one, and a
+ * `/*` inside a string does not hide the code after it.
+ */
+const specifiersOf = (text) =>
+  ts.preProcessFile(text, true, true).importedFiles.map((one) => one.fileName);
 
 /** The file that a relative specifier names (`.js` for `.ts` is the way the sources spell it), as an absolute path, or undefined. */
 function resolveSpecifier(fromFile, specifier) {
   if (!specifier.startsWith('.')) return undefined;
   const target = path.resolve(path.dirname(fromFile), specifier);
   const stem = target.replace(/\.(js|ts)$/, '');
-  return [`${stem}.ts`, target, path.join(stem, 'index.ts')].find(
+  return [`${stem}.ts`, `${stem}.js`, target, path.join(stem, 'index.ts')].find(
     (candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile()
   );
 }
@@ -266,6 +262,16 @@ function folderProblems(folders, known = FOLDERS) {
   return problems;
 }
 
+/** `directories` are the folders below src/utils at any depth, relative to it. */
+function nestedProblems(directories) {
+  return directories
+    .filter((directory) => directory.includes('/'))
+    .map(
+      (directory) =>
+        `src/utils/${directory}/ is a folder inside a folder. The folders of src/utils are one level deep: put the file into src/utils/${directory.split('/')[0]}/, or add a folder of its own with a row in FOLDERS (see ${GUIDANCE}).`
+    );
+}
+
 function importProblems(
   { imports, leaving },
   {
@@ -310,7 +316,7 @@ function importProblems(
       continue;
     }
     problems.push(
-      `src/utils/${from} imports ${to}. Prompt code in src/utils/interactive never imports src/ops or src/cli (see ${GUIDANCE}): take the loader as a parameter and let the command file inject it.`
+      `src/utils/${from} imports ${to}. Prompt code in src/utils/interactive imports src/ops and src/cli only in the places of INTERACTIVE_REACHES_OUT, and no place is added (see ${GUIDANCE}): take the loader as a parameter and let the command file inject it.`
     );
   }
   for (const edge of reachesOut) {
@@ -348,13 +354,18 @@ const rootFiles = entries
   .filter((entry) => !entry.isDirectory())
   .map((entry) => entry.name)
   .sort();
-const folders = entries
+const directories = fs
+  .readdirSync(UTILS, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name)
+  .map((entry) =>
+    path
+      .relative(UTILS, path.join(entry.parentPath, entry.name))
+      .split(path.sep)
+      .join('/')
+  )
   .sort();
-const modules = filesBelow(UTILS).filter(
-  (file) => file.endsWith('.ts') && !isTest(file)
-);
+const folders = directories.filter((directory) => !directory.includes('/'));
+const modules = filesBelow(UTILS).filter(isModule);
 
 describe('the root of src/utils', () => {
   const held = Object.keys(HELD_AT_THE_ROOT);
@@ -423,6 +434,20 @@ describe('the folders of src/utils', () => {
     const problems = folderProblems(known.filter((f) => f !== 'domain'));
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('FOLDERS lists domain');
+  });
+
+  it('have no folder inside them', () => {
+    expect(nestedProblems(directories)).toEqual([]);
+  });
+
+  it('fail a folder inside a folder, and name the folder to use', () => {
+    const problems = nestedProblems([...directories, 'terminal/deep']);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(
+      'src/utils/terminal/deep/ is a folder inside a folder'
+    );
+    expect(problems[0]).toContain('put the file into src/utils/terminal/');
+    expect(problems[0]).toContain(GUIDANCE);
   });
 
   it('have an import row each, and name only folders of the table', () => {
@@ -589,6 +614,37 @@ describe('what the folders import', () => {
     );
   });
 
+  it('is not fooled by a block-comment opener inside a string', () => {
+    const text = [
+      "const pattern = 'a/*';",
+      "const lazy = await import('../terminal/Console');",
+      "const closer = '*/';",
+    ].join('\n');
+    expect(specifiersOf(text)).toEqual(['../terminal/Console']);
+  });
+
+  it('does not read an import that a string only quotes', () => {
+    expect(
+      specifiersOf(
+        'const code = \'const rl = require("node:readline");\'; const a = 1;'
+      )
+    ).toEqual([]);
+  });
+
+  it('reads the source files of a folder: TypeScript and JavaScript, not tests', () => {
+    for (const file of ['advice/Zzz.ts', 'advice/Zzz.js', 'Zzz.mjs']) {
+      expect(isModule(file)).toBe(true);
+    }
+    for (const file of [
+      'advice/Zzz.test.ts',
+      'advice/Zzz.test.js',
+      'advice/Zzz.json',
+      'advice/Zzz.md',
+    ]) {
+      expect(isModule(file)).toBe(false);
+    }
+  });
+
   it('reads an import in each of the forms that the sources use', () => {
     const text = [
       "import a from './A';",
@@ -598,11 +654,23 @@ describe('what the folders import', () => {
       "import './F';",
       "const g = await import('./G');",
       "const h = require('./H');",
+      "import i = require('./I');",
+      "let j: import('./J').J;",
       "// import ignored from './Comment';",
       "/* import ignoredToo from './Block'; */",
     ].join('\n');
     expect(specifiersOf(text).sort()).toEqual(
-      ['../b/B.js', './A', './C', './E', './F', './G', './H'].sort()
+      [
+        '../b/B.js',
+        './A',
+        './C',
+        './E',
+        './F',
+        './G',
+        './H',
+        './I',
+        './J',
+      ].sort()
     );
   });
 });
