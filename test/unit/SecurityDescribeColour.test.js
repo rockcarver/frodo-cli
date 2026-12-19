@@ -35,6 +35,7 @@ let state;
 let describeSecurityFinding;
 let describeSecurityCheck;
 let scanSecurity;
+let c;
 let work;
 let logSpy;
 let errorSpy;
@@ -51,6 +52,7 @@ beforeAll(async () => {
   ({ frodo, state } = await import('@rockcarver/frodo-lib'));
   ({ describeSecurityFinding, describeSecurityCheck, scanSecurity } =
     await import('../../src/ops/SecurityOps.ts'));
+  ({ default: c } = await import('../../src/utils/terminal/ColorTheme.ts'));
 });
 
 afterAll(() => {
@@ -224,13 +226,101 @@ describe('with colour on', () => {
     expect(out).toMatch(new RegExp(`${codes}Evidence${codes}`));
     const lines = strip(out).split('\n');
     expect(lines[0]).toMatch(/^SEC-ATH-[0-9A-F]{8}: /);
-    expect(lines.slice(1, 6).map((line) => line.replace(/\s+/g, ' '))).toEqual([
+    expect(lines[1]).toBe('');
+    expect(lines.slice(2, 7).map((line) => line.replace(/\s+/g, ' '))).toEqual([
       'Check │authn.lockout-disabled',
       'Family │Authentication (ATH)',
       'Risk │HIGH',
       'Definition │Bundled with Frodo',
       'Subject │authn-settings/alpha',
     ]);
+  });
+
+  test.each([
+    ['critical', 'error'],
+    ['high', 'error'],
+    ['medium', 'warning'],
+    ['low', 'muted'],
+    ['info', 'muted'],
+  ])(
+    'the word of a %s risk is painted with the colour of the theme for it, as scan paints it (%s)',
+    async (risk, colour) => {
+      await describeChanged(() => ({ risk }));
+      expect(rowLine('Risk').endsWith(c[colour](risk.toUpperCase()))).toBe(
+        true
+      );
+    }
+  );
+
+  test('only the first line of the Risk row is painted: a wrapped note whose line starts as the risk does is plain', async () => {
+    // the name of the layer wraps so that a line of the note starts with `HIGH (`, as the word of the risk does
+    const layer = `${'x'.repeat(33)} HIGH (second)`;
+    await asTerminal(80, () =>
+      describeChanged(() => ({ riskOverriddenBy: layer }))
+    );
+    const lines = stdout().split('\n');
+    const first = lines.findIndex((line) => strip(line).startsWith('Risk'));
+    const row = [lines[first]];
+    for (let i = first + 1; strip(lines[i]).startsWith(' '); i += 1)
+      row.push(lines[i]);
+    expect(row.map((line) => strip(line).split('│')[1])).toEqual([
+      `HIGH (risk set by custom layer ${'x'.repeat(33)}`,
+      'HIGH (second))',
+    ]);
+    // the word of the first line is painted, the word of the second is not
+    expect(row[0]).toContain(`${c.error('HIGH')} (risk set by custom layer`);
+    expect(row[1]).not.toContain(c.error('HIGH'));
+    expect(row.join('\n').split(c.error('HIGH')).length - 1).toBe(1);
+  });
+
+  test('the URL of a guide is painted as scan paints it, its title and the rest of the document are not', async () => {
+    const url = 'https://docs.example.invalid/lockout';
+    await describeChanged(() => ({
+      evidence: { link: url },
+      documentation: [
+        { reference: 'acme:one', title: 'Lockout in the realm', url },
+        { reference: 'acme:two', title: 'No link' },
+        { reference: 'acme:three', title: `${url} and more words` },
+      ],
+    }));
+    const out = stdout();
+    // the guide: the URL in the colour of a command, on the line below its title, and nothing else
+    expect(out).toContain(`\n  Lockout in the realm\n    ${c.command(url)}\n`);
+    expect(out).toContain(
+      '\n  No link\n    No URL is registered for this reference.'
+    );
+    // a title that starts with a URL and goes on is text, not a URL
+    expect(out).toContain(`\n  ${url} and more words\n`);
+    expect(out.split(c.command(url)).length - 1).toBe(1);
+    // the same text in a row of the evidence is a value: not painted
+    expect(strip(rowLine('link'))).toMatch(
+      /│https:\/\/docs\.example\.invalid\/lockout$/
+    );
+    expect(rowLine('link').endsWith(`│${url}`.slice(1))).toBe(true);
+  });
+
+  test('the URL that is the value of a long evidence key is a value too: not painted', async () => {
+    const url = 'https://docs.example.invalid/lockout';
+    await describeChanged(() => ({
+      evidence: { 'a key that is far too long to be a label': url },
+    }));
+    const out = stdout();
+    expect(out).toContain(`\n    ${url}\n`);
+    expect(out).not.toContain(c.command(url));
+  });
+
+  test('a warning is a warning, not a note: it is painted as one on the error stream', async () => {
+    await describeChanged((finding) => ({
+      mitigation: finding.mitigation.map((plan) => ({
+        ...plan,
+        warning: 'Sessions of the realm end.',
+      })),
+    }));
+    const lines = stderr().split('\n');
+    expect(lines).toContain(c.warning('Warning: Sessions of the realm end.'));
+    expect(lines).not.toContain(
+      c.command('Warning: Sessions of the realm end.')
+    );
   });
 
   test('text that a tenant gives cannot paint or move anything: it is written out, between the colours of the theme only', async () => {

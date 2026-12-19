@@ -41,8 +41,10 @@ import {
   verboseMessage,
 } from '../utils/terminal/Console';
 import {
+  displayWidth,
   neutralise,
   type DocumentPart,
+  type Paint,
 } from '../utils/terminal/PropertyLayout';
 import { wrapText } from '../utils/TextLayout';
 
@@ -1006,16 +1008,27 @@ export async function scanSecurity(
   return exitCodeOf(run, options.allowFailures);
 }
 
+/**
+ * Compact JSON with a space after each comma and colon that is outside a string, so that a line of it can wrap there
+ * (the layout writes the JSON of a value the same way). `undefined` for what JSON cannot show.
+ */
+function spacedJson(value: unknown): string | undefined {
+  return JSON.stringify(value)?.replace(
+    /("(?:[^"\\]|\\.)*")|([,:])/g,
+    (_match, text: string | undefined, mark: string) => text ?? `${mark} `
+  );
+}
+
 /** A condition as one line: `path op value` when it is that simple, else as the library gives it. */
 function predicateText(
   predicate: NonNullable<SecurityResolvedWrite['that']>
 ): string {
   const { path, op, all, any, not } = predicate;
   if (path && op && !all && !any && !not)
-    return [path, op, JSON.stringify(predicate.value)]
+    return [path, op, spacedJson(predicate.value)]
       .filter((part) => part !== undefined)
       .join(' ');
-  return JSON.stringify(predicate);
+  return spacedJson(predicate) ?? '';
 }
 
 /** What a mitigation step does, in the words of the parts it has: its target, its change, its assertion. */
@@ -1024,7 +1037,7 @@ function stepText(step: SecurityResolvedWrite): string {
   const target = step.path ?? step.list;
   if (target) parts.push(target);
   if (step.from !== undefined || step.to !== undefined)
-    parts.push(`${JSON.stringify(step.from)} -> ${JSON.stringify(step.to)}`);
+    parts.push(`${spacedJson(step.from)} -> ${spacedJson(step.to)}`);
   if (step.that) parts.push(predicateText(step.that));
   return parts.join(': ');
 }
@@ -1058,17 +1071,22 @@ function riskText(risk: SecurityRisk, overriddenBy?: string): string {
 }
 
 /**
- * The colour of the `Risk` row, given to the layout to apply to a line of a value after it has laid the text out:
- * the word of the risk is painted as `scan` paints it, the note about a custom layer stays plain.
+ * The colours that `describe` asks of the layout for the lines of a value, after it has laid the text out (the layout
+ * paints labels, bar, heading and section titles itself): the word of the risk, as `scan` paints it, on the first line
+ * of the `Risk` row only, and the note about a custom layer stays plain; and the URL of a guide, as `scan --references`
+ * paints it. What a tenant says never reaches this as a colour: the layout has written it out as text already.
  */
-function riskPaint(
-  risk: SecurityRisk
-): (line: string, label: string) => string {
+function describePaint(risk: SecurityRisk): Paint['value'] {
   const word = risk.toUpperCase();
-  return (line, label) =>
-    label === 'Risk' && line.startsWith(word)
-      ? `${formatRisk(risk, word)}${line.slice(word.length)}`
+  return (line, label, index) => {
+    if (label === 'Risk')
+      return index === 0 && (line === word || line.startsWith(`${word} (`))
+        ? `${formatRisk(risk, word)}${line.slice(word.length)}`
+        : line;
+    return label === 'Guides' && /^https?:\/\/\S+$/.test(line)
+      ? c.command(line)
       : line;
+  };
 }
 
 /** The warning that a check without an explanation prints on stderr: the row `Impact` has nothing to say. */
@@ -1164,6 +1182,55 @@ function guidesSection(
   ];
 }
 
+/**
+ * The widest evidence key that shares its label column with the rest of the document. The key of a finding of a
+ * bundled check can be 50 characters long (`signEncOAuth2ClientConfig.idTokenEncryptionEnabled`): as a label it would
+ * widen the column of every row, or be cut. With a longer key the whole section is a list instead, the key on a line
+ * of its own and its value below it, as the guides are.
+ */
+const EVIDENCE_LABEL_LIMIT = 16;
+
+/**
+ * The value of one evidence entry as lines of text (an empty value has none): what the layout shows on a row. What
+ * the library describes is a copy of plain data (a function, a getter or a revoked proxy never gets here), but a
+ * value can still be one that JSON cannot write (a cycle, a big integer): it is said so, it does not stop the
+ * description.
+ */
+function evidenceLines(value: unknown): string[] {
+  try {
+    if (value === undefined || value === null) return [];
+    if (typeof value === 'string') return [value];
+    if (typeof value !== 'object') return [String(value)];
+    if (
+      Array.isArray(value) &&
+      value.every((item) => item === null || typeof item !== 'object')
+    )
+      return value.map((item) => (item === null ? '' : String(item)));
+    return [spacedJson(value) ?? '[cannot be shown]'];
+  } catch {
+    return ['[cannot be shown]'];
+  }
+}
+
+/** The evidence of a finding: rows with the rest of the document, or a list when a key is too long for a label. */
+function evidenceSection(evidence: SecurityFinding['evidence']): DocumentPart {
+  let keys: string[] = [];
+  try {
+    keys = Object.keys(evidence);
+  } catch {
+    // an object that cannot be read has no keys: the layout shows what it can
+  }
+  const written = keys.map((key) => neutralise(key));
+  if (!written.some((key) => displayWidth(key) > EVIDENCE_LABEL_LIMIT))
+    return { section: 'Evidence', rows: evidence };
+  return {
+    section: 'Evidence',
+    items: keys.map((key, index) =>
+      [written[index], ...evidenceLines(evidence[key])].join('\n')
+    ),
+  };
+}
+
 /** The document of a finding. */
 function findingParts(finding: SecurityFinding): DocumentPart[] {
   const block: Rows = [['Check', finding.check]];
@@ -1176,8 +1243,9 @@ function findingParts(finding: SecurityFinding): DocumentPart[] {
   );
   return [
     { heading: `${finding.id}: ${finding.title}` },
-    { block },
-    { section: 'Evidence', rows: finding.evidence },
+    // a section without a title: the layout puts a block directly under the heading, the mocks leave a blank line
+    { section: '', rows: block },
+    evidenceSection(finding.evidence),
     ...planSections(finding.mitigation),
     ...guidesSection(
       finding.documentation ??
@@ -1203,7 +1271,7 @@ function checkParts(check: SecurityCheck): DocumentPart[] {
   if (check.basis) block.push(['Review note', check.basis]);
   return [
     { heading: check.name ?? check.title },
-    { block },
+    { section: '', rows: block },
     ...entrySections(check.mitigation),
     ...guidesSection(
       check.documentation ?? check.guide?.map((reference) => ({ reference }))
@@ -1242,7 +1310,10 @@ function printDescription(
   risk: SecurityRisk,
   warnings: string[]
 ): void {
-  printDocument(parts, { maxDepth: 0, paint: { value: riskPaint(risk) } });
+  printDocument(parts, {
+    maxDepth: 0,
+    paint: { value: describePaint(risk) },
+  });
   for (const warning of warnings) printMessage(warning, 'warn');
 }
 

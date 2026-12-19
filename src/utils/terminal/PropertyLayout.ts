@@ -36,7 +36,8 @@
  *   terminal and the terminal wraps it; nothing is lost, and nothing is
  *   printed that is not in the data. The label column is also capped when there
  *   is no width: a label longer than 80 columns is broken at 80.
- * - A text keeps its line breaks. `false` and `0` are shown. `null`,
+ * - A text keeps its line breaks (`\n` and `\r\n`; a lone `\r` is written as
+ *   `\x0d`). `false` and `0` are shown. `null`,
  *   `undefined` and `''` are an empty cell (no row with `empty: 'omit'`).
  *   A list of scalars is one line per item, the label on the first line.
  *   A nested object is an indented group, an array of objects one group per
@@ -59,8 +60,9 @@
  *   marks none). Colours come from `ColorTheme.ts` and are added after the
  *   layout, so colour never changes it. The theme paints the labels, the bar,
  *   the heading and the titles of the sections; a caller that wants a value
- *   coloured (a risk) passes `paint.value`, which is given one line of a
- *   value, already neutralised and wrapped, and the label of its row.
+ *   coloured (a risk, a URL) passes `paint.value`, which is given one line of a
+ *   value, already neutralised and wrapped, the label of its row and the
+ *   index of the line.
  */
 import c from './ColorTheme';
 
@@ -96,13 +98,18 @@ export interface Paint {
   /** The bar between a label and its value. */
   muted: (text: string) => string;
   /**
-   * One line of the value of a row, after the layout: the text is neutralised
-   * and wrapped already, so nothing a tenant gives reaches the terminal as a
-   * colour and a colour never spans a line break. It is given the label of the
-   * row too. Nothing is painted by default; it is not called for the lines of
-   * a section's text or items, which have no label.
+   * One line of a value, after the layout: the text is neutralised and wrapped
+   * already, so nothing a tenant gives reaches the terminal as a colour and a
+   * colour never spans a line break. It is given the label of the row (the
+   * title of the section for the items of a section) and the index of the line
+   * within its row or item, 0 for the first. The contract: return the line,
+   * with colour codes added if you like and nothing else (more text or a line
+   * break breaks the widths and the lines that the layout promises); a result
+   * that is no string, and a hook that throws, leave the line as it was. Nothing
+   * is painted by default; an empty cell, a group and the text of a section
+   * are not given to it.
    */
-  value: (line: string, label: string) => string;
+  value: (line: string, label: string, index: number) => string;
 }
 
 export interface LayoutOptions {
@@ -355,9 +362,12 @@ function labelText(label: unknown): string {
   return neutralise(text);
 }
 
-/** The logical lines of a text: line breaks kept (`\r\n`, `\r` and `\n`), every line neutralised. */
+/**
+ * The logical lines of a text: line breaks kept (`\r\n` and `\n`), every line neutralised. A lone `\r` is no line
+ * break: it is written as `\x0d`, as it is in a heading or a label.
+ */
 const linesOfText = (text: string): string[] =>
-  text.split(/\r\n|\r|\n/).map(neutralise);
+  text.split(/\r\n|\n/).map(neutralise);
 
 /**
  * Compact JSON with a space after each comma and colon that is outside a
@@ -695,10 +705,16 @@ function resolvePaint(paint: Partial<Paint> | undefined): Paint {
   return {
     heading: colour('heading', (text) => c.heading(text)),
     muted: colour('muted', (text) => c.muted(text)),
-    // nothing is painted unless the caller says how
+    // nothing is painted unless the caller says how; only a string replaces the line
     value:
       typeof givenValue === 'function'
-        ? (line, label) => attempt(() => String(givenValue(line, label)), line)
+        ? (line, label, index) => {
+            const painted: unknown = attempt(
+              () => givenValue(line, label, index),
+              line
+            );
+            return typeof painted === 'string' ? painted : line;
+          }
         : (line) => line,
   };
 }
@@ -746,7 +762,7 @@ function drawRows(
             );
       const line = i < valueLines.length ? valueLines[i] : '';
       // a group has no value and an empty cell has nothing to paint
-      const painted = line === '' ? line : paint.value(line, row.label);
+      const painted = line === '' ? line : paint.value(line, row.label, i);
       out.push(`${shown}${bar}${painted}`);
     }
   }
@@ -831,7 +847,9 @@ export function renderDocument(
     const itemRoom =
       room === undefined ? undefined : Math.max(1, room - INDENT);
     for (const item of part.items ?? []) {
-      const lines = wrapText(item, itemRoom);
+      const lines = wrapText(item, itemRoom).map((line, index) =>
+        line === '' ? line : paint.value(line, part.title ?? '', index)
+      );
       pushAll(out, indented(lines.slice(0, 1)));
       pushAll(out, indented(lines.slice(1), 2));
     }
