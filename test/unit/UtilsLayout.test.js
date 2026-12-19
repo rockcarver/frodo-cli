@@ -8,8 +8,9 @@ import { describe, expect, it } from '@jest/globals';
  * home and the folder does not grow into a heap again. Four rules; each
  * failure says what to do and names the guidance file:
  *
- * 1. The root of `src/utils` holds only the files of HELD_AT_THE_ROOT. A new
- *    file goes into the folder that names its area.
+ * 1. The root of `src/utils` holds only the files of HELD_AT_THE_ROOT (and
+ *    the `.DS_Store` of macOS). A new file goes into the folder that names
+ *    its area.
  * 2. Every folder of `src/utils` is a row of FOLDERS with one line of purpose,
  *    so that a new folder is a decision and not an accident.
  * 3. A folder imports only the folders that ALLOWED_IMPORTS lists for it.
@@ -137,6 +138,14 @@ const INTERACTIVE_REACHES_OUT = [
 ];
 const OUTSIDE_LAYERS = ['src/ops/', 'src/cli/', 'src/configManagerOps/'];
 
+/**
+ * Files that the root rule does not judge: exactly these names. macOS creates
+ * `.DS_Store` in a folder that the Finder opened; git ignores it, so it is no
+ * part of the tree, and it must not fail the test on a Mac. Any other hidden
+ * file at the root is still refused.
+ */
+const NOT_JUDGED_AT_THE_ROOT = ['.DS_Store'];
+
 // ---- reading the source text
 
 const isTest = (file) => /\.test\.(ts|js)$/.test(file);
@@ -221,6 +230,7 @@ const folderOf = (file, held = HELD_AT_THE_ROOT) =>
 function rootProblems(rootFiles, held = HELD_AT_THE_ROOT) {
   const problems = [];
   for (const file of rootFiles) {
+    if (NOT_JUDGED_AT_THE_ROOT.includes(file)) continue;
     if (held[file] === undefined) {
       problems.push(
         `src/utils/${file} is at the root of src/utils. Put the file into the folder of src/utils that names its area (see ${GUIDANCE}). The root keeps only the files that an accepted decision record names by path (HELD_AT_THE_ROOT in ${THIS_TEST}); never add one.`
@@ -364,6 +374,15 @@ describe('the root of src/utils', () => {
 
   it('fails a test file at the root as well', () => {
     expect(rootProblems([...held, 'Thing.test.ts'])).toHaveLength(1);
+  });
+
+  it('does not judge the .DS_Store of macOS, and judges any other hidden file', () => {
+    expect(rootProblems([...held, '.DS_Store'])).toEqual([]);
+    for (const hidden of ['.hidden', '.env', '.DS_Store.bak', '.ds_store']) {
+      const problems = rootProblems([...held, hidden]);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain(`src/utils/${hidden} is at the root`);
+    }
   });
 
   it('fails a held file that is not at the root any more, so that the list only shrinks', () => {
