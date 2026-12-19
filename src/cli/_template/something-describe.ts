@@ -50,6 +50,20 @@ export default function setup() {
         );
         if (await getTokens(false, true, deploymentTypes)) {
           // code goes here
+          // A describe prints through printDocument; wrap nothing by hand:
+          //   import { printDocument } from '../../utils/terminal/Console';
+          //   import { partsOfObject } from '../../utils/terminal/PropertyLayout';
+          //   printDocument([
+          //     { heading: `${thing.id}: ${thing.name}` },
+          //     { block: { Type: thing.type, Enabled: thing.enabled } },
+          //     { section: 'Details', rows: thing.details },
+          //   ]); // or printDocument(partsOfObject(thing)) for any plain object
+          // A part has exactly one shape: { heading }, { block }, or
+          // { section } with rows, text or items. The layout never cuts a URL
+          // or an id, so one that does not fit runs past the edge.
+          // For --json add .addOption(new Option('--json', 'Output in JSON
+          // format.')) above (see src/cli/idm/idm-remote-proxy-describe.ts)
+          // and print the library's object with printMessage(thing, 'data').
         } else {
           process.exitCode = 1;
         }

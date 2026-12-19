@@ -15,6 +15,11 @@ import { airGappedHintFor } from '../advice/AirGapHint';
 import { esvPlaceholderHintOnce } from '../advice/EsvPlaceholderHint';
 import { clearTransientFrame } from '../interactive/TransientFrame';
 import c from './ColorTheme';
+import {
+  renderDocument,
+  type DocumentPart,
+  type LayoutOptions,
+} from './PropertyLayout';
 
 const arcSpinner = {
   frames: ['◜', '◠', '◝', '◞', '◡', '◟'],
@@ -616,6 +621,7 @@ export function createTable(head) {
 /**
  * Create a new key/value table
  * @returns {any} an empty key/value table
+ * @deprecated Use `printDocument`.
  */
 export function createKeyValueTable() {
   const table = new Table({
@@ -725,6 +731,8 @@ function addRows(object, depth, level, table, keyMap) {
  * @param {Object} object JSON object to create
  * @param {Object} keyMap optional JSON map to map raw config names to human readable names {'raw': 'readable'}
  * @returns {any} a table that can be printed to the console
+ * The layout of `printDocument` has no `keyMap` equivalent yet: the first command that needs one adds a `labels` option.
+ * @deprecated Use `printDocument(partsOfObject(object))`.
  */
 export function createObjectTable(object, keyMap = {}) {
   const depth = getObjectDepth(object);
@@ -760,6 +768,7 @@ export function createObjectTable(object, keyMap = {}) {
  * @param table The table to push the rows to
  * @param rowName The name of the first row
  * @param array The array of data
+ * @deprecated Use `printDocument` (a list of scalars is one row, one line per item).
  */
 export function getTableRowsFromArray(
   table: TableType,
@@ -770,6 +779,37 @@ export function getTableRowsFromArray(
   for (let i = 1; i < array.length; ++i) {
     table.push(['', array[i]]);
   }
+}
+
+/**
+ * The width to wrap a printed document at: the columns of the terminal when
+ * stdout is a terminal, and nothing (no wrapping at all) for a pipe, a file or
+ * `--output-file`, so that `| grep` and a saved file keep one line per value.
+ */
+function documentWidth(): number | undefined {
+  if (state.getOutputFile()) return undefined;
+  const columns = process.stdout.isTTY ? process.stdout.columns : undefined;
+  return typeof columns === 'number' && columns > 0 ? columns : undefined;
+}
+
+/**
+ * Prints what a command describes: a document of parts (a heading, blocks of
+ * label and value rows, headed sections) laid out by `renderDocument` of
+ * `PropertyLayout.ts` and written to stdout as data, like any other output.
+ * It knows nothing of `--json`: a command prints the library's object on that
+ * branch and calls this only for the text a person reads.
+ *
+ * @param parts the document, or `partsOfObject(object)` for any plain object
+ * @param options layout options; the width defaults to the terminal's when stdout is a terminal
+ */
+export function printDocument(
+  parts: readonly DocumentPart[],
+  options: LayoutOptions = {}
+): void {
+  printMessage(
+    renderDocument(parts, { width: documentWidth(), ...options }),
+    'data'
+  );
 }
 
 /**
