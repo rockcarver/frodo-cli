@@ -6,6 +6,8 @@ decision-makers:
 applies-to:
   - src/utils/terminal/**
   - test/unit/PropertyLayoutGuard.test.js
+issues:
+  - rockcarver/frodo-cli#1737
 ---
 
 # A command that describes one thing prints it through one layout
