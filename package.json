@@ -92,7 +92,8 @@
       ]
     },
     "globalSetup": "./global-jest-setup.js",
-    "testSequencer": "<rootDir>/tools/TimingSequencer.cjs"
+    "testSequencer": "<rootDir>/tools/TimingSequencer.cjs",
+    "testEnvironment": "<rootDir>/tools/StreamGuardEnvironment.cjs"
   },
   "contributors": [
     {

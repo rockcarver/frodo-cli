@@ -143,6 +143,8 @@ locally too:
 npm run test:binary
 ```
 
+A test file leaves `process.stdin`, `process.stdout` and `process.stderr` as it found them. Each of the three is one object for all the files that a Jest worker runs, so a file that defines `isTTY` read-only, changes `columns` or `rows`, or replaces `write` and does not put it back breaks whichever file runs next, in an order that differs from run to run. `tools/StreamGuardEnvironment.cjs` (the `testEnvironment` in the Jest configuration of `package.json`) fails a file in `test/unit` or `src` that leaves the `isTTY`, `columns`, `rows`, `write`, `isRaw` or `setRawMode` of a stream changed: the message names the stream, the property and the change, and the guard puts the property back, so only the file that leaks fails. Put it back yourself in an `afterEach` or `afterAll`: save the descriptor (`Object.getOwnPropertyDescriptor`) before the first change, restore it with `Object.defineProperty`, delete the property when there was none (assigning the old value back is not enough: a property that `Object.defineProperty` creates without `writable: true` stays read-only), and undo a spy with `mockRestore()`. The guard does not look at listeners, at whether a stream is paused or flowing, or at the files of `test/e2e` and `test/client_cli` (the folders it measures are `GUARDED_FOLDERS` in the file), and on a real terminal it does not compare the numbers in `columns` and `rows`, which follow the window (CI has pipes, where it does).
+
 ## Merging
 
 PRs merge into `main` through ordinary pull requests once the required CI checks pass; the previous `integration` batch-merge workflow has been retired.
