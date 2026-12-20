@@ -38,7 +38,11 @@ import { type PushSurroundings } from './ObjectFolderNarrowing';
  * nothing to count). A push counts one operation for each outcome. A pull of a type whose objects each have a folder
  * (`objectFolder`) counts one operation for each object, however many files the object has: a failed file marks its object
  * once, an object whose files were all written counts once, and a failing finding is an object of its own (the entry that
- * the library left out of the set). A pull of any other type counts each file. Without the argument nothing of this is done.
+ * the library left out of the set). A type whose objects are not all below one folder (the journeys of a realm are below
+ * `realms/<realm>/journeys/`, and a realm may be a path) says which object a path belongs to ({@link ObjectsOfPaths}).
+ * A pull of any other type counts each file. Without the argument nothing of this is done. A pull that is given `clean` removes
+ * what the folders that the set owns hold and the set does not list, as the writer does (`FsFileSetWriter`): only when every
+ * file and folder of the write succeeded.
  * They take no per-object callback and show no progress: the library reports progress through the indicators that the
  * command framework plugs in. A path is never built from an id here, and an error is printed through `printError`
  * (its message and its causes) and never as an object, because the request of a failed call can hold a value that
@@ -124,14 +128,40 @@ export function pushSurroundings(): PushSurroundings {
   };
 }
 
+/**
+ * Which object of a pull a path of the file set belongs to, for a type whose objects are not all below one folder (the journeys:
+ * `realms/<realm folder>/journeys/<name>/`, and a realm folder may be a path of names). The function is made once for the whole
+ * set, so that it can look at every path of the set and not at one path alone (the folder of an object is known by its file).
+ */
+export interface ObjectsOfPaths {
+  /**
+   * Makes the function that names the object of a path, for the paths of the set that was written.
+   * @param {readonly string[]} paths the path of every file of the set
+   * @returns {(path: string) => string | undefined} the name of the object that a path (of a file, or of a folder that failed) belongs to, or undefined when it belongs to none
+   */
+  objectsOf(paths: readonly string[]): (path: string) => string | undefined;
+  /**
+   * True when a path that belongs to no object is counted only when it failed (the files of the scripts that a journey needs
+   * belong to no journey: a script that was written is no journey in "N of M journeys", a script that failed is a failure that must
+   * be named). False or left out: each such path is one operation, as a path below no folder of objects is for `objectFolder`.
+   */
+  othersCountWhenFailed?: boolean;
+}
+
 /** The options of a pull that counts what it did: the options of an `OperationRun` and where the objects are. */
 export interface PullRunOptions extends OperationRunOptions {
   /**
    * The folder of the file set below which each object of the type has a folder of its own (`endpoints`,
-   * `custom-nodes/nodes`). With it the run counts one operation for each object, however many files the object has.
-   * Without it each file is one operation.
+   * `custom-nodes/nodes`), or the rule that names the object of a path ({@link ObjectsOfPaths}). With it the run counts one
+   * operation for each object, however many files the object has. Without it each file is one operation.
    */
-  objectFolder?: string;
+  objectFolder?: string | ObjectsOfPaths;
+}
+
+/** What the write of a pull is told besides the set. */
+export interface PullWriteOptions {
+  /** True to remove what the owned folders of the set hold and the set does not list (nothing is removed when a file or a folder failed). */
+  clean?: boolean;
 }
 
 /**
@@ -162,17 +192,25 @@ function objectBelow(
  * @param {OperationRun} run the run of the pull
  * @param {VirtualFileSet} fileSet the set that was written
  * @param {FileSetWriteResult} result what the writer did
- * @param {string | undefined} objectFolder the folder below which each object has a folder of its own, or undefined to count each file
+ * @param {string | ObjectsOfPaths | undefined} objectFolder the folder below which each object has a folder of its own, or the rule that names the object of a path, or undefined to count each file
  */
 function countWritten(
   run: OperationRun,
   fileSet: VirtualFileSet,
   { failed }: FileSetWriteResult,
-  objectFolder?: string
+  objectFolder?: string | ObjectsOfPaths
 ): void {
   const operations = new Map<string, { name: string; error?: FrodoError }>();
+  const paths = new Set(fileSet.files.map((file) => file.path));
+  const objectOf =
+    typeof objectFolder === 'object'
+      ? objectFolder.objectsOf([...paths])
+      : (path: string) => objectBelow(path, objectFolder);
+  const onlyFailedOthers =
+    typeof objectFolder === 'object' &&
+    objectFolder.othersCountWhenFailed === true;
   const operationOf = (path: string) => {
-    const object = objectBelow(path, objectFolder);
+    const object = objectOf(path);
     const key = object === undefined ? `path:${path}` : `object:${object}`;
     let operation = operations.get(key);
     if (!operation) {
@@ -181,8 +219,10 @@ function countWritten(
     }
     return operation;
   };
-  const paths = new Set(fileSet.files.map((file) => file.path));
-  for (const path of paths) operationOf(path);
+  for (const path of paths) {
+    if (onlyFailedOthers && objectOf(path) === undefined) continue;
+    operationOf(path);
+  }
   const failedFiles = failed.filter(({ path }) => paths.has(path));
   for (const { path, error } of failedFiles) {
     const operation = operationOf(path);
@@ -206,19 +246,21 @@ function countWritten(
  * pull, for one) and prints its summary once.
  *
  * Every finding is printed before anything is written, so that a write that throws cannot hide one, and the rest of
- * the file set is written all the same (one bad entry does not stop the others). Nothing is removed: the folders
- * of the set are made, and a file that is not in the set stays.
+ * the file set is written all the same (one bad entry does not stop the others). Nothing is removed unless `writeOptions` says
+ * `clean`: the folders of the set are made, and a file that is not in the set stays.
  * @param {() => Promise<PullResult>} pull the pull of the type, for example `() => frodo.idm.config.pullKbaConfig()`
  * @param {string} what the type, as a message names it (`KBA`)
  * @param {OperationRun} run the run to count in: an object (or, without `objectFolder`, a file) that was written is one operation that succeeded, a failing finding and an object or a file that failed are failures. Without it nothing is counted and the answer says what happened
- * @param {string} objectFolder the folder of the file set below which each object has a folder of its own: with it the run counts one operation for each object and not for each file
+ * @param {string | ObjectsOfPaths} objectFolder the folder of the file set below which each object has a folder of its own, or the rule that names the object of a path: with it the run counts one operation for each object and not for each file
+ * @param {PullWriteOptions} writeOptions how the set is written: `clean` removes what the owned folders of the set hold and the set does not list (nothing is removed when a file or a folder failed)
  * @returns {Promise<boolean | undefined>} `undefined` when the pull threw or the set could not be written at all (it is printed, and the caller fails whatever the run says); otherwise true if the pull read the tenant, every file was written and no finding fails the run
  */
 export async function pullIntoFolder(
   pull: () => Promise<PullResult>,
   what: string,
   run?: OperationRun,
-  objectFolder?: string
+  objectFolder?: string | ObjectsOfPaths,
+  writeOptions: PullWriteOptions = {}
 ): Promise<boolean | undefined> {
   const header = `Error exporting ${what}`;
   let pulled: PullResult;
@@ -239,7 +281,7 @@ export async function pullIntoFolder(
   try {
     const result = await fsFileSetWriter(
       frodo.utils.getWorkingDirectory()
-    ).write(fileSet, { clean: false });
+    ).write(fileSet, { clean: writeOptions.clean === true });
     if (result.failed.length > 0) {
       printMessage(header, 'error');
       for (const { error } of result.failed) {
