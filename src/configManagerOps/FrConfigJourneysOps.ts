@@ -88,20 +88,68 @@ const JOURNEY_REQUIRES = 'The journey requires the ';
 const PULL_THE_DEPENDENCY = 'Pull the dependency too, or push with --no-deps.';
 
 /**
- * A text member of an object, if the object itself has it as a plain value: a member that only the prototype chain holds, a getter
- * and anything that throws when it is read (a revoked `Proxy`) give nothing.
+ * A member of an object, if the object itself has it as a plain value. A member that only the prototype chain holds, a getter and
+ * anything that throws when it is asked (a revoked `Proxy`) cannot be read, and the answer says so: `ok` is false, which is not
+ * the same as a member that is not there.
+ * @param {unknown} value the object
+ * @param {string} key the name of the member
+ * @returns {{ ok: boolean; value?: unknown }} whether the object could be asked, and the value (undefined when the object has no such member)
+ */
+function ownMember(
+  value: unknown,
+  key: string
+): { ok: boolean; value?: unknown } {
+  try {
+    if (typeof value !== 'object' || value === null) return { ok: false };
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (descriptor === undefined) return { ok: true };
+    return 'value' in descriptor
+      ? { ok: true, value: descriptor.value }
+      : { ok: false };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
+ * A text member of an object, if the object itself has it as a plain value (see {@link ownMember}).
  * @param {unknown} value the object
  * @param {string} key the name of the member
  * @returns {string | undefined} the text, or undefined
  */
 function ownText(value: unknown, key: string): string | undefined {
-  try {
-    if (typeof value !== 'object' || value === null) return undefined;
-    const member = Object.getOwnPropertyDescriptor(value, key)?.value;
-    return typeof member === 'string' ? member : undefined;
-  } catch {
-    return undefined;
+  const member = ownMember(value, key);
+  return member.ok && typeof member.value === 'string'
+    ? member.value
+    : undefined;
+}
+
+/** What the command says of a finding that the library gave and that cannot be read: it fails the run. */
+const UNREADABLE_FINDING = 'the library gave a finding that cannot be read';
+/** What the command says of an outcome that the library gave and that cannot be read: it is a failed journey. */
+const UNREADABLE_OUTCOME = 'the library gave an outcome that cannot be read';
+
+/**
+ * A finding as the plain object that the shared run prints: only the members that it reads, and only when the finding itself holds
+ * them as text. A finding that cannot be read (a revoked proxy, a getter that throws, a hole of the list, a member that only the
+ * prototype holds) is a failure of its own, so that it is never taken for a journey that was found.
+ * @param {unknown} finding what the library gave
+ * @returns {PullFinding} the finding to print and to count
+ */
+function plainFinding(finding: unknown): PullFinding {
+  const type = ownText(finding, 'kind');
+  const message = ownText(finding, 'message');
+  if (type === undefined || message === undefined) {
+    return { kind: 'unreadable', message: UNREADABLE_FINDING } as PullFinding;
   }
+  const id = ownText(finding, 'id');
+  const firstId = ownText(finding, 'firstId');
+  return {
+    kind: type,
+    message,
+    ...(id === undefined ? {} : { id }),
+    ...(firstId === undefined ? {} : { firstId }),
+  } as PullFinding;
 }
 
 /**
@@ -157,6 +205,13 @@ async function shapedJourneysPull(
   clean: boolean
 ): Promise<ShapedJourneysPull> {
   const { files, ownedFolders } = pulled.fileSet;
+  if (
+    !Array.isArray(files) ||
+    !Array.isArray(ownedFolders) ||
+    !Array.isArray(pulled.findings)
+  ) {
+    throw new Error('the library gave no list of files, folders and findings');
+  }
   const journeys = journeyFoldersOf(files.map((file) => file.path));
   const byPath = new Map(files.map((file) => [file.path, file]));
   const found =
@@ -169,10 +224,10 @@ async function shapedJourneysPull(
   let hint = false;
   let unforgiven = false;
   const findings: PullFinding[] = [];
-  for (const finding of pulled.findings) {
-    const type = ownText(finding, 'kind');
-    const id = ownText(finding, 'id');
-    const message = ownText(finding, 'message');
+  for (const finding of Array.from(pulled.findings, plainFinding)) {
+    const type = finding.kind as string;
+    const id = (finding as { id?: string }).id;
+    const message = finding.message;
     if (
       name !== undefined &&
       type === 'unreadable' &&
@@ -280,20 +335,6 @@ export async function configManagerExportJourneys(
 }
 
 /**
- * The message of an error of an outcome of a push, if it has one that is a text.
- * @param {unknown} error the error
- * @returns {string | undefined} the message
- */
-function messageOfError(error: unknown): string | undefined {
-  try {
-    const message = (error as { message?: unknown } | undefined)?.message;
-    return typeof message === 'string' ? message : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
  * What a push of the journeys gave, shaped for the command, as the command has always told it:
  * - a realm that holds no file of the journey that was named is no failure when another realm pushed it, and when none did the
  *   command says `No journey files found to import.` (the caller says it, for an answer without an outcome);
@@ -303,27 +344,46 @@ function messageOfError(error: unknown): string | undefined {
  * @returns {PushOutcome[]} the outcomes to count and print
  */
 function shapedJourneyOutcomes(
-  outcomes: PushOutcome[],
+  outcomes: unknown,
   dependencies: boolean
 ): PushOutcome[] {
+  if (!Array.isArray(outcomes)) {
+    throw new Error('the library gave no list of outcomes');
+  }
   const shaped: PushOutcome[] = [];
-  for (const outcome of outcomes) {
-    const error = (outcome as { error?: unknown }).error;
-    const message = messageOfError(error);
+  // the list is walked by its index: a hole is an outcome that cannot be read, and is a failure of its own
+  for (let index = 0; index < outcomes.length; index++) {
+    const outcome: unknown = outcomes[index];
+    const id = ownText(outcome, 'id');
+    const error = ownMember(outcome, 'error');
+    const skipped = ownText(outcome, 'skipped');
+    if (!error.ok || id === undefined) {
+      shaped.push({
+        id: id ?? '(no id)',
+        error: new FrodoError(UNREADABLE_OUTCOME),
+      });
+      continue;
+    }
+    if (error.value === undefined) {
+      shaped.push(skipped === undefined ? { id } : { id, skipped });
+      continue;
+    }
+    const message = ownText(error.value, 'message');
     if (message === NO_FILE_HOLDS_THE_JOURNEY) continue;
     if (dependencies && message?.startsWith(JOURNEY_REQUIRES)) {
-      const original = (error as FrodoError).originalErrors;
+      const original = ownMember(error.value, 'originalErrors').value;
+      const code = ownMember(error.value, 'code').value;
       shaped.push({
-        ...outcome,
+        id,
         error: new FrodoError(
           `${message}\n${PULL_THE_DEPENDENCY}`,
           Array.isArray(original) ? original : undefined,
-          (error as FrodoError).code
+          typeof code === 'string' ? (code as FrodoError['code']) : undefined
         ),
       });
       continue;
     }
-    shaped.push(outcome);
+    shaped.push({ id, error: error.value as FrodoError });
   }
   return shaped;
 }
