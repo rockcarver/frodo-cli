@@ -371,13 +371,13 @@ describe('the reads of a file reference in the push code of the config tree', ()
     }
   });
 
-  test('the places that read a file reference are found: at least 5 reads go through the helper', () => {
+  test('the places that read a file reference are found: at least 4 reads go through the helper', () => {
     const guarded = modules.flatMap((module) =>
       readsOfFile(sourceOf(module)).filter((read) => read.verdict === 'guarded')
     );
 
-    // S1, S2, S9, S11 and S15 read a `.file` (S3, the scripts of a managed object, S4 and S5, the pages of themes, S6 to S8, the pages, messages and style sheets of email templates, S10, the scripts of a folder, and S12 to S14, the scripts of schedules and endpoints, are the library's push now; S1 and S2 of `push connector-mappings` are read by the library too, and the CLI refuses a reference that leaves the folder before the library reads it; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
-    expect(guarded.length).toBeGreaterThanOrEqual(5);
+    // S1, S2, S9 and S11 read a `.file` (S15, the script of a journey node, and S17 and S18, the files of the journeys, are the library's push now (`push journeys`), and the library refuses a reference that leaves the folder; S3, the scripts of a managed object, S4 and S5, the pages of themes, S6 to S8, the pages, messages and style sheets of email templates, S10, the scripts of a folder, and S12 to S14, the scripts of schedules and endpoints, are the library's push now; S1 and S2 of `push connector-mappings` are read by the library too, and the CLI refuses a reference that leaves the folder before the library reads it; S16 keeps the reference as `textFile`, S22 builds the name of the file from the version and the language)
+    expect(guarded.length).toBeGreaterThanOrEqual(4);
   });
 });
 
@@ -408,11 +408,6 @@ const PLACES = {
   'src/configManagerOps/FrConfigScriptOps.ts': {
     referencedFilePath: 1, // S11 (S10, the push of the scripts of a folder, is the library's push now, and the library refuses a reference that leaves the folder)
     objectFilePath: 1, // S20
-  },
-  'src/configManagerOps/FrConfigJourneysOps.ts': {
-    referencedFilePath: 1, // S15
-    objectFilePath: 4, // S17, the file of an inner journey (S18), and the file that a pull writes for a journey: claimed first, then written (ConfigManagerPullJourneysStayInside.test.js)
-    objectFolderPath: 3, // the selector, the folder of an inner journey (S18), and the folder that a pull writes for a journey (ConfigManagerPullJourneysStayInside.test.js)
   },
   'src/configManagerOps/FrConfigSamlOps.ts': {
     objectFilePath: 1, // S21
