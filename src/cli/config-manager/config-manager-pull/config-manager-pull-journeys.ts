@@ -25,7 +25,10 @@ export default function setup() {
       )
     )
     .addOption(
-      new Option('--clean', 'Clear existing configuration before pull.')
+      new Option(
+        '--clean',
+        'Remove what the pull does not write from the folders that it owns, once everything is written: the folder of the journeys of a realm that is pulled whole (only when every journey of the realm could be read), and, with -i, the nodes of each journey that is written. Nothing outside the configuration folder is removed.'
+      )
     )
     .multiOp()
     .usesRealm()

@@ -1,19 +1,23 @@
-import path from 'node:path';
-import fs from 'fs';
 import {
   frodo,
+  FrodoError,
   state,
-  type FrodoError,
   type JourneyReference,
   type NodeSkeleton,
-  type ScriptSkeleton,
-  type SingleTreeExportInterface,
+  type PullFinding,
+  type PullResult,
+  type PushOutcome,
   type TreeSkeleton,
+  type VirtualFileSet,
 } from '@rockcarver/frodo-lib';
 import {
-  printJourneyFindingsHint,
-  wantsJourneyFindingsHint,
-} from '../ops/JourneyFindingsHint';
+  namingLinkedFolders,
+  pullIntoFolder,
+  pushIntoFolder,
+} from '../ops/FileSetRuns';
+import { idOfPulledFile } from '../ops/FlatFileNarrowing';
+import { journeyFoldersOf, journeysOfPaths } from '../ops/JourneyFileSet';
+import { printJourneyFindingsHint } from '../ops/JourneyFindingsHint';
 import {
   clearJourneyReference,
   describeReference,
@@ -23,28 +27,8 @@ import {
   type JourneyDeletePlan,
 } from '../ops/JourneyReferenceClearing';
 import { causeOf } from '../utils/advice/ErrorCause';
-import { extractFrConfigDataToFile } from '../utils/Config';
-import {
-  existScript,
-  realmList,
-  safeFileName,
-} from '../utils/configtree/FrConfig';
-import {
-  encodedName,
-  nameInFolder,
-  objectFilePath,
-  objectFolderPath,
-  pulledFilePath,
-  PulledPaths,
-  realmFolderOf,
-  referencedFilePath,
-} from '../utils/ConfigTreePath';
-import {
-  missingNodesMessage,
-  missingNodesName,
-  missingNodesOf,
-  missingNodesReason,
-} from '../utils/domain/JourneyExportErrors';
+import { realmList } from '../utils/configtree/FrConfig';
+import { fsFileSetReader } from '../utils/configtree/FsFileSetReader';
 import { refuseListedId } from '../utils/ListedId';
 import {
   unreadableSources,
@@ -59,28 +43,193 @@ import {
 } from '../utils/PlainName';
 import { printError, printMessage } from '../utils/terminal/Console';
 
-const { saveJsonToFile, getFilePath, readJsonFile } = frodo.utils;
-const { exportScript } = frodo.script;
-const {
-  exportJourneys,
-  importJourneys,
-  createSingleTreeExportTemplate,
-  readJourneys,
-  deleteJourney,
-  deleteJourneys,
-} = frodo.authn.journey;
+const { readJourneys, deleteJourney, deleteJourneys } = frodo.authn.journey;
 const { DEFAULT_REALM_KEY, CLOUD_DEPLOYMENT_TYPE_KEY } = frodo.utils.constants;
 
 /**
- * Export journeys in fr-config-manager format
- * Every journey is exported even when another one failed, and one summary names the failed ones. A failure to list
- * the realms or the journeys of a realm ends the command whatever `allowFailures` says.
- * @param {string} name exports only the specifically named journey
+ * The realm that a command names, or undefined for every realm (the default realm key is no name).
+ * @param {string | undefined} realm the realm that the command line gives
+ * @returns {string | undefined} the realm, or undefined for every realm
+ */
+const namedRealm = (realm?: string): string | undefined =>
+  realm && realm !== DEFAULT_REALM_KEY ? realm : undefined;
+
+/**
+ * The realm that a push of the journeys means by the name `root`: the root realm (`/`), as the push has always read it, because
+ * the folder of the root realm is `realms/root`. A pull takes `root` for a realm of that name.
+ * @param {string | undefined} realm the realm that the command names
+ * @returns {string | undefined} the realm, with `root` read as `/`
+ */
+const rootRealmNamedRoot = (realm: string | undefined): string | undefined =>
+  realm === 'root' ? '/' : realm;
+
+/** What the command passes for the dependencies of a journey: the scripts and the inner journeys, or none (`--no-deps`). */
+const dependenciesOf = (dependencies: boolean): ('journeys' | 'scripts')[] =>
+  dependencies ? ['journeys', 'scripts'] : [];
+
+// The words of the library that the commands read. The library gives a finding of a pull and an outcome of a push a message and an
+// id and no code, and the words are not a promise of the library (the functions are experimental), so each is pinned by a row of
+// `ConfigManagerJourneysFakeTenant.test.js` that runs the real library: a reworded message turns that row red.
+
+/** The `unreadable` finding of a realm that was read and has no journey with the id that was named (its id ends with `/<id>`). */
+const NO_JOURNEY_IN_REALM = 'the realm has no object with this id';
+/** The start of the message of the `unreadable` finding of a realm that could not be read (its id is the folder of the realm). */
+const REALM_UNREADABLE = 'the realm could not be read';
+/** The id of the `unreadable` finding of the list of realms that could not be read. */
+const REALM_LIST = 'realms';
+/** The start of the message of the `notice` finding of a journey whose validation found something, or could not be run. */
+const VALIDATION_NOTICE = 'its validation ';
+/** The error of the outcome of a realm of a push that was given a journey and holds no file of it. */
+const NO_FILE_HOLDS_THE_JOURNEY =
+  'No file of the realm holds the object that was selected.';
+/** The start of the error of the outcome of a journey that needs a script or a journey that no usable file holds. */
+const JOURNEY_REQUIRES = 'The journey requires the ';
+/** What a person can do about a journey that needs a file that is not in the folder. */
+const PULL_THE_DEPENDENCY = 'Pull the dependency too, or push with --no-deps.';
+
+/**
+ * A text member of an object, if the object itself has it as a plain value: a member that only the prototype chain holds, a getter
+ * and anything that throws when it is read (a revoked `Proxy`) give nothing.
+ * @param {unknown} value the object
+ * @param {string} key the name of the member
+ * @returns {string | undefined} the text, or undefined
+ */
+function ownText(value: unknown, key: string): string | undefined {
+  try {
+    if (typeof value !== 'object' || value === null) return undefined;
+    const member = Object.getOwnPropertyDescriptor(value, key)?.value;
+    return typeof member === 'string' ? member : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether a folder of the file set is there on the disk, looked at through the reader that a push uses (a link that leaves the
+ * folder of the set is no folder of the set). A folder that cannot be listed because it is a file, or for another reason, is taken
+ * for one that is there: the writer then says what is wrong with it.
+ * @param {string} folder the folder, as a path of the file set
+ * @returns {Promise<boolean>} true if the folder is there
+ */
+async function folderIsThere(folder: string): Promise<boolean> {
+  try {
+    const entries = await fsFileSetReader(
+      frodo.utils.getWorkingDirectory()
+    ).listDirectory(folder);
+    return entries !== undefined;
+  } catch {
+    return true;
+  }
+}
+
+/** What the command makes of a pull of the journeys before it writes it. */
+type ShapedJourneysPull = {
+  /** The files and the folders to clean, and the findings that are left to print. */
+  pulled: PullResult;
+  /** True when a realm was read that has no journey with the name, and no realm has it: the command says so, once. */
+  notFound: boolean;
+  /** True when the validation of a journey found something (or could not be run): the command hints at `--verbose`, once. */
+  hint: boolean;
+  /** True when a realm or the list of realms could not be read: no option forgives it. */
+  unforgiven: boolean;
+};
+
+/**
+ * What a pull of the journeys gave, shaped for the command. The library says things that the command has always said in its own
+ * way, and the command keeps them that way:
+ * - a realm that was read and has no journey of the name is one finding of the realm; a name that no realm has is the one line
+ *   `Journey 'x' not found.`, and a name that another realm has is no finding at all;
+ * - the validation of a journey that found something is a notice of the journey, which is not printed as a line: the command hints
+ *   once that `--verbose` lists the findings;
+ * - a realm, or the list of realms, that could not be read is a failure that `--allow-failures` does not forgive;
+ * - the folder of the journeys of a realm that has no journey is made only to be cleaned, and only when it is there (the library
+ *   owns every folder of a realm that it read, an empty one too);
+ * - `--clean` of a named journey removes the nodes of each journey that is written, as it always did, because a pull of a named
+ *   journey owns no folder.
+ * @param {PullResult} pulled what the library gave
+ * @param {string | undefined} name the journey that was named
+ * @param {boolean} clean true when the folders that the set owns are cleaned
+ * @returns {Promise<ShapedJourneysPull>} the pull as it is written, and what the command says about it
+ */
+async function shapedJourneysPull(
+  pulled: PullResult,
+  name: string | undefined,
+  clean: boolean
+): Promise<ShapedJourneysPull> {
+  const { files, ownedFolders } = pulled.fileSet;
+  const journeys = journeyFoldersOf(files.map((file) => file.path));
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  const found =
+    name !== undefined &&
+    journeys.some((journey) => {
+      const tree = byPath.get(journey.treeFile);
+      return tree !== undefined && idOfPulledFile(tree) === name;
+    });
+  let sawNotFound = false;
+  let hint = false;
+  let unforgiven = false;
+  const findings: PullFinding[] = [];
+  for (const finding of pulled.findings) {
+    const kind = ownText(finding, 'kind');
+    const id = ownText(finding, 'id');
+    const message = ownText(finding, 'message');
+    if (
+      name !== undefined &&
+      kind === 'unreadable' &&
+      message === NO_JOURNEY_IN_REALM &&
+      id?.endsWith(`/${name}`)
+    ) {
+      sawNotFound = true;
+      continue;
+    }
+    if (kind === 'notice' && message?.startsWith(VALIDATION_NOTICE)) {
+      hint = true;
+      continue;
+    }
+    if (
+      kind === 'unreadable' &&
+      (id === REALM_LIST || message?.startsWith(REALM_UNREADABLE))
+    ) {
+      unforgiven = true;
+    }
+    findings.push(finding);
+  }
+  const owned = [...ownedFolders];
+  if (clean && name !== undefined) {
+    for (const journey of journeys) owned.push(`${journey.folder}/nodes`);
+  }
+  const kept: string[] = [];
+  for (const folder of owned) {
+    if (
+      files.some((file) => file.path.startsWith(`${folder}/`)) ||
+      (clean && (await folderIsThere(folder)))
+    ) {
+      kept.push(folder);
+    }
+  }
+  const fileSet: VirtualFileSet = { files, ownedFolders: kept };
+  return {
+    pulled: { fileSet, findings },
+    notFound: sawNotFound && !found,
+    hint,
+    unforgiven,
+  };
+}
+
+/**
+ * Export journeys in fr-config-manager format: the library's pull of the journeys (`pullJourneys`), run through `pullIntoFolder` of
+ * `src/ops/FileSetRuns.ts` as the other types are
+ * (https://github.com/rockcarver/frodo-cli/blob/main/docs/decisions/core/0028-the-library-turns-configuration-into-file-sets-through-the-types-own-read-and-write.md,
+ * the library turns configuration into file sets). Every journey is one operation of an {@link OperationRun}, named
+ * `<realm folder>/<journey>`: one that cannot be written, or that the library could not read, is printed and named in one summary,
+ * and the others are still written. A realm, or the list of realms, that cannot be read fails the command whatever
+ * `allowFailures` says.
+ * @param {string} name exports only the specifically named journey and, unless `pullDependencies` is false, the journeys that it needs
  * @param {string} realm exports journeys only in specified realm
  * @param {boolean} pullDependencies true (the default) to export the scripts that the journeys use and, when a journey is named, its inner journeys, false to export the journeys alone
- * @param {boolean} clean if true clear existing configuration, otherwise false
+ * @param {boolean} clean if true remove what the folders that the pull owns hold and it did not write: for the journeys of a whole realm, its folder of journeys (only when every journey of the realm was read), for a named journey, the nodes of each journey that is written
  * @param {boolean} allowFailures true to succeed although some journeys could not be exported (the failures are still summarised)
- * @returns {Promise<boolean>} A promise that resolves to false if a journey cannot be exported (unless failures are allowed) or the named journey does not exist, true otherwise
+ * @returns {Promise<boolean>} A promise that resolves to false if a journey cannot be exported (unless failures are allowed), a realm cannot be read or the named journey does not exist, true otherwise
  */
 export async function configManagerExportJourneys(
   name?: string,
@@ -89,498 +238,101 @@ export async function configManagerExportJourneys(
   clean: boolean = false,
   allowFailures: boolean = false
 ): Promise<boolean> {
-  const run = new OperationRun({ unit: 'journey', allowFailures });
   try {
-    const realmNames =
-      realm && realm !== DEFAULT_REALM_KEY ? [realm] : await realmList();
-    let found = false;
-    let hintAtFindings = false;
-    const pulledPaths = new PulledPaths();
-    for (const realmName of realmNames) {
-      if (
-        realmName === '/' &&
-        state.getDeploymentType() ===
-          frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY
-      )
-        continue;
-      // the tenant names the realm: it is the name of a folder here, never a path
-      const realmDir = run.deriveOrFail(
-        `realm ${realmName}`,
-        () => realmFolderOf(realmName),
-        'Its journeys are not pulled.'
+    let pulled: PullResult;
+    try {
+      // the library is asked first: the run that counts the failures must know which of them no option forgives
+      pulled = await frodo.authn.journey.pullJourneys(
+        namedRealm(realm),
+        name ? { id: name } : undefined,
+        dependenciesOf(pullDependencies)
       );
-      if (realmDir === undefined) continue;
-      state.setRealm(realmName);
-      // a journey that was read is counted when its files are written, so only the failures are counted here
-      const report = run.resultCallback();
-      const exportData = await exportJourneys(
-        {
-          deps: false,
-          useStringArrays: false,
-          coords: true,
-        },
-        (error) => {
-          if (!error) return;
-          // a journey whose nodes are not on the tenant is one line, unless the output is verbose
-          const missing = state.getVerbose()
-            ? undefined
-            : missingNodesOf(error);
-          if (!missing) {
-            report(error);
-            return;
-          }
-          printMessage(missingNodesMessage(missing), 'error');
-          run.recordFailure(
-            missingNodesName(missing),
-            missingNodesReason(missing)
-          );
-        }
-      );
-      if (name && exportData.trees[name]) found = true;
-      hintAtFindings ||= await wantsJourneyFindingsHint(exportData);
-      await processJourneysExport(
-        exportData.trees,
-        realmDir,
-        name,
-        pullDependencies,
-        clean,
-        run,
-        undefined,
-        pulledPaths
-      );
+    } catch (error) {
+      printError(error as Error, 'Error exporting journeys');
+      return false;
     }
-    if (hintAtFindings) printJourneyFindingsHint();
-    const succeeded = run.finish();
+    const shaped = await shapedJourneysPull(pulled, name, clean);
+    const run = new OperationRun({
+      unit: 'journey',
+      allowFailures: allowFailures && !shaped.unforgiven,
+    });
+    const written = await pullIntoFolder(
+      async () => shaped.pulled,
+      'journeys',
+      run,
+      { objectsOf: journeysOfPaths, othersCountWhenFailed: true },
+      { clean }
+    );
+    if (shaped.hint && !state.getVerbose()) printJourneyFindingsHint();
+    // a pull that threw or a set that could not be written is printed, and fails whatever the option says
+    if (written === undefined) return false;
+    const succeeded = run.finish() && !shaped.unforgiven;
     // a journey that failed to be read has been reported already
-    if (name && !found && !run.hasFailures) {
-      printMessage(`Journey '${name}' not found.`, 'error');
+    if (name && shaped.notFound && !run.hasFailures) {
+      printMessage(`Journey '${printable(name)}' not found.`, 'error');
       return false;
     }
     return succeeded;
   } catch (error) {
-    // not an item failure: the realms or the journeys could not be listed
-    printError(error, `Error exporting journeys`);
-    if (run.hasFailures) run.finish();
-  }
-  return false;
-}
-
-/**
- * Helper that processes a journey node for export
- * @param {NodeSkeleton} node the journey node
- * @param {string} displayName the node display name
- * @param {string} nodeDir the node directory
- * @param {string} realmDir the realm directory
- * @param {boolean} pullDependencies include the script of the node
- * @param {SingleTreeExportInterface} journey the journey export
- * @param {PulledPaths} pulledPaths the files of this pull, to refuse a file that another one replaces on a file system that ignores case
- */
-async function processNodeExport(
-  node: NodeSkeleton,
-  displayName: string,
-  nodeDir: string,
-  realmDir: string,
-  pullDependencies: boolean,
-  journey: SingleTreeExportInterface,
-  pulledPaths: PulledPaths
-) {
-  const nodeFileDir = `${nodeDir}/${safeFileName(`${displayName} - ${node._id}`)}`;
-  if (node._type?._id === 'PageNode') {
-    for (const innerNode of node.nodes) {
-      await processNodeExport(
-        journey.innerNodes[innerNode._id],
-        innerNode.displayName,
-        nodeFileDir,
-        realmDir,
-        pullDependencies,
-        journey,
-        pulledPaths
-      );
-    }
-  }
-  if (
-    pullDependencies &&
-    journeyNodeNeedsScript(node) &&
-    !existScript(node.script, realmDir)
-  ) {
-    const script = (
-      await exportScript(node.script, {
-        deps: false,
-        includeDefault: true,
-        useStringArrays: false,
-      })
-    ).script[node.script];
-    const scriptsDir = `realms/${realmDir}/scripts/`;
-    // the tenant names the script: its name, context and id are file names here, never paths
-    pulledPaths.owner = script._id;
-    script.script = extractFrConfigDataToFile(
-      script.script,
-      `scripts-content/${nameInFolder(String(script.context))}/${encodedName(String(script.name), '.js')}.js`,
-      scriptsDir,
-      pulledPaths
-    ) as any;
-    saveJsonToFile(
-      script,
-      getFilePath(
-        pulledFilePath(
-          `${scriptsDir}scripts-config/${nameInFolder(script._id)}.json`,
-          pulledPaths
-        ),
-        true
-      ),
-      false,
-      true,
-      true
-    );
-  }
-  pulledPaths.owner = node._id;
-  saveJsonToFile(
-    node,
-    getFilePath(pulledFilePath(`${nodeFileDir}.json`, pulledPaths), true),
-    false,
-    true,
-    true
-  );
-}
-
-/**
- * Helper that processes journeys for export
- * @param {Record<string, SingleTreeExportInterface>} journeys The journeys to process
- * @param {string} realmDir the folder of the realm of the journeys, from `realmFolderOf`
- * @param {string} name processes only the specifically named journey
- * @param {boolean} pullDependencies include the scripts of the journeys and, when a journey is named, its inner journeys
- * @param {boolean} clean if true clear existing configuration, otherwise false
- * @param {OperationRun} run Optional. Runs the export of each journey as an operation of this run, so that a journey that cannot be written does not stop the others. Without it the first error is thrown.
- * @param {Set<string>} exported Optional. The journeys that were exported already, so that journeys that use each other are exported once and the recursion ends.
- * @param {PulledPaths} pulledPaths Optional. The files of this pull, to refuse a file that another one replaces on a file system that ignores case
- */
-async function processJourneysExport(
-  journeys: Record<string, SingleTreeExportInterface>,
-  realmDir: string,
-  name?: string,
-  pullDependencies: boolean = true,
-  clean: boolean = false,
-  run?: OperationRun,
-  exported: Set<string> = new Set(),
-  pulledPaths = new PulledPaths()
-): Promise<void> {
-  const journeysDir = `realms/${realmDir}/journeys`;
-  for (const [treeId, journey] of Object.entries(journeys)) {
-    if (name && treeId !== name) {
-      continue;
-    }
-    if (exported.has(treeId)) {
-      continue;
-    }
-    exported.add(treeId);
-    const exportJourney = async () => {
-      // the tenant names the journey: its id is the name of its folder and of its file, never a path
-      const journeyDir = objectFolderPath(journeysDir, treeId);
-      const nodeDir = `${journeyDir}/nodes`;
-      // the file of the journey is claimed first: a second journey that has the same file name fails before it writes a node
-      pulledPaths.owner = treeId;
-      pulledFilePath(objectFilePath(journeyDir, treeId), pulledPaths);
-      if (clean) {
-        fs.rmSync(getFilePath(pulledFilePath(nodeDir, pulledPaths)), {
-          recursive: true,
-          force: true,
-        });
-      }
-      for (const node of Object.values(journey.nodes)) {
-        if (
-          name &&
-          pullDependencies &&
-          node._type._id === 'InnerTreeEvaluatorNode'
-        ) {
-          await processJourneysExport(
-            journeys,
-            realmDir,
-            node.tree,
-            pullDependencies,
-            clean,
-            undefined,
-            exported,
-            pulledPaths
-          );
-        }
-        await processNodeExport(
-          node,
-          journey.tree.nodes[node._id].displayName,
-          nodeDir,
-          realmDir,
-          pullDependencies,
-          journey,
-          pulledPaths
-        );
-      }
-      // the file of the journey has the name of its folder, which is the name a push reads
-      pulledPaths.owner = treeId;
-      saveJsonToFile(
-        journey.tree,
-        getFilePath(
-          pulledFilePath(objectFilePath(journeyDir, treeId), pulledPaths),
-          true
-        ),
-        false,
-        true,
-        true
-      );
-    };
-    if (run) await run.run(`${realmDir}/${printable(treeId)}`, exportJourney);
-    else await exportJourney();
-  }
-}
-
-/** The value of `script` of a node that has no script: there is nothing to export and nothing to push. */
-const EMPTY_SCRIPT = '[Empty]';
-
-function journeyNodeNeedsScript(node) {
-  return (
-    // eslint-disable-next-line no-prototype-builtins
-    node.hasOwnProperty('script') &&
-    node.script !== EMPTY_SCRIPT &&
-    // eslint-disable-next-line no-prototype-builtins
-    (!node.hasOwnProperty('useScript') || node.useScript)
-  );
-}
-
-/**
- * A file that a journey needs is not in the config folder. The journey cannot be pushed, and neither can a journey that
- * needs it: `journeys` names them, the one that needs the file first.
- */
-class MissingDependencyError extends Error {
-  readonly journeys: string[];
-
-  constructor(journey: string, message: string) {
-    super(message);
-    this.journeys = [journey];
+    printError(error as Error, 'Error exporting journeys');
+    return false;
   }
 }
 
 /**
- * A path of the config folder as the user knows it: below `realms`, with forward slashes, without the folder that the
- * directory option names.
- * @param {string} file a path inside the `realms` folder
- * @returns {string} the path, for example `realms/alpha/journeys/Login/Login.json`
+ * The message of an error of an outcome of a push, if it has one that is a text.
+ * @param {unknown} error the error
+ * @returns {string | undefined} the message
  */
-function shownPath(file: string): string {
-  const relative = path.relative(getFilePath('realms'), file);
-  return `realms/${relative.split(path.sep).join('/')}`;
+function messageOfError(error: unknown): string | undefined {
+  try {
+    const message = (error as { message?: unknown } | undefined)?.message;
+    return typeof message === 'string' ? message : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
- * The error of a journey that needs a file that is not there.
- * @param {string} journey the journey that needs it
- * @param {string} needed what the journey needs, for example `the script 'S'`
- * @param {string} problem what is missing, for example `its file is missing`
- * @param {string} file the file that was looked for
- * @param {boolean} dependencies true if the dependencies are pushed, which can be turned off
- * @returns {MissingDependencyError} the error to throw
+ * What a push of the journeys gave, shaped for the command, as the command has always told it:
+ * - a realm that holds no file of the journey that was named is no failure when another realm pushed it, and when none did the
+ *   command says `No journey files found to import.` (the caller says it, for an answer without an outcome);
+ * - a journey that needs a script or a journey that no file holds says what to do about it.
+ * @param {PushOutcome[]} outcomes what the library gave
+ * @param {boolean} dependencies true when the dependencies are pushed, which can be turned off
+ * @returns {PushOutcome[]} the outcomes to count and print
  */
-function missingDependency(
-  journey: string,
-  needed: string,
-  problem: string,
-  file: string,
+function shapedJourneyOutcomes(
+  outcomes: PushOutcome[],
   dependencies: boolean
-): MissingDependencyError {
-  const hint = dependencies
-    ? 'Pull the dependency too, or push with --no-deps.'
-    : 'Pull the dependency too, or push the journey with -i.';
-  return new MissingDependencyError(
-    journey,
-    `Journey '${printable(journey)}' requires ${printable(needed)}, but ${problem}: ${shownPath(file)}\n${hint}`
-  );
+): PushOutcome[] {
+  const shaped: PushOutcome[] = [];
+  for (const outcome of outcomes) {
+    const error = (outcome as { error?: unknown }).error;
+    const message = messageOfError(error);
+    if (message === NO_FILE_HOLDS_THE_JOURNEY) continue;
+    if (dependencies && message?.startsWith(JOURNEY_REQUIRES)) {
+      const original = (error as FrodoError).originalErrors;
+      shaped.push({
+        ...outcome,
+        error: new FrodoError(
+          `${message}\n${PULL_THE_DEPENDENCY}`,
+          Array.isArray(original) ? original : undefined,
+          (error as FrodoError).code
+        ),
+      });
+      continue;
+    }
+    shaped.push(outcome);
+  }
+  return shaped;
 }
 
 /**
- * Read a node's script from the fr-config-manager scripts directory, inlining its content into the scripts map
- * @param {NodeSkeleton} node journey node that may reference a script
- * @param {boolean} pushScripts whether script export is enabled
- * @param {Record<string, ScriptSkeleton>} scripts map of script id to script object, populated by this function
- * @param {string} realmDir on-disk realm directory name
- * @param {string} journeyName the journey that has the node
- * @throws {MissingDependencyError} if the file of the script, or its content file, is not there
- */
-function readNodeScript(
-  node: NodeSkeleton,
-  pushScripts: boolean,
-  scripts: Record<string, ScriptSkeleton>,
-  realmDir: string,
-  journeyName: string
-): void {
-  if (!pushScripts || !journeyNodeNeedsScript(node) || scripts[node.script])
-    return;
-
-  const baseDir = getFilePath(`realms/${realmDir}/scripts`);
-  const scriptConfigFile = objectFilePath(
-    `${baseDir}/scripts-config`,
-    node.script
-  );
-  if (!fs.existsSync(scriptConfigFile)) {
-    throw missingDependency(
-      journeyName,
-      `the script '${node.script}'`,
-      'its file is missing',
-      scriptConfigFile,
-      true
-    );
-  }
-
-  const script = readJsonFile(scriptConfigFile) as any;
-
-  if (script.script?.file) {
-    const contentFile = referencedFilePath(baseDir, script.script.file);
-    if (!fs.existsSync(contentFile)) {
-      throw missingDependency(
-        journeyName,
-        `the script '${node.script}'`,
-        'its content file is missing',
-        contentFile,
-        true
-      );
-    }
-    script.script = fs.readFileSync(contentFile, 'utf8').split('\n');
-  }
-
-  scripts[node.script] = script;
-}
-/**
- * Process a journey directory for configManagerImportJourneys
- * @param {string} journeyName the id of the journey, or the name of its folder (a listing gives the name of the folder, a node or a person gives the id: both are found by the same folder)
- * @param {boolean} pushInnerJourneys if true processes innner journers
- * @param {boolean} pushScripts if true processes scripts
- * @param {string} journeysBaseDir base directory containing all journeys for the realm
- * @param {string} realmDir path to the realm the journey
- * @param {Set<string>} processedJourneys set of the folder names of the journeys already processed, to prevent processing the same journey multiple times
- * @param {string} neededBy the journey that has this one as an inner journey, if this is read as an inner journey
- * @returns {Record<string, SingleTreeExportInterface>} map of journey ids (the `_id` that the file of each holds) to their import data
- * @throws {Error} if the file of a journey holds no `_id`
- * @throws {MissingDependencyError} if a script, a content file or an inner journey that a journey needs is not there
- */
-function processJourneyImport(
-  journeyName: string,
-  pushInnerJourneys: boolean,
-  pushScripts: boolean,
-  journeysBaseDir: string,
-  realmDir: string,
-  processedJourneys: Set<string> = new Set(),
-  neededBy?: string
-): Record<string, SingleTreeExportInterface> {
-  const journeyDir = objectFolderPath(journeysBaseDir, journeyName);
-  // a journey is found by its folder, whether it is listed (its folder name) or named by a node or by a person (its id)
-  const folderName = path.basename(journeyDir);
-  if (processedJourneys.has(folderName)) {
-    return {};
-  }
-  processedJourneys.add(folderName);
-
-  const journeyFile = objectFilePath(journeyDir, journeyName);
-  if (neededBy !== undefined && !fs.existsSync(journeyFile)) {
-    throw missingDependency(
-      neededBy,
-      `the journey '${journeyName}'`,
-      'its file is missing',
-      journeyFile,
-      pushScripts
-    );
-  }
-  const tree = readJsonFile(journeyFile) as TreeSkeleton;
-  // the id of a journey is the id that its file holds: the name of its folder is the name that a pull gave it, which is a
-  // shortened name for an id that does not fit in a file name
-  if (typeof tree?._id !== 'string' || tree._id === '') {
-    throw new Error(
-      `The file '${journeyFile}' holds no '_id': the id of a journey is the id that its file holds, not the name of its folder.`
-    );
-  }
-
-  const journeyData = createSingleTreeExportTemplate();
-  journeyData.tree = tree;
-
-  const innerTreeNames: string[] = [];
-
-  const nodesDir = `${journeyDir}/nodes`;
-  if (fs.existsSync(nodesDir)) {
-    const entries = fs.readdirSync(nodesDir, { withFileTypes: true });
-
-    for (const entry of entries) {
-      if (entry.isFile() && entry.name.endsWith('.json')) {
-        const node = readJsonFile(`${nodesDir}/${entry.name}`) as NodeSkeleton;
-        journeyData.nodes[node._id] = node;
-
-        if (pushInnerJourneys && node._type?._id === 'InnerTreeEvaluatorNode') {
-          innerTreeNames.push(node.tree);
-        } else {
-          readNodeScript(
-            node,
-            pushScripts,
-            journeyData.scripts,
-            realmDir,
-            journeyName
-          );
-        }
-      }
-
-      if (entry.isDirectory()) {
-        const pageNodeDir = `${nodesDir}/${entry.name}`;
-        const innerFiles = fs.readdirSync(pageNodeDir);
-        for (const innerFile of innerFiles) {
-          if (!innerFile.endsWith('.json')) continue;
-          const innerNode = readJsonFile(
-            `${pageNodeDir}/${innerFile}`
-          ) as NodeSkeleton;
-          journeyData.innerNodes[innerNode._id] = innerNode;
-          readNodeScript(
-            innerNode,
-            pushScripts,
-            journeyData.scripts,
-            realmDir,
-            journeyName
-          );
-        }
-      }
-    }
-  }
-
-  const trees: Record<string, SingleTreeExportInterface> = {
-    [tree._id]: journeyData,
-  };
-
-  for (const innerTreeName of innerTreeNames) {
-    try {
-      const innerTrees = processJourneyImport(
-        innerTreeName,
-        pushInnerJourneys,
-        pushScripts,
-        journeysBaseDir,
-        realmDir,
-        processedJourneys,
-        journeyName
-      );
-      Object.assign(trees, innerTrees);
-    } catch (error) {
-      // this journey needs the one that cannot be pushed, so it cannot be pushed either
-      if (
-        error instanceof MissingDependencyError &&
-        !error.journeys.includes(journeyName)
-      ) {
-        error.journeys.push(journeyName);
-      }
-      throw error;
-    }
-  }
-
-  return trees;
-}
-
-/**
- * Import journeys from fr-config-manager file structure
- * Every journey is imported even when another one failed, and one summary names the failed ones. A journey whose
- * script files or inner journey files are missing is not imported, and neither is a journey that needs it. The library
- * imports the journeys of a realm as one batch and reports each journey to the result callback: a journey that does not
- * validate, or that needs a journey that is neither installed nor imported, fails alone. The batch of a realm is
- * rejected as a whole only when the installed journeys cannot be listed: that fails the realm, and the other realms are
- * still imported.
+ * Import journeys from fr-config-manager file structure: the library's push of the journeys (`pushJourneys`), run through
+ * `pushIntoFolder` of `src/ops/FileSetRuns.ts`. Every journey is imported even when another one failed, and one summary names the
+ * failed ones. A journey whose files cannot be used, whose script files or inner journey files are missing, or that the tenant
+ * refuses is not imported, and neither is a journey that needs it. A realm that cannot be imported does not stop the others.
  * @param {string} name optional journey name to import
  * @param {string} realm optional realm to import to
  * @param {boolean} dependencies true (the default) to push the scripts that the journeys use and the inner journeys of a journey that is named, false to push the journey alone
@@ -597,105 +349,34 @@ export async function configManagerImportJourneys(
 ): Promise<boolean> {
   const run = new OperationRun({ unit: 'journey', allowFailures });
   try {
-    const pushInnerJourneys = !name || dependencies;
-    const pushScripts = dependencies;
-    const options = { deps: dependencies, reUuid: false, validate };
-
-    // a realm is a name or a path (`alpha`, `/alpha`): it is looked up by the folder it has in the tree, and none
-    // given (or the sentinel for it) is every realm that the tree holds, as in the export
-    const wantedFolder =
-      realm && realm !== DEFAULT_REALM_KEY ? realmFolderOf(realm) : undefined;
-
-    const realmsDir = getFilePath('realms');
-    if (!fs.existsSync(realmsDir)) {
+    let nothingToImport = false;
+    const pushed = await pushIntoFolder(
+      async (reader) => {
+        const outcomes = shapedJourneyOutcomes(
+          await frodo.authn.journey.pushJourneys(
+            namingLinkedFolders(reader, 'realms'),
+            rootRealmNamedRoot(namedRealm(realm)),
+            name ? { id: name } : undefined,
+            dependenciesOf(dependencies),
+            validate
+          ),
+          dependencies
+        );
+        nothingToImport = outcomes.length === 0;
+        return outcomes;
+      },
+      'journeys',
+      run
+    );
+    // a push that threw is printed, and fails whatever the option says
+    if (pushed === undefined) return false;
+    if (nothingToImport) {
       printMessage('No journey files found to import.', 'error');
       return false;
     }
-
-    const realmDirs = fs
-      .readdirSync(realmsDir, { withFileTypes: true })
-      .filter((dirent) => dirent.isDirectory())
-      .map((dirent) => dirent.name);
-
-    let found = false;
-    // a journey is one failure, whether it is read on its own or as the dependency of another journey
-    const failedJourneys = new Set<string>();
-
-    for (const realmDir of realmDirs) {
-      state.setRealm(realmDir === 'root' ? '/' : realmDir);
-
-      if (
-        (state.getRealm() === '/' &&
-          state.getDeploymentType() ===
-            frodo.utils.constants.CLOUD_DEPLOYMENT_TYPE_KEY) ||
-        (wantedFolder !== undefined && realmDir !== wantedFolder)
-      )
-        continue;
-
-      const journeysBaseDir = `${realmsDir}/${realmDir}/journeys`;
-      if (!fs.existsSync(journeysBaseDir)) continue;
-
-      const journeyNames = name
-        ? [name]
-        : fs
-            .readdirSync(journeysBaseDir, { withFileTypes: true })
-            .filter((dirent) => dirent.isDirectory())
-            .map((dirent) => dirent.name);
-
-      const trees: Record<string, any> = {};
-
-      for (const journeyName of journeyNames) {
-        if (!fs.existsSync(objectFolderPath(journeysBaseDir, journeyName)))
-          continue;
-        found = true;
-
-        try {
-          Object.assign(
-            trees,
-            processJourneyImport(
-              journeyName,
-              pushInnerJourneys,
-              pushScripts,
-              journeysBaseDir,
-              realmDir
-            )
-          );
-        } catch (error) {
-          // the files of this journey, or of a journey that it needs, cannot be read: the others are still imported
-          printError(error, `Error reading journey ${printable(journeyName)}`);
-          const failed =
-            error instanceof MissingDependencyError
-              ? error.journeys
-              : [journeyName];
-          for (const failedName of failed) {
-            const failure = `${realmDir}/${printable(failedName)}`;
-            if (failedJourneys.has(failure)) continue;
-            failedJourneys.add(failure);
-            run.recordFailure(failure, causeOf(error));
-          }
-        }
-      }
-
-      if (Object.keys(trees).length) {
-        try {
-          // the library counts each journey it imported or failed to import
-          await importJourneys({ trees }, options, run.resultCallback());
-        } catch (error) {
-          // not a journey failure: the library rejected the whole batch of this realm
-          printError(error, `Error importing journeys of realm ${realmDir}`);
-          run.recordFailure(`${realmDir} realm`, causeOf(error));
-        }
-      }
-    }
-
-    if (!found) {
-      printMessage('No journey files found to import.', 'error');
-      return false;
-    }
-
     return run.finish();
   } catch (error) {
-    printError(error, `Error importing journeys`);
+    printError(error as Error, 'Error importing journeys');
     if (run.hasFailures) run.finish();
   }
   return false;
