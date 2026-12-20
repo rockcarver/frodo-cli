@@ -2163,6 +2163,30 @@ add(
     }),
   },
   {
+    id: 'push: the folder of a realm is a link to a folder outside the tree, another realm is pushed',
+    args: ['push', 'journeys'],
+    files: alphaFiles(),
+    world: bare(),
+    outside: {
+      'outside-realm/journeys/amsterService/amsterService.json': JSON.stringify(
+        AMSTER().tree
+      ),
+    },
+    links: { 'realms/bravo': 'outside-realm' },
+  },
+  {
+    id: 'push: the folder of the realm that is named is a link to a folder outside the tree',
+    args: ['push', 'journeys', 'bravo'],
+    files: {},
+    world: bare(),
+    outside: {
+      'outside-realm/journeys/amsterService/amsterService.json': JSON.stringify(
+        AMSTER().tree
+      ),
+    },
+    links: { 'realms/bravo': 'outside-realm' },
+  },
+  {
     id: 'push: a journey has no folder of nodes',
     ...pushOne(without(amster(), AMSTER_NODE)),
   },

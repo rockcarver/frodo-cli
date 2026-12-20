@@ -427,6 +427,27 @@ describe('what a pull does with the findings that it is given', () => {
     expect(words()).toMatch(/1 of 2 journeys failed/);
   });
 
+  test('a journey that could not be read is reported as that, and the line "not found" is not added for the realm that lacks it', async () => {
+    pullJourneys.mockResolvedValue(
+      pulled(
+        [],
+        [
+          {
+            kind: 'unreadable',
+            id: 'alpha/Login',
+            message: 'the journey could not be read (HTTP 500)',
+          },
+          notThere('bravo', 'Login'),
+        ]
+      )
+    );
+
+    expect(await journeys.configManagerExportJourneys('Login')).toBe(false);
+
+    expect(words()).toMatch(/1 of 1 journey failed/);
+    expect(words()).not.toContain("Journey 'Login' not found.");
+  });
+
   test('the notices of a validation are not printed as lines, and the hint at --verbose is printed once, not when the output is verbose', async () => {
     const notices = ['One', 'Two', 'Three'].map((id) => ({
       kind: 'notice',
